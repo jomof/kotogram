@@ -20,7 +20,7 @@ wheels/
 share/python-wheels/
 *.egg-info/
 .installed.cfg
-models/style-support/ 
+prior/models/style-support/
 *.egg
 MANIFEST
 .pytest_cache/
@@ -74,7 +74,7 @@ env/
 # Build artifacts (prevent cross-contamination)
 *.whl
 *.tar.gz
-!data/corpus.tar.gz
+!prior/data/corpus.tar.gz
 .cache/
 .cc/
 test-dist/
@@ -85,7 +85,7 @@ mlruns/**/models/
 cloud-sql-proxy
 
 # Generated Indices
-data/corpus-kc-index.db
-data/corpus-inference.db
-data/corpus.db-wal
-data/corpus.db-shm
+prior/data/corpus-kc-index.db
+prior/data/corpus-inference.db
+prior/data/corpus.db-wal
+prior/data/corpus.db-shm
