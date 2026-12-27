@@ -54,7 +54,7 @@ manifests.
 - **Quarantined files hold `0` disposition credit:** A file whose disposition rationale passes
   review still stays `quarantined` (excluded from `audited_dispositions` and from
   `data/staged/<batch>/`) while any descendant LP carries an open hold (such as
-  `human_native_check`).
+  `human_native_check`) or any unauthored `owed_descendant_lp_ids` entry remains.
 - **`kotogram-lp/v1` omits learner prose by design:** `LpGraph`, `IntroSpec`, and `PromptRecord`
   carry no learner-facing prose, sentence-level register tags (`kenjougo_i`, `kenjougo_ii`,
   `sonkeigo`), or `rubric_eligible` field (`rubric_eligible` is computed on `GraphAuditReport` and
@@ -72,14 +72,20 @@ manifests.
   legacy file in a later batch by exact batch number and SHA-256. Deviating from the locked
   disposition requires sending both files back to review.
 - **`lp:morph.renyou.conjunctive` is clause-linking only in staged packs:** Across `batch0`,
-  `batch1`, and `batch2`, verb stems before attached endings (`ます`, `たい`, `そう`, `方`, `よう`,
-  etc.) carry `lp:morph.renyou.stem.godan` or `lp:morph.renyou.stem.ichidan` (and irregular `し`/`き`
-  drop the tag while keeping `lp:morph.irreg-{suru,kuru}.core`), leaving
-  `lp:morph.renyou.conjunctive` solely on `、` clause-linking (`連用中止形`) slots. Original `rules`
-  and string-typed `id_crosswalk` stay verbatim from the reviewed source pack, with the migration
-  recorded under `provenance.renyou_stem_migration` (`0` prose edits).
+  `batch1`, `batch2`, and `batch3`, verb stems before attached endings (`ます`, `たい`, `そう`,
+  `方`, `よう`, `にくい`, etc.) carry `lp:morph.renyou.stem.godan` or `lp:morph.renyou.stem.ichidan`
+  (irregular `し`/`き` drop the tag while keeping `lp:morph.irreg-{suru,kuru}.core`, and `ござい`
+  carries `lp:exc.gozaru.defective`), leaving `lp:morph.renyou.conjunctive` solely on `、`
+  clause-linking (`連用中止形`) slots. Original `rules` and string-typed `id_crosswalk` stay
+  verbatim from the reviewed source pack. `batch0`–`batch2` record their post-staging rewrite under
+  `provenance.renyou_stem_migration` (`0` prose edits), while `batch3` arrived pre-migrated before
+  review and keeps `provenance.verbatim_filter_only: true`.
 
 ## Staged batches
+
+Combined across `batch0.json`–`batch3.json`: `100` legacy files dispositioned (`85/1,374` audited,
+`15` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+`strict_imported_complete: 0`).
 
 - **`batch0.json`** (`data/staged/batch0/`): `25` legacy files (`24` `accepted`, `1` `quarantined`
   on `lp:gram.no-wa-no-koto-da.time-cleft`), `0` exclusions (`required_import_total: 1374`), staging
@@ -105,8 +111,9 @@ manifests.
   `data/staged/batch0/lp-graph.json`; `5` `quarantined` with `0` defects for unauthored
   `owed_descendant_lp_ids`: `3` `split_imported` — `Verb[(ら)れる] (potential).yaml`,
   `ばかり (only・just, often with nuance of excess).yaml`, and `限り (limit・extent).yaml` — plus `2`
-  `merged_into` — `です (polite copula).yaml` and `Verb[(ら)れる] (direct passive).yaml` — whose
-  Starter v2 targets remain unstaged under `data/staged/`). Fixed `denominator` and standalone
+  `merged_into` — `です (polite copula).yaml` and `Verb[(ら)れる] (direct passive).yaml` — which
+  keep `merged_into_graph_ref: null` because `data/staged/starter/` landed in a later commit).
+  Fixed `denominator` and standalone
   `required_import_total` remain `1374` (`0` exclusions; `7` `split_sources_total`). Following the
   strict accepted-file staging rule, `data/staged/batch2/` holds `24` LPs and `96` draft prompts
   (`excluded_held_lp_ids: []`), listing the `9` review-accepted descendants of the `3` quarantined
@@ -114,3 +121,18 @@ manifests.
   `merge_lock.batch` tags normalize to integer batch numbers matching `batch0.json` and
   `batch1.json`, and `author_ids` lists both `curator-b3` and `curator-b2-fix` (while staged LP
   objects retain their source `intro_spec.author_id`).
+- **`batch3.json`** (`data/staged/batch3/`): `25` legacy files (`18` `accepted`: `13` `imported`,
+  `5` `split_imported`, `0` `merged_into`; `7` `quarantined` with `0` defects for unauthored
+  `owed_descendant_lp_ids` under uniform Option A: `2` `imported` — `知る (to know or find out).yaml`
+  and `もっとも (most, extremely).yaml`, `3` `split_imported` — `にする (to decide or make).yaml`,
+  `Verb[よう] (volitional).yaml`, and `に (adverbializer).yaml`, plus `2` `merged_into` —
+  `と (with).yaml` targeting `lp:gram.to.with` in `data/staged/p2a/lp-graph.json` and
+  `も〜ば〜も (sometimes this・sometimes that).yaml` targeting `lp:gram.mo-ba-mo.some-and-others` in
+  `data/staged/batch2/lp-graph.json`). Fixed `denominator` and standalone `required_import_total`
+  remain `1374` (`0` exclusions; `8` `split_sources_total`). Following the strict accepted-file
+  staging rule, `data/staged/batch3/` holds `24` LPs and `96` draft prompts
+  (`excluded_held_lp_ids: []`), listing the `9` review-accepted descendants of the `5` quarantined
+  non-merge files under `excluded_quarantined_file_lp_ids` and `quarantined_file_lps`. Source string
+  `merge_lock` batch tags (including the `2` `merge.not_practised` locks on `も〜ば〜も`) normalize
+  to integer batch numbers, and `author_ids` lists both `curator-b4` and `curator-b3-fix` (while
+  staged LP objects retain their verbatim source `intro_spec.author_id`).
