@@ -405,6 +405,7 @@ dependencies = [
 name = "kg-graph"
 version = "0.1.0"
 dependencies = [
+ "kg-contracts",
  "serde",
  "serde_json",
 ]
@@ -437,6 +438,7 @@ name = "kg-schedule"
 version = "0.1.0"
 dependencies = [
  "fsrs",
+ "kg-contracts",
  "serde",
  "serde_json",
  "thiserror",
