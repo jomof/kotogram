@@ -150,7 +150,7 @@ pub enum EvidenceKind {
     UnaidedCorrect,
     /// Genuine failed recall — NEVER erased by a later retry in the same prompt.
     UnaidedError,
-    /// Completed only after hint/partial reveal/scaffold.
+    /// Completed only after hint, partial reveal, scaffold, or corrective feedback.
     AssistedOrHint,
     /// Seen in intro or alternate accepted path, not required.
     ExposedOnly,

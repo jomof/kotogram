@@ -224,16 +224,14 @@ pub struct GradeSession {
     locked_branches: BTreeMap<String, String>,
     hinted_slots: BTreeSet<SlotId>,
     errored_slots: BTreeSet<SlotId>,
+    /// Slots that were still open when an unrecognized input was rejected.
+    /// Subsequent fills of these slots (and `lp_bindings` referencing them) record
+    /// `AssistedOrHint` so feedback-dependent repairs cannot launder into
+    /// `UnaidedCorrect`, without fabricating `UnaidedError` or tainting
+    /// already-settled independent choices.
+    feedback_tainted_slots: BTreeSet<SlotId>,
     credit_awarded_slots: BTreeSet<SlotId>,
     evidence: BTreeMap<LpId, EvidenceKind>,
-    /// Tracks errors added ONLY by the immediately preceding unrecognized turn so
-    /// an immediate `challenge_unseen_alt` can neutralize them without laundering
-    /// any earlier confirmed `UnaidedError`.
-    last_turn_unrecognized_errors: Vec<LpId>,
-    /// Set when an unrecognized wrong attempt occurred while >1 required slot was open;
-    /// binds `UnaidedError` to the next filled slot so `wrong, wrong, right` can never
-    /// launder into `UnaidedCorrect`. Cleared cleanly on immediate Challenge.
-    pending_unattributed_error: bool,
     last_rejected_input: Option<String>,
     had_any_error: bool,
     had_any_hint: bool,
@@ -257,10 +255,9 @@ impl GradeSession {
             locked_branches: BTreeMap::new(),
             hinted_slots: BTreeSet::new(),
             errored_slots: BTreeSet::new(),
+            feedback_tainted_slots: BTreeSet::new(),
             credit_awarded_slots: BTreeSet::new(),
             evidence: BTreeMap::new(),
-            last_turn_unrecognized_errors: Vec::new(),
-            pending_unattributed_error: false,
             last_rejected_input: None,
             had_any_error: false,
             had_any_hint: false,
@@ -348,12 +345,18 @@ impl GradeSession {
         rendered
     }
 
-    /// Mark a slot as assisted/hinted. Subsequent completion of this slot records
+    /// Mark an open slot as assisted/hinted. Subsequent completion of this slot records
     /// `AssistedOrHint` (unless an LP already recorded `UnaidedError`, which is preserved).
+    /// Already-filled slots are a no-op so a later hint cannot erase an earlier independent proof.
     pub fn apply_hint(&mut self, slot_id: &SlotId) -> Option<FeedbackCode> {
         if self.status != SessionStatus::InProgress {
             return Some(FeedbackCode::SessionAlreadyFinalized {
                 status: self.status,
+            });
+        }
+        if self.filled_slots.contains_key(slot_id) {
+            return Some(FeedbackCode::AlreadyFilledNoOp {
+                slot_id: slot_id.clone(),
             });
         }
         if self.lattice.slots.iter().any(|s| &s.id == slot_id) {
@@ -384,21 +387,10 @@ impl GradeSession {
             None => self.last_rejected_input.clone().unwrap_or_default(),
         };
 
-        // Neutralize ONLY errors introduced exclusively by the immediately preceding
-        // unrecognized turn (if the user is challenging that exact rejected input).
-        let challenging_last_rejected =
-            candidate_surface.is_none() || self.last_rejected_input.as_deref() == Some(&surface);
-        if challenging_last_rejected {
-            for lp in self.last_turn_unrecognized_errors.drain(..) {
-                self.evidence.insert(lp, EvidenceKind::AbstainUnseenAlt);
-            }
-            self.pending_unattributed_error = false;
-        } else {
-            self.last_turn_unrecognized_errors.clear();
-        }
-
-        // All target LPs not already finalized as UnaidedCorrect or an earlier confirmed error
-        // become neutral AbstainUnseenAlt.
+        // All target LPs not already finalized (e.g. UnaidedCorrect, AssistedOrHint,
+        // or an earlier confirmed UnaidedError) become neutral AbstainUnseenAlt.
+        // Unrecognized inputs never insert UnaidedError, so challenging one is
+        // automatically neutral without needing rollback or risking laundering.
         for lp in self.lattice.all_target_lps() {
             self.evidence
                 .entry(lp)
@@ -430,58 +422,29 @@ impl GradeSession {
         Some(ticket)
     }
 
-    /// Abandon the current prompt: records `UnaidedError` on all unfilled required target LPs
-    /// while preserving any `UnaidedCorrect` already produced before giving up.
+    /// Abandon the current prompt without signaling an answer reveal: records
+    /// `Unobserved` on all untouched/unprobed target LPs while preserving any prior
+    /// confirmed `UnaidedError`, `UnaidedCorrect`, `AssistedOrHint`, or `ExposedOnly`.
     pub fn give_up(&mut self) -> BTreeMap<LpId, EvidenceKind> {
+        self.give_up_with_reveal(false)
+    }
+
+    /// Abandon the current prompt, marking untouched/unprobed target LPs as
+    /// `ExposedOnly` when `answer_revealed` is `true` and `Unobserved` otherwise.
+    /// Already-recorded evidence (such as confirmed `UnaidedError` or settled
+    /// independent `UnaidedCorrect`) is always preserved.
+    pub fn give_up_with_reveal(&mut self, answer_revealed: bool) -> BTreeMap<LpId, EvidenceKind> {
         if self.status != SessionStatus::InProgress {
             return self.evidence.clone();
         }
-        self.last_turn_unrecognized_errors.clear();
-        self.had_any_error = true;
 
-        // Collect LPs from open required slots & bindings whose required slots aren't all filled.
-        let mut to_fail = Vec::new();
-        for slot in &self.lattice.slots {
-            if slot.optional || self.filled_slots.contains_key(&slot.id) {
-                continue;
-            }
-            for real in &slot.realizations {
-                if real.is_contrast_near_miss || real.is_alternate_only {
-                    continue;
-                }
-                if !self.is_realization_primary_target(real) {
-                    continue;
-                }
-                for lp in &real.probed_lps {
-                    to_fail.push(lp.clone());
-                }
-            }
-        }
-        for lp in to_fail {
-            self.record_evidence_monotone(lp, EvidenceKind::UnaidedError);
-        }
-        if let RegisterPolicy::Required {
-            required_target_lps,
-            ..
-        } = &self.lattice.register_policy
-        {
-            for lp in required_target_lps.clone() {
-                if !matches!(
-                    self.evidence.get(&lp),
-                    Some(EvidenceKind::UnaidedCorrect | EvidenceKind::AssistedOrHint)
-                ) {
-                    self.record_evidence_monotone(lp, EvidenceKind::UnaidedError);
-                }
-            }
-        }
-        for binding in self.lattice.lp_bindings.clone() {
-            let all_filled = binding
-                .required_slots
-                .iter()
-                .all(|sid| self.filled_slots.contains_key(sid));
-            if !all_filled {
-                self.record_evidence_monotone(binding.lp_id, EvidenceKind::UnaidedError);
-            }
+        let fallback = if answer_revealed {
+            EvidenceKind::ExposedOnly
+        } else {
+            EvidenceKind::Unobserved
+        };
+        for lp in self.lattice.all_target_lps() {
+            self.evidence.entry(lp).or_insert(fallback);
         }
 
         self.status = SessionStatus::GivenUp;
@@ -514,8 +477,6 @@ impl GradeSession {
         }
 
         self.turn_count += 1;
-        // A new submission supersedes the prior turn's pending unrecognized-error buffer.
-        self.last_turn_unrecognized_errors.clear();
 
         // 1. Try single open slot match.
         if let Some(res) = self.try_single_open_slot(&normalized) {
@@ -578,36 +539,17 @@ impl GradeSession {
             );
         }
 
-        // 5. Unrecognized input.
-        self.had_any_error = true;
+        // 5. Unrecognized input (typo, unknown surface, or plausible unseen alternative).
+        // Never emit `UnaidedError` (even when only one required slot remains open):
+        // unrecognized input is not a confidently diagnosed failure on any LP.
+        // Taint all currently-open slots so subsequent feedback-dependent repairs
+        // downgrade to `AssistedOrHint` instead of laundering into `UnaidedCorrect`,
+        // leaving already-settled independent choices completely untouched.
         self.last_rejected_input = Some(normalized.clone());
-        let mut turn_evidence = BTreeMap::new();
-
-        let open_required: Vec<&SlotSpec> = self
-            .lattice
-            .slots
-            .iter()
-            .filter(|s| !s.optional && !self.filled_slots.contains_key(&s.id))
-            .collect();
-        if open_required.len() == 1 {
-            let only_slot = open_required[0];
-            let slot_id = only_slot.id.clone();
-            let target_lps = self.primary_target_lps_for_slot(only_slot);
-            self.errored_slots.insert(slot_id);
-            for lp in target_lps {
-                let existed_as_error =
-                    self.evidence.get(&lp) == Some(&EvidenceKind::UnaidedError);
-                if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
-                    turn_evidence.insert(lp.clone(), EvidenceKind::UnaidedError);
-                    if !existed_as_error {
-                        self.last_turn_unrecognized_errors.push(lp);
-                    }
-                }
+        for slot in &self.lattice.slots {
+            if !self.filled_slots.contains_key(&slot.id) {
+                self.feedback_tainted_slots.insert(slot.id.clone());
             }
-        } else {
-            // Multiple slots remain open: arm pending_unattributed_error so `wrong, wrong, right`
-            // cannot launder into `UnaidedCorrect` on the repaired slot.
-            self.pending_unattributed_error = true;
         }
 
         let outcome = TurnOutcome::Unrecognized {
@@ -621,7 +563,7 @@ impl GradeSession {
         self.make_result(
             outcome,
             vec![FeedbackCode::UnrecognizedInput],
-            turn_evidence,
+            BTreeMap::new(),
             0,
         )
     }
@@ -757,16 +699,14 @@ impl GradeSession {
         let mut any_alternate = false;
         let mut alternate_register = None;
 
-        let consumed_unattributed_error = self.pending_unattributed_error;
-        self.pending_unattributed_error = false;
-
         for (slot_id, real) in fills {
-            if consumed_unattributed_error {
-                self.errored_slots.insert(slot_id.clone());
-            }
             let had_prior_error = self.errored_slots.contains(&slot_id);
             let had_hint = self.hinted_slots.contains(&slot_id);
-            if had_prior_error {
+            let had_feedback_taint = self.feedback_tainted_slots.contains(&slot_id);
+            // `FilledSlot.had_prior_error` reflects only confirmed diagnostic errors,
+            // while turn-level `repaired_after_error` also flags repairs after an
+            // unrecognized-input rejection.
+            if had_prior_error || had_feedback_taint {
                 any_repaired = true;
             }
 
@@ -808,9 +748,7 @@ impl GradeSession {
             }
 
             // Record per-LP evidence for this realization's probed LPs.
-            let candidate_kind = if consumed_unattributed_error {
-                EvidenceKind::UnaidedError
-            } else if had_hint {
+            let candidate_kind = if had_hint || had_feedback_taint {
                 EvidenceKind::AssistedOrHint
             } else {
                 EvidenceKind::UnaidedCorrect
@@ -881,13 +819,12 @@ impl GradeSession {
                 .required_slots
                 .iter()
                 .any(|sid| self.errored_slots.contains(sid));
-            let any_slot_hinted = binding
-                .required_slots
-                .iter()
-                .any(|sid| self.hinted_slots.contains(sid));
+            let any_slot_assisted = binding.required_slots.iter().any(|sid| {
+                self.hinted_slots.contains(sid) || self.feedback_tainted_slots.contains(sid)
+            });
             let resolved = if any_slot_errored {
                 EvidenceKind::UnaidedError
-            } else if any_slot_hinted {
+            } else if any_slot_assisted {
                 EvidenceKind::AssistedOrHint
             } else {
                 EvidenceKind::UnaidedCorrect
@@ -922,7 +859,8 @@ impl GradeSession {
                     turn_evidence.insert(lp, EvidenceKind::Unobserved);
                 }
             }
-            let clean = !self.had_any_error && !self.had_any_hint;
+            let clean =
+                !self.had_any_error && !self.had_any_hint && self.feedback_tainted_slots.is_empty();
             self.metrics.independent_first_attempt = clean;
             self.metrics.assisted_completion = !clean;
             self.metrics.one_shot_sentence_fluency = clean && self.turn_count == 1;
