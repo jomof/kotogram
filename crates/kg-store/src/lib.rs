@@ -611,4 +611,83 @@ mod tests {
         assert!(proj.sessions.is_empty());
         assert!(proj.lp_evidence.is_empty());
     }
+
+    #[test]
+    fn preview_command_round_trips_and_never_mutates_lp_evidence() {
+        let store = RedbEventStore::in_memory_with_config(StoreConfig {
+            auto_checkpoint_every: 1,
+            ..StoreConfig::default()
+        })
+        .unwrap();
+
+        let pack_hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        store
+            .commit_command(sample_commit(
+                "dev-preview",
+                "preview-session",
+                Uuid::new_v4(),
+                0,
+                "preview.command",
+                json!({"action": "open_teach", "argument": "p01"}),
+                vec![LearnerEventPayload::PreviewCommand {
+                    session_id: "preview-session".to_owned(),
+                    pack_sha256: pack_hash.to_owned(),
+                    action: "open_teach".to_owned(),
+                    argument: Some("p01".to_owned()),
+                }],
+                json!({"ok": true}),
+            ))
+            .unwrap();
+
+        store
+            .commit_command(sample_commit(
+                "dev-preview",
+                "preview-session",
+                Uuid::new_v4(),
+                1,
+                "preview.command",
+                json!({"action": "begin_practice"}),
+                vec![LearnerEventPayload::PreviewCommand {
+                    session_id: "preview-session".to_owned(),
+                    pack_sha256: pack_hash.to_owned(),
+                    action: "begin_practice".to_owned(),
+                    argument: None,
+                }],
+                json!({"ok": true}),
+            ))
+            .unwrap();
+
+        let events = store.read_events("dev-preview", 0).unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(
+            events[0].payload,
+            LearnerEventPayload::PreviewCommand {
+                session_id: "preview-session".to_owned(),
+                pack_sha256: pack_hash.to_owned(),
+                action: "open_teach".to_owned(),
+                argument: Some("p01".to_owned()),
+            }
+        );
+        assert_eq!(
+            events[1].payload,
+            LearnerEventPayload::PreviewCommand {
+                session_id: "preview-session".to_owned(),
+                pack_sha256: pack_hash.to_owned(),
+                action: "begin_practice".to_owned(),
+                argument: None,
+            }
+        );
+
+        let proj = store.load_projection("dev-preview").unwrap();
+        let rebuilt = store
+            .rebuild_projection_from_scratch("dev-preview")
+            .unwrap();
+        assert_eq!(proj, rebuilt);
+        assert_eq!(proj.total_events, 2);
+        assert!(proj.lp_evidence.is_empty());
+        let sess = &proj.sessions["preview-session"];
+        assert_eq!(sess.session_rev, 2);
+        assert_eq!(sess.prompts_completed, 0);
+        assert_eq!(sess.given_up_count, 0);
+    }
 }

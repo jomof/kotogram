@@ -1,4 +1,5 @@
 use std::io::{self, BufRead, Write};
+use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Args;
@@ -11,25 +12,37 @@ use serde::Serialize;
 
 #[derive(Debug, Args)]
 pub struct PlayArgs {
-    /// Deterministic reducer seed.
-    #[arg(long, default_value_t = 0)]
-    pub seed: u64,
+    /// Deterministic reducer seed (symbolic smoke mode only).
+    #[arg(long, conflicts_with_all = ["preview", "check_preview"])]
+    pub seed: Option<u64>,
 
-    /// Initial virtual clock timestamp (ms since Unix epoch).
-    #[arg(long, default_value_t = 1_700_000_000_000)]
-    pub clock_ms: i64,
+    /// Initial virtual clock timestamp in ms since Unix epoch (symbolic smoke mode only).
+    #[arg(long, conflicts_with_all = ["preview", "check_preview"])]
+    pub clock_ms: Option<i64>,
 
-    /// Virtual clock increment per command (ms).
-    #[arg(long, default_value_t = 1_000)]
-    pub step_ms: i64,
+    /// Virtual clock increment per command in ms (symbolic smoke mode only).
+    #[arg(long, conflicts_with_all = ["preview", "check_preview"])]
+    pub step_ms: Option<i64>,
 
     /// Run deterministic scripted cross-level smoke tour (N5 -> N5 conj -> N4 -> N1) and exit.
-    #[arg(long)]
+    #[arg(long, conflicts_with_all = ["preview", "check_preview"])]
     pub smoke: bool,
 
-    /// Emit structured JSON output instead of plain text.
-    #[arg(long)]
+    /// Emit structured JSON output instead of plain text (symbolic smoke and `--check-preview`).
+    #[arg(long, conflicts_with = "preview")]
     pub json: bool,
+
+    /// Run the opt-in dev-preview loop from a `kotogram-dev-preview/v1` JSON pack (0 rubric pts).
+    #[arg(long, value_name = "PATH", conflicts_with = "check_preview")]
+    pub preview: Option<PathBuf>,
+
+    /// Strictly validate a `kotogram-dev-preview/v1` JSON pack and exit.
+    #[arg(long, value_name = "PATH")]
+    pub check_preview: Option<PathBuf>,
+
+    /// Optional redb state database path outside any Git repository (preview mode only).
+    #[arg(long, value_name = "PATH", requires = "preview")]
+    pub state_db: Option<PathBuf>,
 }
 
 #[derive(Debug, Serialize)]
@@ -104,7 +117,17 @@ impl Driver {
 }
 
 pub fn run(args: PlayArgs) -> Result<()> {
-    let mut driver = Driver::new(args.seed, args.clock_ms, args.step_ms);
+    if let Some(pack_path) = args.check_preview.as_deref() {
+        return crate::preview::run_check(pack_path, args.json);
+    }
+    if let Some(pack_path) = args.preview.as_deref() {
+        return crate::preview::run_interactive(pack_path, args.state_db.as_deref());
+    }
+
+    let seed = args.seed.unwrap_or(0);
+    let clock_ms = args.clock_ms.unwrap_or(1_700_000_000_000);
+    let step_ms = args.step_ms.unwrap_or(1_000);
+    let mut driver = Driver::new(seed, clock_ms, step_ms);
     if args.smoke {
         run_smoke(&mut driver, args.json)
     } else {

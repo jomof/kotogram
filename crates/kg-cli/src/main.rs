@@ -1,5 +1,6 @@
 mod audit;
 mod play;
+mod preview;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};

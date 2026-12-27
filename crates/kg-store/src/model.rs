@@ -75,6 +75,15 @@ pub enum LearnerEventPayload {
     ProfileReset {
         reason: String,
     },
+    /// Typed private command for deterministic replay of opt-in `kg play --preview`
+    /// sessions. Stores committed commands only (never raw keystrokes or rubric points).
+    PreviewCommand {
+        session_id: String,
+        pack_sha256: String,
+        action: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        argument: Option<String>,
+    },
 }
 
 /// Immutable envelope persisted in the append-only event log.
@@ -321,6 +330,14 @@ impl ProfileProjection {
                 self.lp_evidence.clear();
                 self.feedback_submitted = 0;
                 self.reset_count += 1;
+            }
+            LearnerEventPayload::PreviewCommand {
+                session_id,
+                pack_sha256: _,
+                action: _,
+                argument: _,
+            } => {
+                let _ = self.session_entry(session_id, event);
             }
         }
     }

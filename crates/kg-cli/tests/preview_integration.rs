@@ -1,0 +1,462 @@
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+use kg_store::{EventStore, LearnerEventPayload, RedbEventStore};
+use serde_json::{json, Value};
+use tempfile::TempDir;
+
+fn kg_bin() -> &'static str {
+    env!("CARGO_BIN_EXE_kg")
+}
+
+/// Inline synthetic fixture using non-lexical kana syllables (`ぱぴ`, `ぷぺ`, `ぽぱ`, `ぬね`, `ぴぽ`).
+/// Zero real Japanese lesson prose; `rubric_points: 0`.
+fn synthetic_pack() -> Value {
+    json!({
+        "schema": "kotogram-dev-preview/v1",
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "LBL_PREVIEW",
+            "teach": "LBL_TEACH",
+            "example": "LBL_EXAMPLE",
+            "practice": "LBL_PRACTICE",
+            "so_far": "LBL_SO_FAR",
+            "more_needed": "[LBL_MORE]",
+            "placed": "LBL_PLACED",
+            "not_placed": "LBL_NOT_PLACED",
+            "duplicate": "LBL_DUPLICATE",
+            "bind": "LBL_BIND",
+            "register_mismatch": "LBL_REG_MISMATCH",
+            "order": "LBL_ORDER",
+            "complete": "LBL_COMPLETE",
+            "hint": "LBL_HINT",
+            "answer": "LBL_ANSWER",
+            "challenge": "LBL_CHALLENGE",
+            "actions": "LBL_ACTIONS :hint :giveup :challenge :next :quit Enter",
+            "continue": "LBL_CONTINUE",
+            "stop": "LBL_STOP",
+            "again": "LBL_AGAIN",
+            "saved": "LBL_SAVED",
+            "review": "LBL_REVIEW"
+        },
+        "items": [
+            {
+                "id": "p01",
+                "target_lp": "lp:sym.p01",
+                "explanation": "EXP_P01",
+                "example": "EX_P01",
+                "prompt": "PROMPT_P01",
+                "support": ["SUP_P01"],
+                "hint": "HINT_P01",
+                "answer": "ANS_P01_SECRET",
+                "lattice": {
+                    "lattice_id": "sym:p01_internal",
+                    "is_symbolic_fixture": true,
+                    "register_policy": {
+                        "kind": "required",
+                        "required": "polite",
+                        "required_target_lps": ["lp:sym.p01"]
+                    },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "INTERNAL_SLOT_FIRST",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "r_p01_1",
+                                    "accepted_surfaces": ["ぱぴ"],
+                                    "canonical_display": "ぱぴ",
+                                    "probed_lps": ["lp:sym.p01_a"]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "INTERNAL_SLOT_SECOND",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "r_p01_2_plain",
+                                    "accepted_surfaces": ["ぷぺ"],
+                                    "canonical_display": "ぷぺ",
+                                    "register": "plain",
+                                    "probed_lps": ["lp:sym.p01_plain"]
+                                },
+                                {
+                                    "id": "r_p01_2_polite",
+                                    "accepted_surfaces": ["ぽぱ"],
+                                    "canonical_display": "ぽぱ",
+                                    "register": "polite",
+                                    "probed_lps": ["lp:sym.p01"]
+                                }
+                            ]
+                        }
+                    ],
+                    "ordering": [
+                        {"before": "INTERNAL_SLOT_FIRST", "after": "INTERNAL_SLOT_SECOND"}
+                    ],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "p02",
+                "target_lp": "lp:sym.p02",
+                "explanation": "EXP_P02",
+                "example": "EX_P02",
+                "prompt": "PROMPT_P02",
+                "support": [],
+                "hint": "HINT_P02",
+                "answer": "ANS_P02_SECRET",
+                "lattice": {
+                    "lattice_id": "sym:p02_internal",
+                    "is_symbolic_fixture": true,
+                    "register_policy": {"kind": "any"},
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "INTERNAL_SLOT_P02",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "r_p02_1",
+                                    "accepted_surfaces": ["ぬね"],
+                                    "canonical_display": "ぬね",
+                                    "probed_lps": ["lp:sym.p02"]
+                                }
+                            ]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "p03",
+                "target_lp": "lp:sym.p03",
+                "explanation": "EXP_P03",
+                "example": "EX_P03",
+                "prompt": "PROMPT_P03",
+                "support": [],
+                "hint": "HINT_P03",
+                "answer": "ANS_P03_SECRET",
+                "lattice": {
+                    "lattice_id": "sym:p03_internal",
+                    "is_symbolic_fixture": true,
+                    "register_policy": {"kind": "any"},
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "INTERNAL_SLOT_P03",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "r_p03_1",
+                                    "accepted_surfaces": ["ぴぽ"],
+                                    "canonical_display": "ぴぽ",
+                                    "probed_lps": ["lp:sym.p03"]
+                                }
+                            ]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }
+        ]
+    })
+}
+
+fn write_pack(dir: &Path, name: &str, value: &Value) -> std::path::PathBuf {
+    let path = dir.join(name);
+    std::fs::write(&path, serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    path
+}
+
+fn run_preview_stdin(pack: &Path, state_db: Option<&Path>, stdin_text: &str) -> std::process::Output {
+    let mut cmd = Command::new(kg_bin());
+    cmd.args(["play", "--preview"]).arg(pack);
+    if let Some(db) = state_db {
+        cmd.arg("--state-db").arg(db);
+    }
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn kg play --preview");
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        stdin.write_all(stdin_text.as_bytes()).unwrap();
+    }
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn cli_forbids_smoke_and_clock_overrides_in_preview_mode() {
+    let tmp = TempDir::new().unwrap();
+    let pack = write_pack(tmp.path(), "pack.json", &synthetic_pack());
+
+    for bad_args in [
+        vec!["play", "--smoke", "--preview"],
+        vec!["play", "--clock-ms", "123", "--preview"],
+        vec!["play", "--step-ms", "50", "--preview"],
+        vec!["play", "--seed", "7", "--preview"],
+        vec!["play", "--json", "--preview"],
+        vec!["play", "--clock-ms", "123", "--check-preview"],
+    ] {
+        let out = Command::new(kg_bin())
+            .args(&bad_args)
+            .arg(&pack)
+            .output()
+            .unwrap();
+        assert!(
+            !out.status.success(),
+            "expected failure for args {:?}, stdout={}",
+            bad_args,
+            String::from_utf8_lossy(&out.stdout)
+        );
+    }
+
+    let orphan_db = Command::new(kg_bin())
+        .args(["play", "--state-db"])
+        .arg(tmp.path().join("orphan.redb"))
+        .output()
+        .unwrap();
+    assert!(!orphan_db.status.success());
+}
+
+#[test]
+fn check_preview_accepts_valid_and_rejects_invalid_packs() {
+    let tmp = TempDir::new().unwrap();
+    let valid = write_pack(tmp.path(), "valid.json", &synthetic_pack());
+    let ok = Command::new(kg_bin())
+        .args(["play", "--check-preview"])
+        .arg(&valid)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    let report: Value = serde_json::from_slice(&ok.stdout).unwrap();
+    assert_eq!(report["ok"], true);
+    assert_eq!(report["items"], 3);
+    assert_eq!(report["rubric_points"], 0);
+    assert_eq!(report["sha256"].as_str().unwrap().len(), 64);
+
+    let cases: Vec<(&str, Value)> = vec![
+        ("bad_schema.json", {
+            let mut v = synthetic_pack();
+            v["schema"] = json!("wrong/v1");
+            v
+        }),
+        ("bad_rubric.json", {
+            let mut v = synthetic_pack();
+            v["rubric_points"] = json!(1);
+            v
+        }),
+        ("bad_esc.json", {
+            let mut v = synthetic_pack();
+            v["labels"]["placed"] = json!("X\x1b[0m");
+            v
+        }),
+        ("bad_del.json", {
+            let mut v = synthetic_pack();
+            v["items"][0]["example"] = json!("A\x7fB");
+            v
+        }),
+        ("missing_label.json", {
+            let mut v = synthetic_pack();
+            v["labels"].as_object_mut().unwrap().remove("bind");
+            v
+        }),
+        ("empty_items.json", {
+            let mut v = synthetic_pack();
+            v["items"] = json!([]);
+            v
+        }),
+        ("dup_item.json", {
+            let mut v = synthetic_pack();
+            v["items"][1]["id"] = json!("p01");
+            v
+        }),
+        ("dup_slot.json", {
+            let mut v = synthetic_pack();
+            v["items"][0]["lattice"]["slots"][1]["id"] = json!("INTERNAL_SLOT_FIRST");
+            v
+        }),
+        ("dup_real.json", {
+            let mut v = synthetic_pack();
+            v["items"][0]["lattice"]["slots"][1]["realizations"][0]["id"] = json!("r_p01_1");
+            v
+        }),
+        ("bad_cycle.json", {
+            let mut v = synthetic_pack();
+            v["items"][0]["lattice"]["ordering"] = json!([
+                {"before": "INTERNAL_SLOT_FIRST", "after": "INTERNAL_SLOT_SECOND"},
+                {"before": "INTERNAL_SLOT_SECOND", "after": "INTERNAL_SLOT_FIRST"}
+            ]);
+            v
+        }),
+    ];
+
+    for (name, val) in cases {
+        let p = write_pack(tmp.path(), name, &val);
+        let res = Command::new(kg_bin())
+            .args(["play", "--check-preview"])
+            .arg(&p)
+            .output()
+            .unwrap();
+        assert!(
+            !res.status.success(),
+            "expected --check-preview to reject {name}"
+        );
+    }
+}
+
+#[test]
+fn preview_gameplay_out_of_order_register_lone_fragment_dup_hint_challenge_giveup() {
+    let tmp = TempDir::new().unwrap();
+    let pack = write_pack(tmp.path(), "pack.json", &synthetic_pack());
+
+    // p01: teach -> practice -> lone particle (`wo` -> `を`) -> ordering violation (`popapapi`)
+    //   -> control char in stdin -> register mismatch (`pupe` -> `ぷぺ`)
+    //   -> out-of-order fill (`popa` -> `ぽぱ`) -> duplicate no-op (`popa`) -> hint
+    //   -> direct kana completion (`ぱぴ`) -> :next
+    // p02: teach -> practice -> unrecognized (`zuzu`) -> :challenge -> :next
+    // p03: teach -> practice -> :giveup (reveals ANS_P03_SECRET) -> :quit
+    let script = "\
+\n\
+wo\n\
+popapapi\n\
+bad\x1binput\n\
+pupe\n\
+popa\n\
+popa\n\
+:hint\n\
+ぱぴ\n\
+:next\n\
+\n\
+zuzu\n\
+:challenge\n\
+:next\n\
+\n\
+:giveup\n\
+:quit\n";
+
+    let out = run_preview_stdin(&pack, None, script);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8(out.stdout).unwrap();
+
+    assert!(stdout.contains("[LBL_PREVIEW]"));
+    assert!(stdout.contains("[LBL_TEACH]"));
+    assert!(stdout.contains("EXP_P01"));
+    assert!(stdout.contains("LBL_EXAMPLE: EX_P01"));
+    assert!(stdout.contains("SUP_P01"));
+    assert!(stdout.contains("PROMPT_P01"));
+    assert!(stdout.contains("  -> を"));
+    assert!(stdout.contains("LBL_BIND"));
+    assert!(stdout.contains("LBL_ORDER"));
+    assert!(!stdout.contains("bad\x1binput"));
+    assert!(stdout.contains("LBL_REG_MISMATCH (polite)"));
+    assert!(stdout.contains("LBL_PLACED"));
+    assert!(stdout.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(stdout.contains("LBL_DUPLICATE"));
+    assert!(stdout.contains("LBL_HINT: HINT_P01"));
+    assert!(stdout.contains("LBL_COMPLETE"));
+    assert!(stdout.contains("  ぱぴ ぽぱ。"));
+    assert!(stdout.contains("LBL_NOT_PLACED"));
+    assert!(stdout.contains("LBL_CHALLENGE"));
+    assert!(stdout.contains("LBL_ANSWER: ANS_P03_SECRET"));
+
+    // Answers stay hidden unless :giveup is requested, and internal IDs never leak.
+    assert!(!stdout.contains("ANS_P01_SECRET"));
+    assert!(!stdout.contains("ANS_P02_SECRET"));
+    assert!(!stdout.contains("INTERNAL_SLOT_FIRST"));
+    assert!(!stdout.contains("INTERNAL_SLOT_SECOND"));
+    assert!(!stdout.contains("p01_internal"));
+    // Without --state-db, do not falsely claim state was saved.
+    assert!(!stdout.contains("LBL_SAVED"));
+}
+
+#[test]
+fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
+    let tmp = TempDir::new().unwrap();
+    let pack = write_pack(tmp.path(), "pack.json", &synthetic_pack());
+
+    // Guard against placing private redb inside a Git repository.
+    let fake_repo = tmp.path().join("repo");
+    std::fs::create_dir_all(fake_repo.join(".git")).unwrap();
+    let bad_db = fake_repo.join("preview.redb");
+    let rejected = run_preview_stdin(&pack, Some(&bad_db), ":quit\n");
+    assert!(!rejected.status.success());
+    assert!(!bad_db.exists());
+
+    // Run 1: advance p01 to practice, place second slot out-of-order (`popa` -> `ぽぱ`), quit.
+    let db_path = tmp.path().join("outside/preview.redb");
+    let run1 = run_preview_stdin(&pack, Some(&db_path), "\npopa\n:quit\n");
+    assert!(run1.status.success(), "{}", String::from_utf8_lossy(&run1.stderr));
+    let out1 = String::from_utf8(run1.stdout).unwrap();
+    assert!(out1.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out1.contains("LBL_SAVED"));
+
+    // Verify persisted PreviewCommand events exist, store committed kana (not raw romaji),
+    // and never mutate real lp_evidence projection.
+    {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        let events = store.read_events("dev-preview", 0).unwrap();
+        assert_eq!(events.len(), 3);
+        let actions: Vec<(&str, Option<&str>)> = events
+            .iter()
+            .map(|e| match &e.payload {
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } => (action.as_str(), argument.as_deref()),
+                other => panic!("unexpected event payload: {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            actions,
+            vec![
+                ("open_teach", Some("p01")),
+                ("begin_practice", None),
+                ("submit", Some("ぽぱ")),
+            ]
+        );
+        let proj = store.load_projection("dev-preview").unwrap();
+        assert!(proj.lp_evidence.is_empty());
+    }
+
+    // Run 2: resume mid-attempt (no Teach stage repeated), finish with `papi`, EOF saves cleanly.
+    let run2 = run_preview_stdin(&pack, Some(&db_path), "papi\n");
+    assert!(run2.status.success(), "{}", String::from_utf8_lossy(&run2.stderr));
+    let out2 = String::from_utf8(run2.stdout).unwrap();
+    assert!(!out2.contains("[LBL_TEACH]"));
+    assert!(out2.contains("[LBL_PRACTICE]"));
+    assert!(out2.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out2.contains("LBL_COMPLETE"));
+    assert!(out2.contains("  ぱぴ ぽぱ。"));
+    assert!(out2.contains("LBL_SAVED"));
+
+    // Run 3 with a modified pack hash starts an isolated session without leaking p01 progress.
+    let mut modified = synthetic_pack();
+    modified["items"][0]["prompt"] = json!("PROMPT_P01_V2");
+    let pack2 = write_pack(tmp.path(), "pack2.json", &modified);
+    let run3 = run_preview_stdin(&pack2, Some(&db_path), ":quit\n");
+    assert!(run3.status.success(), "{}", String::from_utf8_lossy(&run3.stderr));
+    let out3 = String::from_utf8(run3.stdout).unwrap();
+    assert!(out3.contains("[LBL_TEACH]"));
+    assert!(!out3.contains("ぽぱ"));
+}
