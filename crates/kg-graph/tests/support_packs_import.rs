@@ -1,0 +1,1267 @@
+//! Integration tests verifying the staged Starter v2, P2-A v2, P2-B v2, and
+//! P3 `kotogram-lp/v1` graphs and verbatim companion `content.json` imports.
+//!
+//! Kept in `kg-graph` (mirroring `batch0_import.rs`..`batch2_import.rs`) so
+//! zero `Cargo.toml` or `Cargo.lock` edits are required and all checks run
+//! cleanly offline without referencing local scratch paths.
+
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use kg_contracts::sha256_hex;
+use kg_graph::{
+    ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker, FixtureOrigin, IntroStatus,
+    LineageOrigin, LineageStatus, LpGraph, LpId, PromptId, RegisterGating, RootKind,
+    SCHEMA_VERSION, audit_graph_file,
+};
+use serde_json::{Value, json};
+
+struct LpPin {
+    id: &'static str,
+    sha256: &'static str,
+    strings: usize,
+    chars: usize,
+}
+
+struct PackSpec {
+    name: &'static str,
+    source_schema: &'static str,
+    source_content_sha256: &'static str,
+    review_verdicts_sha256: &'static str,
+    review_report_sha256: &'static str,
+    reviewer_id: &'static str,
+    review_lease: &'static str,
+    review_fence: u64,
+    expected_nodes: usize,
+    expected_prompts: usize,
+    expected_roots: usize,
+    expected_ext_scaffolds: usize,
+    expected_held_ids: &'static [&'static str],
+    expected_held_texts: &'static [&'static str],
+    expected_batch0_overlaps: &'static [&'static str],
+    expected_rules_sha256: &'static str,
+    expected_lps_sha256: &'static str,
+    expected_total_strings: usize,
+    expected_total_chars: usize,
+    check_no_held_id_in_staged_body: bool,
+    pins: &'static [LpPin],
+}
+
+const EXPECTED_CONTENT_TOP_KEYS: [&str; 15] = [
+    "batch",
+    "dispositions_ref",
+    "edition",
+    "excluded_held_lp_ids",
+    "graph_ref",
+    "id_crosswalk",
+    "learning_points",
+    "overlaps",
+    "provenance",
+    "quarantined_lps",
+    "rubric_eligible",
+    "rules",
+    "schema",
+    "source_schema",
+    "staging_status",
+];
+
+const STARTER_PINS: [LpPin; 20] = [
+    LpPin {
+        id: "lp:disc.konnichiwa",
+        sha256: "f383f714004cb139d71100a5dc251152c3700dddcb8e9c4721de3b97026ad3bd",
+        strings: 175,
+        chars: 2812,
+    },
+    LpPin {
+        id: "lp:disc.sumimasen",
+        sha256: "c7237c63f2c1263aee7a37aac00e15f8d058cd951cadc03bbd4dc53653a125c0",
+        strings: 335,
+        chars: 4749,
+    },
+    LpPin {
+        id: "lp:disc.arigatou-gozaimasu",
+        sha256: "c4e62e19c009efc6bb436f6830e44f76d8ea4be66f39a8aa186728b2e111ec72",
+        strings: 201,
+        chars: 3281,
+    },
+    LpPin {
+        id: "lp:lex.mizu.water",
+        sha256: "09560cc8add6218c017373bc82238ea0b3121ed92549df1a06742077df3da6d2",
+        strings: 309,
+        chars: 3479,
+    },
+    LpPin {
+        id: "lp:lex.nomu.drink",
+        sha256: "c29365525bc6a51be8f4285efbe39fb82dfca929c5eabff3434acb6a207c393e",
+        strings: 334,
+        chars: 4124,
+    },
+    LpPin {
+        id: "lp:gram.desu.polite-copula",
+        sha256: "9a62b3a5bd563b3af2081ce5e365c7daaa0e86ebdff91f9aee8835b57214fbe6",
+        strings: 231,
+        chars: 3174,
+    },
+    LpPin {
+        id: "lp:morph.polite-nonpast.godan",
+        sha256: "19f404398d5b91ae44b47c711f4ea73a58a08aa504482a85604041f309be86d2",
+        strings: 252,
+        chars: 3963,
+    },
+    LpPin {
+        id: "lp:morph.polite-past.mashita",
+        sha256: "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
+        strings: 466,
+        chars: 6728,
+    },
+    LpPin {
+        id: "lp:morph.plain-past.godan-nu-bu-mu",
+        sha256: "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
+        strings: 339,
+        chars: 4873,
+    },
+    LpPin {
+        id: "lp:lex.kinou.yesterday",
+        sha256: "a9db55765a280075259ecd29a969aca497e6428ae997e2210b80735c652fd063",
+        strings: 244,
+        chars: 3382,
+    },
+    LpPin {
+        id: "lp:gram.wo.direct-object",
+        sha256: "3413f88f2c475f139b47d3894a5a9f616e517cf6f3b36ba00de18c3b76e7f325",
+        strings: 361,
+        chars: 5052,
+    },
+    LpPin {
+        id: "lp:morph.plain-past.ichidan",
+        sha256: "7a0dbd46a4832c79ce0750908520d518b45c7acb82702962ee1873d5349adf2b",
+        strings: 281,
+        chars: 3978,
+    },
+    LpPin {
+        id: "lp:morph.plain-past.godan-u-tsu-ru",
+        sha256: "24f354c0286b2648c371438158f1083cbd1cb33479751ecf2bde993c1f29866a",
+        strings: 214,
+        chars: 3350,
+    },
+    LpPin {
+        id: "lp:exc.iku.plain-past",
+        sha256: "820b1c9755008a22311aee18d27c866742ada7125645bbccf3326976c16f7f8d",
+        strings: 201,
+        chars: 2865,
+    },
+    LpPin {
+        id: "lp:gram.ni.source-giver",
+        sha256: "7acfb22399e2532a3f37b06d1de066914480928c8eed49d2ebd61467fb22c539",
+        strings: 553,
+        chars: 8135,
+    },
+    LpPin {
+        id: "lp:morph.passive.godan",
+        sha256: "a17cdd961a44b9c9ebef116d99c233da5b88cdc88fe34f89f7cf7455a04e28e4",
+        strings: 277,
+        chars: 4078,
+    },
+    LpPin {
+        id: "lp:morph.passive.ichidan",
+        sha256: "9ca8f239f40c9403664f727babca8ee9279414286cd06e154833fb7afdeb8ac6",
+        strings: 458,
+        chars: 6500,
+    },
+    LpPin {
+        id: "lp:gram.ni.passive-agent",
+        sha256: "167c8240ce2464a5f758d4efca6dc3a84f079a337120e3294882cb4356b3c823",
+        strings: 398,
+        chars: 6314,
+    },
+    LpPin {
+        id: "lp:gram.passive.direct",
+        sha256: "85bc1172d3ea2c08b2d5cdb78c27bd698566170f8084bb7e22221721dc86243a",
+        strings: 625,
+        chars: 9343,
+    },
+    LpPin {
+        id: "lp:gram.passive.adversative-indirect",
+        sha256: "2ddbdce4eaddbc9d48bb716b9563067ff3429b32e0ed6321bd6b499ff64208d5",
+        strings: 430,
+        chars: 7465,
+    },
+];
+
+const P2A_PINS: [LpPin; 19] = [
+    LpPin {
+        id: "lp:lex.iu.say",
+        sha256: "863577ba2f7457d4510161984ce27eeab2c1524099675197955ebb8f882ce0c4",
+        strings: 571,
+        chars: 7505,
+    },
+    LpPin {
+        id: "lp:lex.kiku.ask",
+        sha256: "29882502b73367f0d627ec9c4ba9544a04bcca3be5aba4ddabd7f1ba925f2edb",
+        strings: 502,
+        chars: 6830,
+    },
+    LpPin {
+        id: "lp:lex.sensei",
+        sha256: "863b4e60747f2d566a7ba52e72f3948b8b22ce94770bdf91366eea8e15fc2961",
+        strings: 406,
+        chars: 5337,
+    },
+    LpPin {
+        id: "lp:lex.ame.rain",
+        sha256: "e1205b839f5a96ecbb59316d4c013e2799844740c50fb09ee1b00db735dc18fa",
+        strings: 434,
+        chars: 5626,
+    },
+    LpPin {
+        id: "lp:lex.kono.this",
+        sha256: "21e1d183de7b98a123bb1aa65cdb76d407dd9390ff5f294c471aebd138c58007",
+        strings: 516,
+        chars: 6586,
+    },
+    LpPin {
+        id: "lp:lex.hon.book",
+        sha256: "79bedfaed4b4c96d23a3fb10bf05275dd38898972f2d80096dfb139c3f7fb4d6",
+        strings: 360,
+        chars: 4695,
+    },
+    LpPin {
+        id: "lp:gram.no.noun-link",
+        sha256: "f60525f7b39de92dbf7d8ffda7c6deae3b54c4e7582d1fc24c5c9a9b55f325ff",
+        strings: 482,
+        chars: 6228,
+    },
+    LpPin {
+        id: "lp:gram.to.with",
+        sha256: "56c1ed4f59892527fa54888afd243780a9fe9a9d04dba3252f24ecec6520e9f8",
+        strings: 522,
+        chars: 6404,
+    },
+    LpPin {
+        id: "lp:lex.yomu.read",
+        sha256: "add5c8e0dfdc1c3cc9e19f5f774d88ad1d8a69291dcd997de8e645a00b1f7310",
+        strings: 402,
+        chars: 5484,
+    },
+    LpPin {
+        id: "lp:lex.neru.sleep",
+        sha256: "6b3bab78883d48bd8d4b779498d53853f00c2dd2cdc76e4a08f167caab8e651b",
+        strings: 383,
+        chars: 5043,
+    },
+    LpPin {
+        id: "lp:lex.miru.watch",
+        sha256: "605adef14ae6be7e504ac979778523f37b2caad282ac77e3385cfd1f3f17803b",
+        strings: 373,
+        chars: 5140,
+    },
+    LpPin {
+        id: "lp:lex.ashita.tomorrow",
+        sha256: "d56638ae90669da6db6a748a6ea84ac5fb5f155be4fa952269b2c6508f9ba460",
+        strings: 379,
+        chars: 5210,
+    },
+    LpPin {
+        id: "lp:lex.furu.fall-rain",
+        sha256: "0228965b2d89455bf138d2882fb855128eab9c0bb4d8bea48cc2fbceb5a44dc6",
+        strings: 465,
+        chars: 6322,
+    },
+    LpPin {
+        id: "lp:gram.kudasai.request",
+        sha256: "939f520576a8425e1145d9e75662f1c5fff017638763adf26ee89c895a366007",
+        strings: 415,
+        chars: 5784,
+    },
+    LpPin {
+        id: "lp:lex.kau.buy",
+        sha256: "b8baf27767643f204f64c2e4dff0e1f59ee3877a194d553d19b8518fc79914cb",
+        strings: 439,
+        chars: 5628,
+    },
+    LpPin {
+        id: "lp:lex.warau.laugh",
+        sha256: "cf8c3f677f0dca9b952c056612d40230c7443df8c61342365927d1bef6bab981",
+        strings: 469,
+        chars: 6600,
+    },
+    LpPin {
+        id: "lp:lex.tasukeru.rescue",
+        sha256: "4b544592f19120cee25b57dd7734f09d7c46bda71e0bdd6c7a218d3285f8bb3c",
+        strings: 483,
+        chars: 6627,
+    },
+    LpPin {
+        id: "lp:lex.isogashii.busy",
+        sha256: "eed06a43e22d534acfd7f6a825000d13937a95f0e7edb5b46d4a930a72c0d873",
+        strings: 397,
+        chars: 5574,
+    },
+    LpPin {
+        id: "lp:lex.ocha.tea",
+        sha256: "ba8044570cd6f57885460440f581bcf326e921341fe0316a9ace5619a95de6f5",
+        strings: 435,
+        chars: 5487,
+    },
+];
+
+const P2B_PINS: [LpPin; 22] = [
+    LpPin {
+        id: "lp:lex.tsumetai.cold-touch",
+        sha256: "c54cb3f7aa039c070f122147b457780a55c7e9aefe1d3c8ef164b1fe0f0009d9",
+        strings: 443,
+        chars: 6097,
+    },
+    LpPin {
+        id: "lp:lex.naku.cry",
+        sha256: "8d92a8bb01718ba791699b8f86a743c979fac2c86f84c66af8421c7c54e6b9c2",
+        strings: 548,
+        chars: 7075,
+    },
+    LpPin {
+        id: "lp:gram.datta.plain-copula-past",
+        sha256: "d85e4e6c01159437aaf6f6bcfe82a8610ac656959a603b18b58d923e2bfafd59",
+        strings: 542,
+        chars: 7547,
+    },
+    LpPin {
+        id: "lp:gram.ni.destination",
+        sha256: "ef348c63b40f63a57d0c4d24cf9292ae4a2e59a7f078c51193b53da4c2f2f940",
+        strings: 634,
+        chars: 8430,
+    },
+    LpPin {
+        id: "lp:gram.ni.time",
+        sha256: "42030e46eb9a190dc6fa039a26f2f20452639abed1edfbdbd03006fd5c6c65f9",
+        strings: 646,
+        chars: 8023,
+    },
+    LpPin {
+        id: "lp:gram.de.action-place",
+        sha256: "fcb302a563615bb0f2dc900bdd526df7b58777d1be68d016d670abf4d5b5baed",
+        strings: 641,
+        chars: 8878,
+    },
+    LpPin {
+        id: "lp:lex.nomu.take-medicine",
+        sha256: "c7ae96a96f2dd937bcd1134e6f1fd1ded9cf455c167ee7d0bc8f6b7e41deb23a",
+        strings: 561,
+        chars: 8009,
+    },
+    LpPin {
+        id: "lp:lex.itsumo.always",
+        sha256: "844bd1dd25ddd0c5c4af638f2e0294f93b412259c34741049086f9acb40a7f85",
+        strings: 609,
+        chars: 8034,
+    },
+    LpPin {
+        id: "lp:lex.nanika.something",
+        sha256: "13e160ebdae8a676a4e8efa83f5a4da2fd18fe35894f87ef1726487d4c820a74",
+        strings: 632,
+        chars: 8831,
+    },
+    LpPin {
+        id: "lp:lex.asobu.hang-out",
+        sha256: "7aa21ca93c6c8b146e47769137b26ab24ae55fe13a3c807faf5d7e43701ac56b",
+        strings: 586,
+        chars: 8006,
+    },
+    LpPin {
+        id: "lp:lex.utau.sing",
+        sha256: "eb0cd1698e13fffbb41f47f584a25860e0adf6928a025430fc08885ad0536919",
+        strings: 540,
+        chars: 7306,
+    },
+    LpPin {
+        id: "lp:lex.kusuri.medicine",
+        sha256: "6af1dbc0c03027d31f2ebd4785eea9dcedc4dd51123e905c7ec26eb8a5dfe9e5",
+        strings: 490,
+        chars: 6398,
+    },
+    LpPin {
+        id: "lp:lex.matsu.wait",
+        sha256: "a885413a3d58accd0e44df2665a435eeee4c80085d2cec5cab75e728fc5f6c77",
+        strings: 560,
+        chars: 7611,
+    },
+    LpPin {
+        id: "lp:lex.kariru.borrow",
+        sha256: "0350629dcde32ca2dcdf3ec0d803543387463cda0b03cac8cc8974895f99518d",
+        strings: 550,
+        chars: 7214,
+    },
+    LpPin {
+        id: "lp:lex.narau.learn-from",
+        sha256: "6bcfe9d7894fa398c6ef3a75ccf77f21ebfefb32c986b1134f202478cf0b7023",
+        strings: 595,
+        chars: 8363,
+    },
+    LpPin {
+        id: "lp:lex.sasou.invite",
+        sha256: "5d542fa81be0c17fdd4aeefb8a78aabd2f4801231b5633488984d3363fc0a9ed",
+        strings: 557,
+        chars: 7676,
+    },
+    LpPin {
+        id: "lp:lex.tatsu.stand",
+        sha256: "95ef74cbfd77930ff16fe0021fec2c028108a46806db143799d5cafd94963ccb",
+        strings: 509,
+        chars: 6859,
+    },
+    LpPin {
+        id: "lp:lex.komaru.be-stuck",
+        sha256: "e7d6b97a948c4e4e8228d685afa2078ffde9b131802da448786141330e415675",
+        strings: 549,
+        chars: 7778,
+    },
+    LpPin {
+        id: "lp:lex.chichi.my-father",
+        sha256: "c02dcddac90caf55633bdafa90f8f66467111f854cad89b1338579ac14189d4f",
+        strings: 586,
+        chars: 7983,
+    },
+    LpPin {
+        id: "lp:gram.de-wa-arimasen.polite-copula-negative",
+        sha256: "5baa658df5f76a14ab4c86edd662df8a64a54f357caebb23bbaca7be52bca5ff",
+        strings: 439,
+        chars: 7202,
+    },
+    LpPin {
+        id: "lp:lex.otouto.my-little-brother",
+        sha256: "480b525d24034a62bebd0361208e6a7298b5837b854c4a6fbedf2d25706b3cb9",
+        strings: 579,
+        chars: 8089,
+    },
+    LpPin {
+        id: "lp:lex.obaachan.grandma",
+        sha256: "56eceb35a090c6202f39dc4150538bb60e9ea5e546b65ddea43504a0a20f173f",
+        strings: 506,
+        chars: 7007,
+    },
+];
+
+const P3_PINS: [LpPin; 12] = [
+    LpPin {
+        id: "lp:lex.sobo.my-grandmother",
+        sha256: "ae85af6437f992e97c6ec89d9a93c25014f09090b9f02ac705816501768ee507",
+        strings: 672,
+        chars: 9029,
+    },
+    LpPin {
+        id: "lp:lex.o-prefix.polite",
+        sha256: "32f10004b8dabbdf7b4d0e2c059c60320b61a682c94428eed16c5ee4468ebcb2",
+        strings: 525,
+        chars: 7705,
+    },
+    LpPin {
+        id: "lp:lex.oyasumi-no.time-off",
+        sha256: "073010614924b42e053948fa7bc10700c57c97149a393b252ee06945d6febd73",
+        strings: 562,
+        chars: 7907,
+    },
+    LpPin {
+        id: "lp:lex.odoru.dance",
+        sha256: "96b4a41f1a61dc9f575e2ce7b94dc619dc250c893514191e0de863f845204313",
+        strings: 587,
+        chars: 7702,
+    },
+    LpPin {
+        id: "lp:lex.shiranai-hito.stranger",
+        sha256: "568cf725a4d636445d4682b130e759cd4f38577f1130fbaadf1d93c9dbdc7462",
+        strings: 539,
+        chars: 8023,
+    },
+    LpPin {
+        id: "lp:lex.hi.day",
+        sha256: "62ef33822226aa6c9f45202315d96657723812f8b053c728535dcd240187cec9",
+        strings: 622,
+        chars: 7281,
+    },
+    LpPin {
+        id: "lp:gram.de.material",
+        sha256: "017c7b128821d2da80d3b991332b66ccc26eb8a5bd0fbc5b9674a1b06517ef41",
+        strings: 614,
+        chars: 7956,
+    },
+    LpPin {
+        id: "lp:lex.daidokoro.kitchen",
+        sha256: "3ec98dcfcb2c5333387713830ec38720492bf7d782c3bd52ee20770253c5ec05",
+        strings: 639,
+        chars: 8607,
+    },
+    LpPin {
+        id: "lp:lex.dekite-iru.be-made-of",
+        sha256: "a69869bb7e976f67df7688103ab77f3563354072616bd1d8a6dffa6dc05180db",
+        strings: 735,
+        chars: 9589,
+    },
+    LpPin {
+        id: "lp:lex.ie.house",
+        sha256: "fe73830a0833dba7440a9f6fbc27a94d9971c6f70df1049ff207843e3554e417",
+        strings: 595,
+        chars: 7464,
+    },
+    LpPin {
+        id: "lp:lex.machi.town",
+        sha256: "ffc963aeba9d59456cbda2d391e06975f8319ecc9c30de8ad7f3607fd7360f2c",
+        strings: 615,
+        chars: 7411,
+    },
+    LpPin {
+        id: "lp:lex.saka.slope",
+        sha256: "a72083ac6eb5f6e97e96345d3610dfb66af8fa34b74048a94b19fa86417e5681",
+        strings: 599,
+        chars: 7518,
+    },
+];
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("resolve workspace root")
+}
+
+fn assert_no_local_paths(raw: &str, label: &str) {
+    assert!(!raw.contains("/usr/local"), "{label}: local absolute path");
+    assert!(!raw.contains("jomof"), "{label}: local username leak");
+    assert!(
+        !raw.contains("kotogram.hold"),
+        "{label}: kotogram.hold path"
+    );
+}
+
+fn count_strings_and_chars(value: &Value) -> (usize, usize) {
+    match value {
+        Value::String(s) => (1, s.chars().count()),
+        Value::Array(items) => items.iter().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Object(map) => map.values().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Null | Value::Bool(_) | Value::Number(_) => (0, 0),
+    }
+}
+
+fn assert_no_structural_or_cycle_blockers(blockers: &[Blocker], label: &str) {
+    for blocker in blockers {
+        match blocker {
+            Blocker::UnsatisfiableAndOrCycle { .. }
+            | Blocker::LineageCycle { .. }
+            | Blocker::InvalidLineage { .. }
+            | Blocker::InvalidSchemaVersion { .. }
+            | Blocker::EmptyGraph
+            | Blocker::KeyMismatch { .. }
+            | Blocker::EditionMismatch { .. }
+            | Blocker::DuplicateSlug { .. }
+            | Blocker::InvalidIdentifier { .. }
+            | Blocker::SelfReferenceLink { .. }
+            | Blocker::InvalidLinkWeight { .. }
+            | Blocker::InvalidConfusable { .. }
+            | Blocker::AsymmetricConfusable { .. }
+            | Blocker::EmptyPrereqBundle { .. }
+            | Blocker::InvalidRootHasPrereqs { .. }
+            | Blocker::InvalidUtilityInterval { .. }
+            | Blocker::TargetInRequiredSupport { .. }
+            | Blocker::ScaffoldNotInRequiredSupport { .. }
+            | Blocker::DisallowedScaffold { .. } => {
+                panic!("{label}: unexpected structural/cycle blocker: {blocker:?}");
+            }
+            Blocker::MissingRoot { .. }
+            | Blocker::MissingReference { .. }
+            | Blocker::InvalidIntro { .. }
+            | Blocker::MissingSupportPrompt { .. }
+            | Blocker::UndeclaredRoot { .. }
+            | Blocker::InvalidAtomicRootNeedsSupport { .. }
+            | Blocker::ProvidedScaffoldNeverProduced { .. }
+            | Blocker::ScaffoldOnlyTrap { .. }
+            | Blocker::BlockedByUpstream { .. } => {}
+        }
+    }
+}
+
+fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
+    let raw = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    assert_no_local_paths(&raw, &path.display().to_string());
+
+    let graph: LpGraph =
+        serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+
+    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let top = raw_val.as_object_mut().expect("top-level object");
+    assert_eq!(
+        top.get("edition_digest"),
+        Some(&Value::Null),
+        "{}: edition_digest must be explicit null while unratified",
+        path.display()
+    );
+    top.remove("edition_digest");
+    let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
+    assert_eq!(
+        raw_val,
+        roundtrip_val,
+        "{}: must strictly match canonical LpGraph fields",
+        path.display()
+    );
+    (raw, graph)
+}
+
+fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
+    let root = repo_root();
+    let pack = spec.name;
+    let graph_path = root.join(format!("data/staged/{pack}/lp-graph.json"));
+    let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
+
+    assert_eq!(graph.schema_version, SCHEMA_VERSION, "{pack}");
+    assert_eq!(graph.edition_id.as_str(), "unratified", "{pack}");
+    assert!(graph.edition_digest.is_none(), "{pack}");
+    assert_eq!(
+        graph.fixture_origin,
+        FixtureOrigin::EditionContent,
+        "{pack}"
+    );
+    assert_eq!(graph.nodes.len(), spec.expected_nodes, "{pack}");
+    assert_eq!(graph.prompts.len(), spec.expected_prompts, "{pack}");
+    assert_eq!(
+        graph.external_scaffolds.len(),
+        spec.expected_ext_scaffolds,
+        "{pack}"
+    );
+
+    for held in spec.expected_held_ids {
+        assert!(
+            !graph.nodes.contains_key(&LpId::from(*held)),
+            "{pack}: {held}"
+        );
+        let slug = held.strip_prefix("lp:").expect("lp prefix");
+        for role in ["intro", "probe", "delayed_1", "delayed_2"] {
+            let sid = format!("st:{slug}/{role}");
+            assert!(
+                !graph.prompts.contains_key(&PromptId::from(sid.as_str())),
+                "{pack}: held prompt {sid} leaked"
+            );
+            assert!(
+                !graph_raw.contains(&sid),
+                "{pack}: held prompt id {sid} in raw graph"
+            );
+        }
+        if spec.check_no_held_id_in_staged_body {
+            assert!(
+                !graph_raw.contains(held),
+                "{pack}: held LP id {held} in raw graph"
+            );
+        }
+    }
+    for held_text in spec.expected_held_texts {
+        assert!(
+            !graph_raw.contains(held_text),
+            "{pack}: held text leaked into lp-graph.json"
+        );
+    }
+
+    let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
+    let mut provided_roots = 0_usize;
+    for (lid, node) in &graph.nodes {
+        assert_eq!(&node.id, lid, "{pack}: {lid}");
+        assert_eq!(node.edition.as_str(), "unratified", "{pack}: {lid}");
+        assert!(node.utility.is_valid(), "{pack}: {lid}");
+        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{pack}: {lid}");
+        assert!(node.intro_spec.reviewer_id.is_none(), "{pack}: {lid}");
+        assert_eq!(
+            node.intro_spec.author_model_family,
+            Some(AuthorModelFamily::ClaudeOpus),
+            "{pack}: {lid}"
+        );
+        assert_eq!(
+            node.intro_spec.content_ref.as_deref(),
+            Some(format!("data/staged/{pack}/content.json#{lid}#explanation").as_str()),
+            "{pack}: {lid}"
+        );
+        let intro_pid = node
+            .intro_spec
+            .distinct_intro_prompt_id
+            .as_ref()
+            .expect("distinct_intro_prompt_id");
+        assert!(graph.prompts.contains_key(intro_pid), "{pack}: {intro_pid}");
+        assert_eq!(node.lineage.origin, LineageOrigin::Created, "{pack}: {lid}");
+        assert!(node.lineage.parents.is_empty(), "{pack}: {lid}");
+        assert_eq!(node.lineage.status, LineageStatus::Active, "{pack}: {lid}");
+        assert_eq!(
+            node.lineage.review_ticket.as_deref(),
+            Some(expected_ticket.as_str()),
+            "{pack}: {lid}"
+        );
+        assert!(node.source_provenance.is_none(), "{pack}: {lid}");
+        if let Some(rk) = node.root {
+            assert_eq!(rk, RootKind::ProvidedScaffold, "{pack}: {lid}");
+            assert!(node.prereqs.is_empty(), "{pack}: root {lid} has prereqs");
+            provided_roots += 1;
+        }
+        let contract_ref = node
+            .to_contract_ref(graph.fixture_origin, None)
+            .expect("valid contract ref");
+        assert!(!contract_ref.rubric_points_eligible, "{pack}: {lid}");
+    }
+    assert_eq!(provided_roots, spec.expected_roots, "{pack}");
+
+    for (pid, prompt) in &graph.prompts {
+        assert_eq!(&prompt.id, pid, "{pack}: {pid}");
+        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pack}: {pid}");
+        assert!(!prompt.is_holdout, "{pack}: {pid}");
+        assert!(graph.nodes.contains_key(&prompt.target_lp), "{pack}: {pid}");
+        for ext in &prompt.external_scaffolds {
+            assert!(
+                graph.external_scaffolds.contains(ext),
+                "{pack}: {pid} missing ext {ext}"
+            );
+        }
+    }
+
+    let report = audit_graph_file(&graph_path, &AuditConfig::default())
+        .unwrap_or_else(|e| panic!("audit_graph_file failed for {pack}: {e}"));
+    assert!(!report.rubric_eligible, "{pack}");
+    assert!(!report.passed, "{pack}");
+    assert!(report.fires_cap_89(), "{pack}");
+    assert_eq!(
+        report.report.summary.total_lps, spec.expected_nodes,
+        "{pack}"
+    );
+    assert_eq!(report.report.summary.unscaffolded_lps, 0, "{pack}");
+    assert_no_structural_or_cycle_blockers(&report.report.blockers, pack);
+
+    let content_raw = fs::read_to_string(root.join(format!("data/staged/{pack}/content.json")))
+        .unwrap_or_else(|e| panic!("read {pack} content.json: {e}"));
+    assert_no_local_paths(&content_raw, &format!("{pack} content.json"));
+    for held_text in spec.expected_held_texts {
+        assert!(
+            !content_raw.contains(held_text),
+            "{pack}: held sentence text leaked into content.json"
+        );
+    }
+
+    let doc: Value = serde_json::from_str(&content_raw).expect("parse content.json");
+    let top_keys: Vec<&str> = doc
+        .as_object()
+        .expect("object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(top_keys, EXPECTED_CONTENT_TOP_KEYS, "{pack} top keys");
+    assert_eq!(doc["schema"], "kotogram-staged-content/v1", "{pack}");
+    assert_eq!(doc["source_schema"], spec.source_schema, "{pack}");
+    assert_eq!(doc["batch"], pack, "{pack}");
+    assert_eq!(doc["edition"], "unratified", "{pack}");
+    assert_eq!(doc["rubric_eligible"], false, "{pack}");
+    assert_eq!(
+        doc["graph_ref"],
+        format!("data/staged/{pack}/lp-graph.json"),
+        "{pack}"
+    );
+    assert_eq!(doc["dispositions_ref"], Value::Null, "{pack}");
+    assert_eq!(
+        doc["excluded_held_lp_ids"],
+        json!(spec.expected_held_ids),
+        "{pack}"
+    );
+
+    let quar = doc["quarantined_lps"]
+        .as_array()
+        .expect("quarantined_lps array");
+    assert_eq!(quar.len(), spec.expected_held_ids.len(), "{pack}");
+    let quar_ids: Vec<&str> = quar
+        .iter()
+        .map(|q| q["id"].as_str().expect("quar id"))
+        .collect();
+    assert_eq!(quar_ids, spec.expected_held_ids, "{pack}");
+
+    let overlap_ids: Vec<&str> = doc["overlaps"]
+        .as_array()
+        .expect("overlaps array")
+        .iter()
+        .map(|o| o["lp"].as_str().expect("overlap lp"))
+        .collect();
+    assert_eq!(overlap_ids, spec.expected_batch0_overlaps, "{pack}");
+
+    let prov = &doc["provenance"];
+    assert_eq!(
+        prov["source_content_sha256"], spec.source_content_sha256,
+        "{pack}"
+    );
+    assert_eq!(
+        prov["review_verdicts_sha256"], spec.review_verdicts_sha256,
+        "{pack}"
+    );
+    assert_eq!(
+        prov["review_report_sha256"], spec.review_report_sha256,
+        "{pack}"
+    );
+    assert_eq!(prov["reviewer_id"], spec.reviewer_id, "{pack}");
+    assert_eq!(prov["review_lease"], spec.review_lease, "{pack}");
+    assert_eq!(prov["review_fence"], spec.review_fence, "{pack}");
+    assert_eq!(prov["verbatim_filter_only"], true, "{pack}");
+    assert_eq!(prov["prose_characters_edited"], 0, "{pack}");
+    assert_eq!(prov["legacy_prose_copied"], false, "{pack}");
+    assert_eq!(prov["learning_points_count"], spec.expected_nodes, "{pack}");
+    assert_eq!(prov["sentences_count"], spec.expected_prompts, "{pack}");
+
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["rules"]).expect("ser rules")),
+        spec.expected_rules_sha256,
+        "{pack} rules sha"
+    );
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("ser lps")),
+        spec.expected_lps_sha256,
+        "{pack} learning_points sha"
+    );
+
+    if spec.check_no_held_id_in_staged_body {
+        let lps_str = serde_json::to_string(&doc["learning_points"]).expect("ser lps str");
+        for held in spec.expected_held_ids {
+            assert!(
+                !lps_str.contains(held),
+                "{pack}: held LP id {held} in learning_points"
+            );
+        }
+    }
+
+    let lps = doc["learning_points"]
+        .as_array()
+        .expect("learning_points array");
+    assert_eq!(lps.len(), spec.pins.len(), "{pack}");
+    let (total_strings, total_chars) = count_strings_and_chars(&doc["learning_points"]);
+    assert_eq!(
+        total_strings, spec.expected_total_strings,
+        "{pack} total strings"
+    );
+    assert_eq!(total_chars, spec.expected_total_chars, "{pack} total chars");
+
+    let mut content_lp_ids = BTreeSet::new();
+    let mut content_sent_ids = BTreeSet::new();
+    for (lp, pin) in lps.iter().zip(spec.pins) {
+        let lid = lp["id"].as_str().expect("lp id");
+        assert_eq!(lid, pin.id, "{pack} LP order");
+        assert!(content_lp_ids.insert(LpId::from(lid)));
+
+        let actual_sha = sha256_hex(&serde_json::to_vec(lp).expect("ser lp"));
+        assert_eq!(
+            actual_sha, pin.sha256,
+            "{pack} canonical sha drift on {lid}"
+        );
+        assert_eq!(
+            prov["per_lp_canonical_sha256"][lid].as_str(),
+            Some(pin.sha256),
+            "{pack} provenance sha mismatch on {lid}"
+        );
+
+        let (sc, cc) = count_strings_and_chars(lp);
+        assert_eq!(sc, pin.strings, "{pack} string count drift on {lid}");
+        assert_eq!(cc, pin.chars, "{pack} char count drift on {lid}");
+        assert_eq!(
+            prov["per_lp_string_counts"][lid].as_u64(),
+            Some(pin.strings as u64),
+            "{pack} provenance string count mismatch on {lid}"
+        );
+
+        for sent in lp["sentences"].as_array().expect("sentences array") {
+            let sid = sent["id"].as_str().expect("sentence id");
+            assert!(content_sent_ids.insert(PromptId::from(sid)));
+        }
+    }
+
+    let graph_lp_ids: BTreeSet<LpId> = graph.nodes.keys().cloned().collect();
+    let graph_prompt_ids: BTreeSet<PromptId> = graph.prompts.keys().cloned().collect();
+    assert_eq!(content_lp_ids, graph_lp_ids, "{pack} LP ID set mismatch");
+    assert_eq!(
+        content_sent_ids, graph_prompt_ids,
+        "{pack} prompt ID set mismatch"
+    );
+
+    graph
+}
+
+#[test]
+fn starter_staged_graph_and_content_are_valid_and_verbatim() {
+    let spec = PackSpec {
+        name: "starter",
+        source_schema: "kotogram-curator-starter-pack/v1",
+        source_content_sha256: "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+        review_verdicts_sha256: "f562f966d9f871057d142542e4df01d93eb96fb60d9c0f3addde2d79207f9cbb",
+        review_report_sha256: "698fc82e503490b417bc720dd19c3499fece2146ec701ccce0c5c0c4d4c0c816",
+        reviewer_id: "review-starter-patch",
+        review_lease: "lse_50",
+        review_fence: 50,
+        expected_nodes: 20,
+        expected_prompts: 80,
+        expected_roots: 5,
+        expected_ext_scaffolds: 82,
+        expected_held_ids: &[
+            "lp:disc.tokoro-wo.apologetic-preface",
+            "lp:gram.to-ittemo-kagon-de-wa-nai",
+            "lp:gram.tokoro-wo.caught-mid-scene",
+        ],
+        expected_held_texts: &[
+            "遠いところをありがとうございます。",
+            "このチームは彼女が支えていると言っても過言ではありません。",
+            "寝ているところを友達に起こされました。",
+        ],
+        expected_batch0_overlaps: &[
+            "lp:gram.ni.passive-agent",
+            "lp:gram.ni.source-giver",
+            "lp:gram.passive.adversative-indirect",
+        ],
+        expected_rules_sha256: "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
+        expected_lps_sha256: "6284417cb2bf0ff57997e8a3e8e114629d64a1272db48b87be51a441de893f5b",
+        expected_total_strings: 6684,
+        expected_total_chars: 97645,
+        check_no_held_id_in_staged_body: true,
+        pins: &STARTER_PINS,
+    };
+    let graph = verify_staged_pack(&spec);
+
+    for (lid, node) in &graph.nodes {
+        let expected_gating = if lid.as_str() == "lp:disc.konnichiwa" {
+            RegisterGating::FlexibleAlternateMeaning
+        } else {
+            RegisterGating::RequiredExact
+        };
+        assert_eq!(
+            node.register_profile.register_gating, expected_gating,
+            "{lid}"
+        );
+        assert!(!node.evidence_rules.required_spans.is_empty(), "{lid}");
+    }
+
+    let soft_seq_lps: BTreeSet<&str> = graph
+        .nodes
+        .iter()
+        .filter(|(_, n)| !n.soft_sequence.is_empty())
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert_eq!(
+        soft_seq_lps,
+        BTreeSet::from([
+            "lp:exc.iku.plain-past",
+            "lp:gram.ni.passive-agent",
+            "lp:lex.kinou.yesterday",
+            "lp:morph.polite-past.mashita",
+        ])
+    );
+}
+
+#[test]
+fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
+    let spec = PackSpec {
+        name: "p2a",
+        source_schema: "kotogram-curator-support-pack/v1",
+        source_content_sha256: "80f397df7062bb37b6c1e49d9d88b9a3f2c668b894dcfcb47ad7065563236312",
+        review_verdicts_sha256: "ea3a27b285aca1ce07131d3c44b68df5ea2bddf0a15fcaa6e7429d4f83d6475d",
+        review_report_sha256: "7515d51054eeebe267e26fdbb5ae2605939c117cec7cb75b723a56120bd58807",
+        reviewer_id: "review-p2a-fixes",
+        review_lease: "lse_55",
+        review_fence: 55,
+        expected_nodes: 19,
+        expected_prompts: 76,
+        expected_roots: 10,
+        expected_ext_scaffolds: 38,
+        expected_held_ids: &["lp:lex.toru.photograph"],
+        expected_held_texts: &["撮ります。"],
+        expected_batch0_overlaps: &["lp:gram.no.noun-link"],
+        expected_rules_sha256: "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
+        expected_lps_sha256: "878af3f25ae42dbb253bfdf796c7491d34bceade5d95c9ec04f59cce76d6e9cb",
+        expected_total_strings: 8433,
+        expected_total_chars: 112110,
+        check_no_held_id_in_staged_body: false,
+        pins: &P2A_PINS,
+    };
+    verify_staged_pack(&spec);
+}
+
+#[test]
+fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
+    let spec = PackSpec {
+        name: "p2b",
+        source_schema: "kotogram-curator-support-pack/v1",
+        source_content_sha256: "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66",
+        review_verdicts_sha256: "f4b91b39628ef5e97286d99f2037fc91a25161fe3902377bbb881a53e25a16bb",
+        review_report_sha256: "10a77f5fc94f38005e20ea89024c6422e0e82256cc395458e5ede413c3e60037",
+        reviewer_id: "review-p2b-fixes",
+        review_lease: "lse_89",
+        review_fence: 89,
+        expected_nodes: 22,
+        expected_prompts: 88,
+        expected_roots: 0,
+        expected_ext_scaffolds: 52,
+        expected_held_ids: &[
+            "lp:lex.akeru.open-something",
+            "lp:lex.tanomu.ask-favour",
+            "lp:lex.yasumu.take-off",
+        ],
+        expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
+        expected_batch0_overlaps: &[],
+        expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
+        expected_lps_sha256: "3811aa66613edfac03ce684ffce8e5903777c7c345c923e105a1dfc8293bc4a5",
+        expected_total_strings: 12302,
+        expected_total_chars: 168416,
+        check_no_held_id_in_staged_body: false,
+        pins: &P2B_PINS,
+    };
+    verify_staged_pack(&spec);
+}
+
+#[test]
+fn p3_staged_graph_and_content_are_valid_and_verbatim() {
+    let spec = PackSpec {
+        name: "p3",
+        source_schema: "kotogram-curator-support-pack/v1",
+        source_content_sha256: "da0d803e4c990c29afb92ff5422ca930417cdbdced1ed5e6c1be39ef839a2e6b",
+        review_verdicts_sha256: "72a812e20cff57b8515645423b8e49671856d8f8ea780f149fc2946f85599d06",
+        review_report_sha256: "08c0daed83faeed93cbecbd330197217286437b8261ca7c55f5ec997d539a481",
+        reviewer_id: "review-support-p3",
+        review_lease: "lse_64",
+        review_fence: 64,
+        expected_nodes: 12,
+        expected_prompts: 48,
+        expected_roots: 0,
+        expected_ext_scaffolds: 57,
+        expected_held_ids: &[
+            "lp:lex.chuushin.centre",
+            "lp:lex.douryou.coworker",
+            "lp:lex.ryokou-chuu.during-trip",
+        ],
+        expected_held_texts: &[
+            "祖母はいつも家の中心です。",
+            "同僚は明日休みます。",
+            "先生は旅行中です。",
+        ],
+        expected_batch0_overlaps: &[],
+        expected_rules_sha256: "5eb9d08d27c02266c167d4757881b3964ddf8234df0aa90dc548746375cfd549",
+        expected_lps_sha256: "d1c983c64fa0ad70a6e1549f2bd4d38b6c3ae6ed43078faadda1dfa07827d1da",
+        expected_total_strings: 7304,
+        expected_total_chars: 96192,
+        check_no_held_id_in_staged_body: true,
+        pins: &P3_PINS,
+    };
+    verify_staged_pack(&spec);
+}
+
+#[test]
+fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
+    let root = repo_root();
+    let support_packs = ["starter", "p1", "p2a", "p2b", "p3"];
+    let all_packs = [
+        "starter", "p1", "p2a", "p2b", "p3", "batch0", "batch1", "batch2",
+    ];
+
+    let mut support_lps = BTreeSet::new();
+    let mut support_prompts = 0_usize;
+    let mut support_held_total = 0_usize;
+    for pack in support_packs {
+        let (_, g) =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        for lid in g.nodes.keys() {
+            assert!(
+                support_lps.insert(lid.as_str().to_owned()),
+                "support overlap: {lid} in {pack}"
+            );
+        }
+        support_prompts += g.prompts.len();
+        let c: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("data/staged/{pack}/content.json")))
+                .expect("read support content"),
+        )
+        .expect("parse support content");
+        support_held_total += c["excluded_held_lp_ids"].as_array().expect("held").len();
+    }
+    assert_eq!(support_lps.len(), 86);
+    assert_eq!(support_prompts, 344);
+    assert_eq!(support_held_total, 12);
+
+    let mut lp_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut prompt_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut raw_lp_records = 0_usize;
+
+    for pack in all_packs {
+        let (_, g) =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        raw_lp_records += g.nodes.len();
+        for lid in g.nodes.keys() {
+            lp_owners
+                .entry(lid.as_str().to_owned())
+                .or_default()
+                .push(pack);
+        }
+        for pid in g.prompts.keys() {
+            prompt_owners
+                .entry(pid.as_str().to_owned())
+                .or_default()
+                .push(pack);
+        }
+    }
+
+    let prompt_collisions: BTreeMap<&str, &Vec<&str>> = prompt_owners
+        .iter()
+        .filter(|(_, owners)| owners.len() > 1)
+        .map(|(k, v)| (k.as_str(), v))
+        .collect();
+    assert!(
+        prompt_collisions.is_empty(),
+        "unexpected prompt ID collisions: {prompt_collisions:?}"
+    );
+    assert_eq!(prompt_owners.len(), 680);
+
+    // Exactly 4 accepted LP IDs intentionally overlap with batch0 under Batch 0's
+    // declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs).
+    let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
+        .iter()
+        .filter(|(_, owners)| owners.len() > 1)
+        .map(|(k, v)| (k.as_str(), v.clone()))
+        .collect();
+    let expected_overlaps = BTreeMap::from([
+        ("lp:gram.ni.passive-agent", vec!["starter", "batch0"]),
+        ("lp:gram.ni.source-giver", vec!["starter", "batch0"]),
+        ("lp:gram.no.noun-link", vec!["p2a", "batch0"]),
+        (
+            "lp:gram.passive.adversative-indirect",
+            vec!["starter", "batch0"],
+        ),
+    ]);
+    assert_eq!(lp_collisions, expected_overlaps);
+    assert_eq!(raw_lp_records, 170);
+    assert_eq!(lp_owners.len(), 166);
+
+    // Cross-check all 4 against data/staged/batch0/content.json's overlaps array.
+    let b0_doc: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("data/staged/batch0/content.json")).expect("read batch0"),
+    )
+    .expect("parse batch0");
+    let b0_overlap_map: BTreeMap<&str, &Value> = b0_doc["overlaps"]
+        .as_array()
+        .expect("b0 overlaps")
+        .iter()
+        .filter(|o| matches!(o["also_in"].as_str(), Some("starter_pack" | "p2a_pack")))
+        .map(|o| (o["lp"].as_str().expect("lp"), o))
+        .collect();
+    for (&lid, owners) in &expected_overlaps {
+        let b0_entry = b0_overlap_map
+            .get(lid)
+            .unwrap_or_else(|| panic!("{lid} missing from batch0 overlaps"));
+        let pack = owners[0];
+        let p_doc: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("data/staged/{pack}/content.json")))
+                .expect("read pack content"),
+        )
+        .expect("parse pack content");
+        let p_entry = p_doc["overlaps"]
+            .as_array()
+            .expect("pack overlaps")
+            .iter()
+            .find(|o| o["lp"].as_str() == Some(lid))
+            .unwrap_or_else(|| panic!("{lid} missing from {pack} overlaps"));
+        assert_eq!(
+            p_entry["sentences_here"], b0_entry["sentences_there"],
+            "{lid}"
+        );
+        assert_eq!(
+            p_entry["sentences_there"], b0_entry["sentences_here"],
+            "{lid}"
+        );
+    }
+}
+
+#[test]
+fn batch2_starter_merge_targets_resolve_in_staged_starter_graph() {
+    let root = repo_root();
+    let (_, starter_graph) =
+        load_and_roundtrip_graph(&root.join("data/staged/starter/lp-graph.json"));
+    let starter_content: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("data/staged/starter/content.json"))
+            .expect("read starter content"),
+    )
+    .expect("parse starter content");
+    let starter_pack_sha = starter_content["provenance"]["source_content_sha256"]
+        .as_str()
+        .expect("starter sha");
+    let starter_report_sha = starter_content["provenance"]["review_report_sha256"]
+        .as_str()
+        .expect("starter report sha");
+
+    for required_lp in [
+        "lp:gram.desu.polite-copula",
+        "lp:gram.passive.direct",
+        "lp:morph.passive.godan",
+        "lp:morph.passive.ichidan",
+    ] {
+        assert!(
+            starter_graph.nodes.contains_key(&LpId::from(required_lp)),
+            "missing Batch 2 merge/form target {required_lp} in staged starter graph"
+        );
+    }
+
+    let b2_disp: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("data/dispositions/batch2.json")).expect("read batch2 disp"),
+    )
+    .expect("parse batch2 disp");
+    let mut checked_files = BTreeSet::new();
+    for entry in b2_disp["files"].as_array().expect("files array") {
+        if entry["disposition"].as_str() != Some("merged_into") {
+            continue;
+        }
+        let merge = &entry["merge"];
+        if merge["target_pack"].as_str()
+            != Some("curator-starter-patch/revised-starter-pack-v2.json")
+        {
+            continue;
+        }
+        let fname = entry["file"].as_str().expect("file");
+        checked_files.insert(fname);
+        assert_eq!(
+            merge["target_pack_sha256"].as_str(),
+            Some(starter_pack_sha),
+            "{fname}"
+        );
+        assert_eq!(
+            merge["target_review"]["sha256"].as_str(),
+            Some(starter_report_sha),
+            "{fname}"
+        );
+        let target_lp = merge["target_lp"].as_str().expect("target_lp");
+        assert!(
+            starter_graph.nodes.contains_key(&LpId::from(target_lp)),
+            "{fname}: missing {target_lp}"
+        );
+        for sid in merge["target_sentences"]
+            .as_array()
+            .expect("target_sentences")
+        {
+            let sid = sid.as_str().expect("sid");
+            assert!(
+                starter_graph.prompts.contains_key(&PromptId::from(sid)),
+                "{fname}: missing prompt {sid}"
+            );
+        }
+        for flp in merge["target_form_lps"]
+            .as_array()
+            .expect("target_form_lps")
+        {
+            let flp = flp.as_str().expect("flp");
+            assert!(
+                starter_graph.nodes.contains_key(&LpId::from(flp)),
+                "{fname}: missing form LP {flp}"
+            );
+        }
+    }
+    assert_eq!(
+        checked_files,
+        BTreeSet::from([
+            "Verb[(ら)れる] (direct passive).yaml",
+            "です (polite copula).yaml",
+        ])
+    );
+}
