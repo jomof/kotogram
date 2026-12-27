@@ -17,8 +17,8 @@ const CSS = `
   --kg-focus: var(--kg-fg);
   --kg-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kg-font-jp: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", var(--kg-font);
-  --kg-size: 1rem;
-  --kg-size-jp: 1.375rem;
+  --kg-size: medium;
+  --kg-size-jp: 1.375em;
   display: block;
   container-type: inline-size;
   background: var(--kg-bg);
@@ -36,18 +36,33 @@ const CSS = `
   --kg-action-fg: light-dark(#ffffff, #0b1018);
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
 }
+:host([data-surface="bg"]) { --kg-surface: var(--kg-bg); }
 :host([data-action-fg="fg"]) button.main { color: var(--kg-fg); }
 :host([data-action-fg="bg"]) button.main { color: var(--kg-bg); }
 *, *::before, *::after { box-sizing: border-box; }
 .root {
+  all: initial;
+  box-sizing: border-box;
+  color-scheme: light dark;
   position: relative;
-  padding: 1rem;
-  max-width: 44rem;
+  padding: 1em;
+  max-width: 704px;
   margin-inline: auto;
   display: grid;
-  gap: 1rem;
+  gap: 1em;
+  color: var(--kg-fg);
+  background: var(--kg-bg);
+  font: 400 var(--kg-size)/1.5 var(--kg-font);
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: normal;
 }
-.action-probe {
+:host([data-scheme="light"]) .root { color-scheme: light; }
+:host([data-scheme="dark"]) .root { color-scheme: dark; }
+:host([data-theme="own"]) .root { color-scheme: light dark; }
+.theme-probe {
   position: absolute;
   top: 0;
   left: 0;
@@ -56,19 +71,22 @@ const CSS = `
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  background: var(--kg-action);
-  color: var(--kg-action-fg);
 }
+.bg-probe { background-color: var(--kg-bg); }
+.fg-probe { background-color: var(--kg-fg); }
+.surface-probe { background-color: var(--kg-surface); }
+.action-probe { background-color: var(--kg-action); }
+.action-fg-probe { background-color: var(--kg-action-fg); }
 .meta {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1em;
   color: var(--kg-text-2);
-  font-size: .875rem;
+  font-size: .875em;
 }
 h2, p, ul { margin: 0; }
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.25em;
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -78,9 +96,9 @@ h2 {
 .register b { color: var(--kg-fg); }
 .teach {
   border-block: 1px solid var(--kg-hairline);
-  padding-block: .75rem;
+  padding-block: .75em;
   display: grid;
-  gap: .5rem;
+  gap: .5em;
   overflow-wrap: anywhere;
 }
 .teach-ex { color: var(--kg-text-2); overflow-wrap: anywhere; }
@@ -89,7 +107,7 @@ h2 {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem .75rem;
+  gap: .25em .75em;
   color: var(--kg-text-2);
 }
 [lang="ja"] {
@@ -97,38 +115,41 @@ h2 {
   font-size: var(--kg-size-jp);
   line-height: 1.7;
 }
+.typed [lang="ja"] {
+  font-size: 1.571em;
+}
 .sofar {
   border-block: 1px solid var(--kg-hairline);
-  padding-block: .75rem;
-  min-height: 4.5rem;
+  padding-block: .75em;
+  min-height: 4.5em;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: .25rem .75rem;
+  gap: .25em .75em;
 }
 .sofar .more { color: var(--kg-text-2); }
 .hints {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: .25rem;
+  gap: .25em;
   color: var(--kg-text-2);
 }
-.fb { min-height: 1.5rem; overflow-wrap: anywhere; }
+.fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
 .fb[data-tone="differs"] { color: var(--kg-differs); }
 .entry {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: .5rem;
+  gap: .5em;
   align-items: end;
 }
 label { grid-column: 1 / -1; }
 input {
   width: 100%;
   min-width: 0;
-  min-height: max(44px, 2.75rem);
-  padding: .25rem .625rem;
+  min-height: max(44px, 2em);
+  padding: .182em .455em;
   color: var(--kg-fg);
   background: var(--kg-surface);
   border: 1px solid var(--kg-edge);
@@ -137,15 +158,15 @@ input {
 .typed {
   grid-column: 1 / -1;
   color: var(--kg-text-2);
-  font-size: .875rem;
-  min-height: 1.3rem;
+  font-size: .875em;
+  min-height: 1.5em;
   overflow-wrap: anywhere;
 }
 button {
   font: inherit;
-  min-height: max(44px, 2.75rem);
-  min-width: max(44px, 2.75rem);
-  padding: .25rem .875rem;
+  min-height: max(44px, 2.75em);
+  min-width: max(44px, 2.75em);
+  padding: .25em .875em;
   border-radius: 4px;
   cursor: pointer;
   color: var(--kg-fg);
@@ -162,25 +183,25 @@ button:disabled {
   opacity: .72;
 }
 :focus-visible { outline: 3px solid var(--kg-focus); outline-offset: 2px; }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5em; }
 .panel {
   border-top: 1px solid var(--kg-hairline);
-  padding-top: .75rem;
+  padding-top: .75em;
   display: grid;
-  gap: .5rem;
+  gap: .5em;
 }
-.panel-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: .5em; }
 .results {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: .25rem 1rem;
+  gap: .25em 1em;
   margin: 0;
 }
 .results dt { color: var(--kg-text-2); }
 .results dd { margin: 0; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
-@container (max-width: 22rem) {
-  .root { padding: .75rem; }
+@container (max-width: 352px) {
+  .root { padding: .75em; }
   .entry { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -237,6 +258,414 @@ const ERR_SESSION_REV_CONFLICT = -32001;
 const ERR_UNAUTHORIZED = -32003;
 const FULLWIDTH_ZERO = 0xff10;
 const FULLWIDTH_NINE = 0xff19;
+const JP_TEXT_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
+const ASCII_ALPHA_RE = /^[A-Za-z]$/;
+const ASCII_UPPER_RE = /^[A-Z]$/;
+
+// Mirror of crates/kg-input/src/table.rs ROMAJI_TABLE (prefix-free, lowercase keys).
+const ROMAJI_ENTRIES = Object.freeze([
+  ['a', 'あ'], ['i', 'い'], ['u', 'う'], ['e', 'え'], ['o', 'お'],
+  ['ka', 'か'], ['ki', 'き'], ['ku', 'く'], ['ke', 'け'], ['ko', 'こ'],
+  ['kya', 'きゃ'], ['kyi', 'きぃ'], ['kyu', 'きゅ'], ['kye', 'きぇ'], ['kyo', 'きょ'],
+  ['kwa', 'くぁ'], ['kwi', 'くぃ'], ['kwu', 'くぅ'], ['kwe', 'くぇ'], ['kwo', 'くぉ'],
+  ['ga', 'が'], ['gi', 'ぎ'], ['gu', 'ぐ'], ['ge', 'げ'], ['go', 'ご'],
+  ['gya', 'ぎゃ'], ['gyi', 'ぎぃ'], ['gyu', 'ぎゅ'], ['gye', 'ぎぇ'], ['gyo', 'ぎょ'],
+  ['gwa', 'ぐぁ'], ['gwi', 'ぐぃ'], ['gwu', 'ぐぅ'], ['gwe', 'ぐぇ'], ['gwo', 'ぐぉ'],
+  ['sa', 'さ'], ['si', 'し'], ['shi', 'し'], ['su', 'す'], ['se', 'せ'], ['so', 'そ'],
+  ['sha', 'しゃ'], ['shu', 'しゅ'], ['she', 'しぇ'], ['sho', 'しょ'],
+  ['sya', 'しゃ'], ['syi', 'しぃ'], ['syu', 'しゅ'], ['sye', 'しぇ'], ['syo', 'しょ'],
+  ['swa', 'すぁ'], ['swi', 'すぃ'], ['swu', 'すぅ'], ['swe', 'すぇ'], ['swo', 'すぉ'],
+  ['za', 'ざ'], ['zi', 'じ'], ['zu', 'ず'], ['ze', 'ぜ'], ['zo', 'ぞ'],
+  ['zya', 'じゃ'], ['zyi', 'じぃ'], ['zyu', 'じゅ'], ['zye', 'じぇ'], ['zyo', 'じょ'],
+  ['ja', 'じゃ'], ['ji', 'じ'], ['ju', 'じゅ'], ['je', 'じぇ'], ['jo', 'じょ'],
+  ['jya', 'じゃ'], ['jyi', 'じぃ'], ['jyu', 'じゅ'], ['jye', 'じぇ'], ['jyo', 'じょ'],
+  ['ta', 'た'], ['ti', 'ち'], ['tu', 'つ'], ['te', 'て'], ['to', 'と'],
+  ['chi', 'ち'], ['tsu', 'つ'],
+  ['cha', 'ちゃ'], ['chu', 'ちゅ'], ['che', 'ちぇ'], ['cho', 'ちょ'],
+  ['cya', 'ちゃ'], ['cyi', 'ちぃ'], ['cyu', 'ちゅ'], ['cye', 'ちぇ'], ['cyo', 'ちょ'],
+  ['tya', 'ちゃ'], ['tyi', 'ちぃ'], ['tyu', 'ちゅ'], ['tye', 'ちぇ'], ['tyo', 'ちょ'],
+  ['tsa', 'つぁ'], ['tsi', 'つぃ'], ['tse', 'つぇ'], ['tso', 'つぉ'],
+  ['tha', 'てゃ'], ['thi', 'てぃ'], ['thu', 'てゅ'], ['the', 'てぇ'], ['tho', 'てょ'],
+  ['twa', 'とぁ'], ['twi', 'とぃ'], ['twu', 'とぅ'], ['twe', 'とぇ'], ['two', 'とぉ'],
+  ['tcha', 'っちゃ'], ['tchi', 'っち'], ['tchu', 'っちゅ'], ['tche', 'っちぇ'], ['tcho', 'っちょ'],
+  ['da', 'だ'], ['di', 'ぢ'], ['du', 'づ'], ['de', 'で'], ['do', 'ど'],
+  ['dzi', 'ぢ'], ['dzu', 'づ'],
+  ['dya', 'ぢゃ'], ['dyi', 'ぢぃ'], ['dyu', 'ぢゅ'], ['dye', 'ぢぇ'], ['dyo', 'ぢょ'],
+  ['dha', 'でゃ'], ['dhi', 'でぃ'], ['dhu', 'でゅ'], ['dhe', 'でぇ'], ['dho', 'でょ'],
+  ['dwa', 'どぁ'], ['dwi', 'どぃ'], ['dwu', 'どぅ'], ['dwe', 'どぇ'], ['dwo', 'どぉ'],
+  ['na', 'な'], ['ni', 'に'], ['nu', 'ぬ'], ['ne', 'ね'], ['no', 'の'],
+  ['nya', 'にゃ'], ['nyi', 'にぃ'], ['nyu', 'にゅ'], ['nye', 'にぇ'], ['nyo', 'にょ'],
+  ['nn', 'ん'],
+  ['ha', 'は'], ['hi', 'ひ'], ['hu', 'ふ'], ['he', 'へ'], ['ho', 'ほ'],
+  ['hya', 'ひゃ'], ['hyi', 'ひぃ'], ['hyu', 'ひゅ'], ['hye', 'ひぇ'], ['hyo', 'ひょ'],
+  ['fa', 'ふぁ'], ['fi', 'ふぃ'], ['fu', 'ふ'], ['fe', 'ふぇ'], ['fo', 'ふぉ'],
+  ['fya', 'ふゃ'], ['fyi', 'ふぃ'], ['fyu', 'ふゅ'], ['fye', 'ふぇ'], ['fyo', 'ふょ'],
+  ['fwa', 'ふぁ'], ['fwi', 'ふぃ'], ['fwu', 'ふぅ'], ['fwe', 'ふぇ'], ['fwo', 'ふぉ'],
+  ['ba', 'ば'], ['bi', 'び'], ['bu', 'ぶ'], ['be', 'べ'], ['bo', 'ぼ'],
+  ['bya', 'びゃ'], ['byi', 'びぃ'], ['byu', 'びゅ'], ['bye', 'びぇ'], ['byo', 'びょ'],
+  ['pa', 'ぱ'], ['pi', 'ぴ'], ['pu', 'ぷ'], ['pe', 'ぺ'], ['po', 'ぽ'],
+  ['pya', 'ぴゃ'], ['pyi', 'ぴぃ'], ['pyu', 'ぴゅ'], ['pye', 'ぴぇ'], ['pyo', 'ぴょ'],
+  ['ma', 'ま'], ['mi', 'み'], ['mu', 'む'], ['me', 'め'], ['mo', 'も'],
+  ['mya', 'みゃ'], ['myi', 'みぃ'], ['myu', 'みゅ'], ['mye', 'みぇ'], ['myo', 'みょ'],
+  ['ya', 'や'], ['yu', 'ゆ'], ['ye', 'いぇ'], ['yo', 'よ'],
+  ['ra', 'ら'], ['ri', 'り'], ['ru', 'る'], ['re', 'れ'], ['ro', 'ろ'],
+  ['rya', 'りゃ'], ['ryi', 'りぃ'], ['ryu', 'りゅ'], ['rye', 'りぇ'], ['ryo', 'りょ'],
+  ['wa', 'わ'], ['wi', 'うぃ'], ['we', 'うぇ'], ['wo', 'を'],
+  ['wha', 'うぁ'], ['whi', 'うぃ'], ['whu', 'う'], ['whe', 'うぇ'], ['who', 'うぉ'],
+  ['wyi', 'ゐ'], ['wye', 'ゑ'],
+  ['va', 'ゔぁ'], ['vi', 'ゔぃ'], ['vu', 'ゔ'], ['ve', 'ゔぇ'], ['vo', 'ゔぉ'],
+  ['vya', 'ゔゃ'], ['vyu', 'ゔゅ'], ['vyo', 'ゔょ'],
+  ['qa', 'くぁ'], ['qi', 'くぃ'], ['qu', 'く'], ['qe', 'くぇ'], ['qo', 'くぉ'],
+  ['xa', 'ぁ'], ['xi', 'ぃ'], ['xu', 'ぅ'], ['xe', 'ぇ'], ['xo', 'ぉ'],
+  ['xya', 'ゃ'], ['xyi', 'ぃ'], ['xyu', 'ゅ'], ['xye', 'ぇ'], ['xyo', 'ょ'],
+  ['xtu', 'っ'], ['xtsu', 'っ'], ['xwa', 'ゎ'], ['xka', 'ヵ'], ['xke', 'ヶ'],
+  ['la', 'ぁ'], ['li', 'ぃ'], ['lu', 'ぅ'], ['le', 'ぇ'], ['lo', 'ぉ'],
+  ['lya', 'ゃ'], ['lyi', 'ぃ'], ['lyu', 'ゅ'], ['lye', 'ぇ'], ['lyo', 'ょ'],
+  ['ltu', 'っ'], ['ltsu', 'っ'], ['lwa', 'ゎ'], ['lka', 'ヵ'], ['lke', 'ヶ'],
+]);
+
+const ROMAJI_MAP = new Map(ROMAJI_ENTRIES);
+const ROMAJI_PREFIXES = (() => {
+  const set = new Set();
+  for (const [romaji] of ROMAJI_ENTRIES) {
+    for (let i = 1; i < romaji.length; i += 1) {
+      set.add(romaji.slice(0, i));
+    }
+  }
+  return set;
+})();
+const GEMINATABLE_CONSONANTS = new Set('bcdfghjkmpqrstvwz'.split(''));
+const EXTENDED_PUNCT_MAP = new Map([
+  ['.', '。'],
+  [',', '、'],
+  ['[', '「'],
+  [']', '」'],
+  ['/', '・'],
+  ['~', '〜'],
+  ['!', '！'],
+  ['?', '？'],
+]);
+const GRAPHEME_SEGMENTER =
+  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('ja', { granularity: 'grapheme' })
+    : null;
+
+function hiraganaToKatakana(text) {
+  let out = '';
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    out += cp >= 0x3041 && cp <= 0x3096 ? String.fromCodePoint(cp + 0x0060) : ch;
+  }
+  return out;
+}
+
+function mapPunctuation(ch, convertExtended) {
+  if (ch === '-') return 'ー';
+  if (!convertExtended) return null;
+  return EXTENDED_PUNCT_MAP.get(ch) ?? null;
+}
+
+function splitGraphemes(text) {
+  if (!text) return [];
+  if (GRAPHEME_SEGMENTER) {
+    return Array.from(GRAPHEME_SEGMENTER.segment(text), (seg) => seg.segment);
+  }
+  return Array.from(text);
+}
+
+function countGraphemes(text) {
+  return splitGraphemes(text).length;
+}
+
+function popLastGrapheme(text) {
+  const parts = splitGraphemes(text);
+  if (parts.length === 0) return '';
+  parts.pop();
+  return parts.join('');
+}
+
+function splitTrailingAscii(text) {
+  let idx = text.length;
+  while (idx > 0 && ASCII_ALPHA_RE.test(text[idx - 1])) {
+    idx -= 1;
+  }
+  return { prefix: text.slice(0, idx), pending: text.slice(idx) };
+}
+
+/** Pure-JS mirror of crates/kg-input/src/{lib,table}.rs (zero external dependencies). */
+export class KgInputEngine {
+  #mode;
+  #prevNonKatakana;
+  #convertExtendedPunctuation;
+  #flushTrailingNOnPaste;
+  #committed = '';
+  #pendingRomaji = '';
+  #imeComposing = false;
+  #imePreedit = '';
+
+  constructor(config = {}) {
+    const initialMode =
+      config.initialMode === 'hiragana' || config.initialMode === 'katakana'
+        ? config.initialMode
+        : 'auto';
+    this.#mode = initialMode;
+    this.#prevNonKatakana = initialMode === 'katakana' ? 'auto' : initialMode;
+    this.#convertExtendedPunctuation = config.convertExtendedPunctuation !== false;
+    this.#flushTrailingNOnPaste = config.flushTrailingNOnPaste !== false;
+  }
+
+  get mode() {
+    return this.#mode;
+  }
+
+  get committed() {
+    return this.#committed;
+  }
+
+  get pendingRomaji() {
+    return this.#pendingRomaji;
+  }
+
+  get imePreedit() {
+    return this.#imePreedit;
+  }
+
+  get isComposing() {
+    return this.#imeComposing;
+  }
+
+  displayText() {
+    return this.#committed + (this.#imeComposing ? this.#imePreedit : this.#pendingRomaji);
+  }
+
+  setMode(mode) {
+    if (mode !== 'auto' && mode !== 'hiragana' && mode !== 'katakana') return;
+    if (mode !== 'katakana') {
+      this.#prevNonKatakana = mode;
+    }
+    this.#mode = mode;
+  }
+
+  toggleKatakana() {
+    if (this.#mode === 'katakana') {
+      this.#mode = this.#prevNonKatakana;
+    } else {
+      this.#prevNonKatakana = this.#mode;
+      this.#mode = 'katakana';
+    }
+  }
+
+  clear() {
+    this.#committed = '';
+    this.#pendingRomaji = '';
+    this.#imePreedit = '';
+    this.#imeComposing = false;
+  }
+
+  seed(committed, pendingRomaji = '') {
+    this.#committed = committed ? committed.normalize('NFC') : '';
+    this.#pendingRomaji = pendingRomaji || '';
+    this.#imePreedit = '';
+    this.#imeComposing = false;
+  }
+
+  pushKey(ch) {
+    if (this.#imeComposing || !ch) return;
+    this.#processChar(ch);
+  }
+
+  backspace() {
+    if (this.#imeComposing) {
+      this.#imePreedit = popLastGrapheme(this.#imePreedit);
+      return;
+    }
+    if (this.#pendingRomaji.length > 0) {
+      this.#pendingRomaji = this.#pendingRomaji.slice(0, -1);
+      return;
+    }
+    this.#committed = popLastGrapheme(this.#committed);
+  }
+
+  enter() {
+    if (this.#imeComposing) return null;
+    this.flushPendingAll();
+    const out = this.#committed;
+    this.#committed = '';
+    return out;
+  }
+
+  previewFlushed() {
+    if (!this.#pendingRomaji) return this.#committed;
+    const pending = this.#pendingRomaji;
+    const lower = pending.toLowerCase();
+    let tail = '';
+    if (lower === 'n') {
+      tail = this.#applyScript('ん', pending);
+    } else if (lower.startsWith('n')) {
+      tail = this.#applyScript('ん', pending[0]) + pending.slice(1);
+    } else {
+      tail = pending;
+    }
+    return (this.#committed + tail).normalize('NFC');
+  }
+
+  flushPendingAll() {
+    if (!this.#pendingRomaji) return;
+    const pending = this.#pendingRomaji;
+    this.#pendingRomaji = '';
+    const lower = pending.toLowerCase();
+    if (lower === 'n') {
+      this.#pushCommittedNfc(this.#applyScript('ん', pending));
+    } else if (lower.startsWith('n')) {
+      this.#pushCommittedNfc(this.#applyScript('ん', pending[0]));
+      this.#pushCommittedNfc(pending.slice(1));
+    } else {
+      this.#pushCommittedNfc(pending);
+    }
+  }
+
+  paste(text) {
+    if (!text) return;
+    if (this.#imeComposing) {
+      const preedit = this.#imePreedit;
+      this.#imePreedit = '';
+      this.#imeComposing = false;
+      if (preedit) {
+        this.#pushCommittedNfc(preedit);
+      }
+    }
+    const normalized = text.normalize('NFC');
+    for (const ch of normalized) {
+      this.#processChar(ch);
+    }
+    if (this.#flushTrailingNOnPaste && this.#pendingRomaji.toLowerCase() === 'n') {
+      this.flushPendingAll();
+    }
+  }
+
+  compositionStart() {
+    this.flushPendingAll();
+    this.#imeComposing = true;
+    this.#imePreedit = '';
+  }
+
+  compositionUpdate(preedit) {
+    if (!this.#imeComposing) {
+      this.compositionStart();
+    }
+    this.#imePreedit = preedit ? preedit.normalize('NFC') : '';
+  }
+
+  compositionEnd(text) {
+    const wasComposing = this.#imeComposing;
+    this.#imePreedit = '';
+    this.#imeComposing = false;
+    if (text) {
+      if (!wasComposing) {
+        this.flushPendingAll();
+      }
+      this.#pushCommittedNfc(text);
+    }
+  }
+
+  compositionCancel() {
+    this.#imePreedit = '';
+    this.#imeComposing = false;
+  }
+
+  #processChar(ch) {
+    if (ch === "'") {
+      if (this.#pendingRomaji.toLowerCase() === 'n') {
+        const pending = this.#pendingRomaji;
+        this.#pendingRomaji = '';
+        this.#pushCommittedNfc(this.#applyScript('ん', pending));
+      } else {
+        this.flushPendingAll();
+        this.#pushCommittedNfc("'");
+      }
+      return;
+    }
+
+    if (ASCII_ALPHA_RE.test(ch)) {
+      this.#pendingRomaji += ch;
+      this.#drainPending();
+      return;
+    }
+
+    this.flushPendingAll();
+    const mapped = mapPunctuation(ch, this.#convertExtendedPunctuation);
+    this.#pushCommittedNfc(mapped ?? ch);
+  }
+
+  #drainPending() {
+    while (this.#pendingRomaji.length > 0) {
+      const lower = this.#pendingRomaji.toLowerCase();
+
+      const exact = ROMAJI_MAP.get(lower);
+      if (exact !== undefined) {
+        const raw = this.#pendingRomaji;
+        this.#pendingRomaji = '';
+        this.#pushCommittedNfc(this.#applyScript(exact, raw));
+        return;
+      }
+
+      if (ROMAJI_PREFIXES.has(lower)) {
+        return;
+      }
+
+      if (lower.startsWith('n') && lower.length >= 2) {
+        const first = this.#pendingRomaji[0];
+        this.#pendingRomaji = this.#pendingRomaji.slice(1);
+        this.#pushCommittedNfc(this.#applyScript('ん', first));
+        continue;
+      }
+
+      if (lower.length >= 2 && lower[0] === lower[1] && GEMINATABLE_CONSONANTS.has(lower[0])) {
+        const pairUpper =
+          ASCII_UPPER_RE.test(this.#pendingRomaji[0]) && ASCII_UPPER_RE.test(this.#pendingRomaji[1]);
+        this.#pendingRomaji = this.#pendingRomaji.slice(1);
+        const sokuon =
+          this.#mode === 'katakana' || (this.#mode === 'auto' && pairUpper) ? 'ッ' : 'っ';
+        this.#pushCommittedNfc(sokuon);
+        continue;
+      }
+
+      const literal = this.#pendingRomaji[0];
+      this.#pendingRomaji = this.#pendingRomaji.slice(1);
+      this.#pushCommittedNfc(literal);
+    }
+  }
+
+  #applyScript(hiragana, rawToken) {
+    let toKatakana = false;
+    if (this.#mode === 'katakana') {
+      toKatakana = true;
+    } else if (this.#mode === 'auto') {
+      let sawAlpha = false;
+      let allUpper = true;
+      for (const c of rawToken) {
+        if (ASCII_ALPHA_RE.test(c)) {
+          sawAlpha = true;
+          if (!ASCII_UPPER_RE.test(c)) {
+            allUpper = false;
+            break;
+          }
+        }
+      }
+      toKatakana = sawAlpha && allUpper;
+    }
+    return toKatakana ? hiraganaToKatakana(hiragana) : hiragana;
+  }
+
+  #pushCommittedNfc(text) {
+    if (!text) return;
+    if (/^[\x00-\x7f]+$/.test(text)) {
+      this.#committed += text;
+      return;
+    }
+    this.#committed = (this.#committed + text).normalize('NFC');
+  }
+}
 
 let sharedSheet = null;
 let colorCtx = null;
@@ -289,6 +718,16 @@ function rgbaLuminance(rgba) {
     0.7152 * channelLinear(rgba[1]) +
     0.0722 * channelLinear(rgba[2])
   );
+}
+
+function compositeRgba(fg, bg) {
+  const a = fg[3];
+  return [
+    fg[0] * a + bg[0] * (1 - a),
+    fg[1] * a + bg[1] * (1 - a),
+    fg[2] * a + bg[2] * (1 - a),
+    1,
+  ];
 }
 
 /** Computes WCAG 2.x relative luminance for any browser-resolved CSS color. */
@@ -492,6 +931,9 @@ export class KgPlay extends HTMLElement {
   #composing = false;
   #retryState = null;
   #openPanel = null;
+  #inputEngine = new KgInputEngine();
+  #engineActive = false;
+  #committedRaw = [];
 
   static get observedAttributes() {
     return ['echo', 'session-id'];
@@ -578,7 +1020,7 @@ export class KgPlay extends HTMLElement {
     this.#connectionGen += 1;
   }
 
-  /** Synchronizes host tokens with paired fallback and >= 4.5:1 action button contrast. */
+  /** Synchronizes host tokens with paired fallback and >= 4.5:1 text/surface/action contrast. */
   syncTheme() {
     if (!this.isConnected) return;
     const cs = getComputedStyle(this);
@@ -592,27 +1034,52 @@ export class KgPlay extends HTMLElement {
 
     this.dataset.theme = 'host';
     delete this.dataset.scheme;
+    delete this.dataset.surface;
     delete this.dataset.actionFg;
 
-    const hostCs = getComputedStyle(this);
-    const bgRgba = parseColorRgba(hostCs.backgroundColor);
-    const fgRgba = parseColorRgba(hostCs.color);
+    // Probe inner shadow elements via non-inherited background-color so outer `*`
+    // cannot poison readings and invalid custom properties become IACVT transparent.
+    const bgRgba = parseColorRgba(getComputedStyle(this.#n.bgProbe).backgroundColor);
+    const fgRgba = parseColorRgba(getComputedStyle(this.#n.fgProbe).backgroundColor);
     if (!bgRgba || !fgRgba || bgRgba[3] === 0 || fgRgba[3] === 0) {
       this.#applyOwnTheme();
       return;
     }
 
+    const effFg = fgRgba[3] < 1 ? compositeRgba(fgRgba, bgRgba) : fgRgba;
     const bgLum = rgbaLuminance(bgRgba);
-    const fgLum = rgbaLuminance(fgRgba);
+    const fgLum = rgbaLuminance(effFg);
+    if (contrastRatio(bgLum, fgLum) < 4.5) {
+      this.#applyOwnTheme();
+      return;
+    }
+
     this.dataset.scheme = bgLum > 0.18 ? 'light' : 'dark';
 
-    const probeCs = getComputedStyle(this.#n.actionProbe);
-    const actionBgRgba = parseColorRgba(probeCs.backgroundColor);
-    const actionFgRgba = parseColorRgba(probeCs.color);
-    if (actionBgRgba && actionBgRgba[3] > 0 && actionFgRgba && actionFgRgba[3] > 0) {
-      const actionBgLum = rgbaLuminance(actionBgRgba);
-      const actionFgLum = rgbaLuminance(actionFgRgba);
-      if (contrastRatio(actionBgLum, actionFgLum) < 4.5) {
+    const surfaceRgba = parseColorRgba(getComputedStyle(this.#n.surfaceProbe).backgroundColor);
+    if (!surfaceRgba || surfaceRgba[3] === 0) {
+      this.dataset.surface = 'bg';
+    } else {
+      const effSurface = surfaceRgba[3] < 1 ? compositeRgba(surfaceRgba, bgRgba) : surfaceRgba;
+      const effFgOnSurface = fgRgba[3] < 1 ? compositeRgba(fgRgba, effSurface) : fgRgba;
+      if (contrastRatio(rgbaLuminance(effSurface), rgbaLuminance(effFgOnSurface)) < 4.5) {
+        this.dataset.surface = 'bg';
+      }
+    }
+
+    const actionBgRgba = parseColorRgba(getComputedStyle(this.#n.actionProbe).backgroundColor);
+    const actionFgRgba = parseColorRgba(getComputedStyle(this.#n.actionFgProbe).backgroundColor);
+    if (actionBgRgba && actionBgRgba[3] > 0) {
+      const effActionBg =
+        actionBgRgba[3] < 1 ? compositeRgba(actionBgRgba, bgRgba) : actionBgRgba;
+      const actionBgLum = rgbaLuminance(effActionBg);
+      const actionFgLum =
+        actionFgRgba && actionFgRgba[3] > 0
+          ? rgbaLuminance(
+              actionFgRgba[3] < 1 ? compositeRgba(actionFgRgba, effActionBg) : actionFgRgba
+            )
+          : null;
+      if (actionFgLum === null || contrastRatio(actionBgLum, actionFgLum) < 4.5) {
         const fgContrast = contrastRatio(actionBgLum, fgLum);
         const bgContrast = contrastRatio(actionBgLum, bgLum);
         this.dataset.actionFg = fgContrast >= bgContrast ? 'fg' : 'bg';
@@ -624,6 +1091,7 @@ export class KgPlay extends HTMLElement {
   #applyOwnTheme() {
     this.dataset.theme = 'own';
     delete this.dataset.scheme;
+    delete this.dataset.surface;
     delete this.dataset.actionFg;
     this.#mo?.takeRecords();
   }
@@ -645,7 +1113,14 @@ export class KgPlay extends HTMLElement {
     const n = this.#n;
     const el = this.#el.bind(this);
 
-    n.actionProbe = el('span', { className: 'action-probe', 'aria-hidden': 'true' });
+    n.bgProbe = el('span', { className: 'theme-probe bg-probe', 'aria-hidden': 'true' });
+    n.fgProbe = el('span', { className: 'theme-probe fg-probe', 'aria-hidden': 'true' });
+    n.surfaceProbe = el('span', { className: 'theme-probe surface-probe', 'aria-hidden': 'true' });
+    n.actionProbe = el('span', { className: 'theme-probe action-probe', 'aria-hidden': 'true' });
+    n.actionFgProbe = el('span', {
+      className: 'theme-probe action-fg-probe',
+      'aria-hidden': 'true',
+    });
     n.kind = el('span');
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.count);
@@ -708,7 +1183,11 @@ export class KgPlay extends HTMLElement {
     n.section = el(
       'section',
       { className: 'root', 'aria-labelledby': 'prompt' },
+      n.bgProbe,
+      n.fgProbe,
+      n.surfaceProbe,
       n.actionProbe,
+      n.actionFgProbe,
       n.meta,
       n.prompt,
       n.scene,
@@ -738,12 +1217,19 @@ export class KgPlay extends HTMLElement {
     });
     n.input.addEventListener('compositionend', () => {
       this.#composing = false;
+      this.#syncEngineVerbatim(n.input.value);
+      this.#typed = '';
+      this.#renderTyped();
     });
-    n.input.addEventListener('input', () => {
+    n.input.addEventListener('paste', (event) => {
+      this.#handlePasteEvent(event);
+    });
+    n.input.addEventListener('input', (event) => {
       if (this.#openPanel === 'menu') {
         this.#openPanel = null;
         this.#renderPanel();
       }
+      this.#handleInputEvent(event);
     });
     n.input.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
@@ -769,12 +1255,14 @@ export class KgPlay extends HTMLElement {
     });
 
     n.panel.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.keyCode === 229) {
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         this.#closePanel(true);
         return;
       }
-      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       const digit = menuDigitFromKey(event.key);
       if (digit === null) return;
       const buttons = n.panel.querySelectorAll('button');
@@ -784,6 +1272,243 @@ export class KgPlay extends HTMLElement {
         target.click();
       }
     });
+  }
+
+  #resetInputEngine() {
+    this.#inputEngine.clear();
+    this.#engineActive = false;
+    this.#committedRaw = [];
+  }
+
+  #syncEngineVerbatim(value) {
+    this.#inputEngine.seed(value || '', '');
+    this.#engineActive = Boolean(value);
+    this.#committedRaw = [];
+  }
+
+  #currentRawRomaji() {
+    const raw =
+      this.#committedRaw.map((unit) => unit.raw).join('') + this.#inputEngine.pendingRomaji;
+    return /[A-Za-z]/.test(raw) ? raw : '';
+  }
+
+  #syncTypedFromEngine() {
+    const raw = this.#currentRawRomaji();
+    this.#typed = raw;
+    this.#renderTyped();
+  }
+
+  #pushKeyIntoEngine(ch) {
+    const prevCommitted = this.#inputEngine.committed;
+    const prevG = countGraphemes(prevCommitted);
+    const prevPending = this.#inputEngine.pendingRomaji;
+    this.#inputEngine.pushKey(ch);
+    const newCommitted = this.#inputEngine.committed;
+    const newPending = this.#inputEngine.pendingRomaji;
+    if (newCommitted !== prevCommitted) {
+      const stream = prevPending + ch;
+      const consumedLen = Math.max(0, stream.length - newPending.length);
+      const consumed = stream.slice(0, consumedLen);
+      const deltaG = countGraphemes(newCommitted) - prevG;
+      if (deltaG > 0) {
+        this.#committedRaw.push({ raw: consumed, graphemes: deltaG });
+      } else if (this.#committedRaw.length > 0) {
+        this.#committedRaw[this.#committedRaw.length - 1].raw += consumed;
+      } else {
+        this.#committedRaw.push({ raw: consumed, graphemes: Math.max(1, countGraphemes(newCommitted)) });
+      }
+    }
+  }
+
+  #backspaceEngine() {
+    const hadPending = this.#inputEngine.pendingRomaji.length > 0;
+    this.#inputEngine.backspace();
+    if (!hadPending && this.#committedRaw.length > 0) {
+      const top = this.#committedRaw[this.#committedRaw.length - 1];
+      top.graphemes -= 1;
+      if (top.graphemes <= 0) {
+        this.#committedRaw.pop();
+      }
+    }
+    if (!this.#inputEngine.displayText()) {
+      this.#committedRaw = [];
+    }
+  }
+
+  #flushTrailingNInEngine() {
+    if (this.#inputEngine.pendingRomaji.toLowerCase() !== 'n') return;
+    const pending = this.#inputEngine.pendingRomaji;
+    this.#inputEngine.flushPendingAll();
+    this.#committedRaw.push({ raw: pending, graphemes: 1 });
+  }
+
+  #handleInputEvent(event) {
+    if (
+      this.#composing ||
+      event.isComposing ||
+      event.inputType === 'insertCompositionText' ||
+      event.inputType === 'insertFromComposition' ||
+      event.inputType === 'deleteCompositionText'
+    ) {
+      return;
+    }
+
+    const inp = this.#n.input;
+    const val = inp.value;
+    if (!val) {
+      this.#resetInputEngine();
+      this.#typed = '';
+      this.#renderTyped();
+      return;
+    }
+
+    const start = inp.selectionStart ?? val.length;
+    const end = inp.selectionEnd ?? val.length;
+    const prevDisplay = this.#inputEngine.displayText();
+
+    if (
+      (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') &&
+      typeof event.data === 'string' &&
+      event.data.length > 0
+    ) {
+      if (start === val.length && end === val.length) {
+        const prefix = val.slice(0, val.length - event.data.length);
+        if (prefix === prevDisplay && (this.#engineActive || prefix.length === 0)) {
+          this.#engineActive = true;
+          for (const ch of event.data) {
+            this.#pushKeyIntoEngine(ch);
+          }
+          const nextVal = this.#inputEngine.displayText();
+          if (inp.value !== nextVal) {
+            inp.value = nextVal;
+            inp.setSelectionRange(nextVal.length, nextVal.length);
+          }
+          this.#syncTypedFromEngine();
+          return;
+        }
+      }
+
+      const beforeStart = Math.max(0, start - event.data.length);
+      const before = val.slice(0, beforeStart);
+      const after = val.slice(end);
+      const { prefix, pending } = splitTrailingAscii(before);
+      const eng = new KgInputEngine({ initialMode: this.#inputEngine.mode });
+      eng.seed(prefix, pending);
+      for (const ch of event.data) {
+        eng.pushKey(ch);
+      }
+      const left = eng.displayText();
+      const nextVal = left + after;
+      if (inp.value !== nextVal) {
+        inp.value = nextVal;
+        inp.setSelectionRange(left.length, left.length);
+      }
+      if (after.length === 0) {
+        this.#inputEngine = eng;
+        this.#engineActive = true;
+        this.#committedRaw = [];
+        if (!prefix && /[A-Za-z]/.test(pending + event.data)) {
+          const gCount = countGraphemes(eng.committed);
+          if (gCount > 0) {
+            const consumed = (pending + event.data).slice(
+              0,
+              Math.max(0, pending.length + event.data.length - eng.pendingRomaji.length)
+            );
+            this.#committedRaw.push({ raw: consumed, graphemes: gCount });
+          }
+        }
+      } else {
+        this.#syncEngineVerbatim(nextVal);
+      }
+      this.#syncTypedFromEngine();
+      return;
+    }
+
+    if (
+      event.inputType === 'deleteContentBackward' &&
+      start === val.length &&
+      end === val.length &&
+      this.#engineActive &&
+      val.length < prevDisplay.length &&
+      prevDisplay.startsWith(val)
+    ) {
+      this.#backspaceEngine();
+      const nextVal = this.#inputEngine.displayText();
+      if (inp.value !== nextVal) {
+        inp.value = nextVal;
+        inp.setSelectionRange(nextVal.length, nextVal.length);
+      }
+      this.#syncTypedFromEngine();
+      return;
+    }
+
+    this.#syncEngineVerbatim(val);
+    this.#typed = '';
+    this.#renderTyped();
+  }
+
+  #handlePasteEvent(event) {
+    if (this.#composing) return;
+    const text = event.clipboardData?.getData('text/plain');
+    if (typeof text !== 'string') return;
+    event.preventDefault();
+    if (this.#openPanel === 'menu') {
+      this.#openPanel = null;
+      this.#renderPanel();
+    }
+    if (!text) return;
+
+    const inp = this.#n.input;
+    const val = inp.value;
+    const start = inp.selectionStart ?? val.length;
+    const end = inp.selectionEnd ?? val.length;
+    if (
+      start === val.length &&
+      end === val.length &&
+      (this.#engineActive || val.length === 0) &&
+      val === this.#inputEngine.displayText()
+    ) {
+      this.#engineActive = true;
+      const prevG = countGraphemes(this.#inputEngine.committed);
+      const prevPending = this.#inputEngine.pendingRomaji;
+      this.#inputEngine.paste(text);
+      const nextVal = this.#inputEngine.displayText();
+      inp.value = nextVal;
+      inp.setSelectionRange(nextVal.length, nextVal.length);
+      const deltaG = countGraphemes(this.#inputEngine.committed) - prevG;
+      const stream = prevPending + text;
+      const consumed = stream.slice(0, Math.max(0, stream.length - this.#inputEngine.pendingRomaji.length));
+      if (deltaG > 0) {
+        this.#committedRaw.push({ raw: consumed, graphemes: deltaG });
+      } else if (this.#committedRaw.length > 0 && consumed) {
+        this.#committedRaw[this.#committedRaw.length - 1].raw += consumed;
+      }
+      this.#syncTypedFromEngine();
+      return;
+    }
+
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const { prefix, pending } = splitTrailingAscii(before);
+    const eng = new KgInputEngine({ initialMode: this.#inputEngine.mode });
+    eng.seed(prefix, pending);
+    eng.paste(text);
+    const left = eng.displayText();
+    const nextVal = left + after;
+    inp.value = nextVal;
+    inp.setSelectionRange(left.length, left.length);
+    if (after.length === 0) {
+      this.#inputEngine = eng;
+      this.#engineActive = true;
+      this.#committedRaw = [];
+      if (!before && /[A-Za-z]/.test(text) && countGraphemes(eng.committed) > 0) {
+        const consumed = text.slice(0, Math.max(0, text.length - eng.pendingRomaji.length));
+        this.#committedRaw.push({ raw: consumed, graphemes: countGraphemes(eng.committed) });
+      }
+    } else {
+      this.#syncEngineVerbatim(nextVal);
+    }
+    this.#syncTypedFromEngine();
   }
 
   #resetDisconnected() {
@@ -807,6 +1532,7 @@ export class KgPlay extends HTMLElement {
     this.#canChallenge = false;
     this.#openPanel = null;
     this.#n.input.value = '';
+    this.#resetInputEngine();
     this.#render();
   }
 
@@ -993,6 +1719,7 @@ export class KgPlay extends HTMLElement {
           : null;
       if (prompt) {
         this.#n.input.value = '';
+        this.#resetInputEngine();
         this.#applyNewPrompt(result, prompt, 'none');
         this.#n.input.focus();
       } else {
@@ -1049,6 +1776,7 @@ export class KgPlay extends HTMLElement {
             : null;
       if (prompt) {
         this.#n.input.value = '';
+        this.#resetInputEngine();
         this.#applyNewPrompt(result, prompt, 'none');
         this.#emitReadyOnce();
         if (focusInput) {
@@ -1087,7 +1815,17 @@ export class KgPlay extends HTMLElement {
       await this.#finalizeSubmit(this.#connectionGen);
       return;
     }
-    const rawInput = this.#n.input.value;
+    let rawInput = this.#n.input.value;
+    if (this.#engineActive && rawInput === this.#inputEngine.displayText() && this.#inputEngine.pendingRomaji) {
+      if (this.#inputEngine.pendingRomaji.toLowerCase() === 'n') {
+        this.#flushTrailingNInEngine();
+        rawInput = this.#inputEngine.displayText();
+        this.#n.input.value = rawInput;
+        this.#syncTypedFromEngine();
+      } else {
+        rawInput = this.#inputEngine.previewFlushed();
+      }
+    }
     const trimmed = rawInput.trim();
     if (!trimmed) return;
 
@@ -1160,7 +1898,13 @@ export class KgPlay extends HTMLElement {
       this.#newlyPlacedIndex = -1;
     }
 
-    if (typeof result.typed === 'string') {
+    const liveRawRomaji =
+      this.#engineActive && this.#n.input.value === this.#inputEngine.displayText()
+        ? this.#currentRawRomaji()
+        : '';
+    if (liveRawRomaji) {
+      this.#typed = liveRawRomaji;
+    } else if (typeof result.typed === 'string') {
       this.#typed = result.typed;
     }
 
@@ -1199,6 +1943,7 @@ export class KgPlay extends HTMLElement {
 
     if (result.accepted === true || code === 'placed' || code === 'SLOT_FILLED') {
       this.#n.input.value = '';
+      this.#resetInputEngine();
       this.#typed = '';
       this.#lastRejectedInput = '';
       this.#canChallenge = false;
@@ -1217,21 +1962,27 @@ export class KgPlay extends HTMLElement {
       this.#feedbackTextOverride = '';
     }
 
-    this.#feedbackCode = code;
-
     if (
       result.completed === true ||
       result.given_up === true ||
       result.phase === 'complete' ||
       result.closed === true
     ) {
+      this.#feedbackCode = code;
       this.#enterComplete(result, result.given_up === true ? 'shown' : 'complete');
       return false;
     }
 
-    this.#render();
-    this.#n.input.focus();
-    return result.ready_to_submit === true;
+    const deferFeedback = result.ready_to_submit === true;
+    if (!deferFeedback) {
+      this.#feedbackCode = code;
+    }
+
+    this.#render({ updateFeedback: !deferFeedback });
+    if (!deferFeedback) {
+      this.#n.input.focus();
+    }
+    return deferFeedback;
   }
 
   async #finalizeSubmit(gen) {
@@ -1266,15 +2017,17 @@ export class KgPlay extends HTMLElement {
         this.#feedbackCode =
           serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode)
             ? serverCode
-            : 'not_matched';
+            : 'placed';
         this.#feedbackTextOverride = '';
         this.#render();
+        this.#n.input.focus();
       }
     } catch {
       if (gen !== this.#connectionGen) return;
       this.#feedbackCode = 'offline';
       this.#feedbackTextOverride = '';
       this.#render();
+      this.#n.input.focus();
     } finally {
       if (gen === this.#connectionGen) {
         this.#setBusy(false);
@@ -1471,6 +2224,7 @@ export class KgPlay extends HTMLElement {
       this.#lastRejectedInput = '';
       if (result.abstained === true) {
         this.#n.input.value = '';
+        this.#resetInputEngine();
         this.#typed = '';
         this.#enterComplete(result, 'challenged');
       } else {
@@ -1531,6 +2285,7 @@ export class KgPlay extends HTMLElement {
       this.#retryState = null;
       this.#hintsExhausted = false;
       const preservedBuffer = this.#n.input.value;
+      const preservedTyped = this.#typed;
       this.#feedbackCode = 'conflict';
       this.#feedbackTextOverride = '';
       try {
@@ -1553,6 +2308,7 @@ export class KgPlay extends HTMLElement {
         if (gen !== this.#connectionGen) return;
       }
       this.#n.input.value = preservedBuffer;
+      this.#typed = preservedTyped;
       this.#render();
       if (this.#phase === 'working') {
         this.#n.input.focus();
@@ -1580,7 +2336,15 @@ export class KgPlay extends HTMLElement {
   #renderTyped() {
     const hideEcho = this.getAttribute('echo') === 'kana';
     this.#n.typed.hidden = hideEcho;
-    this.#n.typed.textContent = !hideEcho && this.#typed ? `Typed: ${this.#typed}` : '';
+    if (hideEcho || !this.#typed) {
+      this.#n.typed.replaceChildren();
+      return;
+    }
+    if (JP_TEXT_RE.test(this.#typed)) {
+      this.#n.typed.replaceChildren('Typed: ', this.#el('span', { lang: 'ja', textContent: this.#typed }));
+    } else {
+      this.#n.typed.replaceChildren(`Typed: ${this.#typed}`);
+    }
   }
 
   #renderActionStates() {
@@ -1674,7 +2438,7 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  #render() {
+  #render({ updateFeedback = true } = {}) {
     const n = this.#n;
     const el = this.#el.bind(this);
     const disconnected = this.#phase === 'disconnected';
@@ -1751,9 +2515,11 @@ export class KgPlay extends HTMLElement {
       n.hints.replaceChildren();
     }
 
-    const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
-    n.fb.dataset.tone = tone;
-    n.fb.textContent = this.#feedbackTextOverride || defaultText;
+    if (updateFeedback) {
+      const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
+      n.fb.dataset.tone = tone;
+      n.fb.textContent = this.#feedbackTextOverride || defaultText;
+    }
 
     n.entry.hidden = !working;
     this.#renderTyped();

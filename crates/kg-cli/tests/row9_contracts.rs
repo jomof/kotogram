@@ -31,6 +31,7 @@ use kg_contracts::{
     HardCapSignal, LoadedBundle, ScorecardSnapshot, SubgateEvidence, SubgateId,
     EVIDENCE_BUNDLE_SCHEMA, SCORECARD_SCHEMA,
 };
+use kg_input::table::ROMAJI_TABLE;
 use kg_rpc::http::MAX_HTTP_BODY_BYTES;
 use kg_rpc::{
     ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_METHOD_NOT_FOUND, ERR_PARSE, ERR_SESSION_REV_CONFLICT,
@@ -527,6 +528,13 @@ fn parse_css_length_px(expr: &str) -> f64 {
             .trim()
             .parse::<f64>()
             .unwrap_or_else(|e| panic!("invalid rem value '{trimmed}': {e}"))
+            * 16.0;
+    }
+    if let Some(em) = trimmed.strip_suffix("em") {
+        return em
+            .trim()
+            .parse::<f64>()
+            .unwrap_or_else(|e| panic!("invalid em value '{trimmed}': {e}"))
             * 16.0;
     }
     panic!("unsupported CSS length expression '{trimmed}'");
@@ -1883,13 +1891,36 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
     let raw = read_repo_text("web/kg-play.js");
     let css = extract_css_constant(&raw);
 
-    // Shadow DOM + shared constructed stylesheet (WEB-04).
+    // Shadow DOM + shared constructed stylesheet + CSS reset isolation (WEB-04).
     assert!(raw.contains("attachShadow({ mode: 'open' })"));
     assert!(raw.contains("new CSSStyleSheet()"));
     assert!(raw.contains("adoptedStyleSheets = [getSharedSheet()]"));
     assert!(css.contains("container-type: inline-size;"));
+    assert!(css.contains("--kg-size: medium;"));
+    assert!(
+        !css.contains("rem"),
+        "WEB-04 static: Shadow DOM CSS must not rely on host html rem units"
+    );
+    let root_block = extract_css_block(css, ".root");
+    for marker in [
+        "all: initial;",
+        "box-sizing: border-box;",
+        "color: var(--kg-fg);",
+        "background: var(--kg-bg);",
+        "font: 400 var(--kg-size)/1.5 var(--kg-font);",
+        "text-align: start;",
+        "text-transform: none;",
+        "letter-spacing: normal;",
+        "word-spacing: normal;",
+        "white-space: normal;",
+    ] {
+        assert!(
+            root_block.contains(marker),
+            "WEB-04 static: .root missing isolation declaration '{marker}'"
+        );
+    }
 
-    // Paired theme tokens & >= 4.5:1 primary action contrast fallback (WEB-05, WEB-06).
+    // Paired theme tokens & >= 4.5:1 text/surface/action contrast fallback (WEB-05, WEB-06).
     for marker in [
         "var(--background,",
         "var(--foreground,",
@@ -1899,8 +1930,12 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
         ":host([data-theme=\"own\"])",
         ":host([data-scheme=\"light\"])",
         ":host([data-scheme=\"dark\"])",
+        ":host([data-surface=\"bg\"])",
         ":host([data-action-fg=\"fg\"])",
         ":host([data-action-fg=\"bg\"])",
+        ".bg-probe { background-color: var(--kg-bg); }",
+        ".fg-probe { background-color: var(--kg-fg); }",
+        ".surface-probe { background-color: var(--kg-surface); }",
         "color-mix(in oklab,",
         "--kg-text-2:",
         "--kg-edge:",
@@ -1915,6 +1950,8 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
         "if (!bgRaw || !fgRaw)",
         "this.#applyOwnTheme();",
         "this.dataset.theme = 'own';",
+        "contrastRatio(bgLum, fgLum) < 4.5",
+        "this.dataset.surface = 'bg';",
         "contrastRatio(actionBgLum, actionFgLum) < 4.5",
         "new MutationObserver(() => this.syncTheme())",
     ] {
@@ -1948,8 +1985,8 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
 
     // Responsive container query, forced-colors, reduced-motion, and focus ring (WEB-07/08/14).
     for marker in [
-        "@container (max-width: 22rem)",
-        "max-width: 44rem;",
+        "@container (max-width: 352px)",
+        "max-width: 704px;",
         "@media (prefers-reduced-motion: no-preference)",
         "@media (forced-colors: active)",
         ":focus-visible",
@@ -1999,6 +2036,64 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
             "WEB-10/15 static: JS missing '{marker}'"
         );
     }
+
+    // WEB-10 regression: panel keydown must guard Ctrl/Meta/Alt/composition BEFORE Escape.
+    let panel_keydown = extract_js_brace_block(&raw, "n.panel.addEventListener('keydown'");
+    let panel_mod_pos = panel_keydown
+        .find("event.ctrlKey || event.metaKey || event.altKey")
+        .expect("WEB-10 static: panel keydown missing modifier guard");
+    let panel_esc_pos = panel_keydown
+        .find("event.key === 'Escape'")
+        .expect("WEB-10 static: panel keydown missing Escape handler");
+    assert!(
+        panel_mod_pos < panel_esc_pos,
+        "WEB-10 static: modifier guard must precede Escape check in panel keydown"
+    );
+
+    // WEB-11 regression: defer live-region status update when ready_to_submit triggers immediate submit.
+    let apply_attempt = extract_js_brace_block(&raw, "#applyAttemptResult(result, submittedInput)");
+    assert!(
+        apply_attempt.contains("const deferFeedback = result.ready_to_submit === true;"),
+        "WEB-11 static: #applyAttemptResult must defer status update on ready_to_submit"
+    );
+    assert!(
+        apply_attempt.contains("this.#render({ updateFeedback: !deferFeedback });"),
+        "WEB-11 static: #applyAttemptResult must suppress intermediate status mutation"
+    );
+
+    // WEB-12 regression: Japanese kana rendered inside p.typed must be wrapped with lang="ja".
+    let render_typed = extract_js_brace_block(&raw, "#renderTyped() {");
+    assert!(
+        render_typed.contains("lang: 'ja'"),
+        "WEB-12 static: #renderTyped must tag Japanese text with lang='ja'"
+    );
+
+    // WEB-16 regression: pure-JS ROMAJI_ENTRIES mirrors kg-input ROMAJI_TABLE verbatim.
+    let table_start = raw
+        .find("const ROMAJI_ENTRIES = Object.freeze([")
+        .expect("WEB-16 static: web/kg-play.js missing ROMAJI_ENTRIES");
+    let table_rest = &raw[table_start..];
+    let table_end = table_rest
+        .find("]);")
+        .expect("WEB-16 static: unterminated ROMAJI_ENTRIES");
+    let table_body = &table_rest[..table_end];
+    let mut js_pairs: Vec<(String, String)> = Vec::new();
+    for seg in table_body.split("['").skip(1) {
+        let end_bracket = seg.find("']").expect("closing pair bracket");
+        let inner = &seg[..end_bracket];
+        let (k, v) = inner
+            .split_once("', '")
+            .unwrap_or_else(|| panic!("malformed romaji pair: {inner}"));
+        js_pairs.push((k.to_owned(), v.to_owned()));
+    }
+    let rust_pairs: Vec<(String, String)> = ROMAJI_TABLE
+        .iter()
+        .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+    assert_eq!(
+        js_pairs, rust_pairs,
+        "WEB-16 static: web/kg-play.js ROMAJI_ENTRIES must match kg_input::table::ROMAJI_TABLE entry-for-entry"
+    );
 
     // `request_id` idempotency reuse across retries + `#inFlight` deduplication (WEB-17).
     assert!(raw.contains("#requestIdFor(method, key)"));
