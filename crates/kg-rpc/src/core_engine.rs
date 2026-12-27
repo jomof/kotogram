@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use kg_contracts::{
-    ClockTick as ContractClockTick, Command, CommandEnvelope, EditionRef, Event, FixtureKind,
-    PromptId, Reducer, RegisterFormality, RequestId, Seed, SessionRev,
+    ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
+    FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId, Seed, SessionRev,
 };
 use kg_core::{CoreEngine, PromptCatalog, PromptSpec, SessionState, symbolic_smoke_catalog};
 use kg_grade::{
@@ -12,9 +13,9 @@ use kg_grade::{
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION,
-    DebtBudget, DueDebtItem, EvidenceEvent, EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind,
-    Fsrs7, LpMacroKind, ScheduledAction, Scheduler, SelectorConfig, TailFairnessCursor,
-    project_7d_debt_minutes, select_action,
+    DEFAULT_T_MIN_SAME_DAY_SECS, DebtBudget, DueDebtItem, EvidenceEvent, EvidenceIngestor,
+    EvidenceKind as ScheduleEvidenceKind, Fsrs7, LpMacroKind, ScheduledAction, Scheduler,
+    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -28,9 +29,16 @@ use crate::engine::{
     EngineCommand, EngineError, EngineOutput, SessionEngine, events_since_last_reset,
     format_turn_id, ticket_matches_turn,
 };
+use crate::pack::{
+    LoadedPreviewPack, PackLoadError, PreviewPackLabels, load_preview_pack,
+    parse_preview_pack_bytes,
+};
 use crate::protocol::{FeedbackKind, SessionMode};
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
+const CORE_DEAL_ACTION: &str = "core_deal";
+const LEECH_RETEACH_THRESHOLD: u32 = 2;
+const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
 const DEFAULT_DAILY_BUDGET_MIN: f64 = 15.0;
 const DEFAULT_LAPSE_COST_MULTIPLIER: f64 = 1.0;
 const DEFAULT_EXPECTED_ACTIVE_SECS: f64 = 12.0;
@@ -38,12 +46,46 @@ const LAPSE_PRIOR_RATE: f64 = 0.10;
 const LAPSE_PRIOR_PSEUDOCOUNT: f64 = 10.0;
 const MS_PER_DAY: i64 = 86_400_000;
 
+/// Pedagogical presentation mode for a pack-backed turn in [`CoreSessionEngine`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DealMode {
+    /// From-zero introduction (or leech re-teach after consecutive lapses) showing the
+    /// pack's authored explanation, example, and support scaffold before grading.
+    Teach,
+    /// Guided or same-session practice turn with the teaching card hidden.
+    Practice,
+    /// Delayed retrieval review turn with teaching card and scaffold omitted.
+    Review,
+}
+
+impl DealMode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Teach => "teach",
+            Self::Practice => "practice",
+            Self::Review => "review",
+        }
+    }
+
+    fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "teach" => Some(Self::Teach),
+            "practice" => Some(Self::Practice),
+            "review" => Some(Self::Review),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum CoreJournalEntry {
     Input { input: String },
     LoneFragment,
     NoOp,
+    BeginPractice,
+    UnfinishedInput,
 }
 
 impl CoreJournalEntry {
@@ -58,6 +100,137 @@ impl CoreJournalEntry {
     }
 }
 
+#[derive(Debug, Clone)]
+struct PackItemMeta {
+    target_lp: String,
+    explanation: String,
+    example: String,
+    prompt: String,
+    support: Vec<String>,
+    hint: String,
+    answer: String,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct LpLapseState {
+    consecutive_failures: u32,
+    pending_reteach: bool,
+    backoff_active: bool,
+}
+
+#[derive(Default)]
+struct ProfilePedagogy {
+    introduced_lps: BTreeSet<String>,
+    last_graded_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+    lapse_state: BTreeMap<String, LpLapseState>,
+    last_served_seq_by_lp: BTreeMap<String, u64>,
+    last_served_seq_by_prompt: BTreeMap<String, u64>,
+}
+
+impl ProfilePedagogy {
+    fn cooldown_secs(&self, lp_id: &str) -> i64 {
+        let Some(state) = self.lapse_state.get(lp_id) else {
+            return DEFAULT_T_MIN_SAME_DAY_SECS;
+        };
+        if !state.backoff_active || state.consecutive_failures < LEECH_RETEACH_THRESHOLD {
+            return DEFAULT_T_MIN_SAME_DAY_SECS;
+        }
+        let shift = (state.consecutive_failures - 1).min(20);
+        DEFAULT_T_MIN_SAME_DAY_SECS
+            .saturating_mul(1_i64 << shift)
+            .min(MAX_LEECH_BACKOFF_SECS)
+    }
+
+    fn cooldown_ready_tick(&self, lp_id: &str) -> Option<ScheduleClockTick> {
+        let prev = self.last_graded_tick_by_lp.get(lp_id)?;
+        Some(prev.add_secs(self.cooldown_secs(lp_id)))
+    }
+
+    fn is_pending_reteach(&self, lp_id: &str) -> bool {
+        self.lapse_state
+            .get(lp_id)
+            .is_some_and(|state| state.pending_reteach)
+    }
+
+    fn last_served_lp(&self, lp_id: &str) -> u64 {
+        self.last_served_seq_by_lp.get(lp_id).copied().unwrap_or(0)
+    }
+
+    fn last_served_prompt(&self, prompt_id: &str) -> u64 {
+        self.last_served_seq_by_prompt
+            .get(prompt_id)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn record_failure(&mut self, lp_id: &str) {
+        let state = self.lapse_state.entry(lp_id.to_owned()).or_default();
+        state.consecutive_failures = state.consecutive_failures.saturating_add(1);
+        if state.consecutive_failures >= LEECH_RETEACH_THRESHOLD {
+            state.pending_reteach = true;
+        }
+        state.backoff_active = true;
+    }
+
+    fn record_completed(&mut self, turn: &ActivePedagogyTurn, tick: ScheduleClockTick) {
+        self.introduced_lps.insert(turn.target_lp.clone());
+        self.last_graded_tick_by_lp
+            .insert(turn.target_lp.clone(), tick);
+        if turn.error_lps.contains(&turn.target_lp) {
+            self.record_failure(&turn.target_lp);
+        } else if turn.unaided_correct_lps.contains(&turn.target_lp) {
+            let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
+            state.consecutive_failures = 0;
+            state.pending_reteach = false;
+            state.backoff_active = false;
+        } else {
+            // A completed scaffolded Teach returns the next due turn to Review after the
+            // standard cooldown; only UnaidedCorrect clears the consecutive-failure streak.
+            let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
+            if turn.origin_mode == DealMode::Teach {
+                state.pending_reteach = false;
+            }
+            state.backoff_active = false;
+        }
+    }
+
+    fn record_given_up(&mut self, turn: &ActivePedagogyTurn, tick: ScheduleClockTick) {
+        if turn.in_teach_card {
+            // Learner abandoned before entering practice; keep LP eligible for full Teach.
+            return;
+        }
+        self.introduced_lps.insert(turn.target_lp.clone());
+        self.last_graded_tick_by_lp
+            .insert(turn.target_lp.clone(), tick);
+        self.record_failure(&turn.target_lp);
+    }
+
+    fn record_abstained(&mut self, turn: &ActivePedagogyTurn) {
+        if let Some(state) = self.lapse_state.get_mut(&turn.target_lp) {
+            state.backoff_active = false;
+        }
+    }
+}
+
+struct ActivePedagogyTurn {
+    turn_id: String,
+    target_lp: String,
+    origin_mode: DealMode,
+    in_teach_card: bool,
+    error_lps: BTreeSet<String>,
+    unaided_correct_lps: BTreeSet<String>,
+}
+
+enum ConvertedInput {
+    Ready {
+        text: String,
+        converted_from_romaji: bool,
+    },
+    Unfinished {
+        text: String,
+    },
+}
+
 struct ActiveTurn {
     turn_id: String,
     prompt_id: String,
@@ -65,6 +238,8 @@ struct ActiveTurn {
     ordered_slots: Vec<SlotId>,
     hinted_slots: BTreeSet<SlotId>,
     hints_used: u32,
+    origin_mode: DealMode,
+    in_teach_card: bool,
 }
 
 impl ActiveTurn {
@@ -87,6 +262,55 @@ impl ActiveTurn {
             true
         } else {
             false
+        }
+    }
+
+    fn apply_pack_hint(&mut self) -> bool {
+        if self.hints_used > 0 {
+            return false;
+        }
+        let mut any = false;
+        for slot_id in &self.ordered_slots {
+            if !self.session.filled_slots().contains_key(slot_id)
+                && self.session.apply_hint(slot_id).is_some()
+            {
+                self.hinted_slots.insert(slot_id.clone());
+                any = true;
+            }
+        }
+        if any {
+            self.hints_used = 1;
+        }
+        any
+    }
+
+    fn effective_deal_mode(&self) -> DealMode {
+        if self.in_teach_card {
+            DealMode::Teach
+        } else if self.origin_mode == DealMode::Teach {
+            DealMode::Practice
+        } else {
+            self.origin_mode
+        }
+    }
+
+    fn is_scaffolded(&self) -> bool {
+        self.origin_mode == DealMode::Teach
+    }
+
+    fn stage_str(&self) -> &'static str {
+        if self.in_teach_card {
+            "teaching"
+        } else {
+            "practice"
+        }
+    }
+
+    fn kind_str(&self) -> &'static str {
+        match self.effective_deal_mode() {
+            DealMode::Teach => "new",
+            DealMode::Review => "review",
+            DealMode::Practice => "practice",
         }
     }
 
@@ -140,6 +364,10 @@ pub struct CoreSessionEngine {
     scheduler: Fsrs7,
     selector_config: SelectorConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
+    pack_meta: BTreeMap<String, PackItemMeta>,
+    pack_labels: Option<PreviewPackLabels>,
+    pack_sha256: Option<String>,
+    input_converter: Option<fn(&str) -> String>,
 }
 
 impl Default for CoreSessionEngine {
@@ -195,7 +423,154 @@ impl CoreSessionEngine {
             scheduler,
             selector_config: SelectorConfig::default(),
             lattices,
+            pack_meta: BTreeMap::new(),
+            pack_labels: None,
+            pack_sha256: None,
+            input_converter: None,
         })
+    }
+
+    /// Construct an engine backed by a validated `kotogram-dev-preview/v1` pack (`rubric_points = 0`),
+    /// preserving each item's full [`RealizationLattice`] and enabling `Teach -> Practice -> Review`.
+    pub fn from_preview_pack(loaded: LoadedPreviewPack) -> Result<Self, PackLoadError> {
+        Self::from_preview_pack_with_seed(loaded, 0)
+    }
+
+    /// Construct an engine backed by a validated `kotogram-dev-preview/v1` pack and explicit seed.
+    pub fn from_preview_pack_with_seed(
+        loaded: LoadedPreviewPack,
+        seed: u64,
+    ) -> Result<Self, PackLoadError> {
+        let LoadedPreviewPack { pack, sha256 } = loaded;
+        let edition_id = EditionId::new(format!("dev-preview:{sha256}"))
+            .map_err(|_| PackLoadError::InvalidField)?;
+        let edition = EditionRef {
+            edition: edition_id,
+            digest: None,
+        };
+
+        let mut prompts = Vec::with_capacity(pack.items.len());
+        let mut core_lattices = BTreeMap::new();
+        let mut lattices = BTreeMap::new();
+        let mut pack_meta = BTreeMap::new();
+
+        for item in pack.items {
+            item.lattice
+                .validate()
+                .map_err(|_| PackLoadError::InvalidLattice)?;
+            let prompt_id = PromptId::new(&item.id).map_err(|_| PackLoadError::InvalidField)?;
+            let anchor_lp = LpId::new(&item.target_lp).map_err(|_| PackLoadError::InvalidField)?;
+            let mut spec = PromptSpec::from_lattice(
+                prompt_id.clone(),
+                JlptBand::Unbanded,
+                anchor_lp,
+                item.prompt.clone(),
+                &item.lattice,
+            )
+            .map_err(|_| PackLoadError::InvalidLattice)?;
+            // `kotogram-dev-preview/v1` packs are non-scoring (`rubric_points = 0`).
+            spec.rubric_points_eligible = false;
+
+            let mut ordered: Vec<&SlotSpec> = item.lattice.slots.iter().collect();
+            ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+            let ordered_ids = ordered.into_iter().map(|s| s.id.clone()).collect();
+
+            core_lattices.insert(prompt_id, item.lattice.clone());
+            lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
+            pack_meta.insert(
+                item.id,
+                PackItemMeta {
+                    target_lp: item.target_lp,
+                    explanation: item.explanation,
+                    example: item.example,
+                    prompt: item.prompt,
+                    support: item.support,
+                    hint: item.hint,
+                    answer: item.answer,
+                },
+            );
+            prompts.push(spec);
+        }
+
+        let catalog = PromptCatalog { prompts };
+        let core = CoreEngine::with_lattices(catalog, core_lattices)
+            .map_err(|_| PackLoadError::InvalidLattice)?;
+        let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
+            .map_err(|_| PackLoadError::SchedulerInitFailed)?;
+
+        Ok(Self {
+            core,
+            edition,
+            seed: Seed(seed),
+            scheduler,
+            selector_config: SelectorConfig::default(),
+            lattices,
+            pack_meta,
+            pack_labels: Some(pack.labels),
+            pack_sha256: Some(sha256),
+            input_converter: None,
+        })
+    }
+
+    /// Parse and validate raw UTF-8 `kotogram-dev-preview/v1` JSON bytes into a `CoreSessionEngine`.
+    pub fn from_preview_pack_bytes(raw_bytes: &[u8]) -> Result<Self, PackLoadError> {
+        let loaded = parse_preview_pack_bytes(raw_bytes)?;
+        Self::from_preview_pack(loaded)
+    }
+
+    /// Read and validate a `kotogram-dev-preview/v1` JSON pack from disk with sanitized errors.
+    pub fn from_preview_pack_path(path: &Path) -> Result<Self, PackLoadError> {
+        let loaded = load_preview_pack(path)?;
+        Self::from_preview_pack(loaded)
+    }
+
+    /// Attach a deterministic pure romaji-to-kana converter applied to pack-backed inputs before
+    /// grading (converted kana is stored in the journal so replay stays converter-independent).
+    pub fn with_input_converter(mut self, converter: fn(&str) -> String) -> Self {
+        self.input_converter = Some(converter);
+        self
+    }
+
+    /// Returns `true` when this engine was constructed from a preview pack.
+    pub fn is_pack_backed(&self) -> bool {
+        !self.pack_meta.is_empty()
+    }
+
+    /// Returns the raw-byte SHA-256 hex digest of the loaded preview pack, if any.
+    pub fn pack_sha256(&self) -> Option<&str> {
+        self.pack_sha256.as_deref()
+    }
+
+    fn required_register_str(&self, prompt_id: &str) -> Option<&'static str> {
+        let (lattice, _) = self.lattices.get(prompt_id)?;
+        match &lattice.register_policy {
+            RegisterPolicy::Required { required, .. } => Some(required.as_branch_value()),
+            RegisterPolicy::Any | RegisterPolicy::PreferredAllowAlternate { .. } => None,
+        }
+    }
+
+    fn teach_heading(&self) -> &str {
+        self.pack_labels
+            .as_ref()
+            .map(|labels| labels.teach.as_str())
+            .unwrap_or("New")
+    }
+
+    fn convert_pack_input(&self, is_pack: bool, raw: &str) -> ConvertedInput {
+        if is_pack && let Some(converter) = self.input_converter {
+            let converted = converter(raw);
+            if converted.chars().any(|c| c.is_ascii_alphabetic()) {
+                return ConvertedInput::Unfinished { text: converted };
+            }
+            return ConvertedInput::Ready {
+                converted_from_romaji: converted != raw,
+                text: converted,
+            };
+        }
+        ConvertedInput::Ready {
+            text: raw.to_owned(),
+            converted_from_romaji: false,
+        }
     }
 
     pub fn catalog(&self) -> &PromptCatalog {
@@ -219,6 +594,8 @@ impl CoreSessionEngine {
             ordered_slots: ordered_slots.clone(),
             hinted_slots: BTreeSet::new(),
             hints_used: 0,
+            origin_mode: DealMode::Practice,
+            in_teach_card: false,
         })
     }
 
@@ -250,7 +627,7 @@ impl CoreSessionEngine {
                     if let Some(active) = state.active.as_mut()
                         && let Some(entry) = CoreJournalEntry::decode(display_mask)
                     {
-                        apply_journal_entry(&mut active.session, &entry);
+                        apply_journal_entry(active, &entry);
                     }
                 }
                 LearnerEventPayload::AttemptSubmitted {
@@ -261,7 +638,7 @@ impl CoreSessionEngine {
                     if let Some(active) = state.active.as_mut()
                         && let Some(entry) = CoreJournalEntry::decode(display_mask)
                     {
-                        apply_journal_entry(&mut active.session, &entry);
+                        apply_journal_entry(active, &entry);
                     }
                     if *completed {
                         state.close_active();
@@ -269,10 +646,16 @@ impl CoreSessionEngine {
                 }
                 LearnerEventPayload::HintIssued { hint_level, .. } => {
                     if let Some(active) = state.active.as_mut() {
-                        while active.hints_used < *hint_level {
-                            if !active.apply_next_hint() {
-                                active.hints_used = *hint_level;
-                                break;
+                        if self.pack_meta.contains_key(&active.prompt_id) {
+                            if *hint_level > 0 {
+                                let _ = active.apply_pack_hint();
+                            }
+                        } else {
+                            while active.hints_used < *hint_level {
+                                if !active.apply_next_hint() {
+                                    active.hints_used = *hint_level;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -294,9 +677,19 @@ impl CoreSessionEngine {
                         state.close_active();
                     }
                 }
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } => {
+                    if action == CORE_DEAL_ACTION
+                        && let Some(active) = state.active.as_mut()
+                        && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
+                    {
+                        active.origin_mode = mode;
+                        active.in_teach_card = mode == DealMode::Teach;
+                    }
+                }
                 LearnerEventPayload::SessionStarted { .. }
-                | LearnerEventPayload::ProfileReset { .. }
-                | LearnerEventPayload::PreviewCommand { .. } => {}
+                | LearnerEventPayload::ProfileReset { .. } => {}
             }
         }
         state
@@ -352,6 +745,298 @@ impl CoreSessionEngine {
         }
 
         (ingestor, first_seen_ms)
+    }
+
+    fn replay_profile_pedagogy(&self, events: &[StoredEvent]) -> ProfilePedagogy {
+        let mut pedagogy = ProfilePedagogy::default();
+        let mut served_seq = 0u64;
+        let mut session_turn_counts: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut active_by_session: BTreeMap<&str, ActivePedagogyTurn> = BTreeMap::new();
+
+        for ev in events_since_last_reset(events) {
+            let sid = ev.session_id.as_str();
+            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
+            match &ev.payload {
+                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    served_seq = served_seq.saturating_add(1);
+                    let count = session_turn_counts.entry(sid).or_insert(0);
+                    *count = count.saturating_add(1);
+                    let turn_id = format_turn_id(*count);
+                    pedagogy
+                        .last_served_seq_by_prompt
+                        .insert(prompt_id.clone(), served_seq);
+                    if let Some(meta) = self.pack_meta.get(prompt_id) {
+                        pedagogy
+                            .last_served_seq_by_lp
+                            .insert(meta.target_lp.clone(), served_seq);
+                        active_by_session.insert(
+                            sid,
+                            ActivePedagogyTurn {
+                                turn_id,
+                                target_lp: meta.target_lp.clone(),
+                                origin_mode: DealMode::Practice,
+                                in_teach_card: false,
+                                error_lps: BTreeSet::new(),
+                                unaided_correct_lps: BTreeSet::new(),
+                            },
+                        );
+                    } else {
+                        active_by_session.remove(sid);
+                    }
+                }
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } => {
+                    if action == CORE_DEAL_ACTION
+                        && let Some(turn) = active_by_session.get_mut(sid)
+                        && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
+                    {
+                        turn.origin_mode = mode;
+                        turn.in_teach_card = mode == DealMode::Teach;
+                    }
+                }
+                LearnerEventPayload::AttemptApplied {
+                    display_mask,
+                    evidence,
+                    ..
+                } => {
+                    if let Some(turn) = active_by_session.get_mut(sid) {
+                        if matches!(
+                            CoreJournalEntry::decode(display_mask),
+                            Some(CoreJournalEntry::Input { .. })
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        record_turn_evidence(turn, evidence);
+                    }
+                }
+                LearnerEventPayload::AttemptSubmitted {
+                    completed,
+                    display_mask,
+                    evidence,
+                    ..
+                } => {
+                    if let Some(turn) = active_by_session.get_mut(sid) {
+                        if matches!(
+                            CoreJournalEntry::decode(display_mask),
+                            Some(CoreJournalEntry::BeginPractice | CoreJournalEntry::Input { .. })
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        record_turn_evidence(turn, evidence);
+                    }
+                    if *completed && let Some(turn) = active_by_session.remove(sid) {
+                        pedagogy.record_completed(&turn, tick);
+                    }
+                }
+                LearnerEventPayload::PromptGivenUp { .. } => {
+                    if let Some(turn) = active_by_session.remove(sid) {
+                        pedagogy.record_given_up(&turn, tick);
+                    }
+                }
+                LearnerEventPayload::FeedbackSubmitted {
+                    kind, ticket_id, ..
+                } => {
+                    if kind == FeedbackKind::UnseenAltChallenge.as_str()
+                        && active_by_session
+                            .get(sid)
+                            .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
+                        && let Some(turn) = active_by_session.remove(sid)
+                    {
+                        pedagogy.record_abstained(&turn);
+                    }
+                }
+                LearnerEventPayload::SessionStarted { .. }
+                | LearnerEventPayload::HintIssued { .. }
+                | LearnerEventPayload::ProfileReset { .. } => {}
+            }
+        }
+
+        pedagogy
+    }
+
+    fn select_next_pack_prompt(
+        &self,
+        events: &[StoredEvent],
+        mode: SessionMode,
+        server_timestamp_ms: i64,
+    ) -> Result<(usize, DealMode), EngineError> {
+        let catalog = self.catalog();
+        let len = catalog.len();
+        let (ingestor, first_seen_ms) = self.replay_scheduler(events);
+        let pedagogy = self.replay_profile_pedagogy(events);
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let shift = (self.seed.value() % (len as u64)) as usize;
+
+        let mut catalog_anchors: BTreeSet<&str> = BTreeSet::new();
+        let mut anchor_order: Vec<(&str, usize)> = Vec::new();
+        for (idx, spec) in catalog.prompts.iter().enumerate() {
+            let lp_id = spec.anchor_lp.as_str();
+            if catalog_anchors.insert(lp_id) {
+                anchor_order.push((lp_id, (idx + len - shift) % len));
+            }
+        }
+
+        let mut active_lps = Vec::new();
+        let mut due_items = Vec::new();
+        let mut total_reviews = 0u64;
+        let mut total_errors = 0u64;
+        for (lp_id, rec) in ingestor.records() {
+            total_reviews = total_reviews.saturating_add(rec.review_count);
+            total_errors = total_errors.saturating_add(rec.unaided_error_count);
+            if !catalog_anchors.contains(lp_id.as_str()) {
+                continue;
+            }
+            let next_eligible_at = pedagogy
+                .cooldown_ready_tick(lp_id)
+                .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
+            active_lps.push(ActiveLp {
+                lp_id: lp_id.clone(),
+                state: rec.state,
+                last_review_at: rec.last_review_at,
+                raw_due_at: rec.raw_due_at,
+                next_eligible_at,
+                utility: 1.0,
+            });
+            due_items.push(DueDebtItem {
+                state: &rec.state,
+                last_review_at: rec.last_review_at,
+                due_at: rec.raw_due_at,
+                expected_active_secs: DEFAULT_EXPECTED_ACTIVE_SECS,
+            });
+        }
+
+        let mut eligible_new_lps = Vec::new();
+        let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> = None;
+        for &(lp_id, rot_idx) in &anchor_order {
+            if ingestor.record(lp_id).is_some() {
+                continue;
+            }
+            let last_served = pedagogy.last_served_lp(lp_id);
+            let is_introduced = pedagogy.introduced_lps.contains(lp_id);
+            if is_introduced
+                && let Some(ready_at) = pedagogy.cooldown_ready_tick(lp_id)
+                && now >= ready_at
+            {
+                let key = (ready_at, last_served, rot_idx);
+                if earliest_teach_only_due
+                    .as_ref()
+                    .is_none_or(|cur| key < (cur.0, cur.1, cur.2))
+                {
+                    earliest_teach_only_due =
+                        Some((ready_at, last_served, rot_idx, lp_id.to_owned()));
+                }
+            }
+            let base_utility = if is_introduced { 0.25 } else { 1.0 };
+            let utility = base_utility / (1.0 + (last_served as f64));
+            eligible_new_lps.push(CandidateNewLp {
+                lp_id: lp_id.to_owned(),
+                macro_kind: LpMacroKind::Grammar,
+                utility,
+                is_tail: false,
+                unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
+            });
+        }
+
+        let projected_7d_debt_min = project_7d_debt_minutes(
+            &self.scheduler,
+            &due_items,
+            now,
+            DEFAULT_LAPSE_COST_MULTIPLIER,
+        )
+        .unwrap_or(0.0);
+        let recent_lapse_rate = (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT
+            + (total_errors as f64))
+            / (LAPSE_PRIOR_PSEUDOCOUNT + (total_reviews as f64));
+        let new_introduced_today = first_seen_ms
+            .iter()
+            .filter(|(lp_id, ts)| {
+                catalog_anchors.contains(lp_id.as_str()) && ts.div_euclid(MS_PER_DAY) == today
+            })
+            .count() as u32;
+        let new_base_override = match mode {
+            SessionMode::Practice => None,
+            SessionMode::Review | SessionMode::Consolidation => Some(0),
+        };
+
+        let selection = select_action(
+            &self.scheduler,
+            &self.selector_config,
+            &kg_schedule::SelectionInput {
+                now,
+                approved_content_count: len,
+                active_lps: &active_lps,
+                eligible_new_lps: &eligible_new_lps,
+                debt_budget: DebtBudget {
+                    projected_7d_debt_min,
+                    daily_budget_min: DEFAULT_DAILY_BUDGET_MIN,
+                    recent_lapse_rate,
+                    new_base_override,
+                },
+                new_introduced_today,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
+
+        let (chosen_lp, is_due) = match selection.action {
+            ScheduledAction::DueReview { lp_id, .. } => (Some(lp_id), true),
+            ScheduledAction::IntroduceNew { lp_id, .. }
+            | ScheduledAction::EarlyConsolidation { lp_id, .. } => {
+                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
+                    (Some(due_lp), true)
+                } else {
+                    (Some(lp_id), false)
+                }
+            }
+            ScheduledAction::DeploymentMisconfigured { .. } => {
+                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
+                    (Some(due_lp), true)
+                } else {
+                    let fallback = anchor_order
+                        .iter()
+                        .copied()
+                        .min_by_key(|&(lp_id, rot_idx)| {
+                            let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
+                            (unseen_rank, pedagogy.last_served_lp(lp_id), rot_idx)
+                        })
+                        .map(|(lp_id, _)| lp_id.to_owned());
+                    (fallback, false)
+                }
+            }
+        };
+
+        let idx = if let Some(ref lp_id) = chosen_lp {
+            catalog
+                .prompts
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.anchor_lp.as_str() == lp_id)
+                .min_by_key(|(i, p)| {
+                    (
+                        pedagogy.last_served_prompt(p.prompt_id.as_str()),
+                        (i + len - shift) % len,
+                    )
+                })
+                .map(|(i, _)| i)
+                .unwrap_or(0)
+        } else {
+            0
+        };
+
+        let target_lp = catalog.prompts[idx].anchor_lp.as_str();
+        let deal_mode = if !pedagogy.introduced_lps.contains(target_lp)
+            || pedagogy.is_pending_reteach(target_lp)
+        {
+            DealMode::Teach
+        } else if is_due || mode == SessionMode::Review {
+            DealMode::Review
+        } else {
+            DealMode::Practice
+        };
+
+        Ok((idx, deal_mode))
     }
 
     fn select_next_prompt_index(
@@ -586,8 +1271,19 @@ impl CoreSessionEngine {
                     });
                 }
 
-                let chosen_idx =
-                    self.select_next_prompt_index(events, &replayed, *mode, server_timestamp_ms)?;
+                let (chosen_idx, deal_mode) = if self.is_pack_backed() {
+                    self.select_next_pack_prompt(events, *mode, server_timestamp_ms)?
+                } else {
+                    (
+                        self.select_next_prompt_index(
+                            events,
+                            &replayed,
+                            *mode,
+                            server_timestamp_ms,
+                        )?,
+                        DealMode::Practice,
+                    )
+                };
                 // Drive `kg-core::CoreEngine` to emit the canonical `SessionAdvanced` event
                 // and initial `PromptView` contract for the scheduled prompt index.
                 let core_state = SessionState::new(self.edition.clone());
@@ -650,19 +1346,47 @@ impl CoreSessionEngine {
                 }
                 out_events.push(LearnerEventPayload::PromptAssigned {
                     session_id: session_id.clone(),
-                    prompt_id,
+                    prompt_id: prompt_id.clone(),
                     target_lp_ids,
                     is_symbolic_fixture: is_symbolic,
                 });
+                let pack_meta = self.pack_meta.get(&prompt_id);
+                if pack_meta.is_some()
+                    && let Some(ref sha256) = self.pack_sha256
+                {
+                    out_events.push(LearnerEventPayload::PreviewCommand {
+                        session_id: session_id.clone(),
+                        pack_sha256: sha256.clone(),
+                        action: CORE_DEAL_ACTION.to_owned(),
+                        argument: Some(deal_mode.as_str().to_owned()),
+                    });
+                }
 
                 let more_needed = core_view
                     .active_prompt
                     .as_ref()
                     .map(|p| p.more_needed)
                     .unwrap_or(!spec.slots.is_empty());
-                let prompt_obj =
-                    build_pre_close_prompt_json(&turn_id, spec, &[], more_needed, 0, None);
-                let view = json!({
+                let in_teach_card = pack_meta.is_some() && deal_mode == DealMode::Teach;
+                let required_register = self.required_register_str(&prompt_id);
+                let pack_ctx = pack_meta.map(|meta| PackPromptContext {
+                    meta,
+                    teach_heading: self.teach_heading(),
+                    effective_deal_mode: deal_mode,
+                    in_teach_card,
+                    scaffolded: deal_mode == DealMode::Teach,
+                });
+                let prompt_obj = build_pre_close_prompt_json(
+                    &turn_id,
+                    spec,
+                    &[],
+                    more_needed,
+                    0,
+                    required_register,
+                    None,
+                    pack_ctx,
+                );
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "mode": mode,
@@ -671,6 +1395,23 @@ impl CoreSessionEngine {
                     "rubric_points": 0,
                     "prompt": prompt_obj,
                 });
+                if pack_meta.is_some() {
+                    let kind = match deal_mode {
+                        DealMode::Teach => "new",
+                        DealMode::Review => "review",
+                        DealMode::Practice => "practice",
+                    };
+                    let stage = if in_teach_card {
+                        "teaching"
+                    } else {
+                        "practice"
+                    };
+                    if let Some(map) = view.as_object_mut() {
+                        map.insert("deal_mode".to_owned(), json!(deal_mode));
+                        map.insert("stage".to_owned(), json!(stage));
+                        map.insert("kind".to_owned(), json!(kind));
+                    }
+                }
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -694,54 +1435,91 @@ impl CoreSessionEngine {
                     )
                 })?;
                 let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+                let is_pack = self.pack_meta.contains_key(&active.prompt_id);
+                let required_register = self.required_register_str(&active.prompt_id);
 
-                let (accepted, duplicate_noop, feedback_code, filled_slot_ids, delta, journal) =
-                    if is_symbolic_lone_fragment(input) {
-                        (
+                let (
+                    accepted,
+                    duplicate_noop,
+                    feedback_code,
+                    filled_slot_ids,
+                    delta,
+                    journal,
+                    typed_echo,
+                ) = if !is_pack && is_symbolic_lone_fragment(input) {
+                    (
+                        false,
+                        false,
+                        "REJECT_LONE_FRAGMENT",
+                        Vec::new(),
+                        Vec::new(),
+                        CoreJournalEntry::LoneFragment,
+                        None,
+                    )
+                } else if active.ready_to_submit() {
+                    (
+                        false,
+                        true,
+                        "NOOP_ALREADY_COMPLETED",
+                        Vec::new(),
+                        Vec::new(),
+                        CoreJournalEntry::NoOp,
+                        None,
+                    )
+                } else {
+                    match self.convert_pack_input(is_pack, input) {
+                        ConvertedInput::Unfinished { text } => (
                             false,
                             false,
-                            "REJECT_LONE_FRAGMENT",
+                            "unfinished",
                             Vec::new(),
                             Vec::new(),
-                            CoreJournalEntry::LoneFragment,
-                        )
-                    } else if active.ready_to_submit() {
-                        (
-                            false,
-                            true,
-                            "NOOP_ALREADY_COMPLETED",
-                            Vec::new(),
-                            Vec::new(),
-                            CoreJournalEntry::NoOp,
-                        )
-                    } else {
-                        let before = active.session.evidence().clone();
-                        let turn = active.session.submit(input);
-                        let delta = evidence_delta(&before, &turn.cumulative_evidence);
-                        let (acc, dup, slots) = match &turn.outcome {
-                            TurnOutcome::Filled { filled_slots, .. } => (
-                                true,
-                                false,
-                                filled_slots.iter().map(|s| s.0.clone()).collect(),
-                            ),
-                            TurnOutcome::AlreadyFilledNoOp { .. } => (false, true, Vec::new()),
-                            TurnOutcome::SessionAlreadyFinalized { .. } => {
-                                (false, true, Vec::new())
-                            }
-                            _ => (false, false, Vec::new()),
-                        };
-                        let code = outcome_feedback_code(&turn.outcome);
-                        (
-                            acc,
-                            dup,
-                            code,
-                            slots,
-                            delta,
-                            CoreJournalEntry::Input {
-                                input: input.clone(),
-                            },
-                        )
-                    };
+                            CoreJournalEntry::UnfinishedInput,
+                            Some(text),
+                        ),
+                        ConvertedInput::Ready {
+                            text: normalized_input,
+                            converted_from_romaji,
+                        } => {
+                            active.in_teach_card = false;
+                            let before = active.session.evidence().clone();
+                            let turn = active.session.submit(&normalized_input);
+                            let delta = map_evidence_for_mode(
+                                active.origin_mode,
+                                evidence_delta(&before, &turn.cumulative_evidence),
+                            );
+                            let (acc, dup, slots) = match &turn.outcome {
+                                TurnOutcome::Filled { filled_slots, .. } => (
+                                    true,
+                                    false,
+                                    filled_slots.iter().map(|s| s.0.clone()).collect(),
+                                ),
+                                TurnOutcome::AlreadyFilledNoOp { .. }
+                                | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                    (false, true, Vec::new())
+                                }
+                                _ => (false, false, Vec::new()),
+                            };
+                            let code = outcome_feedback_code(&turn.outcome);
+                            let echo = if converted_from_romaji && !acc {
+                                Some(normalized_input.clone())
+                            } else {
+                                None
+                            };
+                            (
+                                acc,
+                                dup,
+                                code,
+                                slots,
+                                delta,
+                                CoreJournalEntry::Input {
+                                    input: normalized_input,
+                                },
+                                echo,
+                            )
+                        }
+                    }
+                };
 
                 let mut out_events = Vec::new();
                 if filled_slot_ids.is_empty() {
@@ -773,7 +1551,9 @@ impl CoreSessionEngine {
 
                 let lv = active.session.learner_view();
                 let ready = active.ready_to_submit();
-                let status = if ready {
+                let status = if active.in_teach_card {
+                    "teaching"
+                } else if ready {
                     "ready_to_submit"
                 } else {
                     "in_progress"
@@ -792,7 +1572,15 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
-                attach_register_fields(&mut view, spec.required_register, active.locked_register());
+                attach_register_fields(&mut view, required_register, active.locked_register());
+                if is_pack && let Some(map) = view.as_object_mut() {
+                    map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
+                    map.insert("stage".to_owned(), json!(active.stage_str()));
+                    map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                    if let Some(typed) = typed_echo {
+                        map.insert("typed".to_owned(), json!(typed));
+                    }
+                }
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -816,8 +1604,66 @@ impl CoreSessionEngine {
                     )
                 })?;
                 let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+                let pack_meta = self.pack_meta.get(&active.prompt_id);
+                let is_pack = pack_meta.is_some();
+                let required_register = self.required_register_str(&active.prompt_id);
+                let is_empty_input = input.as_deref().is_none_or(|raw| raw.trim().is_empty());
+
+                if is_pack && active.in_teach_card && is_empty_input {
+                    active.in_teach_card = false;
+                    let out_events = vec![LearnerEventPayload::AttemptSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: active.prompt_id.clone(),
+                        completed: false,
+                        display_mask: CoreJournalEntry::BeginPractice.encode(),
+                        evidence: Vec::new(),
+                    }];
+                    let lv = active.session.learner_view();
+                    let ready = active.ready_to_submit();
+                    let pack_ctx = pack_meta.map(|meta| PackPromptContext {
+                        meta,
+                        teach_heading: self.teach_heading(),
+                        effective_deal_mode: active.effective_deal_mode(),
+                        in_teach_card: false,
+                        scaffolded: active.is_scaffolded(),
+                    });
+                    let prompt_obj = build_pre_close_prompt_json(
+                        &active.turn_id,
+                        spec,
+                        &lv.placed_fragments,
+                        !ready,
+                        active.hints_used,
+                        required_register,
+                        active.locked_register(),
+                        pack_ctx,
+                    );
+                    let mut view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": active.turn_id,
+                        "deal_mode": active.effective_deal_mode(),
+                        "stage": active.stage_str(),
+                        "scaffolded": active.is_scaffolded(),
+                        "completed": false,
+                        "status": if ready { "ready_to_submit" } else { "in_progress" },
+                        "feedback_code": "BEGIN_PRACTICE",
+                        "placed_fragments": lv.placed_fragments,
+                        "more_needed": !ready,
+                        "ready_to_submit": ready,
+                        "prompt": prompt_obj,
+                        "symbolic_fixture": is_symbolic,
+                        "rubric_points": 0,
+                    });
+                    attach_register_fields(&mut view, required_register, active.locked_register());
+                    return Ok(EngineOutput {
+                        content_edition: edition_str,
+                        events: out_events,
+                        view,
+                    });
+                }
 
                 let mut out_events = Vec::new();
+                let mut typed_echo: Option<String> = None;
                 let (feedback_code, delta, score_delta) = if active.ready_to_submit() {
                     out_events.push(LearnerEventPayload::AttemptSubmitted {
                         session_id: session_id.clone(),
@@ -830,7 +1676,7 @@ impl CoreSessionEngine {
                 } else if let Some(raw) = input
                     && !raw.trim().is_empty()
                 {
-                    if is_symbolic_lone_fragment(raw) {
+                    if !is_pack && is_symbolic_lone_fragment(raw) {
                         out_events.push(LearnerEventPayload::AttemptSubmitted {
                             session_id: session_id.clone(),
                             prompt_id: active.prompt_id.clone(),
@@ -840,50 +1686,78 @@ impl CoreSessionEngine {
                         });
                         ("REJECT_LONE_FRAGMENT", Vec::new(), 0)
                     } else {
-                        let before = active.session.evidence().clone();
-                        let turn = active.session.submit(raw);
-                        let delta = evidence_delta(&before, &turn.cumulative_evidence);
-                        let completed = active.ready_to_submit();
-                        let journal = CoreJournalEntry::Input { input: raw.clone() }.encode();
-
-                        if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
-                            for (idx, sid) in filled_slots.iter().enumerate() {
-                                out_events.push(LearnerEventPayload::AttemptApplied {
+                        match self.convert_pack_input(is_pack, raw) {
+                            ConvertedInput::Unfinished { text } => {
+                                typed_echo = Some(text);
+                                out_events.push(LearnerEventPayload::AttemptSubmitted {
                                     session_id: session_id.clone(),
                                     prompt_id: active.prompt_id.clone(),
-                                    slot_id: Some(sid.0.clone()),
-                                    accepted: true,
-                                    display_mask: if idx == 0 {
-                                        journal.clone()
-                                    } else {
-                                        String::new()
-                                    },
+                                    completed: false,
+                                    display_mask: CoreJournalEntry::UnfinishedInput.encode(),
                                     evidence: Vec::new(),
                                 });
+                                ("unfinished", Vec::new(), 0)
                             }
-                            out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                session_id: session_id.clone(),
-                                prompt_id: active.prompt_id.clone(),
-                                completed,
-                                display_mask: String::new(),
-                                evidence: delta.clone(),
-                            });
-                        } else {
-                            out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                session_id: session_id.clone(),
-                                prompt_id: active.prompt_id.clone(),
-                                completed,
-                                display_mask: journal,
-                                evidence: delta.clone(),
-                            });
-                        }
+                            ConvertedInput::Ready {
+                                text: normalized_input,
+                                converted_from_romaji,
+                            } => {
+                                active.in_teach_card = false;
+                                let before = active.session.evidence().clone();
+                                let turn = active.session.submit(&normalized_input);
+                                let delta = map_evidence_for_mode(
+                                    active.origin_mode,
+                                    evidence_delta(&before, &turn.cumulative_evidence),
+                                );
+                                let completed = active.ready_to_submit();
+                                let journal = CoreJournalEntry::Input {
+                                    input: normalized_input.clone(),
+                                }
+                                .encode();
 
-                        let code = if completed {
-                            "ATTEMPT_COMPLETED"
-                        } else {
-                            outcome_feedback_code(&turn.outcome)
-                        };
-                        (code, delta, turn.score_delta)
+                                if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
+                                    for (idx, sid) in filled_slots.iter().enumerate() {
+                                        out_events.push(LearnerEventPayload::AttemptApplied {
+                                            session_id: session_id.clone(),
+                                            prompt_id: active.prompt_id.clone(),
+                                            slot_id: Some(sid.0.clone()),
+                                            accepted: true,
+                                            display_mask: if idx == 0 {
+                                                journal.clone()
+                                            } else {
+                                                String::new()
+                                            },
+                                            evidence: Vec::new(),
+                                        });
+                                    }
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed,
+                                        display_mask: String::new(),
+                                        evidence: delta.clone(),
+                                    });
+                                } else {
+                                    if converted_from_romaji {
+                                        typed_echo = Some(normalized_input);
+                                    }
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed,
+                                        display_mask: journal,
+                                        evidence: delta.clone(),
+                                    });
+                                }
+
+                                let code = if completed {
+                                    "ATTEMPT_COMPLETED"
+                                } else {
+                                    outcome_feedback_code(&turn.outcome)
+                                };
+                                (code, delta, turn.score_delta)
+                            }
+                        }
                     }
                 } else {
                     out_events.push(LearnerEventPayload::AttemptSubmitted {
@@ -899,8 +1773,11 @@ impl CoreSessionEngine {
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
                 let view = if completed {
-                    let closure_evidence = evidence_map_to_records(active.session.evidence());
-                    json!({
+                    let closure_evidence = map_evidence_for_mode(
+                        active.origin_mode,
+                        evidence_map_to_records(active.session.evidence()),
+                    );
+                    let mut v = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "turn_id": active.turn_id,
@@ -916,14 +1793,19 @@ impl CoreSessionEngine {
                         "closure_evidence": closure_evidence,
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
-                    })
+                    });
+                    if is_pack && let Some(map) = v.as_object_mut() {
+                        map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
+                        map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                    }
+                    v
                 } else {
                     let mut v = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "turn_id": active.turn_id,
                         "completed": false,
-                        "status": "in_progress",
+                        "status": if active.in_teach_card { "teaching" } else { "in_progress" },
                         "feedback_code": feedback_code,
                         "placed_fragments": lv.placed_fragments,
                         "more_needed": true,
@@ -931,11 +1813,15 @@ impl CoreSessionEngine {
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
-                    attach_register_fields(
-                        &mut v,
-                        spec.required_register,
-                        active.locked_register(),
-                    );
+                    attach_register_fields(&mut v, required_register, active.locked_register());
+                    if is_pack && let Some(map) = v.as_object_mut() {
+                        map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
+                        map.insert("stage".to_owned(), json!(active.stage_str()));
+                        map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                        if let Some(typed) = typed_echo {
+                            map.insert("typed".to_owned(), json!(typed));
+                        }
+                    }
                     v
                 };
 
@@ -955,11 +1841,21 @@ impl CoreSessionEngine {
                         .ok_or_else(|| EngineError::NoActivePrompt {
                             session_id: session_id.clone(),
                         })?;
+                let pack_meta = self.pack_meta.get(&active.prompt_id);
+                if active.in_teach_card {
+                    return Err(EngineError::InvalidInput(
+                        "begin practice before requesting a hint".to_owned(),
+                    ));
+                }
                 let is_symbolic = self
                     .prompt_spec(&active.prompt_id)
                     .is_some_and(|s| s.fixture_kind == FixtureKind::SymbolicFixture);
 
-                let applied = active.apply_next_hint();
+                let applied = if pack_meta.is_some() {
+                    active.apply_pack_hint()
+                } else {
+                    active.apply_next_hint()
+                };
                 let hint_level = active.hints_used;
                 let cue_code = if applied {
                     format!("HINT_LEVEL_{hint_level}")
@@ -986,7 +1882,7 @@ impl CoreSessionEngine {
                     }]
                 };
 
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "turn_id": active.turn_id,
@@ -998,6 +1894,20 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
+                if let Some(meta) = pack_meta
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert(
+                        "hints_exhausted".to_owned(),
+                        json!(active.hints_used > 0 || !applied),
+                    );
+                    if active.hints_used > 0 {
+                        map.insert("hint_cues".to_owned(), json!([meta.hint]));
+                    }
+                    if applied {
+                        map.insert("hint_text".to_owned(), json!(meta.hint));
+                    }
+                }
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -1015,14 +1925,17 @@ impl CoreSessionEngine {
                         .ok_or_else(|| EngineError::NoActivePrompt {
                             session_id: session_id.clone(),
                         })?;
+                let pack_meta = self.pack_meta.get(&active.prompt_id);
                 let is_symbolic = self
                     .prompt_spec(&active.prompt_id)
                     .is_some_and(|s| s.fixture_kind == FixtureKind::SymbolicFixture);
 
                 let before = active.session.evidence().clone();
                 let after = active.session.give_up();
-                let delta = evidence_delta(&before, &after);
-                let closure_evidence = evidence_map_to_records(&after);
+                let delta =
+                    map_evidence_for_mode(active.origin_mode, evidence_delta(&before, &after));
+                let closure_evidence =
+                    map_evidence_for_mode(active.origin_mode, evidence_map_to_records(&after));
 
                 let out_events = vec![LearnerEventPayload::PromptGivenUp {
                     session_id: session_id.clone(),
@@ -1030,7 +1943,7 @@ impl CoreSessionEngine {
                     evidence: delta.clone(),
                 }];
 
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "turn_id": active.turn_id,
@@ -1043,6 +1956,12 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
+                if let Some(meta) = pack_meta
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
+                    map.insert("accepted_answer".to_owned(), json!(meta.answer));
+                }
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -1183,20 +2102,38 @@ impl CoreSessionEngine {
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let replayed = self.replay_session(events, session_id);
+                let mut active_pack_meta: Option<(DealMode, &'static str, &'static str)> = None;
                 let active_prompt = replayed.active.as_ref().and_then(|active| {
                     let spec = self.prompt_spec(&active.prompt_id)?;
                     let lv = active.session.learner_view();
                     let ready = active.ready_to_submit();
+                    let required_register = self.required_register_str(&active.prompt_id);
+                    let pack_ctx = self.pack_meta.get(&active.prompt_id).map(|meta| {
+                        active_pack_meta = Some((
+                            active.effective_deal_mode(),
+                            active.stage_str(),
+                            active.kind_str(),
+                        ));
+                        PackPromptContext {
+                            meta,
+                            teach_heading: self.teach_heading(),
+                            effective_deal_mode: active.effective_deal_mode(),
+                            in_teach_card: active.in_teach_card,
+                            scaffolded: active.is_scaffolded(),
+                        }
+                    });
                     Some(build_pre_close_prompt_json(
                         &active.turn_id,
                         spec,
                         &lv.placed_fragments,
                         !ready,
                         active.hints_used,
+                        required_register,
                         active.locked_register(),
+                        pack_ctx,
                     ))
                 });
-                json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
@@ -1206,7 +2143,15 @@ impl CoreSessionEngine {
                     "given_up_count": sess.given_up_count,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
-                })
+                });
+                if let Some((deal_mode, stage, kind)) = active_pack_meta
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert("deal_mode".to_owned(), json!(deal_mode));
+                    map.insert("stage".to_owned(), json!(stage));
+                    map.insert("kind".to_owned(), json!(kind));
+                }
+                view
             }
             None => json!({
                 "session_id": session_id,
@@ -1345,14 +2290,77 @@ impl SessionEngine for CoreSessionEngine {
     }
 }
 
+struct PackPromptContext<'a> {
+    meta: &'a PackItemMeta,
+    teach_heading: &'a str,
+    effective_deal_mode: DealMode,
+    in_teach_card: bool,
+    scaffolded: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_pre_close_prompt_json(
     turn_id: &str,
     spec: &PromptSpec,
     placed_fragments: &[String],
     more_needed: bool,
     hints_used: u32,
+    required_register: Option<&str>,
     locked_register: Option<&str>,
+    pack_ctx: Option<PackPromptContext<'_>>,
 ) -> Value {
+    if let Some(ctx) = pack_ctx {
+        if ctx.in_teach_card {
+            return json!({
+                "turn_id": turn_id,
+                "cue_code": ctx.teach_heading,
+                "status": "teaching",
+                "deal_mode": DealMode::Teach,
+                "stage": "teaching",
+                "scaffolded": true,
+                "teaching": {
+                    "explanation": ctx.meta.explanation,
+                    "example": ctx.meta.example,
+                    "support": ctx.meta.support,
+                },
+                "placed_fragments": [],
+                "more_needed": true,
+                "ready_to_submit": false,
+                "hints_used": 0,
+                "band": spec.band,
+                "fixture_kind": spec.fixture_kind,
+                "rubric_points_eligible": false,
+            });
+        }
+        let mut obj = json!({
+            "turn_id": turn_id,
+            "cue_code": ctx.meta.prompt,
+            "prompt": ctx.meta.prompt,
+            "status": if more_needed { "in_progress" } else { "ready_to_submit" },
+            "deal_mode": ctx.effective_deal_mode,
+            "stage": "practice",
+            "scaffolded": ctx.scaffolded,
+            "placed_fragments": placed_fragments,
+            "more_needed": more_needed,
+            "ready_to_submit": !more_needed,
+            "hints_used": hints_used,
+            "band": spec.band,
+            "fixture_kind": spec.fixture_kind,
+            "rubric_points_eligible": false,
+        });
+        if let Some(map) = obj.as_object_mut() {
+            if ctx.scaffolded && !ctx.meta.support.is_empty() {
+                map.insert("support".to_owned(), json!(ctx.meta.support));
+            }
+            if hints_used > 0 {
+                map.insert("hint_cues".to_owned(), json!([ctx.meta.hint]));
+                map.insert("hints_exhausted".to_owned(), json!(true));
+            }
+        }
+        attach_register_fields(&mut obj, required_register, locked_register);
+        return obj;
+    }
+
     let mut obj = json!({
         "turn_id": turn_id,
         "cue_code": spec.prompt_token,
@@ -1363,17 +2371,13 @@ fn build_pre_close_prompt_json(
         "hints_used": hints_used,
         "band": spec.band,
         "fixture_kind": spec.fixture_kind,
-        "rubric_points_eligible": spec.fixture_kind.rubric_points_eligible(),
+        "rubric_points_eligible": spec.rubric_points_eligible,
     });
-    attach_register_fields(&mut obj, spec.required_register, locked_register);
+    attach_register_fields(&mut obj, required_register, locked_register);
     obj
 }
 
-fn attach_register_fields(
-    obj: &mut Value,
-    required: Option<RegisterFormality>,
-    locked: Option<&str>,
-) {
+fn attach_register_fields(obj: &mut Value, required: Option<&str>, locked: Option<&str>) {
     let Some(map) = obj.as_object_mut() else {
         return;
     };
@@ -1385,12 +2389,52 @@ fn attach_register_fields(
     }
 }
 
-fn apply_journal_entry(session: &mut GradeSession, entry: &CoreJournalEntry) {
+fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
     match entry {
         CoreJournalEntry::Input { input } => {
-            let _ = session.submit(input);
+            active.in_teach_card = false;
+            let _ = active.session.submit(input);
         }
-        CoreJournalEntry::LoneFragment | CoreJournalEntry::NoOp => {}
+        CoreJournalEntry::BeginPractice => {
+            active.in_teach_card = false;
+        }
+        CoreJournalEntry::LoneFragment
+        | CoreJournalEntry::NoOp
+        | CoreJournalEntry::UnfinishedInput => {}
+    }
+}
+
+fn map_evidence_for_mode(
+    origin_mode: DealMode,
+    records: Vec<LpEvidenceRecord>,
+) -> Vec<LpEvidenceRecord> {
+    if origin_mode != DealMode::Teach {
+        return records;
+    }
+    // Keep teaching-on-screen first tries from entering SRS as unaided recall;
+    // a later unscaffolded Practice or Review earns UnaidedCorrect.
+    records
+        .into_iter()
+        .map(|mut rec| {
+            if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                rec.kind = StoreEvidenceKind::AssistedOrHint;
+            }
+            rec
+        })
+        .collect()
+}
+
+fn record_turn_evidence(turn: &mut ActivePedagogyTurn, evidence: &[LpEvidenceRecord]) {
+    for rec in evidence {
+        match rec.kind {
+            StoreEvidenceKind::UnaidedError => {
+                turn.error_lps.insert(rec.lp_id.clone());
+            }
+            StoreEvidenceKind::UnaidedCorrect => {
+                turn.unaided_correct_lps.insert(rec.lp_id.clone());
+            }
+            _ => {}
+        }
     }
 }
 

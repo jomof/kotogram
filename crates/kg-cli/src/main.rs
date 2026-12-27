@@ -6,10 +6,13 @@ mod play;
 mod rpc_cmd;
 
 use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use kg_cli::{preview, serve};
+use kg_rpc::{serve_stdio, AuthContext, PackLoadError, RpcDispatcher, SystemClock};
+use kg_store::RedbEventStore;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -22,6 +25,16 @@ struct Cli {
     command: Commands,
 }
 
+#[derive(Debug, Args)]
+struct RpcCliArgs {
+    #[command(flatten)]
+    base: rpc_cmd::RpcArgs,
+
+    /// Path to a `kotogram-dev-preview/v1` JSON pack (requires `--engine core`).
+    #[arg(long, value_name = "PATH")]
+    pack: Option<PathBuf>,
+}
+
 #[derive(Debug, Subcommand)]
 enum Commands {
     /// Emit an honest `kotogram-scorecard/v1` report (read-only; no self-certification).
@@ -31,16 +44,41 @@ enum Commands {
     /// Run the minimal cross-level smoke loop using ONLY `symbolic_fixture` test data (0 rubric pts).
     Play(play::PlayArgs),
     /// Serve NDJSON JSON-RPC 2.0 over stdio backed by a `redb` event store outside Git.
-    Rpc(rpc_cmd::RpcArgs),
+    Rpc(RpcCliArgs),
     /// Serve the standalone `<kg-play>` web shell and authenticated JSON-RPC 2.0 over loopback HTTP.
     Serve(serve::ServeArgs),
+}
+
+fn run_rpc_with_pack(args: rpc_cmd::RpcArgs, pack_path: &Path) -> Result<(), &'static str> {
+    let profile_id = match args.profile {
+        Some(profile) => profile,
+        None => std::env::var("KOTOGRAM_PROFILE_ID").unwrap_or_else(|_| "local".to_owned()),
+    };
+    if profile_id.trim().is_empty() {
+        return Err("profile id must not be empty");
+    }
+    if args.engine != serve::EngineKind::Core {
+        return Err("--pack requires --engine core");
+    }
+    let engine = serve::load_pack_engine(pack_path).map_err(PackLoadError::static_message)?;
+    let store = RedbEventStore::open(&args.state_db).map_err(|_| "failed to open state store")?;
+    let auth = AuthContext::new(profile_id);
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let dispatcher = RpcDispatcher::new(store, engine, SystemClock);
+    serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
+        .map_err(|_| "stdio transport I/O error")
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
         Commands::Rpc(args) => {
-            return match rpc_cmd::run(args) {
+            let outcome = match args.pack {
+                Some(ref pack_path) => run_rpc_with_pack(args.base, pack_path),
+                None => rpc_cmd::run(args.base),
+            };
+            return match outcome {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(code_msg) => {
                     // GAP-08: emit only static, sanitized failure categories on stderr

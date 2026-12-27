@@ -76,6 +76,22 @@ h2 {
 .scene { color: var(--kg-text-2); overflow-wrap: anywhere; }
 .register { color: var(--kg-text-2); }
 .register b { color: var(--kg-fg); }
+.teach {
+  border-block: 1px solid var(--kg-hairline);
+  padding-block: .75rem;
+  display: grid;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+.teach-ex { color: var(--kg-text-2); overflow-wrap: anywhere; }
+.support {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  color: var(--kg-text-2);
+}
 [lang="ja"] {
   font-family: var(--kg-font-jp);
   font-size: var(--kg-size-jp);
@@ -209,6 +225,7 @@ const FEEDBACK = Object.freeze({
   NOOP_EMPTY_INPUT: ['', ''],
   NOOP_ALREADY_COMPLETED: ['', 'That part is already in your sentence.'],
   NOOP_NO_MORE_HINTS: ['', 'No more hints.'],
+  BEGIN_PRACTICE: ['', ''],
   ATTEMPT_COMPLETED: ['placed', 'Complete.'],
   ATTEMPT_GIVEN_UP: ['', 'Shown.'],
   FEEDBACK_ABSTAIN_UNSEEN_ALT: ['', 'Set aside for review. It does not count for or against you.'],
@@ -456,6 +473,8 @@ export class KgPlay extends HTMLElement {
   #promptText = '';
   #sceneText = '';
   #registerText = '';
+  #teaching = null;
+  #support = [];
   #promptRef = null;
   #placed = [];
   #newlyPlacedIndex = -1;
@@ -633,6 +652,10 @@ export class KgPlay extends HTMLElement {
     n.prompt = el('h2', { id: 'prompt', part: 'prompt' });
     n.scene = el('p', { className: 'scene' });
     n.register = el('p', { className: 'register', part: 'register' });
+    n.teachExp = el('p', { className: 'teach-exp' });
+    n.teachEx = el('p', { className: 'teach-ex', lang: 'ja' });
+    n.teach = el('div', { className: 'teach', part: 'teach' }, n.teachExp, n.teachEx);
+    n.support = el('ul', { className: 'support', part: 'support' });
     n.sofar = el('div', {
       className: 'sofar',
       part: 'sofar',
@@ -690,6 +713,8 @@ export class KgPlay extends HTMLElement {
       n.prompt,
       n.scene,
       n.register,
+      n.teach,
+      n.support,
       n.sofar,
       n.hints,
       n.fb,
@@ -766,6 +791,8 @@ export class KgPlay extends HTMLElement {
     this.#promptText = '';
     this.#sceneText = '';
     this.#registerText = '';
+    this.#teaching = null;
+    this.#support = [];
     this.#promptRef = null;
     this.#placed = [];
     this.#newlyPlacedIndex = -1;
@@ -883,22 +910,45 @@ export class KgPlay extends HTMLElement {
   }
 
   #applyNewPrompt(result, prompt, feedbackCode) {
-    this.#phase = 'working';
+    const isTeaching =
+      (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
+      isPlainObject(prompt.teaching);
+    this.#phase = isTeaching ? 'teaching' : 'working';
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
-    this.#hintsExhausted = false;
+    this.#hintsExhausted = prompt.hints_exhausted === true;
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
     this.#results = [];
     this.#newlyPlacedIndex = -1;
     this.#typed = typeof result.typed === 'string' ? result.typed : '';
-    this.#kind = result.kind === 'new' ? 'new' : 'practice';
+    const dealMode = prompt.deal_mode || result.deal_mode || '';
+    if (isTeaching || result.kind === 'new' || dealMode === 'teach') {
+      this.#kind = 'new';
+    } else if (result.kind === 'review' || dealMode === 'review') {
+      this.#kind = 'review';
+    } else {
+      this.#kind = 'practice';
+    }
     this.#index = Number.isFinite(result.index) ? result.index : null;
     this.#about = Number.isFinite(result.about) ? result.about : null;
     this.#promptText = extractPromptText(prompt);
     this.#sceneText = typeof prompt.scene === 'string' ? prompt.scene.trim() : '';
     this.#registerText = extractRegister(prompt);
+    if (isTeaching) {
+      const exp = typeof prompt.teaching.explanation === 'string' ? prompt.teaching.explanation.trim() : '';
+      const ex = typeof prompt.teaching.example === 'string' ? prompt.teaching.example.trim() : '';
+      this.#teaching = exp || ex ? { explanation: exp, example: ex } : null;
+      this.#support = Array.isArray(prompt.teaching.support)
+        ? prompt.teaching.support.filter((s) => typeof s === 'string' && s.trim())
+        : [];
+    } else {
+      this.#teaching = null;
+      this.#support = Array.isArray(prompt.support)
+        ? prompt.support.filter((s) => typeof s === 'string' && s.trim())
+        : [];
+    }
     this.#promptRef = extractOpaquePromptRef(prompt, extractOpaquePromptRef(result, null));
     this.#placed = extractPlacedFragments(prompt) ?? extractPlacedFragments(result) ?? [];
     this.#hints = Array.isArray(prompt.hint_cues)
@@ -907,6 +957,60 @@ export class KgPlay extends HTMLElement {
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
     this.#render();
+  }
+
+  async #handleBeginPractice() {
+    if (this.#inFlight || !this.#transport || this.#phase !== 'teaching') return;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('attempt.submit', 'begin');
+    this.#setBusy(true);
+    let needsBootstrap = false;
+    try {
+      const outcome = await this.#rpc(
+        'attempt.submit',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      const prompt = isPlainObject(result.prompt)
+        ? result.prompt
+        : isPlainObject(result.active_prompt)
+          ? result.active_prompt
+          : null;
+      if (prompt) {
+        this.#n.input.value = '';
+        this.#applyNewPrompt(result, prompt, 'none');
+        this.#n.input.focus();
+      } else {
+        needsBootstrap = true;
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+    if (needsBootstrap && gen === this.#connectionGen) {
+      await this.#bootstrap(gen);
+    }
   }
 
   async #handleNext(focusInput) {
@@ -948,7 +1052,11 @@ export class KgPlay extends HTMLElement {
         this.#applyNewPrompt(result, prompt, 'none');
         this.#emitReadyOnce();
         if (focusInput) {
-          this.#n.input.focus();
+          if (this.#phase === 'teaching') {
+            this.#n.resume.focus();
+          } else {
+            this.#n.input.focus();
+          }
         }
       } else {
         this.#phase = 'complete';
@@ -1180,6 +1288,8 @@ export class KgPlay extends HTMLElement {
     this.#n.section.setAttribute('aria-busy', 'false');
     this.#phase = 'complete';
     this.#openPanel = null;
+    this.#teaching = null;
+    this.#support = [];
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
     this.#results = extractClosureResults(result);
@@ -1250,10 +1360,12 @@ export class KgPlay extends HTMLElement {
         this.#feedbackTextOverride = '';
       } else if (cues) {
         this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
+        this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = this.#hints[this.#hints.length - 1] || '';
       } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
         this.#hints = [...this.#hints, result.hint_text.trim()];
+        this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = result.hint_text.trim();
       } else if (Number.isFinite(result.hint_level)) {
@@ -1396,9 +1508,15 @@ export class KgPlay extends HTMLElement {
 
   async #handleResumeClick() {
     if (!this.#transport || this.#inFlight) return;
+    if (this.#phase === 'teaching') {
+      await this.#handleBeginPractice();
+      return;
+    }
     this.#connectionGen += 1;
     await this.#bootstrap(this.#connectionGen);
-    if (this.#phase === 'working') {
+    if (this.#phase === 'teaching') {
+      this.#n.resume.focus();
+    } else if (this.#phase === 'working') {
       this.#n.input.focus();
     }
   }
@@ -1423,16 +1541,10 @@ export class KgPlay extends HTMLElement {
           this.#sessionRev = result.session_rev;
           const active = isPlainObject(result.active_prompt) ? result.active_prompt : null;
           if (active) {
-            this.#promptText = extractPromptText(active);
-            this.#sceneText = typeof active.scene === 'string' ? active.scene.trim() : '';
-            this.#registerText = extractRegister(active);
-            this.#promptRef = extractOpaquePromptRef(active, this.#promptRef);
-            const serverPlaced = extractPlacedFragments(active);
-            if (serverPlaced !== null) {
-              this.#placed = serverPlaced;
-            }
-            this.#phase = 'working';
+            this.#applyNewPrompt(result, active, 'conflict');
           } else {
+            this.#teaching = null;
+            this.#support = [];
             this.#phase = 'complete';
             this.#results = [];
           }
@@ -1456,7 +1568,9 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#renderPanel(false);
     if (!restoreFocus) return;
-    if (this.#phase === 'working') {
+    if (this.#phase === 'teaching') {
+      this.#n.resume.focus();
+    } else if (this.#phase === 'working') {
       this.#n.input.focus();
     } else if (this.#phase === 'complete') {
       this.#n.next.focus();
@@ -1565,11 +1679,13 @@ export class KgPlay extends HTMLElement {
     const el = this.#el.bind(this);
     const disconnected = this.#phase === 'disconnected';
     const paused = this.#phase === 'paused';
+    const teaching = this.#phase === 'teaching';
     const working = this.#phase === 'working';
     const complete = this.#phase === 'complete';
 
     n.meta.hidden = disconnected || paused;
-    n.kind.textContent = this.#kind === 'new' ? 'New' : 'Practice';
+    n.kind.textContent =
+      this.#kind === 'new' ? 'New' : this.#kind === 'review' ? 'Review' : 'Practice';
     n.count.textContent =
       this.#index !== null && this.#about !== null
         ? `${Number(this.#index)} of about ${Number(this.#about)}`
@@ -1586,7 +1702,27 @@ export class KgPlay extends HTMLElement {
       n.register.replaceChildren();
     }
 
-    n.sofar.hidden = disconnected || paused;
+    n.teach.hidden = !teaching || !this.#teaching;
+    if (!n.teach.hidden) {
+      n.teachExp.hidden = !this.#teaching.explanation;
+      n.teachExp.textContent = this.#teaching.explanation;
+      n.teachEx.hidden = !this.#teaching.example;
+      n.teachEx.textContent = this.#teaching.example;
+    } else {
+      n.teachExp.textContent = '';
+      n.teachEx.textContent = '';
+    }
+
+    n.support.hidden = disconnected || paused || complete || this.#support.length === 0;
+    if (!n.support.hidden) {
+      n.support.replaceChildren(
+        ...this.#support.map((entry) => el('li', { lang: 'ja', textContent: entry }))
+      );
+    } else {
+      n.support.replaceChildren();
+    }
+
+    n.sofar.hidden = disconnected || paused || teaching;
     if (!n.sofar.hidden) {
       const chips = this.#placed.map((text, idx) =>
         el('span', {
@@ -1608,7 +1744,7 @@ export class KgPlay extends HTMLElement {
       n.sofar.replaceChildren();
     }
 
-    n.hints.hidden = disconnected || paused || this.#hints.length === 0;
+    n.hints.hidden = disconnected || paused || teaching || this.#hints.length === 0;
     if (!n.hints.hidden) {
       n.hints.replaceChildren(...this.#hints.map((cue) => el('li', { textContent: cue })));
     } else {
@@ -1636,7 +1772,7 @@ export class KgPlay extends HTMLElement {
 
     n.actions.hidden = disconnected;
     n.next.hidden = !complete;
-    n.resume.hidden = !paused;
+    n.resume.hidden = !paused && !teaching;
     n.hint.hidden = !working;
     n.show.hidden = !working;
     n.challenge.hidden =

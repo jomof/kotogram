@@ -4,14 +4,19 @@ pub mod core_engine;
 pub mod dispatcher;
 pub mod engine;
 pub mod http;
+pub mod pack;
 pub mod protocol;
 pub mod stdio;
 pub mod trust;
 
-pub use core_engine::CoreSessionEngine;
+pub use core_engine::{CoreSessionEngine, DealMode};
 pub use dispatcher::RpcDispatcher;
 pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, SymbolicFixtureEngine};
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};
+pub use pack::{
+    LoadedPreviewPack, MAX_PACK_BYTES, PREVIEW_PACK_SCHEMA, PackLoadError, PreviewPack,
+    PreviewPackItem, PreviewPackLabels, load_preview_pack, parse_preview_pack_bytes, sha256_hex,
+};
 pub use protocol::{
     ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,
     ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE, ERR_SESSION_REV_CONFLICT, ERR_STORE,

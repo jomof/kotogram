@@ -1,6 +1,6 @@
 use std::io::{self, Cursor, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -8,11 +8,12 @@ use std::time::Duration;
 
 use anyhow::{anyhow, bail, Context, Result};
 use clap::{Args, ValueEnum};
+use kg_input::InputEngine;
 use kg_rpc::http::MAX_HTTP_BODY_BYTES;
 use kg_rpc::trust::constant_time_eq;
 use kg_rpc::{
-    AuthContext, Clock, CoreSessionEngine, JsonRpcResponse, RpcDispatcher, SessionEngine,
-    SymbolicFixtureEngine, SystemClock, ERR_UNAUTHORIZED,
+    AuthContext, Clock, CoreSessionEngine, JsonRpcResponse, PackLoadError, RpcDispatcher,
+    SessionEngine, SymbolicFixtureEngine, SystemClock, ERR_UNAUTHORIZED,
 };
 use kg_store::{EventStore, RedbEventStore};
 use serde_json::json;
@@ -210,6 +211,10 @@ pub struct ServeArgs {
     /// Session engine backend (`core` or `symbolic`).
     #[arg(long, value_enum, value_name = "ENGINE", default_value_t = EngineKind::Core)]
     pub engine: EngineKind,
+
+    /// Path to a `kotogram-dev-preview/v1` JSON pack (requires `--engine core`).
+    #[arg(long, value_name = "PATH")]
+    pub pack: Option<PathBuf>,
 }
 
 /// Validated configuration for the standalone `kg serve` loopback HTTP server.
@@ -342,6 +347,20 @@ fn bind_server(config: ServeConfig) -> Result<(Server, SocketAddr, String, AuthC
     Ok((server, addr, expected_token, auth))
 }
 
+fn convert_line_with_input_engine(line: &str) -> String {
+    let mut engine = InputEngine::default();
+    for ch in line.chars() {
+        engine.push_key(ch);
+    }
+    engine.enter().unwrap_or_default()
+}
+
+/// Loads a `kotogram-dev-preview/v1` pack into a [`CoreSessionEngine`] wired to `kg-input`.
+pub fn load_pack_engine(pack_path: &Path) -> std::result::Result<CoreSessionEngine, PackLoadError> {
+    CoreSessionEngine::from_preview_pack_path(pack_path)
+        .map(|engine| engine.with_input_converter(convert_line_with_input_engine))
+}
+
 pub fn run(args: ServeArgs) -> Result<()> {
     let bind_addr = resolve_bind_addr(&args)?;
     let auth_token = match args.token {
@@ -358,8 +377,16 @@ pub fn run(args: ServeArgs) -> Result<()> {
         auth_token,
         profile_id,
     };
-    // Validate address, token, and profile before touching disk for the learner database.
+    // Validate address, token, profile, and optional pack before touching disk for the learner DB.
     config.validate()?;
+    let core_engine = match (args.engine, args.pack.as_deref()) {
+        (EngineKind::Core, Some(pack_path)) => {
+            Some(load_pack_engine(pack_path).map_err(|err| anyhow!("{}", err.static_message()))?)
+        }
+        (EngineKind::Core, None) => Some(CoreSessionEngine::default()),
+        (EngineKind::Symbolic, Some(_)) => bail!("--pack requires --engine core"),
+        (EngineKind::Symbolic, None) => None,
+    };
 
     let store = if args.in_memory {
         RedbEventStore::in_memory()
@@ -373,16 +400,9 @@ pub fn run(args: ServeArgs) -> Result<()> {
     };
 
     let (server, addr, expected_token, auth) = bind_server(config)?;
-    match args.engine {
-        EngineKind::Core => run_with_engine(
-            &server,
-            addr,
-            store,
-            CoreSessionEngine::default(),
-            &auth,
-            &expected_token,
-        ),
-        EngineKind::Symbolic => run_with_engine(
+    match core_engine {
+        Some(engine) => run_with_engine(&server, addr, store, engine, &auth, &expected_token),
+        None => run_with_engine(
             &server,
             addr,
             store,
