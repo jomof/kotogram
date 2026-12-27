@@ -1,8 +1,10 @@
 # Preregistered Human Validation Protocol (Draft — Pre-Lock)
 
-> **Status:** **DRAFT — NOT YET REGISTERED OR LAUNCHED.** No human participants have been recruited or enrolled. Must be frozen on a timestamped public registry (e.g., OSF or AsPredicted) with immutable digests (§9) **before** enrolling Participant #1.  
-> **Scope:** Causal validation of Kotogram's adaptive SRS scheduler against a non-adaptive fixed-interval control on consented adult learners. Zero learner-facing prose; technical protocol only.  
-> **Accepted project axiom:** Typing Japanese transfers to speaking Japanese (`Kotogram-plan.md`). This study does **not** spend budget testing that axiom; it evaluates **delayed unseen independent written production per active study hour**.  
+> **Status:** **DRAFT — NOT YET REGISTERED OR LAUNCHED.** No human participants have been recruited or enrolled. Must be frozen on a timestamped public registry (e.g., OSF or AsPredicted) with immutable digests (§9) **before** enrolling Participant #1.
+>
+> **Scope:** Causal validation of Kotogram's adaptive SRS scheduler against a non-adaptive fixed-interval control on consented adult learners. Zero learner-facing prose; technical protocol only.
+>
+> **Accepted project axiom:** Typing Japanese transfers to speaking Japanese (`Kotogram-plan.md`). This study does **not** spend budget testing that axiom; it evaluates **delayed unseen independent written production per active study hour**.
 > **Scorecard linkage:** Feeds Row 8 (Learning Efficiency & Efficacy — human efficacy sub-score `8 / 15 pts`) and controls release of the **`≤ 89` (B)** hard cap (`absent_real_human_efficacy_evidence`).
 
 ---

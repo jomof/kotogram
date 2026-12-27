@@ -1,8 +1,10 @@
 # SRS Scheduler & Adaptive Policy Specification
 
-> **Status:** Draft v0.1 (technical specification — no learner-facing prose).  
-> **Scope:** Published `fsrs` crate verification, 3-arm benchmark design, per-LP evidence classification, debt-forecast damping, marginal utility-per-active-second ranking, tail fairness, and no-idle invariant.  
-> **Epistemic rule:** All numeric policy defaults marked `[prov]` are **starter hypotheses** to be validated via offline replay, blind self-play, and the preregistered human study (`docs/spec/human-study-prereg.md`). **Do not claim SOTA for FSRS-7 or FSRS-6 on multi-LP Japanese production** until validated on Kotogram's own logs. All worked traces/candidates use clearly tagged `symbolic_fixture` data.  
+> **Status:** Draft v0.1 (technical specification — no learner-facing prose).
+>
+> **Scope:** Published `fsrs` crate verification, 3-arm benchmark design, per-LP evidence classification, debt-forecast damping, marginal utility-per-active-second ranking, tail fairness, and no-idle invariant.
+>
+> **Epistemic rule:** All numeric policy defaults marked `[prov]` are **starter hypotheses** to be validated via offline replay, blind self-play, and the preregistered human study (`docs/spec/human-study-prereg.md`). **Do not claim SOTA for FSRS-7 or FSRS-6 on multi-LP Japanese production** until validated on Kotogram's own logs. All worked traces/candidates use clearly tagged `symbolic_fixture` data.
 > **Scorecard linkage:** Feeds Row 7 (End-to-End Play Coverage & Fairness), Row 8 (Learning Efficiency & Efficacy, `15 pts`), and Row 10 (Pure-Rust Reliability).
 
 ---
@@ -343,7 +345,7 @@ Note that `S_intro_tail_reserved` loses on pure greedy score (`+0.003365` vs `+0
 
 **Claim:** Let $i \in \mathcal{T}_{\text{ready}}$ occupy position $k \in \{1, \dots, |\mathcal{T}_{\text{ready}}|\}$ in the FIFO wait-age queue within its macro-kind (`G` or `V`). Assuming new-LP slots continue to open and $i$ remains supplied, $i$ is guaranteed admission within at most:
 $$N_{\max}(k) = \left\lceil \frac{2k}{q_{\text{tail}}} \right\rceil \quad \text{(or } \left\lceil \frac{k}{q_{\text{tail}}} \right\rceil \text{ if only one macro-kind is non-empty)}$$
-total new-LP introductions (i.e., with $q_{\text{tail}} = 0.10$, at most `20` total new-LP introductions per tail queue slot in the worst-case alternating schedule).  
+total new-LP introductions (i.e., with $q_{\text{tail}} = 0.10$, at most `20` total new-LP introductions per tail queue slot in the worst-case alternating schedule).
 **Proof sketch:** Every non-tail new LP raises `tail_deficit` by $q_{\text{tail}} > 0$ until `tail_deficit >= 1.0`, after at most $\lceil 1 / q_{\text{tail}} \rceil$ slots, forcing a tail selection. FIFO ordering prevents newer arrivals from jumping ahead of $i$, and strict `G`/`V` alternation bounds turns between consecutive `G` (or `V`) tail selections to at most 2. ∎
 
 ### 6.3 Due-Review Tail Guard

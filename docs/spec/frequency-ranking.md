@@ -1,8 +1,10 @@
 # Frequency Ranking & LP Utility Specification
 
-> **Status:** Draft v0.1 (technical specification — no learner-facing prose).  
-> **Epistemic status:** **No external corpus has been downloaded yet**, and no third-party redistribution license beyond MIT/EDRDG metadata checks has been finalized. No restricted corpus text enters this MIT repository. Every derived frequency table remains **unpopulated** until the Data Rights owner clears the corresponding data card in `docs/data-cards/`.  
-> **Conventions:** Starter constants marked `[prov]` are provisional hypotheses. All worked numerical examples use clearly marked `symbolic_fixture` data (earning `0` rubric points). Japanese forms cited below (e.g., `に`, `は`, `が`, `する`, `行く`) are strictly metalinguistic notation referencing structural LP classes, not learner-facing examples or explanations.  
+> **Status:** Draft v0.1 (technical specification — no learner-facing prose).
+>
+> **Epistemic status:** **No external corpus has been downloaded yet**, and no third-party redistribution license beyond MIT/EDRDG metadata checks has been finalized. No restricted corpus text enters this MIT repository. Every derived frequency table remains **unpopulated** until the Data Rights owner clears the corresponding data card in `docs/data-cards/`.
+>
+> **Conventions:** Starter constants marked `[prov]` are provisional hypotheses. All worked numerical examples use clearly marked `symbolic_fixture` data (earning `0` rubric points). Japanese forms cited below (e.g., `に`, `は`, `が`, `する`, `行く`) are strictly metalinguistic notation referencing structural LP classes, not learner-facing examples or explanations.
 > **Scorecard linkage:** Feeds Row 3 (Approved Vocabulary Obligations `V` — tiering & unweighted rare tail), Row 2 (`G` utility), Row 7 (tail starvation), and Row 8 (utility-weighted transfer in `docs/spec/human-study-prereg.md`).
 
 ---

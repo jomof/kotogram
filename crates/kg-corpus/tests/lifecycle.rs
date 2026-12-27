@@ -1409,4 +1409,3 @@ fn fallback_clears_anchor_discontinuous_requirement_while_preserving_register() 
         other => panic!("expected Miss with Formal fallback, got {other:?}"),
     }
 }
-
