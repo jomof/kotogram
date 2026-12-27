@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! CLI entrypoint for `kg-sim` virtual-clock self-play harness.
 //!
 //! Usage:

@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Thin shared contracts for Kotogram (`kg`).
 //!
 //! All types in this crate are pure data/traits with zero wall-clock reads,

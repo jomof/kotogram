@@ -869,3 +869,118 @@ fn row10_all_or_nothing_subgates_require_full_pass() {
     let snap2 = run_audit_json(&[&p2], &[]);
     assert_eq!(snap2.rows[9].earned_points, 2.25);
 }
+
+#[test]
+fn tracked_redb_in_git_fires_cap_59_in_baseline_and_evidence_modes() {
+    let repo_tmp = TempDir::new().unwrap();
+    let repo_arg = repo_tmp.path().to_str().unwrap();
+    let run_git = |args: &[&str]| {
+        let out = Command::new("git")
+            .args([
+                "-C",
+                repo_arg,
+                "-c",
+                "init.defaultBranch=main",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .expect("run git");
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+
+    run_git(&["init", "-q"]);
+    let redb_path = repo_tmp.path().join("state/learner.redb");
+    fs::create_dir_all(redb_path.parent().unwrap()).unwrap();
+    // Dummy non-redb payload proves cap-59 triggers strictly on any tracked *.redb path.
+    fs::write(&redb_path, b"dummy corrupt redb payload").unwrap();
+    run_git(&["add", "-f", "state/learner.redb"]);
+    run_git(&["commit", "-q", "-m", "track dummy redb"]);
+
+    // Baseline mode fires cap 59.
+    let base_snap = run_audit_json(&[], &["--repo-root", repo_arg]);
+    assert!(base_snap
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 59 && c.reason == "private_learner_state_tracked_in_git"));
+    assert_eq!(base_snap.lowest_active_cap().unwrap().cap, 59);
+    assert!(base_snap.effective_total <= 59.0);
+    assert_eq!(base_snap.letter_grade, LetterGrade::F);
+
+    // Evidence mode clamps raw_total (92.0) down to 59.0 (F).
+    let evidence_tmp = TempDir::new().unwrap();
+    let subgates: Vec<Value> = ALL_SUBGATE_SPECS
+        .iter()
+        .filter(|spec| spec.key != "row8_human_efficacy")
+        .map(|spec| make_subgate_json(spec.key, &["ok"], &["ok"], &[]))
+        .collect();
+    let bundle = json!({
+        "schema": "kotogram-evidence-bundle/v1",
+        "git_commit": COMMIT,
+        "content_edition": "v1.0.0",
+        "edition_digest": "sha256:ed1",
+        "corpus_snapshot_digest": "sha256:corp1",
+        "captured_at": CAPTURED_AT,
+        "verifier_id": "gate-verify",
+        "verifier_model": "hydrogen-l-tf-high",
+        "author_ids": ["curator-b1"],
+        "row1": {
+            "denominator": 1374,
+            "audited_dispositions": 1374,
+            "strict_imported_complete": 1374,
+            "required_import_total": 1374,
+            "quarantined": 0,
+            "excluded_approved": 0,
+            "split_sources_complete": 0,
+            "split_sources_total": 0,
+            "manifest_ref": "row1.json"
+        },
+        "subgates": subgates,
+        "hard_caps": []
+    });
+    let bundle_path = write_json(evidence_tmp.path(), "ratified.json", &bundle);
+    let ev_snap = run_audit_json(
+        &[&bundle_path],
+        &[
+            "--repo-root",
+            repo_arg,
+            "--content-edition",
+            "v1.0.0",
+            "--edition-digest",
+            "sha256:ed1",
+            "--corpus-snapshot-digest",
+            "sha256:corp1",
+        ],
+    );
+    assert!(ev_snap
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 59 && c.reason == "private_learner_state_tracked_in_git"));
+    assert_eq!(ev_snap.raw_total, 92.0);
+    assert_eq!(ev_snap.effective_total, 59.0);
+    assert_eq!(ev_snap.letter_grade, LetterGrade::F);
+
+    // Removing the tracked *.redb (even with an untracked *.redb left behind) clears cap 59.
+    run_git(&["rm", "-q", "state/learner.redb"]);
+    run_git(&["commit", "-q", "-m", "remove tracked redb"]);
+    let untracked = repo_tmp.path().join("state/untracked.redb");
+    fs::create_dir_all(untracked.parent().unwrap()).unwrap();
+    fs::write(&untracked, b"untracked").unwrap();
+    let clean_snap = run_audit_json(&[], &["--repo-root", repo_arg]);
+    assert!(!clean_snap
+        .active_caps
+        .iter()
+        .any(|c| c.reason == "private_learner_state_tracked_in_git"));
+}

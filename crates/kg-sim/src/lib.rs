@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! `kg-sim`: Virtual-clock self-play harness for Kotogram.
 //!
 //! Governance & epistemic notice:

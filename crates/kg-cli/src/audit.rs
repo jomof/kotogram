@@ -11,6 +11,10 @@ use kg_contracts::{
     AuditTarget, ContentDigest, EditionId, EvidenceBundle, LoadedBundle, RowStatus,
     ScorecardSnapshot, LEGACY_YAML_DENOMINATOR,
 };
+use kg_graph::{
+    audit_graph_file, AuditConfig, GraduationMode, GraphAuditReport, SolveConfig,
+    WitnessVerificationStatus,
+};
 use sha2::{Digest, Sha256};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -53,6 +57,18 @@ pub struct AuditArgs {
     /// Target corpus snapshot digest.
     #[arg(long, value_name = "DIGEST")]
     pub corpus_snapshot_digest: Option<String>,
+
+    /// Optional LP graph manifest (`kotogram-lp/v1`) to audit via `kg-graph`.
+    #[arg(long, value_name = "PATH")]
+    pub graph: Option<PathBuf>,
+
+    /// Enforce strictly acyclic unscaffolded graduation when auditing `--graph`.
+    #[arg(long, requires = "graph")]
+    pub strict_acyclic: bool,
+
+    /// Optional output path for the standalone `kotogram-graph-audit/v1` JSON report.
+    #[arg(long, value_name = "PATH", requires = "graph")]
+    pub graph_report_out: Option<PathBuf>,
 }
 
 struct RepoDiagnostics {
@@ -89,6 +105,17 @@ pub fn run(args: AuditArgs) -> Result<()> {
         );
     }
 
+    let graph_audit = if let Some(graph_path) = args.graph.as_deref() {
+        let report = run_graph_audit(
+            graph_path,
+            args.strict_acyclic,
+            args.graph_report_out.as_deref(),
+        )?;
+        Some((graph_path, report))
+    } else {
+        None
+    };
+
     let diag = inspect_repo(&args.repo_root);
     let evidence_mode = !args.evidence.is_empty();
 
@@ -114,6 +141,9 @@ pub fn run(args: AuditArgs) -> Result<()> {
                 reason: "private_learner_state_tracked_in_git".to_string(),
             });
         }
+        if let Some((_, report)) = graph_audit.as_ref().filter(|(_, r)| !r.passed) {
+            extra_caps.extend(report.active_caps.iter().cloned());
+        }
 
         let target = AuditTarget {
             captured_at,
@@ -136,6 +166,9 @@ pub fn run(args: AuditArgs) -> Result<()> {
                     diag.curated_lp_files
                 ));
             }
+        }
+        if let Some((graph_path, report)) = graph_audit.as_ref().filter(|(_, r)| !r.passed) {
+            record_graph_failure(&mut snap, graph_path, report);
         }
         snap
     } else {
@@ -165,11 +198,21 @@ pub fn run(args: AuditArgs) -> Result<()> {
         }
 
         if !diag.tracked_redb_files.is_empty() {
-            snap.active_caps.push(ActiveCap {
-                cap: 59,
-                reason: "private_learner_state_tracked_in_git".to_string(),
-            });
+            push_unique_cap(
+                &mut snap.active_caps,
+                ActiveCap {
+                    cap: 59,
+                    reason: "private_learner_state_tracked_in_git".to_string(),
+                },
+            );
         }
+        if let Some((graph_path, report)) = graph_audit.as_ref().filter(|(_, r)| !r.passed) {
+            for cap in &report.active_caps {
+                push_unique_cap(&mut snap.active_caps, cap.clone());
+            }
+            record_graph_failure(&mut snap, graph_path, report);
+        }
+        snap.active_caps.sort();
 
         snap.recompute();
         snap.validate()
@@ -181,13 +224,93 @@ pub fn run(args: AuditArgs) -> Result<()> {
         OutputFormat::Json => {
             println!("{}", serde_json::to_string_pretty(&snapshot)?);
         }
-        OutputFormat::Text => print_text_report(&snapshot, &diag, evidence_mode),
+        OutputFormat::Text => {
+            print_text_report(&snapshot, &diag, evidence_mode, graph_audit.as_ref())
+        }
     }
 
     Ok(())
 }
 
-fn print_text_report(snapshot: &ScorecardSnapshot, diag: &RepoDiagnostics, evidence_mode: bool) {
+fn run_graph_audit(
+    graph_path: &Path,
+    strict_acyclic: bool,
+    report_out: Option<&Path>,
+) -> Result<GraphAuditReport> {
+    let solve_config = SolveConfig {
+        graduation_mode: if strict_acyclic {
+            GraduationMode::StrictAcyclic
+        } else {
+            GraduationMode::AllowMutualBootstrap
+        },
+        ..SolveConfig::default()
+    };
+    let report = audit_graph_file(
+        graph_path,
+        &AuditConfig {
+            solve_config,
+            starvation_config: None,
+        },
+    )
+    .with_context(|| format!("failed to audit LP graph {}", graph_path.display()))?;
+
+    if let Some(out_path) = report_out {
+        if let Some(parent) = out_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent).with_context(|| {
+                    format!("failed to create output directory {}", parent.display())
+                })?;
+            }
+        }
+        let json = report
+            .to_json_pretty()
+            .context("failed to serialize graph audit report")?;
+        std::fs::write(out_path, json).with_context(|| {
+            format!("failed to write graph audit report {}", out_path.display())
+        })?;
+    }
+
+    Ok(report)
+}
+
+fn push_unique_cap(caps: &mut Vec<ActiveCap>, cap: ActiveCap) {
+    if !caps.contains(&cap) {
+        caps.push(cap);
+    }
+}
+
+fn witness_status_label(status: WitnessVerificationStatus) -> &'static str {
+    match status {
+        WitnessVerificationStatus::Verified => "verified",
+        WitnessVerificationStatus::SkippedNotTeachable => "skipped_not_teachable",
+        WitnessVerificationStatus::MissingWitness => "missing_witness",
+        WitnessVerificationStatus::Failed => "failed",
+    }
+}
+
+fn record_graph_failure(
+    snap: &mut ScorecardSnapshot,
+    graph_path: &Path,
+    report: &GraphAuditReport,
+) {
+    if let Some(row5) = snap.rows.iter_mut().find(|r| r.id == 5) {
+        row5.failed_checks.push(format!(
+            "unresolved_reachability_blocker:{} (blockers={}, witness={}, reachable={}/{})",
+            graph_path.display(),
+            report.blocker_count,
+            witness_status_label(report.witness_verification),
+            report.report.summary.unscaffolded_lps,
+            report.report.summary.total_lps
+        ));
+    }
+}
+
+fn print_text_report(
+    snapshot: &ScorecardSnapshot,
+    diag: &RepoDiagnostics,
+    evidence_mode: bool,
+    graph_audit: Option<&(&Path, GraphAuditReport)>,
+) {
     if evidence_mode {
         println!("Kotogram Rubric Evidence Audit ({})", snapshot.schema);
         println!(
@@ -302,6 +425,31 @@ fn print_text_report(snapshot: &ScorecardSnapshot, diag: &RepoDiagnostics, evide
         "  open principal decisions       : {}",
         snapshot.principal_decisions_open.join(", ")
     );
+    if let Some((graph_path, report)) = graph_audit {
+        println!();
+        println!("LP Graph Audit Diagnostics (informational; no Row 5 self-certification):");
+        println!(
+            "  manifest path                  : {}",
+            graph_path.display()
+        );
+        println!("  passed                         : {}", report.passed);
+        println!(
+            "  witness verification           : {}",
+            witness_status_label(report.witness_verification)
+        );
+        println!(
+            "  blockers                       : {}",
+            report.blocker_count
+        );
+        println!(
+            "  reachable unscaffolded LPs     : {}/{}",
+            report.report.summary.unscaffolded_lps, report.report.summary.total_lps
+        );
+        println!(
+            "  rubric eligible                : {}",
+            report.rubric_eligible
+        );
+    }
 }
 
 fn resolve_local_artifact_path(bundle_path: &Path, uri: &str) -> Result<PathBuf, String> {

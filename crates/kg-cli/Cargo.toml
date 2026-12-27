@@ -3,7 +3,7 @@ name = "kg-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Kotogram CLI binary (`kg`) providing `kg audit` and `kg play` symbolic smoke loop."
+description = "Kotogram CLI binary (`kg`) providing `kg audit`, `kg play`, `kg corpus`, and `kg rpc`."
 
 [lib]
 name = "kg_cli"
@@ -18,8 +18,11 @@ anyhow.workspace = true
 clap.workspace = true
 kg-contracts.workspace = true
 kg-core.workspace = true
+kg-corpus = { path = "../kg-corpus" }
 kg-grade = { path = "../kg-grade" }
+kg-graph = { path = "../kg-graph" }
 kg-input = { path = "../kg-input" }
+kg-rpc = { path = "../kg-rpc" }
 kg-schedule = { path = "../kg-schedule" }
 kg-store = { path = "../kg-store" }
 serde.workspace = true

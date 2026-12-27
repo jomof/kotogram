@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Pure-Rust constrained realization lattice partial-credit grader.
 //!
 //! Shared between CLI and WebAssembly (WASM) environments with zero JavaScript,
