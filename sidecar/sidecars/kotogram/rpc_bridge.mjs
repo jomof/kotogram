@@ -9,7 +9,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -27,18 +26,32 @@ export const ALLOWED_RPC_METHODS = new Set([
 ]);
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_SHUTDOWN_GRACE_MS = 1_500;
+const SIGTERM_WAIT_MS = 500;
 const MAX_PENDING_REQUESTS = 32;
+
+/** Maximum single NDJSON stdout line accepted from `kg rpc` (1 MiB, matches `kg-rpc`). */
+export const MAX_STDIO_LINE_BYTES = 1_048_576;
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
 
 export class KgRpcBridge {
   #binaryPath;
   #dbPath;
   #profileId;
   #timeoutMs;
+  #shutdownGraceMs;
   #child = null;
-  #readline = null;
   #nextId = 1;
   #pending = new Map();
   #closing = false;
+  #closePromise = null;
   #lastError = null;
   #spawnCount = 0;
 
@@ -47,6 +60,7 @@ export class KgRpcBridge {
     dataDir,
     profileId = 'local',
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    shutdownGraceMs = DEFAULT_SHUTDOWN_GRACE_MS,
   }) {
     if (!dataDir || !String(dataDir).trim()) {
       throw new Error(
@@ -59,14 +73,13 @@ export class KgRpcBridge {
     this.#dbPath = join(resolve(dataDir), 'learner.redb');
     this.#profileId = String(profileId);
     this.#timeoutMs = timeoutMs;
+    this.#shutdownGraceMs = shutdownGraceMs;
   }
 
   status() {
     return {
       childRunning: Boolean(this.#child && this.#child.exitCode === null && !this.#child.killed),
-      binaryPath: this.#binaryPath,
       binaryPresent: existsSync(this.#binaryPath),
-      dbPath: this.#dbPath,
       pendingRequests: this.#pending.size,
       spawnCount: this.#spawnCount,
       lastError: this.#lastError,
@@ -82,8 +95,13 @@ export class KgRpcBridge {
     if (typeof method !== 'string' || !ALLOWED_RPC_METHODS.has(method)) {
       return Promise.reject(new Error(`RPC method not allowlisted: ${String(method)}`));
     }
-    if (params !== null && (typeof params !== 'object' || Array.isArray(params))) {
-      return Promise.reject(new Error('JSON-RPC params must be a JSON object'));
+    if (params !== undefined && !isPlainObject(params)) {
+      const err = new Error('Invalid params: expected a plain JSON object');
+      err.code = -32602;
+      return Promise.reject(err);
+    }
+    if (this.#closing) {
+      return Promise.reject(new Error('kg rpc bridge shutting down'));
     }
     if (this.#pending.size >= MAX_PENDING_REQUESTS) {
       return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
@@ -95,12 +113,17 @@ export class KgRpcBridge {
       return Promise.reject(err);
     }
 
+    const child = this.#child;
+    if (!child || !child.stdin || child.stdin.destroyed || !child.stdin.writable) {
+      return Promise.reject(new Error('kg rpc stdin is not writable'));
+    }
+
     const id = this.#nextId++;
     const envelope = {
       jsonrpc: '2.0',
       id,
       method,
-      params: params || {},
+      params: params ?? {},
     };
 
     return new Promise((resolvePromise, rejectPromise) => {
@@ -115,39 +138,100 @@ export class KgRpcBridge {
         timer,
       });
 
-      const line = `${JSON.stringify(envelope)}\n`;
-      this.#child.stdin.write(line, 'utf-8', (writeErr) => {
-        if (writeErr) {
-          const entry = this.#pending.get(id);
-          if (entry) {
-            clearTimeout(entry.timer);
-            this.#pending.delete(id);
-            entry.reject(new Error(`Failed writing to kg rpc stdin: ${writeErr.message}`));
-          }
+      const rejectPending = (writeErr) => {
+        const entry = this.#pending.get(id);
+        if (entry) {
+          clearTimeout(entry.timer);
+          this.#pending.delete(id);
+          entry.reject(new Error(`Failed writing to kg rpc stdin (${writeErr?.code || 'error'})`));
         }
-      });
+      };
+
+      const line = `${JSON.stringify(envelope)}\n`;
+      try {
+        child.stdin.write(line, 'utf-8', (writeErr) => {
+          if (writeErr) {
+            rejectPending(writeErr);
+          }
+        });
+      } catch (writeErr) {
+        rejectPending(writeErr);
+      }
     });
   }
 
   close() {
+    if (this.#closePromise) {
+      return this.#closePromise;
+    }
     this.#closing = true;
     this.#failAllPending(new Error('kg rpc bridge shutting down'));
-    if (this.#readline) {
-      this.#readline.close();
-      this.#readline = null;
+
+    const child = this.#child;
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      this.#child = null;
+      this.#closePromise = Promise.resolve();
+      return this.#closePromise;
     }
-    if (this.#child && this.#child.exitCode === null) {
-      this.#child.kill('SIGTERM');
-    }
-    this.#child = null;
+
+    this.#closePromise = new Promise((resolveClose) => {
+      let settled = false;
+      let graceTimer = null;
+      let termTimer = null;
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (graceTimer) clearTimeout(graceTimer);
+        if (termTimer) clearTimeout(termTimer);
+        child.off('exit', finish);
+        child.off('error', finish);
+        if (this.#child === child) {
+          this.#child = null;
+        }
+        resolveClose();
+      };
+
+      child.once('exit', finish);
+      child.once('error', finish);
+
+      // Signal EOF first so `kg rpc` exits cleanly before resorting to SIGTERM.
+      if (child.stdin && !child.stdin.destroyed && child.stdin.writable) {
+        try {
+          child.stdin.end();
+        } catch {
+          // Exit handler or grace timer finishes teardown.
+        }
+      }
+
+      graceTimer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          try {
+            child.kill('SIGTERM');
+          } catch {
+            // Child already exited between check and kill.
+          }
+          termTimer = setTimeout(finish, SIGTERM_WAIT_MS);
+          termTimer.unref?.();
+        } else {
+          finish();
+        }
+      }, this.#shutdownGraceMs);
+      graceTimer.unref?.();
+    });
+
+    return this.#closePromise;
   }
 
   #ensureStarted() {
+    if (this.#closing) {
+      throw new Error('kg rpc bridge shutting down');
+    }
     if (this.#child && this.#child.exitCode === null && !this.#child.killed) {
       return;
     }
     if (!existsSync(this.#binaryPath)) {
-      const msg = `Packaged kg binary not found at ${this.#binaryPath}`;
+      const msg = 'Packaged kg binary not found';
       this.#lastError = msg;
       throw new Error(msg);
     }
@@ -173,28 +257,13 @@ export class KgRpcBridge {
     this.#spawnCount += 1;
     this.#lastError = null;
 
-    const rl = createInterface({
-      input: child.stdout,
-      crlfDelay: Infinity,
+    child.stdin.on('error', (err) => {
+      if (this.#child !== child || this.#closing) return;
+      this.#lastError = `kg rpc stdin error (${err?.code || 'error'})`;
+      this.#failAllPending(new Error(this.#lastError));
     });
-    this.#readline = rl;
 
-    rl.on('line', (line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-      let parsed;
-      try {
-        parsed = JSON.parse(trimmed);
-      } catch (err) {
-        this.#lastError = `Invalid JSON line from kg rpc stdout: ${err.message}`;
-        return;
-      }
-      const entry = this.#pending.get(parsed.id);
-      if (!entry) return;
-      clearTimeout(entry.timer);
-      this.#pending.delete(parsed.id);
-      entry.resolve(parsed);
-    });
+    this.#attachStdoutReader(child);
 
     child.stderr.on('data', (chunk) => {
       const text = chunk.toString('utf-8').trim();
@@ -204,22 +273,144 @@ export class KgRpcBridge {
     });
 
     child.on('error', (err) => {
-      this.#lastError = `Failed to spawn kg rpc: ${err.message}`;
+      if (this.#child !== child) return;
+      this.#lastError = `Failed to spawn kg rpc (${err?.code || 'error'})`;
       this.#child = null;
       this.#failAllPending(new Error(this.#lastError));
     });
 
     child.on('exit', (code, signal) => {
+      if (this.#child !== child) return;
       this.#child = null;
-      if (this.#readline) {
-        this.#readline.close();
-        this.#readline = null;
-      }
       if (!this.#closing) {
         this.#lastError = `kg rpc exited unexpectedly (code=${code}, signal=${signal})`;
         this.#failAllPending(new Error(this.#lastError));
       }
     });
+  }
+
+  #attachStdoutReader(child) {
+    let lineChunks = [];
+    let lineBytes = 0;
+    let discardingOversized = false;
+
+    const resetLine = () => {
+      lineChunks = [];
+      lineBytes = 0;
+    };
+
+    child.stdout.on('data', (chunk) => {
+      if (this.#child !== child) return;
+      let offset = 0;
+      while (offset < chunk.length) {
+        const nl = chunk.indexOf(0x0a, offset);
+        if (nl === -1) {
+          if (!discardingOversized) {
+            const slice = offset === 0 ? chunk : chunk.subarray(offset);
+            if (lineBytes + slice.length > MAX_STDIO_LINE_BYTES) {
+              discardingOversized = true;
+              resetLine();
+              this.#handleOversizedStdoutLine();
+            } else {
+              lineChunks.push(slice);
+              lineBytes += slice.length;
+            }
+          }
+          break;
+        }
+
+        const slice = chunk.subarray(offset, nl);
+        offset = nl + 1;
+
+        if (discardingOversized) {
+          discardingOversized = false;
+          resetLine();
+          continue;
+        }
+
+        if (lineBytes + slice.length > MAX_STDIO_LINE_BYTES) {
+          resetLine();
+          this.#handleOversizedStdoutLine();
+          continue;
+        }
+
+        if (slice.length > 0) {
+          lineChunks.push(slice);
+          lineBytes += slice.length;
+        }
+
+        if (lineBytes > 0) {
+          const lineBuf =
+            lineChunks.length === 1 ? lineChunks[0] : Buffer.concat(lineChunks, lineBytes);
+          resetLine();
+          this.#handleStdoutLine(lineBuf);
+        }
+      }
+    });
+
+    child.stdout.on('end', () => {
+      if (this.#child !== child) return;
+      if (!discardingOversized && lineBytes > 0) {
+        const lineBuf =
+          lineChunks.length === 1 ? lineChunks[0] : Buffer.concat(lineChunks, lineBytes);
+        this.#handleStdoutLine(lineBuf);
+      }
+      resetLine();
+      discardingOversized = false;
+    });
+
+    child.stdout.on('error', (err) => {
+      if (this.#child !== child || this.#closing) return;
+      this.#lastError = `kg rpc stdout error (${err?.code || 'error'})`;
+      this.#failAllPending(new Error(this.#lastError));
+    });
+  }
+
+  #handleOversizedStdoutLine() {
+    const msg = `kg rpc stdout line exceeded ${MAX_STDIO_LINE_BYTES} byte limit`;
+    this.#lastError = msg;
+    const oldest = this.#pending.entries().next();
+    if (!oldest.done) {
+      const [pendingId, entry] = oldest.value;
+      clearTimeout(entry.timer);
+      this.#pending.delete(pendingId);
+      entry.reject(new Error(msg));
+    }
+  }
+
+  #handleStdoutLine(lineBuf) {
+    const trimmed = lineBuf.toString('utf-8').trim();
+    if (!trimmed) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      this.#lastError = 'Invalid JSON line from kg rpc stdout';
+      return;
+    }
+    if (!isPlainObject(parsed)) {
+      this.#lastError = 'Non-object JSON line from kg rpc stdout';
+      return;
+    }
+    if (parsed.id === null) {
+      // `kg rpc` processes stdio frames strictly in FIFO order; route id:null errors
+      // (such as -32700 parse errors or -32600 oversized-request errors) to the oldest caller.
+      const oldest = this.#pending.entries().next();
+      if (!oldest.done) {
+        const [pendingId, entry] = oldest.value;
+        clearTimeout(entry.timer);
+        this.#pending.delete(pendingId);
+        entry.resolve(parsed);
+      } else {
+        this.#lastError = 'Unexpected id:null JSON-RPC message from kg rpc';
+      }
+      return;
+    }
+    const entry = this.#pending.get(parsed.id);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    this.#pending.delete(parsed.id);
+    entry.resolve(parsed);
   }
 
   #failAllPending(err) {

@@ -60,41 +60,115 @@ app.api(
   'GET'
 );
 
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function isValidRpcId(value) {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
+function jsonRpcErrorResponse(id, code, message, status) {
+  return new Response(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id,
+      error: { code, message },
+    }),
+    { contentType: 'application/json; charset=utf-8', status }
+  );
+}
+
 // POST-only JSON-RPC 2.0 proxy: SidecarApp validates X-Sidecar-Token on every POST request.
 app.api(
   '/api/rpc',
   async (data) => {
-    const method = data?.method;
-    const params = data?.params ?? {};
+    if (!isPlainObject(data)) {
+      return jsonRpcErrorResponse(null, -32600, 'Invalid Request: expected JSON object', 400);
+    }
 
-    if (typeof method !== 'string' || !ALLOWED_RPC_METHODS.has(method)) {
-      return new Response(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: null,
-          error: {
-            code: -32601,
-            message: `Method not allowlisted by sidecar bridge: ${String(method)}`,
-          },
-        }),
-        { contentType: 'application/json; charset=utf-8', status: 400 }
+    const hasId = Object.prototype.hasOwnProperty.call(data, 'id');
+    if (hasId && !isValidRpcId(data.id)) {
+      return jsonRpcErrorResponse(
+        null,
+        -32600,
+        'Invalid Request: JSON-RPC id must be a string, number, or null',
+        400
+      );
+    }
+    const responseId = hasId ? data.id : null;
+
+    if (data.jsonrpc !== '2.0') {
+      return jsonRpcErrorResponse(
+        responseId,
+        -32600,
+        "Invalid Request: jsonrpc must be '2.0'",
+        400
       );
     }
 
+    const method = data.method;
+    if (typeof method !== 'string') {
+      return jsonRpcErrorResponse(
+        responseId,
+        -32600,
+        'Invalid Request: method must be a string',
+        400
+      );
+    }
+
+    if (!ALLOWED_RPC_METHODS.has(method)) {
+      return jsonRpcErrorResponse(
+        responseId,
+        -32601,
+        `Method not allowlisted by sidecar bridge: ${method}`,
+        400
+      );
+    }
+
+    const hasParams = Object.prototype.hasOwnProperty.call(data, 'params');
+    if (hasParams && data.params !== undefined && !isPlainObject(data.params)) {
+      return jsonRpcErrorResponse(
+        responseId,
+        -32602,
+        'Invalid params: expected a plain JSON object',
+        400
+      );
+    }
+    const params = hasParams && data.params !== undefined ? data.params : {};
+
     try {
       const rpcResponse = await bridge.call(method, params);
-      return rpcResponse;
+      if (!isPlainObject(rpcResponse)) {
+        return jsonRpcErrorResponse(
+          responseId,
+          -32005,
+          'Bridge transport error: invalid JSON-RPC response from child',
+          502
+        );
+      }
+      return {
+        ...rpcResponse,
+        jsonrpc: '2.0',
+        id: responseId,
+      };
     } catch (err) {
-      return new Response(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: null,
-          error: {
-            code: -32005,
-            message: `Bridge transport error: ${err.message}`,
-          },
-        }),
-        { contentType: 'application/json; charset=utf-8', status: 502 }
+      if (err && err.code === -32602) {
+        return jsonRpcErrorResponse(responseId, -32602, err.message, 400);
+      }
+      return jsonRpcErrorResponse(
+        responseId,
+        -32005,
+        `Bridge transport error: ${err?.message || 'unknown error'}`,
+        502
       );
     }
   },
@@ -104,11 +178,15 @@ app.api(
 // POST-only non-sensitive bridge readiness status (never returns private learner data).
 app.api('/api/bridge-status', () => bridge.status(), 'POST');
 
-async function shutdown(signal) {
+let shutdownPromise = null;
+
+function shutdown(signal) {
+  if (shutdownPromise) return shutdownPromise;
   console.log(`[kotogram-sidecar] Received ${signal}, closing bridge and HTTP server...`);
-  bridge.close();
-  await app.close();
-  process.exit(0);
+  shutdownPromise = Promise.allSettled([bridge.close(), app.close()]).then(() => {
+    process.exit(0);
+  });
+  return shutdownPromise;
 }
 
 process.on('SIGINT', () => void shutdown('SIGINT'));
