@@ -35,7 +35,9 @@ fn kg_audit_json_matches_valid_baseline_scorecard() {
     assert_eq!(snap.rows[0].numerator, Some(0));
     assert_eq!(snap.rows[0].denominator, Some(1374));
     assert_eq!(snap.rows[0].earned_points, 0.0);
-    assert!(snap.rows[1..].iter().all(|r| r.status == RowStatus::Unmeasured && r.earned_points == 0.0));
+    assert!(snap.rows[1..]
+        .iter()
+        .all(|r| r.status == RowStatus::Unmeasured && r.earned_points == 0.0));
     assert_eq!(snap.raw_total, 0.0);
     assert_eq!(snap.effective_total, 0.0);
     assert_eq!(snap.letter_grade, LetterGrade::F);
@@ -45,7 +47,13 @@ fn kg_audit_json_matches_valid_baseline_scorecard() {
 #[test]
 fn kg_audit_text_displays_raw_cap_grade_and_no_self_certification() {
     let out = Command::new(kg_bin())
-        .args(["audit", "--captured-at", "2026-12-26T23:55:00Z", "--git-commit", "81cce37"])
+        .args([
+            "audit",
+            "--captured-at",
+            "2026-12-26T23:55:00Z",
+            "--git-commit",
+            "81cce37",
+        ])
         .output()
         .expect("run kg audit text");
     assert!(out.status.success());
@@ -88,8 +96,14 @@ fn kg_play_smoke_json_is_deterministic_and_symbolic_only() {
     assert!(val["summary"]["abstain_count"].as_u64().unwrap() >= 1);
     for step in val["steps"].as_array().unwrap() {
         let view_str = serde_json::to_string(&step["view"]).unwrap();
-        assert!(!view_str.contains("\"prompt_id\""), "view leaked prompt_id: {view_str}");
-        assert!(!view_str.contains("\"slots\""), "view leaked slots: {view_str}");
+        assert!(
+            !view_str.contains("\"prompt_id\""),
+            "view leaked prompt_id: {view_str}"
+        );
+        assert!(
+            !view_str.contains("\"slots\""),
+            "view leaked slots: {view_str}"
+        );
     }
 
     // Works with arbitrary non-zero seed too (same completion/error totals across all 4 prompts).
@@ -117,7 +131,11 @@ fn kg_play_interactive_stdin_loop() {
         writeln!(stdin, ":quit").unwrap();
     }
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let stdout = String::from_utf8(out.stdout).unwrap();
     assert!(stdout.contains("SYMBOLIC_FIXTURE"));
     assert!(stdout.contains("ATTEMPT_COMPLETED"));

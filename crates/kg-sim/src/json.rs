@@ -17,7 +17,12 @@ pub enum JsonValue {
 
 impl JsonValue {
     pub fn obj(fields: Vec<(&str, JsonValue)>) -> Self {
-        JsonValue::Object(fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+        JsonValue::Object(
+            fields
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v))
+                .collect(),
+        )
     }
 
     pub fn s(val: impl Into<String>) -> Self {
@@ -141,7 +146,14 @@ mod tests {
     fn escapes_control_and_quotes() {
         let v = JsonValue::obj(vec![
             ("msg", JsonValue::s("hi \"world\"\n\t\\")),
-            ("arr", JsonValue::Array(vec![JsonValue::Int(-1), JsonValue::Bool(true), JsonValue::Null])),
+            (
+                "arr",
+                JsonValue::Array(vec![
+                    JsonValue::Int(-1),
+                    JsonValue::Bool(true),
+                    JsonValue::Null,
+                ]),
+            ),
         ]);
         assert_eq!(
             v.to_compact_json(),

@@ -17,8 +17,8 @@ use kg_schedule::{
     ClockTick, ConsolidationReason, ControlExpanding, DEFAULT_DESIRED_RETENTION,
     DEFAULT_T_MIN_SAME_DAY_SECS, DebtBudget, DebtDampingConfig, DueDebtItem, EvidenceEvent,
     EvidenceIngestor, EvidenceKind, Fsrs6, Fsrs7, FsrsScheduler, IngestionOutcome, LpMacroKind,
-    MemoryStateDto, MisconfigurationReason, Rating, SECONDS_PER_DAY, ScheduleError, Scheduler,
-    SchedulerState, ScheduledAction, SelectionInput, SelectorConfig, TailFairnessCursor,
+    MemoryStateDto, MisconfigurationReason, Rating, SECONDS_PER_DAY, ScheduleError,
+    ScheduledAction, Scheduler, SchedulerState, SelectionInput, SelectorConfig, TailFairnessCursor,
     project_7d_debt_minutes, select_action,
 };
 
@@ -143,10 +143,38 @@ fn fsrs_reference_vectors_table_v1_initial() {
     let t0 = ClockTick::from_secs(1_700_000_000);
 
     let v6_cases = [
-        (Rating::Again, 0.2120000, 6.4133000, 0.2120000, 0.21200000, 1.0000000),
-        (Rating::Hard, 1.2931000, 5.1121707, 1.2931000, 1.29310000, 0.9166697),
-        (Rating::Good, 2.3065000, 2.1181040, 2.3065000, 2.30649996, 0.9094932),
-        (Rating::Easy, 8.2955999, 1.0000000, 8.2955999, 8.29559994, 0.9024733),
+        (
+            Rating::Again,
+            0.2120000,
+            6.4133000,
+            0.2120000,
+            0.21200000,
+            1.0000000,
+        ),
+        (
+            Rating::Hard,
+            1.2931000,
+            5.1121707,
+            1.2931000,
+            1.29310000,
+            0.9166697,
+        ),
+        (
+            Rating::Good,
+            2.3065000,
+            2.1181040,
+            2.3065000,
+            2.30649996,
+            0.9094932,
+        ),
+        (
+            Rating::Easy,
+            8.2955999,
+            1.0000000,
+            8.2955999,
+            8.29559994,
+            0.9024733,
+        ),
     ];
     for (rating, s, d, sf, ivl, r_ivl) in v6_cases {
         let out = f6.schedule(None, rating, 0.0, t0).unwrap();
@@ -156,16 +184,50 @@ fn fsrs_reference_vectors_table_v1_initial() {
         assert_rel_close("v6 init Sf", dto.stability_fast(), sf, REL_TOL);
         assert_rel_close("v6 init ivl", out.interval_days, ivl, REL_TOL);
         assert_rel_close("v6 init s90", out.s90_days, ivl, REL_TOL);
-        let r = f6.current_retrievability(&out.state, out.interval_days).unwrap();
+        let r = f6
+            .current_retrievability(&out.state, out.interval_days)
+            .unwrap();
         assert_rel_close("v6 init R(ivl)", r, r_ivl, REL_TOL);
         assert!(!out.cooldown_applied);
     }
 
     let v7_cases = [
-        (Rating::Again, 0.1104000, 6.1686001, 0.0883200, 0.00003828, 0.9000000, true),
-        (Rating::Hard, 2.2395000, 5.2612782, 1.7916001, 0.59745979, 0.9000000, false),
-        (Rating::Good, 3.9221001, 3.5307243, 3.1376801, 4.77772474, 0.9000000, false),
-        (Rating::Easy, 11.7840996, 1.0000000, 9.4272795, 53.86939240, 0.9000000, false),
+        (
+            Rating::Again,
+            0.1104000,
+            6.1686001,
+            0.0883200,
+            0.00003828,
+            0.9000000,
+            true,
+        ),
+        (
+            Rating::Hard,
+            2.2395000,
+            5.2612782,
+            1.7916001,
+            0.59745979,
+            0.9000000,
+            false,
+        ),
+        (
+            Rating::Good,
+            3.9221001,
+            3.5307243,
+            3.1376801,
+            4.77772474,
+            0.9000000,
+            false,
+        ),
+        (
+            Rating::Easy,
+            11.7840996,
+            1.0000000,
+            9.4272795,
+            53.86939240,
+            0.9000000,
+            false,
+        ),
     ];
     for (rating, s, d, sf, ivl, r_ivl, expect_cooldown) in v7_cases {
         let out = f7.schedule(None, rating, 0.0, t0).unwrap();
@@ -178,9 +240,14 @@ fn fsrs_reference_vectors_table_v1_initial() {
         assert_eq!(out.cooldown_applied, expect_cooldown, "rating={rating:?}");
         if expect_cooldown {
             assert_eq!(out.raw_due_at, t0.add_secs(3));
-            assert_eq!(out.next_eligible_at, t0.add_secs(DEFAULT_T_MIN_SAME_DAY_SECS));
+            assert_eq!(
+                out.next_eligible_at,
+                t0.add_secs(DEFAULT_T_MIN_SAME_DAY_SECS)
+            );
         }
-        let r = f7.current_retrievability(&out.state, out.interval_days).unwrap();
+        let r = f7
+            .current_retrievability(&out.state, out.interval_days)
+            .unwrap();
         assert_rel_close("v7 init R(ivl)", r, r_ivl, NEWTON_REL_TOL);
     }
 
@@ -201,14 +268,72 @@ fn fsrs_reference_vectors_table_v2_same_day_good_and_v3_again() {
 
     // Table V2 (elapsed_secs exact in seconds matching fsrs-7.0.0-vectors.txt).
     let v2_secs: [(i64, f32, f32, f32, f32, f32, f32); 8] = [
-        (0, 1.0000000, 2.3065000, 0.9999900, 3.9227545, 3.1376801, 4.84079742),
-        (600, 1.0000000, 2.3065000, 0.9734485, 5.6914878, 32.2381744, 10.07141495),
-        (3_600, 1.0000000, 2.3065000, 0.9622008, 6.4608445, 62.6171799, 12.52735615),
-        (21_600, 1.0000000, 2.3065000, 0.9511589, 7.2278428, 101.8681488, 14.99550629),
-        (42_336, 1.0000000, 2.3065000, 0.9455931, 7.6189294, 118.0870590, 16.20695114),
-        (43_200, 0.9468475, 7.3153000, 0.9453981, 7.6326818, 118.5821228, 16.24898720),
-        (44_064, 0.9468475, 7.3153000, 0.9452050, 7.6463051, 119.0677567, 16.29058266),
-        (86_400, 0.9468475, 7.3153000, 0.9371998, 8.2143927, 135.7699432, 18.00463676),
+        (
+            0, 1.0000000, 2.3065000, 0.9999900, 3.9227545, 3.1376801, 4.84079742,
+        ),
+        (
+            600,
+            1.0000000,
+            2.3065000,
+            0.9734485,
+            5.6914878,
+            32.2381744,
+            10.07141495,
+        ),
+        (
+            3_600,
+            1.0000000,
+            2.3065000,
+            0.9622008,
+            6.4608445,
+            62.6171799,
+            12.52735615,
+        ),
+        (
+            21_600,
+            1.0000000,
+            2.3065000,
+            0.9511589,
+            7.2278428,
+            101.8681488,
+            14.99550629,
+        ),
+        (
+            42_336,
+            1.0000000,
+            2.3065000,
+            0.9455931,
+            7.6189294,
+            118.0870590,
+            16.20695114,
+        ),
+        (
+            43_200,
+            0.9468475,
+            7.3153000,
+            0.9453981,
+            7.6326818,
+            118.5821228,
+            16.24898720,
+        ),
+        (
+            44_064,
+            0.9468475,
+            7.3153000,
+            0.9452050,
+            7.6463051,
+            119.0677567,
+            16.29058266,
+        ),
+        (
+            86_400,
+            0.9468475,
+            7.3153000,
+            0.9371998,
+            8.2143927,
+            135.7699432,
+            18.00463676,
+        ),
     ];
 
     for (secs, r6, s6, r7, s7, sf7, ivl7) in v2_secs {
@@ -223,7 +348,12 @@ fn fsrs_reference_vectors_table_v2_same_day_good_and_v3_again() {
         let out6 = f6
             .schedule(Some(&init_good_6.state), Rating::Good, dt, now)
             .unwrap();
-        assert_rel_close("v6 S", out6.state.as_fsrs().unwrap().raw_stability(), s6, REL_TOL);
+        assert_rel_close(
+            "v6 S",
+            out6.state.as_fsrs().unwrap().raw_stability(),
+            s6,
+            REL_TOL,
+        );
         assert_rel_close("v6 ivl", out6.interval_days, s6, REL_TOL);
 
         assert_rel_close(
@@ -249,28 +379,43 @@ fn fsrs_reference_vectors_table_v2_same_day_good_and_v3_again() {
 
     assert_rel_close(
         "v7 again->good 10m ivl",
-        f7.schedule(Some(&init_again_7.state), Rating::Good, dt_10m, t0.add_secs(600))
-            .unwrap()
-            .interval_days,
+        f7.schedule(
+            Some(&init_again_7.state),
+            Rating::Good,
+            dt_10m,
+            t0.add_secs(600),
+        )
+        .unwrap()
+        .interval_days,
         0.049599,
         NEWTON_REL_TOL,
     );
     assert_rel_close(
         "v7 again->again 10m S",
-        f7.schedule(Some(&init_again_7.state), Rating::Again, dt_10m, t0.add_secs(600))
-            .unwrap()
-            .state
-            .as_fsrs()
-            .unwrap()
-            .raw_stability(),
+        f7.schedule(
+            Some(&init_again_7.state),
+            Rating::Again,
+            dt_10m,
+            t0.add_secs(600),
+        )
+        .unwrap()
+        .state
+        .as_fsrs()
+        .unwrap()
+        .raw_stability(),
         0.0577006,
         REL_TOL,
     );
     assert_rel_close(
         "v6 again->good 1d ivl",
-        f6.schedule(Some(&init_again_6.state), Rating::Good, dt_1d, t0.add_secs(86_400))
-            .unwrap()
-            .interval_days,
+        f6.schedule(
+            Some(&init_again_6.state),
+            Rating::Good,
+            dt_1d,
+            t0.add_secs(86_400),
+        )
+        .unwrap()
+        .interval_days,
         1.8867881,
         REL_TOL,
     );
@@ -296,11 +441,61 @@ fn fsrs_reference_vectors_table_v4_multi_step_and_memory_state_parity() {
     }
 
     let sequence = [
-        StepVector { rating: Rating::Good, dt_secs: 0, s6: 2.3065000, d6: 2.1181040, ivl6: 2.3065000, s7: 3.9221001, d7: 3.5307243, sf7: 3.1376801, ivl7: 4.7777247 },
-        StepVector { rating: Rating::Good, dt_secs: 600, s6: 2.3065000, d6: 2.1112142, ivl6: 2.3065000, s7: 5.6914878, d7: 3.4977171, sf7: 32.2381744, ivl7: 10.0714149 },
-        StepVector { rating: Rating::Good, dt_secs: 4 * 86_400, s6: 16.1880360, d6: 2.1043313, ivl6: 16.1880360, s7: 12.5126772, d7: 3.4650400, sf7: 267.5386963, ivl7: 31.7436390 },
-        StepVector { rating: Rating::Again, dt_secs: 14 * 86_400, s6: 1.8294067, d6: 7.3899755, ivl6: 1.8294067, s7: 2.7935991, d7: 8.9024477, sf7: 0.9455793, ivl7: 0.0562817 },
-        StepVector { rating: Rating::Good, dt_secs: 86_400, s6: 3.8598566, d6: 7.3778138, ivl6: 3.8598566, s7: 5.1302729, d7: 8.8157234, sf7: 31.7445488, ivl7: 1.2491118 },
+        StepVector {
+            rating: Rating::Good,
+            dt_secs: 0,
+            s6: 2.3065000,
+            d6: 2.1181040,
+            ivl6: 2.3065000,
+            s7: 3.9221001,
+            d7: 3.5307243,
+            sf7: 3.1376801,
+            ivl7: 4.7777247,
+        },
+        StepVector {
+            rating: Rating::Good,
+            dt_secs: 600,
+            s6: 2.3065000,
+            d6: 2.1112142,
+            ivl6: 2.3065000,
+            s7: 5.6914878,
+            d7: 3.4977171,
+            sf7: 32.2381744,
+            ivl7: 10.0714149,
+        },
+        StepVector {
+            rating: Rating::Good,
+            dt_secs: 4 * 86_400,
+            s6: 16.1880360,
+            d6: 2.1043313,
+            ivl6: 16.1880360,
+            s7: 12.5126772,
+            d7: 3.4650400,
+            sf7: 267.5386963,
+            ivl7: 31.7436390,
+        },
+        StepVector {
+            rating: Rating::Again,
+            dt_secs: 14 * 86_400,
+            s6: 1.8294067,
+            d6: 7.3899755,
+            ivl6: 1.8294067,
+            s7: 2.7935991,
+            d7: 8.9024477,
+            sf7: 0.9455793,
+            ivl7: 0.0562817,
+        },
+        StepVector {
+            rating: Rating::Good,
+            dt_secs: 86_400,
+            s6: 3.8598566,
+            d6: 7.3778138,
+            ivl6: 3.8598566,
+            s7: 5.1302729,
+            d7: 8.8157234,
+            sf7: 31.7445488,
+            ivl7: 1.2491118,
+        },
     ];
 
     let mut state6: Option<SchedulerState> = None;
@@ -309,7 +504,17 @@ fn fsrs_reference_vectors_table_v4_multi_step_and_memory_state_parity() {
     let mut reviews = Vec::new();
 
     for step in sequence {
-        let StepVector { rating, dt_secs, s6, d6, ivl6, s7, d7, sf7, ivl7 } = step;
+        let StepVector {
+            rating,
+            dt_secs,
+            s6,
+            d6,
+            ivl6,
+            s7,
+            d7,
+            sf7,
+            ivl7,
+        } = step;
         let prev = now;
         now = now.add_secs(dt_secs);
         let dt = now.elapsed_days_since(prev);
@@ -326,7 +531,12 @@ fn fsrs_reference_vectors_table_v4_multi_step_and_memory_state_parity() {
         assert_rel_close("seq v6 s90", out6.s90_days, ivl6, REL_TOL);
 
         let batch6 = raw6
-            .memory_state(FSRSItem { reviews: reviews.clone() }, None)
+            .memory_state(
+                FSRSItem {
+                    reviews: reviews.clone(),
+                },
+                None,
+            )
             .unwrap();
         assert_eq!(dto6.raw_stability(), batch6.stability);
         assert_eq!(dto6.difficulty(), batch6.difficulty);
@@ -342,7 +552,12 @@ fn fsrs_reference_vectors_table_v4_multi_step_and_memory_state_parity() {
         assert_rel_close("seq v7 s90", out7.s90_days, ivl7, NEWTON_REL_TOL);
 
         let batch7 = raw7
-            .memory_state(FSRSItem { reviews: reviews.clone() }, None)
+            .memory_state(
+                FSRSItem {
+                    reviews: reviews.clone(),
+                },
+                None,
+            )
             .unwrap();
         assert_eq!(dto7.raw_stability(), batch7.stability);
         assert_eq!(dto7.difficulty(), batch7.difficulty);
@@ -410,11 +625,21 @@ fn fsrs_dr_grid_and_api_trap_guards() {
         )
         .unwrap();
 
-    let IngestionOutcome::Updated { outcome, elapsed_days, .. } = second else {
+    let IngestionOutcome::Updated {
+        outcome,
+        elapsed_days,
+        ..
+    } = second
+    else {
         panic!("expected Updated outcome, got {second:?}");
     };
     assert_rel_close("elapsed_days 0.5d", elapsed_days, 0.5, 1e-6);
-    assert_rel_close("v7 f32(0.5) ivl", outcome.interval_days, 16.2489872, NEWTON_REL_TOL);
+    assert_rel_close(
+        "v7 f32(0.5) ivl",
+        outcome.interval_days,
+        16.2489872,
+        NEWTON_REL_TOL,
+    );
 
     let init7_mem = init7
         .state
@@ -423,13 +648,23 @@ fn fsrs_dr_grid_and_api_trap_guards() {
         .to_memory_state(ModelVersion::Fsrs7)
         .unwrap();
     let truncated_u32 = raw7.next_states(Some(init7_mem), 0.9, 0_u32).unwrap().good;
-    assert_rel_close("u32(0) trap ivl", truncated_u32.interval, 4.8407974, NEWTON_REL_TOL);
+    assert_rel_close(
+        "u32(0) trap ivl",
+        truncated_u32.interval,
+        4.8407974,
+        NEWTON_REL_TOL,
+    );
     assert!((outcome.interval_days - truncated_u32.interval).abs() > 11.0);
 
     // Scalar `next_interval` overload trap (~2.68 d vs ~4.78 d).
     let scalar_trap = raw7.next_interval(Some(init7_mem.stability), 0.9, 3);
     assert_rel_close("scalar trap ivl", scalar_trap, 2.6827672, NEWTON_REL_TOL);
-    assert_rel_close("s90 guard ivl", init7.interval_days, 4.7777247, NEWTON_REL_TOL);
+    assert_rel_close(
+        "s90 guard ivl",
+        init7.interval_days,
+        4.7777247,
+        NEWTON_REL_TOL,
+    );
     assert!((init7.interval_days - scalar_trap).abs() > 2.0);
 
     // Method `current_retrievability` vs free function `fsrs::current_retrievability` trap.
@@ -472,8 +707,7 @@ fn memory_state_dto_json_roundtrip_and_rejection() {
     assert!(MemoryStateDto::new(8, 1.0, 5.0, 1.0).is_err());
 
     // Reject JSON number `1e40` that overflows `f32` to infinity on decode.
-    let overflow_json =
-        r#"{"version":7,"stability":3.9,"difficulty":3.5,"stability_fast":1e40}"#;
+    let overflow_json = r#"{"version":7,"stability":3.9,"difficulty":3.5,"stability_fast":1e40}"#;
     assert!(serde_json::from_str::<MemoryStateDto>(overflow_json).is_err());
     let overflow_v6_json =
         r#"{"version":6,"stability":2.3,"difficulty":2.1,"stability_fast":1e40}"#;
@@ -712,7 +946,10 @@ fn control_expanding_ladder_and_lapse_rules() {
         .unwrap();
     assert_eq!(lapsed.state.as_expanding().unwrap().box_index, 5);
     assert!(lapsed.state.as_expanding().unwrap().last_was_lapse);
-    assert_eq!(lapsed.raw_due_at, lapse_at.add_secs(CONTROL_LAPSE_COOLDOWN_SECS));
+    assert_eq!(
+        lapsed.raw_due_at,
+        lapse_at.add_secs(CONTROL_LAPSE_COOLDOWN_SECS)
+    );
 
     // Re-probe Good after 10 min clears lapse flag and schedules L[5] = 75 d (no instant jump).
     let reprobe_at = lapse_at.add_secs(CONTROL_LAPSE_COOLDOWN_SECS);
@@ -735,12 +972,57 @@ fn debt_damping_table_and_projection() {
 
     // `srs-scheduler.md` §4.2 worked profiles (explicit base ceilings per table).
     let rows = [
-        ("A", 63.0, 30.0, 0.08, 8, 210.0, 0.300, 1.000, 1.000, 1.000, 8, false),
-        ("C", 94.5, 20.0, 0.14, 6, 140.0, 0.675, 0.500, 1.000, 0.500, 3, false),
-        ("D", 94.5, 20.0, 0.24, 6, 140.0, 0.675, 0.500, 0.500, 0.250, 1, false),
-        ("B", 62.0, 10.0, 0.34, 4, 70.0, 62.0 / 70.0, 0.000, 0.000, 0.000, 0, false),
-        ("E", 50.0, 30.0, 0.32, 8, 210.0, 50.0 / 210.0, 1.000, 0.000, 0.000, 0, false),
-        ("F", 180.0, 15.0, 0.20, 5, 105.0, 180.0 / 105.0, 0.000, 10.0 / 12.0, 0.000, 0, true),
+        (
+            "A", 63.0, 30.0, 0.08, 8, 210.0, 0.300, 1.000, 1.000, 1.000, 8, false,
+        ),
+        (
+            "C", 94.5, 20.0, 0.14, 6, 140.0, 0.675, 0.500, 1.000, 0.500, 3, false,
+        ),
+        (
+            "D", 94.5, 20.0, 0.24, 6, 140.0, 0.675, 0.500, 0.500, 0.250, 1, false,
+        ),
+        (
+            "B",
+            62.0,
+            10.0,
+            0.34,
+            4,
+            70.0,
+            62.0 / 70.0,
+            0.000,
+            0.000,
+            0.000,
+            0,
+            false,
+        ),
+        (
+            "E",
+            50.0,
+            30.0,
+            0.32,
+            8,
+            210.0,
+            50.0 / 210.0,
+            1.000,
+            0.000,
+            0.000,
+            0,
+            false,
+        ),
+        (
+            "F",
+            180.0,
+            15.0,
+            0.20,
+            5,
+            105.0,
+            180.0 / 105.0,
+            0.000,
+            10.0 / 12.0,
+            0.000,
+            0,
+            true,
+        ),
     ];
 
     for (name, d7, daily, lam, base, b7, rho, fd, fl, md, cap, backlog) in rows {
@@ -754,7 +1036,10 @@ fn debt_damping_table_and_projection() {
         assert!((out.rho - rho).abs() < 1e-9, "row {name} rho");
         assert!((out.f_debt - fd).abs() < 1e-9, "row {name} f_debt");
         assert!((out.f_lapse - fl).abs() < 1e-9, "row {name} f_lapse");
-        assert!((out.damping_multiplier - md).abs() < 1e-9, "row {name} m_damp");
+        assert!(
+            (out.damping_multiplier - md).abs() < 1e-9,
+            "row {name} m_damp"
+        );
         assert_eq!(out.new_cap, cap, "row {name} cap");
         assert_eq!(out.backlog_recovery, backlog, "row {name} backlog");
     }
@@ -948,7 +1233,10 @@ fn tail_fairness_rotation_alternates_macro_kinds_and_meets_bound() {
         } else {
             LpMacroKind::Vocabulary
         };
-        assert_eq!(*kind, expected_kind, "tail pick {idx} ({lp_id}) alternation");
+        assert_eq!(
+            *kind, expected_kind,
+            "tail pick {idx} ({lp_id}) alternation"
+        );
         let rank_k = idx / 2 + 1;
         let bound = ((2 * rank_k) as f64 / cfg.tail_quota).ceil() as usize;
         assert!(

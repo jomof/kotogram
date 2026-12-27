@@ -144,7 +144,16 @@ pub fn run_blind_learner<B: SimBackend>(
                     // Learn strictly from delivered intro examples (just like a human reading UI).
                     if view.is_intro {
                         for (cue, tok) in &view.intro_examples {
-                            observe_reveal(&mut memory, cue, tok, &view.context_signature, clock.now_secs(), params, &mut rng, false);
+                            observe_reveal(
+                                &mut memory,
+                                cue,
+                                tok,
+                                &view.context_signature,
+                                clock.now_secs(),
+                                params,
+                                &mut rng,
+                                false,
+                            );
                         }
                     }
 
@@ -292,7 +301,8 @@ pub fn run_blind_learner<B: SimBackend>(
                                             break;
                                         }
                                         Err(err) => {
-                                            error_or_deadlock = Some(format!("give_up_error: {err}"));
+                                            error_or_deadlock =
+                                                Some(format!("give_up_error: {err}"));
                                             break 'outer;
                                         }
                                     }
@@ -391,7 +401,8 @@ fn choose_response(
             return (String::new(), true);
         }
         // Confusable swap among OTHER cues already observed by this blind learner.
-        if let Some(swapped) = pick_confusable_observed_token(cue, &mem.learned_token, memory, rng) {
+        if let Some(swapped) = pick_confusable_observed_token(cue, &mem.learned_token, memory, rng)
+        {
             behavior.confusable_swaps_injected += 1;
             return (swapped, false);
         }
@@ -400,7 +411,8 @@ fn choose_response(
 
     // Even when recalled, occasionally swap with a previously seen similar token.
     if rng.chance(params.confusable_swap_rate) {
-        if let Some(swapped) = pick_confusable_observed_token(cue, &mem.learned_token, memory, rng) {
+        if let Some(swapped) = pick_confusable_observed_token(cue, &mem.learned_token, memory, rng)
+        {
             behavior.confusable_swaps_injected += 1;
             return (swapped, false);
         }

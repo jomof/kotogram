@@ -14,9 +14,7 @@ use kg_schedule::{
     ClockTick, EvidenceEvent, EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7,
     DEFAULT_T_MIN_SAME_DAY_SECS,
 };
-use kg_store::{
-    request_fingerprint, CommitInput, EventStore, LearnerEventPayload, RedbEventStore,
-};
+use kg_store::{request_fingerprint, CommitInput, EventStore, LearnerEventPayload, RedbEventStore};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -136,10 +134,7 @@ struct ResolvedState {
 
 enum Stage {
     Unstarted,
-    Teach {
-        attempt_seq: u64,
-        item_idx: usize,
-    },
+    Teach { attempt_seq: u64, item_idx: usize },
     Practice(Box<AttemptState>),
     Resolved(ResolvedState),
     OfferOptional,
@@ -328,7 +323,10 @@ fn validate_lattice(prefix: &str, lattice: &RealizationLattice) -> Result<()> {
                 )?;
             }
             for (surf_idx, surf) in real.accepted_surfaces.iter().enumerate() {
-                validate_clean_optional_empty(&format!("{rp}.accepted_surfaces[{surf_idx}]"), surf)?;
+                validate_clean_optional_empty(
+                    &format!("{rp}.accepted_surfaces[{surf_idx}]"),
+                    surf,
+                )?;
             }
             for (k, v) in &real.branch_constraints {
                 validate_non_empty_clean(&format!("{rp}.branch_constraints key"), k)?;
@@ -417,9 +415,9 @@ pub fn run_check(pack_path: &Path, as_json: bool) -> Result<()> {
 pub fn run_interactive(pack_path: &Path, state_db: Option<&Path>) -> Result<()> {
     let loaded = load_and_validate_pack(pack_path)?;
     let store: Option<Box<dyn EventStore>> = match state_db {
-        Some(db_path) => Some(Box::new(RedbEventStore::open(db_path).with_context(|| {
-            format!("failed to open preview state db at {}", db_path.display())
-        })?)),
+        Some(db_path) => Some(Box::new(RedbEventStore::open(db_path).with_context(
+            || format!("failed to open preview state db at {}", db_path.display()),
+        )?)),
         None => None,
     };
 
@@ -679,7 +677,7 @@ impl PreviewEngine {
                     let Stage::Practice(attempt) = &mut self.stage else {
                         bail!("invalid preview command {action:?} outside practice stage");
                     };
-                    let _ = attempt.session.give_up();
+                    let _ = attempt.session.give_up_with_reveal(true);
                 }
                 self.finalize_practice(server_ms, true)?;
                 Ok(None)
@@ -705,10 +703,9 @@ impl PreviewEngine {
     fn resolve_item_arg(&self, action: &str, argument: Option<&str>) -> Result<usize> {
         let item_id = argument
             .ok_or_else(|| anyhow::anyhow!("preview command {action:?} missing item id"))?;
-        self.item_index
-            .get(item_id)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("preview command {action:?} references unknown item {item_id:?}"))
+        self.item_index.get(item_id).copied().ok_or_else(|| {
+            anyhow::anyhow!("preview command {action:?} references unknown item {item_id:?}")
+        })
     }
 
     fn open_practice_stage(&mut self, item_idx: usize, mode: DealMode) -> Result<()> {
@@ -1432,7 +1429,11 @@ mod tests {
         assert!(rev_rendered.contains("[SYM_REVIEW]"));
         assert!(!rev_rendered.contains("SYM_SUP_01"));
         assert_eq!(
-            engine.ingestor.record("lp:sym.a").unwrap().unaided_correct_count,
+            engine
+                .ingestor
+                .record("lp:sym.a")
+                .unwrap()
+                .unaided_correct_count,
             1
         );
         assert!(engine.ingestor.record("lp:sym.reg").is_none());
@@ -1475,7 +1476,11 @@ mod tests {
             2
         );
         assert_eq!(
-            engine.ingestor.record("lp:sym.a").unwrap().unaided_correct_count,
+            engine
+                .ingestor
+                .record("lp:sym.a")
+                .unwrap()
+                .unaided_correct_count,
             1
         );
     }
@@ -1535,7 +1540,10 @@ mod tests {
         assert!(parse_and_validate_pack_bytes(&serde_json::to_vec(&bad_schema).unwrap()).is_err());
 
         let mut missing_label = synthetic_pack_json();
-        missing_label["labels"].as_object_mut().unwrap().remove("review");
+        missing_label["labels"]
+            .as_object_mut()
+            .unwrap()
+            .remove("review");
         assert!(
             parse_and_validate_pack_bytes(&serde_json::to_vec(&missing_label).unwrap()).is_err()
         );

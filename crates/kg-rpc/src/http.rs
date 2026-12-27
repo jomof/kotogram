@@ -43,7 +43,11 @@ pub struct HttpRpcConfig {
 }
 
 impl HttpRpcConfig {
-    pub fn loopback(port: u16, auth_token: impl Into<String>, profile_id: impl Into<String>) -> Self {
+    pub fn loopback(
+        port: u16,
+        auth_token: impl Into<String>,
+        profile_id: impl Into<String>,
+    ) -> Self {
         Self {
             bind_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
             auth_token: auth_token.into(),
@@ -77,12 +81,11 @@ impl HttpRpcServer {
             return Err(HttpServerError::NonLoopbackBind(config.bind_addr));
         }
 
-        let server = Server::http(config.bind_addr)
-            .map_err(|e| HttpServerError::Bind(e.to_string()))?;
-        let addr = server
-            .server_addr()
-            .to_ip()
-            .ok_or_else(|| HttpServerError::Bind("server did not report an IP socket".to_owned()))?;
+        let server =
+            Server::http(config.bind_addr).map_err(|e| HttpServerError::Bind(e.to_string()))?;
+        let addr = server.server_addr().to_ip().ok_or_else(|| {
+            HttpServerError::Bind("server did not report an IP socket".to_owned())
+        })?;
 
         let stop = Arc::new(AtomicBool::new(false));
         let stop_flag = Arc::clone(&stop);
@@ -179,9 +182,7 @@ fn handle_http_request<S, E, C>(
                 }
             }
 
-            let mut limited = req
-                .as_reader()
-                .take((MAX_HTTP_BODY_BYTES + 1) as u64);
+            let mut limited = req.as_reader().take((MAX_HTTP_BODY_BYTES + 1) as u64);
             let mut body_bytes = Vec::new();
             if limited.read_to_end(&mut body_bytes).is_err() {
                 let _ = req.respond(json_response(

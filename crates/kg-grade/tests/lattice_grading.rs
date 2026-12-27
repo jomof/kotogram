@@ -65,10 +65,7 @@ fn build_drink_water_fixture(register_policy: RegisterPolicy) -> RealizationLatt
                     register: None,
                     branch_constraints: BTreeMap::new(),
                     is_alternate_only: false,
-                    probed_lps: vec![
-                        LpId::new("lp:lex:mizu"),
-                        LpId::new("lp:part:wo_object"),
-                    ],
+                    probed_lps: vec![LpId::new("lp:lex:mizu"), LpId::new("lp:part:wo_object")],
                     exposed_lps: vec![],
                     is_contrast_near_miss: false,
                     contrast_failed_lps: vec![],
@@ -84,10 +81,7 @@ fn build_drink_water_fixture(register_policy: RegisterPolicy) -> RealizationLatt
                 realizations: vec![
                     Realization {
                         id: RealizationId::new("pred_nomimashita"),
-                        accepted_surfaces: vec![
-                            "のみました".to_string(),
-                            "飲みました".to_string(),
-                        ],
+                        accepted_surfaces: vec!["のみました".to_string(), "飲みました".to_string()],
                         canonical_display: "のみました".to_string(),
                         register: Some(Register::Polite),
                         branch_constraints: BTreeMap::new(),
@@ -276,11 +270,13 @@ fn register_alternate_allowed_accepts_nonda_with_zero_polite_credit() {
         Some("plain")
     );
     assert_eq!(
-        r2.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r2.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::Unobserved)
     );
     assert_eq!(
-        r2.cumulative_evidence.get(&LpId::new("lp:verb:nomu_godan_mu")),
+        r2.cumulative_evidence
+            .get(&LpId::new("lp:verb:nomu_godan_mu")),
         Some(&EvidenceKind::UnaidedCorrect)
     );
 
@@ -288,7 +284,8 @@ fn register_alternate_allowed_accepts_nonda_with_zero_polite_credit() {
     assert_eq!(r3.status, SessionStatus::Completed);
     assert_eq!(r3.partial_display, "きのう みずを のんだ。");
     assert_eq!(
-        r3.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r3.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::Unobserved)
     );
 }
@@ -318,7 +315,8 @@ fn register_polite_required_rejects_nonda_and_retry_never_erases_unaided_error()
     assert_eq!(r2.score_delta, 0);
     assert_eq!(r2.partial_display, "きのう ＿＿ ＿＿");
     assert_eq!(
-        r2.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r2.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::UnaidedError)
     );
 
@@ -333,12 +331,14 @@ fn register_polite_required_rejects_nonda_and_retry_never_erases_unaided_error()
     ));
     assert_eq!(r3.partial_display, "きのう ＿＿ のみました");
     assert_eq!(
-        r3.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r3.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::UnaidedError),
         "retry must NEVER erase unaided_error"
     );
     assert_eq!(
-        r3.cumulative_evidence.get(&LpId::new("lp:verb:nomu_godan_mu")),
+        r3.cumulative_evidence
+            .get(&LpId::new("lp:verb:nomu_godan_mu")),
         Some(&EvidenceKind::UnaidedCorrect)
     );
 
@@ -347,7 +347,8 @@ fn register_polite_required_rejects_nonda_and_retry_never_erases_unaided_error()
     assert_eq!(r4.status, SessionStatus::Completed);
     assert_eq!(r4.partial_display, "きのう みずを のみました。");
     assert_eq!(
-        r4.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r4.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::UnaidedError)
     );
     assert!(!r4.metrics.independent_first_attempt);
@@ -459,7 +460,10 @@ fn cross_slot_register_branch_locking_prevents_mixed_register_sentence() {
     let mut session = GradeSession::new(lattice).unwrap();
     session.submit("あめですが");
     assert_eq!(
-        session.locked_branches().get("register").map(String::as_str),
+        session
+            .locked_branches()
+            .get("register")
+            .map(String::as_str),
         Some("polite")
     );
     let r_bad = session.submit("いく");
@@ -746,7 +750,9 @@ fn neutral_abstain_unseen_alt_preserves_earned_credit_and_never_launders_prior_e
     s_prior_err.challenge_unseen_alt(None);
     assert_eq!(s_prior_err.status(), SessionStatus::Abstained);
     assert_eq!(
-        s_prior_err.evidence().get(&LpId::new("lp:form:polite_past")),
+        s_prior_err
+            .evidence()
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::UnaidedError),
         "earlier confirmed UnaidedError must NOT be erased by a later Challenge"
     );
@@ -851,7 +857,10 @@ fn discontinuous_span_binding_n1_and_hints_and_give_up() {
         .contains_key(&LpId::new("lp:n1:to_ittemo_kagon_de_wa_nai")));
     // Lone fragment on span_b is rejected
     let r_frag = s1.submit("ない");
-    assert!(matches!(r_frag.outcome, TurnOutcome::RejectedLoneFragment { .. }));
+    assert!(matches!(
+        r_frag.outcome,
+        TurnOutcome::RejectedLoneFragment { .. }
+    ));
     // Filling span_b resolves the discontinuous LP to UnaidedCorrect
     let r2 = s1.submit("過言ではない");
     assert_eq!(r2.status, SessionStatus::Completed);
@@ -1025,7 +1034,8 @@ fn multi_slot_wrong_wrong_right_cannot_launder_into_unaided_correct() {
         Some(&EvidenceKind::AssistedOrHint)
     );
     assert_eq!(
-        r3.cumulative_evidence.get(&LpId::new("lp:form:polite_past")),
+        r3.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
         Some(&EvidenceKind::AssistedOrHint)
     );
 
@@ -1518,8 +1528,7 @@ fn contrast_near_miss_spares_unrelated_lexeme_and_free_register_never_falsely_fa
     );
 
     // Free register accepts plain alternate cleanly after typo without UnaidedError or polite credit
-    let mut s_free =
-        GradeSession::new(build_drink_water_fixture(RegisterPolicy::Any)).unwrap();
+    let mut s_free = GradeSession::new(build_drink_water_fixture(RegisterPolicy::Any)).unwrap();
     s_free.submit("きのう");
     let r_typo = s_free.submit("のむだ");
     assert!(r_typo.turn_evidence.is_empty());

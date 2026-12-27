@@ -14,4 +14,6 @@ pub mod state;
 
 pub use catalog::{symbolic_smoke_catalog, PromptCatalog, PromptSpec, SlotSpec, SlotVariant};
 pub use engine::{reduce, CoreEngine, ReduceError};
-pub use state::{apply_event, apply_events, profile_summary, project_view, ActiveAttemptState, SessionState};
+pub use state::{
+    apply_event, apply_events, profile_summary, project_view, ActiveAttemptState, SessionState,
+};

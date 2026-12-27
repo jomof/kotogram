@@ -17,7 +17,9 @@ pub struct VirtualClock {
 
 impl VirtualClock {
     pub fn new(start_secs: u64) -> Self {
-        Self { now_secs: start_secs }
+        Self {
+            now_secs: start_secs,
+        }
     }
 
     pub fn now_secs(&self) -> u64 {
@@ -146,8 +148,11 @@ pub fn plan_sessions(
         };
 
         if !skip && budget_secs > 0 {
-            let offset_secs = if is_weekend { 10 * SECONDS_PER_HOUR } else { 19 * SECONDS_PER_HOUR }
-                + (rng.gen_range(120) as u64) * SECONDS_PER_MIN;
+            let offset_secs = if is_weekend {
+                10 * SECONDS_PER_HOUR
+            } else {
+                19 * SECONDS_PER_HOUR
+            } + (rng.gen_range(120) as u64) * SECONDS_PER_MIN;
             let start_secs = day * SECONDS_PER_DAY + offset_secs;
             let after_dropout_gap = had_gap && (day.saturating_sub(prev_day) >= 4);
             sessions.push(StudySessionPlan {

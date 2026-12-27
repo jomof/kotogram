@@ -152,7 +152,13 @@ fn golden_doubled_consonants_sokuon() {
             step(InputEvent::Key { ch: 't' }, "まt"),
             step(InputEvent::Key { ch: 'c' }, "まtc"),
             step(InputEvent::Key { ch: 'h' }, "まtch"),
-            step_full(InputEvent::Key { ch: 'a' }, "まっちゃ", "まっちゃ", "", None),
+            step_full(
+                InputEvent::Key { ch: 'a' },
+                "まっちゃ",
+                "まっちゃ",
+                "",
+                None,
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("まっちゃ")),
             // cch: k-o-c-c-h-i -> こっち
             step(InputEvent::Key { ch: 'k' }, "k"),
@@ -253,7 +259,10 @@ fn golden_dash_choun_and_punctuation() {
 
     // In live IME mode, nn commits ん eagerly so こんにちは is typed konnnichiha or kon'nichiha.
     type_word(&mut engine, "konnnichiha.,[]/~!?");
-    assert_eq!(engine.enter().as_deref(), Some("こんにちは。、「」・〜！？"));
+    assert_eq!(
+        engine.enter().as_deref(),
+        Some("こんにちは。、「」・〜！？")
+    );
 
     type_word(&mut engine, "kon'nichiha");
     assert_eq!(engine.enter().as_deref(), Some("こんにちは"));
@@ -278,10 +287,20 @@ fn golden_katakana_toggle_and_auto_case() {
         config: InputConfig::default(),
         steps: vec![
             // Auto mode: uppercase -> katakana, lowercase -> hiragana
-            step(InputEvent::Paste { text: "ONAJI buttsuuji".to_string() }, "オナジ ぶっつうじ"),
+            step(
+                InputEvent::Paste {
+                    text: "ONAJI buttsuuji".to_string(),
+                },
+                "オナジ ぶっつうじ",
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("オナジ ぶっつうじ")),
             // Mixed case defaults to hiragana (documented WanaKana rule)
-            step(InputEvent::Paste { text: "WanaKana".to_string() }, "わなかな"),
+            step(
+                InputEvent::Paste {
+                    text: "WanaKana".to_string(),
+                },
+                "わなかな",
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("わなかな")),
             // Explicit katakana toggle locks katakana for lowercase input
             TranscriptStep {
@@ -330,8 +349,18 @@ fn golden_katakana_toggle_and_auto_case() {
             step(InputEvent::Key { ch: 'a' }, "かタ"),
             step_full(InputEvent::Enter, "", "", "", Some("かタ")),
             // Hiragana mode ignores uppercase ASCII
-            step(InputEvent::SetMode { mode: ScriptMode::Hiragana }, ""),
-            step(InputEvent::Paste { text: "KA-N".to_string() }, "かーん"),
+            step(
+                InputEvent::SetMode {
+                    mode: ScriptMode::Hiragana,
+                },
+                "",
+            ),
+            step(
+                InputEvent::Paste {
+                    text: "KA-N".to_string(),
+                },
+                "かーん",
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("かーん")),
         ],
     };
@@ -393,26 +422,60 @@ fn golden_paste_mixed_and_nfc_boundaries() {
         config: InputConfig::default(),
         steps: vec![
             // Paste romaji with trailing n flushes cleanly by default
-            step_full(InputEvent::Paste { text: "ra-men".to_string() }, "らーめん", "らーめん", "", None),
+            step_full(
+                InputEvent::Paste {
+                    text: "ra-men".to_string(),
+                },
+                "らーめん",
+                "らーめん",
+                "",
+                None,
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("らーめん")),
             // Paste NFD text -> normalized to NFC
-            step_full(InputEvent::Paste { text: nfd_gakkou.to_string() }, "がっこう", "がっこう", "", None),
+            step_full(
+                InputEvent::Paste {
+                    text: nfd_gakkou.to_string(),
+                },
+                "がっこう",
+                "がっこう",
+                "",
+                None,
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("がっこう")),
             // Pending n + pasted kana resolves n -> ん cleanly
             step(InputEvent::Key { ch: 'k' }, "k"),
             step(InputEvent::Key { ch: 'a' }, "か"),
             step(InputEvent::Key { ch: 'n' }, "かn"),
-            step_full(InputEvent::Paste { text: "じ".to_string() }, "かんじ", "かんじ", "", None),
+            step_full(
+                InputEvent::Paste {
+                    text: "じ".to_string(),
+                },
+                "かんじ",
+                "かんじ",
+                "",
+                None,
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("かんじ")),
             // Combining dakuten pasted across chunk boundary composes into NFC が,
             // and a single Backspace deletes the whole が (never leaving orphaned か)
             step(InputEvent::Key { ch: 'k' }, "k"),
             step_full(InputEvent::Key { ch: 'a' }, "か", "か", "", None),
-            step_full(InputEvent::Paste { text: "\u{3099}".to_string() }, "が", "が", "", None),
+            step_full(
+                InputEvent::Paste {
+                    text: "\u{3099}".to_string(),
+                },
+                "が",
+                "が",
+                "",
+                None,
+            ),
             step_full(InputEvent::Backspace, "", "", "", None),
             // Kanji + Ideographic Variation Selector (IVS) deletes as 1 grapheme cluster
             step_full(
-                InputEvent::Paste { text: "葛\u{E0100}".to_string() },
+                InputEvent::Paste {
+                    text: "葛\u{E0100}".to_string(),
+                },
                 "葛\u{E0100}",
                 "葛\u{E0100}",
                 "",
@@ -520,7 +583,13 @@ fn golden_ime_composition_passthrough_and_boundary_nfc() {
                 },
                 "きん日本とりけし",
             ),
-            step_full(InputEvent::CompositionCancel, "きん日本", "きん日本", "", None),
+            step_full(
+                InputEvent::CompositionCancel,
+                "きん日本",
+                "きん日本",
+                "",
+                None,
+            ),
             step_full(InputEvent::Enter, "", "", "", Some("きん日本")),
             // CompositionEnd with combining handakuten U+309A composes across NFC boundary: は + ゚ -> ぱ
             step(InputEvent::Key { ch: 'h' }, "h"),

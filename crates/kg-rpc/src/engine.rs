@@ -147,7 +147,9 @@ impl SessionEngine for SymbolicFixtureEngine {
         match cmd {
             EngineCommand::SessionNext { session_id, mode } => {
                 let existing = projection.sessions.get(session_id);
-                let completed_count = existing.map(|s| s.prompts_completed + s.given_up_count).unwrap_or(0);
+                let completed_count = existing
+                    .map(|s| s.prompts_completed + s.given_up_count)
+                    .unwrap_or(0);
                 let prompt = &SYMBOLIC_PROMPTS[(completed_count as usize) % SYMBOLIC_PROMPTS.len()];
                 let target_lp_ids: Vec<String> = prompt
                     .slots

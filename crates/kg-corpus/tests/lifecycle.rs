@@ -117,12 +117,20 @@ fn lifecycle_empty_miss_ticket_reject_approve_promote_reuse() {
         vec![
             binding(
                 "lp.grammar.discontinuous_sym",
-                vec![span_of(bad_surface, "〔SYM:PART_A〕", SpanRole::AnchorPrimary)],
+                vec![span_of(
+                    bad_surface,
+                    "〔SYM:PART_A〕",
+                    SpanRole::AnchorPrimary,
+                )],
                 true,
             ),
             binding(
                 "lp.lex.sym_noun",
-                vec![span_of(bad_surface, "〔SYM:NOUN〕", SpanRole::RequiredSupport)],
+                vec![span_of(
+                    bad_surface,
+                    "〔SYM:NOUN〕",
+                    SpanRole::RequiredSupport,
+                )],
                 true,
             ),
         ],
@@ -201,7 +209,11 @@ fn lifecycle_empty_miss_ticket_reject_approve_promote_reuse() {
             ),
             binding(
                 "lp.lex.sym_noun",
-                vec![span_of(good_surface, "〔SYM:NOUN〕", SpanRole::RequiredSupport)],
+                vec![span_of(
+                    good_surface,
+                    "〔SYM:NOUN〕",
+                    SpanRole::RequiredSupport,
+                )],
                 true,
             ),
         ],
@@ -209,7 +221,11 @@ fn lifecycle_empty_miss_ticket_reject_approve_promote_reuse() {
     );
     let good_id = service.submit_draft(good_draft).expect("submit good draft");
     service
-        .approve_draft(&good_id, "independent-reviewer-1", ReviewChecklist::all_passed())
+        .approve_draft(
+            &good_id,
+            "independent-reviewer-1",
+            ReviewChecklist::all_passed(),
+        )
         .expect("approve succeeds");
 
     // Snapshot is STILL immutable v0 before single-publisher promotion!
@@ -219,7 +235,10 @@ fn lifecycle_empty_miss_ticket_reject_approve_promote_reuse() {
     let promo = service.promote_staged().expect("promote succeeds");
     assert_eq!(promo.previous_version, 0);
     assert_eq!(promo.new_version, 1);
-    assert_eq!(promo.promoted_sentence_ids, vec![SentenceId::new("sent-good-1")]);
+    assert_eq!(
+        promo.promoted_sentence_ids,
+        vec![SentenceId::new("sent-good-1")]
+    );
     assert_eq!(promo.fulfilled_ticket_ids, vec![ticket_id.clone()]);
     assert_ne!(promo.new_digest, *v0_handle.digest());
 
@@ -249,16 +268,19 @@ fn lifecycle_empty_miss_ticket_reject_approve_promote_reuse() {
             assert_eq!(matched.span_proof.anchor_lp, anchor);
             assert_eq!(matched.span_proof.anchor_spans.len(), 2);
             assert_eq!(
-                &matched.sentence.surface
-                    [matched.span_proof.anchor_spans[0].start_byte..matched.span_proof.anchor_spans[0].end_byte],
+                &matched.sentence.surface[matched.span_proof.anchor_spans[0].start_byte
+                    ..matched.span_proof.anchor_spans[0].end_byte],
                 "〔SYM:PART_A〕"
             );
             assert_eq!(
-                &matched.sentence.surface
-                    [matched.span_proof.anchor_spans[1].start_byte..matched.span_proof.anchor_spans[1].end_byte],
+                &matched.sentence.surface[matched.span_proof.anchor_spans[1].start_byte
+                    ..matched.span_proof.anchor_spans[1].end_byte],
                 "〔SYM:PART_B〕"
             );
-            assert_eq!(matched.span_proof.snapshot_digest, *service.snapshot().digest());
+            assert_eq!(
+                matched.span_proof.snapshot_digest,
+                *service.snapshot().digest()
+            );
             assert_eq!(
                 corpus_health,
                 CorpusHealth::Healthy {
@@ -315,7 +337,14 @@ fn ticket_dedup_and_privacy_safety_strip_learner_state() {
     let forbidden_b = set_lps(&["lp.forbid.z"]);
 
     let t1 = match service
-        .select_or_request(&anchor, &due_a, &allowed_a, &forbidden_a, &constraints, &novelty_a)
+        .select_or_request(
+            &anchor,
+            &due_a,
+            &allowed_a,
+            &forbidden_a,
+            &constraints,
+            &novelty_a,
+        )
         .unwrap()
     {
         SelectionOutcome::Miss {
@@ -331,7 +360,14 @@ fn ticket_dedup_and_privacy_safety_strip_learner_state() {
     };
 
     let t2 = match service
-        .select_or_request(&anchor, &due_b, &allowed_b, &forbidden_b, &constraints, &novelty_b)
+        .select_or_request(
+            &anchor,
+            &due_b,
+            &allowed_b,
+            &forbidden_b,
+            &constraints,
+            &novelty_b,
+        )
         .unwrap()
     {
         SelectionOutcome::Miss {
@@ -413,8 +449,16 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
             s1,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(s1, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.due_low", vec![span_of(s1, "[SYM:DUE_LOW]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(s1, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.due_low",
+                    vec![span_of(s1, "[SYM:DUE_LOW]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -425,8 +469,16 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
             s2,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(s2, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.due_high", vec![span_of(s2, "[SYM:DUE_HIGH]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(s2, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.due_high",
+                    vec![span_of(s2, "[SYM:DUE_HIGH]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -437,8 +489,16 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
             s3,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(s3, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.non_due", vec![span_of(s3, "[SYM:NON_DUE]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(s3, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.non_due",
+                    vec![span_of(s3, "[SYM:NON_DUE]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -449,8 +509,16 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
             s4,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(s4, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.untaught", vec![span_of(s4, "[SYM:UNTAUGHT]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(s4, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.untaught",
+                    vec![span_of(s4, "[SYM:UNTAUGHT]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -461,8 +529,16 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
             s5,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(s5, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.non_due", vec![span_of(s5, "[SYM:CASUAL_ONLY]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(s5, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.non_due",
+                    vec![span_of(s5, "[SYM:CASUAL_ONLY]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Casual,
         ),
@@ -495,7 +571,10 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
         SelectionOutcome::Hit { matched, .. } => {
             assert_eq!(matched.sentence.id, SentenceId::new("s2"));
             assert_eq!(matched.relaxation, RelaxationApplied::None);
-            assert_eq!(matched.span_proof.matched_optional_due, vec![lp("lp.due_high")]);
+            assert_eq!(
+                matched.span_proof.matched_optional_due,
+                vec![lp("lp.due_high")]
+            );
         }
         other => panic!("expected s2 Hit, got {other:?}"),
     }
@@ -543,11 +622,21 @@ fn strict_relaxation_relaxes_due_and_novelty_but_never_prereqs_or_register() {
     // Hard wall 1: NEVER relax register — request Written when only Polite/Casual exist -> MISS.
     let written = SentenceConstraints::with_formality(Formality::Written);
     match service
-        .select_or_request(&anchor, &due, &allowed, &forbidden, &written, &NoveltyHistory::new())
+        .select_or_request(
+            &anchor,
+            &due,
+            &allowed,
+            &forbidden,
+            &written,
+            &NoveltyHistory::new(),
+        )
         .unwrap()
     {
         SelectionOutcome::Miss { ticket, .. } => {
-            assert_eq!(ticket.need.constraints.required_formality, Some(Formality::Written));
+            assert_eq!(
+                ticket.need.constraints.required_formality,
+                Some(Formality::Written)
+            );
         }
         other => panic!("must NEVER relax register to match Polite/Casual, got {other:?}"),
     }
@@ -623,8 +712,16 @@ fn non_blocking_fallback_serves_admissible_due_or_consolidation_lesson() {
             s_due,
             &["lp.due_a"],
             vec![
-                binding("lp.due_a", vec![span_of(s_due, "[SYM:DUE_ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.base", vec![span_of(s_due, "[SYM:BASE]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.due_a",
+                    vec![span_of(s_due, "[SYM:DUE_ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.base",
+                    vec![span_of(s_due, "[SYM:BASE]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -637,10 +734,18 @@ fn non_blocking_fallback_serves_admissible_due_or_consolidation_lesson() {
             vec![
                 binding(
                     "lp.consol_b",
-                    vec![span_of(s_consol, "[SYM:CONSOL_ANCHOR]", SpanRole::AnchorPrimary)],
+                    vec![span_of(
+                        s_consol,
+                        "[SYM:CONSOL_ANCHOR]",
+                        SpanRole::AnchorPrimary,
+                    )],
                     true,
                 ),
-                binding("lp.base", vec![span_of(s_consol, "[SYM:BASE]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.base",
+                    vec![span_of(s_consol, "[SYM:BASE]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         ),
@@ -653,12 +758,20 @@ fn non_blocking_fallback_serves_admissible_due_or_consolidation_lesson() {
             vec![
                 binding(
                     "lp.consol_b",
-                    vec![span_of(s_forbid, "[SYM:CONSOL_ANCHOR]", SpanRole::AnchorPrimary)],
+                    vec![span_of(
+                        s_forbid,
+                        "[SYM:CONSOL_ANCHOR]",
+                        SpanRole::AnchorPrimary,
+                    )],
                     true,
                 ),
                 binding(
                     "lp.untaught",
-                    vec![span_of(s_forbid, "[SYM:BAD_UNTAUGHT]", SpanRole::RequiredSupport)],
+                    vec![span_of(
+                        s_forbid,
+                        "[SYM:BAD_UNTAUGHT]",
+                        SpanRole::RequiredSupport,
+                    )],
                     true,
                 ),
             ],
@@ -699,7 +812,13 @@ fn non_blocking_fallback_serves_admissible_due_or_consolidation_lesson() {
         } => {
             assert!(ticket_created);
             assert_eq!(ticket.need.anchor_lp, missing_anchor);
-            assert!(matches!(corpus_health, CorpusHealth::Healthy { approved_count: 3, .. }));
+            assert!(matches!(
+                corpus_health,
+                CorpusHealth::Healthy {
+                    approved_count: 3,
+                    ..
+                }
+            ));
             let fb = fallback.expect("expected immediate non-blocking due fallback");
             assert_eq!(fb.reason, FallbackReason::DueReviewWhileGenerating);
             assert_eq!(fb.approved.sentence.id, SentenceId::new("sent-due"));
@@ -748,7 +867,13 @@ fn non_blocking_fallback_serves_admissible_due_or_consolidation_lesson() {
             ..
         } => {
             assert!(fallback.is_none());
-            assert!(matches!(corpus_health, CorpusHealth::Healthy { approved_count: 3, .. }));
+            assert!(matches!(
+                corpus_health,
+                CorpusHealth::Healthy {
+                    approved_count: 3,
+                    ..
+                }
+            ));
         }
         other => panic!("expected Miss with fallback=None, got {other:?}"),
     }
@@ -841,7 +966,11 @@ fn holdout_wall_and_governance_gates_block_leaks_self_approval_and_restricted_ri
         anchor_lps: set_lps(&["lp.anchor"]),
         lp_bindings: vec![binding(
             "lp.anchor",
-            vec![span_of(spoofed_holdout, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+            vec![span_of(
+                spoofed_holdout,
+                "[SYM:ANCHOR]",
+                SpanRole::AnchorPrimary,
+            )],
             true,
         )],
         formality: Formality::Polite,
@@ -912,7 +1041,11 @@ fn holdout_wall_and_governance_gates_block_leaks_self_approval_and_restricted_ri
         &["lp.anchor"],
         vec![binding(
             "lp.anchor",
-            vec![span_of("[SYM:A] [SYM:ANCHOR]", "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+            vec![span_of(
+                "[SYM:A] [SYM:ANCHOR]",
+                "[SYM:ANCHOR]",
+                SpanRole::AnchorPrimary,
+            )],
             true,
         )],
         Formality::Polite,
@@ -941,7 +1074,11 @@ fn holdout_wall_and_governance_gates_block_leaks_self_approval_and_restricted_ri
         anchor_lps: set_lps(&["lp.anchor"]),
         lp_bindings: vec![binding(
             "lp.anchor",
-            vec![span_of("[SYM:R] [SYM:ANCHOR]", "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+            vec![span_of(
+                "[SYM:R] [SYM:ANCHOR]",
+                "[SYM:ANCHOR]",
+                SpanRole::AnchorPrimary,
+            )],
             true,
         )],
         formality: Formality::Polite,
@@ -981,7 +1118,11 @@ fn holdout_wall_and_governance_gates_block_leaks_self_approval_and_restricted_ri
         anchor_lps: set_lps(&["lp.anchor"]),
         lp_bindings: vec![binding(
             "lp.anchor",
-            vec![TextSpan::new(1, utf8_surface.len(), SpanRole::AnchorPrimary)],
+            vec![TextSpan::new(
+                1,
+                utf8_surface.len(),
+                SpanRole::AnchorPrimary,
+            )],
             true,
         )],
         formality: Formality::Polite,
@@ -1039,9 +1180,15 @@ fn holdout_wall_and_governance_gates_block_leaks_self_approval_and_restricted_ri
     };
     let did_ok = service.submit_draft(d_valid_prod).unwrap();
     service
-        .approve_draft(&did_ok, "independent-verifier-2", ReviewChecklist::all_passed())
+        .approve_draft(
+            &did_ok,
+            "independent-verifier-2",
+            ReviewChecklist::all_passed(),
+        )
         .expect("valid production draft approved");
-    let promo = service.promote_staged().expect("valid production draft promoted");
+    let promo = service
+        .promote_staged()
+        .expect("valid production draft promoted");
     assert_eq!(promo.new_version, 1);
     assert_eq!(service.snapshot().len(), 1);
 }
@@ -1069,8 +1216,16 @@ fn relaxation_optional_due_and_novelty_both_relaxed_prefers_lowest_exposure_then
             surf,
             &["lp.anchor"],
             vec![
-                binding("lp.anchor", vec![span_of(surf, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)], true),
-                binding("lp.base", vec![span_of(surf, sup, SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.anchor",
+                    vec![span_of(surf, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                    true,
+                ),
+                binding(
+                    "lp.base",
+                    vec![span_of(surf, sup, SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Polite,
         );
@@ -1174,7 +1329,10 @@ fn late_holdout_quarantines_staged_draft_and_bidirectional_holdout_blocks_live_o
         .expect("holdout registered cleanly before live promotion");
 
     let promo = service.promote_staged().unwrap();
-    assert_eq!(promo.promoted_sentence_ids, vec![SentenceId::new("s-live-1")]);
+    assert_eq!(
+        promo.promoted_sentence_ids,
+        vec![SentenceId::new("s-live-1")]
+    );
     assert_eq!(promo.quarantined_during_promotion, vec![d2.clone()]);
     assert_eq!(service.snapshot().len(), 1);
     assert!(matches!(
@@ -1242,7 +1400,8 @@ fn snapshot_json_roundtrip_verifies_and_detects_tampering() {
 }
 
 #[test]
-fn staging_blocks_invalid_linguistic_validity_incomplete_checklist_edition_mismatch_and_batch_dups() {
+fn staging_blocks_invalid_linguistic_validity_incomplete_checklist_edition_mismatch_and_batch_dups()
+{
     let snapshot = CorpusSnapshot::empty(edition(), SnapshotPolicy::AllowSymbolicFixtures);
     let mut service = CorpusService::new(
         snapshot,
@@ -1260,7 +1419,11 @@ fn staging_blocks_invalid_linguistic_validity_incomplete_checklist_edition_misma
         &["lp.anchor"],
         vec![binding(
             "lp.anchor",
-            vec![span_of("[SYM:X] [SYM:ANCHOR]", "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+            vec![span_of(
+                "[SYM:X] [SYM:ANCHOR]",
+                "[SYM:ANCHOR]",
+                SpanRole::AnchorPrimary,
+            )],
             true,
         )],
         Formality::Polite,
@@ -1325,7 +1488,11 @@ fn staging_blocks_invalid_linguistic_validity_incomplete_checklist_edition_misma
             &["lp.anchor"],
             vec![binding(
                 "lp.anchor",
-                vec![span_of(surf_dup_ws, "[SYM:ANCHOR]", SpanRole::AnchorPrimary)],
+                vec![span_of(
+                    surf_dup_ws,
+                    "[SYM:ANCHOR]",
+                    SpanRole::AnchorPrimary,
+                )],
                 true,
             )],
             Formality::Polite,
@@ -1369,7 +1536,11 @@ fn fallback_clears_anchor_discontinuous_requirement_while_preserving_register() 
                     vec![span_of(surf, "[SYM:DUE_FORMAL]", SpanRole::AnchorPrimary)],
                     true,
                 ),
-                binding("lp.base", vec![span_of(surf, "[SYM:BASE]", SpanRole::RequiredSupport)], true),
+                binding(
+                    "lp.base",
+                    vec![span_of(surf, "[SYM:BASE]", SpanRole::RequiredSupport)],
+                    true,
+                ),
             ],
             Formality::Formal,
         ))
@@ -1402,7 +1573,8 @@ fn fallback_clears_anchor_discontinuous_requirement_while_preserving_register() 
             // Ticket preserves `require_discontinuous_anchor = true` for the missing anchor.
             assert!(ticket.need.constraints.require_discontinuous_anchor);
             // Fallback immediately serves the valid single-span Formal due sentence!
-            let fb = fallback.expect("expected Formal due fallback despite discontinuous anchor request");
+            let fb = fallback
+                .expect("expected Formal due fallback despite discontinuous anchor request");
             assert_eq!(fb.approved.sentence.id, SentenceId::new("s-formal"));
             assert_eq!(fb.reason, FallbackReason::DueReviewWhileGenerating);
         }

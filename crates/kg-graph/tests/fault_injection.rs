@@ -386,7 +386,11 @@ fn missing_root_and_empty_graph_cases() {
 
     // Declared root fails intro gate -> NoViableRoot.
     let mut bad_root = graph_with_root();
-    bad_root.nodes.get_mut(&LpId::from("lp:sym:r0")).unwrap().intro_spec = IntroSpec::missing();
+    bad_root
+        .nodes
+        .get_mut(&LpId::from("lp:sym:r0"))
+        .unwrap()
+        .intro_spec = IntroSpec::missing();
     let rep_br = solve_teachability(&bad_root, &SolveConfig::default());
     assert!(!rep_br.teachable);
     assert!(rep_br.blockers.contains(&Blocker::MissingRoot {
@@ -416,9 +420,16 @@ fn orphan_n1_variants_are_all_caught() {
 
     // 3. Dangling-prereq N1
     let mut dang = sym_node("lp:sym:n1_dangling", LpDomain::Grammar, Band::N1);
-    dang.prereqs.push(bundle("ghost", &["lp:sym:does_not_exist"]));
+    dang.prereqs
+        .push(bundle("ghost", &["lp:sym:does_not_exist"]));
     add_node(&mut g, dang);
-    add_prompt(&mut g, "p:n1_dang", "lp:sym:n1_dangling", &["lp:sym:r0"], &[]);
+    add_prompt(
+        &mut g,
+        "p:n1_dang",
+        "lp:sym:n1_dangling",
+        &["lp:sym:r0"],
+        &[],
+    );
 
     // 4. Downstream of missing-intro N1
     let mut mid = sym_node("lp:sym:n1_mid", LpDomain::Grammar, Band::N1);
@@ -458,10 +469,38 @@ fn orphan_n1_variants_are_all_caught() {
 fn intro_and_prompt_governance_gates() {
     let mut g = graph_with_root();
     let cases = [
-        ("draft", IntroStatus::Draft, Some(AuthorModelFamily::ClaudeOpus), "a", "b", IntroBlockerReason::Draft),
-        ("quar", IntroStatus::Quarantined, Some(AuthorModelFamily::ClaudeOpus), "a", "b", IntroBlockerReason::Quarantined),
-        ("nonclaude", IntroStatus::Approved, Some(AuthorModelFamily::OtherUnapproved), "a", "b", IntroBlockerReason::UnapprovedAuthorFamily),
-        ("selfrev", IntroStatus::Approved, Some(AuthorModelFamily::ClaudeFable), "same", "same", IntroBlockerReason::ReviewerEqualsAuthor),
+        (
+            "draft",
+            IntroStatus::Draft,
+            Some(AuthorModelFamily::ClaudeOpus),
+            "a",
+            "b",
+            IntroBlockerReason::Draft,
+        ),
+        (
+            "quar",
+            IntroStatus::Quarantined,
+            Some(AuthorModelFamily::ClaudeOpus),
+            "a",
+            "b",
+            IntroBlockerReason::Quarantined,
+        ),
+        (
+            "nonclaude",
+            IntroStatus::Approved,
+            Some(AuthorModelFamily::OtherUnapproved),
+            "a",
+            "b",
+            IntroBlockerReason::UnapprovedAuthorFamily,
+        ),
+        (
+            "selfrev",
+            IntroStatus::Approved,
+            Some(AuthorModelFamily::ClaudeFable),
+            "same",
+            "same",
+            IntroBlockerReason::ReviewerEqualsAuthor,
+        ),
     ];
     for (tag, status, fam, author, reviewer, _) in cases {
         let id = format!("lp:sym:i_{tag}");
@@ -612,7 +651,13 @@ fn mutual_bootstrap_allowed_by_default_and_rejected_in_strict_mode() {
     add_node(&mut g, b);
 
     // a introduced scaffolding b; b introduced unscaffolded using a; a graduates unscaffolded using b.
-    add_prompt(&mut g, "p:a_scaff", "lp:sym:a", &["lp:sym:b"], &["lp:sym:b"]);
+    add_prompt(
+        &mut g,
+        "p:a_scaff",
+        "lp:sym:a",
+        &["lp:sym:b"],
+        &["lp:sym:b"],
+    );
     add_prompt(&mut g, "p:b_unscaff", "lp:sym:b", &["lp:sym:a"], &[]);
     add_prompt(&mut g, "p:a_unscaff", "lp:sym:a", &["lp:sym:b"], &[]);
 
@@ -661,13 +706,7 @@ fn structural_validation_and_single_domain_macro_ratio() {
     bad_u.utility.lower = 0.9; // lower > point (0.5)
     bad_u.prereqs.push(bundle("r", &["lp:sym:r0"]));
     add_node(&mut g, bad_u);
-    add_prompt(
-        &mut g,
-        "p:u",
-        "lp:sym:u",
-        &["lp:sym:u"],
-        &["lp:sym:r0"],
-    );
+    add_prompt(&mut g, "p:u", "lp:sym:u", &["lp:sym:u"], &["lp:sym:r0"]);
 
     let rep = solve_teachability(&g, &SolveConfig::default());
     assert!(!rep.teachable);
@@ -682,15 +721,22 @@ fn structural_validation_and_single_domain_macro_ratio() {
     assert!(rep.blockers.contains(&Blocker::InvalidUtilityInterval {
         lp: LpId::from("lp:sym:u"),
     }));
-    assert!(rep.blockers.iter().any(|b| matches!(b, Blocker::DuplicateSlug { .. })));
+    assert!(
+        rep.blockers
+            .iter()
+            .any(|b| matches!(b, Blocker::DuplicateSlug { .. }))
+    );
     assert!(rep.blockers.contains(&Blocker::TargetInRequiredSupport {
         prompt: PromptId::from("p:u"),
         lp: LpId::from("lp:sym:u"),
     }));
-    assert!(rep.blockers.contains(&Blocker::ScaffoldNotInRequiredSupport {
-        prompt: PromptId::from("p:u"),
-        scaffold: LpId::from("lp:sym:r0"),
-    }));
+    assert!(
+        rep.blockers
+            .contains(&Blocker::ScaffoldNotInRequiredSupport {
+                prompt: PromptId::from("p:u"),
+                scaffold: LpId::from("lp:sym:r0"),
+            })
+    );
 }
 
 #[test]
@@ -703,7 +749,13 @@ fn witness_verifier_catches_tampered_order_and_missing_graduation() {
     let mut a = sym_node("lp:sym:a", LpDomain::Grammar, Band::N5);
     a.prereqs.push(bundle("r", &["lp:sym:r0"]));
     add_node(&mut g, a);
-    add_prompt(&mut g, "p:a_scaff", "lp:sym:a", &["lp:sym:b"], &["lp:sym:b"]);
+    add_prompt(
+        &mut g,
+        "p:a_scaff",
+        "lp:sym:a",
+        &["lp:sym:b"],
+        &["lp:sym:b"],
+    );
     add_prompt(&mut g, "p:b_u", "lp:sym:b", &["lp:sym:a"], &[]);
     add_prompt(&mut g, "p:a_u", "lp:sym:a", &["lp:sym:b"], &[]);
 
@@ -806,12 +858,16 @@ fn serde_roundtrip_determinism_and_no_gender_field() {
         let id = LpId::from(format!("lp:sym:n_{i}"));
         g_rev.nodes.insert(id.clone(), g_fwd.nodes[&id].clone());
         let pid = PromptId::from(format!("p:n_{i}"));
-        g_rev.prompts.insert(pid.clone(), g_fwd.prompts[&pid].clone());
+        g_rev
+            .prompts
+            .insert(pid.clone(), g_fwd.prompts[&pid].clone());
     }
     let rid = LpId::from("lp:sym:r0");
     g_rev.nodes.insert(rid.clone(), g_fwd.nodes[&rid].clone());
     let rpid = PromptId::from("p:r0");
-    g_rev.prompts.insert(rpid.clone(), g_fwd.prompts[&rpid].clone());
+    g_rev
+        .prompts
+        .insert(rpid.clone(), g_fwd.prompts[&rpid].clone());
 
     let json_graph = serde_json::to_string(&g_fwd).unwrap();
     assert!(

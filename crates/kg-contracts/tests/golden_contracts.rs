@@ -146,7 +146,10 @@ fn golden_rpc_responses_and_xor_outcome() {
     // Accept explicit `result: null` when `error` is absent
     let null_res = json!({"jsonrpc": "2.0", "id": 1, "result": null});
     let parsed_null: JsonRpcResponse<Value> = serde_json::from_value(null_res).unwrap();
-    assert!(matches!(parsed_null.outcome, JsonRpcOutcome::Result(Value::Null)));
+    assert!(matches!(
+        parsed_null.outcome,
+        JsonRpcOutcome::Result(Value::Null)
+    ));
 }
 
 #[test]
@@ -192,7 +195,10 @@ fn golden_corpus_ticket_and_dedup_determinism() {
     // Privacy check: serialized JSON contains no user/profile PII keys.
     let raw = serde_json::to_string(&ticket).unwrap();
     for forbidden_key in ["user_id", "profile_id", "email", "learner_id"] {
-        assert!(!raw.contains(forbidden_key), "unexpected key {forbidden_key}");
+        assert!(
+            !raw.contains(forbidden_key),
+            "unexpected key {forbidden_key}"
+        );
     }
 }
 

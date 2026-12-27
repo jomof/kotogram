@@ -181,7 +181,12 @@ impl TicketQueue {
     pub fn open_tickets(&self) -> Vec<&GenerationTicket> {
         self.tickets
             .values()
-            .filter(|t| matches!(t.status, TicketStatus::Open | TicketStatus::InStaging { .. }))
+            .filter(|t| {
+                matches!(
+                    t.status,
+                    TicketStatus::Open | TicketStatus::InStaging { .. }
+                )
+            })
             .collect()
     }
 

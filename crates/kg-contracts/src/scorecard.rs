@@ -168,12 +168,13 @@ pub fn legacy_dispositions_points(
     strict_imported_complete: u64,
     required_import_total: u64,
 ) -> f64 {
-    let disp_ratio =
-        (audited_dispositions.min(LEGACY_YAML_DENOMINATOR) as f64) / (LEGACY_YAML_DENOMINATOR as f64);
+    let disp_ratio = (audited_dispositions.min(LEGACY_YAML_DENOMINATOR) as f64)
+        / (LEGACY_YAML_DENOMINATOR as f64);
     let import_ratio = if required_import_total == 0 {
         0.0
     } else {
-        (strict_imported_complete.min(required_import_total) as f64) / (required_import_total as f64)
+        (strict_imported_complete.min(required_import_total) as f64)
+            / (required_import_total as f64)
     };
     (3.5 * disp_ratio + 1.5 * import_ratio).clamp(0.0, 5.0)
 }

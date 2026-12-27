@@ -467,10 +467,17 @@ impl EventStore for RedbEventStore {
     fn session_rev(&self, profile_id: &str, session_id: &str) -> Result<u64, StoreError> {
         let read_txn = self.db.begin_read()?;
         let tbl = read_txn.open_table(SESSION_REV_TABLE)?;
-        Ok(tbl.get((profile_id, session_id))?.map(|g| g.value()).unwrap_or(0))
+        Ok(tbl
+            .get((profile_id, session_id))?
+            .map(|g| g.value())
+            .unwrap_or(0))
     }
 
-    fn read_events(&self, profile_id: &str, after_seq: u64) -> Result<Vec<StoredEvent>, StoreError> {
+    fn read_events(
+        &self,
+        profile_id: &str,
+        after_seq: u64,
+    ) -> Result<Vec<StoredEvent>, StoreError> {
         let read_txn = self.db.begin_read()?;
         let tbl = read_txn.open_table(EVENTS_TABLE)?;
         let start_seq = after_seq.saturating_add(1);
@@ -682,9 +689,7 @@ pub fn ensure_outside_git_repo(path: &Path) -> Result<(), StoreError> {
 
     for ancestor in canonical_anchor.ancestors() {
         if ancestor.join(".git").exists() {
-            return Err(StoreError::PrivateStateInsideGitRepo {
-                path: abs,
-            });
+            return Err(StoreError::PrivateStateInsideGitRepo { path: abs });
         }
     }
 

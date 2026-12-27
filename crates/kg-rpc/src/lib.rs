@@ -33,7 +33,11 @@ mod tests {
 
     fn test_dispatcher() -> RpcDispatcher<RedbEventStore, SymbolicFixtureEngine, FixedClock> {
         let store = RedbEventStore::in_memory().unwrap();
-        RpcDispatcher::new(store, SymbolicFixtureEngine, FixedClock::new(1_700_000_000_000))
+        RpcDispatcher::new(
+            store,
+            SymbolicFixtureEngine,
+            FixedClock::new(1_700_000_000_000),
+        )
     }
 
     fn call(
@@ -158,7 +162,11 @@ mod tests {
 
         // Retry exact same attempt.submit AFTER prompt was already cleared and rev moved to 5!
         let r6_retry = call(&d, &auth, 60, METHOD_ATTEMPT_SUBMIT, submit_params);
-        assert!(r6_retry.error.is_none(), "retry failed: {:?}", r6_retry.error);
+        assert!(
+            r6_retry.error.is_none(),
+            "retry failed: {:?}",
+            r6_retry.error
+        );
         let retry_res = r6_retry.result.unwrap();
         assert_eq!(retry_res["completed"], true);
         assert_eq!(retry_res["session_rev"], 5);
@@ -300,14 +308,16 @@ mod tests {
             let resp = call(&d, &auth, idx as u64, METHOD_SESSION_NEXT, payload);
             let err = resp.error.expect("hostile client payload must be rejected");
             assert_eq!(err.code, ERR_INVALID_PARAMS);
-            assert_eq!(
-                err.data.as_ref().unwrap()["code"],
-                "UNTRUSTED_CLIENT_FIELD"
-            );
+            assert_eq!(err.data.as_ref().unwrap()["code"], "UNTRUSTED_CLIENT_FIELD");
         }
 
         // Zero events committed after rejected calls.
-        assert!(d.store().read_events("learner-trust", 0).unwrap().is_empty());
+        assert!(
+            d.store()
+                .read_events("learner-trust", 0)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -463,12 +473,16 @@ mod tests {
     fn stdio_rejects_oversized_frame_and_continues_cleanly() {
         let d = test_dispatcher();
         let auth = AuthContext::new("frame-learner");
-        let giant = format!("{}\n{}\n", "x".repeat(MAX_STDIO_LINE_BYTES + 16), json!({
-            "jsonrpc": "2.0",
-            "id": 9,
-            "method": "profile.summary",
-            "params": {}
-        }));
+        let giant = format!(
+            "{}\n{}\n",
+            "x".repeat(MAX_STDIO_LINE_BYTES + 16),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 9,
+                "method": "profile.summary",
+                "params": {}
+            })
+        );
         let mut output = Vec::new();
         serve_stdio(&d, &auth, BufReader::new(Cursor::new(giant)), &mut output).unwrap();
         let lines: Vec<Value> = String::from_utf8(output)

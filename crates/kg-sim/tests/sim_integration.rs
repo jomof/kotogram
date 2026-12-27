@@ -27,7 +27,11 @@ fn privileged_coverage_reaches_all_lps_from_zero_frozen_and_growth() {
         let mut backend = MockBackend::new(smoke.clone(), mode);
         let cfg = PrivilegedConfig::new(smoke.name, mode, 101);
         let tel = run_privileged_coverage(&mut backend, &cfg);
-        assert!(tel.completed, "expected completion in {mode:?}: {:?}", tel.deadlock);
+        assert!(
+            tel.completed,
+            "expected completion in {mode:?}: {:?}",
+            tel.deadlock
+        );
         assert!(tel.deadlock.is_none());
         assert_eq!(tel.stages.grammar.reached_lps, tel.stages.grammar.total_lps);
         assert_eq!(tel.stages.vocab.reached_lps, tel.stages.vocab.total_lps);
@@ -43,9 +47,16 @@ fn privileged_coverage_reaches_all_lps_from_zero_frozen_and_growth() {
     let mut backend = MockBackend::new(staged.clone(), SimMode::CorpusGrowth);
     let cfg = PrivilegedConfig::new(staged.name, SimMode::CorpusGrowth, 202);
     let tel = run_privileged_coverage(&mut backend, &cfg);
-    assert!(tel.completed, "staged corpus growth failed: {:?}", tel.deadlock);
+    assert!(
+        tel.completed,
+        "staged corpus growth failed: {:?}",
+        tel.deadlock
+    );
     assert!(tel.stages.corpus_tickets_enqueued > 0);
-    assert_eq!(tel.stages.corpus_tickets_enqueued, tel.stages.corpus_tickets_promoted);
+    assert_eq!(
+        tel.stages.corpus_tickets_enqueued,
+        tel.stages.corpus_tickets_promoted
+    );
     assert_eq!(tel.stages.tail.durable_lps, tel.stages.tail.total_lps);
     assert!(tel.stages.corpus_fallback_serves > 0);
 }
@@ -105,11 +116,20 @@ fn forced_missing_prereq_and_empty_corpus_misconfig_are_distinct() {
 
 #[test]
 fn deterministic_fixed_seed_multi_run_is_byte_identical() {
-    let r1 = run_multi_seed_suite(DEFAULT_SEEDS, &[SimMode::FrozenOffline, SimMode::CorpusGrowth]);
-    let r2 = run_multi_seed_suite(DEFAULT_SEEDS, &[SimMode::FrozenOffline, SimMode::CorpusGrowth]);
+    let r1 = run_multi_seed_suite(
+        DEFAULT_SEEDS,
+        &[SimMode::FrozenOffline, SimMode::CorpusGrowth],
+    );
+    let r2 = run_multi_seed_suite(
+        DEFAULT_SEEDS,
+        &[SimMode::FrozenOffline, SimMode::CorpusGrowth],
+    );
     let j1 = r1.to_json().to_compact_json();
     let j2 = r2.to_json().to_compact_json();
-    assert_eq!(j1, j2, "same fixed seeds must produce byte-identical JSON telemetry");
+    assert_eq!(
+        j1, j2,
+        "same fixed seeds must produce byte-identical JSON telemetry"
+    );
     assert!(j1.contains("\"fixture_marker\":\"symbolic_fixture\""));
     assert!(j1.contains("\"rubric_points\":0"));
     assert!(j1.contains("NOT empirical evidence"));
@@ -152,7 +172,11 @@ fn blind_learner_models_imperfections_and_stratified_telemetry() {
             ..BlindLearnerParams::default()
         };
         let out = run_blind_learner(&mut backend, 900 + i as u64, &params);
-        assert!(out.completed, "blind run failed for regime {regime:?}: {:?}", out.error_or_deadlock);
+        assert!(
+            out.completed,
+            "blind run failed for regime {regime:?}: {:?}",
+            out.error_or_deadlock
+        );
         let bb = out.behavior;
         total_typos += bb.typos_injected;
         total_swaps += bb.confusable_swaps_injected;
@@ -173,7 +197,10 @@ fn blind_learner_models_imperfections_and_stratified_telemetry() {
     assert!(total_typos > 0, "expected typos to occur");
     assert!(total_swaps > 0, "expected confusable swaps to occur");
     assert!(total_forgets > 0, "expected independent forgetting lapses");
-    assert!(total_ctx_penalties > 0, "expected context dependence penalties");
+    assert!(
+        total_ctx_penalties > 0,
+        "expected context dependence penalties"
+    );
     assert!(total_hints > 0, "expected hint requests");
     assert!(total_give_ups > 0, "expected give-ups");
     assert!(total_weekends > 0, "expected weekend sessions");
@@ -317,7 +344,8 @@ impl<B: SimBackend> SimBackend for BarrierAuditProxy<B> {
         expected_rev: SessionRev,
         input_romaji: &str,
     ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
-        self.inner.attempt_submit(req_id, expected_rev, input_romaji)
+        self.inner
+            .attempt_submit(req_id, expected_rev, input_romaji)
     }
     fn session_hint(
         &mut self,
@@ -369,7 +397,10 @@ fn blind_learner_respects_information_barrier_without_oracle_trait() {
     let out = run_blind_learner(&mut proxy, 1234, &BlindLearnerParams::default());
     assert!(out.completed);
     assert!(*count.borrow() > 0);
-    assert!(!*saw_leak.borrow(), "non-intro prompt leaked intro_examples!");
+    assert!(
+        !*saw_leak.borrow(),
+        "non-intro prompt leaked intro_examples!"
+    );
 }
 
 #[test]

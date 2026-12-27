@@ -186,7 +186,11 @@ fn write_pack(dir: &Path, name: &str, value: &Value) -> std::path::PathBuf {
     path
 }
 
-fn run_preview_stdin(pack: &Path, state_db: Option<&Path>, stdin_text: &str) -> std::process::Output {
+fn run_preview_stdin(
+    pack: &Path,
+    state_db: Option<&Path>,
+    stdin_text: &str,
+) -> std::process::Output {
     let mut cmd = Command::new(kg_bin());
     cmd.args(["play", "--preview"]).arg(pack);
     if let Some(db) = state_db {
@@ -249,7 +253,11 @@ fn check_preview_accepts_valid_and_rejects_invalid_packs() {
         .arg("--json")
         .output()
         .unwrap();
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
     let report: Value = serde_json::from_slice(&ok.stdout).unwrap();
     assert_eq!(report["ok"], true);
     assert_eq!(report["items"], 3);
@@ -357,7 +365,11 @@ zuzu\n\
 :quit\n";
 
     let out = run_preview_stdin(&pack, None, script);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let stdout = String::from_utf8(out.stdout).unwrap();
 
     assert!(stdout.contains("[LBL_PREVIEW]"));
@@ -407,7 +419,11 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
     // Run 1: advance p01 to practice, place second slot out-of-order (`popa` -> `ぽぱ`), quit.
     let db_path = tmp.path().join("outside/preview.redb");
     let run1 = run_preview_stdin(&pack, Some(&db_path), "\npopa\n:quit\n");
-    assert!(run1.status.success(), "{}", String::from_utf8_lossy(&run1.stderr));
+    assert!(
+        run1.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run1.stderr)
+    );
     let out1 = String::from_utf8(run1.stdout).unwrap();
     assert!(out1.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
     assert!(out1.contains("LBL_SAVED"));
@@ -441,7 +457,11 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
 
     // Run 2: resume mid-attempt (no Teach stage repeated), finish with `papi`, EOF saves cleanly.
     let run2 = run_preview_stdin(&pack, Some(&db_path), "papi\n");
-    assert!(run2.status.success(), "{}", String::from_utf8_lossy(&run2.stderr));
+    assert!(
+        run2.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run2.stderr)
+    );
     let out2 = String::from_utf8(run2.stdout).unwrap();
     assert!(!out2.contains("[LBL_TEACH]"));
     assert!(out2.contains("[LBL_PRACTICE]"));
@@ -455,7 +475,11 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
     modified["items"][0]["prompt"] = json!("PROMPT_P01_V2");
     let pack2 = write_pack(tmp.path(), "pack2.json", &modified);
     let run3 = run_preview_stdin(&pack2, Some(&db_path), ":quit\n");
-    assert!(run3.status.success(), "{}", String::from_utf8_lossy(&run3.stderr));
+    assert!(
+        run3.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run3.stderr)
+    );
     let out3 = String::from_utf8(run3.stdout).unwrap();
     assert!(out3.contains("[LBL_TEACH]"));
     assert!(!out3.contains("ぽぱ"));

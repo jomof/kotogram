@@ -448,9 +448,7 @@ impl InputEngine {
 
             // 4. Doubled geminatable consonant -> emit sokuon っ/ッ and retain the second consonant.
             let bytes = lower.as_bytes();
-            if bytes.len() >= 2
-                && bytes[0] == bytes[1]
-                && table::is_geminatable_consonant(bytes[0])
+            if bytes.len() >= 2 && bytes[0] == bytes[1] && table::is_geminatable_consonant(bytes[0])
             {
                 let pair_upper = self.pending_romaji[..2]
                     .chars()

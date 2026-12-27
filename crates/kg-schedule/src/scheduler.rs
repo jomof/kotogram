@@ -262,7 +262,8 @@ impl Scheduler for Fsrs6 {
         elapsed_days: f32,
         now: ClockTick,
     ) -> Result<ScheduleOutcome, ScheduleError> {
-        self.inner.schedule(ArmId::Fsrs6, previous, rating, elapsed_days, now)
+        self.inner
+            .schedule(ArmId::Fsrs6, previous, rating, elapsed_days, now)
     }
 
     fn current_retrievability(
@@ -355,7 +356,8 @@ impl Scheduler for Fsrs7 {
         elapsed_days: f32,
         now: ClockTick,
     ) -> Result<ScheduleOutcome, ScheduleError> {
-        self.inner.schedule(ArmId::Fsrs7, previous, rating, elapsed_days, now)
+        self.inner
+            .schedule(ArmId::Fsrs7, previous, rating, elapsed_days, now)
     }
 
     fn current_retrievability(

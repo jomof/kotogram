@@ -12,8 +12,7 @@ pub mod rpc;
 pub mod scorecard;
 
 pub use corpus::{
-    CorpusNeed, CorpusTicket, CorpusTicketStatus, RelaxationLevel, WeightedLp,
-    CORPUS_TICKET_SCHEMA,
+    CorpusNeed, CorpusTicket, CorpusTicketStatus, RelaxationLevel, WeightedLp, CORPUS_TICKET_SCHEMA,
 };
 pub use evidence::{EvidenceKind, EvidenceRecord};
 pub use id::{

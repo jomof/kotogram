@@ -31,7 +31,8 @@ pub trait EventStore: Send + Sync {
     fn session_rev(&self, profile_id: &str, session_id: &str) -> Result<u64, StoreError>;
 
     /// Read append-only events strictly after `after_seq` for a single profile.
-    fn read_events(&self, profile_id: &str, after_seq: u64) -> Result<Vec<StoredEvent>, StoreError>;
+    fn read_events(&self, profile_id: &str, after_seq: u64)
+    -> Result<Vec<StoredEvent>, StoreError>;
 
     /// Load a profile projection using its latest checkpoint plus bounded delta replay.
     fn load_projection(&self, profile_id: &str) -> Result<ProfileProjection, StoreError>;

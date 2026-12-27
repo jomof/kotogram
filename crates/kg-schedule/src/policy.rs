@@ -63,8 +63,8 @@ impl DebtDampingConfig {
         let rho = projected_debt_min / weekly_budget_min;
 
         let f_debt = ((self.rho_stop - rho) / (self.rho_stop - self.rho_warn)).clamp(0.0, 1.0);
-        let f_lapse =
-            ((self.lambda_stop - lapse_rate) / (self.lambda_stop - self.lambda_warn)).clamp(0.0, 1.0);
+        let f_lapse = ((self.lambda_stop - lapse_rate) / (self.lambda_stop - self.lambda_warn))
+            .clamp(0.0, 1.0);
         let damping_multiplier = f_debt * f_lapse;
         let new_base = budget
             .new_base_override
@@ -449,8 +449,11 @@ fn pick_introduce_new(
 ) -> (ScheduledAction, TailFairnessCursor) {
     cursor.deficit += config.tail_quota;
 
-    let tail_candidates: Vec<&CandidateNewLp> =
-        input.eligible_new_lps.iter().filter(|c| c.is_tail).collect();
+    let tail_candidates: Vec<&CandidateNewLp> = input
+        .eligible_new_lps
+        .iter()
+        .filter(|c| c.is_tail)
+        .collect();
 
     if cursor.deficit + DEFICIT_EPS >= 1.0 && !tail_candidates.is_empty() {
         let preferred = cursor.next_preferred_kind();

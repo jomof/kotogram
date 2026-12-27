@@ -2,7 +2,9 @@
 
 use crate::blind_learner::{run_blind_learner, BlindLearnerParams};
 use crate::clock::AttendanceRegime;
-use crate::fixtures::{chain_and_tail_fixture, cross_level_smoke_fixture, forced_cycle_deadlock_fixture};
+use crate::fixtures::{
+    chain_and_tail_fixture, cross_level_smoke_fixture, forced_cycle_deadlock_fixture,
+};
 use crate::mock_backend::MockBackend;
 use crate::privileged::{run_privileged_coverage, PrivilegedConfig};
 use crate::protocol::{PrivilegedOracle, SimMode};
@@ -31,13 +33,21 @@ pub fn run_multi_seed_suite(seeds: &[u64], modes: &[SimMode]) -> MultiRunReport 
         // 1. Privileged coverage checks (seed 0 baseline per mode).
         let smoke_fixture = cross_level_smoke_fixture();
         let mut smoke_backend = MockBackend::new(smoke_fixture.clone(), mode);
-        let smoke_cfg = PrivilegedConfig::new(smoke_fixture.name, mode, seeds.first().copied().unwrap_or(101));
+        let smoke_cfg = PrivilegedConfig::new(
+            smoke_fixture.name,
+            mode,
+            seeds.first().copied().unwrap_or(101),
+        );
         runs.push(run_privileged_coverage(&mut smoke_backend, &smoke_cfg));
 
         let staged = mode == SimMode::CorpusGrowth;
         let chain_fixture = chain_and_tail_fixture(staged);
         let mut chain_backend = MockBackend::new(chain_fixture.clone(), mode);
-        let chain_cfg = PrivilegedConfig::new(chain_fixture.name, mode, seeds.first().copied().unwrap_or(101));
+        let chain_cfg = PrivilegedConfig::new(
+            chain_fixture.name,
+            mode,
+            seeds.first().copied().unwrap_or(101),
+        );
         runs.push(run_privileged_coverage(&mut chain_backend, &chain_cfg));
 
         // 2. Blind imperfect learner runs across all fixed seeds.

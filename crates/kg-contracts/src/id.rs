@@ -163,7 +163,9 @@ fn is_canonical_uuid(s: &str) -> bool {
 }
 
 /// Monotonic optimistic-concurrency revision counter for a learner session.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct SessionRev(pub u64);
 
@@ -185,7 +187,9 @@ impl fmt::Display for SessionRev {
 
 /// Explicit logical/virtual clock reading in milliseconds since the Unix epoch.
 /// Core code must accept `ClockTick` explicitly and never call `SystemTime::now()`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct ClockTick(pub i64);
 
@@ -196,7 +200,9 @@ impl ClockTick {
 }
 
 /// Explicit deterministic PRNG seed passed into the reducer.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct Seed(pub u64);
 

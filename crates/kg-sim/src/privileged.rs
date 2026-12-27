@@ -149,7 +149,13 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                     deadlock: None,
                 };
             }
-            Ok((new_rev, SessionNextResult::Deadlock { reason, blocker_lps })) => {
+            Ok((
+                new_rev,
+                SessionNextResult::Deadlock {
+                    reason,
+                    blocker_lps,
+                },
+            )) => {
                 rev = new_rev;
                 trace.push(CommandRecord {
                     step,

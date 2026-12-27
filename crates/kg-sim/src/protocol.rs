@@ -237,8 +237,13 @@ pub struct ProfileSummaryView {
 /// RPC-level errors mirroring `kg-rpc`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RpcError {
-    StaleSessionRev { expected: SessionRev, actual: SessionRev },
-    IdempotencyConflict { request_id: String },
+    StaleSessionRev {
+        expected: SessionRev,
+        actual: SessionRev,
+    },
+    IdempotencyConflict {
+        request_id: String,
+    },
     InvalidRequest(String),
     /// Distinct from no-idle invariant: deployment has zero approved content and no generator.
     MisconfiguredEmptyCorpus(String),
@@ -249,7 +254,11 @@ impl fmt::Display for RpcError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             RpcError::StaleSessionRev { expected, actual } => {
-                write!(f, "stale session_rev: expected {}, actual {}", expected.0, actual.0)
+                write!(
+                    f,
+                    "stale session_rev: expected {}, actual {}",
+                    expected.0, actual.0
+                )
             }
             RpcError::IdempotencyConflict { request_id } => {
                 write!(f, "idempotency conflict for request_id {request_id}")

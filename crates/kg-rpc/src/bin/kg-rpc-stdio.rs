@@ -13,14 +13,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let mut db_path: Option<PathBuf> = None;
     let mut in_memory = false;
-    let mut profile_id = std::env::var("KOTOGRAM_PROFILE_ID").unwrap_or_else(|_| "local".to_owned());
+    let mut profile_id =
+        std::env::var("KOTOGRAM_PROFILE_ID").unwrap_or_else(|_| "local".to_owned());
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--db" => {
-                db_path = Some(PathBuf::from(
-                    args.next().ok_or("missing path after --db")?,
-                ));
+                db_path = Some(PathBuf::from(args.next().ok_or("missing path after --db")?));
             }
             "--in-memory" => {
                 in_memory = true;

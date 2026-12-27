@@ -16,7 +16,9 @@ pub use selector::{
     RelaxationApplied, SelectionOutcome,
 };
 pub use snapshot::{ApprovedSentence, CorpusSnapshot, HoldoutEntry, HoldoutWall, SnapshotPolicy};
-pub use staging::{DraftCandidate, DraftState, PromotionReport, RejectionReason, StagedRecord, StagingQueue};
+pub use staging::{
+    DraftCandidate, DraftState, PromotionReport, RejectionReason, StagedRecord, StagingQueue,
+};
 pub use ticket::{CanonicalNeed, GenerationTicket, TicketQueue, TicketReason, TicketStatus};
 pub use types::{
     canonical_content_hash, validate_span_bindings, AuthorModelClass, ContentHash, ContentOrigin,

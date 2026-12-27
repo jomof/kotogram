@@ -37,11 +37,21 @@ impl DeadlockReproducer {
             ("reason", JsonValue::s(&self.reason)),
             (
                 "reachable_lps",
-                JsonValue::Array(self.reachable_lps.iter().map(|id| JsonValue::s(&id.0)).collect()),
+                JsonValue::Array(
+                    self.reachable_lps
+                        .iter()
+                        .map(|id| JsonValue::s(&id.0))
+                        .collect(),
+                ),
             ),
             (
                 "blocked_lps",
-                JsonValue::Array(self.blocked_lps.iter().map(|id| JsonValue::s(&id.0)).collect()),
+                JsonValue::Array(
+                    self.blocked_lps
+                        .iter()
+                        .map(|id| JsonValue::s(&id.0))
+                        .collect(),
+                ),
             ),
             (
                 "diagnoses",
@@ -147,16 +157,43 @@ impl RunTelemetry {
             (
                 "counters",
                 JsonValue::obj(vec![
-                    ("corpus_tickets_enqueued", JsonValue::Uint(self.stages.corpus_tickets_enqueued)),
-                    ("corpus_tickets_promoted", JsonValue::Uint(self.stages.corpus_tickets_promoted)),
-                    ("corpus_fallback_serves", JsonValue::Uint(self.stages.corpus_fallback_serves)),
-                    ("duplicate_req_replays", JsonValue::Uint(self.stages.duplicate_req_replays)),
-                    ("duplicate_slot_noops", JsonValue::Uint(self.stages.duplicate_slot_noops)),
-                    ("register_mismatches", JsonValue::Uint(self.stages.register_mismatches)),
-                    ("lone_fragment_rejects", JsonValue::Uint(self.stages.lone_fragment_rejects)),
-                    ("debt_damping_pauses", JsonValue::Uint(self.stages.debt_damping_pauses)),
+                    (
+                        "corpus_tickets_enqueued",
+                        JsonValue::Uint(self.stages.corpus_tickets_enqueued),
+                    ),
+                    (
+                        "corpus_tickets_promoted",
+                        JsonValue::Uint(self.stages.corpus_tickets_promoted),
+                    ),
+                    (
+                        "corpus_fallback_serves",
+                        JsonValue::Uint(self.stages.corpus_fallback_serves),
+                    ),
+                    (
+                        "duplicate_req_replays",
+                        JsonValue::Uint(self.stages.duplicate_req_replays),
+                    ),
+                    (
+                        "duplicate_slot_noops",
+                        JsonValue::Uint(self.stages.duplicate_slot_noops),
+                    ),
+                    (
+                        "register_mismatches",
+                        JsonValue::Uint(self.stages.register_mismatches),
+                    ),
+                    (
+                        "lone_fragment_rejects",
+                        JsonValue::Uint(self.stages.lone_fragment_rejects),
+                    ),
+                    (
+                        "debt_damping_pauses",
+                        JsonValue::Uint(self.stages.debt_damping_pauses),
+                    ),
                     ("idle_cues", JsonValue::Uint(self.stages.idle_cues)),
-                    ("good_stopping_cues", JsonValue::Uint(self.stages.good_stopping_cues)),
+                    (
+                        "good_stopping_cues",
+                        JsonValue::Uint(self.stages.good_stopping_cues),
+                    ),
                 ]),
             ),
         ];
@@ -169,12 +206,21 @@ impl RunTelemetry {
                     ("total_turns", JsonValue::Uint(bb.total_turns)),
                     ("active_seconds", JsonValue::Uint(bb.active_seconds)),
                     ("typos_injected", JsonValue::Uint(bb.typos_injected)),
-                    ("confusable_swaps_injected", JsonValue::Uint(bb.confusable_swaps_injected)),
+                    (
+                        "confusable_swaps_injected",
+                        JsonValue::Uint(bb.confusable_swaps_injected),
+                    ),
                     ("forgetting_lapses", JsonValue::Uint(bb.forgetting_lapses)),
-                    ("context_penalties_triggered", JsonValue::Uint(bb.context_penalties_triggered)),
+                    (
+                        "context_penalties_triggered",
+                        JsonValue::Uint(bb.context_penalties_triggered),
+                    ),
                     ("hints_requested", JsonValue::Uint(bb.hints_requested)),
                     ("give_ups", JsonValue::Uint(bb.give_ups)),
-                    ("challenge_unseen_alt_sent", JsonValue::Uint(bb.challenge_unseen_alt_sent)),
+                    (
+                        "challenge_unseen_alt_sent",
+                        JsonValue::Uint(bb.challenge_unseen_alt_sent),
+                    ),
                     ("weekend_sessions", JsonValue::Uint(bb.weekend_sessions)),
                     ("cram_sessions", JsonValue::Uint(bb.cram_sessions)),
                     ("dropout_returns", JsonValue::Uint(bb.dropout_returns)),
@@ -202,8 +248,14 @@ fn stage_counts_to_json(c: &StageCounts) -> JsonValue {
         ("first_attempt_ok", JsonValue::Uint(c.first_attempt_ok)),
         ("first_attempt_err", JsonValue::Uint(c.first_attempt_err)),
         ("assisted", JsonValue::Uint(c.assisted)),
-        ("unaided_delayed_transfer_ok", JsonValue::Uint(c.unaided_delayed_transfer_ok)),
-        ("unaided_delayed_transfer_err", JsonValue::Uint(c.unaided_delayed_transfer_err)),
+        (
+            "unaided_delayed_transfer_ok",
+            JsonValue::Uint(c.unaided_delayed_transfer_ok),
+        ),
+        (
+            "unaided_delayed_transfer_err",
+            JsonValue::Uint(c.unaided_delayed_transfer_err),
+        ),
         ("abstain_unseen_alt", JsonValue::Uint(c.abstain_unseen_alt)),
         ("reached_lps", JsonValue::Uint(c.reached_lps as u64)),
         ("durable_lps", JsonValue::Uint(c.durable_lps as u64)),

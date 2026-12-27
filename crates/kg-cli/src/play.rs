@@ -101,9 +101,13 @@ impl Driver {
             session_rev: self.state.session_rev,
             command: command.clone(),
         };
-        let (events, view) =
-            self.engine
-                .reduce(&self.state, &env, ClockTick(tick_ms), self.seed, &self.edition)?;
+        let (events, view) = self.engine.reduce(
+            &self.state,
+            &env,
+            ClockTick(tick_ms),
+            self.seed,
+            &self.edition,
+        )?;
         self.state = apply_events(&self.state, &events);
         Ok(SmokeStep {
             step: self.step,
@@ -242,7 +246,9 @@ fn run_smoke(driver: &mut Driver, as_json: bool) -> Result<()> {
 fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
     if !as_json {
         println!("[SYMBOLIC_FIXTURE] Cross-level smoke loop (0 rubric pts; opaque test tokens only, not Japanese lessons).");
-        println!("Commands: :next | :hint | :giveup | :challenge | :resume | :status | :quit | <token>");
+        println!(
+            "Commands: :next | :hint | :giveup | :challenge | :resume | :status | :quit | <token>"
+        );
     }
 
     let first = driver.dispatch(Command::SessionNext)?;

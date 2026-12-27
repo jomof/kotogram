@@ -156,9 +156,12 @@ impl StagingQueue {
         if reviewer_id.trim().is_empty() {
             return Err(CorpusError::EmptyReviewerId);
         }
-        let record = self.records.get_mut(draft_id).ok_or_else(|| CorpusError::DraftNotFound {
-            draft_id: draft_id.clone(),
-        })?;
+        let record = self
+            .records
+            .get_mut(draft_id)
+            .ok_or_else(|| CorpusError::DraftNotFound {
+                draft_id: draft_id.clone(),
+            })?;
         if !matches!(record.state, DraftState::PendingReview) {
             return Err(CorpusError::InvalidDraftTransition {
                 draft_id: draft_id.clone(),
@@ -214,9 +217,12 @@ impl StagingQueue {
             }
         }
 
-        let record = self.records.get_mut(draft_id).ok_or_else(|| CorpusError::DraftNotFound {
-            draft_id: draft_id.clone(),
-        })?;
+        let record = self
+            .records
+            .get_mut(draft_id)
+            .ok_or_else(|| CorpusError::DraftNotFound {
+                draft_id: draft_id.clone(),
+            })?;
         if !matches!(record.state, DraftState::PendingReview) {
             return Err(CorpusError::InvalidDraftTransition {
                 draft_id: draft_id.clone(),
@@ -488,9 +494,11 @@ fn evaluate_approval_gates(
         }
     }
 
-    if let Err(detail) =
-        validate_span_bindings(&candidate.surface, &candidate.anchor_lps, &candidate.lp_bindings)
-    {
+    if let Err(detail) = validate_span_bindings(
+        &candidate.surface,
+        &candidate.anchor_lps,
+        &candidate.lp_bindings,
+    ) {
         failures.push(RejectionReason::InvalidSpanProof { detail });
     }
 

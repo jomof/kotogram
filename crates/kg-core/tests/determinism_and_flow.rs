@@ -23,7 +23,11 @@ fn env(n: u64, rev: u64, command: Command) -> CommandEnvelope {
     }
 }
 
-fn assert_no_unfilled_answer_leak(view: &View, prompt_id: &kg_contracts::PromptId, engine: &CoreEngine) {
+fn assert_no_unfilled_answer_leak(
+    view: &View,
+    prompt_id: &kg_contracts::PromptId,
+    engine: &CoreEngine,
+) {
     let Some(prompt_view) = &view.active_prompt else {
         return;
     };
@@ -99,12 +103,23 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let mut state = SessionState::new(edition.clone());
 
     let (ev, view) = engine
-        .reduce(&state, &env(1, 0, Command::SessionNext), ClockTick(100), seed, &edition)
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(100),
+            seed,
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev);
     let pid = state.active.as_ref().unwrap().prompt_id.clone();
     assert_eq!(pid.as_str(), "sym.prompt.n5.conj_pair_01");
-    assert!(view.active_prompt.as_ref().unwrap().placed_fragments.is_empty());
+    assert!(view
+        .active_prompt
+        .as_ref()
+        .unwrap()
+        .placed_fragments
+        .is_empty());
     assert!(view.active_prompt.as_ref().unwrap().more_needed);
     assert_no_unfilled_answer_leak(&view, &pid, &engine);
 
@@ -112,15 +127,27 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, view) = engine
         .reduce(
             &state,
-            &env(2, 1, Command::AttemptSubmit { input: "sym_time_past".into() }),
+            &env(
+                2,
+                1,
+                Command::AttemptSubmit {
+                    input: "sym_time_past".into(),
+                },
+            ),
             ClockTick(200),
             seed,
             &edition,
         )
         .unwrap();
     state = apply_events(&state, &ev);
-    assert_eq!(view.active_prompt.as_ref().unwrap().placed_fragments.len(), 1);
-    assert_eq!(view.active_prompt.as_ref().unwrap().placed_fragments[0].display, "SYM_TIME_PAST");
+    assert_eq!(
+        view.active_prompt.as_ref().unwrap().placed_fragments.len(),
+        1
+    );
+    assert_eq!(
+        view.active_prompt.as_ref().unwrap().placed_fragments[0].display,
+        "SYM_TIME_PAST"
+    );
     assert!(view.active_prompt.as_ref().unwrap().more_needed);
     assert_no_unfilled_answer_leak(&view, &pid, &engine);
 
@@ -128,13 +155,25 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, view) = engine
         .reduce(
             &state,
-            &env(3, 2, Command::AttemptSubmit { input: "sym_frag_bare".into() }),
+            &env(
+                3,
+                2,
+                Command::AttemptSubmit {
+                    input: "sym_frag_bare".into(),
+                },
+            ),
             ClockTick(300),
             seed,
             &edition,
         )
         .unwrap();
-    assert!(matches!(ev[0], Event::AttemptRejected { reason: RejectReason::LoneFragment, .. }));
+    assert!(matches!(
+        ev[0],
+        Event::AttemptRejected {
+            reason: RejectReason::LoneFragment,
+            ..
+        }
+    ));
     assert!(!view.active_prompt.as_ref().unwrap().had_error);
     state = apply_events(&state, &ev);
     assert_no_unfilled_answer_leak(&view, &pid, &engine);
@@ -143,14 +182,22 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, view) = engine
         .reduce(
             &state,
-            &env(4, 3, Command::AttemptSubmit { input: "sym_pred_plain_past".into() }),
+            &env(
+                4,
+                3,
+                Command::AttemptSubmit {
+                    input: "sym_pred_plain_past".into(),
+                },
+            ),
             ClockTick(400),
             seed,
             &edition,
         )
         .unwrap();
     match &ev[0] {
-        Event::AttemptRejected { reason, evidence, .. } => {
+        Event::AttemptRejected {
+            reason, evidence, ..
+        } => {
             assert_eq!(*reason, RejectReason::RegisterMismatch);
             assert_eq!(evidence.len(), 1);
             assert_eq!(evidence[0].lp_id.as_str(), "sym.lp.n5.polite_past_01");
@@ -165,14 +212,24 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, view) = engine
         .reduce(
             &state,
-            &env(5, 4, Command::AttemptSubmit { input: "sym_pred_polite_past".into() }),
+            &env(
+                5,
+                4,
+                Command::AttemptSubmit {
+                    input: "sym_pred_polite_past".into(),
+                },
+            ),
             ClockTick(500),
             seed,
             &edition,
         )
         .unwrap();
     match &ev[0] {
-        Event::SlotFilled { branch_locked, evidence, .. } => {
+        Event::SlotFilled {
+            branch_locked,
+            evidence,
+            ..
+        } => {
             assert_eq!(*branch_locked, Some(RegisterFormality::Polite));
             let polite_ev = evidence
                 .iter()
@@ -196,13 +253,25 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, _) = engine
         .reduce(
             &state,
-            &env(6, 5, Command::AttemptSubmit { input: "sym_time_past".into() }),
+            &env(
+                6,
+                5,
+                Command::AttemptSubmit {
+                    input: "sym_time_past".into(),
+                },
+            ),
             ClockTick(600),
             seed,
             &edition,
         )
         .unwrap();
-    assert!(matches!(ev[0], Event::AttemptNoOp { reason: NoOpReason::AlreadyFilled, .. }));
+    assert!(matches!(
+        ev[0],
+        Event::AttemptNoOp {
+            reason: NoOpReason::AlreadyFilled,
+            ..
+        }
+    ));
     state = apply_events(&state, &ev);
     assert_eq!(state.evidence_log.len(), ev_log_len);
 
@@ -210,7 +279,13 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     let (ev, view) = engine
         .reduce(
             &state,
-            &env(7, 6, Command::AttemptSubmit { input: "sym_obj_bound".into() }),
+            &env(
+                7,
+                6,
+                Command::AttemptSubmit {
+                    input: "sym_obj_bound".into(),
+                },
+            ),
             ClockTick(700),
             seed,
             &edition,
@@ -219,7 +294,12 @@ fn out_of_order_register_lock_retry_no_erasure_and_noop() {
     assert_eq!(ev.len(), 2);
     assert!(matches!(
         ev[1],
-        Event::AttemptCompleted { first_attempt_clean: false, assisted: false, score_delta: 7, .. }
+        Event::AttemptCompleted {
+            first_attempt_clean: false,
+            assisted: false,
+            score_delta: 7,
+            ..
+        }
     ));
     state = apply_events(&state, &ev);
     assert_eq!(project_view(&state, engine.catalog()), view);
@@ -269,14 +349,26 @@ fn hint_and_unseen_alt_abstain_never_leak_or_penalize() {
     let mut state = SessionState::new(edition.clone());
 
     let (ev, view) = engine
-        .reduce(&state, &env(1, 0, Command::SessionNext), ClockTick(10), seed, &edition)
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(10),
+            seed,
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev);
     let pid = state.active.as_ref().unwrap().prompt_id.clone();
     assert_no_unfilled_answer_leak(&view, &pid, &engine);
 
     let (ev, view) = engine
-        .reduce(&state, &env(2, 1, Command::SessionHint), ClockTick(20), seed, &edition)
+        .reduce(
+            &state,
+            &env(2, 1, Command::SessionHint),
+            ClockTick(20),
+            seed,
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev);
     assert_eq!(view.active_prompt.as_ref().unwrap().hints_used, 1);
@@ -334,7 +426,13 @@ fn empty_catalog_emits_deduplicated_privacy_safe_ticket() {
     let mut state = SessionState::new(edition.clone());
 
     let (ev1, v1) = engine
-        .reduce(&state, &env(1, 0, Command::SessionNext), ClockTick(500), seed, &edition)
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(500),
+            seed,
+            &edition,
+        )
         .unwrap();
     assert_eq!(v1.mode, SessionMode::NoApprovedContent);
     assert_eq!(v1.pending_tickets, 1);
@@ -348,7 +446,13 @@ fn empty_catalog_emits_deduplicated_privacy_safe_ticket() {
 
     // Second miss on empty catalog deduplicates to still 1 pending ticket.
     let (ev2, v2) = engine
-        .reduce(&state, &env(2, 1, Command::SessionNext), ClockTick(900), seed, &edition)
+        .reduce(
+            &state,
+            &env(2, 1, Command::SessionNext),
+            ClockTick(900),
+            seed,
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev2);
     assert_eq!(v2.pending_tickets, 1);
@@ -364,13 +468,25 @@ fn lone_fragment_is_prompt_independent_and_non_punitive() {
     for seed_val in 0..4 {
         let s0 = SessionState::new(edition.clone());
         let (ev, _) = engine
-            .reduce(&s0, &env(1, 0, Command::SessionNext), ClockTick(10), Seed(seed_val), &edition)
+            .reduce(
+                &s0,
+                &env(1, 0, Command::SessionNext),
+                ClockTick(10),
+                Seed(seed_val),
+                &edition,
+            )
             .unwrap();
         let s1 = apply_events(&s0, &ev);
         let (ev_frag, v_frag) = engine
             .reduce(
                 &s1,
-                &env(2, 1, Command::AttemptSubmit { input: "sym_frag_any_particle".into() }),
+                &env(
+                    2,
+                    1,
+                    Command::AttemptSubmit {
+                        input: "sym_frag_any_particle".into(),
+                    },
+                ),
                 ClockTick(20),
                 Seed(seed_val),
                 &edition,
@@ -382,22 +498,37 @@ fn lone_fragment_is_prompt_independent_and_non_punitive() {
             if evidence.is_empty()
         ));
         assert!(!v_frag.active_prompt.as_ref().unwrap().had_error);
-        assert_eq!(v_frag.last_feedback.as_ref().unwrap().code, "REJECT_LONE_FRAGMENT");
+        assert_eq!(
+            v_frag.last_feedback.as_ref().unwrap().code,
+            "REJECT_LONE_FRAGMENT"
+        );
     }
 
     // Completing N5 copula cleanly after a lone fragment still earns full clean score (10).
     let mut state = SessionState::new(edition.clone());
     for (i, cmd) in [
         Command::SessionNext,
-        Command::AttemptSubmit { input: "sym_frag_bare".into() },
-        Command::AttemptSubmit { input: "sym_topic_a".into() },
-        Command::AttemptSubmit { input: "sym_copula_polite".into() },
+        Command::AttemptSubmit {
+            input: "sym_frag_bare".into(),
+        },
+        Command::AttemptSubmit {
+            input: "sym_topic_a".into(),
+        },
+        Command::AttemptSubmit {
+            input: "sym_copula_polite".into(),
+        },
     ]
     .into_iter()
     .enumerate()
     {
         let (ev, _) = engine
-            .reduce(&state, &env(i as u64 + 1, i as u64, cmd), ClockTick(100 + i as i64), Seed(0), &edition)
+            .reduce(
+                &state,
+                &env(i as u64 + 1, i as u64, cmd),
+                ClockTick(100 + i as i64),
+                Seed(0),
+                &edition,
+            )
             .unwrap();
         state = apply_events(&state, &ev);
     }
@@ -413,47 +544,115 @@ fn unmatched_token_blocks_retry_laundering() {
     let mut state = SessionState::new(edition.clone());
 
     let (ev, _) = engine
-        .reduce(&state, &env(1, 0, Command::SessionNext), ClockTick(10), Seed(0), &edition)
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(10),
+            Seed(0),
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev);
 
     // wrong, wrong -> non-diagnostic rejection (retains private submitted_input,
     // emits NO UnaidedError so typos/unknown inputs never falsely penalize SRS).
     let (ev_w1, _) = engine
-        .reduce(&state, &env(2, 1, Command::AttemptSubmit { input: "bogus_1".into() }), ClockTick(20), Seed(0), &edition)
+        .reduce(
+            &state,
+            &env(
+                2,
+                1,
+                Command::AttemptSubmit {
+                    input: "bogus_1".into(),
+                },
+            ),
+            ClockTick(20),
+            Seed(0),
+            &edition,
+        )
         .unwrap();
     match &ev_w1[0] {
-        Event::AttemptRejected { reason: RejectReason::UnmatchedToken, submitted_input, evidence, .. } => {
+        Event::AttemptRejected {
+            reason: RejectReason::UnmatchedToken,
+            submitted_input,
+            evidence,
+            ..
+        } => {
             assert_eq!(submitted_input, "bogus_1");
-            assert!(evidence.is_empty(), "unrecognized input must not fabricate UnaidedError: {evidence:?}");
+            assert!(
+                evidence.is_empty(),
+                "unrecognized input must not fabricate UnaidedError: {evidence:?}"
+            );
         }
         other => panic!("expected UnmatchedToken, got {other:?}"),
     }
     state = apply_events(&state, &ev_w1);
 
     let (ev_w2, _) = engine
-        .reduce(&state, &env(3, 2, Command::AttemptSubmit { input: "bogus_2".into() }), ClockTick(30), Seed(0), &edition)
+        .reduce(
+            &state,
+            &env(
+                3,
+                2,
+                Command::AttemptSubmit {
+                    input: "bogus_2".into(),
+                },
+            ),
+            ClockTick(30),
+            Seed(0),
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev_w2);
     assert_eq!(state.unaided_error_count, 0);
 
     // right, right -> MUST NOT emit UnaidedCorrect after unattributed rejections
     let (ev_r1, _) = engine
-        .reduce(&state, &env(4, 3, Command::AttemptSubmit { input: "sym_topic_a".into() }), ClockTick(40), Seed(0), &edition)
+        .reduce(
+            &state,
+            &env(
+                4,
+                3,
+                Command::AttemptSubmit {
+                    input: "sym_topic_a".into(),
+                },
+            ),
+            ClockTick(40),
+            Seed(0),
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev_r1);
     let (ev_r2, _) = engine
-        .reduce(&state, &env(5, 4, Command::AttemptSubmit { input: "sym_copula_polite".into() }), ClockTick(50), Seed(0), &edition)
+        .reduce(
+            &state,
+            &env(
+                5,
+                4,
+                Command::AttemptSubmit {
+                    input: "sym_copula_polite".into(),
+                },
+            ),
+            ClockTick(50),
+            Seed(0),
+            &edition,
+        )
         .unwrap();
     state = apply_events(&state, &ev_r2);
 
     assert!(
-        !state.evidence_log.iter().any(|e| e.kind == EvidenceKind::UnaidedCorrect),
+        !state
+            .evidence_log
+            .iter()
+            .any(|e| e.kind == EvidenceKind::UnaidedCorrect),
         "wrong, wrong, right must never yield UnaidedCorrect: {:?}",
         state.evidence_log
     );
     assert!(
-        state.evidence_log.iter().all(|e| e.kind == EvidenceKind::AssistedOrHint),
+        state
+            .evidence_log
+            .iter()
+            .all(|e| e.kind == EvidenceKind::AssistedOrHint),
         "corrected fills after unattributed rejection must downgrade to AssistedOrHint: {:?}",
         state.evidence_log
     );

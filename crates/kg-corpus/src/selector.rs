@@ -490,8 +490,7 @@ fn select_non_blocking_fallback(
     let mut fallback_constraints = constraints.clone();
     fallback_constraints.require_discontinuous_anchor = false;
 
-    let mut due_anchors: Vec<(&LpId, f64)> =
-        effective_due.iter().map(|(lp, &w)| (lp, w)).collect();
+    let mut due_anchors: Vec<(&LpId, f64)> = effective_due.iter().map(|(lp, &w)| (lp, w)).collect();
     due_anchors.sort_by(|(lp_a, wa), (lp_b, wb)| {
         wb.partial_cmp(wa)
             .unwrap_or(Ordering::Equal)
@@ -594,7 +593,12 @@ fn evaluate_hard_candidate<'a>(
     }
 
     // Validate span proof integrity against sentence surface.
-    validate_span_bindings(&sentence.surface, &sentence.anchor_lps, &sentence.lp_bindings).ok()?;
+    validate_span_bindings(
+        &sentence.surface,
+        &sentence.anchor_lps,
+        &sentence.lp_bindings,
+    )
+    .ok()?;
     let anchor_binding = sentence.binding_for(anchor_lp)?;
 
     // Register, stance, length, and structural constraints (NEVER relaxed).
@@ -651,7 +655,9 @@ fn evaluate_hard_candidate<'a>(
     })
 }
 
-fn pick_best_novel<'a>(candidates: &[&'a EvaluatedCandidate<'a>]) -> Option<&'a EvaluatedCandidate<'a>> {
+fn pick_best_novel<'a>(
+    candidates: &[&'a EvaluatedCandidate<'a>],
+) -> Option<&'a EvaluatedCandidate<'a>> {
     candidates.iter().copied().min_by(|a, b| {
         // Higher due weight first -> fewer extraneous supports -> deterministic sentence ID.
         b.matched_due_weight
@@ -679,7 +685,10 @@ fn pick_best_relaxed_novelty<'a>(
     })
 }
 
-fn into_approved_match(eval: &EvaluatedCandidate<'_>, relaxation: RelaxationApplied) -> ApprovedMatch {
+fn into_approved_match(
+    eval: &EvaluatedCandidate<'_>,
+    relaxation: RelaxationApplied,
+) -> ApprovedMatch {
     ApprovedMatch {
         sentence: eval.sentence.clone(),
         span_proof: eval.span_proof.clone(),

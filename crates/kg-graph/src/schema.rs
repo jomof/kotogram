@@ -48,10 +48,19 @@ macro_rules! string_id {
 }
 
 string_id!(LpId, "Immutable globally unique Learning Point identifier.");
-string_id!(EditionId, "Immutable content edition identifier (e.g. `v1.0.0`).");
+string_id!(
+    EditionId,
+    "Immutable content edition identifier (e.g. `v1.0.0`)."
+);
 string_id!(PromptId, "Immutable prompt record identifier.");
-string_id!(ScaffoldId, "Registered external non-scored scaffold identifier.");
-string_id!(MorphCellId, "Canonical morphology grid audit cell ID (`morph:<class>:<slot>`).");
+string_id!(
+    ScaffoldId,
+    "Registered external non-scored scaffold identifier."
+);
+string_id!(
+    MorphCellId,
+    "Canonical morphology grid audit cell ID (`morph:<class>:<slot>`)."
+);
 
 impl LpId {
     /// Returns `true` when this ID uses the reserved symbolic fixture prefix.
@@ -206,7 +215,9 @@ pub struct ConfusableLink {
 }
 
 /// Addressee-oriented politeness (orthogonal to referent honorification & formality).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AddresseePoliteness {
     #[default]
@@ -217,7 +228,9 @@ pub enum AddresseePoliteness {
 }
 
 /// Formality and spoken/written medium axis.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum FormalityMedium {
     #[default]
@@ -230,7 +243,9 @@ pub enum FormalityMedium {
 }
 
 /// Referent-oriented honorification axis (orthogonal to addressee politeness).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum ReferentHonorification {
     #[default]
@@ -243,7 +258,9 @@ pub enum ReferentHonorification {
 }
 
 /// Pragmatic speaker stance without hardcoded gender restrictions or stereotypes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum SpeakerStance {
     #[default]
@@ -258,7 +275,9 @@ pub enum SpeakerStance {
 }
 
 /// Social setting / discourse domain.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum DomainSetting {
     #[default]
@@ -284,7 +303,9 @@ pub enum Region {
 }
 
 /// How the lattice grader handles register alternation on this LP.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum RegisterGating {
     #[default]

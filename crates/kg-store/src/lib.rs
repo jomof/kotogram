@@ -342,10 +342,7 @@ mod tests {
         // Retry never erased unaided_error on lp:sym_a.
         assert_eq!(via_checkpoint.lp_evidence["lp:sym_a"].unaided_error, 1);
         assert_eq!(via_checkpoint.lp_evidence["lp:sym_a"].assisted_or_hint, 1);
-        assert_eq!(
-            via_checkpoint.lp_evidence["lp:sym_b"].abstain_unseen_alt,
-            1
-        );
+        assert_eq!(via_checkpoint.lp_evidence["lp:sym_b"].abstain_unseen_alt, 1);
         assert_eq!(via_checkpoint.sessions["s1"].prompts_completed, 1);
         assert_eq!(
             via_checkpoint.sessions["s1"].active_prompt_id.as_deref(),

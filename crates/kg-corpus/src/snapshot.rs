@@ -252,7 +252,10 @@ impl CorpusSnapshot {
         for (id, sentence) in &self.sentences {
             if id != &sentence.id {
                 return Err(CorpusError::SnapshotIntegrityFailed {
-                    detail: format!("map key `{id}` does not match sentence.id `{}`", sentence.id),
+                    detail: format!(
+                        "map key `{id}` does not match sentence.id `{}`",
+                        sentence.id
+                    ),
                 });
             }
             validate_sentence_for_snapshot(sentence, &self.edition, self.policy, holdout)?;
@@ -382,16 +385,25 @@ pub(crate) fn validate_sentence_for_snapshot(
             ),
         });
     }
-    if !sentence.provenance.review_checks.missing_checks().is_empty() {
+    if !sentence
+        .provenance
+        .review_checks
+        .missing_checks()
+        .is_empty()
+    {
         return Err(CorpusError::SnapshotIntegrityFailed {
             detail: format!("sentence `{}` has incomplete review checklist", sentence.id),
         });
     }
-    validate_span_bindings(&sentence.surface, &sentence.anchor_lps, &sentence.lp_bindings)
-        .map_err(|detail| CorpusError::InvalidSpanProof {
-            sentence_id: sentence.id.clone(),
-            detail,
-        })?;
+    validate_span_bindings(
+        &sentence.surface,
+        &sentence.anchor_lps,
+        &sentence.lp_bindings,
+    )
+    .map_err(|detail| CorpusError::InvalidSpanProof {
+        sentence_id: sentence.id.clone(),
+        detail,
+    })?;
     Ok(())
 }
 

@@ -62,7 +62,9 @@ pub struct TranscriptMismatch {
 }
 
 /// Replay a [`GoldenTranscript`] and assert every step plus NFC invariants.
-pub fn verify_transcript(transcript: &GoldenTranscript) -> Result<Vec<EventOutcome>, TranscriptMismatch> {
+pub fn verify_transcript(
+    transcript: &GoldenTranscript,
+) -> Result<Vec<EventOutcome>, TranscriptMismatch> {
     let mut engine = InputEngine::new(transcript.config);
     let mut outcomes = Vec::with_capacity(transcript.steps.len());
 

@@ -321,7 +321,9 @@ impl MockBackend {
             .sentences
             .iter()
             .enumerate()
-            .filter(|(idx, s)| !self.approved_flags[*idx] && s.anchor_lp == *lp_id && !s.is_holdout_transfer)
+            .filter(|(idx, s)| {
+                !self.approved_flags[*idx] && s.anchor_lp == *lp_id && !s.is_holdout_transfer
+            })
             .map(|(idx, _)| idx)
             .collect();
         if indices.is_empty() {
@@ -454,7 +456,8 @@ impl MockBackend {
 
         let debt_min = self.projected_debt_minutes();
         let lapse_rate = self.recent_lapse_rate();
-        let pause_intros = debt_min > DEBT_PAUSE_THRESHOLD_MIN || lapse_rate >= LAPSE_PAUSE_THRESHOLD;
+        let pause_intros =
+            debt_min > DEBT_PAUSE_THRESHOLD_MIN || lapse_rate >= LAPSE_PAUSE_THRESHOLD;
         if pause_intros {
             self.stages.debt_damping_pauses += 1;
         }
@@ -485,9 +488,11 @@ impl MockBackend {
             if let Some(st) = self.lp_states.get_mut(&holdout.anchor_lp) {
                 st.holdout_served = true;
             }
-            return Ok(SessionNextResult::Prompt(
-                self.activate_sentence(holdout, false, pause_intros),
-            ));
+            return Ok(SessionNextResult::Prompt(self.activate_sentence(
+                holdout,
+                false,
+                pause_intros,
+            )));
         }
 
         // 2. Gather unlocked unintroduced LPs.
@@ -644,9 +649,7 @@ impl MockBackend {
                 .iter()
                 .enumerate()
                 .filter(|(idx, s)| {
-                    self.approved_flags[*idx]
-                        && !s.is_holdout_transfer
-                        && s.anchor_lp == *lp_id
+                    self.approved_flags[*idx] && !s.is_holdout_transfer && s.anchor_lp == *lp_id
                 })
                 .map(|(_, s)| s)
                 .collect();
@@ -734,7 +737,10 @@ impl MockBackend {
 
     fn is_lone_fragment(raw: &str) -> bool {
         let trimmed = raw.trim();
-        matches!(trimmed, "wo" | "wa" | "ga" | "ni" | "de" | "o" | "no" | "to")
+        matches!(
+            trimmed,
+            "wo" | "wa" | "ga" | "ni" | "de" | "o" | "no" | "to"
+        )
     }
 
     fn current_filled_snapshot(active: &ActivePrompt) -> Vec<(usize, String)> {
@@ -838,9 +844,10 @@ impl SimBackend for MockBackend {
         let mut repair_reveal = Vec::new();
 
         // Check duplicate fill of an already-filled slot (no-op, zero double credit).
-        let already_filled_match = active.slots.iter().any(|sr| {
-            sr.filled_text.as_deref() == Some(cleaned.as_str())
-        });
+        let already_filled_match = active
+            .slots
+            .iter()
+            .any(|sr| sr.filled_text.as_deref() == Some(cleaned.as_str()));
 
         if already_filled_match {
             duplicate_noop = true;
@@ -855,7 +862,12 @@ impl SimBackend for MockBackend {
                 sr.retries += 1;
                 let lp_id = sr.lp_id.clone();
                 evidence_recorded.push(EvidenceKind::UnaidedError);
-                self.apply_outcome_to_lp(&lp_id, active.is_holdout_transfer, EvidenceKind::UnaidedError, first);
+                self.apply_outcome_to_lp(
+                    &lp_id,
+                    active.is_holdout_transfer,
+                    EvidenceKind::UnaidedError,
+                    first,
+                );
             }
         } else {
             // Try out-of-order match against ANY unfilled slot.
@@ -914,7 +926,12 @@ impl SimBackend for MockBackend {
                 sr.retries += 1;
                 let lp_id = sr.lp_id.clone();
                 evidence_recorded.push(EvidenceKind::UnaidedError);
-                self.apply_outcome_to_lp(&lp_id, active.is_holdout_transfer, EvidenceKind::UnaidedError, first);
+                self.apply_outcome_to_lp(
+                    &lp_id,
+                    active.is_holdout_transfer,
+                    EvidenceKind::UnaidedError,
+                    first,
+                );
             } else if let Some(sr) = active.slots.iter_mut().find(|s| s.filled_text.is_none()) {
                 let first = !sr.first_attempt_recorded;
                 sr.first_attempt_recorded = true;
@@ -923,7 +940,12 @@ impl SimBackend for MockBackend {
                 let lp_id = sr.lp_id.clone();
                 let exhausted = sr.retries >= MAX_PROMPT_RETRIES_BEFORE_REPAIR;
                 evidence_recorded.push(EvidenceKind::UnaidedError);
-                self.apply_outcome_to_lp(&lp_id, active.is_holdout_transfer, EvidenceKind::UnaidedError, first);
+                self.apply_outcome_to_lp(
+                    &lp_id,
+                    active.is_holdout_transfer,
+                    EvidenceKind::UnaidedError,
+                    first,
+                );
                 if exhausted {
                     let lp = &self.lp_map[&lp_id];
                     repair_reveal.push((lp.cue_symbol.clone(), lp.canonical_input.clone()));
@@ -990,7 +1012,12 @@ impl SimBackend for MockBackend {
             let lp = &self.lp_map[&lp_id];
             hint_reveal = Some((lp.cue_symbol.clone(), lp.canonical_input.clone()));
             evidence_recorded.push(EvidenceKind::AssistedOrHint);
-            self.apply_outcome_to_lp(&lp_id, active.is_holdout_transfer, EvidenceKind::AssistedOrHint, first);
+            self.apply_outcome_to_lp(
+                &lp_id,
+                active.is_holdout_transfer,
+                EvidenceKind::AssistedOrHint,
+                first,
+            );
         }
 
         let fb = BlindFeedbackView {
@@ -1053,7 +1080,12 @@ impl SimBackend for MockBackend {
             }
         }
         for (lp_id, first) in unfilled_updates {
-            self.apply_outcome_to_lp(&lp_id, active.is_holdout_transfer, EvidenceKind::UnaidedError, first);
+            self.apply_outcome_to_lp(
+                &lp_id,
+                active.is_holdout_transfer,
+                EvidenceKind::UnaidedError,
+                first,
+            );
         }
 
         let fb = BlindFeedbackView {
@@ -1184,7 +1216,8 @@ impl SimBackend for MockBackend {
             .filter(|s| s.introduced && !s.durable && s.due_at_secs <= self.now_secs)
             .count();
         let debt = self.projected_debt_minutes();
-        let paused = debt > DEBT_PAUSE_THRESHOLD_MIN || self.recent_lapse_rate() >= LAPSE_PAUSE_THRESHOLD;
+        let paused =
+            debt > DEBT_PAUSE_THRESHOLD_MIN || self.recent_lapse_rate() >= LAPSE_PAUSE_THRESHOLD;
         let level_display = (((durable as f64) / (total as f64)) * 100.0).floor() as u32;
 
         Ok(ProfileSummaryView {
@@ -1249,7 +1282,10 @@ impl PrivilegedOracle for MockBackend {
             .lp_states
             .values()
             .filter(|s| s.introduced && !s.durable)
-            .map(|s| s.last_practiced_secs.saturating_add(self.transfer_delay_secs))
+            .map(|s| {
+                s.last_practiced_secs
+                    .saturating_add(self.transfer_delay_secs)
+            })
             .min();
         let next_ready_secs = match (next_ticket, next_holdout) {
             (Some(a), Some(b)) => Some(a.min(b)),

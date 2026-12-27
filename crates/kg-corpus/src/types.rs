@@ -561,9 +561,12 @@ impl NoveltyHistory {
     }
 
     pub fn exposure(&self, sentence_id: &SentenceId) -> NoveltyRecord {
-        self.seen.get(sentence_id).copied().unwrap_or(NoveltyRecord {
-            exposure_count: 0,
-            last_seen_turn: 0,
-        })
+        self.seen
+            .get(sentence_id)
+            .copied()
+            .unwrap_or(NoveltyRecord {
+                exposure_count: 0,
+                last_seen_turn: 0,
+            })
     }
 }

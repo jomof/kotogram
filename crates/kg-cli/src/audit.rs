@@ -40,9 +40,7 @@ struct RepoDiagnostics {
 }
 
 pub fn run(args: AuditArgs) -> Result<()> {
-    let captured_at = args
-        .captured_at
-        .unwrap_or_else(current_utc_rfc3339);
+    let captured_at = args.captured_at.unwrap_or_else(current_utc_rfc3339);
     let git_commit = args
         .git_commit
         .unwrap_or_else(|| read_git_short_head(&args.repo_root));
@@ -126,8 +124,14 @@ pub fn run(args: AuditArgs) -> Result<()> {
             }
             println!();
             println!("Repository & LFS Gate Diagnostics (informational):");
-            println!("  data/corpus.db git filter attr : {}", diag.corpus_attr_filter);
-            println!("  git-lfs binary on PATH         : {}", diag.git_lfs_on_path);
+            println!(
+                "  data/corpus.db git filter attr : {}",
+                diag.corpus_attr_filter
+            );
+            println!(
+                "  git-lfs binary on PATH         : {}",
+                diag.git_lfs_on_path
+            );
             println!(
                 "  data/corpus.db file present    : {}",
                 diag.corpus_db_present

@@ -1018,10 +1018,7 @@ impl GradeSession {
         Ok(())
     }
 
-    fn check_linear_ordering(
-        &self,
-        seq: &[(SlotId, Realization)],
-    ) -> Result<(), (SlotId, SlotId)> {
+    fn check_linear_ordering(&self, seq: &[(SlotId, Realization)]) -> Result<(), (SlotId, SlotId)> {
         let mut pos = BTreeMap::new();
         for (idx, (sid, _)) in seq.iter().enumerate() {
             pos.insert(sid, idx);
@@ -1053,10 +1050,7 @@ impl GradeSession {
         Ok(())
     }
 
-    fn apply_branch_or_register_rejection(
-        &mut self,
-        rej: PolicyOrBranchRejection,
-    ) -> TurnResult {
+    fn apply_branch_or_register_rejection(&mut self, rej: PolicyOrBranchRejection) -> TurnResult {
         self.had_any_error = true;
         match rej {
             PolicyOrBranchRejection::RegisterMismatch {
@@ -1193,7 +1187,13 @@ impl GradeSession {
             let mut used = BTreeSet::new();
             let mut current = Vec::new();
             let mut matches = Vec::new();
-            segment_multi_slot(&compact, &filled_specs, &mut used, &mut current, &mut matches);
+            segment_multi_slot(
+                &compact,
+                &filled_specs,
+                &mut used,
+                &mut current,
+                &mut matches,
+            );
             if let Some(first_seq) = matches.first() {
                 if let Some((first_slot_id, _)) = first_seq.first() {
                     return Some(first_slot_id.clone());
@@ -1314,7 +1314,13 @@ fn segment_multi_slot(
                 if !candidate.is_empty() && remaining.starts_with(&candidate) {
                     used.insert(slot.id.clone());
                     current.push((slot.id.clone(), real.clone()));
-                    segment_multi_slot(&remaining[candidate.len()..], open_slots, used, current, out);
+                    segment_multi_slot(
+                        &remaining[candidate.len()..],
+                        open_slots,
+                        used,
+                        current,
+                        out,
+                    );
                     current.pop();
                     used.remove(&slot.id);
                     // Avoid duplicate branches when two surfaces of the same realization share prefix.

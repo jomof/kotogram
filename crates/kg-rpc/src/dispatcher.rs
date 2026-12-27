@@ -81,7 +81,10 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             return JsonRpcResponse::err(
                 id,
                 ERR_INVALID_REQUEST,
-                format!("Unsupported jsonrpc version '{}'; expected '2.0'", req.jsonrpc),
+                format!(
+                    "Unsupported jsonrpc version '{}'; expected '2.0'",
+                    req.jsonrpc
+                ),
                 None,
             );
         }

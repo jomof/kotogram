@@ -42,7 +42,11 @@ where
                 format!("Request frame exceeds {MAX_STDIO_LINE_BYTES} byte limit"),
                 None,
             );
-            writeln!(writer, "{}", serde_json::to_string(&err).unwrap_or_default())?;
+            writeln!(
+                writer,
+                "{}",
+                serde_json::to_string(&err).unwrap_or_default()
+            )?;
             writer.flush()?;
             continue;
         }
@@ -56,7 +60,11 @@ where
                     "Request line is not valid UTF-8",
                     None,
                 );
-                writeln!(writer, "{}", serde_json::to_string(&err).unwrap_or_default())?;
+                writeln!(
+                    writer,
+                    "{}",
+                    serde_json::to_string(&err).unwrap_or_default()
+                )?;
                 writer.flush()?;
                 continue;
             }

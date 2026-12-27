@@ -352,7 +352,9 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
 
 /// Purely fold a slice of events onto a base `SessionState`.
 pub fn apply_events(state: &SessionState, events: &[Event]) -> SessionState {
-    events.iter().fold(state.clone(), |acc, ev| apply_event(&acc, ev))
+    events
+        .iter()
+        .fold(state.clone(), |acc, ev| apply_event(&acc, ev))
 }
 
 /// Project the learner-safe `View` from `SessionState` and `PromptCatalog`.

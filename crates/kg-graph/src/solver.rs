@@ -652,7 +652,9 @@ pub(crate) fn compile_graph(
         } else {
             let prereq_struct_ok = !has_declared_prereqs[u] || !node_bundles[u].is_empty();
             let anchored = !node_bundles[u].is_empty()
-                || node_prompts[u].iter().any(|&p_idx| prompts[p_idx].is_anchored());
+                || node_prompts[u]
+                    .iter()
+                    .any(|&p_idx| prompts[p_idx].is_anchored());
             if prompt_ok && prereq_struct_ok && !anchored {
                 blockers.push(Blocker::UndeclaredRoot { lp: lp_id.clone() });
             }
@@ -756,8 +758,7 @@ pub fn solve_teachability(graph: &LpGraph, config: &SolveConfig) -> SolveReport 
     let cg = compile_graph(graph, config, &mut blockers);
     let n = cg.ids.len();
 
-    let has_any_declared_root =
-        (0..n).any(|u| cg.is_atomic_root[u] || cg.is_provided_scaffold[u]);
+    let has_any_declared_root = (0..n).any(|u| cg.is_atomic_root[u] || cg.is_provided_scaffold[u]);
     if !has_any_declared_root {
         blockers.push(Blocker::MissingRoot {
             reason: MissingRootReason::NoDeclaredRoots,
@@ -1018,10 +1019,7 @@ pub fn solve_teachability(graph: &LpGraph, config: &SolveConfig) -> SolveReport 
                             None => true,
                             Some(bi) => cg.bundles[bi].required.iter().all(|&r| grad_so_far[r]),
                         };
-                        let p_ok = cg.prompts[pi]
-                            .all_required
-                            .iter()
-                            .all(|&r| grad_so_far[r]);
+                        let p_ok = cg.prompts[pi].all_required.iter().all(|&r| grad_so_far[r]);
                         if b_ok && p_ok {
                             grad_so_far[u] = true;
                             graduated_at_intro[u] = true;
@@ -1062,11 +1060,7 @@ pub fn solve_teachability(graph: &LpGraph, config: &SolveConfig) -> SolveReport 
     }
 }
 
-fn best_unscaffolded_prompt_idx(
-    cg: &CompiledGraph,
-    u: usize,
-    allowed: &[bool],
-) -> Option<usize> {
+fn best_unscaffolded_prompt_idx(cg: &CompiledGraph, u: usize, allowed: &[bool]) -> Option<usize> {
     cg.node_prompts[u]
         .iter()
         .copied()
@@ -1249,7 +1243,8 @@ fn find_mutual_bootstrap_clusters(
     for scc in tarjan_scc(&adj_vec) {
         let has_self = scc.len() == 1 && adj_vec[scc[0]].binary_search(&scc[0]).is_ok();
         if scc.len() >= 2 || has_self {
-            let mut members: Vec<LpId> = scc.into_iter().map(|i| cg.ids[nodes[i]].clone()).collect();
+            let mut members: Vec<LpId> =
+                scc.into_iter().map(|i| cg.ids[nodes[i]].clone()).collect();
             members.sort();
             clusters.push(members);
         }
@@ -1732,8 +1727,12 @@ pub fn verify_witness(
                     errors.push(format!("step {step_idx}: duplicate introduction of `{lp}`"));
                     continue;
                 }
-                if let Err(reason) = check_intro(&node.intro_spec, config.enforce_claude_intro_author, graph) {
-                    errors.push(format!("step {step_idx}: `{lp}` failed intro gate: {reason:?}"));
+                if let Err(reason) =
+                    check_intro(&node.intro_spec, config.enforce_claude_intro_author, graph)
+                {
+                    errors.push(format!(
+                        "step {step_idx}: `{lp}` failed intro gate: {reason:?}"
+                    ));
                 }
                 let mut prereq_ok_in_grad = true;
                 if node.prereqs.is_empty() {
@@ -1744,33 +1743,30 @@ pub fn verify_witness(
                     }
                 } else {
                     match prereq_bundle {
-                        None => errors.push(format!(
-                            "step {step_idx}: `{lp}` requires a prereq bundle"
-                        )),
-                        Some(bid) => {
-                            match node.prereqs.iter().find(|b| &b.bundle_id == bid) {
-                                None => errors.push(format!(
-                                    "step {step_idx}: `{lp}` unknown bundle `{bid}`"
-                                )),
-                                Some(bundle) => {
-                                    if bundle.required.is_empty() {
+                        None => {
+                            errors.push(format!("step {step_idx}: `{lp}` requires a prereq bundle"))
+                        }
+                        Some(bid) => match node.prereqs.iter().find(|b| &b.bundle_id == bid) {
+                            None => errors
+                                .push(format!("step {step_idx}: `{lp}` unknown bundle `{bid}`")),
+                            Some(bundle) => {
+                                if bundle.required.is_empty() {
+                                    errors.push(format!(
+                                        "step {step_idx}: `{lp}` bundle `{bid}` is empty"
+                                    ));
+                                }
+                                for req in &bundle.required {
+                                    if !introduced.contains(req) {
                                         errors.push(format!(
-                                            "step {step_idx}: `{lp}` bundle `{bid}` is empty"
-                                        ));
-                                    }
-                                    for req in &bundle.required {
-                                        if !introduced.contains(req) {
-                                            errors.push(format!(
                                                 "step {step_idx}: `{lp}` prereq `{req}` not yet introduced"
                                             ));
-                                        }
-                                        if !graduated.contains(req) {
-                                            prereq_ok_in_grad = false;
-                                        }
+                                    }
+                                    if !graduated.contains(req) {
+                                        prereq_ok_in_grad = false;
                                     }
                                 }
                             }
-                        }
+                        },
                     }
                 }
                 let Some(prompt) = graph.prompts.get(prompt_id) else {
@@ -1816,7 +1812,11 @@ pub fn verify_witness(
                             "step {step_idx}: scaffold `{scaff}` not in required_support"
                         ));
                     }
-                    if graph.nodes.get(scaff).is_none_or(|n| !n.is_in_scaffold_pool()) {
+                    if graph
+                        .nodes
+                        .get(scaff)
+                        .is_none_or(|n| !n.is_in_scaffold_pool())
+                    {
                         errors.push(format!(
                             "step {step_idx}: disallowed scaffold `{scaff}` on `{prompt_id}`"
                         ));

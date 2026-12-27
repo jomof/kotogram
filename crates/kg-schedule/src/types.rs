@@ -173,7 +173,12 @@ impl TryFrom<RawMemoryStateDto> for MemoryStateDto {
     type Error = ScheduleError;
 
     fn try_from(raw: RawMemoryStateDto) -> Result<Self, Self::Error> {
-        Self::new(raw.version, raw.stability, raw.difficulty, raw.stability_fast)
+        Self::new(
+            raw.version,
+            raw.stability,
+            raw.difficulty,
+            raw.stability_fast,
+        )
     }
 }
 
@@ -240,7 +245,10 @@ impl MemoryStateDto {
     }
 
     /// Convert back to `fsrs::MemoryState`, enforcing `expected_version`.
-    pub fn to_memory_state(&self, expected_version: ModelVersion) -> Result<MemoryState, ScheduleError> {
+    pub fn to_memory_state(
+        &self,
+        expected_version: ModelVersion,
+    ) -> Result<MemoryState, ScheduleError> {
         let expected = version_to_u8(expected_version);
         if self.version != expected {
             return Err(ScheduleError::VersionMismatch {

@@ -98,7 +98,9 @@ pub fn reduce(
     let req_id = cmd.request_id.clone();
 
     let events = match &cmd.command {
-        Command::SessionNext => handle_session_next(catalog, state, next_rev, req_id, tick_ms, seed, edition)?,
+        Command::SessionNext => {
+            handle_session_next(catalog, state, next_rev, req_id, tick_ms, seed, edition)?
+        }
         Command::SessionResume => vec![Event::SessionResumed {
             session_rev: next_rev,
             request_id: req_id,
@@ -112,9 +114,15 @@ pub fn reduce(
         }
         Command::SessionHint => handle_hint(catalog, state, next_rev, req_id, tick_ms)?,
         Command::SessionGiveUp => handle_give_up(catalog, state, next_rev, req_id, tick_ms)?,
-        Command::FeedbackSubmit { category, note } => {
-            handle_feedback(catalog, state, next_rev, req_id, tick_ms, *category, note.clone())?
-        }
+        Command::FeedbackSubmit { category, note } => handle_feedback(
+            catalog,
+            state,
+            next_rev,
+            req_id,
+            tick_ms,
+            *category,
+            note.clone(),
+        )?,
     };
 
     let next_state = apply_events(state, &events);
@@ -209,11 +217,12 @@ fn handle_attempt_input(
         }]);
     }
 
-    let spec = catalog
-        .find(&active.prompt_id)
-        .ok_or_else(|| ReduceError::MissingCatalogPrompt {
-            prompt_id: active.prompt_id.clone(),
-        })?;
+    let spec =
+        catalog
+            .find(&active.prompt_id)
+            .ok_or_else(|| ReduceError::MissingCatalogPrompt {
+                prompt_id: active.prompt_id.clone(),
+            })?;
 
     // 1. Prompt-independent lone-fragment guard: decided strictly by token class so
     //    `LoneFragment` vs `UnmatchedToken` never acts as an oracle for which particle
@@ -408,11 +417,12 @@ fn handle_hint(
         }]);
     }
 
-    let spec = catalog
-        .find(&active.prompt_id)
-        .ok_or_else(|| ReduceError::MissingCatalogPrompt {
-            prompt_id: active.prompt_id.clone(),
-        })?;
+    let spec =
+        catalog
+            .find(&active.prompt_id)
+            .ok_or_else(|| ReduceError::MissingCatalogPrompt {
+                prompt_id: active.prompt_id.clone(),
+            })?;
 
     // First hint discloses total slot count (structure is withheld until hint);
     // subsequent hints disclose per-slot structural cues (never answer tokens).
@@ -545,11 +555,12 @@ fn handle_give_up(
             reason: NoOpReason::AlreadyCompleted,
         }]);
     }
-    let spec = catalog
-        .find(&active.prompt_id)
-        .ok_or_else(|| ReduceError::MissingCatalogPrompt {
-            prompt_id: active.prompt_id.clone(),
-        })?;
+    let spec =
+        catalog
+            .find(&active.prompt_id)
+            .ok_or_else(|| ReduceError::MissingCatalogPrompt {
+                prompt_id: active.prompt_id.clone(),
+            })?;
     let evidence = unfilled_target_evidence(spec, active, EvidenceKind::UnaidedError, tick_ms);
     Ok(vec![Event::AttemptGivenUp {
         session_rev: next_rev,
@@ -571,12 +582,13 @@ fn handle_feedback(
 ) -> Result<Vec<Event>, ReduceError> {
     let (attempt_id, abstained_evidence) = match &state.active {
         Some(active) if !active.completed && category == FeedbackCategory::UnseenValidAlt => {
-            let spec = catalog
-                .find(&active.prompt_id)
-                .ok_or_else(|| ReduceError::MissingCatalogPrompt {
+            let spec = catalog.find(&active.prompt_id).ok_or_else(|| {
+                ReduceError::MissingCatalogPrompt {
                     prompt_id: active.prompt_id.clone(),
-                })?;
-            let ev = unfilled_target_evidence(spec, active, EvidenceKind::AbstainUnseenAlt, tick_ms);
+                }
+            })?;
+            let ev =
+                unfilled_target_evidence(spec, active, EvidenceKind::AbstainUnseenAlt, tick_ms);
             (Some(active.attempt_id.clone()), ev)
         }
         Some(active) => (Some(active.attempt_id.clone()), Vec::new()),

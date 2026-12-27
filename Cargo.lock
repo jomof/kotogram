@@ -347,8 +347,15 @@ dependencies = [
  "clap",
  "kg-contracts",
  "kg-core",
+ "kg-grade",
+ "kg-input",
+ "kg-schedule",
+ "kg-store",
  "serde",
  "serde_json",
+ "sha2",
+ "tempfile",
+ "uuid",
 ]
 
 [[package]]
