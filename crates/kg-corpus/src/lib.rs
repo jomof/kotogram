@@ -6,6 +6,7 @@
 pub mod bootstrap;
 pub mod contracts;
 pub mod error;
+pub mod freq;
 pub mod grammar_obligations;
 pub mod obligations;
 pub mod persistence;
@@ -19,6 +20,29 @@ pub use bootstrap::{
     BootstrapIngestReport, BootstrapTicketBatch, StarterPackReview, StarterPackTarget,
 };
 pub use error::CorpusError;
+pub use freq::{
+    blend_label, combine_evenness_geometric, compute_dispersion, dispersion_adjusted_score,
+    empirical_cdf_quantiles, estimate_sense_rate_mc, evaluate_grammar_opportunity,
+    gamma_poisson_delta_zipf_ci, gamma_poisson_posterior, gamma_quantile,
+    is_written_only_register_profile, kendall_tau_b, ln_gamma, normalize_zipf,
+    partition_scored_vocab, partition_scored_vocab_with_rule, rank_and_partition_vocab,
+    rank_and_partition_vocab_with_rule, rate_ppm_to_zipf, regularized_gamma_p, regularized_gamma_q,
+    run_sensitivity_grid, score_lp, spearman_rho, top_k_jaccard,
+    validate_utility_artifact_no_raw_text, wilson_score_interval, AuditTier, BlendStatus, DetPrng,
+    DetectorAudit, DispersionAxis, DispersionConfig, DispersionEstimate, FreqEngineConfig,
+    FreqError, GammaPoissonEstimate, GammaPoissonPrior, GrammarOpportunityInput,
+    GrammarOpportunityMetrics, GridPointResult, LpFrequencyInput, LpUtilityArtifact,
+    PairwiseRankCorrelation, RankedVocabEdition, ScoredLp, SenseModel, SensePriorKind,
+    SenseRateMcEstimate, SenseShareSummary, SensitivityGridReport, SourceDispersion,
+    SourceObservation, SourceScoreDetail, TopKJaccard, UtilityArtifactSource,
+    UtilityArtifactSources, ZipfScaleBounds, CANONICAL_SENSITIVITY_WEIGHTS, DEFAULT_CI_ALPHA,
+    DEFAULT_DISPERSION_SHRINKAGE_M, DEFAULT_DISPERSION_WEIGHT, DEFAULT_EVENNESS_PRIOR,
+    DEFAULT_FREQ_SEED, DEFAULT_GRAMMAR_MIN_PRECISION, DEFAULT_GRAMMAR_MIN_RECALL, DEFAULT_MC_DRAWS,
+    DEFAULT_PRIOR_A0, DEFAULT_PRIOR_B0, DEFAULT_SENSE_ALPHA, DEFAULT_SENSE_AUDIT_MIN_K,
+    DEFAULT_SENSE_AUDIT_ZIPF_THRESHOLD, DEFAULT_SPOKEN_WEIGHT, DEFAULT_TOP_K_CUTOFFS,
+    DEFAULT_WILSON_Z, DEFAULT_ZIPF_MAX, DEFAULT_ZIPF_MIN, INTERIOR_SENSITIVITY_WEIGHTS,
+    LP_UTILITY_SCHEMA, WRITTEN_ONLY_REGISTER_TAGS,
+};
 pub use grammar_obligations::{
     audit_morphology_skeleton_coverage, expected_grammar_prefix, is_grammar_kind,
     is_valid_morph_cell_id, load_grammar_obligations_file,
