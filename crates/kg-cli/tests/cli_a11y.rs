@@ -3,8 +3,11 @@
 //! Uses strictly synthetic labels (`LBL_*`, `SYM_*`) and non-lexical kana syllables
 //! (`rubric_points: 0`). Never self-certifies manual checks (`CLI-09`, `CLI-12`, `CLI-17`)
 //! or deferred checks that require dependencies/surfaces absent from `kg-cli` (`CLI-03`
-//! signal handler, `CLI-07` role labels, `CLI-13`/`CLI-14`/`CLI-16` compact/rich TUI,
-//! `CLI-23` raw-mode restore hook).
+//! signal handler, `CLI-07` role labels, `CLI-16` OS `SIGWINCH` raw-TTY hook,
+//! `CLI-23` raw-mode restore hook). Pure-Rust display-width wrapping (`CLI-13`),
+//! cursor-column math (`CLI-14`), and viewport resize buffer preservation (`CLI-16`)
+//! are verified deterministically below while `row9_cli_a11y` remains uncredited
+//! (`rubric_points: 0`) until ratified.
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
@@ -13,8 +16,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use kg_cli::preview::{
-    parse_and_validate_pack_bytes, DealMode, LoadedPack, PreviewClock, PreviewEngine,
-    PreviewOptions, PreviewStageSnapshot,
+    char_display_width, cursor_column_after, cursor_position_after, grapheme_clusters,
+    parse_and_validate_pack_bytes, parse_display_columns, str_display_width, wrap_display_columns,
+    CursorPosition, DealMode, LoadedPack, PreviewClock, PreviewEngine, PreviewOptions,
+    PreviewStageSnapshot, PreviewViewport,
 };
 use kg_grade::{SessionStatus, BARE_PARTICLES};
 use kg_schedule::EvidenceKind as ScheduleEvidenceKind;
@@ -1562,4 +1567,477 @@ fn supplemental_direct_kana_matches_romaji_not_os_ime() {
         e_kana.ingestor().seen_kind(&opp, "lp:CANARY_TARGET_P01"),
         Some(ScheduleEvidenceKind::AssistedOrHint)
     );
+}
+
+fn is_orphaned_cluster_continuation(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x0300..=0x036F | 0x3099..=0x309A | 0xFE00..=0xFE0F | 0xFF9E..=0xFF9F | 0xE0100..=0xE01EF
+    )
+}
+
+fn assert_lines_fit_width_without_splits(text: &str, max_cols: usize, label: &str) {
+    for (idx, line) in text.lines().enumerate() {
+        let width = str_display_width(line);
+        assert!(
+            width <= max_cols,
+            "{label}: line {idx} overflowed {max_cols} cols (width={width}): {line:?}\nfull:\n{text}"
+        );
+        if let Some(first) = line.chars().next() {
+            assert!(
+                !is_orphaned_cluster_continuation(first),
+                "{label}: line {idx} starts with orphaned combining/voiced mark U+{:04X}: {line:?}",
+                first as u32
+            );
+        }
+    }
+}
+
+fn wide_wrap_test_pack() -> Value {
+    let mut labels = synthetic_labels();
+    labels["saved"] =
+        json!("LBL_SAVED_TOKEN_ALPHA_BETA_GAMMA_一二三四五六七八九十_か\u{3099}き\u{3099}_ｶﾞﾊﾟ");
+
+    let mut items = standard_items();
+    items[0]["explanation"] = json!(
+        "SYM_EXP_WIDE_ALPHA_BETA 一二三四五六七八九十 ぱぴぷぺぽ か\u{3099}き\u{3099}は\u{309A} e\u{0301} ｱｲｳｴｵｶﾞｷﾞﾊﾟ SYM_TAIL_END"
+    );
+    items[0]["example"] =
+        json!("SYM_EX_12345678901234567890123456789漢ぱぴぷぺぽか\u{3099}は\u{309A}ｶﾞﾊﾟ一二三四五。");
+    items[0]["prompt"] = json!(
+        "SYM_PROMPT_MIXED_WRAP_CHECK 一二三四五六七八九十 か\u{3099}き\u{3099}く\u{3099} ｱｲｳｴｵｶﾞﾊﾟ e\u{0301} SYM_PROMPT_SUFFIX"
+    );
+    items[0]["support"] = json!([
+        "SYM_SUP_LONG_ENTRY_ALPHA_BETA 一二三四五六七八九十 ｶﾞｷﾞﾊﾟ か\u{3099}e\u{0301} SYM_SUP_END"
+    ]);
+    items[0]["hint"] = json!(
+        "SYM_HINT_WIDE_LINE_CHECK 一二三四五六七八九十 か\u{3099}は\u{309A} ｶﾞﾊﾟ e\u{0301} SYM_HINT_TAIL"
+    );
+    items[0]["answer"] = json!(
+        "SYM_ANSWER_WIDE_LINE_CHECK 一二三四五六七八九十 ぱぴ ぽぱ か\u{3099} ｶﾞﾊﾟ SYM_ANSWER_TAIL"
+    );
+
+    json!({
+        "schema": "kotogram-dev-preview/v1",
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": labels,
+        "items": items
+    })
+}
+
+#[test]
+fn cli_13_at_40_columns_no_line_overflows_and_no_wide_char_or_grapheme_is_split() {
+    let tmp = TempDir::new().unwrap();
+    let pack_json = wide_wrap_test_pack();
+    let pack = write_pack(tmp.path(), "wide_pack.json", &pack_json);
+    let db = tmp.path().join("cli13.redb");
+
+    // Exercise Teach, Practice, empty-Enter menu, long echoed romaji (>40 cols right after `> `),
+    // unplaced text, hint, linear kana confirmation, completion, answer reveal, and saved banner
+    // under `COLUMNS=40`.
+    let script = "\n\n1\npapipupepopapipupepopapipupepopapipupepo\nzuzu\n\n/hint\npopa\n\npapi\n\n/show\n/stop\n";
+    let wrapped = run_kg_preview(
+        &pack,
+        Some(&db),
+        &["--linear"],
+        &[("COLUMNS", Some("40"))],
+        script,
+    );
+    assert!(
+        wrapped.status.success(),
+        "COLUMNS=40 run failed: {}",
+        String::from_utf8_lossy(&wrapped.stderr)
+    );
+    assert_no_ansi_or_mode_escapes(&wrapped.stdout);
+    assert_no_ansi_or_mode_escapes(&wrapped.stderr);
+    let stdout = String::from_utf8(wrapped.stdout).unwrap();
+    assert_no_control_or_spinner_chars(&stdout);
+    assert_lines_fit_width_without_splits(&stdout, 40, "COLUMNS=40 preview");
+
+    // Every NFD combining mark and half-width voiced mark must stay attached to its base.
+    assert!(stdout.contains("か\u{3099}"));
+    assert!(stdout.contains("き\u{3099}"));
+    assert!(stdout.contains("は\u{309A}"));
+    assert!(stdout.contains("e\u{0301}"));
+    assert!(stdout.contains("ｶﾞ"));
+    assert!(stdout.contains("ﾊﾟ"));
+    assert_eq!(
+        stdout.matches('\u{3099}').count(),
+        stdout.matches("か\u{3099}").count()
+            + stdout.matches("き\u{3099}").count()
+            + stdout.matches("く\u{3099}").count(),
+        "every combining dakuten U+3099 must remain attached to its base kana"
+    );
+    assert_eq!(
+        stdout.matches('\u{309A}').count(),
+        stdout.matches("は\u{309A}").count(),
+        "every combining handakuten U+309A must remain attached to its base kana"
+    );
+    assert_eq!(
+        stdout.matches('\u{0301}').count(),
+        stdout.matches("e\u{0301}").count(),
+        "every combining acute U+0301 must remain attached to its base letter"
+    );
+    assert_eq!(
+        stdout.matches('\u{FF9E}').count(),
+        stdout.matches("ｶﾞ").count() + stdout.matches("ｷﾞ").count(),
+        "every half-width dakuten U+FF9E must remain attached to its base katakana"
+    );
+    assert_eq!(
+        stdout.matches('\u{FF9F}').count(),
+        stdout.matches("ﾊﾟ").count(),
+        "every half-width handakuten U+FF9F must remain attached to its base katakana"
+    );
+
+    // Key lifecycle outputs remain intact and non-truncated.
+    assert!(stdout.contains("LBL_COMPLETE"));
+    assert!(stdout.contains("SYM_HINT_TAIL"));
+    assert!(stdout.contains("SYM_ANSWER_TAIL"));
+    assert!(stdout.contains("LBL_SAVED_TOKEN_ALPHA_BETA_GAMMA_"));
+
+    // Unset COLUMNS preserves legacy unwrapped output (>40-col lines stay on one line).
+    let unwrapped = run_kg_preview(&pack, None, &["--linear"], &[("COLUMNS", None)], script);
+    assert!(unwrapped.status.success());
+    let unwrapped_out = String::from_utf8(unwrapped.stdout).unwrap();
+    assert!(
+        unwrapped_out.lines().any(|l| str_display_width(l) > 40),
+        "expected unwrapped output to retain >40-col lines when COLUMNS is unset"
+    );
+
+    // Direct boundary tests: wide char, NFD combining, half-width `ｶﾞ`, and IVS kanji
+    // sitting at col `max_cols - 1` (odd boundary) must move intact to the next line.
+    let prefix39 = "a".repeat(39);
+    for (name, cluster) in [
+        ("kanji", "漢"),
+        ("nfd_dakuten", "か\u{3099}"),
+        ("halfwidth_voiced", "ｶﾞ"),
+        ("ivs_kanji", "葛\u{E0100}"),
+    ] {
+        let s = format!("{prefix39}{cluster}");
+        let lines = wrap_display_columns(&s, 40);
+        assert_eq!(lines.len(), 2, "{name} at col 39 must wrap onto line 2");
+        assert_eq!(lines[0], prefix39);
+        assert_eq!(lines[1], cluster);
+        assert_eq!(str_display_width(&lines[0]), 39);
+        assert_eq!(str_display_width(&lines[1]), 2);
+    }
+
+    // Exact 40-column fit with NFD and half-width voiced clusters stays on one line.
+    let prefix38 = "a".repeat(38);
+    for exact in [
+        format!("{prefix38}か\u{3099}"),
+        format!("{prefix38}ｶﾞ"),
+        format!("{prefix38}葛\u{E0100}"),
+    ] {
+        let lines = wrap_display_columns(&exact, 40);
+        assert_eq!(lines, vec![exact.clone()]);
+        assert_eq!(str_display_width(&lines[0]), 40);
+    }
+
+    // Odd viewport width (39 cols) wraps continuous wide text at 38 cols per line.
+    let continuous_jp = "一二三四五六七八九十あいうえおかきくけこさし";
+    let odd_lines = wrap_display_columns(continuous_jp, 39);
+    assert_eq!(odd_lines.len(), 2);
+    assert_eq!(str_display_width(&odd_lines[0]), 38);
+    assert_eq!(str_display_width(&odd_lines[1]), 6);
+    assert_eq!(odd_lines.concat(), continuous_jp);
+
+    // Environment parser clamps cleanly and ignores invalid/zero values.
+    assert_eq!(parse_display_columns(""), None);
+    assert_eq!(parse_display_columns("0"), None);
+    assert_eq!(parse_display_columns("not-a-number"), None);
+    assert_eq!(parse_display_columns("10"), Some(20));
+    assert_eq!(parse_display_columns("40"), Some(40));
+    assert_eq!(parse_display_columns(" 120 "), Some(120));
+}
+
+#[test]
+fn cli_14_cursor_column_correct_after_mixed_kana_kanji_halfwidth_and_combining() {
+    // Verify cell widths across ASCII, full-width kana/kanji/punctuation, half-width
+    // katakana (including `ﾞ`/`ﾟ`), and zero-width combining/variation marks.
+    assert_eq!(char_display_width('a'), 1);
+    assert_eq!(char_display_width('>'), 1);
+    assert_eq!(char_display_width('あ'), 2);
+    assert_eq!(char_display_width('ア'), 2);
+    assert_eq!(char_display_width('ー'), 2);
+    assert_eq!(char_display_width('漢'), 2);
+    assert_eq!(char_display_width('。'), 2);
+    assert_eq!(char_display_width('　'), 2);
+    assert_eq!(char_display_width('／'), 2);
+    assert_eq!(char_display_width('０'), 2);
+    assert_eq!(char_display_width('ｱ'), 1);
+    assert_eq!(char_display_width('ｰ'), 1);
+    assert_eq!(char_display_width('ﾞ'), 1);
+    assert_eq!(char_display_width('ﾟ'), 1);
+    assert_eq!(char_display_width('\u{3099}'), 0);
+    assert_eq!(char_display_width('\u{309A}'), 0);
+    assert_eq!(char_display_width('\u{0301}'), 0);
+    assert_eq!(char_display_width('\u{FE0F}'), 0);
+    assert_eq!(char_display_width('\u{E0100}'), 0);
+
+    // Grapheme cluster preservation for NFD dakuten/handakuten, Latin acute, IVS, and `ｶﾞ`.
+    assert_eq!(
+        grapheme_clusters("か\u{3099}は\u{309A}e\u{0301}ｶﾞﾊﾟ葛\u{E0100}"),
+        vec![
+            "か\u{3099}",
+            "は\u{309A}",
+            "e\u{0301}",
+            "ｶﾞ",
+            "ﾊﾟ",
+            "葛\u{E0100}"
+        ]
+    );
+
+    // NFC and NFD forms occupy identical terminal display widths.
+    let nfc = "がぎぐげごぱぴぷぺぽé";
+    let nfd = "か\u{3099}き\u{3099}く\u{3099}け\u{3099}こ\u{3099}は\u{309A}ひ\u{309A}ふ\u{309A}へ\u{309A}ほ\u{309A}e\u{0301}";
+    assert_eq!(str_display_width(nfc), 21);
+    assert_eq!(str_display_width(nfd), 21);
+    assert_eq!(
+        cursor_position_after("> ", nfc, 40),
+        cursor_position_after("> ", nfd, 40)
+    );
+    assert_eq!(cursor_column_after("> ", nfd, 40), 23);
+
+    // Mixed ASCII + Hiragana + Katakana + Kanji + half-width katakana (`ｱｲｳｴｵ` + `ｶﾞ`)
+    // + NFD combining marks (`か\u{3099}`, `e\u{0301}`).
+    // Breakdown: `> `(2) + `ab`(2) + `あ`(2) + `ア`(2) + `漢`(2) + `ｱｲｳｴｵ`(5) + `ｶﾞ`(2)
+    //          + `か\u{3099}`(2) + `e\u{0301}`(1) = 20 columns.
+    let mixed = "abあア漢ｱｲｳｴｵｶﾞか\u{3099}e\u{0301}";
+    assert_eq!(str_display_width(mixed), 18);
+    for cols in [40, 80, 120] {
+        assert_eq!(
+            cursor_position_after("> ", mixed, cols),
+            CursorPosition { row: 0, col: 20 }
+        );
+        assert_eq!(cursor_column_after("> ", mixed, cols), 20);
+    }
+
+    // Wide / indivisible 2-cell clusters at column 39 of a 40-col viewport wrap onto
+    // row 1 starting at column 0 (ending at column 2, NOT naive `(39 + 2) % 40 == 1`).
+    let fill37 = "a".repeat(37);
+    assert_eq!(
+        cursor_position_after("> ", &fill37, 40),
+        CursorPosition { row: 0, col: 39 }
+    );
+    for cluster in ["漢", "あ", "か\u{3099}", "ｶﾞ", "葛\u{E0100}"] {
+        let buf = format!("{fill37}{cluster}");
+        assert_eq!(
+            cursor_position_after("> ", &buf, 40),
+            CursorPosition { row: 1, col: 2 },
+            "cluster {cluster:?} at col 39 must wrap intact to (row=1, col=2)"
+        );
+        assert_eq!(cursor_column_after("> ", &buf, 40), 2);
+    }
+
+    // Half-width 1-cell kana fills column 39 cleanly to wrap to `(row=1, col=0)`.
+    let fill37_hw = format!("{fill37}ｱ");
+    assert_eq!(
+        cursor_position_after("> ", &fill37_hw, 40),
+        CursorPosition { row: 1, col: 0 }
+    );
+
+    // Exact 40-col fill with trailing NFD `か\u{3099}` matches NFC `が` at `(row=1, col=0)`.
+    let exact_nfd = format!("{}か\u{3099}", "漢".repeat(18));
+    let exact_nfc = format!("{}が", "漢".repeat(18));
+    assert_eq!(
+        cursor_position_after("> ", &exact_nfd, 40),
+        CursorPosition { row: 1, col: 0 }
+    );
+    assert_eq!(
+        cursor_position_after("> ", &exact_nfd, 40),
+        cursor_position_after("> ", &exact_nfc, 40)
+    );
+
+    // Empty input and zero-width-only combining input keep cursor directly after prefix.
+    assert_eq!(
+        cursor_position_after("> ", "", 40),
+        CursorPosition { row: 0, col: 2 }
+    );
+    assert_eq!(
+        cursor_position_after("> ", "\u{0301}\u{3099}", 40),
+        CursorPosition { row: 0, col: 2 }
+    );
+
+    // Multi-row wrapping across two 40-column boundaries with mixed wide/NFD/half-width text.
+    // Row 0: `> `(2) + 37 `'a'`(37) = 39 -> `"漢"` wraps to Row 1 cols 0..2.
+    // Row 1: `"漢"`(2) + 37 `'b'`(37) = 39 -> `"ｶﾞ"` wraps to Row 2 cols 0..2, plus `"e\u{0301}"`(1) -> col 3.
+    let multi_row = format!("{}漢{}ｶﾞe\u{0301}", "a".repeat(37), "b".repeat(37));
+    assert_eq!(
+        cursor_position_after("> ", &multi_row, 40),
+        CursorPosition { row: 2, col: 3 }
+    );
+    assert_eq!(cursor_column_after("> ", &multi_row, 40), 3);
+}
+
+#[test]
+fn cli_16_resizing_40_to_120_cols_preserves_text_being_typed() {
+    let loaded = load_pack(&wide_wrap_test_pack());
+    let clock = TestClock::new(1_700_000_000_000, 1_000);
+
+    // Live romaji typing (`committed` + `pending_romaji`) + placed slot + hint across
+    // 40 -> 80 -> 120 -> 40 transitions must preserve all state byte-for-byte and
+    // produce identical grading/evidence to an unresized session.
+    let engine = PreviewEngine::open(loaded.clone(), None).unwrap();
+    let mut viewport = PreviewViewport::new(engine, PreviewOptions::default(), 40);
+    viewport.ensure_started(&clock).unwrap();
+
+    let mut sink = Vec::new();
+    // Advance Teach -> Practice, place slot B (`ぽぱ`), and request `/hint`.
+    assert!(!viewport.submit_enter(&clock, &mut sink).unwrap());
+    for ch in "popa".chars() {
+        viewport.push_key(ch);
+    }
+    assert!(!viewport.submit_enter(&clock, &mut sink).unwrap());
+    assert!(!viewport
+        .submit_raw_line(&clock, "/hint", &mut sink)
+        .unwrap());
+
+    // Begin typing slot A (`ぱぴ`): type `"pap"` leaving `committed="ぱ"` & `pending_romaji="p"`.
+    for ch in "pap".chars() {
+        viewport.push_key(ch);
+    }
+    assert_eq!(viewport.input().committed(), "ぱ");
+    assert_eq!(viewport.input().pending_romaji(), "p");
+    assert_eq!(viewport.input().display_text(), "ぱp");
+
+    let screen_40_initial = viewport.render_screen().unwrap();
+    assert_lines_fit_width_without_splits(&screen_40_initial, 40, "initial 40 cols");
+    assert!(screen_40_initial.contains("> ぱp"));
+    assert!(screen_40_initial.contains("ぽぱ"));
+    let rev_before_resize = viewport.engine().session_rev();
+
+    let mut line_counts = Vec::new();
+    for width in [80, 120, 40, 120, 40] {
+        let rendered = viewport.resize(width).unwrap();
+        assert_eq!(viewport.cols(), width);
+        assert_lines_fit_width_without_splits(&rendered, width, &format!("resize {width}"));
+        assert!(rendered.contains("> ぱp"));
+        assert!(rendered.contains("ぽぱ"));
+        assert_eq!(viewport.input().committed(), "ぱ");
+        assert_eq!(viewport.input().pending_romaji(), "p");
+        assert_eq!(viewport.input().display_text(), "ぱp");
+        assert_eq!(
+            viewport.cursor_position(),
+            cursor_position_after("> ", "ぱp", width)
+        );
+        assert_eq!(viewport.engine().session_rev(), rev_before_resize);
+        match viewport.engine().stage_snapshot() {
+            PreviewStageSnapshot::Practice {
+                item_idx,
+                hint_shown,
+                view,
+                ..
+            } => {
+                assert_eq!(item_idx, 0);
+                assert!(hint_shown);
+                assert_eq!(view.placed_fragments, vec!["ぽぱ".to_string()]);
+            }
+            other => panic!("expected Practice stage after resize to {width}, got {other:?}"),
+        }
+        line_counts.push((width, rendered.lines().count()));
+    }
+    // 40-column rendering must wrap into strictly more lines than 120-column rendering.
+    let lines_at_120 = line_counts.iter().find(|(w, _)| *w == 120).unwrap().1;
+    let lines_at_40 = line_counts.iter().find(|(w, _)| *w == 40).unwrap().1;
+    assert!(
+        lines_at_40 > lines_at_120,
+        "expected 40-col render ({lines_at_40} lines) to wrap more than 120-col ({lines_at_120} lines)"
+    );
+
+    // Finish typing `'i'` and submit; compare against unresized reference engine.
+    viewport.push_key('i');
+    assert_eq!(viewport.input().display_text(), "ぱぴ");
+    let mut done_out = Vec::new();
+    assert!(!viewport.submit_enter(&clock, &mut done_out).unwrap());
+    let done_text = String::from_utf8(done_out).unwrap();
+    assert_lines_fit_width_without_splits(&done_text, 40, "post-resize completion");
+    assert!(done_text.contains("LBL_COMPLETE"));
+    assert!(done_text.contains("ぱぴ ぽぱ。"));
+
+    let mut ref_engine = PreviewEngine::open(loaded.clone(), None).unwrap();
+    let ref_clock = TestClock::new(1_700_000_000_000, 1_000);
+    let _ = run_engine(
+        &mut ref_engine,
+        &ref_clock,
+        "\npopa\n/hint\npapi\n/stop\n",
+        PreviewOptions::default(),
+    );
+    assert_eq!(
+        viewport.engine().last_finalized_evidence(),
+        ref_engine.last_finalized_evidence()
+    );
+    assert!(matches!(
+        viewport.engine().stage_snapshot(),
+        PreviewStageSnapshot::Resolved {
+            status: SessionStatus::Completed,
+            completed_sentence: Some(ref s),
+            ..
+        } if s == "ぱぴ ぽぱ。"
+    ));
+
+    // Linear confirmation buffer (`pending_confirm`) survives 40 -> 80 -> 120 -> 40 resize.
+    let linear_engine = PreviewEngine::open(loaded.clone(), None).unwrap();
+    let mut linear_vp = PreviewViewport::new(
+        linear_engine,
+        PreviewOptions {
+            linear_confirm: true,
+        },
+        40,
+    );
+    let linear_clock = TestClock::new(1_700_000_000_000, 1_000);
+    linear_vp.ensure_started(&linear_clock).unwrap();
+    let mut lin_out = Vec::new();
+    assert!(!linear_vp.submit_enter(&linear_clock, &mut lin_out).unwrap());
+    assert!(!linear_vp
+        .submit_raw_line(&linear_clock, "popa", &mut lin_out)
+        .unwrap());
+    assert_eq!(linear_vp.pending_confirm(), Some("ぽぱ"));
+
+    for width in [80, 120, 40] {
+        let rendered = linear_vp.resize(width).unwrap();
+        assert_lines_fit_width_without_splits(&rendered, width, &format!("linear resize {width}"));
+        assert_eq!(linear_vp.pending_confirm(), Some("ぽぱ"));
+        assert!(rendered.contains("  -> ぽぱ"));
+    }
+    // Empty Enter confirms `ぽぱ` cleanly after resizes.
+    let mut confirm_out = Vec::new();
+    assert!(!linear_vp
+        .submit_enter(&linear_clock, &mut confirm_out)
+        .unwrap());
+    assert_eq!(linear_vp.pending_confirm(), None);
+    let confirm_text = String::from_utf8(confirm_out).unwrap();
+    assert_lines_fit_width_without_splits(&confirm_text, 40, "post-resize linear confirm");
+    assert!(confirm_text.contains("LBL_PLACED"));
+    assert!(confirm_text.contains("ぽぱ"));
+
+    // OS IME preedit text survives 40 -> 120 -> 40 resize intact and blocks Enter while composing.
+    let ime_engine = PreviewEngine::open(loaded, None).unwrap();
+    let mut ime_vp = PreviewViewport::new(ime_engine, PreviewOptions::default(), 40);
+    let ime_clock = TestClock::new(1_700_000_000_000, 1_000);
+    ime_vp.ensure_started(&ime_clock).unwrap();
+    let mut ime_out = Vec::new();
+    assert!(!ime_vp.submit_enter(&ime_clock, &mut ime_out).unwrap());
+    ime_vp.composition_start();
+    ime_vp.composition_update("か\u{3099}漢ｱｶﾞ");
+    for width in [120, 40, 80, 40] {
+        let rendered = ime_vp.resize(width).unwrap();
+        assert_lines_fit_width_without_splits(&rendered, width, &format!("ime resize {width}"));
+        assert!(ime_vp.input().is_composing());
+        assert_eq!(ime_vp.input().ime_preedit(), "が漢ｱｶﾞ");
+    }
+    // Enter during active IME composition must not submit or clear preedit.
+    assert!(!ime_vp.submit_enter(&ime_clock, &mut ime_out).unwrap());
+    assert!(ime_vp.input().is_composing());
+    assert_eq!(ime_vp.input().ime_preedit(), "が漢ｱｶﾞ");
+    ime_vp.composition_end("ぽぱ");
+    assert!(!ime_vp.input().is_composing());
+    assert!(!ime_vp.submit_enter(&ime_clock, &mut ime_out).unwrap());
+    match ime_vp.engine().stage_snapshot() {
+        PreviewStageSnapshot::Practice { view, .. } => {
+            assert_eq!(view.placed_fragments, vec!["ぽぱ".to_string()]);
+        }
+        other => panic!("expected Practice after IME commit, got {other:?}"),
+    }
 }

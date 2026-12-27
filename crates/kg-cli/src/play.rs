@@ -146,10 +146,12 @@ pub fn run(args: PlayArgs) -> Result<()> {
             args.linear || std::env::var_os("KG_UI").is_some_and(|val| val == "linear");
         let _color_disabled =
             args.color == ColorChoice::Never || std::env::var_os("NO_COLOR").is_some();
-        return crate::preview::run_interactive_with_options(
+        let max_columns = crate::preview::display_columns_from_env();
+        return crate::preview::run_interactive_with_columns(
             pack_path,
             args.state_db.as_deref(),
             crate::preview::PreviewOptions { linear_confirm },
+            max_columns,
         );
     }
 

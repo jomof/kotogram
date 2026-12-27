@@ -241,6 +241,7 @@ pub struct PreviewEngine {
     session_rev: u64,
     stage: Stage,
     store: Option<Box<dyn EventStore>>,
+    max_columns: Option<usize>,
 }
 
 enum ParsedCommand<'a> {
@@ -495,6 +496,16 @@ pub fn run_interactive_with_options(
     state_db: Option<&Path>,
     options: PreviewOptions,
 ) -> Result<()> {
+    run_interactive_with_columns(pack_path, state_db, options, None)
+}
+
+#[allow(dead_code)]
+pub fn run_interactive_with_columns(
+    pack_path: &Path,
+    state_db: Option<&Path>,
+    options: PreviewOptions,
+    max_columns: Option<usize>,
+) -> Result<()> {
     let loaded = load_and_validate_pack(pack_path)?;
     let store: Option<Box<dyn EventStore>> = match state_db {
         Some(db_path) => Some(Box::new(RedbEventStore::open(db_path).with_context(
@@ -504,6 +515,7 @@ pub fn run_interactive_with_options(
     };
 
     let mut engine = PreviewEngine::open(loaded, store)?;
+    engine.set_max_columns(max_columns);
     let clock = SystemClock;
     let stdin = io::stdin();
     let stdout = io::stdout();
@@ -550,6 +562,7 @@ impl PreviewEngine {
             session_rev: 0,
             stage: Stage::Unstarted,
             store,
+            max_columns: None,
         };
         engine.replay_persisted_events()?;
         Ok(engine)
@@ -1343,6 +1356,23 @@ impl PreviewEngine {
     }
 
     #[allow(dead_code)]
+    pub fn set_max_columns(&mut self, max_columns: Option<usize>) {
+        self.max_columns = max_columns.map(|cols| cols.max(MIN_DISPLAY_COLUMNS));
+    }
+
+    #[allow(dead_code)]
+    pub fn max_columns(&self) -> Option<usize> {
+        self.max_columns
+    }
+
+    #[allow(dead_code)]
+    pub fn render_stage(&self, out: &mut dyn Write) -> Result<()> {
+        let mut emitter = LineEmitter::new(out, self.max_columns);
+        self.render_current_stage(&mut emitter)?;
+        emitter.flush()
+    }
+
+    #[allow(dead_code)]
     fn run_loop(
         &mut self,
         clock: &dyn PreviewClock,
@@ -1360,6 +1390,38 @@ impl PreviewEngine {
         out: &mut dyn Write,
         options: PreviewOptions,
     ) -> Result<()> {
+        self.ensure_loop_started(clock)?;
+
+        let mut emitter = LineEmitter::new(out, self.max_columns);
+        emitter.emit_line(&format!("[{}]", self.labels().preview))?;
+        self.render_current_stage(&mut emitter)?;
+
+        let mut ui = LoopUiState {
+            linear_confirm: options.linear_confirm,
+            ..LoopUiState::default()
+        };
+        let mut line = String::new();
+        loop {
+            emitter.write_prompt()?;
+            line.clear();
+            let n = reader.read_line(&mut line)?;
+            if n == 0 {
+                break;
+            }
+            let raw = line.trim_end_matches(['\r', '\n']);
+            if self.process_raw_line(clock, raw, &mut ui, &mut emitter)? {
+                break;
+            }
+        }
+
+        if self.store.is_some() {
+            emitter.emit_line(&self.labels().saved)?;
+        }
+        emitter.flush()?;
+        Ok(())
+    }
+
+    fn ensure_loop_started(&mut self, clock: &dyn PreviewClock) -> Result<()> {
         if matches!(self.stage, Stage::Unstarted) {
             self.advance_after_resolved(clock)?;
         } else if matches!(self.stage, Stage::OfferOptional) {
@@ -1370,60 +1432,40 @@ impl PreviewEngine {
                 self.apply_action(mode.action_name(), Some(&item_id), now_ms)?;
             }
         }
-
-        writeln!(out, "[{}]", self.labels().preview)?;
-        self.render_current_stage(out)?;
-
-        let mut ui = LoopUiState {
-            linear_confirm: options.linear_confirm,
-            ..LoopUiState::default()
-        };
-        let mut line = String::new();
-        loop {
-            write!(out, "> ")?;
-            out.flush()?;
-            line.clear();
-            let n = reader.read_line(&mut line)?;
-            if n == 0 {
-                break;
-            }
-            let raw = line.trim_end_matches(['\r', '\n']);
-            if raw.chars().any(char::is_control) {
-                ui.pending_confirm = None;
-                writeln!(out, "{}", self.labels().not_placed)?;
-                continue;
-            }
-
-            let trimmed = raw.trim();
-            let parsed = parse_command(trimmed);
-            if matches!(parsed, ParsedCommand::Quit) {
-                break;
-            }
-            if ui.pending_confirm.is_some() {
-                if matches!(parsed, ParsedCommand::Empty) {
-                    if let Some(confirmed) = ui.pending_confirm.take() {
-                        self.submit_practice_text(clock, &confirmed, out)?;
-                    }
-                    continue;
-                }
-                ui.pending_confirm = None;
-            }
-            if ui.menu_open {
-                if self.handle_menu_input(clock, trimmed, parsed, &mut ui, out)? {
-                    break;
-                }
-                continue;
-            }
-            if self.handle_command(clock, parsed, &mut ui, out)? {
-                break;
-            }
-        }
-
-        if self.store.is_some() {
-            writeln!(out, "{}", self.labels().saved)?;
-        }
-        out.flush()?;
         Ok(())
+    }
+
+    fn process_raw_line(
+        &mut self,
+        clock: &dyn PreviewClock,
+        raw: &str,
+        ui: &mut LoopUiState,
+        out: &mut LineEmitter<'_>,
+    ) -> Result<bool> {
+        if raw.chars().any(char::is_control) {
+            ui.pending_confirm = None;
+            out.emit_line(&self.labels().not_placed)?;
+            return Ok(false);
+        }
+
+        let trimmed = raw.trim();
+        let parsed = parse_command(trimmed);
+        if matches!(parsed, ParsedCommand::Quit) {
+            return Ok(true);
+        }
+        if ui.pending_confirm.is_some() {
+            if matches!(parsed, ParsedCommand::Empty) {
+                if let Some(confirmed) = ui.pending_confirm.take() {
+                    self.submit_practice_text(clock, &confirmed, out)?;
+                }
+                return Ok(false);
+            }
+            ui.pending_confirm = None;
+        }
+        if ui.menu_open {
+            return self.handle_menu_input(clock, trimmed, parsed, ui, out);
+        }
+        self.handle_command(clock, parsed, ui, out)
     }
 
     fn handle_menu_input(
@@ -1432,7 +1474,7 @@ impl PreviewEngine {
         trimmed: &str,
         parsed: ParsedCommand<'_>,
         ui: &mut LoopUiState,
-        out: &mut dyn Write,
+        out: &mut LineEmitter<'_>,
     ) -> Result<bool> {
         if let Some(digit) = parse_menu_digit(trimmed) {
             return self.dispatch_menu_digit(clock, digit, ui, out);
@@ -1454,7 +1496,7 @@ impl PreviewEngine {
         clock: &dyn PreviewClock,
         digit: u8,
         ui: &mut LoopUiState,
-        out: &mut dyn Write,
+        out: &mut LineEmitter<'_>,
     ) -> Result<bool> {
         match &self.stage {
             Stage::Practice(attempt) => match digit {
@@ -1520,7 +1562,7 @@ impl PreviewEngine {
         clock: &dyn PreviewClock,
         cmd: ParsedCommand<'_>,
         ui: &mut LoopUiState,
-        out: &mut dyn Write,
+        out: &mut LineEmitter<'_>,
     ) -> Result<bool> {
         match &self.stage {
             Stage::Teach { .. } => match cmd {
@@ -1529,7 +1571,7 @@ impl PreviewEngine {
                     self.render_current_stage(out)?;
                 }
                 _ => {
-                    writeln!(out, "{}", self.labels().continue_label)?;
+                    out.emit_line(&self.labels().continue_label)?;
                 }
             },
             Stage::Practice(_) => match cmd {
@@ -1538,7 +1580,7 @@ impl PreviewEngine {
                     self.render_menu(out)?;
                 }
                 ParsedCommand::Next => {
-                    writeln!(out, "{}", self.labels().actions)?;
+                    out.emit_line(&self.labels().actions)?;
                 }
                 ParsedCommand::Hint => {
                     let (item_idx, already_shown) = match &self.stage {
@@ -1549,7 +1591,7 @@ impl PreviewEngine {
                         self.commit_and_apply(clock, ACTION_HINT, None)?;
                     }
                     let hint = &self.loaded.pack.items[item_idx].hint;
-                    writeln!(out, "{}: {hint}", self.labels().hint)?;
+                    out.emit_line(&format!("{}: {hint}", self.labels().hint))?;
                 }
                 ParsedCommand::GiveUp => {
                     self.commit_and_apply(clock, ACTION_GIVE_UP, None)?;
@@ -1563,22 +1605,22 @@ impl PreviewEngine {
                 ParsedCommand::Input(text) => {
                     let converted = convert_line_with_input_engine(text);
                     if converted.trim().is_empty() {
-                        writeln!(out, "{}", self.labels().actions)?;
+                        out.emit_line(&self.labels().actions)?;
                         return Ok(false);
                     }
                     if converted.chars().any(|c| c.is_ascii_alphabetic()) {
-                        writeln!(out, "  -> {converted}")?;
-                        writeln!(out, "{}", self.labels().actions)?;
+                        out.emit_line(&format!("  -> {converted}"))?;
+                        out.emit_line(&self.labels().actions)?;
                         return Ok(false);
                     }
                     if ui.linear_confirm && converted != text {
-                        writeln!(out, "  -> {converted}")?;
-                        writeln!(out, "{}", self.labels().continue_label)?;
+                        out.emit_line(&format!("  -> {converted}"))?;
+                        out.emit_line(&self.labels().continue_label)?;
                         ui.pending_confirm = Some(converted);
                         return Ok(false);
                     }
                     if converted != text {
-                        writeln!(out, "  -> {converted}")?;
+                        out.emit_line(&format!("  -> {converted}"))?;
                     }
                     self.submit_practice_text(clock, &converted, out)?;
                 }
@@ -1602,10 +1644,10 @@ impl PreviewEngine {
                         _ => unreachable!(),
                     };
                     let answer = &self.loaded.pack.items[item_idx].answer;
-                    writeln!(out, "{}: {answer}", self.labels().answer)?;
+                    out.emit_line(&format!("{}: {answer}", self.labels().answer))?;
                 }
                 _ => {
-                    writeln!(out, "{}", self.labels().actions)?;
+                    out.emit_line(&self.labels().actions)?;
                 }
             },
             Stage::OfferOptional => match cmd {
@@ -1656,7 +1698,7 @@ impl PreviewEngine {
         &mut self,
         clock: &dyn PreviewClock,
         converted: &str,
-        out: &mut dyn Write,
+        out: &mut LineEmitter<'_>,
     ) -> Result<()> {
         let outcome = self.commit_and_apply(clock, ACTION_SUBMIT, Some(converted))?;
         match &self.stage {
@@ -1669,8 +1711,8 @@ impl PreviewEngine {
                 }
                 render_so_far(self.labels(), &attempt.session.learner_view(), out)?;
                 if show_valid_action {
-                    writeln!(out, "  /valid (:challenge)")?;
-                    writeln!(out, "{}", self.labels().actions)?;
+                    out.emit_line("  /valid (:challenge)")?;
+                    out.emit_line(&self.labels().actions)?;
                 }
             }
             _ => {}
@@ -1678,42 +1720,42 @@ impl PreviewEngine {
         Ok(())
     }
 
-    fn render_menu(&self, out: &mut dyn Write) -> Result<()> {
+    fn render_menu(&self, out: &mut LineEmitter<'_>) -> Result<()> {
         let labels = self.labels();
         match &self.stage {
             Stage::Practice(_) => {
-                writeln!(out, "  1  {}", labels.practice)?;
-                writeln!(out, "  2  /hint ({})", labels.hint)?;
-                writeln!(out, "  3  /show ({})", labels.answer)?;
-                writeln!(out, "  4  /valid ({})", labels.challenge)?;
-                writeln!(out, "  5  /stop ({})", labels.stop)?;
+                out.emit_line(&format!("  1  {}", labels.practice))?;
+                out.emit_line(&format!("  2  /hint ({})", labels.hint))?;
+                out.emit_line(&format!("  3  /show ({})", labels.answer))?;
+                out.emit_line(&format!("  4  /valid ({})", labels.challenge))?;
+                out.emit_line(&format!("  5  /stop ({})", labels.stop))?;
             }
             Stage::Resolved(_) => {
-                writeln!(out, "  1  /next ({})", labels.continue_label)?;
-                writeln!(out, "  2  /show ({})", labels.answer)?;
-                writeln!(out, "  3  /stop ({})", labels.stop)?;
+                out.emit_line(&format!("  1  /next ({})", labels.continue_label))?;
+                out.emit_line(&format!("  2  /show ({})", labels.answer))?;
+                out.emit_line(&format!("  3  /stop ({})", labels.stop))?;
             }
             Stage::OfferOptional => {
-                writeln!(out, "  1  /stop ({})", labels.stop)?;
-                writeln!(out, "  2  /next ({})", labels.again)?;
+                out.emit_line(&format!("  1  /stop ({})", labels.stop))?;
+                out.emit_line(&format!("  2  /next ({})", labels.again))?;
             }
             Stage::Teach { .. } | Stage::Unstarted => {}
         }
         Ok(())
     }
 
-    fn render_current_stage(&self, out: &mut dyn Write) -> Result<()> {
+    fn render_current_stage(&self, out: &mut LineEmitter<'_>) -> Result<()> {
         let labels = self.labels();
         match &self.stage {
             Stage::Teach { item_idx, .. } => {
                 let item = &self.loaded.pack.items[*item_idx];
-                writeln!(out, "[{}]", labels.teach)?;
-                writeln!(out, "{}", item.explanation)?;
-                writeln!(out, "{}: {}", labels.example, item.example)?;
+                out.emit_line(&format!("[{}]", labels.teach))?;
+                out.emit_line(&item.explanation)?;
+                out.emit_line(&format!("{}: {}", labels.example, item.example))?;
                 for gloss in &item.support {
-                    writeln!(out, "  - {gloss}")?;
+                    out.emit_line(&format!("  - {gloss}"))?;
                 }
-                writeln!(out, "{}", labels.continue_label)?;
+                out.emit_line(&labels.continue_label)?;
             }
             Stage::Practice(attempt) => {
                 let item = &self.loaded.pack.items[attempt.item_idx];
@@ -1722,34 +1764,34 @@ impl PreviewEngine {
                     DealMode::Review => &labels.review,
                     DealMode::Optional => &labels.again,
                 };
-                writeln!(out, "[{header}]")?;
-                writeln!(out, "{}", item.prompt)?;
+                out.emit_line(&format!("[{header}]"))?;
+                out.emit_line(&item.prompt)?;
                 if attempt.mode != DealMode::Review {
                     for gloss in &item.support {
-                        writeln!(out, "  - {gloss}")?;
+                        out.emit_line(&format!("  - {gloss}"))?;
                     }
                 }
                 if attempt.hint_shown {
-                    writeln!(out, "{}: {}", labels.hint, item.hint)?;
+                    out.emit_line(&format!("{}: {}", labels.hint, item.hint))?;
                 }
                 render_so_far(labels, &attempt.session.learner_view(), out)?;
-                writeln!(out, "{}", labels.actions)?;
+                out.emit_line(&labels.actions)?;
             }
             Stage::Resolved(_) => {
                 self.render_resolved_outcome(out)?;
             }
             Stage::OfferOptional => {
-                writeln!(out, "{}", labels.stop)?;
-                writeln!(out, "  1  /stop")?;
-                writeln!(out, "  2  /next ({})", labels.again)?;
-                writeln!(out, "{}", labels.actions)?;
+                out.emit_line(&labels.stop)?;
+                out.emit_line("  1  /stop")?;
+                out.emit_line(&format!("  2  /next ({})", labels.again))?;
+                out.emit_line(&labels.actions)?;
             }
             Stage::Unstarted => {}
         }
         Ok(())
     }
 
-    fn render_resolved_outcome(&self, out: &mut dyn Write) -> Result<()> {
+    fn render_resolved_outcome(&self, out: &mut LineEmitter<'_>) -> Result<()> {
         let labels = self.labels();
         let Stage::Resolved(resolved) = &self.stage else {
             return Ok(());
@@ -1757,23 +1799,23 @@ impl PreviewEngine {
         let item = &self.loaded.pack.items[resolved.item_idx];
         match resolved.status {
             SessionStatus::Completed => {
-                writeln!(out, "{}", labels.complete)?;
+                out.emit_line(&labels.complete)?;
                 if let Some(sentence) = &resolved.completed_sentence {
-                    writeln!(out, "  {sentence}")?;
+                    out.emit_line(&format!("  {sentence}"))?;
                 }
             }
             SessionStatus::Abstained => {
-                writeln!(out, "{}", labels.challenge)?;
+                out.emit_line(&labels.challenge)?;
             }
             SessionStatus::GivenUp => {
-                writeln!(out, "{}: {}", labels.answer, item.answer)?;
+                out.emit_line(&format!("{}: {}", labels.answer, item.answer))?;
             }
             SessionStatus::InProgress => {}
         }
         if resolved.answer_revealed && resolved.status != SessionStatus::GivenUp {
-            writeln!(out, "{}: {}", labels.answer, item.answer)?;
+            out.emit_line(&format!("{}: {}", labels.answer, item.answer))?;
         }
-        writeln!(out, "{}", labels.actions)?;
+        out.emit_line(&labels.actions)?;
         Ok(())
     }
 }
@@ -1840,24 +1882,26 @@ fn convert_line_with_input_engine(line: &str) -> String {
     engine.enter().unwrap_or_default()
 }
 
-fn render_so_far(labels: &PreviewLabels, view: &LearnerView, out: &mut dyn Write) -> Result<()> {
+fn render_so_far(
+    labels: &PreviewLabels,
+    view: &LearnerView,
+    out: &mut LineEmitter<'_>,
+) -> Result<()> {
     if view.placed_fragments.is_empty() {
-        writeln!(out, "{}: {}", labels.so_far, labels.more_needed)?;
+        out.emit_line(&format!("{}: {}", labels.so_far, labels.more_needed))?;
     } else if view.more_needed {
-        writeln!(
-            out,
+        out.emit_line(&format!(
             "{}: {} {}",
             labels.so_far,
             view.placed_fragments.join(" "),
             labels.more_needed
-        )?;
+        ))?;
     } else {
-        writeln!(
-            out,
+        out.emit_line(&format!(
             "{}: {}",
             labels.so_far,
             view.placed_fragments.join(" ")
-        )?;
+        ))?;
     }
     Ok(())
 }
@@ -1865,33 +1909,32 @@ fn render_so_far(labels: &PreviewLabels, view: &LearnerView, out: &mut dyn Write
 fn render_turn_feedback(
     labels: &PreviewLabels,
     outcome: &TurnOutcome,
-    out: &mut dyn Write,
+    out: &mut LineEmitter<'_>,
 ) -> Result<()> {
     match outcome {
-        TurnOutcome::Filled { .. } => writeln!(out, "{}", labels.placed)?,
-        TurnOutcome::AlreadyFilledNoOp { .. } => writeln!(out, "{}", labels.duplicate)?,
-        TurnOutcome::RejectedLoneFragment { .. } => writeln!(out, "{}", labels.bind)?,
+        TurnOutcome::Filled { .. } => out.emit_line(&labels.placed)?,
+        TurnOutcome::AlreadyFilledNoOp { .. } => out.emit_line(&labels.duplicate)?,
+        TurnOutcome::RejectedLoneFragment { .. } => out.emit_line(&labels.bind)?,
         TurnOutcome::RejectedRegisterMismatch { required, .. } => {
-            writeln!(
-                out,
+            out.emit_line(&format!(
                 "{} ({})",
                 labels.register_mismatch,
                 required.as_branch_value()
-            )?;
+            ))?;
         }
         TurnOutcome::RejectedBranchConflict { branch_key, .. } => {
             if branch_key == "register" {
-                writeln!(out, "{}", labels.register_mismatch)?;
+                out.emit_line(&labels.register_mismatch)?;
             } else {
-                writeln!(out, "{}", labels.not_placed)?;
+                out.emit_line(&labels.not_placed)?;
             }
         }
-        TurnOutcome::RejectedOrderingViolation { .. } => writeln!(out, "{}", labels.order)?,
+        TurnOutcome::RejectedOrderingViolation { .. } => out.emit_line(&labels.order)?,
         TurnOutcome::RejectedContrastNearMiss { .. } | TurnOutcome::Unrecognized { .. } => {
-            writeln!(out, "{}", labels.not_placed)?;
+            out.emit_line(&labels.not_placed)?;
         }
         TurnOutcome::EmptyInputNoOp | TurnOutcome::SessionAlreadyFinalized { .. } => {
-            writeln!(out, "{}", labels.actions)?;
+            out.emit_line(&labels.actions)?;
         }
     }
     Ok(())
@@ -1906,6 +1949,571 @@ fn map_evidence_kind(kind: GradeEvidenceKind) -> ScheduleEvidenceKind {
         GradeEvidenceKind::Unobserved => ScheduleEvidenceKind::Unobserved,
         GradeEvidenceKind::AbstainUnseenAlt => ScheduleEvidenceKind::AbstainUnseenAlt,
     }
+}
+
+/// Minimum supported display width when column-wrapping is active.
+pub const MIN_DISPLAY_COLUMNS: usize = 20;
+
+/// Zero-indexed cursor coordinates `(row, col)` within a wrapped terminal viewport.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CursorPosition {
+    pub row: usize,
+    pub col: usize,
+}
+
+/// Parse an optional terminal width (for example from `COLUMNS`).
+/// Returns `None` when empty, invalid, or zero; otherwise clamps to `>= MIN_DISPLAY_COLUMNS`.
+pub fn parse_display_columns(raw: &str) -> Option<usize> {
+    let parsed = raw.trim().parse::<usize>().ok()?;
+    if parsed == 0 {
+        return None;
+    }
+    Some(parsed.max(MIN_DISPLAY_COLUMNS))
+}
+
+/// Read and clamp the `COLUMNS` environment variable, if present and valid.
+pub fn display_columns_from_env() -> Option<usize> {
+    let raw = std::env::var("COLUMNS").ok()?;
+    parse_display_columns(&raw)
+}
+
+/// Pure-Rust Unicode terminal cell width following East Asian Width (UAX #11)
+/// and standard combining-mark zero-width conventions.
+pub fn char_display_width(ch: char) -> usize {
+    if is_zero_width_char(ch) {
+        return 0;
+    }
+    if is_wide_char(ch) {
+        return 2;
+    }
+    1
+}
+
+/// Split `text` into display grapheme clusters so combining marks, variation
+/// selectors, ZWJ sequences, and half-width Katakana voiced marks (`ﾞ`/`ﾟ`)
+/// remain attached to their preceding base character.
+pub fn grapheme_clusters(text: &str) -> Vec<&str> {
+    let mut clusters = Vec::new();
+    let mut iter = text.char_indices().peekable();
+    while let Some((start, first)) = iter.next() {
+        let mut end = start + first.len_utf8();
+        if first == '\r' {
+            if let Some(&(next_idx, '\n')) = iter.peek() {
+                end = next_idx + 1;
+                iter.next();
+            }
+            clusters.push(&text[start..end]);
+            continue;
+        }
+        if first == '\n' {
+            clusters.push(&text[start..end]);
+            continue;
+        }
+        let mut prev_ch = first;
+        let mut prev_was_zwj = first == '\u{200D}';
+        while let Some(&(next_idx, next_ch)) = iter.peek() {
+            if next_ch == '\n' || next_ch == '\r' {
+                break;
+            }
+            if prev_was_zwj {
+                end = next_idx + next_ch.len_utf8();
+                prev_ch = next_ch;
+                prev_was_zwj = next_ch == '\u{200D}';
+                iter.next();
+                continue;
+            }
+            let attaches_halfwidth_voiced = matches!(next_ch, '\u{FF9E}' | '\u{FF9F}')
+                && ('\u{FF66}'..='\u{FF9D}').contains(&prev_ch);
+            if attaches_halfwidth_voiced || is_grapheme_extend(next_ch) {
+                end = next_idx + next_ch.len_utf8();
+                prev_ch = next_ch;
+                prev_was_zwj = next_ch == '\u{200D}';
+                iter.next();
+                continue;
+            }
+            break;
+        }
+        clusters.push(&text[start..end]);
+    }
+    clusters
+}
+
+/// Terminal display width of a single grapheme cluster.
+pub fn grapheme_display_width(cluster: &str) -> usize {
+    cluster.chars().map(char_display_width).sum()
+}
+
+/// Total terminal display width of `text` in columns.
+pub fn str_display_width(text: &str) -> usize {
+    grapheme_clusters(text)
+        .into_iter()
+        .map(grapheme_display_width)
+        .sum()
+}
+
+/// Wrap `text` to at most `max_cols` display columns per output line without
+/// ever splitting a wide character or a base+combining grapheme cluster.
+pub fn wrap_display_columns(text: &str, max_cols: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    for raw_line in text.split('\n') {
+        lines.extend(wrap_single_line(raw_line, max_cols, max_cols));
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    lines
+}
+
+/// Compute exact terminal `(row, col)` cursor position after rendering `prefix`
+/// followed by `input_buffer` inside a `cols`-column viewport.
+pub fn cursor_position_after(prefix: &str, input_buffer: &str, cols: usize) -> CursorPosition {
+    let width_limit = cols.max(1);
+    let mut combined = String::with_capacity(prefix.len() + input_buffer.len());
+    combined.push_str(prefix);
+    combined.push_str(input_buffer);
+
+    let mut row = 0usize;
+    let mut col = 0usize;
+    for cluster in grapheme_clusters(&combined) {
+        if cluster == "\n" || cluster == "\r\n" {
+            row += 1;
+            col = 0;
+            continue;
+        }
+        let w = grapheme_display_width(cluster);
+        if w == 0 {
+            continue;
+        }
+        if col > 0 && col + w > width_limit {
+            row += 1;
+            col = 0;
+        }
+        col += w;
+        if col >= width_limit {
+            row += col / width_limit;
+            col %= width_limit;
+        }
+    }
+    CursorPosition { row, col }
+}
+
+/// Compute the zero-indexed terminal display column after `prefix` and `input_buffer`
+/// inside a `cols`-column viewport.
+pub fn cursor_column_after(prefix: &str, input_buffer: &str, cols: usize) -> usize {
+    cursor_position_after(prefix, input_buffer, cols).col
+}
+
+/// Stateful interactive preview viewport combining [`PreviewEngine`] with a live
+/// [`InputEngine`] buffer and dynamic terminal width resizing (`CLI-16`).
+pub struct PreviewViewport {
+    engine: PreviewEngine,
+    input: InputEngine,
+    ui: LoopUiState,
+    cols: usize,
+}
+
+impl PreviewViewport {
+    pub fn new(mut engine: PreviewEngine, options: PreviewOptions, cols: usize) -> Self {
+        let clamped = cols.max(MIN_DISPLAY_COLUMNS);
+        engine.set_max_columns(Some(clamped));
+        Self {
+            engine,
+            input: InputEngine::default(),
+            ui: LoopUiState {
+                linear_confirm: options.linear_confirm,
+                ..LoopUiState::default()
+            },
+            cols: clamped,
+        }
+    }
+
+    pub fn ensure_started(&mut self, clock: &dyn PreviewClock) -> Result<()> {
+        self.engine.ensure_loop_started(clock)
+    }
+
+    pub fn cols(&self) -> usize {
+        self.cols
+    }
+
+    pub fn engine(&self) -> &PreviewEngine {
+        &self.engine
+    }
+
+    pub fn engine_mut(&mut self) -> &mut PreviewEngine {
+        &mut self.engine
+    }
+
+    pub fn input(&self) -> &InputEngine {
+        &self.input
+    }
+
+    pub fn input_mut(&mut self) -> &mut InputEngine {
+        &mut self.input
+    }
+
+    pub fn pending_confirm(&self) -> Option<&str> {
+        self.ui.pending_confirm.as_deref()
+    }
+
+    pub fn is_menu_open(&self) -> bool {
+        self.ui.menu_open
+    }
+
+    pub fn push_key(&mut self, ch: char) {
+        self.input.push_key(ch);
+    }
+
+    pub fn backspace(&mut self) {
+        self.input.backspace();
+    }
+
+    pub fn composition_start(&mut self) {
+        self.input.composition_start();
+    }
+
+    pub fn composition_update(&mut self, preedit: &str) {
+        self.input.composition_update(preedit);
+    }
+
+    pub fn composition_end(&mut self, text: &str) {
+        self.input.composition_end(text);
+    }
+
+    pub fn composition_cancel(&mut self) {
+        self.input.composition_cancel();
+    }
+
+    pub fn cursor_position(&self) -> CursorPosition {
+        cursor_position_after("> ", &self.input.display_text(), self.cols)
+    }
+
+    /// Re-render the active stage, menu/confirm status, and in-progress input line
+    /// wrapped to `self.cols` without mutating any input or session state.
+    pub fn render_screen(&self) -> Result<String> {
+        let mut buf = Vec::new();
+        {
+            let mut emitter = LineEmitter::new(&mut buf, Some(self.cols));
+            self.engine.render_current_stage(&mut emitter)?;
+            if self.ui.menu_open {
+                self.engine.render_menu(&mut emitter)?;
+            }
+            if let Some(pending) = &self.ui.pending_confirm {
+                emitter.emit_line(&format!("  -> {pending}"))?;
+                emitter.emit_line(&self.engine.labels().continue_label)?;
+            }
+            emitter.emit_line(&format!("> {}", self.input.display_text()))?;
+            emitter.flush()?;
+        }
+        String::from_utf8(buf).context("rendered preview viewport must be valid UTF-8")
+    }
+
+    /// Resize the viewport to `new_cols`, re-wrapping output while preserving the
+    /// in-progress input buffer, pending confirmation, placed slots, and prompt state.
+    pub fn resize(&mut self, new_cols: usize) -> Result<String> {
+        self.cols = new_cols.max(MIN_DISPLAY_COLUMNS);
+        self.engine.set_max_columns(Some(self.cols));
+        self.render_screen()
+    }
+
+    /// Commit the live [`InputEngine`] buffer on Enter (no-op while an OS IME
+    /// composition is active) and dispatch through the preview loop state machine.
+    pub fn submit_enter(&mut self, clock: &dyn PreviewClock, out: &mut dyn Write) -> Result<bool> {
+        if self.input.is_composing() {
+            return Ok(false);
+        }
+        let raw = self.input.enter().unwrap_or_default();
+        self.submit_raw_line(clock, &raw, out)
+    }
+
+    /// Dispatch a raw line (for commands or line-mode romaji) through the preview loop
+    /// state machine wrapped at the current viewport width.
+    pub fn submit_raw_line(
+        &mut self,
+        clock: &dyn PreviewClock,
+        raw: &str,
+        out: &mut dyn Write,
+    ) -> Result<bool> {
+        let mut emitter = LineEmitter::new(out, Some(self.cols));
+        let quit = self
+            .engine
+            .process_raw_line(clock, raw, &mut self.ui, &mut emitter)?;
+        emitter.flush()?;
+        Ok(quit)
+    }
+}
+
+struct LineEmitter<'a> {
+    out: &'a mut dyn Write,
+    max_columns: Option<usize>,
+    pending_prompt_width: usize,
+}
+
+impl<'a> LineEmitter<'a> {
+    fn new(out: &'a mut dyn Write, max_columns: Option<usize>) -> Self {
+        Self {
+            out,
+            max_columns,
+            pending_prompt_width: 0,
+        }
+    }
+
+    fn write_prompt(&mut self) -> Result<()> {
+        write!(self.out, "> ")?;
+        self.out.flush()?;
+        self.pending_prompt_width = 2;
+        Ok(())
+    }
+
+    fn emit_line(&mut self, line: &str) -> Result<()> {
+        let Some(max_cols) = self.max_columns else {
+            writeln!(self.out, "{line}")?;
+            self.pending_prompt_width = 0;
+            return Ok(());
+        };
+        let mut first_budget = max_cols.saturating_sub(self.pending_prompt_width).max(1);
+        self.pending_prompt_width = 0;
+        for raw_line in line.split('\n') {
+            for wrapped in wrap_single_line(raw_line, first_budget, max_cols) {
+                writeln!(self.out, "{wrapped}")?;
+            }
+            first_budget = max_cols;
+        }
+        Ok(())
+    }
+
+    fn flush(&mut self) -> Result<()> {
+        self.out.flush()?;
+        Ok(())
+    }
+}
+
+fn is_combining_mark_or_vs(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x0300..=0x036F
+            | 0x0483..=0x0489
+            | 0x0591..=0x05BD
+            | 0x05BF
+            | 0x05C1..=0x05C2
+            | 0x05C4..=0x05C5
+            | 0x05C7
+            | 0x0610..=0x061A
+            | 0x064B..=0x065F
+            | 0x0670
+            | 0x06D6..=0x06DC
+            | 0x06DF..=0x06E4
+            | 0x06E7..=0x06E8
+            | 0x06EA..=0x06ED
+            | 0x1AB0..=0x1AFF
+            | 0x1DC0..=0x1DFF
+            | 0x20D0..=0x20FF
+            | 0x3099..=0x309A
+            | 0xFE00..=0xFE0F
+            | 0xFE20..=0xFE2F
+            | 0xE0100..=0xE01EF
+    )
+}
+
+fn is_zero_width_format(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064 | 0x2066..=0x206F | 0xFEFF
+    )
+}
+
+fn is_zero_width_char(ch: char) -> bool {
+    ch.is_control() || is_combining_mark_or_vs(ch) || is_zero_width_format(ch)
+}
+
+fn is_grapheme_extend(ch: char) -> bool {
+    is_combining_mark_or_vs(ch) || matches!(ch, '\u{200C}' | '\u{200D}')
+}
+
+fn is_wide_char(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x1100..=0x115F
+            | 0x231A..=0x231B
+            | 0x2329..=0x232A
+            | 0x23E9..=0x23EC
+            | 0x23F0
+            | 0x23F3
+            | 0x25FD..=0x25FE
+            | 0x2614..=0x2615
+            | 0x2648..=0x2653
+            | 0x267F
+            | 0x2693
+            | 0x26A1
+            | 0x26AA..=0x26AB
+            | 0x26BD..=0x26BE
+            | 0x26C4..=0x26C5
+            | 0x26CE
+            | 0x26D4
+            | 0x26EA
+            | 0x26F2..=0x26F3
+            | 0x26F5
+            | 0x26FA
+            | 0x26FD
+            | 0x2705
+            | 0x270A..=0x270B
+            | 0x2728
+            | 0x274C
+            | 0x274E
+            | 0x2753..=0x2755
+            | 0x2757
+            | 0x2795..=0x2797
+            | 0x27B0
+            | 0x27BF
+            | 0x2B1B..=0x2B1C
+            | 0x2B50
+            | 0x2B55
+            | 0x2E80..=0x2EFF
+            | 0x2F00..=0x2FDF
+            | 0x2FF0..=0x2FFF
+            | 0x3000..=0x303E
+            | 0x3041..=0x3096
+            | 0x309B..=0x309F
+            | 0x30A0..=0x30FF
+            | 0x3105..=0x312F
+            | 0x3131..=0x318E
+            | 0x3190..=0x31EF
+            | 0x31F0..=0x321E
+            | 0x3220..=0x3247
+            | 0x3250..=0x32FE
+            | 0x3300..=0x4DBF
+            | 0x4E00..=0xA48C
+            | 0xA490..=0xA4C6
+            | 0xA960..=0xA97C
+            | 0xAC00..=0xD7A3
+            | 0xF900..=0xFAFF
+            | 0xFE10..=0xFE19
+            | 0xFE30..=0xFE6B
+            | 0xFF01..=0xFF60
+            | 0xFFE0..=0xFFE6
+            | 0x16FE0..=0x16FE4
+            | 0x16FF0..=0x16FF1
+            | 0x17000..=0x187F7
+            | 0x18800..=0x18CD5
+            | 0x18D00..=0x18D08
+            | 0x1AFF0..=0x1B2FB
+            | 0x1F004
+            | 0x1F0CF
+            | 0x1F18E
+            | 0x1F191..=0x1F19A
+            | 0x1F200..=0x1F202
+            | 0x1F210..=0x1F23B
+            | 0x1F240..=0x1F248
+            | 0x1F250..=0x1F251
+            | 0x1F260..=0x1F265
+            | 0x1F300..=0x1F64F
+            | 0x1F680..=0x1F6FF
+            | 0x1F900..=0x1F9FF
+            | 0x1FA70..=0x1FAFF
+            | 0x20000..=0x2FFFD
+            | 0x30000..=0x3FFFD
+    )
+}
+
+fn is_japanese_breakable(cluster: &str) -> bool {
+    let Some(first) = cluster.chars().next() else {
+        return false;
+    };
+    char_display_width(first) >= 2 || ('\u{FF61}'..='\u{FF9F}').contains(&first)
+}
+
+fn join_clusters(clusters: &[(&str, usize)]) -> String {
+    let mut out = String::new();
+    for (cluster, _) in clusters {
+        out.push_str(cluster);
+    }
+    out
+}
+
+fn wrap_single_line(line: &str, first_max_cols: usize, rest_max_cols: usize) -> Vec<String> {
+    let first_limit = first_max_cols.max(1);
+    let rest_limit = rest_max_cols.max(1);
+    if line.is_empty() {
+        return vec![String::new()];
+    }
+    if str_display_width(line) <= first_limit {
+        return vec![line.to_owned()];
+    }
+
+    let clusters: Vec<(&str, usize)> = grapheme_clusters(line)
+        .into_iter()
+        .map(|g| (g, grapheme_display_width(g)))
+        .collect();
+
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut line_idx = 0usize;
+
+    while start < clusters.len() {
+        let limit = if line_idx == 0 {
+            first_limit
+        } else {
+            rest_limit
+        };
+        let mut end = start;
+        let mut width = 0usize;
+        let mut seen_non_space = false;
+        let mut last_space_break: Option<usize> = None;
+        let mut last_cjk_break: Option<usize> = None;
+
+        while end < clusters.len() {
+            let (g, gw) = clusters[end];
+            if width + gw > limit {
+                break;
+            }
+            width += gw;
+            if g == " " {
+                if seen_non_space {
+                    last_space_break = Some(end);
+                }
+            } else {
+                seen_non_space = true;
+                if is_japanese_breakable(g) {
+                    last_cjk_break = Some(end + 1);
+                }
+            }
+            end += 1;
+        }
+
+        if end == clusters.len() {
+            out.push(join_clusters(&clusters[start..end]));
+            break;
+        }
+
+        if end == start {
+            out.push(clusters[start].0.to_owned());
+            start += 1;
+            line_idx += 1;
+            continue;
+        }
+
+        let (slice_end, next_start) = if clusters[end].0 == " " {
+            (end, end + 1)
+        } else if clusters[end - 1].0 == " " && seen_non_space {
+            (end - 1, end)
+        } else if is_japanese_breakable(clusters[end - 1].0) {
+            (end, end)
+        } else if let Some(sp) = last_space_break.filter(|&sp| sp > start) {
+            (sp, sp + 1)
+        } else if let Some(cb) = last_cjk_break.filter(|&cb| cb > start) {
+            (cb, cb)
+        } else {
+            (end, end)
+        };
+
+        out.push(join_clusters(&clusters[start..slice_end]));
+        start = next_start;
+        line_idx += 1;
+    }
+
+    if out.is_empty() {
+        out.push(String::new());
+    }
+    out
 }
 
 #[cfg(test)]
@@ -2313,5 +2921,45 @@ mod tests {
             engine.ingestor.seen_kind(&opp_id, "lp:sym.reg"),
             Some(ScheduleEvidenceKind::AbstainUnseenAlt)
         );
+    }
+
+    #[test]
+    fn east_asian_width_wrap_and_cursor_math_unit_checks() {
+        assert_eq!(str_display_width("ASCII"), 5);
+        assert_eq!(str_display_width("あいう漢。"), 10);
+        assert_eq!(str_display_width("ｱｲｳｴｵ"), 5);
+        assert_eq!(str_display_width("ｶﾞﾊﾟ"), 4);
+        assert_eq!(str_display_width("か\u{3099}は\u{309A}e\u{0301}"), 5);
+        assert_eq!(str_display_width("がぱé"), 5);
+
+        let wrapped = wrap_display_columns("ab cd 一二三四五か\u{3099}ｶﾞ", 10);
+        for line in &wrapped {
+            assert!(str_display_width(line) <= 10, "overflowed: {line:?}");
+        }
+        assert!(wrapped.iter().any(|l| l.contains("か\u{3099}")));
+        assert!(wrapped.iter().any(|l| l.contains("ｶﾞ")));
+
+        assert_eq!(
+            cursor_column_after("> ", "あ漢ｱｶﾞか\u{3099}e\u{0301}", 40),
+            12
+        );
+        assert_eq!(
+            cursor_position_after("> ", &format!("{}漢", "a".repeat(37)), 40),
+            CursorPosition { row: 1, col: 2 }
+        );
+
+        let mut buf = Vec::new();
+        {
+            let mut emitter = LineEmitter::new(&mut buf, Some(20));
+            emitter.write_prompt().unwrap();
+            emitter.emit_line("一二三四五六七八九十").unwrap();
+        }
+        let text = String::from_utf8(buf).unwrap();
+        for line in text.lines() {
+            assert!(
+                str_display_width(line) <= 20,
+                "prompt-prefixed line overflowed 20 cols: {line:?}"
+            );
+        }
     }
 }
