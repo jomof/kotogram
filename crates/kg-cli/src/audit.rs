@@ -14,9 +14,12 @@ use kg_contracts::{
 };
 use kg_graph::{
     audit_graph_file, AuditConfig, Blocker, CycleKind, GraduationMode, GraphAuditReport,
-    IntroBlockerReason, LpId, PromptBlockerReason, SolveConfig, WitnessVerificationStatus,
+    IntroBlockerReason, JlptBand, LpDomain, LpId, PromptBlockerReason, SolveConfig,
+    WitnessVerificationStatus,
 };
 use sha2::{Digest, Sha256};
+
+use crate::staged::{audit_staged_dir, StagedAuditReport};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum OutputFormat {
@@ -79,6 +82,16 @@ pub struct AuditArgs {
     /// Optional output path for the canonical `kotogram-combined-dispositions/v1` JSON report.
     #[arg(long, value_name = "PATH", requires = "dispositions_dir")]
     pub dispositions_out: Option<PathBuf>,
+
+    /// Optional directory of staged pack subdirectories (`<DIR>/*/lp-graph.json`) to audit
+    /// fail-closed for prompt collisions, draft structural cycles, and simulated-approved cycles
+    /// and asymmetric confusables (`kotogram-staged-audit/v1`; always unratified).
+    #[arg(long, value_name = "DIR")]
+    pub staged_dir: Option<PathBuf>,
+
+    /// Optional output path for the canonical `kotogram-staged-audit/v1` JSON report.
+    #[arg(long, value_name = "PATH", requires = "staged_dir")]
+    pub staged_report_out: Option<PathBuf>,
 }
 
 struct RepoDiagnostics {
@@ -133,6 +146,43 @@ pub fn run(args: AuditArgs) -> Result<()> {
     } else {
         None
     };
+
+    let staged_audit = if let Some(dir) = args.staged_dir.as_deref() {
+        let report = run_staged_audit(dir, args.staged_report_out.as_deref())?;
+        Some((dir, report))
+    } else {
+        None
+    };
+
+    let standalone_staged_mode = staged_audit.is_some()
+        && args.evidence.is_empty()
+        && args.graph.is_none()
+        && args.dispositions_dir.is_none();
+
+    if standalone_staged_mode {
+        let (dir, report) = staged_audit.as_ref().expect("staged_audit present");
+        match args.format {
+            OutputFormat::Json => {
+                print!(
+                    "{}",
+                    report
+                        .to_json_pretty()
+                        .context("failed to serialize staged audit report")?
+                );
+            }
+            OutputFormat::Text => print_staged_text_report(dir, report),
+        }
+        if !report.passed {
+            bail!("{}", report.failure_summary());
+        }
+        return Ok(());
+    }
+
+    if let Some((_, report)) = staged_audit.as_ref() {
+        if !report.passed {
+            bail!("{}", report.failure_summary());
+        }
+    }
 
     let diag = inspect_repo(&args.repo_root);
     let evidence_mode = !args.evidence.is_empty();
@@ -248,6 +298,7 @@ pub fn run(args: AuditArgs) -> Result<()> {
             evidence_mode,
             graph_audit.as_ref(),
             dispositions_audit.as_ref(),
+            staged_audit.as_ref(),
         ),
     }
 
@@ -297,6 +348,17 @@ fn run_dispositions_audit(
             .to_json_pretty()
             .context("failed to serialize combined dispositions report")?;
         write_report_file(out_path, &json, "combined dispositions report")?;
+    }
+    Ok(report)
+}
+
+fn run_staged_audit(dir: &Path, report_out: Option<&Path>) -> Result<StagedAuditReport> {
+    let report = audit_staged_dir(dir)?;
+    if let Some(out_path) = report_out {
+        let json = report
+            .to_json_pretty()
+            .context("failed to serialize staged audit report")?;
+        write_report_file(out_path, &json, "staged audit report")?;
     }
     Ok(report)
 }
@@ -426,6 +488,7 @@ fn print_text_report(
     evidence_mode: bool,
     graph_audit: Option<&(&Path, GraphAuditReport)>,
     dispositions_audit: Option<&(&Path, CombinedDispositionsReport)>,
+    staged_audit: Option<&(&Path, StagedAuditReport)>,
 ) {
     if evidence_mode {
         println!("Kotogram Rubric Evidence Audit ({})", snapshot.schema);
@@ -612,6 +675,128 @@ fn print_text_report(
         println!(
             "  note                           : {}",
             report.points_preview_note
+        );
+    }
+    if let Some((dir, report)) = staged_audit {
+        println!();
+        print_staged_text_report(dir, report);
+    }
+}
+
+fn print_staged_text_report(dir: &Path, report: &StagedAuditReport) {
+    println!(
+        "Kotogram Staged Packs Audit ({}) — honest unratified gate (no rubric self-certification):",
+        report.schema
+    );
+    println!("  staged dir                     : {}", dir.display());
+    println!("  edition_id                     : {}", report.edition_id);
+    println!(
+        "  rubric_eligible                : {}",
+        report.rubric_eligible
+    );
+    println!("  passed                         : {}", report.passed);
+    println!("  pack_count                     : {}", report.pack_count);
+    println!(
+        "  LPs (raw / unique / tail)      : {} / {} / {}",
+        report.raw_lp_count, report.unique_lp_count, report.tail_lp_count
+    );
+    println!(
+        "  unique prompts                 : {}",
+        report.unique_prompt_count
+    );
+    println!(
+        "  duplicate LP IDs               : {}",
+        report.duplicate_lp_ids.len()
+    );
+    println!(
+        "  prompt ID collisions           : {}",
+        report.prompt_collisions.len()
+    );
+    println!(
+        "  bands (N5/N4/N3/N2/N1)         : {}/{}/{}/{}/{}",
+        report.band_counts.get(&JlptBand::N5).copied().unwrap_or(0),
+        report.band_counts.get(&JlptBand::N4).copied().unwrap_or(0),
+        report.band_counts.get(&JlptBand::N3).copied().unwrap_or(0),
+        report.band_counts.get(&JlptBand::N2).copied().unwrap_or(0),
+        report.band_counts.get(&JlptBand::N1).copied().unwrap_or(0)
+    );
+    println!(
+        "  domains (grammar / vocab)      : {} / {}",
+        report
+            .domain_counts
+            .get(&LpDomain::Grammar)
+            .copied()
+            .unwrap_or(0),
+        report
+            .domain_counts
+            .get(&LpDomain::Vocab)
+            .copied()
+            .unwrap_or(0)
+    );
+    println!(
+        "  merged external scaffolds      : {}",
+        report.merged_external_scaffolds_count
+    );
+    println!(
+        "  merged draft cycles            : {}",
+        report.merged_draft_structural_cycles.len()
+    );
+    println!(
+        "  sim-approved cycles            : {}",
+        report.simulated_approved_cycle_count
+    );
+    println!(
+        "  sim-approved asym confusables  : {}",
+        report.simulated_approved_asymmetric_confusable_count
+    );
+    println!(
+        "  combined packs sha256          : {}",
+        report.combined_packs_sha256
+    );
+    if !report.duplicate_lp_packs.is_empty() {
+        println!("  Cross-Pack LP Overlaps:");
+        for (lp_id, owners) in &report.duplicate_lp_packs {
+            println!("    - {lp_id} ({})", owners.join(", "));
+        }
+    }
+    if !report.prompt_collisions.is_empty() {
+        println!("  PROMPT ID COLLISIONS DETECTED:");
+        for collision in &report.prompt_collisions {
+            println!(
+                "    - {} ({})",
+                collision.prompt_id,
+                collision.packs.join(", ")
+            );
+        }
+    }
+    if !report.merged_draft_structural_cycles.is_empty() {
+        println!("  MERGED DRAFT STRUCTURAL CYCLES DETECTED:");
+        for cycle in &report.merged_draft_structural_cycles {
+            let kind = cycle_kind_label(cycle.cycle_kind);
+            let members = join_lp_ids(&cycle.members);
+            if cycle.eliminated_or_blockers.is_empty() {
+                println!("    - [{kind}] {members}");
+            } else {
+                let eliminated = join_lp_ids(&cycle.eliminated_or_blockers);
+                println!("    - [{kind}] {members} (eliminated OR blockers: {eliminated})");
+            }
+        }
+    }
+    if !report.simulated_approved_asymmetric_confusables.is_empty() {
+        println!("  SIMULATED-APPROVED ASYMMETRIC CONFUSABLES DETECTED:");
+        for asym in &report.simulated_approved_asymmetric_confusables {
+            println!("    - {} -> {}", asym.lp, asym.target);
+        }
+    }
+    println!("  Packs:");
+    for pack in &report.packs {
+        println!(
+            "    - {:<16} lps={:<4} prompts={:<4} draft_cycles={} sha256={}",
+            pack.name,
+            pack.lp_count,
+            pack.prompt_count,
+            pack.draft_structural_cycles_count,
+            &pack.sha256[..12]
         );
     }
 }

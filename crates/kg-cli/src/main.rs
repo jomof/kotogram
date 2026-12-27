@@ -4,6 +4,7 @@ mod audit;
 mod corpus;
 mod play;
 mod rpc_cmd;
+mod staged;
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
