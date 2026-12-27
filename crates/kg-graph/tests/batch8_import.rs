@@ -1103,8 +1103,8 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b3.summary.split_sources_complete
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 131);
-    assert_eq!(combined_quarantined, 19);
+    assert_eq!(combined_audited, 132);
+    assert_eq!(combined_quarantined, 18);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 32);
@@ -1193,12 +1193,12 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(131));
+    assert_eq!(cr1.numerator, Some(132));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(19));
+    assert_eq!(cr1.quarantined, Some(18));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 131 / 1374) = floor(45850 / 1374) = 33 centipoints = 0.33 pts.
+    // floor(350 * 132 / 1374) = floor(46200 / 1374) = 33 centipoints = 0.33 pts.
     assert!((cr1.earned_points - 0.33).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(

@@ -25,13 +25,49 @@
     "source_content_sha256": "b5ed82416753fe6130d8251d9f8e918315cd97042a21e1e967c64b50f9bd674d",
     "source_manifest_sha256": "498322393905ea3e0dceb0437a9097eb31f6bd554843dab66984faec067db0eb",
     "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "unquarantine_b2_desu": {
+      "applied_by": "unquarantine-b2-desu",
+      "lease": "lse_147",
+      "fence": 147,
+      "file": "です (polite copula).yaml",
+      "file_sha256": "89875661401a7d5cc7b565ef27cc89a4e41a47379b75fd7f1462c12aa21d7d26",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "merged_into_lp_id": "lp:gram.desu.polite-copula",
+      "merged_into_graph_ref": "data/staged/starter/lp-graph.json",
+      "merged_into_graph_sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+      "merged_into_content_sha256": "639792bd26862d1a0fce60f39dad67137707624c27297211ee8cd5e50da502d7",
+      "starter_source_content_sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+      "starter_review_verdicts_sha256": "f562f966d9f871057d142542e4df01d93eb96fb60d9c0f3addde2d79207f9cbb",
+      "starter_review_report_sha256": "698fc82e503490b417bc720dd19c3499fece2146ec701ccce0c5c0c4d4c0c816",
+      "starter_reviewer_id": "review-starter-patch",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:morph.na-adj.predicative"
+      ],
+      "staged_target_graph_ref": "data/staged/batch8/lp-graph.json",
+      "staged_target_graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+      "staged_target_content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+      "batch8_source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+      "review_verdicts_sha256": "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9",
+      "review_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+      "reviewer_id": "review-b9",
+      "review_lease": "lse_128",
+      "review_fence": 128,
+      "prior_batch2_dispositions_sha256": "986001c2eebbca8942209ec48ad639e1706946d3d3e64a64de6a3290b63579c5",
+      "remaining_quarantined_files": [
+        "Verb[(ら)れる] (potential).yaml",
+        "Verb[(ら)れる] (direct passive).yaml",
+        "ばかり (only・just, often with nuance of excess).yaml",
+        "限り (limit・extent).yaml"
+      ]
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 20,
-    "quarantined": 5,
+    "audited_dispositions": 21,
+    "quarantined": 4,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
@@ -53,16 +89,16 @@
     "counts_by_disposition_accepted": {
       "imported": 15,
       "split_imported": 4,
-      "merged_into": 1,
+      "merged_into": 2,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 0,
       "split_imported": 3,
-      "merged_into": 2,
+      "merged_into": 1,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). All 5 quarantined files passed review with 0 defects and 0 holds: 3 split_imported files have unauthored owed_descendant_lp_ids, and 2 merged_into files have both unauthored owed_descendant_lp_ids and Starter v2 targets not yet staged under data/staged/."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml was promoted from quarantined to accepted once lp:gram.desu.polite-copula landed in data/staged/starter/lp-graph.json and its sole owed LP lp:morph.na-adj.predicative landed in data/staged/batch8/lp-graph.json (review-b9 #337, accept). All 4 remaining quarantined files passed review with 0 defects and 0 holds: 3 split_imported files (Verb[(ら)れる] (potential), ばかり, 限り) and 1 merged_into file (Verb[(ら)れる] (direct passive), whose Starter v2 target is staged but whose 2 owed irregular voice LPs remain unauthored with locked_to: null)."
   },
   "exclusions": [],
   "files": [
@@ -73,7 +109,7 @@
       "jlpt": "N5",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:gram.desu.polite-copula",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/starter/lp-graph.json",
       "merge": {
         "target_lp": "lp:gram.desu.polite-copula",
         "target_pack": "curator-starter-patch/revised-starter-pack-v2.json",
@@ -102,13 +138,44 @@
         ],
         "rule": "The merge covers only what the target's sentences practise. If a locked file or an owed LP drops its part, this merge goes back to review."
       },
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "merged_into has 1 unauthored owed_descendant_lp_ids: lp:morph.na-adj.predicative",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
-      "owed_descendant_lp_ids": [
-        "lp:morph.na-adj.predicative"
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:morph.na-adj.predicative",
+          "pack": "batch8",
+          "graph_ref": "data/staged/batch8/lp-graph.json",
+          "graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+          "content_ref": "data/staged/batch8/content.json",
+          "content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+          "source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+          "source_file": "な-Adjective (predicate form).yaml",
+          "source_file_sha256": "9263f486bbe03fd438f3dc73540e733a96d4801805068a2bb7af85b53808cdad",
+          "author_ids": [
+            "curator-b9"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b9",
+          "review_lease": "lse_128",
+          "review_fence": 128,
+          "review_verdicts_sha256": "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9",
+          "review_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+          "prompt_ids": [
+            "st:b8.morph.na-adj.predicative/delayed_1",
+            "st:b8.morph.na-adj.predicative/delayed_2",
+            "st:b8.morph.na-adj.predicative/intro",
+            "st:b8.morph.na-adj.predicative/probe"
+          ],
+          "canonical_desu_prompt_ids": [
+            "st:b8.morph.na-adj.predicative/intro",
+            "st:b8.morph.na-adj.predicative/delayed_1"
+          ],
+          "formerly_owed": true
+        }
       ],
       "covered_by_files": [],
       "exclusion_approval": null,
