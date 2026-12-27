@@ -14,4 +14,4 @@ sha2 = "0.10"
 thiserror = "2"
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = { package = "kg-tempdir", path = "../../tools/kg-tempdir" }

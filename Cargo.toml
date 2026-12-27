@@ -14,6 +14,7 @@ members = [
     "crates/kg-schedule",
 ]
 default-members = ["crates/kg-cli"]
+exclude = ["tools/kg-tempdir"]
 
 [workspace.package]
 version = "0.1.0"

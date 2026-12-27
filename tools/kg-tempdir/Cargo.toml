@@ -1,0 +1,11 @@
+[package]
+name = "kg-tempdir"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pure-std RAII temporary directory helper for Kotogram tests."
+publish = false
+
+[lib]
+name = "kg_tempdir"
+path = "src/lib.rs"
