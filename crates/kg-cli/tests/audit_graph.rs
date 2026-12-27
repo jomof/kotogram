@@ -7,11 +7,11 @@ use std::process::{Command, Output};
 
 use kg_contracts::{LetterGrade, ScorecardSnapshot, ALL_SUBGATE_SPECS};
 use kg_graph::{
-    ApprovalStatus, AuthorModelFamily, Band, ContrastAxis, EditionId, EvidenceKind, EvidenceRules,
-    FixtureOrigin, GraphAuditReport, IntroSpec, IntroStatus, Lineage, LpDomain, LpGraph, LpId,
-    LpKind, LpNode, PrereqBundle, ProductionContrast, PromptId, PromptRecord, PromptRole,
-    RegisterProfile, RootKind, SpanKind, SpanRequirement, UtilityEstimate,
-    WitnessVerificationStatus,
+    ApprovalStatus, AuthorModelFamily, Band, ContrastAxis, CycleKind, DraftStructuralCycle,
+    EditionId, EvidenceKind, EvidenceRules, FixtureOrigin, GraphAuditReport, IntroSpec,
+    IntroStatus, Lineage, LpDomain, LpGraph, LpId, LpKind, LpNode, PrereqBundle,
+    ProductionContrast, PromptId, PromptRecord, PromptRole, RegisterProfile, RootKind, SpanKind,
+    SpanRequirement, UtilityEstimate, WitnessVerificationStatus,
 };
 use serde_json::{json, Value};
 use tempfile::TempDir;
@@ -484,4 +484,102 @@ fn audit_graph_strict_acyclic_and_error_cases() {
         tmp.path().join("out.json").to_str().unwrap(),
     ]);
     assert!(!out_without_graph.status.success());
+}
+
+fn mark_graph_draft(graph: &mut LpGraph) {
+    for node in graph.nodes.values_mut() {
+        node.intro_spec = IntroSpec {
+            status: IntroStatus::Draft,
+            intro_id: None,
+            content_ref: None,
+            author_model_family: None,
+            author_id: None,
+            reviewer_id: None,
+            distinct_intro_prompt_id: None,
+        };
+    }
+    for prompt in graph.prompts.values_mut() {
+        prompt.status = ApprovalStatus::Draft;
+    }
+}
+
+#[test]
+fn audit_graph_surfaces_draft_cycles_and_keeps_scorecard_json_valid() {
+    let tmp = TempDir::new().unwrap();
+
+    // Draft graph with a planted cycle: strict blockers show 0 cycles, draft diagnostics catch it.
+    let mut draft_cycle = blocked_cycle_graph();
+    mark_graph_draft(&mut draft_cycle);
+    let draft_cycle_path = write_graph(tmp.path(), "draft-cycle.json", &draft_cycle);
+    let draft_cycle_out = tmp.path().join("reports/draft-cycle-report.json");
+
+    let text_out = run_audit_raw(&[
+        "--graph",
+        draft_cycle_path.to_str().unwrap(),
+        "--strict-acyclic",
+        "--graph-report-out",
+        draft_cycle_out.to_str().unwrap(),
+        "--captured-at",
+        CAPTURED_AT,
+        "--git-commit",
+        COMMIT,
+    ]);
+    assert!(text_out.status.success());
+    let stdout = String::from_utf8(text_out.stdout).unwrap();
+    assert!(stdout.contains("strict cycle blockers          : 0"));
+    assert!(stdout.contains("draft structural cycles        : 1"));
+    assert!(stdout.contains("WARNING (unapproved/draft LPs)"));
+    assert!(stdout.contains("DRAFT STRUCTURAL CYCLES DETECTED:"));
+    assert!(stdout.contains("[prereq] lp:sym:a, lp:sym:b"));
+
+    let report: GraphAuditReport =
+        serde_json::from_slice(&fs::read(&draft_cycle_out).unwrap()).unwrap();
+    assert_eq!(report.schema_version, "kotogram-graph-audit/v1");
+    assert!(!report.passed);
+    assert!(!report.rubric_eligible);
+    assert_eq!(
+        report.draft_structural_cycles,
+        vec![DraftStructuralCycle {
+            members: vec![LpId::from("lp:sym:a"), LpId::from("lp:sym:b")],
+            cycle_kind: CycleKind::Prereq,
+            eliminated_or_blockers: Vec::new(),
+        }]
+    );
+
+    // `--format json` remains strictly valid `kotogram-scorecard/v1` with cap 89 and 0 Row 5 pts.
+    let snap = run_audit_json(&["--graph", draft_cycle_path.to_str().unwrap()]);
+    assert!(snap
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 89 && c.reason == "unresolved_reachability_blocker"));
+    assert_eq!(snap.rows[4].earned_points, 0.0);
+
+    // Acyclic draft graph warns about draft LPs and omits `draft_structural_cycles` in JSON.
+    let mut draft_ok = valid_symbolic_graph();
+    mark_graph_draft(&mut draft_ok);
+    let draft_ok_path = write_graph(tmp.path(), "draft-ok.json", &draft_ok);
+    let draft_ok_out = tmp.path().join("reports/draft-ok-report.json");
+
+    let ok_text = run_audit_raw(&[
+        "--graph",
+        draft_ok_path.to_str().unwrap(),
+        "--graph-report-out",
+        draft_ok_out.to_str().unwrap(),
+        "--captured-at",
+        CAPTURED_AT,
+        "--git-commit",
+        COMMIT,
+    ]);
+    assert!(ok_text.status.success());
+    let ok_stdout = String::from_utf8(ok_text.stdout).unwrap();
+    assert!(ok_stdout.contains("strict cycle blockers          : 0"));
+    assert!(ok_stdout.contains("draft structural cycles        : 0"));
+    assert!(ok_stdout.contains("WARNING (unapproved/draft LPs)"));
+    assert!(!ok_stdout.contains("DRAFT STRUCTURAL CYCLES DETECTED:"));
+
+    let ok_raw = fs::read_to_string(&draft_ok_out).unwrap();
+    assert!(!ok_raw.contains("draft_structural_cycles"));
+    let ok_report: GraphAuditReport = serde_json::from_str(&ok_raw).unwrap();
+    assert!(ok_report.draft_structural_cycles.is_empty());
+    assert!(!ok_report.passed);
 }

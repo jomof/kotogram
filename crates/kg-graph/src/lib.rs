@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod audit;
+pub mod draft_cycles;
 pub mod schema;
 pub mod solver;
 pub mod starvation;
@@ -17,6 +18,7 @@ pub use audit::{
     WitnessVerificationStatus, audit_graph, audit_graph_file, audit_graph_json_str,
     emit_audit_report_json, emit_audit_report_json_from_file,
 };
+pub use draft_cycles::{DraftStructuralCycle, detect_draft_cycles};
 pub use schema::{
     AddresseePoliteness, ApprovalStatus, AuthorModelFamily, Band, CONTRACT_SYMBOLIC_ID_PREFIX,
     CoPracticeLink, CoPracticeMode, ConfusableDirection, ConfusableLink, ConfusableRelation,

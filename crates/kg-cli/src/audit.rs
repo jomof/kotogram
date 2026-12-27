@@ -13,8 +13,8 @@ use kg_contracts::{
     ScorecardSnapshot, LEGACY_YAML_DENOMINATOR,
 };
 use kg_graph::{
-    audit_graph_file, AuditConfig, GraduationMode, GraphAuditReport, SolveConfig,
-    WitnessVerificationStatus,
+    audit_graph_file, AuditConfig, Blocker, CycleKind, GraduationMode, GraphAuditReport,
+    IntroBlockerReason, LpId, PromptBlockerReason, SolveConfig, WitnessVerificationStatus,
 };
 use sha2::{Digest, Sha256};
 
@@ -329,6 +329,80 @@ fn witness_status_label(status: WitnessVerificationStatus) -> &'static str {
     }
 }
 
+fn cycle_kind_label(kind: CycleKind) -> &'static str {
+    match kind {
+        CycleKind::Prereq => "prereq",
+        CycleKind::PromptSupport => "prompt_support",
+        CycleKind::Mixed => "mixed",
+    }
+}
+
+fn join_lp_ids(ids: &[LpId]) -> String {
+    ids.iter().map(LpId::as_str).collect::<Vec<_>>().join(", ")
+}
+
+fn print_graph_cycle_diagnostics(report: &GraphAuditReport) {
+    let mut strict_cycles = 0usize;
+    let mut draft_intros = 0usize;
+    let mut other_invalid_intros = 0usize;
+    let mut draft_only_prompts = 0usize;
+    let mut missing_prereq_refs = 0usize;
+
+    for blocker in &report.report.blockers {
+        match blocker {
+            Blocker::UnsatisfiableAndOrCycle { .. } => strict_cycles += 1,
+            Blocker::InvalidIntro {
+                reason: IntroBlockerReason::Draft,
+                ..
+            } => draft_intros += 1,
+            Blocker::InvalidIntro { .. } => other_invalid_intros += 1,
+            Blocker::MissingSupportPrompt {
+                reason: PromptBlockerReason::DraftOrRejectedOnly,
+                ..
+            } => draft_only_prompts += 1,
+            Blocker::MissingReference { field, .. } if field.starts_with("prereqs[") => {
+                missing_prereq_refs += 1;
+            }
+            _ => {}
+        }
+    }
+
+    println!("  strict cycle blockers          : {strict_cycles}");
+    println!(
+        "  draft structural cycles        : {}",
+        report.draft_structural_cycles.len()
+    );
+    if draft_intros > 0 || other_invalid_intros > 0 || draft_only_prompts > 0 {
+        println!(
+            "  WARNING (unapproved/draft LPs) : {draft_intros} draft intro(s), \
+{other_invalid_intros} other invalid/unapproved intro(s), {draft_only_prompts} \
+draft/rejected-only prompt LP(s) are excluded from strict cycle detection in \
+report.blockers; inspect draft structural cycles above (diagnostic only; does not \
+grant teachability or rubric credit)."
+        );
+    }
+    if missing_prereq_refs > 0 {
+        println!(
+            "  NOTE (partial-pack prereqs)    : {missing_prereq_refs} missing prereq ref(s) \
+outside graph.nodes are treated as externally satisfiable during draft cycle check; \
+audit the merged graph to verify cross-pack cycles."
+        );
+    }
+    if !report.draft_structural_cycles.is_empty() {
+        println!("  DRAFT STRUCTURAL CYCLES DETECTED:");
+        for cycle in &report.draft_structural_cycles {
+            let kind = cycle_kind_label(cycle.cycle_kind);
+            let members = join_lp_ids(&cycle.members);
+            if cycle.eliminated_or_blockers.is_empty() {
+                println!("    - [{kind}] {members}");
+            } else {
+                let eliminated = join_lp_ids(&cycle.eliminated_or_blockers);
+                println!("    - [{kind}] {members} (eliminated OR blockers: {eliminated})");
+            }
+        }
+    }
+}
+
 fn record_graph_failure(
     snap: &mut ScorecardSnapshot,
     graph_path: &Path,
@@ -491,6 +565,7 @@ fn print_text_report(
             "  rubric eligible                : {}",
             report.rubric_eligible
         );
+        print_graph_cycle_diagnostics(report);
     }
     if let Some((dir, report)) = dispositions_audit {
         println!();

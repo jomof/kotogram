@@ -1592,7 +1592,7 @@ fn find_mutual_bootstrap_clusters(
     clusters
 }
 
-fn diagnose_residual(cg: &CompiledGraph, in_b: &[bool], blockers: &mut Vec<Blocker>) {
+pub(crate) fn diagnose_residual(cg: &CompiledGraph, in_b: &[bool], blockers: &mut Vec<Blocker>) {
     let n = cg.ids.len();
     let mut in_l = vec![false; n];
     for u in 0..n {

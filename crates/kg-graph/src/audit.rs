@@ -1,6 +1,7 @@
 //! Audit report entry points linking `kg-graph` teachability solving, independent
 //! witness verification, and `kg-contracts` hard-cap signals for `kg audit`.
 
+use crate::draft_cycles::{DraftStructuralCycle, detect_draft_cycles};
 use crate::schema::{EditionId, FixtureOrigin, LpGraph};
 use crate::solver::{SolveConfig, SolveReport, solve_teachability, verify_witness};
 use crate::starvation::{StarvationConfig, StarvationReport, simulate_frontier_starvation};
@@ -62,6 +63,11 @@ pub struct GraphAuditReport {
     pub report: SolveReport,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starvation: Option<StarvationReport>,
+    /// Unsatisfiable AND/OR cycles detected across all LP nodes regardless of
+    /// `IntroStatus::Draft` / `ApprovalStatus::Draft` gates (purely diagnostic;
+    /// never grants teachability, witness, or rubric credit).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub draft_structural_cycles: Vec<DraftStructuralCycle>,
 }
 
 impl GraphAuditReport {
@@ -139,6 +145,7 @@ pub fn audit_graph(graph: &LpGraph, config: &AuditConfig) -> GraphAuditReport {
         .starvation_config
         .as_ref()
         .map(|sc| simulate_frontier_starvation(graph, sc));
+    let draft_structural_cycles = detect_draft_cycles(graph);
 
     let passed = report.teachable && witness_verification == WitnessVerificationStatus::Verified;
     let blocker_count = report.blockers.len();
@@ -203,6 +210,7 @@ pub fn audit_graph(graph: &LpGraph, config: &AuditConfig) -> GraphAuditReport {
         active_caps,
         report,
         starvation,
+        draft_structural_cycles,
     }
 }
 
