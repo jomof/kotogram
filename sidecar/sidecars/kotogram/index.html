@@ -9,6 +9,15 @@
 </head>
 <body>
   <kg-play id="kotogram-play"></kg-play>
+  <footer id="admin-bar" class="admin-bar" hidden>
+    <span id="admin-rev" class="admin-rev"></span>
+    <span class="admin-actions">
+      <button id="admin-reset-btn" type="button">Reset progress</button>
+      <button id="admin-confirm-btn" type="button" hidden>Confirm reset</button>
+      <button id="admin-cancel-btn" type="button" hidden>Cancel</button>
+    </span>
+    <span id="admin-status" class="admin-status" role="status" aria-live="polite"></span>
+  </footer>
   <script type="module" src="/kg-play.js"></script>
   <script type="module">
     const root = document.documentElement;
@@ -36,8 +45,15 @@
 
     await customElements.whenDefined('kg-play');
     const kg = document.getElementById('kotogram-play');
+    const adminBar = document.getElementById('admin-bar');
+    const adminRev = document.getElementById('admin-rev');
+    const resetBtn = document.getElementById('admin-reset-btn');
+    const confirmBtn = document.getElementById('admin-confirm-btn');
+    const cancelBtn = document.getElementById('admin-cancel-btn');
+    const adminStatus = document.getElementById('admin-status');
+
     if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
-      kg.transport = async (req) => {
+      const transportFn = async (req) => {
         const res = await window.sidecar.fetch('/api/rpc', {
           method: 'POST',
           body: JSON.stringify(req),
@@ -46,6 +62,64 @@
         if (!text) return null;
         return JSON.parse(text);
       };
+      kg.setAttribute('session-id', 'local-main');
+      kg.transport = transportFn;
+
+      const setConfirming = (confirming) => {
+        if (resetBtn) resetBtn.hidden = confirming;
+        if (confirmBtn) confirmBtn.hidden = !confirming;
+        if (cancelBtn) cancelBtn.hidden = !confirming;
+      };
+
+      resetBtn?.addEventListener('click', () => {
+        if (adminStatus) adminStatus.textContent = '';
+        setConfirming(true);
+      });
+      cancelBtn?.addEventListener('click', () => {
+        setConfirming(false);
+        if (adminStatus) adminStatus.textContent = '';
+      });
+      confirmBtn?.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        if (adminStatus) adminStatus.textContent = 'Resetting...';
+        try {
+          const res = await window.sidecar.fetch('/api/admin/reset', {
+            method: 'POST',
+            body: JSON.stringify({ confirm: true }),
+          });
+          const body = await res.json();
+          if (res.ok && body?.ok === true) {
+            setConfirming(false);
+            if (adminStatus) adminStatus.textContent = 'Reset to start.';
+            kg.transport = null;
+            kg.transport = transportFn;
+          } else {
+            if (adminStatus) adminStatus.textContent = body?.error || 'Reset failed.';
+          }
+        } catch {
+          if (adminStatus) adminStatus.textContent = 'Reset failed.';
+        } finally {
+          confirmBtn.disabled = false;
+        }
+      });
+
+      try {
+        const capRes = await window.sidecar.fetch('/api/admin/capabilities', {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+        if (capRes.ok) {
+          const caps = await capRes.json();
+          if (caps?.adminResetEnabled === true && adminBar) {
+            if (adminRev && typeof caps.buildRev === 'string' && caps.buildRev) {
+              adminRev.textContent = caps.buildRev;
+            }
+            adminBar.hidden = false;
+          }
+        }
+      } catch {
+        // Admin controls remain hidden if capability probe fails.
+      }
     }
   </script>
 </body>

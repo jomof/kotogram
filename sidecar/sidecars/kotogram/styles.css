@@ -20,3 +20,53 @@ body {
   background: var(--kg-bg) !important;
   color: var(--kg-fg) !important;
 }
+
+.admin-bar {
+  max-width: 704px;
+  margin-inline: auto;
+  padding: 0.75em 1em 1em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.75em;
+  border-top: 1px solid color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
+  font: 400 0.8125em/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: color-mix(in oklab, var(--kg-fg) 72%, var(--kg-bg));
+}
+
+.admin-bar[hidden] {
+  display: none !important;
+}
+
+.admin-rev {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.admin-actions {
+  display: inline-flex;
+  gap: 0.5em;
+  margin-inline-start: auto;
+}
+
+.admin-bar button {
+  padding: 0.35em 0.7em;
+  border: 1px solid color-mix(in oklab, var(--kg-fg) 42%, var(--kg-bg));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kg-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-bar button:focus-visible {
+  outline: 2px solid var(--kg-fg);
+  outline-offset: 2px;
+}
+
+.admin-bar button[hidden] {
+  display: none !important;
+}
+
+.admin-status {
+  min-height: 1em;
+}

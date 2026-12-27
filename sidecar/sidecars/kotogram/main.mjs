@@ -13,8 +13,8 @@
  * Verification status: UNVERIFIED in a live Jetski/Antigravity host (see `sidecar/README.md`).
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 
@@ -43,6 +43,18 @@ if (!dataDir) {
 const INDEX_HTML = readFileSync(join(__dirname, 'index.html'), 'utf-8');
 const STYLES_CSS = readFileSync(join(__dirname, 'styles.css'), 'utf-8');
 const KG_PLAY_JS = readFileSync(join(__dirname, 'kg-play.js'), 'utf-8');
+
+const pluginRoot = resolve(__dirname, '..', '..');
+const adminResetEnabled =
+  process.env.KOTOGRAM_ADMIN_RESET === '1' || existsSync(join(pluginRoot, '.admin-reset-enabled'));
+const buildRevPath = join(pluginRoot, 'data', 'build-rev.txt');
+let buildRev = null;
+if (existsSync(buildRevPath)) {
+  const rawRev = readFileSync(buildRevPath, 'utf-8').trim();
+  if (rawRev && rawRev.length <= 64) {
+    buildRev = rawRev;
+  }
+}
 
 const bridge = new KgRpcBridge({
   binaryPath: process.env.KOTOGRAM_BIN || undefined,
@@ -185,6 +197,39 @@ app.api(
 
 // POST-only non-sensitive bridge readiness status (never returns private learner data).
 app.api('/api/bridge-status', () => bridge.status(), 'POST');
+
+// POST-only admin capability probe (exposes no paths or private learner data).
+app.api(
+  '/api/admin/capabilities',
+  () => ({
+    adminResetEnabled,
+    buildRev,
+    packLoaded: bridge.hasPack(),
+  }),
+  'POST'
+);
+
+// POST-only opt-in admin reset (disabled unless KOTOGRAM_ADMIN_RESET=1 or marker file present).
+app.api(
+  '/api/admin/reset',
+  async (data) => {
+    if (!adminResetEnabled) {
+      return new Response(JSON.stringify({ ok: false, error: 'Admin reset disabled' }), {
+        contentType: 'application/json; charset=utf-8',
+        status: 403,
+      });
+    }
+    if (!isPlainObject(data) || data.confirm !== true) {
+      return new Response(JSON.stringify({ ok: false, error: 'Confirmation required' }), {
+        contentType: 'application/json; charset=utf-8',
+        status: 400,
+      });
+    }
+    await bridge.resetStore();
+    return { ok: true, reset: true };
+  },
+  'POST'
+);
 
 let shutdownPromise = null;
 

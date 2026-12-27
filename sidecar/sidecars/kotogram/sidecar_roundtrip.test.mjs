@@ -529,6 +529,7 @@ async function spawnSidecar({
   dataDir,
   profileId = 'sidecar-node-user',
   packPath = null,
+  adminReset = false,
 }) {
   const env = {
     PATH: process.env.PATH || '',
@@ -543,6 +544,9 @@ async function spawnSidecar({
   };
   if (packPath) {
     env.KOTOGRAM_PACK = packPath;
+  }
+  if (adminReset) {
+    env.KOTOGRAM_ADMIN_RESET = '1';
   }
 
   const proc = spawn(process.execPath, [`--import=${SDK.loaderUrl}`, MAIN_MJS], {
@@ -1239,6 +1243,122 @@ describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => 
       const exitInfo = await sidecar.stop();
       assert.equal(exitInfo?.code, 0, 'main.mjs must exit cleanly with code 0 on SIGTERM');
       assert.deepEqual(sidecar.kgChildPids(), [], 'no kg rpc child may linger after shutdown');
+    }
+  });
+
+  test('admin reset disabled by default (403) and capabilities reflect disabled state', async () => {
+    const scratch = makeScratchDir('kg-admin-off-');
+    const dataDir = join(scratch, 'data');
+    const token = `adm-off-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token,
+      dataDir,
+      profileId: 'adm-off-user',
+      adminReset: false,
+    });
+
+    try {
+      const capRes = await fetch(`${sidecar.baseUrl}/api/admin/capabilities`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({}),
+      });
+      assert.equal(capRes.status, 200);
+      const caps = await capRes.json();
+      assert.equal(caps.adminResetEnabled, false);
+
+      const resetRes = await fetch(`${sidecar.baseUrl}/api/admin/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ confirm: true }),
+      });
+      assert.equal(resetRes.status, 403);
+      const body = await resetRes.json();
+      assert.equal(body.ok, false);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(sidecar.kgChildPids(), []);
+    }
+  });
+
+  test('admin reset enabled requires confirm:true and wipes learner.redb back to rev 0', async () => {
+    const scratch = makeScratchDir('kg-admin-on-');
+    const dataDir = join(scratch, 'data');
+    const token = `adm-on-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token,
+      dataDir,
+      profileId: 'adm-on-user',
+      adminReset: true,
+    });
+
+    try {
+      const capRes = await fetch(`${sidecar.baseUrl}/api/admin/capabilities`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({}),
+      });
+      assert.equal(capRes.status, 200);
+      const caps = await capRes.json();
+      assert.equal(caps.adminResetEnabled, true);
+
+      const r1 = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+      });
+      assert.equal(r1.status, 200);
+      assert.equal(r1.json.result.session_rev, 1);
+
+      const unconfirmed = await fetch(`${sidecar.baseUrl}/api/admin/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ confirm: false }),
+      });
+      assert.equal(unconfirmed.status, 400);
+
+      const confirmed = await fetch(`${sidecar.baseUrl}/api/admin/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ confirm: true }),
+      });
+      assert.equal(confirmed.status, 200);
+      assert.deepEqual(await confirmed.json(), { ok: true, reset: true });
+
+      const resumed = await sidecar.rpc('session.resume', { session_id: 'local-main' });
+      assert.equal(resumed.status, 200);
+      assert.equal(resumed.json.result.session_rev, 0);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(sidecar.kgChildPids(), []);
+    }
+  });
+
+  test('corrupt learner.redb triggers one-shot .bak recovery and clean restart', async () => {
+    const scratch = makeScratchDir('kg-schema-heal-');
+    const dataDir = join(scratch, 'data');
+    const dbPath = join(resolve(dataDir), 'learner.redb');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(dbPath, Buffer.from('not-a-valid-redb-file-schema-v0'));
+
+    const bridge = new KgRpcBridge({
+      binaryPath: KG_BIN,
+      dataDir,
+      profileId: 'heal-user',
+    });
+
+    try {
+      const r = await bridge.call('session.resume', { session_id: 'local-main' });
+      assert.equal(r.result.session_rev, 0);
+      assert.equal(existsSync(`${dbPath}.bak`), true);
+      assert.equal(existsSync(dbPath), true);
+      assert.equal(bridge.status().spawnCount, 2);
+    } finally {
+      await bridge.close();
+      assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
     }
   });
 });

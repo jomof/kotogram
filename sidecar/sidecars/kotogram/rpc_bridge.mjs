@@ -7,7 +7,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,6 +62,8 @@ export class KgRpcBridge {
   #closing = false;
   #closePromise = null;
   #lastError = null;
+  #lastStderr = '';
+  #schemaHealedOnce = false;
   #spawnCount = 0;
 
   constructor({
@@ -79,12 +81,18 @@ export class KgRpcBridge {
     }
     // Default packaged binary path inside `${PLUGIN_ROOT}/bin/kg` (readable in default sandbox).
     const pluginRoot = resolve(__dirname, '..', '..');
+    const defaultPackPath = join(pluginRoot, 'data', 'pack.json');
     this.#binaryPath = binaryPath || join(pluginRoot, 'bin', 'kg');
     this.#dbPath = join(resolve(dataDir), 'learner.redb');
     this.#profileId = String(profileId);
-    this.#packPath = packPath ? String(packPath).trim() || null : null;
+    const explicitPack = packPath ? String(packPath).trim() || null : null;
+    this.#packPath = explicitPack || (existsSync(defaultPackPath) ? defaultPackPath : null);
     this.#timeoutMs = timeoutMs;
     this.#shutdownGraceMs = shutdownGraceMs;
+  }
+
+  hasPack() {
+    return Boolean(this.#packPath);
   }
 
   status() {
@@ -149,12 +157,39 @@ export class KgRpcBridge {
     try {
       return await this.#sendOnChild(child, method, params);
     } catch (err) {
-      if (allowRestart && err?.isBrokenPipe === true && !this.#closing) {
-        await this.#waitForChildExit(child);
-        return this.#callWithRestart(method, params, false);
+      if (allowRestart && !this.#closing) {
+        if (err?.isBrokenPipe === true) {
+          await this.#waitForChildExit(child);
+          return this.#callWithRestart(method, params, false);
+        }
+        if (this.#shouldHealStore()) {
+          this.#backupAndClearStore();
+          return this.#callWithRestart(method, params, false);
+        }
       }
       throw err;
     }
+  }
+
+  #shouldHealStore() {
+    return (
+      !this.#schemaHealedOnce &&
+      this.#lastStderr.includes('failed to open state store') &&
+      existsSync(this.#dbPath)
+    );
+  }
+
+  #backupAndClearStore() {
+    this.#schemaHealedOnce = true;
+    const backupPath = `${this.#dbPath}.bak`;
+    try {
+      renameSync(this.#dbPath, backupPath);
+    } catch {
+      rmSync(this.#dbPath, { force: true });
+    }
+    console.warn(
+      '[kotogram-sidecar] Backed up unreadable learner store and restarted from a clean store.'
+    );
   }
 
   #sendOnChild(child, method, params) {
@@ -260,21 +295,24 @@ export class KgRpcBridge {
     return waitPromise;
   }
 
-  close() {
-    if (this.#closePromise) {
-      return this.#closePromise;
-    }
-    this.#closing = true;
-    this.#failAllPending(new Error('kg rpc bridge shutting down'));
+  async resetStore() {
+    await this.#stopChildOnly();
+    rmSync(this.#dbPath, { force: true });
+    rmSync(`${this.#dbPath}.bak`, { force: true });
+    this.#schemaHealedOnce = false;
+    this.#lastError = null;
+    this.#lastStderr = '';
+  }
 
+  #stopChildOnly() {
+    this.#failAllPending(new Error('kg rpc bridge restarting'));
     const child = this.#child;
     if (!child || child.exitCode !== null || child.signalCode !== null) {
       this.#child = null;
-      this.#closePromise = Promise.resolve();
-      return this.#closePromise;
+      return Promise.resolve();
     }
 
-    this.#closePromise = new Promise((resolveClose) => {
+    return new Promise((resolveStop) => {
       let settled = false;
       let graceTimer = null;
       let termTimer = null;
@@ -289,7 +327,7 @@ export class KgRpcBridge {
         if (this.#child === child) {
           this.#child = null;
         }
-        resolveClose();
+        resolveStop();
       };
 
       child.once('exit', finish);
@@ -328,7 +366,15 @@ export class KgRpcBridge {
       }, this.#shutdownGraceMs);
       graceTimer.unref?.();
     });
+  }
 
+  close() {
+    if (this.#closePromise) {
+      return this.#closePromise;
+    }
+    this.#closing = true;
+    this.#failAllPending(new Error('kg rpc bridge shutting down'));
+    this.#closePromise = this.#stopChildOnly();
     return this.#closePromise;
   }
 
@@ -371,6 +417,7 @@ export class KgRpcBridge {
     this.#child = child;
     this.#spawnCount += 1;
     this.#lastError = null;
+    this.#lastStderr = '';
 
     child.stdin.on('error', (err) => {
       if (this.#child !== child || this.#closing) return;
@@ -392,6 +439,7 @@ export class KgRpcBridge {
     child.stderr.on('data', (chunk) => {
       const text = chunk.toString('utf-8').trim();
       if (text) {
+        this.#lastStderr = `${this.#lastStderr}\n${text}`.slice(-512);
         console.error(`[kotogram-sidecar][kg-rpc stderr] ${text}`);
       }
     });
