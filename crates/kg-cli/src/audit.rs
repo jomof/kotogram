@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, ValueEnum};
+use kg_cli::dispositions::{aggregate_dispositions_dir, CombinedDispositionsReport};
 use kg_contracts::{
     baseline_snapshot, evaluate_evidence_bundles, hex_lower, sha256_hex, trunc_2dp, ActiveCap,
     AuditTarget, ContentDigest, EditionId, EvidenceBundle, LoadedBundle, RowStatus,
@@ -69,6 +70,15 @@ pub struct AuditArgs {
     /// Optional output path for the standalone `kotogram-graph-audit/v1` JSON report.
     #[arg(long, value_name = "PATH", requires = "graph")]
     pub graph_report_out: Option<PathBuf>,
+
+    /// Optional directory of `batch<N>.json` (`kotogram-legacy-dispositions/v1`) manifests
+    /// to verify and aggregate deterministically (informational; no Row 1 self-certification).
+    #[arg(long, value_name = "DIR")]
+    pub dispositions_dir: Option<PathBuf>,
+
+    /// Optional output path for the canonical `kotogram-combined-dispositions/v1` JSON report.
+    #[arg(long, value_name = "PATH", requires = "dispositions_dir")]
+    pub dispositions_out: Option<PathBuf>,
 }
 
 struct RepoDiagnostics {
@@ -112,6 +122,14 @@ pub fn run(args: AuditArgs) -> Result<()> {
             args.graph_report_out.as_deref(),
         )?;
         Some((graph_path, report))
+    } else {
+        None
+    };
+
+    let dispositions_audit = if let Some(dir) = args.dispositions_dir.as_deref() {
+        let report =
+            run_dispositions_audit(dir, &content_edition, args.dispositions_out.as_deref())?;
+        Some((dir, report))
     } else {
         None
     };
@@ -224,9 +242,13 @@ pub fn run(args: AuditArgs) -> Result<()> {
         OutputFormat::Json => {
             println!("{}", serde_json::to_string_pretty(&snapshot)?);
         }
-        OutputFormat::Text => {
-            print_text_report(&snapshot, &diag, evidence_mode, graph_audit.as_ref())
-        }
+        OutputFormat::Text => print_text_report(
+            &snapshot,
+            &diag,
+            evidence_mode,
+            graph_audit.as_ref(),
+            dispositions_audit.as_ref(),
+        ),
     }
 
     Ok(())
@@ -255,22 +277,41 @@ fn run_graph_audit(
     .with_context(|| format!("failed to audit LP graph {}", graph_path.display()))?;
 
     if let Some(out_path) = report_out {
-        if let Some(parent) = out_path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent).with_context(|| {
-                    format!("failed to create output directory {}", parent.display())
-                })?;
-            }
-        }
         let json = report
             .to_json_pretty()
             .context("failed to serialize graph audit report")?;
-        std::fs::write(out_path, json).with_context(|| {
-            format!("failed to write graph audit report {}", out_path.display())
-        })?;
+        write_report_file(out_path, &json, "graph audit report")?;
     }
 
     Ok(report)
+}
+
+fn run_dispositions_audit(
+    dir: &Path,
+    expected_edition: &EditionId,
+    report_out: Option<&Path>,
+) -> Result<CombinedDispositionsReport> {
+    let report = aggregate_dispositions_dir(dir, expected_edition)?;
+    if let Some(out_path) = report_out {
+        let json = report
+            .to_json_pretty()
+            .context("failed to serialize combined dispositions report")?;
+        write_report_file(out_path, &json, "combined dispositions report")?;
+    }
+    Ok(report)
+}
+
+fn write_report_file(out_path: &Path, json: &str, label: &str) -> Result<()> {
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).with_context(|| {
+                format!("failed to create output directory {}", parent.display())
+            })?;
+        }
+    }
+    std::fs::write(out_path, json)
+        .with_context(|| format!("failed to write {label} {}", out_path.display()))?;
+    Ok(())
 }
 
 fn push_unique_cap(caps: &mut Vec<ActiveCap>, cap: ActiveCap) {
@@ -310,6 +351,7 @@ fn print_text_report(
     diag: &RepoDiagnostics,
     evidence_mode: bool,
     graph_audit: Option<&(&Path, GraphAuditReport)>,
+    dispositions_audit: Option<&(&Path, CombinedDispositionsReport)>,
 ) {
     if evidence_mode {
         println!("Kotogram Rubric Evidence Audit ({})", snapshot.schema);
@@ -448,6 +490,53 @@ fn print_text_report(
         println!(
             "  rubric eligible                : {}",
             report.rubric_eligible
+        );
+    }
+    if let Some((dir, report)) = dispositions_audit {
+        println!();
+        println!(
+            "Legacy Dispositions Aggregation Diagnostics (informational; no Row 1 self-certification):"
+        );
+        println!("  dispositions dir               : {}", dir.display());
+        println!("  schema                         : {}", report.schema);
+        println!("  edition                        : {}", report.edition);
+        println!("  batches aggregated             : {}", report.batch_count);
+        println!(
+            "  files processed                : {}/{}",
+            report.total_files_processed, report.denominator
+        );
+        println!(
+            "  audited dispositions           : {}/{}",
+            report.audited_dispositions, report.denominator
+        );
+        println!("  quarantined                    : {}", report.quarantined);
+        println!(
+            "  excluded approved              : {}",
+            report.excluded_approved
+        );
+        println!(
+            "  required import total          : {}",
+            report.required_import_total
+        );
+        println!(
+            "  strict imported complete       : {}",
+            report.strict_imported_complete
+        );
+        println!(
+            "  split sources (complete/total) : {}/{}",
+            report.split_sources_complete, report.split_sources_total
+        );
+        println!(
+            "  combined batches sha256        : {}",
+            report.combined_batches_sha256
+        );
+        println!(
+            "  rubric eligible                : {}",
+            report.rubric_eligible
+        );
+        println!(
+            "  note                           : {}",
+            report.points_preview_note
         );
     }
 }
