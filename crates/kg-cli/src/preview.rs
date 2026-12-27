@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Once;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
@@ -152,6 +154,190 @@ pub struct PreviewOptions {
     /// Repeat converted romaji kana and require an empty-Enter confirmation before grading
     /// (CLI-08; enabled via `--linear` or `KG_UI=linear`).
     pub linear_confirm: bool,
+}
+
+/// Verbatim Opus `cli-ux-spec.md` §4.11 (`CLI-07`) role prefixes for linear mode.
+#[allow(dead_code)]
+pub const LINEAR_ROLE_PREFIXES: [&str; 5] =
+    ["Prompt:", "Register:", "So far:", "Result:", "Answer:"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LinearRole {
+    Prompt,
+    Register,
+    SoFar,
+    Result,
+    Answer,
+}
+
+impl LinearRole {
+    const fn prefix(self) -> &'static str {
+        match self {
+            Self::Prompt => "Prompt: ",
+            Self::Register => "Register: ",
+            Self::SoFar => "So far: ",
+            Self::Result => "Result: ",
+            Self::Answer => "Answer: ",
+        }
+    }
+}
+
+/// ANSI reset sequence emitted ONLY when interactive ANSI terminal styling was
+/// active (`CLI-23`): resets SGR attributes (`\x1b[0m`) and ensures cursor
+/// visibility (`\x1b[?25h`). Never emitted in `--linear`, `NO_COLOR`,
+/// `TERM=dumb`, or non-TTY modes (`CLI-06`, `CLI-10`).
+pub const TERMINAL_RESTORE_SEQUENCE: &str = "\x1b[0m\x1b[?25h";
+
+static ACTIVE_ANSI_RESTORE_GUARDS: AtomicUsize = AtomicUsize::new(0);
+static TERMINAL_PANIC_HOOK_ONCE: Once = Once::new();
+
+/// Policy controlling whether ANSI terminal restoration escapes may be emitted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerminalRestoreConfig {
+    /// Linear mode (`--linear` / `KG_UI=linear`): strictly forbids ANSI escapes (`CLI-06`).
+    pub linear: bool,
+    /// Color disabled (`NO_COLOR` / `TERM=dumb`): strictly forbids ANSI escapes (`CLI-10`).
+    pub no_color: bool,
+    /// Interactive ANSI terminal styling is active on stdout.
+    pub interactive_ansi: bool,
+}
+
+impl TerminalRestoreConfig {
+    /// Derive the terminal restore policy from preview options, environment
+    /// variables (`NO_COLOR`, `TERM=dumb`), and whether stdout is a terminal.
+    pub fn from_env(options: PreviewOptions, stdout_is_tty: bool) -> Self {
+        let no_color = std::env::var_os("NO_COLOR").is_some()
+            || std::env::var_os("TERM").is_some_and(|val| val == "dumb");
+        Self {
+            linear: options.linear_confirm,
+            no_color,
+            interactive_ansi: stdout_is_tty && !options.linear_confirm && !no_color,
+        }
+    }
+
+    /// Returns `true` only when interactive ANSI styling is active and neither
+    /// `--linear` nor `NO_COLOR`/`TERM=dumb` disables escape codes.
+    pub const fn allows_ansi_restore(self) -> bool {
+        self.interactive_ansi && !self.linear && !self.no_color
+    }
+}
+
+/// Install the idempotent, safe-Rust process panic hook that resets ANSI SGR
+/// and cursor state on `stdout` ONLY when an interactive ANSI terminal guard is
+/// currently active (`ACTIVE_ANSI_RESTORE_GUARDS > 0`), chaining cleanly to the
+/// previous panic hook without ever emitting escapes in `--linear` / `NO_COLOR`
+/// / non-TTY mode or leaking learner data (`CLI-06`, `CLI-10`, `CLI-19`, `CLI-23`).
+pub fn install_terminal_restore_panic_hook() {
+    TERMINAL_PANIC_HOOK_ONCE.call_once(|| {
+        let prev_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if ACTIVE_ANSI_RESTORE_GUARDS.load(Ordering::Acquire) > 0 {
+                let mut stdout = io::stdout();
+                let _ = stdout.write_all(TERMINAL_RESTORE_SEQUENCE.as_bytes());
+                let _ = stdout.flush();
+            }
+            prev_hook(info);
+        }));
+    });
+}
+
+/// Number of currently live stdout guards eligible for panic-hook ANSI restoration.
+#[allow(dead_code)]
+pub fn active_ansi_restore_guard_count() -> usize {
+    ACTIVE_ANSI_RESTORE_GUARDS.load(Ordering::Acquire)
+}
+
+/// Safe-Rust RAII guard that ensures terminal SGR/cursor state is restored and
+/// output is flushed on normal exit or panic unwind (`CLI-23`).
+///
+/// ANSI restoration bytes (`\x1b[0m\x1b[?25h`) are emitted ONLY when
+/// `config.allows_ansi_restore()` is `true` AND either interactive ANSI state
+/// was marked active (`mark_ansi_active`) or the thread is unwinding from a
+/// panic. In `--linear`, `NO_COLOR`, `TERM=dumb`, or non-TTY modes, zero escape
+/// bytes are ever written (`CLI-06`, `CLI-10`).
+pub struct TerminalRestoreGuard<W: Write> {
+    writer: W,
+    config: TerminalRestoreConfig,
+    ansi_dirty: bool,
+    restored: bool,
+    registered_global_hook: bool,
+}
+
+impl<W: Write> TerminalRestoreGuard<W> {
+    /// Wrap any `Write` sink with panic-safe RAII restoration (does not mutate
+    /// process-global `stdout` panic-hook counters; safe for isolated tests).
+    pub fn new(writer: W, config: TerminalRestoreConfig) -> Self {
+        Self {
+            writer,
+            config,
+            ansi_dirty: false,
+            restored: false,
+            registered_global_hook: false,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn config(&self) -> TerminalRestoreConfig {
+        self.config
+    }
+
+    pub fn writer_mut(&mut self) -> &mut W {
+        &mut self.writer
+    }
+
+    /// Record that interactive ANSI SGR/cursor styling was emitted on this
+    /// writer. Ignored when `config.allows_ansi_restore()` is `false` so
+    /// `--linear` and `NO_COLOR` can never emit escapes.
+    #[allow(dead_code)]
+    pub fn mark_ansi_active(&mut self) {
+        if self.config.allows_ansi_restore() {
+            self.ansi_dirty = true;
+        }
+    }
+
+    /// Idempotently emit `TERMINAL_RESTORE_SEQUENCE` (only if permitted by
+    /// `config` and either `ansi_dirty` or unwinding) and flush `writer`.
+    /// Never panics on I/O errors so it is safe to call from `Drop`.
+    pub fn restore_now(&mut self) {
+        if self.restored {
+            return;
+        }
+        self.restored = true;
+        if self.config.allows_ansi_restore() && (self.ansi_dirty || std::thread::panicking()) {
+            let _ = self.writer.write_all(TERMINAL_RESTORE_SEQUENCE.as_bytes());
+        }
+        let _ = self.writer.flush();
+        if self.registered_global_hook {
+            self.registered_global_hook = false;
+            ACTIVE_ANSI_RESTORE_GUARDS.fetch_sub(1, Ordering::AcqRel);
+        }
+    }
+}
+
+impl TerminalRestoreGuard<io::Stdout> {
+    /// Construct a stdout-backed guard and install the idempotent process
+    /// panic hook (`CLI-23`). Registers for panic-hook ANSI restoration ONLY
+    /// when `config.allows_ansi_restore()` is `true`.
+    pub fn for_stdout(config: TerminalRestoreConfig) -> Self {
+        install_terminal_restore_panic_hook();
+        let registered_global_hook = config.allows_ansi_restore();
+        if registered_global_hook {
+            ACTIVE_ANSI_RESTORE_GUARDS.fetch_add(1, Ordering::AcqRel);
+        }
+        Self {
+            writer: io::stdout(),
+            config,
+            ansi_dirty: false,
+            restored: false,
+            registered_global_hook,
+        }
+    }
+}
+
+impl<W: Write> Drop for TerminalRestoreGuard<W> {
+    fn drop(&mut self) {
+        self.restore_now();
+    }
 }
 
 #[derive(Default)]
@@ -518,10 +704,18 @@ pub fn run_interactive_with_columns(
     engine.set_max_columns(max_columns);
     let clock = SystemClock;
     let stdin = io::stdin();
-    let stdout = io::stdout();
+    let stdin_is_tty = stdin.is_terminal();
+    let stdout_is_tty = io::stdout().is_terminal();
+    let restore_config = TerminalRestoreConfig::from_env(options, stdout_is_tty);
+    let mut guard = TerminalRestoreGuard::for_stdout(restore_config);
     let mut reader = stdin.lock();
-    let mut writer = stdout.lock();
-    engine.run_loop_with_options(&clock, &mut reader, &mut writer, options)
+    engine.run_loop_inner(
+        &clock,
+        &mut reader,
+        guard.writer_mut(),
+        options,
+        options.linear_confirm && !stdin_is_tty,
+    )
 }
 
 impl PreviewEngine {
@@ -1367,7 +1561,7 @@ impl PreviewEngine {
 
     #[allow(dead_code)]
     pub fn render_stage(&self, out: &mut dyn Write) -> Result<()> {
-        let mut emitter = LineEmitter::new(out, self.max_columns);
+        let mut emitter = LineEmitter::new(out, self.max_columns, false, false);
         self.render_current_stage(&mut emitter)?;
         emitter.flush()
     }
@@ -1390,10 +1584,38 @@ impl PreviewEngine {
         out: &mut dyn Write,
         options: PreviewOptions,
     ) -> Result<()> {
+        let restore_config = TerminalRestoreConfig {
+            linear: options.linear_confirm,
+            no_color: true,
+            interactive_ansi: false,
+        };
+        let mut guard = TerminalRestoreGuard::new(out, restore_config);
+        self.run_loop_inner(
+            clock,
+            reader,
+            *guard.writer_mut(),
+            options,
+            options.linear_confirm,
+        )
+    }
+
+    fn run_loop_inner(
+        &mut self,
+        clock: &dyn PreviewClock,
+        reader: &mut dyn BufRead,
+        out: &mut dyn Write,
+        options: PreviewOptions,
+        echo_newline_after_prompt: bool,
+    ) -> Result<()> {
         self.ensure_loop_started(clock)?;
 
-        let mut emitter = LineEmitter::new(out, self.max_columns);
-        emitter.emit_line(&format!("[{}]", self.labels().preview))?;
+        let mut emitter = LineEmitter::new(
+            out,
+            self.max_columns,
+            options.linear_confirm,
+            echo_newline_after_prompt,
+        );
+        emitter.emit_role(LinearRole::Prompt, &format!("[{}]", self.labels().preview))?;
         self.render_current_stage(&mut emitter)?;
 
         let mut ui = LoopUiState {
@@ -1406,8 +1628,10 @@ impl PreviewEngine {
             line.clear();
             let n = reader.read_line(&mut line)?;
             if n == 0 {
+                emitter.finish_prompt_input(true)?;
                 break;
             }
+            emitter.finish_prompt_input(false)?;
             let raw = line.trim_end_matches(['\r', '\n']);
             if self.process_raw_line(clock, raw, &mut ui, &mut emitter)? {
                 break;
@@ -1415,7 +1639,7 @@ impl PreviewEngine {
         }
 
         if self.store.is_some() {
-            emitter.emit_line(&self.labels().saved)?;
+            emitter.emit_role(LinearRole::Result, &self.labels().saved)?;
         }
         emitter.flush()?;
         Ok(())
@@ -1444,7 +1668,7 @@ impl PreviewEngine {
     ) -> Result<bool> {
         if raw.chars().any(char::is_control) {
             ui.pending_confirm = None;
-            out.emit_line(&self.labels().not_placed)?;
+            out.emit_role(LinearRole::Result, &self.labels().not_placed)?;
             return Ok(false);
         }
 
@@ -1571,7 +1795,7 @@ impl PreviewEngine {
                     self.render_current_stage(out)?;
                 }
                 _ => {
-                    out.emit_line(&self.labels().continue_label)?;
+                    out.emit_role(LinearRole::Result, &self.labels().continue_label)?;
                 }
             },
             Stage::Practice(_) => match cmd {
@@ -1580,7 +1804,7 @@ impl PreviewEngine {
                     self.render_menu(out)?;
                 }
                 ParsedCommand::Next => {
-                    out.emit_line(&self.labels().actions)?;
+                    out.emit_role(LinearRole::Result, &self.labels().actions)?;
                 }
                 ParsedCommand::Hint => {
                     let (item_idx, already_shown) = match &self.stage {
@@ -1591,7 +1815,10 @@ impl PreviewEngine {
                         self.commit_and_apply(clock, ACTION_HINT, None)?;
                     }
                     let hint = &self.loaded.pack.items[item_idx].hint;
-                    out.emit_line(&format!("{}: {hint}", self.labels().hint))?;
+                    out.emit_role(
+                        LinearRole::Result,
+                        &format!("{}: {hint}", self.labels().hint),
+                    )?;
                 }
                 ParsedCommand::GiveUp => {
                     self.commit_and_apply(clock, ACTION_GIVE_UP, None)?;
@@ -1605,22 +1832,22 @@ impl PreviewEngine {
                 ParsedCommand::Input(text) => {
                     let converted = convert_line_with_input_engine(text);
                     if converted.trim().is_empty() {
-                        out.emit_line(&self.labels().actions)?;
+                        out.emit_role(LinearRole::Result, &self.labels().actions)?;
                         return Ok(false);
                     }
                     if converted.chars().any(|c| c.is_ascii_alphabetic()) {
-                        out.emit_line(&format!("  -> {converted}"))?;
-                        out.emit_line(&self.labels().actions)?;
+                        out.emit_role(LinearRole::Result, &format!("  -> {converted}"))?;
+                        out.emit_role(LinearRole::Result, &self.labels().actions)?;
                         return Ok(false);
                     }
                     if ui.linear_confirm && converted != text {
-                        out.emit_line(&format!("  -> {converted}"))?;
-                        out.emit_line(&self.labels().continue_label)?;
+                        out.emit_role(LinearRole::Result, &format!("  -> {converted}"))?;
+                        out.emit_role(LinearRole::Result, &self.labels().continue_label)?;
                         ui.pending_confirm = Some(converted);
                         return Ok(false);
                     }
                     if converted != text {
-                        out.emit_line(&format!("  -> {converted}"))?;
+                        out.emit_role(LinearRole::Result, &format!("  -> {converted}"))?;
                     }
                     self.submit_practice_text(clock, &converted, out)?;
                 }
@@ -1644,10 +1871,13 @@ impl PreviewEngine {
                         _ => unreachable!(),
                     };
                     let answer = &self.loaded.pack.items[item_idx].answer;
-                    out.emit_line(&format!("{}: {answer}", self.labels().answer))?;
+                    out.emit_role(
+                        LinearRole::Result,
+                        &format!("{}: {answer}", self.labels().answer),
+                    )?;
                 }
                 _ => {
-                    out.emit_line(&self.labels().actions)?;
+                    out.emit_role(LinearRole::Result, &self.labels().actions)?;
                 }
             },
             Stage::OfferOptional => match cmd {
@@ -1711,8 +1941,8 @@ impl PreviewEngine {
                 }
                 render_so_far(self.labels(), &attempt.session.learner_view(), out)?;
                 if show_valid_action {
-                    out.emit_line("  /valid (:challenge)")?;
-                    out.emit_line(&self.labels().actions)?;
+                    out.emit_role(LinearRole::Result, "  /valid (:challenge)")?;
+                    out.emit_role(LinearRole::Result, &self.labels().actions)?;
                 }
             }
             _ => {}
@@ -1724,20 +1954,35 @@ impl PreviewEngine {
         let labels = self.labels();
         match &self.stage {
             Stage::Practice(_) => {
-                out.emit_line(&format!("  1  {}", labels.practice))?;
-                out.emit_line(&format!("  2  /hint ({})", labels.hint))?;
-                out.emit_line(&format!("  3  /show ({})", labels.answer))?;
-                out.emit_line(&format!("  4  /valid ({})", labels.challenge))?;
-                out.emit_line(&format!("  5  /stop ({})", labels.stop))?;
+                out.emit_role(LinearRole::Prompt, &format!("  1  {}", labels.practice))?;
+                out.emit_role(LinearRole::Prompt, &format!("  2  /hint ({})", labels.hint))?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  3  /show ({})", labels.answer),
+                )?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  4  /valid ({})", labels.challenge),
+                )?;
+                out.emit_role(LinearRole::Prompt, &format!("  5  /stop ({})", labels.stop))?;
             }
             Stage::Resolved(_) => {
-                out.emit_line(&format!("  1  /next ({})", labels.continue_label))?;
-                out.emit_line(&format!("  2  /show ({})", labels.answer))?;
-                out.emit_line(&format!("  3  /stop ({})", labels.stop))?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  1  /next ({})", labels.continue_label),
+                )?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  2  /show ({})", labels.answer),
+                )?;
+                out.emit_role(LinearRole::Prompt, &format!("  3  /stop ({})", labels.stop))?;
             }
             Stage::OfferOptional => {
-                out.emit_line(&format!("  1  /stop ({})", labels.stop))?;
-                out.emit_line(&format!("  2  /next ({})", labels.again))?;
+                out.emit_role(LinearRole::Prompt, &format!("  1  /stop ({})", labels.stop))?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  2  /next ({})", labels.again),
+                )?;
             }
             Stage::Teach { .. } | Stage::Unstarted => {}
         }
@@ -1749,13 +1994,16 @@ impl PreviewEngine {
         match &self.stage {
             Stage::Teach { item_idx, .. } => {
                 let item = &self.loaded.pack.items[*item_idx];
-                out.emit_line(&format!("[{}]", labels.teach))?;
-                out.emit_line(&item.explanation)?;
-                out.emit_line(&format!("{}: {}", labels.example, item.example))?;
+                out.emit_role(LinearRole::Prompt, &format!("[{}]", labels.teach))?;
+                out.emit_role(LinearRole::Prompt, &item.explanation)?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("{}: {}", labels.example, item.example),
+                )?;
                 for gloss in &item.support {
-                    out.emit_line(&format!("  - {gloss}"))?;
+                    out.emit_role(LinearRole::Prompt, &format!("  - {gloss}"))?;
                 }
-                out.emit_line(&labels.continue_label)?;
+                out.emit_role(LinearRole::Prompt, &labels.continue_label)?;
             }
             Stage::Practice(attempt) => {
                 let item = &self.loaded.pack.items[attempt.item_idx];
@@ -1764,27 +2012,37 @@ impl PreviewEngine {
                     DealMode::Review => &labels.review,
                     DealMode::Optional => &labels.again,
                 };
-                out.emit_line(&format!("[{header}]"))?;
-                out.emit_line(&item.prompt)?;
+                out.emit_role(LinearRole::Prompt, &format!("[{header}]"))?;
+                out.emit_role(LinearRole::Prompt, &item.prompt)?;
+                out.emit_linear_only(
+                    LinearRole::Register,
+                    &linear_register_body(&item.lattice.register_policy),
+                )?;
                 if attempt.mode != DealMode::Review {
                     for gloss in &item.support {
-                        out.emit_line(&format!("  - {gloss}"))?;
+                        out.emit_role(LinearRole::Prompt, &format!("  - {gloss}"))?;
                     }
                 }
                 if attempt.hint_shown {
-                    out.emit_line(&format!("{}: {}", labels.hint, item.hint))?;
+                    out.emit_role(
+                        LinearRole::Result,
+                        &format!("{}: {}", labels.hint, item.hint),
+                    )?;
                 }
                 render_so_far(labels, &attempt.session.learner_view(), out)?;
-                out.emit_line(&labels.actions)?;
+                out.emit_role(LinearRole::Prompt, &labels.actions)?;
             }
             Stage::Resolved(_) => {
                 self.render_resolved_outcome(out)?;
             }
             Stage::OfferOptional => {
-                out.emit_line(&labels.stop)?;
-                out.emit_line("  1  /stop")?;
-                out.emit_line(&format!("  2  /next ({})", labels.again))?;
-                out.emit_line(&labels.actions)?;
+                out.emit_role(LinearRole::Prompt, &labels.stop)?;
+                out.emit_role(LinearRole::Prompt, "  1  /stop")?;
+                out.emit_role(
+                    LinearRole::Prompt,
+                    &format!("  2  /next ({})", labels.again),
+                )?;
+                out.emit_role(LinearRole::Prompt, &labels.actions)?;
             }
             Stage::Unstarted => {}
         }
@@ -1799,23 +2057,29 @@ impl PreviewEngine {
         let item = &self.loaded.pack.items[resolved.item_idx];
         match resolved.status {
             SessionStatus::Completed => {
-                out.emit_line(&labels.complete)?;
+                out.emit_role(LinearRole::Result, &labels.complete)?;
                 if let Some(sentence) = &resolved.completed_sentence {
-                    out.emit_line(&format!("  {sentence}"))?;
+                    out.emit_role(LinearRole::Result, &format!("  {sentence}"))?;
                 }
             }
             SessionStatus::Abstained => {
-                out.emit_line(&labels.challenge)?;
+                out.emit_role(LinearRole::Result, &labels.challenge)?;
             }
             SessionStatus::GivenUp => {
-                out.emit_line(&format!("{}: {}", labels.answer, item.answer))?;
+                out.emit_role(
+                    LinearRole::Result,
+                    &format!("{}: {}", labels.answer, item.answer),
+                )?;
             }
             SessionStatus::InProgress => {}
         }
         if resolved.answer_revealed && resolved.status != SessionStatus::GivenUp {
-            out.emit_line(&format!("{}: {}", labels.answer, item.answer))?;
+            out.emit_role(
+                LinearRole::Result,
+                &format!("{}: {}", labels.answer, item.answer),
+            )?;
         }
-        out.emit_line(&labels.actions)?;
+        out.emit_role(LinearRole::Prompt, &labels.actions)?;
         Ok(())
     }
 }
@@ -1882,28 +2146,35 @@ fn convert_line_with_input_engine(line: &str) -> String {
     engine.enter().unwrap_or_default()
 }
 
+fn linear_register_body(policy: &RegisterPolicy) -> String {
+    match policy {
+        RegisterPolicy::Required { required, .. } => {
+            format!("{}, required.", required.as_branch_value())
+        }
+        RegisterPolicy::Any | RegisterPolicy::PreferredAllowAlternate { .. } => {
+            "your choice.".to_owned()
+        }
+    }
+}
+
 fn render_so_far(
     labels: &PreviewLabels,
     view: &LearnerView,
     out: &mut LineEmitter<'_>,
 ) -> Result<()> {
-    if view.placed_fragments.is_empty() {
-        out.emit_line(&format!("{}: {}", labels.so_far, labels.more_needed))?;
+    let body = if view.placed_fragments.is_empty() {
+        format!("{}: {}", labels.so_far, labels.more_needed)
     } else if view.more_needed {
-        out.emit_line(&format!(
+        format!(
             "{}: {} {}",
             labels.so_far,
             view.placed_fragments.join(" "),
             labels.more_needed
-        ))?;
+        )
     } else {
-        out.emit_line(&format!(
-            "{}: {}",
-            labels.so_far,
-            view.placed_fragments.join(" ")
-        ))?;
-    }
-    Ok(())
+        format!("{}: {}", labels.so_far, view.placed_fragments.join(" "))
+    };
+    out.emit_role(LinearRole::SoFar, &body)
 }
 
 fn render_turn_feedback(
@@ -1912,29 +2183,38 @@ fn render_turn_feedback(
     out: &mut LineEmitter<'_>,
 ) -> Result<()> {
     match outcome {
-        TurnOutcome::Filled { .. } => out.emit_line(&labels.placed)?,
-        TurnOutcome::AlreadyFilledNoOp { .. } => out.emit_line(&labels.duplicate)?,
-        TurnOutcome::RejectedLoneFragment { .. } => out.emit_line(&labels.bind)?,
+        TurnOutcome::Filled { .. } => out.emit_role(LinearRole::Result, &labels.placed)?,
+        TurnOutcome::AlreadyFilledNoOp { .. } => {
+            out.emit_role(LinearRole::Result, &labels.duplicate)?
+        }
+        TurnOutcome::RejectedLoneFragment { .. } => {
+            out.emit_role(LinearRole::Result, &labels.bind)?
+        }
         TurnOutcome::RejectedRegisterMismatch { required, .. } => {
-            out.emit_line(&format!(
-                "{} ({})",
-                labels.register_mismatch,
-                required.as_branch_value()
-            ))?;
+            out.emit_role(
+                LinearRole::Result,
+                &format!(
+                    "{} ({})",
+                    labels.register_mismatch,
+                    required.as_branch_value()
+                ),
+            )?;
         }
         TurnOutcome::RejectedBranchConflict { branch_key, .. } => {
             if branch_key == "register" {
-                out.emit_line(&labels.register_mismatch)?;
+                out.emit_role(LinearRole::Result, &labels.register_mismatch)?;
             } else {
-                out.emit_line(&labels.not_placed)?;
+                out.emit_role(LinearRole::Result, &labels.not_placed)?;
             }
         }
-        TurnOutcome::RejectedOrderingViolation { .. } => out.emit_line(&labels.order)?,
+        TurnOutcome::RejectedOrderingViolation { .. } => {
+            out.emit_role(LinearRole::Result, &labels.order)?
+        }
         TurnOutcome::RejectedContrastNearMiss { .. } | TurnOutcome::Unrecognized { .. } => {
-            out.emit_line(&labels.not_placed)?;
+            out.emit_role(LinearRole::Result, &labels.not_placed)?;
         }
         TurnOutcome::EmptyInputNoOp | TurnOutcome::SessionAlreadyFinalized { .. } => {
-            out.emit_line(&labels.actions)?;
+            out.emit_role(LinearRole::Result, &labels.actions)?;
         }
     }
     Ok(())
@@ -2184,7 +2464,12 @@ impl PreviewViewport {
     }
 
     pub fn cursor_position(&self) -> CursorPosition {
-        cursor_position_after("> ", &self.input.display_text(), self.cols)
+        let prefix = if self.ui.linear_confirm {
+            LinearRole::Answer.prefix()
+        } else {
+            "> "
+        };
+        cursor_position_after(prefix, &self.input.display_text(), self.cols)
     }
 
     /// Re-render the active stage, menu/confirm status, and in-progress input line
@@ -2192,16 +2477,24 @@ impl PreviewViewport {
     pub fn render_screen(&self) -> Result<String> {
         let mut buf = Vec::new();
         {
-            let mut emitter = LineEmitter::new(&mut buf, Some(self.cols));
+            let mut emitter =
+                LineEmitter::new(&mut buf, Some(self.cols), self.ui.linear_confirm, false);
             self.engine.render_current_stage(&mut emitter)?;
             if self.ui.menu_open {
                 self.engine.render_menu(&mut emitter)?;
             }
             if let Some(pending) = &self.ui.pending_confirm {
-                emitter.emit_line(&format!("  -> {pending}"))?;
-                emitter.emit_line(&self.engine.labels().continue_label)?;
+                emitter.emit_role(LinearRole::Result, &format!("  -> {pending}"))?;
+                emitter.emit_role(LinearRole::Result, &self.engine.labels().continue_label)?;
             }
-            emitter.emit_line(&format!("> {}", self.input.display_text()))?;
+            if self.ui.linear_confirm {
+                emitter.emit_role(LinearRole::Answer, &self.input.display_text())?;
+            } else {
+                emitter.emit_role(
+                    LinearRole::Answer,
+                    &format!("> {}", self.input.display_text()),
+                )?;
+            }
             emitter.flush()?;
         }
         String::from_utf8(buf).context("rendered preview viewport must be valid UTF-8")
@@ -2233,7 +2526,7 @@ impl PreviewViewport {
         raw: &str,
         out: &mut dyn Write,
     ) -> Result<bool> {
-        let mut emitter = LineEmitter::new(out, Some(self.cols));
+        let mut emitter = LineEmitter::new(out, Some(self.cols), self.ui.linear_confirm, false);
         let quit = self
             .engine
             .process_raw_line(clock, raw, &mut self.ui, &mut emitter)?;
@@ -2246,25 +2539,75 @@ struct LineEmitter<'a> {
     out: &'a mut dyn Write,
     max_columns: Option<usize>,
     pending_prompt_width: usize,
+    linear: bool,
+    echo_newline_after_prompt: bool,
 }
 
 impl<'a> LineEmitter<'a> {
-    fn new(out: &'a mut dyn Write, max_columns: Option<usize>) -> Self {
+    fn new(
+        out: &'a mut dyn Write,
+        max_columns: Option<usize>,
+        linear: bool,
+        echo_newline_after_prompt: bool,
+    ) -> Self {
         Self {
             out,
             max_columns,
             pending_prompt_width: 0,
+            linear,
+            echo_newline_after_prompt,
         }
     }
 
     fn write_prompt(&mut self) -> Result<()> {
-        write!(self.out, "> ")?;
-        self.out.flush()?;
-        self.pending_prompt_width = 2;
+        if self.linear {
+            let prefix = LinearRole::Answer.prefix();
+            write!(self.out, "{prefix}")?;
+            self.out.flush()?;
+            self.pending_prompt_width = prefix.len();
+        } else {
+            write!(self.out, "> ")?;
+            self.out.flush()?;
+            self.pending_prompt_width = 2;
+        }
         Ok(())
     }
 
-    fn emit_line(&mut self, line: &str) -> Result<()> {
+    fn finish_prompt_input(&mut self, eof: bool) -> Result<()> {
+        if !self.linear {
+            return Ok(());
+        }
+        if (self.echo_newline_after_prompt || eof) && self.pending_prompt_width > 0 {
+            writeln!(self.out)?;
+        }
+        self.pending_prompt_width = 0;
+        Ok(())
+    }
+
+    fn emit_linear_only(&mut self, role: LinearRole, body: &str) -> Result<()> {
+        if self.linear {
+            self.emit_role(role, body)?;
+        }
+        Ok(())
+    }
+
+    fn emit_role(&mut self, role: LinearRole, line: &str) -> Result<()> {
+        if self.linear {
+            let prefix = role.prefix();
+            for part in line.split('\n') {
+                if part.starts_with(prefix) {
+                    self.emit_raw_line(part)?;
+                } else {
+                    self.emit_raw_line(&format!("{prefix}{part}"))?;
+                }
+            }
+            Ok(())
+        } else {
+            self.emit_raw_line(line)
+        }
+    }
+
+    fn emit_raw_line(&mut self, line: &str) -> Result<()> {
         let Some(max_cols) = self.max_columns else {
             writeln!(self.out, "{line}")?;
             self.pending_prompt_width = 0;
@@ -2950,9 +3293,11 @@ mod tests {
 
         let mut buf = Vec::new();
         {
-            let mut emitter = LineEmitter::new(&mut buf, Some(20));
+            let mut emitter = LineEmitter::new(&mut buf, Some(20), false, false);
             emitter.write_prompt().unwrap();
-            emitter.emit_line("一二三四五六七八九十").unwrap();
+            emitter
+                .emit_role(LinearRole::Prompt, "一二三四五六七八九十")
+                .unwrap();
         }
         let text = String::from_utf8(buf).unwrap();
         for line in text.lines() {
@@ -2961,5 +3306,49 @@ mod tests {
                 "prompt-prefixed line overflowed 20 cols: {line:?}"
             );
         }
+    }
+
+    #[test]
+    fn linear_register_body_and_role_dedup_unit_checks() {
+        assert_eq!(
+            linear_register_body(&RegisterPolicy::Required {
+                required: kg_grade::Register::Polite,
+                required_target_lps: vec![],
+            }),
+            "polite, required."
+        );
+        assert_eq!(linear_register_body(&RegisterPolicy::Any), "your choice.");
+        assert_eq!(
+            linear_register_body(&RegisterPolicy::PreferredAllowAlternate {
+                preferred: kg_grade::Register::Polite,
+                allowed_alternates: vec![kg_grade::Register::Plain],
+                preferred_target_lps: vec![],
+            }),
+            "your choice."
+        );
+
+        let mut buf = Vec::new();
+        {
+            let mut emitter = LineEmitter::new(&mut buf, None, true, true);
+            emitter
+                .emit_role(LinearRole::SoFar, "So far: ぱぴ [more needed]")
+                .unwrap();
+            emitter
+                .emit_role(LinearRole::SoFar, "SYM_SO_FAR: ぱぴ [SYM_MORE]")
+                .unwrap();
+            emitter.write_prompt().unwrap();
+            emitter.finish_prompt_input(true).unwrap();
+            emitter.flush().unwrap();
+        }
+        let rendered = String::from_utf8(buf).unwrap();
+        let lines: Vec<&str> = rendered.lines().collect();
+        assert_eq!(
+            lines,
+            vec![
+                "So far: ぱぴ [more needed]",
+                "So far: SYM_SO_FAR: ぱぴ [SYM_MORE]",
+                "Answer: ",
+            ]
+        );
     }
 }

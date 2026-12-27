@@ -3,23 +3,27 @@
 //! Uses strictly synthetic labels (`LBL_*`, `SYM_*`) and non-lexical kana syllables
 //! (`rubric_points: 0`). Never self-certifies manual checks (`CLI-09`, `CLI-12`, `CLI-17`)
 //! or deferred checks that require dependencies/surfaces absent from `kg-cli` (`CLI-03`
-//! signal handler, `CLI-07` role labels, `CLI-16` OS `SIGWINCH` raw-TTY hook,
-//! `CLI-23` raw-mode restore hook). Pure-Rust display-width wrapping (`CLI-13`),
-//! cursor-column math (`CLI-14`), and viewport resize buffer preservation (`CLI-16`)
-//! are verified deterministically below while `row9_cli_a11y` remains uncredited
-//! (`rubric_points: 0`) until ratified.
+//! POSIX signal handler, `CLI-16` OS `SIGWINCH` raw-TTY hook, `CLI-23` raw-mode `termios`
+//! and signal restore hooks). Pure-Rust linear role prefixes (`CLI-07`), display-width
+//! wrapping (`CLI-13`), cursor-column math (`CLI-14`), viewport resize buffer preservation
+//! (`CLI-16`), and safe-Rust RAII/panic-hook terminal restoration (`CLI-23`) are verified
+//! deterministically below while `row9_cli_a11y` remains uncredited (`rubric_points: 0`)
+//! until ratified.
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
-use std::io::{Cursor, Read, Write};
+use std::io::{BufRead, Cursor, Read, Write};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use kg_cli::preview::{
-    char_display_width, cursor_column_after, cursor_position_after, grapheme_clusters,
+    active_ansi_restore_guard_count, char_display_width, cursor_column_after,
+    cursor_position_after, grapheme_clusters, install_terminal_restore_panic_hook,
     parse_and_validate_pack_bytes, parse_display_columns, str_display_width, wrap_display_columns,
     CursorPosition, DealMode, LoadedPack, PreviewClock, PreviewEngine, PreviewOptions,
-    PreviewStageSnapshot, PreviewViewport,
+    PreviewStageSnapshot, PreviewViewport, TerminalRestoreConfig, TerminalRestoreGuard,
+    LINEAR_ROLE_PREFIXES, TERMINAL_RESTORE_SEQUENCE,
 };
 use kg_grade::{SessionStatus, BARE_PARTICLES};
 use kg_schedule::EvidenceKind as ScheduleEvidenceKind;
@@ -2040,4 +2044,381 @@ fn cli_16_resizing_40_to_120_cols_preserves_text_being_typed() {
         }
         other => panic!("expected Practice after IME commit, got {other:?}"),
     }
+}
+
+fn assert_every_linear_line_starts_with_role(text: &str, context: &str) {
+    let mut non_empty_count = 0usize;
+    for (idx, line) in text.lines().enumerate() {
+        if line.is_empty() {
+            continue;
+        }
+        non_empty_count += 1;
+        assert!(
+            LINEAR_ROLE_PREFIXES.iter().any(|p| line.starts_with(p)),
+            "{context}: line {idx} missing Opus CLI-07 role prefix ({LINEAR_ROLE_PREFIXES:?}): {line:?}\nfull output:\n{text}"
+        );
+    }
+    assert!(
+        non_empty_count > 0,
+        "{context}: expected non-empty linear output"
+    );
+}
+
+#[test]
+fn cli_07_every_linear_line_starts_with_its_role() {
+    let tmp = TempDir::new().unwrap();
+    let pack_val = synthetic_pack(standard_items());
+    let pack = write_pack(tmp.path(), "linear_roles.json", &pack_val);
+
+    // Exercise every stage & interaction path across both `--linear` and `KG_UI=linear`:
+    // banner, Teach (+ non-Enter feedback), Practice (required register), menu open/invalid/resume,
+    // control char rejection, unconverted ASCII, romaji echo + discard, register mismatch,
+    // lone particle + /valid cue, placement, duplicate, /hint, completion, Resolved menu + /show,
+    // item 2 (free register: `Register: your choice.`), /valid abstain, OfferOptional + menu +
+    // optional practice, and /stop with --state-db (Saved).
+    let script = concat!(
+        "ignored\n",
+        "\n",
+        "\n",
+        "9\n",
+        "1\n",
+        "bad\x07\n",
+        "k\n",
+        "zuzu\n",
+        "pupe\n",
+        "\n",
+        "wo\n",
+        "\n",
+        "popa\n",
+        "\n",
+        "popa\n",
+        "\n",
+        "/hint\n",
+        "papi\n",
+        "\n",
+        "\n",
+        "2\n",
+        "/next\n",
+        "\n",
+        "/valid\n",
+        "/next\n",
+        "\n",
+        "2\n",
+        "/stop\n",
+    );
+
+    for (mode_name, args, envs, db_name) in [
+        ("flag --linear", vec!["--linear"], vec![], "flag.redb"),
+        (
+            "env KG_UI=linear",
+            vec![],
+            vec![("KG_UI", Some("linear"))],
+            "env.redb",
+        ),
+    ] {
+        let db = tmp.path().join(db_name);
+        let out = run_kg_preview(&pack, Some(&db), &args, &envs, script);
+        assert!(
+            out.status.success(),
+            "{mode_name} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_no_ansi_or_mode_escapes(&out.stdout);
+        assert_no_ansi_or_mode_escapes(&out.stderr);
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        assert_no_control_or_spinner_chars(&stdout);
+        assert_every_linear_line_starts_with_role(&stdout, mode_name);
+
+        // Verify all 5 verbatim Opus role prefixes are actually exercised.
+        for prefix in LINEAR_ROLE_PREFIXES {
+            assert!(
+                stdout.lines().any(|l| l.starts_with(prefix)),
+                "{mode_name}: expected at least one line starting with {prefix:?}:\n{stdout}"
+            );
+        }
+        assert!(stdout.contains("Prompt: PROMPT_P01"));
+        assert!(stdout.contains("Register: polite, required."));
+        assert!(stdout.contains("Register: your choice."));
+        assert!(stdout.contains("So far: LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+        assert!(stdout.contains("Result: LBL_PLACED"));
+        assert!(stdout.contains("Result: LBL_HINT: CANARY_HINT_P01"));
+        assert!(stdout.contains("Result: LBL_ANSWER: CANARY_ANSWER_P01"));
+        assert!(stdout.contains("Result: LBL_SAVED"));
+    }
+
+    // Real-Opus `labels.so_far == "So far"` avoids duplicating `"So far: So far:"`.
+    let mut opus_so_far_pack = synthetic_pack(standard_items());
+    opus_so_far_pack["labels"]["so_far"] = json!("So far");
+    let loaded_opus = load_pack(&opus_so_far_pack);
+    let clock = TestClock::new(1_700_000_000_000, 1_000);
+    let mut engine = PreviewEngine::open(loaded_opus, None).unwrap();
+    let opus_out = run_engine(
+        &mut engine,
+        &clock,
+        "\npopa\n\n/stop\n",
+        PreviewOptions {
+            linear_confirm: true,
+        },
+    );
+    assert_every_linear_line_starts_with_role(&opus_out, "opus so_far dedup");
+    assert!(opus_out.contains("So far: ぽぱ [LBL_MORE]"));
+    assert!(!opus_out.contains("So far: So far:"));
+
+    // PreferredAllowAlternate emits `Register: your choice.` and never leaks target LP IDs.
+    let mut pref_items = standard_items();
+    pref_items[0]["lattice"]["register_policy"] = json!({
+        "kind": "preferred_allow_alternate",
+        "preferred": "polite",
+        "allowed_alternates": ["plain"],
+        "preferred_target_lps": ["lp:CANARY_PREF_SECRET_LP"]
+    });
+    let mut pref_engine =
+        PreviewEngine::open(load_pack(&synthetic_pack(pref_items)), None).unwrap();
+    let pref_out = run_engine(
+        &mut pref_engine,
+        &clock,
+        "\n/stop\n",
+        PreviewOptions {
+            linear_confirm: true,
+        },
+    );
+    assert_every_linear_line_starts_with_role(&pref_out, "preferred register policy");
+    assert!(pref_out.contains("Register: your choice."));
+    assert!(!pref_out.contains("CANARY_PREF_SECRET_LP"));
+
+    // PreviewViewport in linear mode also emits role-prefixed lines across screen & actions.
+    let vp_engine = PreviewEngine::open(load_pack(&pack_val), None).unwrap();
+    let mut vp = PreviewViewport::new(
+        vp_engine,
+        PreviewOptions {
+            linear_confirm: true,
+        },
+        120,
+    );
+    vp.ensure_started(&clock).unwrap();
+    let mut sink = Vec::new();
+    assert!(!vp.submit_enter(&clock, &mut sink).unwrap());
+    assert!(!vp.submit_raw_line(&clock, "popa", &mut sink).unwrap());
+    let screen = vp.render_screen().unwrap();
+    assert_every_linear_line_starts_with_role(&screen, "PreviewViewport linear render_screen");
+    assert!(screen.contains("Register: polite, required."));
+    assert!(screen.contains("Answer: "));
+    assert_every_linear_line_starts_with_role(
+        &String::from_utf8(sink).unwrap(),
+        "PreviewViewport linear submit_raw_line",
+    );
+
+    // Non-linear default mode preserves legacy non-prefixed output.
+    let mut non_linear = PreviewEngine::open(load_pack(&pack_val), None).unwrap();
+    let non_linear_out = run_engine(
+        &mut non_linear,
+        &clock,
+        "\npopa\n/stop\n",
+        PreviewOptions::default(),
+    );
+    assert!(!non_linear_out.contains("Prompt: "));
+    assert!(!non_linear_out.contains("Register: "));
+    assert!(!non_linear_out.contains("Result: "));
+    assert!(!non_linear_out.contains("Answer: "));
+}
+
+struct PanickingScriptReader {
+    lines: Vec<String>,
+    idx: usize,
+}
+
+impl Read for PanickingScriptReader {
+    fn read(&mut self, _buf: &mut [u8]) -> std::io::Result<usize> {
+        Ok(0)
+    }
+}
+
+impl BufRead for PanickingScriptReader {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        Ok(&[])
+    }
+
+    fn consume(&mut self, _amt: usize) {}
+
+    fn read_line(&mut self, buf: &mut String) -> std::io::Result<usize> {
+        if let Some(line) = self.lines.get(self.idx) {
+            self.idx += 1;
+            buf.push_str(line);
+            return Ok(line.len());
+        }
+        panic!("simulated preview loop panic for CLI-23 recovery test");
+    }
+}
+
+#[test]
+fn cli_23_safe_rust_panic_restore_guard_and_linear_escape_free_recovery() {
+    install_terminal_restore_panic_hook();
+
+    // 1. Policy checks: `--linear` and non-TTY stdout always disable ANSI restoration.
+    assert!(!TerminalRestoreConfig::from_env(
+        PreviewOptions {
+            linear_confirm: true,
+        },
+        true
+    )
+    .allows_ansi_restore());
+    assert!(
+        !TerminalRestoreConfig::from_env(PreviewOptions::default(), false).allows_ansi_restore()
+    );
+
+    // 2. Interactive ANSI mode: monochrome normal exit emits 0 bytes; active ANSI or panic
+    //    emits `\x1b[0m\x1b[?25h` cleanly and idempotently.
+    let interactive_cfg = TerminalRestoreConfig {
+        linear: false,
+        no_color: false,
+        interactive_ansi: true,
+    };
+    assert!(interactive_cfg.allows_ansi_restore());
+
+    let mut clean_buf = Vec::new();
+    {
+        let mut guard = TerminalRestoreGuard::new(&mut clean_buf, interactive_cfg);
+        guard.writer_mut().write_all(b"plain\n").unwrap();
+    }
+    assert_eq!(clean_buf, b"plain\n");
+    assert_no_ansi_or_mode_escapes(&clean_buf);
+
+    let mut dirty_buf = Vec::new();
+    {
+        let mut guard = TerminalRestoreGuard::new(&mut dirty_buf, interactive_cfg);
+        guard.mark_ansi_active();
+        guard.writer_mut().write_all(b"styled").unwrap();
+        guard.restore_now();
+    }
+    assert_eq!(
+        dirty_buf,
+        format!("styled{TERMINAL_RESTORE_SEQUENCE}").as_bytes()
+    );
+    assert!(
+        String::from_utf8(dirty_buf.clone())
+            .unwrap()
+            .contains("\x1b[0m"),
+        "expected SGR reset \\x1b[0m on interactive restore"
+    );
+
+    let mut panic_interactive_buf = Vec::new();
+    let res = catch_unwind(AssertUnwindSafe(|| {
+        let mut guard = TerminalRestoreGuard::new(&mut panic_interactive_buf, interactive_cfg);
+        guard.writer_mut().write_all(b"mid-frame").unwrap();
+        panic!("simulated interactive panic");
+    }));
+    assert!(res.is_err());
+    assert_eq!(
+        panic_interactive_buf,
+        format!("mid-frame{TERMINAL_RESTORE_SEQUENCE}").as_bytes()
+    );
+
+    // 3. Linear and NO_COLOR modes NEVER emit ANSI escapes on normal drop or panic unwind,
+    //    even if `interactive_ansi` was set and `mark_ansi_active()` was called (CLI-06, CLI-10).
+    for (name, cfg) in [
+        (
+            "linear",
+            TerminalRestoreConfig {
+                linear: true,
+                no_color: false,
+                interactive_ansi: true,
+            },
+        ),
+        (
+            "no_color",
+            TerminalRestoreConfig {
+                linear: false,
+                no_color: true,
+                interactive_ansi: true,
+            },
+        ),
+    ] {
+        assert!(!cfg.allows_ansi_restore(), "{name} must disallow ANSI");
+        let mut buf = Vec::new();
+        let panic_res = catch_unwind(AssertUnwindSafe(|| {
+            let mut guard = TerminalRestoreGuard::new(&mut buf, cfg);
+            guard.mark_ansi_active();
+            guard.writer_mut().write_all(b"Prompt: test\n").unwrap();
+            panic!("simulated {name} panic");
+        }));
+        assert!(panic_res.is_err());
+        assert_eq!(buf, b"Prompt: test\n");
+        assert_no_ansi_or_mode_escapes(&buf);
+    }
+
+    // 4. Process-wide stdout guard counter tracks interactive guards cleanly and stays 0
+    //    under linear/NO_COLOR (including across panics).
+    let base_count = active_ansi_restore_guard_count();
+    {
+        let guard = TerminalRestoreGuard::for_stdout(interactive_cfg);
+        assert_eq!(active_ansi_restore_guard_count(), base_count + 1);
+        drop(guard);
+    }
+    assert_eq!(active_ansi_restore_guard_count(), base_count);
+
+    let linear_stdout_panic = catch_unwind(AssertUnwindSafe(|| {
+        let _guard = TerminalRestoreGuard::for_stdout(TerminalRestoreConfig {
+            linear: true,
+            no_color: false,
+            interactive_ansi: true,
+        });
+        assert_eq!(active_ansi_restore_guard_count(), base_count);
+        panic!("simulated linear stdout panic");
+    }));
+    assert!(linear_stdout_panic.is_err());
+    assert_eq!(active_ansi_restore_guard_count(), base_count);
+
+    // 5. End-to-end linear PreviewEngine panic mid-session: clean unwind, zero ANSI leaks,
+    //    valid role-prefixed linear lines before panic, and persisted redb state resumes intact.
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("panic_recovery.redb");
+    let loaded = load_pack(&synthetic_pack(standard_items()));
+    let clock = TestClock::new(1_700_000_000_000, 1_000);
+    let mut captured_out = Vec::new();
+
+    let loop_panic = catch_unwind(AssertUnwindSafe(|| {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        let mut engine = PreviewEngine::open(loaded.clone(), Some(Box::new(store))).unwrap();
+        let mut reader = PanickingScriptReader {
+            lines: vec!["\n".to_owned(), "popa\n".to_owned(), "\n".to_owned()],
+            idx: 0,
+        };
+        let _ = engine.run_loop_with_options(
+            &clock,
+            &mut reader,
+            &mut captured_out,
+            PreviewOptions {
+                linear_confirm: true,
+            },
+        );
+    }));
+    assert!(loop_panic.is_err(), "expected simulated reader panic");
+    assert_no_ansi_or_mode_escapes(&captured_out);
+    let partial_text = String::from_utf8(captured_out).unwrap();
+    assert_no_control_or_spinner_chars(&partial_text);
+    assert_every_linear_line_starts_with_role(&partial_text, "linear mid-session panic");
+    assert!(partial_text.contains("So far: LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+
+    // Persisted store survived the panic cleanly and resumes at item 0 with `ぽぱ` placed.
+    let reopened_store = RedbEventStore::open(&db_path).unwrap();
+    let mut resumed = PreviewEngine::open(loaded, Some(Box::new(reopened_store))).unwrap();
+    match resumed.stage_snapshot() {
+        PreviewStageSnapshot::Practice { item_idx, view, .. } => {
+            assert_eq!(item_idx, 0);
+            assert_eq!(view.placed_fragments, vec!["ぽぱ".to_string()]);
+        }
+        other => panic!("expected Practice resume after panic, got {other:?}"),
+    }
+    let resumed_out = run_engine(
+        &mut resumed,
+        &clock,
+        "papi\n\n/stop\n",
+        PreviewOptions {
+            linear_confirm: true,
+        },
+    );
+    assert_no_ansi_or_mode_escapes(resumed_out.as_bytes());
+    assert_every_linear_line_starts_with_role(&resumed_out, "post-panic linear resume");
+    assert!(resumed_out.contains("Result: LBL_COMPLETE"));
+    assert!(resumed_out.contains("Result: LBL_SAVED"));
 }
