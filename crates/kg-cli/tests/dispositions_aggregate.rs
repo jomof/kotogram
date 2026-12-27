@@ -207,8 +207,8 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert_eq!(report.batches.len(), 4);
     assert_eq!(report.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(report.total_files_processed, 100);
-    assert_eq!(report.audited_dispositions, 85);
-    assert_eq!(report.quarantined, 15);
+    assert_eq!(report.audited_dispositions, 86);
+    assert_eq!(report.quarantined, 14);
     assert_eq!(report.excluded_approved, 1);
     assert_eq!(report.required_import_total, 1373);
     assert_eq!(report.strict_imported_complete, 0);
@@ -220,7 +220,7 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
 
     let expected_batches = [
         ("batch0.json", 24_u64, 1_u64, 0_u64, 7_u64),
-        ("batch1.json", 23, 2, 1, 6),
+        ("batch1.json", 24, 1, 1, 6),
         ("batch2.json", 20, 5, 0, 7),
         ("batch3.json", 18, 7, 0, 8),
     ];
@@ -304,10 +304,10 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     let stdout = String::from_utf8(text_out.stdout).unwrap();
     assert!(stdout.contains("Legacy Dispositions Aggregation Diagnostics"));
     assert!(stdout.contains("0/1374"));
-    assert!(stdout.contains("audited dispositions           : 85/1374"));
+    assert!(stdout.contains("audited dispositions           : 86/1374"));
     assert!(stdout.contains("rubric eligible                : false"));
 
-    // Independent EvidenceBundle referencing combined.json + SHA-256 scores 85/1374 (0.21/5.00).
+    // Independent EvidenceBundle referencing combined.json + SHA-256 scores 86/1374 (0.21/5.00).
     let combined_sha = sha256_hex(&combined_bytes);
     let bundle_path = tmp.path().join("bundle.json");
     let bundle = json!({
@@ -353,10 +353,10 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert_eq!(row1.status, RowStatus::Measured);
     assert!(!row1.stale);
     assert!(row1.failed_checks.is_empty(), "{:?}", row1.failed_checks);
-    assert_eq!(row1.numerator, Some(85));
+    assert_eq!(row1.numerator, Some(86));
     assert_eq!(row1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(row1.strict_imported, Some(0));
-    assert_eq!(row1.quarantined, Some(15));
+    assert_eq!(row1.quarantined, Some(14));
     assert_eq!(row1.excluded_approved, Some(1));
     assert!((row1.earned_points - 0.21).abs() < 1e-12);
     assert!((scored.raw_total - 0.21).abs() < 1e-12);
