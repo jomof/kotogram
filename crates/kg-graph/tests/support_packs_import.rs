@@ -1114,7 +1114,7 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         prompt_collisions.is_empty(),
         "unexpected prompt ID collisions: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 680);
+    assert_eq!(prompt_owners.len(), 688);
 
     // Exactly 4 accepted LP IDs intentionally overlap with batch0 under Batch 0's
     // declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs).
@@ -1133,8 +1133,8 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 170);
-    assert_eq!(lp_owners.len(), 166);
+    assert_eq!(raw_lp_records, 172);
+    assert_eq!(lp_owners.len(), 168);
 
     // Cross-check all 4 against data/staged/batch0/content.json's overlaps array.
     let b0_doc: Value = serde_json::from_str(

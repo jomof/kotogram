@@ -90,8 +90,8 @@
       "data/dispositions/batch0.json",
       "data/dispositions/batch1.json"
     ],
-    "dispositioned_files_accepted": 47,
-    "dispositioned_files_quarantined": 3,
+    "dispositioned_files_accepted": 48,
+    "dispositioned_files_quarantined": 2,
     "dispositioned_files_excluded_approved": 1,
     "required_import_total": 1373,
     "strict_imported_complete": 0
@@ -111,9 +111,9 @@
       {
         "pack_id": "batch1",
         "lp_graph_ref": "data/staged/batch1/lp-graph.json",
-        "lp_graph_sha256": "577c15d7f4e76c16a0287b7de6cc794785594b49e0c8cf811e8b8e2cccff4d30",
-        "total_nodes": 26,
-        "grammar_domain_nodes": 15,
+        "lp_graph_sha256": "85ef608802d370badb097727273c2702ae77b6a535f80cae62319c8d3430976c",
+        "total_nodes": 28,
+        "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 11
       },
       {
@@ -125,30 +125,30 @@
         "vocab_domain_nodes": 4
       }
     ],
-    "unique_total_nodes": 73,
+    "unique_total_nodes": 75,
     "cross_pack_overlap_nodes": 0,
-    "grammar_domain_total": 57,
+    "grammar_domain_total": 59,
     "grammar_by_kind": {
       "grammar": 44,
-      "morphology_rule": 9,
+      "morphology_rule": 11,
       "lexical_exception": 1,
       "register_choice": 0,
       "discourse": 3
     },
     "grammar_by_stratum": {
       "n5": 15,
-      "n4": 16,
+      "n4": 18,
       "n3": 6,
       "n2": 10,
       "n1": 10,
       "cross_extra": 0,
-      "total_g": 57
+      "total_g": 59
     },
     "excluded_vocab_row3_total": 16,
-    "overlap_with_morph_skeleton_lps": 6,
-    "staged_nodes_with_morph_refs": 10,
-    "staged_unique_morph_cells": 17,
-    "staged_unique_legacy_sha256s": 34,
+    "overlap_with_morph_skeleton_lps": 7,
+    "staged_nodes_with_morph_refs": 12,
+    "staged_unique_morph_cells": 23,
+    "staged_unique_legacy_sha256s": 35,
     "id_reconciliation_pending_count": 3,
     "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (3 staged, 14 skeleton), morphology/crosswalk closure, and principal ratification."
   },

@@ -44,8 +44,18 @@ const B1_HELD_FILE: &str = "はあれ (despite existing).yaml";
 const B1_HELD_LP_ID: &str = "lp:gram.wa-are.granted-there-is";
 const B1_HELD_ALT_TEXT: &str = "目標は一つです";
 
-const B1_OWED_SPLIT_FILE: &str = "Verb[えば] (conditional).yaml";
+const B1_PROMOTED_SPLIT_FILE: &str = "Verb[えば] (conditional).yaml";
 const B1_EXCLUDED_FILE: &str = "い-Adjective[stem] (stem).yaml";
+
+const MORPH_BRIDGE_GRAPH_REF: &str = "data/staged/morph-bridge/lp-graph.json";
+const MORPH_BRIDGE_GRAPH_SHA256: &str =
+    "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd";
+const MORPH_BRIDGE_SOURCE_CONTENT_SHA256: &str =
+    "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19";
+const MORPH_BRIDGE_REVIEW_VERDICTS_SHA256: &str =
+    "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d";
+const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
+    "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const P1_HELD_LP_IDS: [&str; 2] = ["lp:lex.kaeru.go-home", "lp:lex.tomodachi.friend"];
 const P1_HELD_PROBES: [&str; 2] = ["友達、飲む", "友達、帰る"];
@@ -111,13 +121,13 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
-    "7000ac9b49275739c8d47d2f3975608164ccb729e730c968df36ff424e54d514";
+    "2631d67475efa7daef26ab457663c95bc46c06b4b995efe181015e48c02196ac";
 const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
-    "046f04c6e7ab6cfcec923df203ed18a4edf4511575c1476eeca87e6d217e6061";
+    "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0";
 const EXPECTED_B1_RULES_SHA256: &str =
     "3b2e85cc625dd2119309669ba52ffab9de6b8912ba7e59a85b1540da1fdc69c7";
 
-const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
+const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     (
         "lp:morph.dict.godan",
         "e2db389bfb3bc4b99d9dbc392699e8b057c0db93b5cc28558aafe0a33816b57a",
@@ -137,6 +147,14 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     (
         "lp:lex.soko.that-point",
         "f5563d56ddb225410ff04053b20382421c7a33b703d755c50a1a5d4e1264cf04",
+    ),
+    (
+        "lp:morph.conditional-ba.godan",
+        "2bf8f07601844098901b4fcdf713dabf521978d94515ec0dd0757426e4dd9252",
+    ),
+    (
+        "lp:morph.conditional-ba.ichidan",
+        "f175f86b44bb2a2dae4771bd0bf9d99f5122245cf93878385cb2f75de4254a76",
     ),
     (
         "lp:gram.te-kurete-arigatou.thanks-for-doing",
@@ -288,6 +306,8 @@ struct Batch1Entry {
     quarantine_reason: Option<String>,
     descendant_lp_ids: Vec<String>,
     owed_descendant_lp_ids: Vec<String>,
+    #[serde(default)]
+    staged_target_refs: Vec<StagedTargetRef>,
     covered_by_files: Vec<String>,
     exclusion_approval: Option<ExclusionApproval>,
     descendant_lp_verdicts: BTreeMap<String, String>,
@@ -296,6 +316,21 @@ struct Batch1Entry {
     review_verdicts_sha256: String,
     source_rights_notes: SourceRightsNotes,
     merge_locks: Vec<MergeLock>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StagedTargetRef {
+    lp_id: String,
+    graph_ref: String,
+    graph_sha256: String,
+    source_content_sha256: String,
+    review_verdict: String,
+    reviewer_id: String,
+    review_verdicts_sha256: String,
+    review_report_sha256: String,
+    prompt_ids: Vec<String>,
+    canonical_ba_prompt_id: String,
+    formerly_owed: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -470,8 +505,8 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 23);
-    assert_eq!(sum.quarantined, 2);
+    assert_eq!(sum.audited_dispositions, 24);
+    assert_eq!(sum.quarantined, 1);
     assert_eq!(sum.excluded_approved, 1);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR - 1);
     assert_eq!(
@@ -481,12 +516,12 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
     assert_eq!(sum.strict_imported_complete, 0);
     assert_eq!(sum.split_sources_total, 6);
     assert_eq!(sum.split_sources_complete, 0);
-    assert_eq!(sum.accepted_lp_count, 26);
-    assert_eq!(sum.staged_lp_count, 26);
+    assert_eq!(sum.accepted_lp_count, 28);
+    assert_eq!(sum.staged_lp_count, 28);
     assert_eq!(sum.review_accepted_lp_count, 28);
-    assert_eq!(sum.quarantined_file_accepted_lp_count, 2);
+    assert_eq!(sum.quarantined_file_accepted_lp_count, 0);
     assert_eq!(sum.held_lp_count, 1);
-    assert_eq!(sum.accepted_sentence_count, 104);
+    assert_eq!(sum.accepted_sentence_count, 112);
     assert_eq!(sum.review_accepted_sentence_count, 115);
 
     assert_eq!(manifest.exclusions.len(), 1);
@@ -576,10 +611,9 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
             }
             "split_imported" => {
                 assert!(entry.descendant_lp_ids.len() >= 2, "{}", entry.file);
-                if entry.status == "accepted" {
-                    split_acc += 1;
-                } else {
-                    assert_eq!(entry.file, B1_OWED_SPLIT_FILE);
+                assert_eq!(entry.status, "accepted", "{}", entry.file);
+                split_acc += 1;
+                if entry.file == B1_PROMOTED_SPLIT_FILE {
                     assert_eq!(
                         entry.descendant_lp_ids,
                         vec![
@@ -588,10 +622,43 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
                         ]
                     );
                     assert!(entry.descendant_lp_verdicts.values().all(|v| v == "accept"));
+                    assert!(entry.owed_descendant_lp_ids.is_empty());
+                    assert_eq!(entry.staged_target_refs.len(), 2);
+                    let target_ids: Vec<&str> = entry
+                        .staged_target_refs
+                        .iter()
+                        .map(|r| r.lp_id.as_str())
+                        .collect();
                     assert_eq!(
-                        entry.owed_descendant_lp_ids,
+                        target_ids,
                         vec!["lp:morph.irreg-suru.core", "lp:morph.irreg-kuru.core"]
                     );
+                    for tref in &entry.staged_target_refs {
+                        assert_eq!(tref.graph_ref, MORPH_BRIDGE_GRAPH_REF);
+                        assert_eq!(tref.graph_sha256, MORPH_BRIDGE_GRAPH_SHA256);
+                        assert_eq!(
+                            tref.source_content_sha256,
+                            MORPH_BRIDGE_SOURCE_CONTENT_SHA256
+                        );
+                        assert_eq!(tref.review_verdict, "accept");
+                        assert_eq!(tref.reviewer_id, "review-morph-a-fixes");
+                        assert_eq!(
+                            tref.review_verdicts_sha256,
+                            MORPH_BRIDGE_REVIEW_VERDICTS_SHA256
+                        );
+                        assert_eq!(tref.review_report_sha256, MORPH_BRIDGE_REVIEW_REPORT_SHA256);
+                        assert_eq!(tref.prompt_ids.len(), 4);
+                        assert!(tref.prompt_ids.contains(&tref.canonical_ba_prompt_id));
+                        assert!(tref.formerly_owed);
+                    }
+                    assert_eq!(entry.merge_locks.len(), 1);
+                    assert_eq!(entry.merge_locks[0].batch, 14);
+                    assert_eq!(
+                        entry.merge_locks[0].file,
+                        "ば (conditional, if A then B).yaml"
+                    );
+                } else {
+                    assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
                 }
             }
             "merged_into" => {
@@ -628,17 +695,14 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
         }
     }
 
-    assert_eq!(accepted, 23);
-    assert_eq!(quarantined, 2);
+    assert_eq!(accepted, 24);
+    assert_eq!(quarantined, 1);
     assert_eq!(imported_acc, 15);
-    assert_eq!(split_acc, 5);
+    assert_eq!(split_acc, 6);
     assert_eq!(merged_acc, 2);
     assert_eq!(excluded_acc, 1);
     assert_eq!(total_locks, 9);
-    assert_eq!(
-        quarantined_files,
-        BTreeSet::from([B1_HELD_FILE, B1_OWED_SPLIT_FILE])
-    );
+    assert_eq!(quarantined_files, BTreeSet::from([B1_HELD_FILE]));
 
     // Verify 0 overlap with Batch 0 in filename, rel_path, or SHA-256.
     let b0_raw =
@@ -720,13 +784,13 @@ fn batch1_row1_evidence_evaluates_honestly_with_exclusion() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(23));
+    assert_eq!(r1.numerator, Some(24));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(2));
+    assert_eq!(r1.quarantined, Some(1));
     assert_eq!(r1.excluded_approved, Some(1));
-    // floor(350 * 23 / 1374) = floor(8050 / 1374) = 5 centipoints = 0.05 pts.
-    assert!((r1.earned_points - 0.05).abs() < 1e-12);
+    // floor(350 * 24 / 1374) = floor(8400 / 1374) = 6 centipoints = 0.06 pts.
+    assert!((r1.earned_points - 0.06).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(
         snap.active_caps
@@ -882,27 +946,31 @@ fn batch1_lp_graph_audits_cleanly_and_resolves_p1_merges() {
             }
         }
     }
-    assert_eq!(expected_lp_origin.len(), 26);
+    assert_eq!(expected_lp_origin.len(), 28);
 
     let graph_path = root.join("data/staged/batch1/lp-graph.json");
     let raw = fs::read_to_string(&graph_path).expect("read batch1 lp-graph.json");
     assert!(!raw.contains(B1_HELD_LP_ID), "held LP leaked into graph");
-    assert!(
-        !raw.contains("lp:morph.conditional-ba.godan"),
-        "quarantined split LP leaked into graph"
-    );
-    assert!(
-        !raw.contains("lp:morph.conditional-ba.ichidan"),
-        "quarantined split LP leaked into graph"
-    );
     let graph = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
     assert_eq!(graph.edition_id.as_str(), "unratified");
     assert!(graph.edition_digest.is_none());
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
-    assert_eq!(graph.nodes.len(), 26);
-    assert_eq!(graph.prompts.len(), 104);
+    assert_eq!(graph.nodes.len(), 28);
+    assert_eq!(graph.prompts.len(), 112);
+    assert!(
+        graph
+            .nodes
+            .contains_key(&LpId::from("lp:morph.conditional-ba.godan")),
+        "promoted conditional-ba.godan missing from graph"
+    );
+    assert!(
+        graph
+            .nodes
+            .contains_key(&LpId::from("lp:morph.conditional-ba.ichidan")),
+        "promoted conditional-ba.ichidan missing from graph"
+    );
 
     for (lid, node) in &graph.nodes {
         let (expected_sha, expected_disp) = expected_lp_origin
@@ -960,7 +1028,7 @@ fn batch1_lp_graph_audits_cleanly_and_resolves_p1_merges() {
             vec!["lp:morph.renyou.stem.ichidan"],
         ]
     );
-    assert_eq!(graph.external_scaffolds.len(), 346);
+    assert_eq!(graph.external_scaffolds.len(), 370);
     let conj_prompts: Vec<&str> = graph
         .prompts
         .iter()
@@ -981,9 +1049,35 @@ fn batch1_lp_graph_audits_cleanly_and_resolves_p1_merges() {
     assert!(!report.rubric_eligible);
     assert!(!report.passed);
     assert!(report.fires_cap_89());
-    assert_eq!(report.report.summary.total_lps, 26);
+    assert_eq!(report.report.summary.total_lps, 28);
     assert_eq!(report.report.summary.unscaffolded_lps, 0);
     assert_no_structural_or_cycle_blockers(&report.report.blockers, "batch1");
+
+    // Verify promoted Verb[えば] staged_target_refs resolve inside morph-bridge.
+    let mb_path = root.join(MORPH_BRIDGE_GRAPH_REF);
+    let mb_bytes = fs::read(&mb_path).expect("read morph-bridge lp-graph.json");
+    assert_eq!(sha256_hex(&mb_bytes), MORPH_BRIDGE_GRAPH_SHA256);
+    let mb_graph = load_and_roundtrip_graph(&mb_path);
+    let eba_entry = manifest
+        .files
+        .iter()
+        .find(|e| e.file == B1_PROMOTED_SPLIT_FILE)
+        .expect("Verb[えば] entry");
+    for tref in &eba_entry.staged_target_refs {
+        assert!(
+            mb_graph
+                .nodes
+                .contains_key(&LpId::from(tref.lp_id.as_str())),
+            "missing morph-bridge target LP {}",
+            tref.lp_id
+        );
+        for pid in &tref.prompt_ids {
+            assert!(
+                mb_graph.prompts.contains_key(&PromptId::from(pid.as_str())),
+                "missing morph-bridge prompt {pid}"
+            );
+        }
+    }
 
     // Verify both merged_into targets and their 4 sentences resolve inside P1 staged graph.
     let p1_graph = load_and_roundtrip_graph(&root.join("data/staged/p1/lp-graph.json"));
@@ -1040,14 +1134,13 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(doc["batch"], "batch1");
     assert_eq!(doc["edition"], "unratified");
     assert_eq!(doc["rubric_eligible"], false);
-    assert_eq!(doc["excluded_held_lp_ids"], json!([B1_HELD_LP_ID]));
     assert_eq!(
-        doc["excluded_quarantined_file_lp_ids"],
-        json!([
-            "lp:morph.conditional-ba.godan",
-            "lp:morph.conditional-ba.ichidan"
-        ])
+        doc["staging_filter_policy"],
+        "strict_accepted_file_dispositions_only_28_of_29"
     );
+    assert_eq!(doc["excluded_held_lp_ids"], json!([B1_HELD_LP_ID]));
+    assert_eq!(doc["excluded_quarantined_file_lp_ids"], json!([]));
+    assert_eq!(doc["quarantined_file_lps"], json!([]));
 
     let mut without_excl = doc.clone();
     without_excl
@@ -1071,8 +1164,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
-    assert_eq!(prov["learning_points_count"], 26);
-    assert_eq!(prov["sentences_count"], 104);
+    assert_eq!(prov["learning_points_count"], 28);
+    assert_eq!(prov["sentences_count"], 112);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
         EXPECTED_B1_LEARNING_POINTS_SHA256
@@ -1086,9 +1179,9 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
         mig["pre_migration_learning_points_canonical_sha256"],
         PRE_MIGRATION_B1_LEARNING_POINTS_SHA256
     );
-    assert_eq!(mig["counts"]["migrated_slots"], 51);
-    assert_eq!(mig["counts"]["retag_godan"], 24);
-    assert_eq!(mig["counts"]["retag_ichidan"], 15);
+    assert_eq!(mig["counts"]["migrated_slots"], 58);
+    assert_eq!(mig["counts"]["retag_godan"], 29);
+    assert_eq!(mig["counts"]["retag_ichidan"], 17);
     assert_eq!(mig["counts"]["drop_irregular"], 12);
     assert_eq!(mig["counts"]["kept_renyou_conjunctive"], 2);
     assert_eq!(mig["counts"]["prereqs_edits"], 1);
@@ -1103,8 +1196,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 16880);
-    assert_eq!(char_count, 218778);
+    assert_eq!(str_count, 18355);
+    assert_eq!(char_count, 237404);
 
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());

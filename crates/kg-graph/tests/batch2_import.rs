@@ -729,7 +729,7 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
-    // Combined Batch 0 + Batch 1 + Batch 2: 67 / 1374 = 0.17 pts.
+    // Combined Batch 0 + Batch 1 + Batch 2: 68 / 1374 = 0.17 pts.
     let b0_raw = fs::read_to_string(root.join("data/dispositions/batch0.json")).expect("b0");
     let b1_raw = fs::read_to_string(root.join("data/dispositions/batch1.json")).expect("b1");
     let b0: PriorManifest = serde_json::from_str(&b0_raw).expect("parse b0");
@@ -751,8 +751,8 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     let combined_splits_complete = b0.summary.split_sources_complete
         + b1.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 67);
-    assert_eq!(combined_quarantined, 8);
+    assert_eq!(combined_audited, 68);
+    assert_eq!(combined_quarantined, 7);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 20);
@@ -828,12 +828,12 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(67));
+    assert_eq!(cr1.numerator, Some(68));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(8));
+    assert_eq!(cr1.quarantined, Some(7));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 67 / 1374) = floor(23450 / 1374) = 17 centipoints = 0.17 pts.
+    // floor(350 * 68 / 1374) = floor(23800 / 1374) = 17 centipoints = 0.17 pts.
     assert!((cr1.earned_points - 0.17).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1384,8 +1384,8 @@ fn staged_batches_retain_only_six_renyou_chuushi_slots_and_zero_cycles() {
         assert_no_structural_or_cycle_blockers(&audit.report.blockers, batch);
     }
 
-    assert_eq!(godan_slots, 103);
-    assert_eq!(ichidan_slots, 77);
+    assert_eq!(godan_slots, 108);
+    assert_eq!(ichidan_slots, 79);
 
     let expected_kept: Vec<(String, String, String, String)> = [
         (

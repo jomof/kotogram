@@ -5,30 +5,14 @@
  "edition": "unratified",
  "rubric_eligible": false,
  "staging_status": "draft_staged_ai_triaged_not_ratified",
- "staging_filter_policy": "strict_accepted_file_dispositions_only_26_of_29",
+ "staging_filter_policy": "strict_accepted_file_dispositions_only_28_of_29",
  "graph_ref": "data/staged/batch1/lp-graph.json",
  "dispositions_ref": "data/dispositions/batch1.json",
  "excluded_held_lp_ids": [
   "lp:gram.wa-are.granted-there-is"
  ],
- "excluded_quarantined_file_lp_ids": [
-  "lp:morph.conditional-ba.godan",
-  "lp:morph.conditional-ba.ichidan"
- ],
- "quarantined_file_lps": [
-  {
-   "id": "lp:morph.conditional-ba.godan",
-   "review_verdict": "accept",
-   "source_file": "Verb[えば] (conditional).yaml",
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0 convention until owed_descendant_lp_ids (lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core) are authored."
-  },
-  {
-   "id": "lp:morph.conditional-ba.ichidan",
-   "review_verdict": "accept",
-   "source_file": "Verb[えば] (conditional).yaml",
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0 convention until owed_descendant_lp_ids (lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core) are authored."
-  }
- ],
+ "excluded_quarantined_file_lp_ids": [],
+ "quarantined_file_lps": [],
  "provenance": {
   "source_provenance": {
    "author": "curator-b2 (opus-5.6-high)",
@@ -91,9 +75,9 @@
   "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 26,
-  "sentences_count": 104,
-  "learning_points_canonical_sha256": "7000ac9b49275739c8d47d2f3975608164ccb729e730c968df36ff424e54d514",
+  "learning_points_count": 28,
+  "sentences_count": 112,
+  "learning_points_canonical_sha256": "2631d67475efa7daef26ab457663c95bc46c06b4b995efe181015e48c02196ac",
   "rules_canonical_sha256": "3b2e85cc625dd2119309669ba52ffab9de6b8912ba7e59a85b1540da1fdc69c7",
   "per_lp_canonical_sha256": {
    "lp:morph.dict.godan": "e2db389bfb3bc4b99d9dbc392699e8b057c0db93b5cc28558aafe0a33816b57a",
@@ -101,6 +85,8 @@
    "lp:gram.i-adj.predicate": "71ca395bca995dfc7c82c3ee0958efee629aacf20c141cda27551dc74cd77f50",
    "lp:lex.soko.there-by-you": "29104d7e2cd8d69b6fd0c8b05501100af5c7987cec05c62f47d7c0e3bed14bd7",
    "lp:lex.soko.that-point": "f5563d56ddb225410ff04053b20382421c7a33b703d755c50a1a5d4e1264cf04",
+   "lp:morph.conditional-ba.godan": "2bf8f07601844098901b4fcdf713dabf521978d94515ec0dd0757426e4dd9252",
+   "lp:morph.conditional-ba.ichidan": "f175f86b44bb2a2dae4771bd0bf9d99f5122245cf93878385cb2f75de4254a76",
    "lp:gram.te-kurete-arigatou.thanks-for-doing": "f9d81dcb5e0b10840c1ec20e2b474230ec5b3460f58c84ef2523be7882231d64",
    "lp:morph.i-adj.past-negative": "c9c2624c1351007021afbde32712a104069939506ae8445189347c2f453e4376",
    "lp:gram.sou-da.hearsay": "9a779bc5155d2602246c4f6e5eb3f9ba9383664e13d5eef1ff91b28d916a6146",
@@ -147,19 +133,19 @@
    "review_verdicts_sha256": "063c8579308d0765b822ff3f9a4e9c73cee41077e923423fe6deafc8fb93b4e4",
    "pre_migration_content_sha256": "63c46381e3272b849f56c6dccd38dd22831cfa68b94844fc064c792d0e9fce09",
    "pre_migration_lp_graph_sha256": "4d8bc0417df7395708df68f1bb2925417304cd73419df526aba2c206c19f9e1e",
-   "pre_migration_learning_points_canonical_sha256": "046f04c6e7ab6cfcec923df203ed18a4edf4511575c1476eeca87e6d217e6061",
+   "pre_migration_learning_points_canonical_sha256": "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0",
    "counts": {
-    "tagged_slots_before": 53,
-    "migrated_slots": 51,
-    "retag_godan": 24,
-    "retag_ichidan": 15,
+    "tagged_slots_before": 60,
+    "migrated_slots": 58,
+    "retag_godan": 29,
+    "retag_ichidan": 17,
     "drop_irregular": 12,
     "retag_gozaru": 0,
     "kept_renyou_conjunctive": 2,
-    "support_lps_edits": 13,
-    "extra_support_lps_edits": 20,
+    "support_lps_edits": 15,
+    "extra_support_lps_edits": 23,
     "prereqs_edits": 1,
-    "lps_changed": 16,
+    "lps_changed": 18,
     "lps_unchanged": 10
    },
    "kept_clause_linking_slots": [
@@ -175,7 +161,121 @@
      "gap": "、",
      "next": "限界"
     }
-   ]
+   ],
+   "extended_by_unquarantine_b1_eba": {
+    "worker": "unquarantine-b1-eba",
+    "lease": "lse_119",
+    "fence": 119,
+    "added_lp_count": 2,
+    "note": "Identical build_map.migrate rule applied to the 2 promoted Verb[えば] LPs; see provenance.unquarantine_b1_eba for pre-promotion 26-LP digests."
+   }
+  },
+  "unquarantine_b1_eba": {
+   "applied_by": "unquarantine-b1-eba",
+   "lease": "lse_119",
+   "fence": 119,
+   "mechanical_promotion_only": true,
+   "prose_characters_edited": 0,
+   "promoted_file": "Verb[えば] (conditional).yaml",
+   "promoted_lp_ids": [
+    "lp:morph.conditional-ba.godan",
+    "lp:morph.conditional-ba.ichidan"
+   ],
+   "promoted_sentences_count": 8,
+   "promoted_lp_pre_migration_canonical_sha256": {
+    "lp:morph.conditional-ba.godan": "dc8e812c31879a2a549ebdfec15f8be23f7b77d0f91e7fafe9556bf71323a1e3",
+    "lp:morph.conditional-ba.ichidan": "5d556689e284e1e51dcabcbe3b1a8316db90b5b46896d86964c13cd98b022139"
+   },
+   "promoted_lp_post_migration_canonical_sha256": {
+    "lp:morph.conditional-ba.godan": "2bf8f07601844098901b4fcdf713dabf521978d94515ec0dd0757426e4dd9252",
+    "lp:morph.conditional-ba.ichidan": "f175f86b44bb2a2dae4771bd0bf9d99f5122245cf93878385cb2f75de4254a76"
+   },
+   "promoted_lp_renyou_counts": {
+    "tagged_slots_before": 7,
+    "migrated_slots": 7,
+    "retag_godan": 5,
+    "retag_ichidan": 2,
+    "drop_irregular": 0,
+    "retag_gozaru": 0,
+    "kept_renyou_conjunctive": 0,
+    "support_lps_edits": 2,
+    "extra_support_lps_edits": 3,
+    "prereqs_edits": 0,
+    "lps_changed": 2,
+    "lps_unchanged": 0
+   },
+   "promoted_lp_renyou_slot_hits": [
+    {
+     "pointer": "/learning_points/5/sentences/1/slots/5/lps",
+     "in": "st:b1.morph.conditional-ba.godan/probe",
+     "text": "なり",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_godan",
+     "replace_with": "lp:morph.renyou.stem.godan"
+    },
+    {
+     "pointer": "/learning_points/5/sentences/1/valid_alternatives/0/slots/5/lps",
+     "in": "st:b1.morph.conditional-ba.godan/probe#alt1",
+     "text": "なり",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_godan",
+     "replace_with": "lp:morph.renyou.stem.godan"
+    },
+    {
+     "pointer": "/learning_points/5/sentences/3/valid_alternatives/1/slots/5/lps",
+     "in": "st:b1.morph.conditional-ba.godan/delayed_2#alt2",
+     "text": "乾き",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_godan",
+     "replace_with": "lp:morph.renyou.stem.godan"
+    },
+    {
+     "pointer": "/learning_points/6/sentences/0/valid_alternatives/1/slots/3/lps",
+     "in": "st:b1.morph.conditional-ba.ichidan/intro#alt2",
+     "text": "分かり",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_godan",
+     "replace_with": "lp:morph.renyou.stem.godan"
+    },
+    {
+     "pointer": "/learning_points/6/sentences/1/slots/7/lps",
+     "in": "st:b1.morph.conditional-ba.ichidan/probe",
+     "text": "い",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_ichidan",
+     "replace_with": "lp:morph.renyou.stem.ichidan"
+    },
+    {
+     "pointer": "/learning_points/6/sentences/1/valid_alternatives/0/slots/6/lps",
+     "in": "st:b1.morph.conditional-ba.ichidan/probe#alt1",
+     "text": "い",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_ichidan",
+     "replace_with": "lp:morph.renyou.stem.ichidan"
+    },
+    {
+     "pointer": "/learning_points/6/sentences/3/valid_alternatives/1/slots/11/lps",
+     "in": "st:b1.morph.conditional-ba.ichidan/delayed_2#alt2",
+     "text": "なり",
+     "next": "ます",
+     "class": "migrate_to_renyou_stem",
+     "action": "retag_godan",
+     "replace_with": "lp:morph.renyou.stem.godan"
+    }
+   ],
+   "prior_26lp_content_sha256": "d0c3f6fcc84a8b894015fa47fbcdb99e668086124241fa168f9263046675754c",
+   "prior_26lp_lp_graph_sha256": "577c15d7f4e76c16a0287b7de6cc794785594b49e0c8cf811e8b8e2cccff4d30",
+   "prior_26lp_learning_points_canonical_sha256": "7000ac9b49275739c8d47d2f3975608164ccb729e730c968df36ff424e54d514",
+   "prior_26lp_pre_migration_learning_points_canonical_sha256": "046f04c6e7ab6cfcec923df203ed18a4edf4511575c1476eeca87e6d217e6061",
+   "morph_bridge_graph_ref": "data/staged/morph-bridge/lp-graph.json",
+   "morph_bridge_graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
+   "morph_bridge_review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d"
   }
  },
  "rules": {
@@ -7429,6 +7529,3547 @@
      "blame_lp_id": "lp:gram.de-wa-nai.copula-negative",
      "why": "Says that that's what you don't like.",
      "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:morph.conditional-ba.godan",
+   "kind": "morphology_rule",
+   "domain": "grammar",
+   "band": "N4",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "overlaps_with": [],
+   "legacy_lead": {
+    "file": "Verb[えば] (conditional).yaml",
+    "sha256": "661e0f03c2e098436b4a2da553b4f04c84d305884705278935f6be50e1dda2aa",
+    "legacy_band": "N4",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Moving the last sound to the え row before ば, as opposed to sticking ば on the dictionary form.",
+    "contrast_axis": "morphological",
+    "target_choice_tag": "e_row_plus_ba",
+    "default_or_distractor_tags": [
+     "dictionary_form_plus_ba",
+     "reba_on_u_verb",
+     "tara_conditional"
+    ],
+    "falsifiable_criterion": "the_verb_is_not_in_the_e_row_before_ba"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.dict.godan"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.conditional-ba.ichidan",
+     "relation": "false_friend",
+     "axis": "verb_class"
+    },
+    {
+     "lp": "lp:gram.tara.if-when",
+     "relation": "near_synonym",
+     "axis": "condition_versus_order_of_events"
+    },
+    {
+     "lp": "lp:gram.to.if-always",
+     "relation": "near_synonym",
+     "axis": "automatic_result"
+    },
+    {
+     "lp": "lp:gram.nara.if-so",
+     "relation": "near_synonym",
+     "axis": "picking_up_a_topic"
+    },
+    {
+     "lp": "lp:morph.potential.godan",
+     "relation": "morphological_syncretism",
+     "axis": "can_versus_if"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:godan_r:ba",
+    "morph:godan_w:ba",
+    "morph:godan_k:ba",
+    "morph:godan_t:ba"
+   ],
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "V",
+      "span_kind": "continuous",
+      "host_required": true
+     },
+     {
+      "role": "BA",
+      "span_kind": "continuous",
+      "host_required": true
+     },
+     {
+      "role": "RESULT",
+      "span_kind": "continuous",
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "A ば clause with nothing after it only sets up the condition."
+   },
+   "ending_coverage": {
+    "role": "parent rule: move the last sound to the え row, then add ば",
+    "refined_by": [
+     {
+      "lp": "lp:morph.conditional-ba.godan-k",
+      "shown_by": [
+       "st:b1.morph.conditional-ba.godan/delayed_1"
+      ]
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-g",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-s",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-t",
+      "shown_by": [
+       "st:b1.morph.conditional-ba.godan/delayed_2"
+      ]
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-n",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-b",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-m",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-r",
+      "shown_by": [
+       "st:b1.morph.conditional-ba.godan/intro"
+      ]
+     },
+     {
+      "lp": "lp:morph.conditional-ba.godan-w",
+      "shown_by": [
+       "st:b1.morph.conditional-ba.godan/probe"
+      ]
+     }
+    ],
+    "covered": [
+     "k",
+     "r",
+     "t",
+     "w"
+    ],
+    "missing": [
+     "g",
+     "s",
+     "n",
+     "b",
+     "m"
+    ],
+    "missing_assigned_to": {
+     "file": "ば (conditional, if A then B).yaml",
+     "batch": "batch14",
+     "sha256": "c9a2fd9faab9facd8ab4b64952cb91de18937db929f3e2f81af0ec62c8b312ac"
+    },
+    "rule": "Credit here covers only the endings the learner has produced. It never fills the other endings' LPs. Keep this LP as their parent."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "ば means \"if\", and it suggests that this condition is all it takes. For う-verbs, move the last sound of the dictionary form to the え row and add ば: 飲む becomes 飲めば, and 待つ becomes 待てば. The second half usually says what follows. If it's a request or an order, たら is the safer choice.",
+    "author_id": "curator-b2 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b1.morph.conditional-ba.godan/intro",
+     "role": "intro",
+     "prompt_en": "A friend dreads the long walk to the beach. Casually say that if you take the bus, it's five minutes.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "バスに乗れば五分だよ。",
+     "reading": "ばすにのればごふんだよ",
+     "has_katakana": true,
+     "idiomatic_en": "It's five minutes if we take the bus.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "バス",
+       "reading": "ばす",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.basu.bus"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.destination"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "乗れ",
+       "reading": "のれ",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.noru.board",
+        "lp:morph.conditional-ba.godan"
+       ],
+       "furigana": [
+        [
+         "乗",
+         "の"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.godan"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "五分",
+       "reading": "ごふん",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.number-fun.minutes"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "だ",
+       "reading": "だ",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:gram.da.plain-copula"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.da.plain-copula",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.ni.destination",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:lex.basu.bus",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.noru.board",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.number-fun.minutes",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "バスに乗ったら五分だよ。",
+       "reading": "ばすにのったらごふんだよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also natural, but it shows たら.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "バス",
+         "reading": "ばす",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.basu.bus"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "乗ったら",
+         "reading": "のったら",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:lex.noru.board",
+          "lp:morph.plain-past.godan-u-tsu-ru",
+          "lp:gram.tara.if-when"
+         ],
+         "furigana": [
+          [
+           "乗",
+           "の"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "五分",
+         "reading": "ごふん",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.number-fun.minutes"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tara.if-when",
+        "lp:morph.plain-past.godan-u-tsu-ru"
+       ]
+      },
+      {
+       "japanese": "バスに乗れば五分ですよ。",
+       "reading": "ばすにのればごふんですよ",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "バス",
+         "reading": "ばす",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.basu.bus"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "乗れ",
+         "reading": "のれ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.noru.board",
+          "lp:morph.conditional-ba.godan"
+         ],
+         "furigana": [
+          [
+           "乗",
+           "の"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.godan"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "五分",
+         "reading": "ごふん",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.number-fun.minutes"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.desu.polite-copula"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.godan/probe",
+     "role": "probe",
+     "prompt_en": "A customer at your stall hesitates over the price. Politely say that it gets cheaper if they pay in cash.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "現金で払えば安くなります。",
+     "reading": "げんきんではらえばやすくなります",
+     "has_katakana": false,
+     "idiomatic_en": "It's cheaper if you pay in cash.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "現金",
+       "reading": "げんきん",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.genkin.cash"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.de.means-instrument"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "払え",
+       "reading": "はらえ",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.harau.pay",
+        "lp:morph.conditional-ba.godan"
+       ],
+       "furigana": [
+        [
+         "払",
+         "はら"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.godan"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "安く",
+       "reading": "やすく",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.yasui.cheap",
+        "lp:morph.i-adj.adv-ku"
+       ],
+       "furigana": [
+        [
+         "安",
+         "やす"
+        ]
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "なり",
+       "reading": "なり",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:gram.ni-naru.become",
+        "lp:morph.renyou.stem.godan"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        10,
+        12
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.godan"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.means-instrument",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.ni-naru.become",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.genkin.cash",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.harau.pay",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.yasui.cheap",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.i-adj.adv-ku",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.godan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_stem_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "現金で払うと安くなります。",
+       "reading": "げんきんではらうとやすくなります",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "と presents it as automatic. Also right, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "現金",
+         "reading": "げんきん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.genkin.cash"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.means-instrument"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "払う",
+         "reading": "はらう",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.harau.pay"
+         ],
+         "furigana": [
+          [
+           "払",
+           "はら"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.to.if-always"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "安く",
+         "reading": "やすく",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.yasui.cheap",
+          "lp:morph.i-adj.adv-ku"
+         ],
+         "furigana": [
+          [
+           "安",
+           "やす"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "なり",
+         "reading": "なり",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to.if-always"
+       ]
+      },
+      {
+       "japanese": "現金で払えば安くなる。",
+       "reading": "げんきんではらえばやすくなる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_register_missed",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Plain style. The prompt asks for polite.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "現金",
+         "reading": "げんきん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.genkin.cash"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.means-instrument"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "払え",
+         "reading": "はらえ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.harau.pay",
+          "lp:morph.conditional-ba.godan"
+         ],
+         "furigana": [
+          [
+           "払",
+           "はら"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.godan"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "安く",
+         "reading": "やすく",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.yasui.cheap",
+          "lp:morph.i-adj.adv-ku"
+         ],
+         "furigana": [
+          [
+           "安",
+           "やす"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "なる",
+         "reading": "なる",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become"
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.godan/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You and a friend are lost among the platforms. Casually say that you'll find out if you ask the station staff.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "駅員さんに聞けば分かるよ。",
+     "reading": "えきいんさんにきけばわかるよ",
+     "has_katakana": false,
+     "idiomatic_en": "We'll find out if we ask the station staff.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "駅員さん",
+       "reading": "えきいんさん",
+       "span": [
+        0,
+        4
+       ],
+       "lps": [
+        "lp:lex.ekiin-san.station-staff"
+       ],
+       "furigana": [
+        [
+         "駅員",
+         "えきいん"
+        ]
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.ni.recipient"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "聞け",
+       "reading": "きけ",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:lex.kiku.ask",
+        "lp:morph.conditional-ba.godan"
+       ],
+       "furigana": [
+        [
+         "聞",
+         "き"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.godan"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "分かる",
+       "reading": "わかる",
+       "span": [
+        8,
+        11
+       ],
+       "lps": [
+        "lp:lex.wakaru.understand"
+       ],
+       "furigana": [
+        [
+         "分",
+         "わ"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        11,
+        12
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.ni.recipient",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.ekiin-san.station-staff",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.kiku.ask",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.wakaru.understand",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "駅員さんに聞いたら分かるよ。",
+       "reading": "えきいんさんにきいたらわかるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also natural, but it shows たら.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅員さん",
+         "reading": "えきいんさん",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.ekiin-san.station-staff"
+         ],
+         "furigana": [
+          [
+           "駅員",
+           "えきいん"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ni.recipient"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "聞いたら",
+         "reading": "きいたら",
+         "span": [
+          5,
+          9
+         ],
+         "lps": [
+          "lp:lex.kiku.ask",
+          "lp:morph.plain-past.godan-ku",
+          "lp:gram.tara.if-when"
+         ],
+         "furigana": [
+          [
+           "聞",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "分かる",
+         "reading": "わかる",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.wakaru.understand"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tara.if-when",
+        "lp:morph.plain-past.godan-ku"
+       ]
+      },
+      {
+       "japanese": "駅員さんに聞けば分かる。",
+       "reading": "えきいんさんにきけばわかる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Flatter without よ, but correct.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅員さん",
+         "reading": "えきいんさん",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.ekiin-san.station-staff"
+         ],
+         "furigana": [
+          [
+           "駅員",
+           "えきいん"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ni.recipient"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "聞け",
+         "reading": "きけ",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.kiku.ask",
+          "lp:morph.conditional-ba.godan"
+         ],
+         "furigana": [
+          [
+           "聞",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.godan"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "分かる",
+         "reading": "わかる",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.wakaru.understand"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.godan/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're writing a do-it-yourself guide in plain style. Say that the paint will dry if you wait three days.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "三日待てばペンキが乾く。",
+     "reading": "みっかまてばぺんきがかわく",
+     "has_katakana": true,
+     "idiomatic_en": "The paint will dry if you wait three days.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "三日",
+       "reading": "みっか",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.number-nichi.days"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "待て",
+       "reading": "まて",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:lex.matsu.wait",
+        "lp:morph.conditional-ba.godan"
+       ],
+       "furigana": [
+        [
+         "待",
+         "ま"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.godan"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "ペンキ",
+       "reading": "ぺんき",
+       "span": [
+        5,
+        8
+       ],
+       "lps": [
+        "lp:lex.penki.paint"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "乾く",
+       "reading": "かわく",
+       "span": [
+        9,
+        11
+       ],
+       "lps": [
+        "lp:lex.kawaku.dry"
+       ],
+       "furigana": [
+        [
+         "乾",
+         "かわ"
+        ]
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.kawaku.dry",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.matsu.wait",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:lex.number-nichi.days",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.penki.paint",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "三日待つとペンキが乾く。",
+       "reading": "みっかまつとぺんきがかわく",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "と presents it as automatic. Also right, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "三日",
+         "reading": "みっか",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-nichi.days"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "待つ",
+         "reading": "まつ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.matsu.wait"
+         ],
+         "furigana": [
+          [
+           "待",
+           "ま"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.to.if-always"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ペンキ",
+         "reading": "ぺんき",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.penki.paint"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "乾く",
+         "reading": "かわく",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.kawaku.dry"
+         ],
+         "furigana": [
+          [
+           "乾",
+           "かわ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to.if-always"
+       ]
+      },
+      {
+       "japanese": "三日待てばペンキが乾きます。",
+       "reading": "みっかまてばぺんきがかわきます",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "三日",
+         "reading": "みっか",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-nichi.days"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "待て",
+         "reading": "まて",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.matsu.wait",
+          "lp:morph.conditional-ba.godan"
+         ],
+         "furigana": [
+          [
+           "待",
+           "ま"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.godan"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ペンキ",
+         "reading": "ぺんき",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.penki.paint"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "乾き",
+         "reading": "かわき",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.kawaku.dry",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "乾",
+           "かわ"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-nonpast.godan",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "バスに乗るば五分だよ",
+     "reading": "ばすにのるばごふんだよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b1.morph.conditional-ba.godan/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:morph.conditional-ba.godan",
+     "why": "ば can't follow the dictionary form. 乗る has to become 乗れ first.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "バスに乗れれば五分だよ",
+     "reading": "ばすにのれればごふんだよ",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_sense",
+     "against": "st:b1.morph.conditional-ba.godan/intro",
+     "confused_with": "lp:morph.potential.godan",
+     "blame_lp_id": "lp:morph.conditional-ba.godan",
+     "why": "Says \"if we can get on the bus\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "バスに乗らなければ五分だよ",
+     "reading": "ばすにのらなければごふんだよ",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b1.morph.conditional-ba.godan/intro",
+     "confused_with": "lp:gram.nakereba.if-not",
+     "blame_lp_id": "lp:morph.conditional-ba.godan",
+     "why": "Says it's five minutes if you don't take the bus.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "バスに乗れば",
+     "reading": "ばすにのれば",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b1.morph.conditional-ba.godan/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:morph.conditional-ba.godan",
+     "why": "What happens then is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    },
+    {
+     "japanese": "三日待ちればペンキが乾く",
+     "reading": "みっかまちればぺんきがかわく",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b1.morph.conditional-ba.godan/delayed_2",
+     "confused_with": "lp:morph.conditional-ba.ichidan",
+     "blame_lp_id": "lp:morph.conditional-ba.godan",
+     "why": "れば is the ending for る-verbs. 待つ gives 待てば.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:morph.conditional-ba.ichidan",
+   "kind": "morphology_rule",
+   "domain": "grammar",
+   "band": "N4",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "overlaps_with": [
+    "morphology_skeleton"
+   ],
+   "legacy_lead": {
+    "file": "Verb[えば] (conditional).yaml",
+    "sha256": "661e0f03c2e098436b4a2da553b4f04c84d305884705278935f6be50e1dda2aa",
+    "legacy_band": "N4",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Turning る into れば, as opposed to dropping る and adding a bare ば.",
+    "contrast_axis": "morphological",
+    "target_choice_tag": "reba_on_ru_verb",
+    "default_or_distractor_tags": [
+     "ba_on_bare_stem",
+     "dictionary_form_plus_ba",
+     "potential_rarereba"
+    ],
+    "falsifiable_criterion": "re_is_missing_or_ru_is_kept"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.dict.ichidan"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.conditional-ba.godan",
+     "relation": "false_friend",
+     "axis": "verb_class"
+    },
+    {
+     "lp": "lp:gram.tara.if-when",
+     "relation": "near_synonym",
+     "axis": "condition_versus_order_of_events"
+    },
+    {
+     "lp": "lp:morph.potential.ichidan",
+     "relation": "morphological_syncretism",
+     "axis": "can_versus_if"
+    },
+    {
+     "lp": "lp:morph.i-adj.conditional-ba",
+     "relation": "false_friend",
+     "axis": "word_class"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:ichidan_kami:ba",
+    "morph:ichidan_shimo:ba"
+   ],
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "V",
+      "span_kind": "continuous",
+      "host_required": true
+     },
+     {
+      "role": "BA",
+      "span_kind": "continuous",
+      "host_required": true
+     },
+     {
+      "role": "RESULT",
+      "span_kind": "continuous",
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "A ば clause with nothing after it only sets up the condition."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "For る-verbs, change the final る to れ and add ば: 食べる becomes 食べれば, and 見る becomes 見れば. The meaning is the same \"if\" as for other verbs: do this much, and the rest follows. Two verbs are irregular but look the same at the end: する gives すれば, and 来る gives 来れば, read くれば.",
+    "author_id": "curator-b2 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b1.morph.conditional-ba.ichidan/intro",
+     "role": "intro",
+     "prompt_en": "Your friend has been guessing at the meaning of a word for ages. Casually say that they'd find out right away if they looked it up.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "調べればすぐ分かるよ。",
+     "reading": "しらべればすぐわかるよ",
+     "has_katakana": false,
+     "idiomatic_en": "You'd find out right away if you looked it up.",
+     "slots": [
+      {
+       "slot": "V",
+       "text": "調べれ",
+       "reading": "しらべれ",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.shiraberu.look-up",
+        "lp:morph.conditional-ba.ichidan"
+       ],
+       "furigana": [
+        [
+         "調",
+         "しら"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "すぐ",
+       "reading": "すぐ",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.sugu.right-away"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "分かる",
+       "reading": "わかる",
+       "span": [
+        6,
+        9
+       ],
+       "lps": [
+        "lp:lex.wakaru.understand"
+       ],
+       "furigana": [
+        [
+         "分",
+         "わ"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.shiraberu.look-up",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.sugu.right-away",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.wakaru.understand",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "調べたらすぐ分かるよ。",
+       "reading": "しらべたらすぐわかるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also natural, but it shows たら.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "調べたら",
+         "reading": "しらべたら",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.shiraberu.look-up",
+          "lp:morph.plain-past.ichidan",
+          "lp:gram.tara.if-when"
+         ],
+         "furigana": [
+          [
+           "調",
+           "しら"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "すぐ",
+         "reading": "すぐ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.sugu.right-away"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "分かる",
+         "reading": "わかる",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.wakaru.understand"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tara.if-when",
+        "lp:morph.plain-past.ichidan"
+       ]
+      },
+      {
+       "japanese": "調べればすぐ分かりますよ。",
+       "reading": "しらべればすぐわかりますよ",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "V",
+         "text": "調べれ",
+         "reading": "しらべれ",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.shiraberu.look-up",
+          "lp:morph.conditional-ba.ichidan"
+         ],
+         "furigana": [
+          [
+           "調",
+           "しら"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.ichidan"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "すぐ",
+         "reading": "すぐ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.sugu.right-away"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "分かり",
+         "reading": "わかり",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.wakaru.understand",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-nonpast.godan",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.ichidan/probe",
+     "role": "probe",
+     "prompt_en": "A colleague asks about driving to the coast. Politely say that if they leave at six, the roads are empty.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "六時に出れば、道は空いています。",
+     "reading": "ろくじにでればみちはすいています",
+     "has_katakana": false,
+     "idiomatic_en": "The roads are empty if you leave at six.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "六時",
+       "reading": "ろくじ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.number-ji.clock-time"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.time"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "出れ",
+       "reading": "でれ",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.deru.leave",
+        "lp:morph.conditional-ba.ichidan"
+       ],
+       "furigana": [
+        [
+         "出",
+         "で"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "道",
+       "reading": "みち",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:lex.michi.way"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "空いて",
+       "reading": "すいて",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:lex.suku.be-uncrowded",
+        "lp:morph.te-form.godan-ku"
+       ],
+       "furigana": [
+        [
+         "空",
+         "す"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "い",
+       "reading": "い",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:gram.te-iru.resultative",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        13,
+        15
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.ichidan"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ni.time",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:gram.te-iru.resultative",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.deru.leave",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.michi.way",
+       "delivery": "on_screen_gloss",
+       "source": "starter_debt"
+      },
+      {
+       "lp": "lp:lex.number-ji.clock-time",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.suku.be-uncrowded",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_stem_pack"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-ku",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "六時に出たら、道は空いています。",
+       "reading": "ろくじにでたらみちはすいています",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also natural, but it shows たら.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "六時",
+         "reading": "ろくじ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-ji.clock-time"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.time"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "出たら",
+         "reading": "でたら",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.deru.leave",
+          "lp:morph.plain-past.ichidan",
+          "lp:gram.tara.if-when"
+         ],
+         "furigana": [
+          [
+           "出",
+           "で"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "道",
+         "reading": "みち",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.michi.way"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "空いて",
+         "reading": "すいて",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.suku.be-uncrowded",
+          "lp:morph.te-form.godan-ku"
+         ],
+         "furigana": [
+          [
+           "空",
+           "す"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "い",
+         "reading": "い",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tara.if-when",
+        "lp:morph.plain-past.ichidan"
+       ]
+      },
+      {
+       "japanese": "六時に出れば、道は空いているよ。",
+       "reading": "ろくじにでればみちはすいているよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_register_missed",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Plain style. The prompt asks for polite.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "六時",
+         "reading": "ろくじ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-ji.clock-time"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.time"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "出れ",
+         "reading": "でれ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.deru.leave",
+          "lp:morph.conditional-ba.ichidan"
+         ],
+         "furigana": [
+          [
+           "出",
+           "で"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.ichidan"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "道",
+         "reading": "みち",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.michi.way"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "空いて",
+         "reading": "すいて",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.suku.be-uncrowded",
+          "lp:morph.te-form.godan-ku"
+         ],
+         "furigana": [
+          [
+           "空",
+           "す"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.ichidan/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "A friend texts that their flat is freezing. Casually text back that they'll be warm if they put on one more layer.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "もう一枚着れば暖かいよ。",
+     "reading": "もういちまいきればあたたかいよ",
+     "has_katakana": false,
+     "idiomatic_en": "You'll be warm if you put on one more layer.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "もう一枚",
+       "reading": "もういちまい",
+       "span": [
+        0,
+        4
+       ],
+       "lps": [
+        "lp:lex.mou-ichimai.one-more-layer"
+       ],
+       "furigana": [
+        [
+         "一枚",
+         "いちまい"
+        ]
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "着れ",
+       "reading": "きれ",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.kiru.wear",
+        "lp:morph.conditional-ba.ichidan"
+       ],
+       "furigana": [
+        [
+         "着",
+         "き"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "暖かい",
+       "reading": "あたたかい",
+       "span": [
+        7,
+        10
+       ],
+       "lps": [
+        "lp:lex.atatakai.warm"
+       ],
+       "furigana": [
+        [
+         "暖",
+         "あたた"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.atatakai.warm",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.kiru.wear",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.mou-ichimai.one-more-layer",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "もう一枚着たら暖かいよ。",
+       "reading": "もういちまいきたらあたたかいよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also natural, but it shows たら.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もう一枚",
+         "reading": "もういちまい",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.mou-ichimai.one-more-layer"
+         ],
+         "furigana": [
+          [
+           "一枚",
+           "いちまい"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "着たら",
+         "reading": "きたら",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.kiru.wear",
+          "lp:morph.plain-past.ichidan",
+          "lp:gram.tara.if-when"
+         ],
+         "furigana": [
+          [
+           "着",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "暖かい",
+         "reading": "あたたかい",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.atatakai.warm"
+         ],
+         "furigana": [
+          [
+           "暖",
+           "あたた"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tara.if-when",
+        "lp:morph.plain-past.ichidan"
+       ]
+      },
+      {
+       "japanese": "もう一枚着れば暖かくなるよ。",
+       "reading": "もういちまいきればあたたかくなるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"You'll get warm\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もう一枚",
+         "reading": "もういちまい",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.mou-ichimai.one-more-layer"
+         ],
+         "furigana": [
+          [
+           "一枚",
+           "いちまい"
+          ]
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "着れ",
+         "reading": "きれ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.kiru.wear",
+          "lp:morph.conditional-ba.ichidan"
+         ],
+         "furigana": [
+          [
+           "着",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.ichidan"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "暖かく",
+         "reading": "あたたかく",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.atatakai.warm",
+          "lp:morph.i-adj.adv-ku"
+         ],
+         "furigana": [
+          [
+           "暖",
+           "あたた"
+          ]
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "なる",
+         "reading": "なる",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ni-naru.become",
+        "lp:morph.i-adj.adv-ku"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b1.morph.conditional-ba.ichidan/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're writing a study blog in plain style. Say that if you memorise ten words a day, that comes to three hundred in a month.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "一日に単語を十個覚えれば、一か月で三百個になる。",
+     "reading": "いちにちにたんごをじゅっこおぼえればいっかげつでさんびゃっこになる",
+     "has_katakana": false,
+     "idiomatic_en": "Memorise ten words a day, and that's three hundred in a month.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "一日",
+       "reading": "いちにち",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ichinichi.one-day"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.frequency-ratio"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "単語",
+       "reading": "たんご",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.tango.vocabulary-word"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "十個",
+       "reading": "じゅっこ",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.number-ko.items"
+       ]
+      },
+      {
+       "slot": "V",
+       "text": "覚えれ",
+       "reading": "おぼえれ",
+       "span": [
+        8,
+        11
+       ],
+       "lps": [
+        "lp:lex.oboeru.memorise",
+        "lp:morph.conditional-ba.ichidan"
+       ],
+       "furigana": [
+        [
+         "覚",
+         "おぼ"
+        ]
+       ]
+      },
+      {
+       "slot": "BA",
+       "text": "ば",
+       "reading": "ば",
+       "span": [
+        11,
+        12
+       ],
+       "lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "一か月",
+       "reading": "いっかげつ",
+       "span": [
+        13,
+        16
+       ],
+       "lps": [
+        "lp:lex.number-kagetsu.months"
+       ],
+       "furigana": [
+        [
+         "一",
+         "いっ"
+        ],
+        [
+         "月",
+         "げつ"
+        ]
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        16,
+        17
+       ],
+       "lps": [
+        "lp:gram.de.scope-limit"
+       ]
+      },
+      {
+       "slot": "S10",
+       "text": "三百個",
+       "reading": "さんびゃっこ",
+       "span": [
+        17,
+        20
+       ],
+       "lps": [
+        "lp:lex.number-ko.items"
+       ]
+      },
+      {
+       "slot": "S11",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        20,
+        21
+       ],
+       "lps": [
+        "lp:gram.ni-naru.become"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "なる",
+       "reading": "なる",
+       "span": [
+        21,
+        23
+       ],
+       "lps": [
+        "lp:gram.ni-naru.become"
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.scope-limit",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:gram.ni-naru.become",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.ni.frequency-ratio",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.ichinichi.one-day",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.number-kagetsu.months",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.number-ko.items",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.oboeru.memorise",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.tango.vocabulary-word",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "一日に単語を十個覚えると、一か月で三百個になる。",
+       "reading": "いちにちにたんごをじゅっこおぼえるといっかげつでさんびゃっこになる",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "と presents it as automatic. Also right, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "一日",
+         "reading": "いちにち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ichinichi.one-day"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.frequency-ratio"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "単語",
+         "reading": "たんご",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.tango.vocabulary-word"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "十個",
+         "reading": "じゅっこ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.number-ko.items"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "覚える",
+         "reading": "おぼえる",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.oboeru.memorise"
+         ],
+         "furigana": [
+          [
+           "覚",
+           "おぼ"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.to.if-always"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "一か月",
+         "reading": "いっかげつ",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:lex.number-kagetsu.months"
+         ],
+         "furigana": [
+          [
+           "一",
+           "いっ"
+          ],
+          [
+           "月",
+           "げつ"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.de.scope-limit"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "三百個",
+         "reading": "さんびゃっこ",
+         "span": [
+          17,
+          20
+         ],
+         "lps": [
+          "lp:lex.number-ko.items"
+         ]
+        },
+        {
+         "slot": "S11",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          20,
+          21
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "なる",
+         "reading": "なる",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to.if-always"
+       ]
+      },
+      {
+       "japanese": "一日に単語を十個覚えれば、一か月で三百個になります。",
+       "reading": "いちにちにたんごをじゅっこおぼえればいっかげつでさんびゃっこになります",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Polite. Many blogs are written this way.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "一日",
+         "reading": "いちにち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ichinichi.one-day"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.frequency-ratio"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "単語",
+         "reading": "たんご",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.tango.vocabulary-word"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "十個",
+         "reading": "じゅっこ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.number-ko.items"
+         ]
+        },
+        {
+         "slot": "V",
+         "text": "覚えれ",
+         "reading": "おぼえれ",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.oboeru.memorise",
+          "lp:morph.conditional-ba.ichidan"
+         ],
+         "furigana": [
+          [
+           "覚",
+           "おぼ"
+          ]
+         ]
+        },
+        {
+         "slot": "BA",
+         "text": "ば",
+         "reading": "ば",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:morph.conditional-ba.ichidan"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "一か月",
+         "reading": "いっかげつ",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:lex.number-kagetsu.months"
+         ],
+         "furigana": [
+          [
+           "一",
+           "いっ"
+          ],
+          [
+           "月",
+           "げつ"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.de.scope-limit"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "三百個",
+         "reading": "さんびゃっこ",
+         "span": [
+          17,
+          20
+         ],
+         "lps": [
+          "lp:lex.number-ko.items"
+         ]
+        },
+        {
+         "slot": "S11",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          20,
+          21
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "なり",
+         "reading": "なり",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [
+          "lp:gram.ni-naru.become",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S13",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          23,
+          25
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-nonpast.godan",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "調べばすぐ分かるよ",
+     "reading": "しらべばすぐわかるよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b1.morph.conditional-ba.ichidan/intro",
+     "confused_with": "lp:morph.conditional-ba.godan",
+     "blame_lp_id": "lp:morph.conditional-ba.ichidan",
+     "why": "A る-verb needs れば, so it's 調べれば.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "調べられればすぐ分かるよ",
+     "reading": "しらべられればすぐわかるよ",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_sense",
+     "against": "st:b1.morph.conditional-ba.ichidan/intro",
+     "confused_with": "lp:morph.potential.ichidan",
+     "blame_lp_id": "lp:morph.conditional-ba.ichidan",
+     "why": "Says \"if you can look it up\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "調べなければすぐ分かるよ",
+     "reading": "しらべなければすぐわかるよ",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b1.morph.conditional-ba.ichidan/intro",
+     "confused_with": "lp:gram.nakereba.if-not",
+     "blame_lp_id": "lp:morph.conditional-ba.ichidan",
+     "why": "Says they'd find out by not looking it up.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "調べれば",
+     "reading": "しらべれば",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b1.morph.conditional-ba.ichidan/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:morph.conditional-ba.ichidan",
+     "why": "What happens then is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    },
+    {
+     "japanese": "もう一枚着るば暖かいよ",
+     "reading": "もういちまいきるばあたたかいよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b1.morph.conditional-ba.ichidan/delayed_1",
+     "confused_with": null,
+     "blame_lp_id": "lp:morph.conditional-ba.ichidan",
+     "why": "る has to change to れ before ば.",
+     "expected_target_evidence": "unaided_error",
      "expected_blamed_evidence": "unaided_error",
      "expected_view": "not_placed"
     }

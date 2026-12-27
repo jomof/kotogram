@@ -83,24 +83,28 @@ manifests.
 
 ## Staged batches
 
-Combined across `batch0.json`–`batch3.json`: `100` legacy files dispositioned (`85/1,374` audited,
-`15` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+Combined across `batch0.json`–`batch3.json`: `100` legacy files dispositioned (`86/1,374` audited,
+`14` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
 `strict_imported_complete: 0`).
 
 - **`batch0.json`** (`data/staged/batch0/`): `25` legacy files (`24` `accepted`, `1` `quarantined`
   on `lp:gram.no-wa-no-koto-da.time-cleft`), `0` exclusions (`required_import_total: 1374`), staging
   `34` accepted-file LPs and `136` draft prompts.
 - **`batch1.json`** (`data/staged/batch1/`, with `merged_into` targets co-staged under
-  `data/staged/p1/`): `25` legacy files (`23` `accepted`: `15` `imported`, `5` `split_imported`,
-  `2` `merged_into`, `1` `excluded_redundant`; `2` `quarantined`: `はあれ (despite existing).yaml`
-  for `human_native_check` and `Verb[えば] (conditional).yaml` for `2` unauthored
-  `owed_descendant_lp_ids`). Fixed `denominator` remains `1374`; the single `excluded_redundant`
-  entry carries an `ExclusionApproval` (`classification: "redundant"`) and lowers
-  `required_import_total` to `1373` because `validate_row1` in `kg-contracts` enforces
+  `data/staged/p1/` and irregular `Verb[えば]` targets under `data/staged/morph-bridge/`): `25`
+  legacy files (`24` `accepted`: `15` `imported`, `6` `split_imported`, `2` `merged_into`, `1`
+  `excluded_redundant`; `1` `quarantined`: `はあれ (despite existing).yaml` for
+  `human_native_check`). `Verb[えば] (conditional).yaml` is `accepted` (`owed_descendant_lp_ids: []`)
+  with `staged_target_refs` pinning `lp:morph.irreg-suru.core` and `lp:morph.irreg-kuru.core` in
+  `data/staged/morph-bridge/lp-graph.json`, keeping its `batch14` `merge_lock` on
+  `ば (conditional, if A then B).yaml` intact. Fixed `denominator` remains `1374`; the single
+  `excluded_redundant` entry carries an `ExclusionApproval` (`classification: "redundant"`) and
+  lowers `required_import_total` to `1373` because `validate_row1` in `kg-contracts` enforces
   `required_import_total + excluded_approved <= 1374`. Following the strict accepted-file staging
-  rule, `data/staged/batch1/` holds `26` LPs and `104` draft prompts (keeping the `2`
-  review-accepted descendants of quarantined `Verb[えば] (conditional).yaml` listed separately under
-  `excluded_quarantined_file_lp_ids`). Source string `merge_lock.batch` tags (such as `"batch37"`)
+  rule, `data/staged/batch1/` holds `28` LPs and `112` draft prompts
+  (`excluded_quarantined_file_lp_ids: []`, `quarantined_file_lps: []`), including
+  `lp:morph.conditional-ba.godan` and `lp:morph.conditional-ba.ichidan` with the same `renyou.stem.*`
+  LP-ID migration applied. Source string `merge_lock.batch` tags (such as `"batch37"`)
   normalize to integer batch numbers matching `batch0.json`. `data/staged/p1/` co-stages the `13`
   accepted P1 support-pack LPs (`52` draft prompts, `lineage.origin: "created"`, including the `2`
   Batch 1 `merged_into` targets `lp:gram.da.plain-copula` and `lp:gram.de-wa-nai.copula-negative`)

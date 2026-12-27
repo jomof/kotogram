@@ -27,24 +27,49 @@
     "p1_review_verdicts_sha256": "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01",
     "p1_review_report_sha256": "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6",
     "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "unquarantine_b1_eba": {
+      "applied_by": "unquarantine-b1-eba",
+      "lease": "lse_119",
+      "fence": 119,
+      "file": "Verb[えば] (conditional).yaml",
+      "file_sha256": "661e0f03c2e098436b4a2da553b4f04c84d305884705278935f6be50e1dda2aa",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:morph.irreg-suru.core",
+        "lp:morph.irreg-kuru.core"
+      ],
+      "staged_target_graph_ref": "data/staged/morph-bridge/lp-graph.json",
+      "staged_target_graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
+      "staged_target_content_sha256": "792289db4f57d31b04bcb3e3f0cc44fcd85bc8cbeb69a124abedd4df1fc6eb86",
+      "morph_bridge_source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+      "review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d",
+      "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
+      "reviewer_id": "review-morph-a-fixes",
+      "reviewer_worker_role": "review-morph-a-v2",
+      "prior_batch1_dispositions_sha256": "9fe27dcc6cb48bf8ebcbfcbfaa74e4e2ac74fe581050d08c0ef83b2887dd9e2d",
+      "remaining_quarantined_files": [
+        "はあれ (despite existing).yaml"
+      ]
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 23,
-    "quarantined": 2,
+    "audited_dispositions": 24,
+    "quarantined": 1,
     "excluded_approved": 1,
     "required_import_total": 1373,
     "strict_imported_complete": 0,
     "split_sources_total": 6,
     "split_sources_complete": 0,
-    "accepted_lp_count": 26,
-    "staged_lp_count": 26,
+    "accepted_lp_count": 28,
+    "staged_lp_count": 28,
     "review_accepted_lp_count": 28,
-    "quarantined_file_accepted_lp_count": 2,
+    "quarantined_file_accepted_lp_count": 0,
     "held_lp_count": 1,
-    "accepted_sentence_count": 104,
+    "accepted_sentence_count": 112,
     "review_accepted_sentence_count": 115,
     "counts_by_disposition": {
       "imported": 16,
@@ -54,13 +79,13 @@
     },
     "counts_by_disposition_accepted": {
       "imported": 15,
-      "split_imported": 5,
+      "split_imported": 6,
       "merged_into": 2,
       "excluded_redundant": 1
     },
     "counts_by_disposition_quarantined": {
       "imported": 1,
-      "split_imported": 1,
+      "split_imported": 0,
       "merged_into": 0,
       "excluded_redundant": 0
     },
@@ -336,17 +361,72 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 2 unauthored owed_descendant_lp_ids: lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:morph.conditional-ba.godan",
         "lp:morph.conditional-ba.ichidan"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:morph.irreg-suru.core",
-        "lp:morph.irreg-kuru.core"
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:morph.irreg-suru.core",
+          "pack": "morph-bridge",
+          "graph_ref": "data/staged/morph-bridge/lp-graph.json",
+          "graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
+          "content_ref": "data/staged/morph-bridge/content.json",
+          "content_sha256": "792289db4f57d31b04bcb3e3f0cc44fcd85bc8cbeb69a124abedd4df1fc6eb86",
+          "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+          "author_ids": [
+            "curator-morph-a",
+            "curator-morph-a-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-morph-a-fixes",
+          "reviewer_worker_role": "review-morph-a-v2",
+          "review_lease": "lse_105",
+          "review_fence": 105,
+          "review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d",
+          "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
+          "prompt_ids": [
+            "st:morph.irreg-suru.core/delayed_1",
+            "st:morph.irreg-suru.core/delayed_2",
+            "st:morph.irreg-suru.core/intro",
+            "st:morph.irreg-suru.core/probe"
+          ],
+          "canonical_ba_prompt_id": "st:morph.irreg-suru.core/delayed_2",
+          "formerly_owed": true
+        },
+        {
+          "lp_id": "lp:morph.irreg-kuru.core",
+          "pack": "morph-bridge",
+          "graph_ref": "data/staged/morph-bridge/lp-graph.json",
+          "graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
+          "content_ref": "data/staged/morph-bridge/content.json",
+          "content_sha256": "792289db4f57d31b04bcb3e3f0cc44fcd85bc8cbeb69a124abedd4df1fc6eb86",
+          "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+          "author_ids": [
+            "curator-morph-a",
+            "curator-morph-a-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-morph-a-fixes",
+          "reviewer_worker_role": "review-morph-a-v2",
+          "review_lease": "lse_105",
+          "review_fence": 105,
+          "review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d",
+          "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
+          "prompt_ids": [
+            "st:morph.irreg-kuru.core/delayed_1",
+            "st:morph.irreg-kuru.core/delayed_2",
+            "st:morph.irreg-kuru.core/intro",
+            "st:morph.irreg-kuru.core/probe"
+          ],
+          "canonical_ba_prompt_id": "st:morph.irreg-kuru.core/delayed_1",
+          "formerly_owed": true
+        }
       ],
       "covered_by_files": [],
       "exclusion_approval": null,
