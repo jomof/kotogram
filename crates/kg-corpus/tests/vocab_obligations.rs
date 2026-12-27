@@ -1568,6 +1568,32 @@ fn personal_use_cataloged_rejects_uncataloged_tatoeba_missing_catalog_or_sha_wit
         .active_caps
         .iter()
         .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+
+    // Helper `parse_and_validate_vocab_obligations_json_with_repo_root` enforces on-disk parity.
+    let manifest_json = disk_manifest.to_canonical_json_pretty().unwrap();
+    let (_, parsed_ok) =
+        kg_corpus::obligations::parse_and_validate_vocab_obligations_json_with_repo_root(
+            &manifest_json,
+            Some(tmp.path()),
+        )
+        .expect("valid repo_root must pass parse_and_validate helper");
+    assert!(parsed_ok.valid);
+
+    // Tampering the on-disk data card after pinning causes `with_repo_root` helper to fail closed.
+    fs::write(tmp.path().join("docs/data-cards/cejc.md"), b"# tampered\n").unwrap();
+    assert!(
+        kg_corpus::obligations::parse_and_validate_vocab_obligations_json_with_repo_root(
+            &manifest_json,
+            Some(tmp.path()),
+        )
+        .is_err()
+    );
+    let rep_tampered = disk_manifest.validate_with_repo_root(tmp.path());
+    assert!(!rep_tampered.valid);
+    assert!(rep_tampered
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
 }
 
 #[test]

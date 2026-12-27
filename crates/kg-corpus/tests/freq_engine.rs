@@ -1517,6 +1517,7 @@ fn frequency_provenance_permits_personal_use_cataloged_and_blocks_uncataloged_wi
             source_sha256: Some(cejc_sha.clone()),
             rights_notes: None,
         }),
+        spoken_additional_sha256s: Vec::new(),
         written_source: Some(SourceRightsRef {
             card_id: "ninjal-bccwj".to_string(),
             data_card_ref: "docs/data-cards/bccwj.md".to_string(),
@@ -1529,6 +1530,7 @@ fn frequency_provenance_permits_personal_use_cataloged_and_blocks_uncataloged_wi
             source_sha256: Some(bccwj_sha.clone()),
             rights_notes: None,
         }),
+        written_additional_sha256s: Vec::new(),
         auxiliary_sources: vec![SourceRightsRef {
             card_id: "edrdg-jmdict".to_string(),
             data_card_ref: "docs/data-cards/jmdict-edrdg.md".to_string(),
@@ -1633,4 +1635,263 @@ fn frequency_provenance_permits_personal_use_cataloged_and_blocks_uncataloged_wi
         .active_caps
         .iter()
         .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+}
+
+fn reference_kendall_tau_b_quadratic(xs: &[f64], ys: &[f64]) -> Option<f64> {
+    use std::cmp::Ordering;
+    let norm = |v: f64| if v == 0.0 { 0.0 } else { v };
+    let n = xs.len();
+    if n < 2 {
+        return None;
+    }
+    let mut concordant = 0i128;
+    let mut discordant = 0i128;
+    let mut ties_x = 0i128;
+    let mut ties_y = 0i128;
+    let mut ties_xy = 0i128;
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let dx = norm(xs[i]).total_cmp(&norm(xs[j]));
+            let dy = norm(ys[i]).total_cmp(&norm(ys[j]));
+            match (dx, dy) {
+                (Ordering::Equal, Ordering::Equal) => ties_xy += 1,
+                (Ordering::Equal, _) => ties_x += 1,
+                (_, Ordering::Equal) => ties_y += 1,
+                (a, b) if a == b => concordant += 1,
+                _ => discordant += 1,
+            }
+        }
+    }
+    let n0 = (n as i128) * ((n as i128) - 1) / 2;
+    let n1 = ties_x + ties_xy;
+    let n2 = ties_y + ties_xy;
+    let denom = (((n0 - n1) as f64) * ((n0 - n2) as f64)).sqrt();
+    if denom == 0.0 || !denom.is_finite() {
+        return None;
+    }
+    let val = (((concordant - discordant) as f64) / denom).clamp(-1.0, 1.0);
+    Some(norm(val))
+}
+
+#[test]
+fn kendall_tau_b_knight_matches_quadratic_reference_randomized_and_tie_heavy() {
+    use kg_corpus::freq::DetPrng;
+
+    let edge_cases: Vec<(Vec<f64>, Vec<f64>)> = vec![
+        (vec![], vec![]),
+        (vec![1.0], vec![2.0]),
+        (vec![1.0, 1.0], vec![1.0, 1.0]),
+        (vec![1.0, 1.0, 1.0], vec![1.0, 2.0, 3.0]),
+        (vec![1.0, 2.0, 3.0], vec![5.0, 5.0, 5.0]),
+        (vec![-0.0, 0.0, 1.0, -0.0], vec![0.0, -0.0, 1.0, 0.0]),
+        (vec![-0.0, 0.0], vec![1.0, 2.0]),
+        (vec![1.0, 1.0, 2.0, 2.0], vec![2.0, 2.0, 1.0, 1.0]),
+        (vec![1.0, 1.0, 2.0, 2.0], vec![1.0, 2.0, 1.0, 2.0]),
+        (vec![1.0, 1.0, 1.0, 2.0, 2.0], vec![3.0, 1.0, 2.0, 2.0, 1.0]),
+        (
+            vec![0.01, 0.01, 0.01, 0.01, 0.2, 0.2, 0.9],
+            vec![0.01, 0.01, 0.01, 0.1, 0.01, 0.2, 0.9],
+        ),
+    ];
+    for (idx, (xs, ys)) in edge_cases.iter().enumerate() {
+        let expected = reference_kendall_tau_b_quadratic(xs, ys);
+        let actual = kendall_tau_b(xs, ys).expect("finite equal-length slice");
+        assert_eq!(
+            actual.map(f64::to_bits),
+            expected.map(f64::to_bits),
+            "edge case {idx}: actual={actual:?} expected={expected:?}"
+        );
+        // Symmetry: tau_b(x, y) == tau_b(y, x).
+        let swapped = kendall_tau_b(ys, xs).expect("finite swapped slice");
+        assert_eq!(
+            swapped.map(f64::to_bits),
+            expected.map(f64::to_bits),
+            "edge case {idx} swapped: swapped={swapped:?} expected={expected:?}"
+        );
+    }
+
+    let mut rng = DetPrng::new(0x5EED_7A0B_0001);
+    for trial in 0..400usize {
+        let n = (rng.next_u64() as usize) % 250;
+        let mode = trial % 5;
+        let mut xs = Vec::with_capacity(n);
+        let mut ys = Vec::with_capacity(n);
+        for _ in 0..n {
+            let (x, y) = match mode {
+                // Continuous distinct-ish floats.
+                0 => (rng.next_f64() * 2.0 - 1.0, rng.next_f64() * 2.0 - 1.0),
+                // Binary heavy ties (lots of x, y, and joint ties).
+                1 => ((rng.next_u64() % 2) as f64, (rng.next_u64() % 2) as f64),
+                // Small discrete alphabet (3x3).
+                2 => ((rng.next_u64() % 3) as f64, (rng.next_u64() % 3) as f64),
+                // Asymmetric ties: x heavily tied, y continuous.
+                3 => ((rng.next_u64() % 4) as f64, rng.next_f64()),
+                // Floor-clamped u_freq-like distribution with -0.0/0.0 mixed in.
+                _ => {
+                    let rx = rng.next_u64() % 10;
+                    let ry = rng.next_u64() % 10;
+                    let x = match rx {
+                        0..=3 => -0.0,
+                        4 => 0.0,
+                        _ => (rx as f64) * 0.1,
+                    };
+                    let y = match ry {
+                        0..=3 => 0.0,
+                        4 => -0.0,
+                        _ => (ry as f64) * 0.1,
+                    };
+                    (x, y)
+                }
+            };
+            xs.push(x);
+            ys.push(y);
+        }
+        let expected = reference_kendall_tau_b_quadratic(&xs, &ys);
+        let actual = kendall_tau_b(&xs, &ys).expect("finite equal-length slice");
+        assert_eq!(
+            actual.map(f64::to_bits),
+            expected.map(f64::to_bits),
+            "trial {trial} (n={n}, mode={mode}): actual={actual:?} expected={expected:?}"
+        );
+    }
+
+    // Error paths remain fail-closed.
+    assert!(kendall_tau_b(&[1.0, 2.0], &[1.0]).is_err());
+    assert!(kendall_tau_b(&[1.0, f64::INFINITY], &[1.0, 2.0]).is_err());
+    assert!(kendall_tau_b(&[1.0, 2.0], &[f64::NEG_INFINITY, 2.0]).is_err());
+}
+
+#[test]
+fn frequency_provenance_supports_companion_archive_sha256s_and_rejects_unpinned() {
+    use kg_contracts::HardCapKind;
+    use kg_corpus::freq::{
+        audit_frequency_provenance, audit_utility_artifacts_provenance,
+        rank_and_partition_vocab_with_provenance, FrequencySourceProvenance,
+    };
+    use kg_corpus::obligations::{
+        ClearanceStatus, DistributionMode, ObligationViolation, SourceRightsRef,
+    };
+    use std::fs;
+    use std::path::Path;
+
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let bccwj_card_sha =
+        kg_contracts::sha256_hex(&fs::read(repo_root.join("docs/data-cards/bccwj.md")).unwrap());
+    let suw_sha = "a".repeat(64);
+    let luw_sha = "b".repeat(64);
+    let rogue_sha = "c".repeat(64);
+
+    let inputs = vec![
+        LpFrequencyInput {
+            lp_id: "lp:lex.mizu.water".to_string(),
+            kind: LpKind::LexemeSense,
+            alignment_unit: "suw".to_string(),
+            spoken: None,
+            written: Some(SourceObservation {
+                lemma_count: 5000.0,
+                exposure_millions: 104.3,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.8 },
+                digest: Some(suw_sha.clone()),
+            }),
+            sense_model: SenseModel::Monosemous,
+            register_profile: BTreeSet::new(),
+            symbolic_fixture: false,
+        },
+        LpFrequencyInput {
+            lp_id: "lp:colloc.ki-ni-naru.on-mind".to_string(),
+            kind: LpKind::Collocation,
+            alignment_unit: "luw".to_string(),
+            spoken: None,
+            written: Some(SourceObservation {
+                lemma_count: 1200.0,
+                exposure_millions: 83.3,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.75 },
+                digest: Some(luw_sha.clone()),
+            }),
+            sense_model: SenseModel::Monosemous,
+            register_profile: BTreeSet::new(),
+            symbolic_fixture: false,
+        },
+    ];
+
+    let mut prov = FrequencySourceProvenance {
+        written_source: Some(SourceRightsRef {
+            card_id: "ninjal-bccwj".to_string(),
+            data_card_ref: "docs/data-cards/bccwj.md".to_string(),
+            data_card_sha256: Some(bccwj_card_sha),
+            license: "CC-BY-NC-ND-3.0-NINJAL-Research-Education".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("bccwj-ver1_0".to_string()),
+            source_sha256: Some(suw_sha),
+            rights_notes: None,
+        }),
+        ..FrequencySourceProvenance::default()
+    };
+
+    // Without LUW companion SHA-256, LUW observation fails closed with cap 59.
+    let missing_luw = audit_frequency_provenance(&inputs, &prov, Some(&repo_root));
+    assert!(!missing_luw.valid);
+    assert!(missing_luw
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+
+    // With LUW companion SHA-256 pinned, both SUW and LUW observations pass.
+    prov.written_additional_sha256s = vec![luw_sha];
+    let ok = audit_frequency_provenance(&inputs, &prov, Some(&repo_root));
+    assert!(ok.valid, "violations: {:?}", ok.violations);
+
+    let cfg = FreqEngineConfig {
+        mc_draws: 50,
+        ..FreqEngineConfig::default()
+    };
+    let ranked = rank_and_partition_vocab_with_provenance(
+        &inputs,
+        &prov,
+        Some(&repo_root),
+        "unratified",
+        &cfg,
+    )
+    .expect("ranking with companion LUW SHA-256 must pass");
+    let art_ok = audit_utility_artifacts_provenance(&ranked.artifacts, &prov, Some(&repo_root));
+    assert!(art_ok.valid, "violations: {:?}", art_ok.violations);
+
+    // Unpinned digest on an artifact fails closed with cap 59.
+    let mut tampered = ranked.artifacts;
+    tampered[0].sources.bccwj.as_mut().unwrap().digest = Some(rogue_sha);
+    let art_bad = audit_utility_artifacts_provenance(&tampered, &prov, Some(&repo_root));
+    assert!(!art_bad.valid);
+    assert!(art_bad
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+
+    // Companion SHA-256 without a written_source card fails closed with cap 59.
+    let orphan_prov = FrequencySourceProvenance {
+        written_additional_sha256s: vec!["d".repeat(64)],
+        ..FrequencySourceProvenance::default()
+    };
+    let orphan_rep = audit_frequency_provenance(&inputs, &orphan_prov, Some(&repo_root));
+    assert!(!orphan_rep.valid);
+    assert!(orphan_rep.violations.iter().any(|v| matches!(
+        v,
+        ObligationViolation::UncatalogedPersonalUseSource { card_id, .. }
+            if card_id == "missing-written-source"
+    )));
+
+    // Malformed companion SHA-256 fails closed with cap 59.
+    let mut bad_hex = prov;
+    bad_hex.written_additional_sha256s = vec!["not-a-sha256".to_string()];
+    let bad_hex_rep = audit_frequency_provenance(&inputs, &bad_hex, Some(&repo_root));
+    assert!(!bad_hex_rep.valid);
+    assert!(bad_hex_rep
+        .violations
+        .iter()
+        .any(|v| matches!(v, ObligationViolation::InvalidSha256 { .. })));
+    assert!(bad_hex_rep
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
 }

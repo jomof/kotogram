@@ -1169,6 +1169,16 @@ pub fn scan_json_for_embedded_payloads(value: &serde_json::Value) -> Vec<Obligat
 pub fn parse_and_validate_vocab_obligations_json(
     raw: &str,
 ) -> Result<(VocabObligationsManifest, VocabValidationReport), CorpusError> {
+    parse_and_validate_vocab_obligations_json_with_repo_root(raw, None)
+}
+
+/// Parses a `kotogram-vocab-obligations/v1` JSON document and validates it
+/// against schema, boundary, partition, rights-provenance, and (when `repo_root`
+/// is `Some`) on-disk `docs/data-cards/` + `LICENSING_CONSIDERATIONS.md` parity.
+pub fn parse_and_validate_vocab_obligations_json_with_repo_root(
+    raw: &str,
+    repo_root: Option<&Path>,
+) -> Result<(VocabObligationsManifest, VocabValidationReport), CorpusError> {
     let value: serde_json::Value =
         serde_json::from_str(raw).map_err(|e| CorpusError::PersistenceIntegrityFailed {
             artifact: "vocab_obligations",
@@ -1188,7 +1198,10 @@ pub fn parse_and_validate_vocab_obligations_json(
             artifact: "vocab_obligations",
             detail: format!("schema deserialization failed: {e}"),
         })?;
-    let report = manifest.validate_or_err()?;
+    let report = match repo_root {
+        Some(root) => manifest.validate_with_repo_root_or_err(root)?,
+        None => manifest.validate_or_err()?,
+    };
     Ok((manifest, report))
 }
 
@@ -1487,6 +1500,24 @@ impl VocabObligationsManifest {
             report.active_caps = self.derive_active_caps(&report.violations, None);
         }
         report
+    }
+
+    /// Validates this manifest (including on-disk `docs/data-cards/` and
+    /// `LICENSING_CONSIDERATIONS.md` verification under `repo_root`) and
+    /// returns `Err(CorpusError::VocabObligationsInvalid)` on failure.
+    pub fn validate_with_repo_root_or_err(
+        &self,
+        repo_root: &Path,
+    ) -> Result<VocabValidationReport, CorpusError> {
+        let report = self.validate_with_repo_root(repo_root);
+        if report.valid {
+            Ok(report)
+        } else {
+            Err(CorpusError::VocabObligationsInvalid {
+                count: report.violations.len(),
+                summary: format_violations_summary(&report.violations),
+            })
+        }
     }
 
     /// Validates this manifest and returns `Err(CorpusError::VocabObligationsInvalid)` on failure.

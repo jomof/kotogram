@@ -8,9 +8,11 @@ use anyhow::{anyhow, bail, Context, Result};
 use clap::{Args, Subcommand, ValueEnum};
 use kg_contracts::{normalize_sha256, sha256_hex, CorpusTicket, FixtureKind};
 use kg_corpus::freq::{
-    rank_and_partition_vocab, rank_and_partition_vocab_with_rule,
-    validate_utility_artifact_no_raw_text, AuditTier, FreqEngineConfig, LpFrequencyInput,
-    LpUtilityArtifact, SensitivityGridReport, LP_UTILITY_SCHEMA,
+    audit_utility_artifacts_provenance, rank_and_partition_vocab,
+    rank_and_partition_vocab_with_provenance, rank_and_partition_vocab_with_provenance_and_rule,
+    rank_and_partition_vocab_with_rule, validate_utility_artifact_no_raw_text, AuditTier,
+    FreqEngineConfig, FreqError, FrequencySourceProvenance, LpFrequencyInput, LpUtilityArtifact,
+    SensitivityGridReport, LP_UTILITY_SCHEMA,
 };
 use kg_corpus::grammar_obligations::{
     is_valid_morph_cell_id, parse_and_validate_grammar_obligations_json,
@@ -19,7 +21,8 @@ use kg_corpus::grammar_obligations::{
     GrammarStratumCounts, LegacyCrosswalkAccountability,
 };
 use kg_corpus::obligations::{
-    is_vocab_kind, parse_and_validate_vocab_obligations_json, scan_json_for_embedded_payloads,
+    is_vocab_kind, parse_and_validate_vocab_obligations_json,
+    parse_and_validate_vocab_obligations_json_with_repo_root, scan_json_for_embedded_payloads,
     verify_disjoint_buckets, EditionStatus, ObligationViolation, TierPartitionRule,
     VocabObligationsManifest, VocabTier, VocabTierCounts,
 };
@@ -130,6 +133,16 @@ pub enum CorpusCommand {
         /// Optional deterministic PRNG seed overriding `config.seed`.
         #[arg(long, value_name = "U64")]
         seed: Option<u64>,
+
+        /// Optional JSON file containing `FrequencySourceProvenance` to enforce D12
+        /// source-rights and observation SHA-256 verification before ranking.
+        #[arg(long, value_name = "PATH")]
+        provenance: Option<PathBuf>,
+
+        /// Optional repository root used with provenance to verify `docs/data-cards/*.md`
+        /// digests and `LICENSING_CONSIDERATIONS.md` entries on disk.
+        #[arg(long, value_name = "DIR")]
+        repo_root: Option<PathBuf>,
     },
 
     /// Validate a Row 3 `VocabObligationsManifest` (and optional `kotogram-lp-utility/v1` artifact)
@@ -142,6 +155,11 @@ pub enum CorpusCommand {
         /// Optional path to a `kotogram-lp-utility/v1` JSON artifact to validate and SHA-256 verify.
         #[arg(long, value_name = "PATH")]
         utility: Option<PathBuf>,
+
+        /// Optional repository root used to verify `docs/data-cards/*.md` digests and
+        /// `LICENSING_CONSIDERATIONS.md` entries on disk (`validate_with_repo_root`).
+        #[arg(long, value_name = "DIR")]
+        repo_root: Option<PathBuf>,
     },
 
     /// Compile staged `content.json` packs into a deterministic, `kg-grade`-verified
@@ -258,10 +276,24 @@ pub fn run(args: CorpusArgs) -> Result<()> {
             enter_production,
         } => run_promote(&dir, enter_production),
         CorpusCommand::Select { dir, target, mode } => run_select(&dir, &target, mode.into()),
-        CorpusCommand::RankVocab { input, out, seed } => run_rank_vocab(&input, &out, seed),
-        CorpusCommand::AuditVocab { manifest, utility } => {
-            run_audit_vocab(&manifest, utility.as_deref())
-        }
+        CorpusCommand::RankVocab {
+            input,
+            out,
+            seed,
+            provenance,
+            repo_root,
+        } => run_rank_vocab(
+            &input,
+            &out,
+            seed,
+            provenance.as_deref(),
+            repo_root.as_deref(),
+        ),
+        CorpusCommand::AuditVocab {
+            manifest,
+            utility,
+            repo_root,
+        } => run_audit_vocab(&manifest, utility.as_deref(), repo_root.as_deref()),
         CorpusCommand::BuildPack {
             staged_dir,
             out,
@@ -466,6 +498,8 @@ struct RankVocabInput {
     config: FreqEngineConfig,
     #[serde(default)]
     tier_partition_rule: Option<TierPartitionRule>,
+    #[serde(default)]
+    provenance: Option<FrequencySourceProvenance>,
     inputs: Vec<LpFrequencyInput>,
 }
 
@@ -477,6 +511,8 @@ struct LpUtilityBundle {
     rubric_eligible: bool,
     seed: u64,
     tier_counts: VocabTierCounts,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provenance: Option<FrequencySourceProvenance>,
     sensitivity: SensitivityGridReport,
     artifacts: Vec<LpUtilityArtifact>,
 }
@@ -491,6 +527,8 @@ struct RankVocabOutput {
     needs_sense_audit_count: usize,
     min_kendall_tau_b: Option<f64>,
     rubric_eligible: bool,
+    provenance_verified: bool,
+    repo_root_verified: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -502,6 +540,7 @@ struct AuditVocabOutput {
     obligation_count: usize,
     tier_counts: VocabTierCounts,
     utility_sha256_verified: bool,
+    repo_root_verified: bool,
 }
 
 struct DuplicateKeyGuard;
@@ -701,8 +740,43 @@ fn normalize_zero(x: f64) -> f64 {
     }
 }
 
-fn run_rank_vocab(input_path: &Path, out_path: &Path, seed_override: Option<u64>) -> Result<()> {
+fn ensure_existing_dir(path: &Path, flag: &str) -> Result<()> {
+    if !path.is_dir() {
+        bail!("{flag} must be an existing directory");
+    }
+    Ok(())
+}
+
+fn load_frequency_provenance(path: &Path) -> Result<FrequencySourceProvenance> {
+    let raw_bytes = fs::read(path)
+        .with_context(|| format!("failed to read provenance file {}", path.display()))?;
+    let raw = std::str::from_utf8(&raw_bytes).map_err(|e| {
+        anyhow!(
+            "provenance file is not valid UTF-8: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    reject_duplicate_json_keys(raw, "provenance")?;
+    let _ = scan_raw_json_for_payloads(raw, "provenance")?;
+    serde_json::from_str(raw).map_err(|e| {
+        anyhow!(
+            "failed to deserialize provenance: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })
+}
+
+fn run_rank_vocab(
+    input_path: &Path,
+    out_path: &Path,
+    seed_override: Option<u64>,
+    provenance_path: Option<&Path>,
+    repo_root: Option<&Path>,
+) -> Result<()> {
     ensure_safe_json_output_path(out_path)?;
+    if let Some(root) = repo_root {
+        ensure_existing_dir(root, "--repo-root")?;
+    }
 
     let raw_bytes = fs::read(input_path)
         .with_context(|| format!("failed to read rank-vocab input {}", input_path.display()))?;
@@ -727,24 +801,56 @@ fn run_rank_vocab(input_path: &Path, out_path: &Path, seed_override: Option<u64>
         bail!("rank-vocab input must contain at least one LP frequency entry");
     }
 
+    let cli_provenance = provenance_path.map(load_frequency_provenance).transpose()?;
+    let provenance = match (parsed.provenance.take(), cli_provenance) {
+        (Some(_), Some(_)) => {
+            bail!("provenance must be specified via --provenance or input.provenance, not both")
+        }
+        (Some(p), None) | (None, Some(p)) => Some(p.canonicalized()),
+        (None, None) => None,
+    };
+
+    if repo_root.is_some() && provenance.is_none() {
+        bail!("--repo-root requires provenance (via --provenance or input.provenance)");
+    }
+
     if let Some(seed) = seed_override {
         parsed.config.seed = seed;
     }
 
-    let edition = match parsed.tier_partition_rule.as_ref() {
-        Some(rule) => rank_and_partition_vocab_with_rule(
+    let edition = match (provenance.as_ref(), parsed.tier_partition_rule.as_ref()) {
+        (Some(prov), Some(rule)) => rank_and_partition_vocab_with_provenance_and_rule(
+            &parsed.inputs,
+            prov,
+            repo_root,
+            &parsed.edition,
+            &parsed.config,
+            rule,
+        ),
+        (Some(prov), None) => rank_and_partition_vocab_with_provenance(
+            &parsed.inputs,
+            prov,
+            repo_root,
+            &parsed.edition,
+            &parsed.config,
+        ),
+        (None, Some(rule)) => rank_and_partition_vocab_with_rule(
             &parsed.inputs,
             &parsed.edition,
             &parsed.config,
             rule,
         ),
-        None => rank_and_partition_vocab(&parsed.inputs, &parsed.edition, &parsed.config),
+        (None, None) => rank_and_partition_vocab(&parsed.inputs, &parsed.edition, &parsed.config),
     }
-    .map_err(|e| {
-        anyhow!(
+    .map_err(|e| match &e {
+        FreqError::RightsViolation { .. } => anyhow!(
+            "rank-vocab rights/provenance violation (cap 59): {}",
+            sanitize_single_line(&e.to_string())
+        ),
+        _ => anyhow!(
             "rank-vocab failed: {}",
             sanitize_single_line(&e.to_string())
-        )
+        ),
     })?;
 
     for artifact in &edition.artifacts {
@@ -769,12 +875,15 @@ fn run_rank_vocab(input_path: &Path, out_path: &Path, seed_override: Option<u64>
         .min_by(|a, b| a.total_cmp(b))
         .map(normalize_zero);
 
+    let provenance_verified = provenance.is_some();
+    let repo_root_verified = provenance_verified && repo_root.is_some();
     let bundle = LpUtilityBundle {
         schema: LP_UTILITY_SCHEMA.to_string(),
         edition: parsed.edition,
         rubric_eligible: false,
         seed: parsed.config.seed,
         tier_counts: edition.partition.counts,
+        provenance,
         sensitivity: edition.sensitivity,
         artifacts: edition.artifacts,
     };
@@ -823,10 +932,19 @@ fn run_rank_vocab(input_path: &Path, out_path: &Path, seed_override: Option<u64>
         needs_sense_audit_count,
         min_kendall_tau_b,
         rubric_eligible: false,
+        provenance_verified,
+        repo_root_verified,
     })
 }
 
-fn run_audit_vocab(manifest_path: &Path, utility_path: Option<&Path>) -> Result<()> {
+fn run_audit_vocab(
+    manifest_path: &Path,
+    utility_path: Option<&Path>,
+    repo_root: Option<&Path>,
+) -> Result<()> {
+    if let Some(root) = repo_root {
+        ensure_existing_dir(root, "--repo-root")?;
+    }
     let manifest_bytes = fs::read(manifest_path).with_context(|| {
         format!(
             "failed to read vocab obligations manifest {}",
@@ -844,12 +962,16 @@ fn run_audit_vocab(manifest_path: &Path, utility_path: Option<&Path>) -> Result<
     reject_duplicate_json_keys(raw, "vocab obligations manifest")?;
     let _ = scan_raw_json_for_payloads(raw, "vocab obligations manifest")?;
 
-    let (manifest, report) = match parse_and_validate_vocab_obligations_json(raw) {
+    let parsed_res = parse_and_validate_vocab_obligations_json_with_repo_root(raw, repo_root);
+    let (manifest, report) = match parsed_res {
         Ok(ok) => ok,
         Err(err) => {
             let clean_err = sanitize_single_line(&err.to_string());
             if let Ok(parsed) = serde_json::from_str::<VocabObligationsManifest>(raw) {
-                let diag = parsed.validate();
+                let diag = match repo_root {
+                    Some(root) => parsed.validate_with_repo_root(root),
+                    None => parsed.validate(),
+                };
                 if diag
                     .violations
                     .iter()
@@ -887,7 +1009,7 @@ fn run_audit_vocab(manifest_path: &Path, utility_path: Option<&Path>) -> Result<
     }
 
     let utility_sha256_verified = match utility_path {
-        Some(path) => validate_utility_file_against_manifest(path, &manifest)?,
+        Some(path) => validate_utility_file_against_manifest(path, &manifest, repo_root)?,
         None => false,
     };
 
@@ -899,12 +1021,14 @@ fn run_audit_vocab(manifest_path: &Path, utility_path: Option<&Path>) -> Result<
         obligation_count: manifest.obligations.len(),
         tier_counts: report.tier_counts,
         utility_sha256_verified,
+        repo_root_verified: repo_root.is_some(),
     })
 }
 
 fn validate_utility_file_against_manifest(
     utility_path: &Path,
     manifest: &VocabObligationsManifest,
+    repo_root: Option<&Path>,
 ) -> Result<bool> {
     let utility_bytes = fs::read(utility_path)
         .with_context(|| format!("failed to read utility artifact {}", utility_path.display()))?;
@@ -944,6 +1068,28 @@ fn validate_utility_file_against_manifest(
             }
             if bundle.rubric_eligible {
                 bail!("utility artifact bundle must not claim rubric_eligible=true");
+            }
+            if let Some(prov) = bundle.provenance.as_ref() {
+                let prov_report =
+                    audit_utility_artifacts_provenance(&bundle.artifacts, prov, repo_root);
+                if !prov_report.valid {
+                    let is_cap59 = prov_report
+                        .violations
+                        .iter()
+                        .any(ObligationViolation::is_rights_or_payload_violation);
+                    if is_cap59 {
+                        bail!(
+                            "utility artifact provenance rights/payload violation (cap 59; {} violation(s)): {}",
+                            prov_report.violations.len(),
+                            format_violations(&prov_report.violations)
+                        );
+                    }
+                    bail!(
+                        "utility artifact provenance audit failed ({} violation(s)): {}",
+                        prov_report.violations.len(),
+                        format_violations(&prov_report.violations)
+                    );
+                }
             }
             (bundle.artifacts, Some(bundle.tier_counts))
         }

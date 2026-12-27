@@ -2108,9 +2108,12 @@ pub fn blend_label(w_spoken: f64) -> String {
     format!("{sp}:{wr}")
 }
 
-/// Tie-aware Kendall's `tau_b` rank correlation over two equal-length score slices.
+/// Tie-aware Kendall's `tau_b` rank correlation over two equal-length score slices,
+/// computed in `O(N log N)` time via Knight's (1966) merge-sort inversion count.
 ///
 /// Returns `Ok(None)` when `n < 2` or either ranking is completely tied (zero variance).
+/// Handles `x`-ties, `y`-ties, joint `(x, y)` ties, and `-0.0`/`+0.0` identically to
+/// the exact `O(N^2)` pairwise definition.
 pub fn kendall_tau_b(xs: &[f64], ys: &[f64]) -> Result<Option<f64>, FreqError> {
     if xs.len() != ys.len() {
         return Err(FreqError::InvalidInputSlice {
@@ -2131,36 +2134,107 @@ pub fn kendall_tau_b(xs: &[f64], ys: &[f64]) -> Result<Option<f64>, FreqError> {
         return Ok(None);
     }
 
-    let mut concordant = 0i64;
-    let mut discordant = 0i64;
-    let mut ties_x = 0i64;
-    let mut ties_y = 0i64;
-    let mut ties_xy = 0i64;
+    let mut pairs: Vec<(f64, f64)> = xs
+        .iter()
+        .zip(ys.iter())
+        .map(|(&x, &y)| (normalize_zero(x), normalize_zero(y)))
+        .collect();
+    pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
 
-    for i in 0..n {
-        for j in (i + 1)..n {
-            let dx = cmp_f64_total(xs[i], xs[j]);
-            let dy = cmp_f64_total(ys[i], ys[j]);
-            match (dx, dy) {
-                (Ordering::Equal, Ordering::Equal) => ties_xy += 1,
-                (Ordering::Equal, _) => ties_x += 1,
-                (_, Ordering::Equal) => ties_y += 1,
-                (a, b) if a == b => concordant += 1,
-                _ => discordant += 1,
+    let mut n1 = 0i128;
+    let mut ties_xy = 0i128;
+    let mut run_x = 1i128;
+    let mut run_xy = 1i128;
+    for i in 1..n {
+        if pairs[i].0.total_cmp(&pairs[i - 1].0) == Ordering::Equal {
+            run_x += 1;
+            if pairs[i].1.total_cmp(&pairs[i - 1].1) == Ordering::Equal {
+                run_xy += 1;
+            } else {
+                ties_xy += run_xy * (run_xy - 1) / 2;
+                run_xy = 1;
             }
+        } else {
+            n1 += run_x * (run_x - 1) / 2;
+            ties_xy += run_xy * (run_xy - 1) / 2;
+            run_x = 1;
+            run_xy = 1;
         }
     }
+    n1 += run_x * (run_x - 1) / 2;
+    ties_xy += run_xy * (run_xy - 1) / 2;
 
-    let n0 = (n as i64) * ((n as i64) - 1) / 2;
-    let n1 = ties_x + ties_xy;
-    let n2 = ties_y + ties_xy;
+    let n_i = n as i128;
+    let n0 = n_i * (n_i - 1) / 2;
+    if n0 == n1 {
+        return Ok(None);
+    }
+
+    let mut y_vals: Vec<f64> = pairs.into_iter().map(|(_, y)| y).collect();
+    let mut buf = vec![0.0; n];
+    // Because equal-x runs are already sorted ascending by y, strict inversions
+    // in y_vals equal the exact count of discordant pairs D (x_i < x_j, y_i > y_j).
+    let discordant = count_inversions_merge_sort(&mut y_vals, &mut buf);
+
+    let mut n2 = 0i128;
+    let mut run_y = 1i128;
+    for i in 1..n {
+        if y_vals[i].total_cmp(&y_vals[i - 1]) == Ordering::Equal {
+            run_y += 1;
+        } else {
+            n2 += run_y * (run_y - 1) / 2;
+            run_y = 1;
+        }
+    }
+    n2 += run_y * (run_y - 1) / 2;
+
+    if n0 == n2 {
+        return Ok(None);
+    }
+
     let denom = (((n0 - n1) as f64) * ((n0 - n2) as f64)).sqrt();
     if denom == 0.0 || !denom.is_finite() {
         return Ok(None);
     }
+    // n0 = C + D + (n1 + n2 - ties_xy)  =>  C - D = n0 - n1 - n2 + ties_xy - 2*D.
+    let diff = n0 - n1 - n2 + ties_xy - 2 * discordant;
     Ok(Some(normalize_zero(
-        (((concordant - discordant) as f64) / denom).clamp(-1.0, 1.0),
+        ((diff as f64) / denom).clamp(-1.0, 1.0),
     )))
+}
+
+fn count_inversions_merge_sort(values: &mut [f64], buf: &mut [f64]) -> i128 {
+    let len = values.len();
+    if len <= 1 {
+        return 0;
+    }
+    let mid = len / 2;
+    let (left, right) = values.split_at_mut(mid);
+    let (buf_left, buf_right) = buf.split_at_mut(mid);
+    let mut inv = count_inversions_merge_sort(left, buf_left);
+    inv += count_inversions_merge_sort(right, buf_right);
+
+    let mut i = 0usize;
+    let mut j = 0usize;
+    let mut k = 0usize;
+    while i < left.len() && j < right.len() {
+        if left[i].total_cmp(&right[j]) != Ordering::Greater {
+            buf[k] = left[i];
+            i += 1;
+        } else {
+            buf[k] = right[j];
+            j += 1;
+            inv += (left.len() - i) as i128;
+        }
+        k += 1;
+    }
+    if i < left.len() {
+        buf[k..k + (left.len() - i)].copy_from_slice(&left[i..]);
+    } else if j < right.len() {
+        buf[k..k + (right.len() - j)].copy_from_slice(&right[j..]);
+    }
+    values.copy_from_slice(buf);
+    inv
 }
 
 /// Tie-aware Spearman's `rho` (Pearson correlation of midranks).
@@ -2541,10 +2615,55 @@ pub struct RankedVocabEdition {
 pub struct FrequencySourceProvenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spoken_source: Option<SourceRightsRef>,
+    /// Optional additional pinned SHA-256 digests for companion archives covered
+    /// by `spoken_source` (e.g., an LUW table published under the same data card).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spoken_additional_sha256s: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub written_source: Option<SourceRightsRef>,
+    /// Optional additional pinned SHA-256 digests for companion archives covered
+    /// by `written_source` (e.g., `BCCWJ` LUW alongside `BCCWJ` SUW).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub written_additional_sha256s: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub auxiliary_sources: Vec<SourceRightsRef>,
+}
+
+impl FrequencySourceProvenance {
+    /// Returns a cloned provenance record with companion SHA-256 lists and
+    /// `auxiliary_sources` sorted into deterministic canonical order.
+    pub fn canonicalized(&self) -> Self {
+        let mut out = self.clone();
+        out.spoken_additional_sha256s.sort();
+        out.spoken_additional_sha256s.dedup();
+        out.written_additional_sha256s.sort();
+        out.written_additional_sha256s.dedup();
+        out.auxiliary_sources
+            .sort_by(|a, b| a.card_id.cmp(&b.card_id).then_with(|| a.cmp(b)));
+        out
+    }
+
+    /// Collects normalized allowed SHA-256 digests for the given channel
+    /// (`spoken` if `is_spoken`, else `written`).
+    pub(crate) fn allowed_channel_sha256s(&self, is_spoken: bool) -> BTreeSet<String> {
+        let (card, extras) = if is_spoken {
+            (&self.spoken_source, &self.spoken_additional_sha256s)
+        } else {
+            (&self.written_source, &self.written_additional_sha256s)
+        };
+        let mut allowed = BTreeSet::new();
+        if let Some(raw) = card.as_ref().and_then(|c| c.source_sha256.as_deref()) {
+            if let Ok(norm) = normalize_sha256(raw) {
+                allowed.insert(norm);
+            }
+        }
+        for raw in extras {
+            if let Ok(norm) = normalize_sha256(raw) {
+                allowed.insert(norm);
+            }
+        }
+        allowed
+    }
 }
 
 /// Deterministic audit report produced by [`audit_frequency_provenance`].
@@ -2597,39 +2716,42 @@ pub fn audit_frequency_provenance(
 
     let check_channel = |channel: &'static str,
                          card: Option<&SourceRightsRef>,
+                         additional_shas: &[String],
+                         allowed_shas: &BTreeSet<String>,
                          inputs: &[LpFrequencyInput],
                          extract: fn(&LpFrequencyInput) -> Option<&SourceObservation>,
                          violations: &mut Vec<ObligationViolation>| {
+        if !additional_shas.is_empty() && card.is_none() {
+            violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                card_id: format!("missing-{channel}-source"),
+                detail: format!(
+                    "{channel}_additional_sha256s requires a cataloged {channel}_source provenance entry"
+                ),
+            });
+        }
+        for (idx, raw) in additional_shas.iter().enumerate() {
+            if let Err(detail) = normalize_sha256(raw) {
+                violations.push(ObligationViolation::InvalidSha256 {
+                    field: format!("{channel}_additional_sha256s[{idx}]"),
+                    detail: detail.clone(),
+                });
+                violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                    card_id: card
+                        .map(|c| c.card_id.clone())
+                        .unwrap_or_else(|| format!("missing-{channel}-source")),
+                    detail: format!("invalid {channel}_additional_sha256s[{idx}]: {detail}"),
+                });
+            }
+        }
         let mut any_obs = false;
-        let expected_sha = card
-            .and_then(|c| c.source_sha256.as_deref())
-            .and_then(|raw| normalize_sha256(raw).ok());
         for input in inputs {
             let Some(obs) = extract(input) else {
                 continue;
             };
             any_obs = true;
             if let Some(obs_raw) = obs.digest.as_deref() {
-                match (card, normalize_sha256(obs_raw), expected_sha.as_deref()) {
-                    (Some(c), Ok(obs_norm), Some(exp_norm)) if obs_norm != exp_norm => {
-                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
-                            card_id: c.card_id.clone(),
-                            detail: format!(
-                                "{channel} observation digest `{obs_norm}` for `{}` does not match cataloged source_sha256 `{exp_norm}`",
-                                input.lp_id
-                            ),
-                        });
-                    }
-                    (Some(c), Err(err), _) => {
-                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
-                            card_id: c.card_id.clone(),
-                            detail: format!(
-                                "invalid {channel} observation digest for `{}`: {err}",
-                                input.lp_id
-                            ),
-                        });
-                    }
-                    (Some(c), Ok(_), None) => {
+                match (card, normalize_sha256(obs_raw)) {
+                    (Some(c), Ok(_)) if allowed_shas.is_empty() => {
                         violations.push(ObligationViolation::UncatalogedPersonalUseSource {
                             card_id: c.card_id.clone(),
                             detail: format!(
@@ -2638,7 +2760,28 @@ pub fn audit_frequency_provenance(
                             ),
                         });
                     }
-                    (None, _, _) => {}
+                    (Some(c), Ok(obs_norm)) if !allowed_shas.contains(&obs_norm) => {
+                        let expected_list: Vec<&str> =
+                            allowed_shas.iter().map(String::as_str).collect();
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "{channel} observation digest `{obs_norm}` for `{}` does not match cataloged source_sha256 ({})",
+                                input.lp_id,
+                                expected_list.join(", ")
+                            ),
+                        });
+                    }
+                    (Some(c), Err(err)) => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "invalid {channel} observation digest for `{}`: {err}",
+                                input.lp_id
+                            ),
+                        });
+                    }
+                    (None, _) => {}
                     _ => {}
                 }
             }
@@ -2653,9 +2796,13 @@ pub fn audit_frequency_provenance(
         }
     };
 
+    let spoken_allowed = provenance.allowed_channel_sha256s(true);
+    let written_allowed = provenance.allowed_channel_sha256s(false);
     check_channel(
         "spoken",
         provenance.spoken_source.as_ref(),
+        &provenance.spoken_additional_sha256s,
+        &spoken_allowed,
         inputs,
         |i| i.spoken.as_ref(),
         &mut violations,
@@ -2663,6 +2810,8 @@ pub fn audit_frequency_provenance(
     check_channel(
         "written",
         provenance.written_source.as_ref(),
+        &provenance.written_additional_sha256s,
+        &written_allowed,
         inputs,
         |i| i.written.as_ref(),
         &mut violations,
@@ -2691,6 +2840,108 @@ pub fn audit_frequency_provenance(
         active_caps,
         violations,
     }
+}
+
+/// Audits emitted [`LpUtilityArtifact`] records against [`FrequencySourceProvenance`]
+/// and optional on-disk `repo_root` parity (`docs/data-cards/` + `LICENSING_CONSIDERATIONS.md`).
+pub fn audit_utility_artifacts_provenance(
+    artifacts: &[LpUtilityArtifact],
+    provenance: &FrequencySourceProvenance,
+    repo_root: Option<&Path>,
+) -> FrequencyRightsAuditReport {
+    let mut report = audit_frequency_provenance(&[], provenance, repo_root);
+    let spoken_allowed = provenance.allowed_channel_sha256s(true);
+    let written_allowed = provenance.allowed_channel_sha256s(false);
+
+    let check_channel = |channel: &'static str,
+                         card: Option<&SourceRightsRef>,
+                         allowed: &BTreeSet<String>,
+                         extract: fn(&LpUtilityArtifact) -> Option<&UtilityArtifactSource>,
+                         violations: &mut Vec<ObligationViolation>| {
+        let mut any_obs = false;
+        for art in artifacts {
+            let Some(src) = extract(art) else {
+                continue;
+            };
+            any_obs = true;
+            if let Some(raw) = src.digest.as_deref() {
+                match (card, normalize_sha256(raw)) {
+                    (Some(c), Ok(_)) if allowed.is_empty() => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "{channel} artifact `{}` specifies digest but source card lacks valid source_sha256",
+                                art.lp_id
+                            ),
+                        });
+                    }
+                    (Some(c), Ok(norm)) if !allowed.contains(&norm) => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "{channel} artifact digest `{norm}` for `{}` does not match cataloged source_sha256",
+                                art.lp_id
+                            ),
+                        });
+                    }
+                    (Some(c), Err(err)) => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "invalid {channel} artifact digest for `{}`: {err}",
+                                art.lp_id
+                            ),
+                        });
+                    }
+                    (None, _) => {}
+                    _ => {}
+                }
+            }
+        }
+        if any_obs && card.is_none() {
+            violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                card_id: format!("missing-{channel}-source"),
+                detail: format!(
+                    "utility artifacts include {channel} sources without a cataloged {channel}_source provenance entry"
+                ),
+            });
+        }
+    };
+
+    check_channel(
+        "spoken",
+        provenance.spoken_source.as_ref(),
+        &spoken_allowed,
+        |a| a.sources.cejc.as_ref(),
+        &mut report.violations,
+    );
+    check_channel(
+        "written",
+        provenance.written_source.as_ref(),
+        &written_allowed,
+        |a| a.sources.bccwj.as_ref(),
+        &mut report.violations,
+    );
+
+    report.violations.sort();
+    report.violations.dedup();
+    report.valid = report.violations.is_empty();
+    if report
+        .violations
+        .iter()
+        .any(ObligationViolation::is_rights_or_payload_violation)
+        && report.active_caps.is_empty()
+    {
+        report.active_caps.push(HardCapSignal {
+            kind: HardCapKind::UnlicensedContentInRepo,
+            detail: Some(
+                "utility artifact provenance failed D12 PersonalUseCataloged / licensing guard"
+                    .to_string(),
+            ),
+            evidence_uri: None,
+        });
+    }
+    report
 }
 
 /// Runs [`audit_frequency_provenance`] fail-closed before executing

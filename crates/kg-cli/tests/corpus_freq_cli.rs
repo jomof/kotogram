@@ -295,11 +295,11 @@ fn corpus_help_lists_rank_vocab_and_audit_vocab_deterministically() {
         (&["corpus", "--help"], &["rank-vocab", "audit-vocab"]),
         (
             &["corpus", "rank-vocab", "--help"],
-            &["--input", "--out", "--seed"],
+            &["--input", "--out", "--seed", "--provenance", "--repo-root"],
         ),
         (
             &["corpus", "audit-vocab", "--help"],
-            &["--manifest", "--utility"],
+            &["--manifest", "--utility", "--repo-root"],
         ),
     ];
 
@@ -1319,4 +1319,471 @@ fn audit_vocab_fails_closed_on_cap59_raw_payloads_sha_mismatch_and_boundary_viol
         &bt_env,
     );
     let _ = assert_fail_closed_single_line(&res, "manifest_bad_tier");
+}
+
+#[test]
+fn rank_and_audit_vocab_enforce_provenance_and_repo_root_disk_parity() {
+    let tmp = TempDir::new().unwrap();
+    let root = repo_root();
+    let bt_env = [
+        ("RUST_BACKTRACE", "full"),
+        ("RUST_LIB_BACKTRACE", "1"),
+        ("NO_COLOR", "1"),
+    ];
+    let hash_repo_file = |rel: &str| sha256_hex(&fs::read(root.join(rel)).unwrap());
+
+    let cejc_sha = "1".repeat(64);
+    let bccwj_suw_sha = "2".repeat(64);
+    let bccwj_luw_sha = "3".repeat(64);
+    let jmdict_sha = "4".repeat(64);
+
+    let cejc_card = json!({
+        "card_id": "ninjal-cejc",
+        "data_card_ref": "docs/data-cards/cejc.md",
+        "data_card_sha256": hash_repo_file("docs/data-cards/cejc.md"),
+        "license": "CC-BY-NC-ND-3.0-NINJAL-Research-Education",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "cejc-wc-ver202209",
+        "source_sha256": cejc_sha
+    });
+    let bccwj_card = json!({
+        "card_id": "ninjal-bccwj",
+        "data_card_ref": "docs/data-cards/bccwj.md",
+        "data_card_sha256": hash_repo_file("docs/data-cards/bccwj.md"),
+        "license": "CC-BY-NC-ND-3.0-NINJAL-Research-Education",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "bccwj-ver1_0",
+        "source_sha256": bccwj_suw_sha
+    });
+    let jmdict_card = json!({
+        "card_id": "edrdg-jmdict",
+        "data_card_ref": "docs/data-cards/jmdict-edrdg.md",
+        "data_card_sha256": hash_repo_file("docs/data-cards/jmdict-edrdg.md"),
+        "license": "CC-BY-SA-4.0",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "JMdict_e-2026-12-27",
+        "source_sha256": jmdict_sha
+    });
+    let provenance_val = json!({
+        "spoken_source": cejc_card,
+        "written_source": bccwj_card,
+        "written_additional_sha256s": [bccwj_luw_sha],
+        "auxiliary_sources": [jmdict_card]
+    });
+
+    let mut inputs = build_multi_tier_inputs();
+    for item in &mut inputs {
+        if let Some(sp) = item.spoken.as_mut() {
+            sp.digest = Some(cejc_sha.clone());
+        }
+        if let Some(wr) = item.written.as_mut() {
+            wr.digest = Some(if item.alignment_unit == "luw" {
+                bccwj_luw_sha.clone()
+            } else {
+                bccwj_suw_sha.clone()
+            });
+        }
+    }
+
+    let rank_in_plain = tmp.path().join("rank-plain.json");
+    let rank_in_inline = tmp.path().join("rank-inline.json");
+    let prov_path = tmp.path().join("provenance.json");
+    let plain_val = build_rank_input_json(&inputs);
+    let mut inline_val = plain_val.clone();
+    inline_val["provenance"] = provenance_val.clone();
+
+    fs::write(
+        &rank_in_plain,
+        serde_json::to_vec_pretty(&plain_val).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        &rank_in_inline,
+        serde_json::to_vec_pretty(&inline_val).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        &prov_path,
+        serde_json::to_vec_pretty(&provenance_val).unwrap(),
+    )
+    .unwrap();
+
+    let out_cli_prov = tmp.path().join("out-cli-prov.json");
+    let out_inline_prov = tmp.path().join("out-inline-prov.json");
+
+    let res_cli = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_plain.to_str().unwrap(),
+            "--out",
+            out_cli_prov.to_str().unwrap(),
+            "--seed",
+            "123",
+            "--provenance",
+            prov_path.to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res_cli.status.success(),
+        "rank-vocab --provenance --repo-root failed: {}",
+        String::from_utf8_lossy(&res_cli.stderr)
+    );
+    let summary_cli: Value = serde_json::from_slice(&res_cli.stdout).unwrap();
+    assert_eq!(summary_cli["provenance_verified"], true);
+    assert_eq!(summary_cli["repo_root_verified"], true);
+
+    let res_inline = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_inline.to_str().unwrap(),
+            "--out",
+            out_inline_prov.to_str().unwrap(),
+            "--seed",
+            "123",
+            "--repo-root",
+            root.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res_inline.status.success(),
+        "rank-vocab inline provenance failed: {}",
+        String::from_utf8_lossy(&res_inline.stderr)
+    );
+    assert_eq!(res_cli.stdout, res_inline.stdout);
+    let bundle_bytes = fs::read(&out_cli_prov).unwrap();
+    assert_eq!(bundle_bytes, fs::read(&out_inline_prov).unwrap());
+    let bundle_doc: Value = serde_json::from_slice(&bundle_bytes).unwrap();
+    assert_eq!(
+        bundle_doc["provenance"]["spoken_source"]["card_id"],
+        "ninjal-cejc"
+    );
+
+    // Specifying both --provenance and inline input.provenance fails closed.
+    let out_both = tmp.path().join("out-both.json");
+    let res_both = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_inline.to_str().unwrap(),
+            "--out",
+            out_both.to_str().unwrap(),
+            "--provenance",
+            prov_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res_both, "both_provenance");
+    assert!(!out_both.exists());
+
+    // Passing --repo-root without provenance fails closed.
+    let out_no_prov = tmp.path().join("out-no-prov.json");
+    let res_no_prov = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_plain.to_str().unwrap(),
+            "--out",
+            out_no_prov.to_str().unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res_no_prov, "repo_root_without_provenance");
+    assert!(!out_no_prov.exists());
+
+    // Nonexistent --repo-root fails closed.
+    let missing_root = tmp.path().join("does-not-exist");
+    let out_bad_root = tmp.path().join("out-bad-root.json");
+    let res_bad_root = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_inline.to_str().unwrap(),
+            "--out",
+            out_bad_root.to_str().unwrap(),
+            "--repo-root",
+            missing_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res_bad_root, "missing_repo_root");
+    assert!(!out_bad_root.exists());
+
+    // Uncataloged, rejected, mismatched digest, duplicate-key, and raw-payload provenance all fail closed.
+    let mut uncat = provenance_val.clone();
+    uncat["spoken_source"]["card_id"] = json!("rogue-subs");
+    let uncat_path = tmp.path().join("prov-uncat.json");
+    fs::write(&uncat_path, serde_json::to_vec_pretty(&uncat).unwrap()).unwrap();
+
+    let mut rejected = provenance_val.clone();
+    rejected["auxiliary_sources"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "card_id": "tatoeba-tanaka-rejected",
+            "data_card_ref": "docs/data-cards/tatoeba-tanaka-rejected.md",
+            "data_card_sha256": hash_repo_file("docs/data-cards/tatoeba-tanaka-rejected.md"),
+            "license": "CC-BY-2.0-FR",
+            "distribution_mode": "personal_use_cataloged",
+            "mit_repo_redistributable": false,
+            "clearance_status": "cleared",
+            "source_sha256": "9".repeat(64)
+        }));
+    let rejected_path = tmp.path().join("prov-rejected.json");
+    fs::write(
+        &rejected_path,
+        serde_json::to_vec_pretty(&rejected).unwrap(),
+    )
+    .unwrap();
+
+    let mut missing_luw = provenance_val.clone();
+    missing_luw["written_additional_sha256s"] = json!([]);
+    let missing_luw_path = tmp.path().join("prov-missing-luw.json");
+    fs::write(
+        &missing_luw_path,
+        serde_json::to_vec_pretty(&missing_luw).unwrap(),
+    )
+    .unwrap();
+
+    let mut payload_prov = provenance_val.clone();
+    payload_prov["jmdict_xml"] = json!("<entry/>");
+    let payload_prov_path = tmp.path().join("prov-payload.json");
+    fs::write(
+        &payload_prov_path,
+        serde_json::to_vec_pretty(&payload_prov).unwrap(),
+    )
+    .unwrap();
+
+    for (label, pfile) in [
+        ("uncat_prov", &uncat_path),
+        ("rejected_prov", &rejected_path),
+        ("missing_luw_sha", &missing_luw_path),
+        ("payload_prov", &payload_prov_path),
+    ] {
+        let out_f = tmp.path().join(format!("out-{label}.json"));
+        let res = run_kg(
+            &[
+                "corpus",
+                "rank-vocab",
+                "--input",
+                rank_in_plain.to_str().unwrap(),
+                "--out",
+                out_f.to_str().unwrap(),
+                "--provenance",
+                pfile.to_str().unwrap(),
+                "--repo-root",
+                root.to_str().unwrap(),
+            ],
+            &bt_env,
+        );
+        let stderr = assert_fail_closed_single_line(&res, label);
+        assert!(
+            stderr.contains("cap 59"),
+            "{label}: expected cap 59 in {stderr:?}"
+        );
+        assert!(!out_f.exists(), "{label}: must not write --out");
+    }
+
+    // Build a temporary repo_root mirror to test on-disk tampering & missing catalog.
+    let fake_root = tmp.path().join("fake-repo");
+    fs::create_dir_all(fake_root.join("docs/data-cards")).unwrap();
+    for rel in [
+        "docs/data-cards/cejc.md",
+        "docs/data-cards/bccwj.md",
+        "docs/data-cards/jmdict-edrdg.md",
+        "LICENSING_CONSIDERATIONS.md",
+    ] {
+        fs::copy(root.join(rel), fake_root.join(rel)).unwrap();
+    }
+
+    // Build a PersonalUseCataloged manifest pinned to out_cli_prov.
+    let artifacts: Vec<LpUtilityArtifact> =
+        serde_json::from_value(bundle_doc["artifacts"].clone()).unwrap();
+    let tier_counts: VocabTierCounts =
+        serde_json::from_value(bundle_doc["tier_counts"].clone()).unwrap();
+    let mut manifest =
+        build_manifest_from_artifacts(&artifacts, tier_counts, Some(sha256_hex(&bundle_bytes)));
+    manifest.frequency_provenance.source_data_cards = vec![
+        serde_json::from_value(cejc_card).unwrap(),
+        serde_json::from_value(bccwj_card).unwrap(),
+        serde_json::from_value(jmdict_card).unwrap(),
+    ];
+    let manifest_path = tmp.path().join("manifest-d12.json");
+    fs::write(&manifest_path, manifest.to_canonical_json_pretty().unwrap()).unwrap();
+
+    // Audit committed vocab-v1.json against live repo_root.
+    let committed_audit = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            root.join("data/obligations/vocab-v1.json")
+                .to_str()
+                .unwrap(),
+            "--repo-root",
+            root.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        committed_audit.status.success(),
+        "committed vocab-v1.json audit --repo-root failed: {}",
+        String::from_utf8_lossy(&committed_audit.stderr)
+    );
+    let committed_summary: Value = serde_json::from_slice(&committed_audit.stdout).unwrap();
+    assert_eq!(committed_summary["repo_root_verified"], true);
+
+    // Audit D12 manifest + provenance-enabled utility bundle against fake_root (passes).
+    let audit_ok = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--utility",
+            out_cli_prov.to_str().unwrap(),
+            "--repo-root",
+            fake_root.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        audit_ok.status.success(),
+        "audit-vocab --repo-root failed: {}",
+        String::from_utf8_lossy(&audit_ok.stderr)
+    );
+    let audit_summary: Value = serde_json::from_slice(&audit_ok.stdout).unwrap();
+    assert_eq!(audit_summary["passed"], true);
+    assert_eq!(audit_summary["utility_sha256_verified"], true);
+    assert_eq!(audit_summary["repo_root_verified"], true);
+
+    // Audit with nonexistent --repo-root fails closed.
+    let audit_missing_root = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--repo-root",
+            missing_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&audit_missing_root, "audit_missing_repo_root");
+
+    // Tamper on-disk cejc.md -> both rank-vocab and audit-vocab fail closed with cap 59.
+    fs::write(fake_root.join("docs/data-cards/cejc.md"), b"tampered\n").unwrap();
+    let out_tampered_card = tmp.path().join("out-tampered-card.json");
+    let rank_tampered = run_kg(
+        &[
+            "corpus",
+            "rank-vocab",
+            "--input",
+            rank_in_inline.to_str().unwrap(),
+            "--out",
+            out_tampered_card.to_str().unwrap(),
+            "--repo-root",
+            fake_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    assert!(
+        assert_fail_closed_single_line(&rank_tampered, "rank_tampered_card").contains("cap 59")
+    );
+    assert!(!out_tampered_card.exists());
+
+    let audit_tampered = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--repo-root",
+            fake_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    assert!(
+        assert_fail_closed_single_line(&audit_tampered, "audit_tampered_card").contains("cap 59")
+    );
+
+    // Restore cejc.md, remove LICENSING_CONSIDERATIONS.md -> fails closed with cap 59.
+    fs::copy(
+        root.join("docs/data-cards/cejc.md"),
+        fake_root.join("docs/data-cards/cejc.md"),
+    )
+    .unwrap();
+    fs::remove_file(fake_root.join("LICENSING_CONSIDERATIONS.md")).unwrap();
+    let audit_no_cat = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--repo-root",
+            fake_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    assert!(assert_fail_closed_single_line(&audit_no_cat, "audit_no_catalog").contains("cap 59"));
+
+    // Restore catalog; audit fails closed with cap 59 if utility bundle's embedded provenance omits spoken_source.
+    fs::copy(
+        root.join("LICENSING_CONSIDERATIONS.md"),
+        fake_root.join("LICENSING_CONSIDERATIONS.md"),
+    )
+    .unwrap();
+    let mut bad_bundle = bundle_doc;
+    bad_bundle["provenance"]
+        .as_object_mut()
+        .unwrap()
+        .remove("spoken_source");
+    let bad_bundle_bytes = serde_json::to_vec_pretty(&bad_bundle).unwrap();
+    let bad_bundle_path = tmp.path().join("bad-bundle.json");
+    fs::write(&bad_bundle_path, &bad_bundle_bytes).unwrap();
+    let mut bad_bundle_manifest = manifest;
+    bad_bundle_manifest
+        .frequency_provenance
+        .utility_artifact_sha256 = Some(sha256_hex(&bad_bundle_bytes));
+    let bad_bundle_manifest_path = tmp.path().join("bad-bundle-manifest.json");
+    fs::write(
+        &bad_bundle_manifest_path,
+        bad_bundle_manifest.to_canonical_json_pretty().unwrap(),
+    )
+    .unwrap();
+    let audit_bad_bundle = run_kg(
+        &[
+            "corpus",
+            "audit-vocab",
+            "--manifest",
+            bad_bundle_manifest_path.to_str().unwrap(),
+            "--utility",
+            bad_bundle_path.to_str().unwrap(),
+            "--repo-root",
+            fake_root.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    assert!(
+        assert_fail_closed_single_line(&audit_bad_bundle, "audit_bad_bundle_prov")
+            .contains("cap 59")
+    );
 }
