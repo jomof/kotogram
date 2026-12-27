@@ -519,7 +519,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
-    assert_eq!(live.pack_ids.len(), 17);
+    assert_eq!(live.pack_ids.len(), 18);
     assert_eq!(snap.vocab_domain_total, 1881);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
     assert_eq!(snap.vocab_authored, 109);

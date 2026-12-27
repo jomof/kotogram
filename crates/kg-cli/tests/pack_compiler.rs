@@ -894,7 +894,7 @@ fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
     assert_eq!(summary["manifest_sha256"], expected_sha);
     assert_eq!(summary["obligation_count"], 0);
     assert_eq!(summary["staged_dir_verified"], true);
-    assert_eq!(summary["staged_pack_count"], 17);
+    assert_eq!(summary["staged_pack_count"], 18);
     assert_eq!(summary["dispositions_dir_verified"], true);
     assert_eq!(summary["disposition_batch_count"], 10);
     assert_eq!(summary["vocab_boundary_verified"], true);

@@ -345,7 +345,7 @@ pub enum ReferentHonorification {
     Bikago,
 }
 
-/// Pragmatic speaker stance without hardcoded gender restrictions or stereotypes.
+/// Pragmatic speaker stance for sociolinguistic register and gender-indexed speech modeling (D11).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
@@ -402,7 +402,7 @@ pub enum RegisterGating {
     RequiredExact,
 }
 
-/// Orthogonal sociolinguistic register profile (strictly zero gender-stereotype fields).
+/// Orthogonal sociolinguistic register and speaker-stance profile (D11; graded neutrally unless prompted).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct RegisterProfile {
     pub addressee_politeness: AddresseePoliteness,

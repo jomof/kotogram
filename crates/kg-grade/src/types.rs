@@ -149,7 +149,7 @@ impl From<&str> for RealizationId {
     }
 }
 
-/// Register classification for Japanese realizations (no hardcoded gender stereotypes).
+/// Sociolinguistic register classification for Japanese realizations (D11; graded neutrally unless prompted).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]

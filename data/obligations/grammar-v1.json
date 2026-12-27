@@ -17,12 +17,12 @@
     {
       "card_id": "jpf-jf-standard-irodori",
       "data_card_ref": "docs/data-cards/jf-standard-irodori.md",
-      "data_card_sha256": "9dbcc4d3d2ba0ff51d917f2bab56e4cba297fccb857c3986646f4f357e07dff8",
+      "data_card_sha256": "66b4647eccdc758498225cda4d75e14e5127116afd9b79a8b493f97403a740a0",
       "license": "Copyright-The-Japan-Foundation-NonCommercial",
       "distribution_mode": "offline_reference_only",
       "mit_repo_redistributable": false,
       "clearance_status": "pending_principal_sign_off",
-      "rights_notes": "External read-only functional Can-Do gap audit reference; zero PDFs, audio, illustrations, or verbatim text in MIT repo."
+      "rights_notes": "External read-only functional Can-Do gap audit reference under Personal-Use Only D12 catalog; zero PDFs, audio, illustrations, or verbatim text in repository."
     }
   ],
   "stratum_counts": {
@@ -98,8 +98,8 @@
       "data/dispositions/batch8.json",
       "data/dispositions/batch9.json"
     ],
-    "dispositioned_files_accepted": 210,
-    "dispositioned_files_quarantined": 40,
+    "dispositioned_files_accepted": 212,
+    "dispositioned_files_quarantined": 38,
     "dispositioned_files_excluded_approved": 1,
     "required_import_total": 1373,
     "strict_imported_complete": 0
@@ -108,6 +108,14 @@
     "source_schema": "kotogram-row2-staged-grammar-inventory/v1",
     "rubric_points": 0,
     "packs": [
+      {
+        "pack_id": "atomic-roots-v2",
+        "lp_graph_ref": "data/staged/atomic-roots-v2/lp-graph.json",
+        "lp_graph_sha256": "8a3a710c366205055423ea30ef439e8acb2ef53e1d0e285848e5261b384ad862",
+        "total_nodes": 14,
+        "grammar_domain_nodes": 3,
+        "vocab_domain_nodes": 11
+      },
       {
         "pack_id": "batch0",
         "lp_graph_ref": "data/staged/batch0/lp-graph.json",
@@ -246,7 +254,7 @@
       }
     ],
     "unique_total_nodes": 347,
-    "cross_pack_overlap_nodes": 4,
+    "cross_pack_overlap_nodes": 18,
     "grammar_domain_total": 238,
     "grammar_by_kind": {
       "grammar": 184,
@@ -270,7 +278,7 @@
     "staged_unique_morph_cells": 78,
     "staged_unique_legacy_sha256s": 151,
     "id_reconciliation_pending_count": 8,
-    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (8 staged across 17 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
+    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (8 staged across 18 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
   },
   "obligations": [],
   "expansion_register": {
