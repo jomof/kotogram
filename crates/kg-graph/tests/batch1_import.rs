@@ -111,6 +111,8 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
+    "7000ac9b49275739c8d47d2f3975608164ccb729e730c968df36ff424e54d514";
+const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
     "046f04c6e7ab6cfcec923df203ed18a4edf4511575c1476eeca87e6d217e6061";
 const EXPECTED_B1_RULES_SHA256: &str =
     "3b2e85cc625dd2119309669ba52ffab9de6b8912ba7e59a85b1540da1fdc69c7";
@@ -118,11 +120,11 @@ const EXPECTED_B1_RULES_SHA256: &str =
 const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     (
         "lp:morph.dict.godan",
-        "3728210fd17dc12eb152df9fa9300a3f2bfdf54287a8ae2b9f5c0bfca416abd9",
+        "e2db389bfb3bc4b99d9dbc392699e8b057c0db93b5cc28558aafe0a33816b57a",
     ),
     (
         "lp:morph.dict.ichidan",
-        "968d714e7c961331446c7f6612eba2b32831049ef435d1f559055ba7710872d0",
+        "49717291b16e0ace1a9791f6dfda544af12b16634cb750c02b3cfeb2916c40bd",
     ),
     (
         "lp:gram.i-adj.predicate",
@@ -130,7 +132,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:lex.soko.there-by-you",
-        "342eef5146da4ee197daccbba54ca3a91fc209e3e26b0db7ac90a57607ef3852",
+        "29104d7e2cd8d69b6fd0c8b05501100af5c7987cec05c62f47d7c0e3bed14bd7",
     ),
     (
         "lp:lex.soko.that-point",
@@ -146,27 +148,27 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:gram.sou-da.hearsay",
-        "f949f70e4fcd5f28205c8a4cf53e5d50134fa157d7a40ca8a5dfbaeec246db0f",
+        "9a779bc5155d2602246c4f6e5eb3f9ba9383664e13d5eef1ff91b28d916a6146",
     ),
     (
         "lp:gram.sou-da.appearance",
-        "aec8e9b6b2a8937fff4574ddff9cd0ca3393bf1a404783145f645be5b7d05e8d",
+        "0d636b36cab0653716d39ab4bb50a3591ef1beacdcb4d2825484b033a10c42ed",
     ),
     (
         "lp:lex.jibun.oneself",
-        "2279f6f39f846d4cc23f6bd9e7375fa03662bf485b20271e6115afe9cc044d2d",
+        "bad651e0e05bd0ffcf5e3bd9c4e3b6f7577dde7aa536578e439df9be24dab92d",
     ),
     (
         "lp:lex.nikumu.hate",
-        "990955054bc24c14c0406f86b8758f1c05e1f502f248e000b63a47c6c51f469a",
+        "2e77d35ff93ddc406494dac7e232dacf159c9a7f827d8c86f9537e8127bc8f97",
     ),
     (
         "lp:lex.ari.acceptable-option",
-        "813bf1f2d4f06c5042abd3e1127e014f53ab6338a2c44468432889b760d6a1b0",
+        "4140793723bf4d1b24668e7e8ea5a7603a233ac56181fec824785c9444fc64ea",
     ),
     (
         "lp:gram.ari.listed-available",
-        "48170dc8c68c44e3adc34d29ca99c9c7d68d664186eb6fb47bbdbc3863fbb04c",
+        "03dedeb6aafd2984f98c59f41b0c1c74578cf722b3b7b4c7ce784a8c9c9c9597",
     ),
     (
         "lp:lex.kizukai.consideration",
@@ -174,15 +176,15 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:lex.haimen.rear-face",
-        "e04a66fa63ba6fab6e4b691175f675561cddf349a0f74641bcce0ab59573ec72",
+        "73554ddcf2537904b610d9c748877b3da090d66b24f84feaa528b018986b795e",
     ),
     (
         "lp:lex.nazeka.for-some-reason",
-        "dbf907f565977d9e6a9a502755aaaa6072e20550c1c4d9efc1c14cb726376da5",
+        "2a691c245cb6cc4107c0e1aa938fa0426191e25929287593f044927357ff6c21",
     ),
     (
         "lp:gram.toka-de.reported-vague-reason",
-        "392f6d9e66099ab350b61f1239a64ab62122c02a8ddcae3c6bc12506036d7997",
+        "c201aeebcae72442d0fa185684735e3de63100f6257c1846145eb29ad2bc20a5",
     ),
     (
         "lp:gram.mono-de-wa-nai.social-norm",
@@ -190,7 +192,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:gram.mono-de-wa-nai.not-that-easy",
-        "3e7258f7969d578c1bee05e2c5dc0fd864fbe70f8f733b1e70a0738809bf295f",
+        "c5d5ff284c7d2f3d7045718e43aca451ad5eb1089322258a38e1dec64a96c7ad",
     ),
     (
         "lp:gram.ta-mono-de-wa-nai.unfit-to",
@@ -198,7 +200,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:lex.yuusen.priority",
-        "fb32215b5dc626608fff07af5c3abca348d1dd507e2f72bf3c966fe47cc19ccb",
+        "580613e92c5a861f8caaa212795498b824dcc04ec898ba5c70fa59d1565f69c6",
     ),
     (
         "lp:lex.ittai-zentai.what-on-earth",
@@ -206,7 +208,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:gram.no-kiwami.height-of",
-        "8ed6de75eee75b4cc592a37cc2f14017580b98de897bd828048264acaaf4087e",
+        "0fa847a3d9ef5225641fa4b5870854187455371d3543289ab8d4ee4449ac3c6d",
     ),
     (
         "lp:gram.de-nakute-nan-darou.what-else-but",
@@ -218,7 +220,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 26] = [
     ),
     (
         "lp:gram.wo-mune-to-suru.guiding-principle",
-        "dcd0195d4aa16035f087a5b9a5d2bdff9f56b59a2c450dbcef08753f0cbf5f05",
+        "05734af8dd9f3844b13e30f46ed7039f398feff6b42f3aa67bdf05cb0d6c653c",
     ),
 ];
 
@@ -941,6 +943,39 @@ fn batch1_lp_graph_audits_cleanly_and_resolves_p1_merges() {
         );
     }
 
+    let sou_da = graph
+        .nodes
+        .get(&LpId::from("lp:gram.sou-da.appearance"))
+        .expect("sou-da.appearance node");
+    let sou_da_prereqs: Vec<Vec<&str>> = sou_da
+        .prereqs
+        .iter()
+        .map(|b| b.required.iter().map(LpId::as_str).collect())
+        .collect();
+    assert_eq!(
+        sou_da_prereqs,
+        vec![
+            vec!["lp:gram.i-adj.predicate"],
+            vec!["lp:morph.renyou.stem.godan"],
+            vec!["lp:morph.renyou.stem.ichidan"],
+        ]
+    );
+    assert_eq!(graph.external_scaffolds.len(), 346);
+    let conj_prompts: Vec<&str> = graph
+        .prompts
+        .iter()
+        .filter(|(_, p)| {
+            p.external_scaffolds
+                .iter()
+                .any(|s| s.as_str() == "ext:lp:morph.renyou.conjunctive")
+        })
+        .map(|(pid, _)| pid.as_str())
+        .collect();
+    assert_eq!(
+        conj_prompts,
+        vec!["st:b1.gram.no-kiwami.height-of/delayed_2"]
+    );
+
     let report = audit_graph_file(&graph_path, &AuditConfig::default())
         .expect("audit_graph_file should succeed for batch1");
     assert!(!report.rubric_eligible);
@@ -1033,11 +1068,30 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
         B1_SOURCE_DISPOSITIONS_SHA256
     );
     assert_eq!(prov["review_verdicts_sha256"], B1_REVIEW_VERDICTS_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 26);
     assert_eq!(prov["sentences_count"], 104);
+    assert_eq!(
+        prov["learning_points_canonical_sha256"],
+        EXPECTED_B1_LEARNING_POINTS_SHA256
+    );
+    let mig = &prov["renyou_stem_migration"];
+    assert_eq!(mig["mechanical_lp_id_only"], true);
+    assert_eq!(mig["prose_characters_edited"], 0);
+    assert_eq!(mig["rules_preserved_verbatim"], true);
+    assert_eq!(mig["id_crosswalk_preserved_verbatim"], true);
+    assert_eq!(
+        mig["pre_migration_learning_points_canonical_sha256"],
+        PRE_MIGRATION_B1_LEARNING_POINTS_SHA256
+    );
+    assert_eq!(mig["counts"]["migrated_slots"], 51);
+    assert_eq!(mig["counts"]["retag_godan"], 24);
+    assert_eq!(mig["counts"]["retag_ichidan"], 15);
+    assert_eq!(mig["counts"]["drop_irregular"], 12);
+    assert_eq!(mig["counts"]["kept_renyou_conjunctive"], 2);
+    assert_eq!(mig["counts"]["prereqs_edits"], 1);
 
     assert_eq!(
         sha256_hex(&serde_json::to_vec(&doc["rules"]).unwrap()),
@@ -1049,8 +1103,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 16899);
-    assert_eq!(char_count, 219147);
+    assert_eq!(str_count, 16880);
+    assert_eq!(char_count, 218778);
 
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());
@@ -1068,6 +1122,10 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
             sha256_hex(&serde_json::to_vec(lp).unwrap()),
             expected_sha,
             "batch1 drift on {lid}"
+        );
+        assert_eq!(
+            prov["per_lp_canonical_sha256"][lid], expected_sha,
+            "batch1 provenance per-LP sha drift on {lid}"
         );
         for sent in lp["sentences"].as_array().unwrap() {
             assert!(content_sent_ids.insert(PromptId::from(sent["id"].as_str().unwrap())));

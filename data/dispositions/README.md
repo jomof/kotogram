@@ -28,10 +28,12 @@ manifests.
   - `lp-graph.json` (`kotogram-lp/v1`, deserialized by `LpGraph` in `kg-graph`): structural LP
     nodes and prompt stubs only, with `edition_id: "unratified"`, `edition_digest: null`,
     `intro_spec.status: "draft"`, and prompt `status: "draft"`.
-  - `content.json` (`kotogram-staged-content/v1`): verbatim, review-filtered Opus-authored
-    introductions, sentences, slots, alternatives, near misses, and metadata (`edition:
-    "unratified"`, `rubric_eligible: false`), pinned by canonical SHA-256 against the reviewed
-    source pack.
+  - `content.json` (`kotogram-staged-content/v1`): review-filtered Opus-authored introductions,
+    sentences, slots, alternatives, near misses, and metadata (`edition: "unratified"`,
+    `rubric_eligible: false`) with zero prose edits (`prose_characters_edited: 0`), pinned by
+    canonical SHA-256. Batches with a post-staging mechanical LP-ID migration set
+    `provenance.verbatim_filter_only: false` and record it under
+    `provenance.renyou_stem_migration`.
 
 ## Separation of concerns
 
@@ -69,6 +71,13 @@ manifests.
 - **Enforce `merge_locks` across batches:** Entries with a `merge_locks` record bind a duplicate
   legacy file in a later batch by exact batch number and SHA-256. Deviating from the locked
   disposition requires sending both files back to review.
+- **`lp:morph.renyou.conjunctive` is clause-linking only in staged packs:** Across `batch0`,
+  `batch1`, and `batch2`, verb stems before attached endings (`ます`, `たい`, `そう`, `方`, `よう`,
+  etc.) carry `lp:morph.renyou.stem.godan` or `lp:morph.renyou.stem.ichidan` (and irregular `し`/`き`
+  drop the tag while keeping `lp:morph.irreg-{suru,kuru}.core`), leaving
+  `lp:morph.renyou.conjunctive` solely on `、` clause-linking (`連用中止形`) slots. Original `rules`
+  and string-typed `id_crosswalk` stay verbatim from the reviewed source pack, with the migration
+  recorded under `provenance.renyou_stem_migration` (`0` prose edits).
 
 ## Staged batches
 
@@ -103,5 +112,5 @@ manifests.
   (`excluded_held_lp_ids: []`), listing the `9` review-accepted descendants of the `3` quarantined
   split files under `excluded_quarantined_file_lp_ids` and `quarantined_file_lps`. Source string
   `merge_lock.batch` tags normalize to integer batch numbers matching `batch0.json` and
-  `batch1.json`, and `author_ids` lists both `curator-b3` and `curator-b2-fix` (while verbatim LP
+  `batch1.json`, and `author_ids` lists both `curator-b3` and `curator-b2-fix` (while staged LP
   objects retain their source `intro_spec.author_id`).

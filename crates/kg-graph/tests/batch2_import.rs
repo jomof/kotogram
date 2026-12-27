@@ -60,6 +60,8 @@ const QUARANTINED_FILE_LP_IDS: [&str; 9] = [
 ];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
+    "87adf8553ee881c23652ea37c8e554e144054993603b061708886ef0db3c2c6f";
+const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
@@ -69,47 +71,47 @@ const EXPECTED_B2_ID_CROSSWALK_SHA256: &str =
 const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     (
         "lp:lex.koko.here",
-        "49b7bbe0db7a16df67b5011381849222ddca7d31c947867337e3f9047e9b9584",
+        "1e9d57a57f7b42b0db8f1eab9fc7b7e0321e9f58f53baa54e8999e8af0cb0855",
     ),
     (
         "lp:lex.asoko.over-there",
-        "de106ef0512d9cba8071ee6bf895cdf5be73722211fd10f3d91e90e4e5fcf51a",
+        "31b92de8d3433b4d2637d8354804bd961aba796cb063fbf99cb8fa333221debc",
     ),
     (
         "lp:lex.kore.this-thing",
-        "7ff3e0890cfe0b5532a5804d222b19e36dcf8e08bfe5c6465b929b065ee21ab1",
+        "7a9a84a3781af3df55d797b8d4fc169847c6e87b50fc4a06e50adbb1e3ca7c2e",
     ),
     (
         "lp:lex.sore.that-thing",
-        "3cf3515d5c53eacaf0cc22f7b80a9f7c1f7897d64af6a10eba12656d0893b8fa",
+        "5ba4a16b03f88ce02b40b44ce86abd9f56df6ab48d3b2bae222231192ce6d745",
     ),
     (
         "lp:lex.sore.that-just-said",
-        "ae2f33ffcca91a82145617fa6a4523e21d198cc4879862ca75f2621e69441c98",
+        "9beeeabee94c62b514714d8c3701dc9f062308ed271c2b5283413c23e6dd2146",
     ),
     (
         "lp:lex.konna-ni.this-much",
-        "75ee30cfe92263549657e6efc3508dd5bec6454b5bb3620e80b893cd7cb86417",
+        "f9bc1491cf1bc264f5c7721d8333115fa103cffa2e2e76c4ee7c9e6846b877eb",
     ),
     (
         "lp:gram.te.cause-consequence",
-        "7cb87c8bfe321c6f75e76c4b0bcbbd323f130fceabed4cd0930f65ea242f5efa",
+        "0dbeed945718ee985c764d9267d754566d67a868aed6c50ff45b4762dd4bde22",
     ),
     (
         "lp:gram.te-mo-kamawanai.dont-mind",
-        "e49654ea8d8d6a89b6aad23313dd9ee65c5bc6fd37d236142e9c2b43425adb4f",
+        "b2dd22dc4d3a1b1e05ce0c0ea31c10a961de20b7565b623198bf5b877d9e642f",
     ),
     (
         "lp:gram.to-tomo-ni.together-with",
-        "22cd755f4bd2008a01a928a0eb0db86c966e6dca81f2e36c37efb630f7cb0738",
+        "19eb92f180608ec099e26c13ed723dec72ab615fa99e4ab5baface62f4fcae5b",
     ),
     (
         "lp:gram.to-tomo-ni.in-step-with",
-        "5190f5e284f3b7c6a84ac48764f7730fecefaaf6952ddaa9cbb81f254ede1daa",
+        "4edbcc08dc606f2a7fed997a9fb7a235424af6f1c3fea42d50c2a398eef0f14f",
     ),
     (
         "lp:gram.to-tomo-ni.and-at-once",
-        "5976e0a49ef544154accc43e2cd917daf7d1fc398a1fd12a190dbbdbdaa91227",
+        "725e5cf8bac8aa872855ac7c00bd6487b68f6fb925ce629362fbd6e5a54e8a09",
     ),
     (
         "lp:lex.iri.containing",
@@ -117,7 +119,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:lex.inai.within",
-        "30ab52a70078881a8a04abac4409dc898043492b6ce58b3d151ae54032331c1c",
+        "f3476738d0187019894305e96db6122df6afe61bb2a3b827c59957813b496f2c",
     ),
     (
         "lp:gram.darou-ni.if-only",
@@ -133,11 +135,11 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.to-suru.stipulate",
-        "a42aefa9485b9cc946999ae1f7741d862d1c6feb1f5be31e571135957e3de5df",
+        "e5e5ceb47e014450f642f7842de9717aca039bb5cf161f88046f76529c3af3bc",
     ),
     (
         "lp:gram.you.way-of-doing",
-        "29a4754d99c987df1f95d573d07c9d0bf5ee46748cf1bfa9e8d9c81e9e33692d",
+        "be71c27f8ce2609f96cf1ff5d4d7e3017d896200bfab2c8118a387d0e4075fcb",
     ),
     (
         "lp:lex.seizei-no-tokoro.at-the-very-most",
@@ -145,19 +147,19 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.mo-ba-mo.some-and-others",
-        "c4a9507308da14a9fa5d0eb3233492ffa1e7e2649f730596aedc754a162747e0",
+        "eb01e9f0ca3795db9ce200c7a28571e7c4486b9ff81e8932e6bf54565441b3a0",
     ),
     (
         "lp:gram.to-iu.every-single",
-        "6904730a2b26bdbfaffaf6041064986062f63b90bd7641a424f08ff23cc28954",
+        "74bd76b0cb158a043c60e1929f231f1464572e59fba6a0212f23d0895aa2fa14",
     ),
     (
         "lp:gram.ni-shite.at-once-both",
-        "e1a7c663e62a94f262e25a241b939096f89e555c64a36fdbdd7e5a4a21eeeace",
+        "879a1ebbdb82bb79b1626a9facc1ab93a72250f5cbbc01b23acccc12233fadd8",
     ),
     (
         "lp:gram.ni-shite.as-luck-has-it",
-        "0ba77faa3a8cc5c8e9e3f45fbf2b2ca34e996f85a0448f8af43af84edb42892b",
+        "a82f739ba9d0f2a18229c048359b052eb19e1ca2e8fa940bba0fc3d9230ac9d4",
     ),
     (
         "lp:gram.ni-shite.at-the-stage",
@@ -952,6 +954,31 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
         }
     }
 
+    let you = graph
+        .nodes
+        .get(&LpId::from("lp:gram.you.way-of-doing"))
+        .expect("you.way-of-doing node");
+    let you_prereqs: Vec<Vec<&str>> = you
+        .prereqs
+        .iter()
+        .map(|b| b.required.iter().map(LpId::as_str).collect())
+        .collect();
+    assert_eq!(
+        you_prereqs,
+        vec![
+            vec!["lp:morph.renyou.stem.godan"],
+            vec!["lp:morph.renyou.stem.ichidan"],
+        ]
+    );
+    assert_eq!(graph.external_scaffolds.len(), 309);
+    assert!(
+        !graph
+            .external_scaffolds
+            .iter()
+            .any(|s| s.as_str() == "ext:lp:morph.renyou.conjunctive"),
+        "batch2 sole kept 連用中止形 slot is on an alternative, not a canonical sentence"
+    );
+
     let report = audit_graph_file(&graph_path, &AuditConfig::default())
         .expect("audit_graph_file should succeed for batch2");
     assert!(!report.rubric_eligible);
@@ -1055,7 +1082,7 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
     assert_eq!(prov["review_verdicts_sha256"], B2_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B2_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 24);
@@ -1064,6 +1091,21 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
         prov["learning_points_canonical_sha256"],
         EXPECTED_B2_LEARNING_POINTS_SHA256
     );
+    let mig = &prov["renyou_stem_migration"];
+    assert_eq!(mig["mechanical_lp_id_only"], true);
+    assert_eq!(mig["prose_characters_edited"], 0);
+    assert_eq!(mig["rules_preserved_verbatim"], true);
+    assert_eq!(mig["id_crosswalk_preserved_verbatim"], true);
+    assert_eq!(
+        mig["pre_migration_learning_points_canonical_sha256"],
+        PRE_MIGRATION_B2_LEARNING_POINTS_SHA256
+    );
+    assert_eq!(mig["counts"]["migrated_slots"], 76);
+    assert_eq!(mig["counts"]["retag_godan"], 47);
+    assert_eq!(mig["counts"]["retag_ichidan"], 29);
+    assert_eq!(mig["counts"]["drop_irregular"], 0);
+    assert_eq!(mig["counts"]["kept_renyou_conjunctive"], 1);
+    assert_eq!(mig["counts"]["prereqs_edits"], 1);
     assert_eq!(prov["rules_canonical_sha256"], EXPECTED_B2_RULES_SHA256);
     assert_eq!(
         prov["id_crosswalk_canonical_sha256"],
@@ -1084,8 +1126,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 17_742);
-    assert_eq!(char_count, 219_281);
+    assert_eq!(str_count, 17_746);
+    assert_eq!(char_count, 219_472);
 
     let lps = doc["learning_points"]
         .as_array()
@@ -1105,6 +1147,10 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
             sha256_hex(&serde_json::to_vec(lp).expect("serialize lp")),
             expected_sha,
             "batch2 drift on {lid}"
+        );
+        assert_eq!(
+            prov["per_lp_canonical_sha256"][lid], expected_sha,
+            "batch2 provenance per-LP sha drift on {lid}"
         );
         for sent in lp["sentences"].as_array().expect("sentences array") {
             assert!(
@@ -1132,4 +1178,267 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(content_sent_ids.len(), 96);
     assert_eq!(honorific_counts.get("kenjougo_i").copied(), Some(2));
     assert_eq!(honorific_counts.get("sonkeigo").copied(), Some(1));
+}
+
+#[test]
+fn staged_batches_retain_only_six_renyou_chuushi_slots_and_zero_cycles() {
+    const OLD: &str = "lp:morph.renyou.conjunctive";
+    const EXT_OLD: &str = "ext:lp:morph.renyou.conjunctive";
+    const RENYOU_TAGS: [&str; 4] = [
+        OLD,
+        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou.stem.ichidan",
+        "lp:exc.gozaru.defective",
+    ];
+    const ATTACHED_HOSTS: [&str; 19] = [
+        "ます",
+        "ました",
+        "まして",
+        "ません",
+        "ましょう",
+        "に",
+        "そう",
+        "はじめ",
+        "なよ",
+        "よう",
+        "方",
+        "にく",
+        "づら",
+        "やす",
+        "くださ",
+        "たい",
+        "ながら",
+        "すぎ",
+        "過ぎ",
+    ];
+
+    let root = repo_root();
+
+    // P1 carries zero renyou tags.
+    let p1_content =
+        fs::read_to_string(root.join("data/staged/p1/content.json")).expect("read p1 content");
+    assert!(!p1_content.contains(OLD), "p1 must remain free of {OLD}");
+    let p1_graph =
+        fs::read_to_string(root.join("data/staged/p1/lp-graph.json")).expect("read p1 graph");
+    assert!(
+        !p1_graph.contains(OLD),
+        "p1 graph must remain free of {OLD}"
+    );
+
+    let mut kept_slots: Vec<(String, String, String, String)> = Vec::new();
+    let mut graph_old_prompts: Vec<(String, String)> = Vec::new();
+    let mut godan_slots = 0_usize;
+    let mut ichidan_slots = 0_usize;
+
+    for batch in ["batch0", "batch1", "batch2"] {
+        let content_raw =
+            fs::read_to_string(root.join(format!("data/staged/{batch}/content.json")))
+                .unwrap_or_else(|e| panic!("read {batch} content.json: {e}"));
+        let doc: Value = serde_json::from_str(&content_raw).expect("parse content.json");
+        let lps = doc["learning_points"]
+            .as_array()
+            .expect("learning_points array");
+
+        for lp in lps {
+            let lid = lp["id"].as_str().expect("lp id");
+            let prereq_json = serde_json::to_string(&lp["prereqs"]).expect("serialize prereqs");
+            assert!(
+                !prereq_json.contains(OLD),
+                "{batch} {lid}: prereqs still reference {OLD}"
+            );
+
+            for sent in lp["sentences"].as_array().expect("sentences") {
+                let sid = sent["id"].as_str().expect("sentence id");
+                let sup_set: BTreeSet<&str> = sent["support_lps"]
+                    .as_array()
+                    .expect("support_lps")
+                    .iter()
+                    .map(|r| r["lp"].as_str().expect("support lp"))
+                    .collect();
+
+                let mut utterances: Vec<(String, &Value, bool)> =
+                    vec![(sid.to_owned(), sent, true)];
+                for (a_idx, alt) in sent["valid_alternatives"]
+                    .as_array()
+                    .expect("valid_alternatives")
+                    .iter()
+                    .enumerate()
+                {
+                    utterances.push((format!("{sid}#alt{}", a_idx + 1), alt, false));
+                }
+
+                for (in_id, obj, is_main) in utterances {
+                    let jp = obj["japanese"].as_str().expect("japanese");
+                    let chars: Vec<char> = jp.chars().collect();
+                    let slots = obj["slots"].as_array().expect("slots");
+                    let mut utt_lps: BTreeSet<&str> = BTreeSet::new();
+
+                    for (idx, slot) in slots.iter().enumerate() {
+                        let text = slot["text"].as_str().expect("slot text");
+                        let span_end = usize::try_from(slot["span"][1].as_u64().expect("span end"))
+                            .expect("span end fits usize");
+                        let tags: Vec<&str> = slot["lps"]
+                            .as_array()
+                            .expect("slot lps")
+                            .iter()
+                            .map(|t| t.as_str().expect("tag str"))
+                            .collect();
+                        for &tag in &tags {
+                            utt_lps.insert(tag);
+                            if tag == "lp:morph.renyou.stem.godan" {
+                                godan_slots += 1;
+                            } else if tag == "lp:morph.renyou.stem.ichidan" {
+                                ichidan_slots += 1;
+                            }
+                        }
+
+                        if tags.contains(&OLD) {
+                            let next = slots
+                                .get(idx + 1)
+                                .unwrap_or_else(|| panic!("{in_id}: dangling {OLD} on {text}"));
+                            let next_start =
+                                usize::try_from(next["span"][0].as_u64().expect("next span start"))
+                                    .expect("next span start fits usize");
+                            let next_text = next["text"].as_str().expect("next text");
+                            let gap: String = chars[span_end..next_start].iter().collect();
+                            assert!(
+                                !(gap.is_empty()
+                                    && ATTACHED_HOSTS.iter().any(|h| next_text.starts_with(h))),
+                                "{batch} {in_id}: false-credit verb stem {text}+{next_text} still tagged {OLD}"
+                            );
+                            assert_eq!(
+                                gap, "、",
+                                "{batch} {in_id}: {OLD} on {text} must link clauses with '、', got gap {gap:?}"
+                            );
+                            kept_slots.push((
+                                batch.to_owned(),
+                                in_id.clone(),
+                                text.to_owned(),
+                                next_text.to_owned(),
+                            ));
+                        }
+                    }
+
+                    if is_main {
+                        for tag in RENYOU_TAGS {
+                            let need = utt_lps.contains(tag) && tag != lid;
+                            assert_eq!(
+                                sup_set.contains(tag),
+                                need,
+                                "{batch} {sid}: support_lps mismatch for {tag}"
+                            );
+                        }
+                    } else if let Some(extra) = obj.get("extra_support_lps") {
+                        let extra_set: BTreeSet<&str> = extra
+                            .as_array()
+                            .expect("extra_support_lps")
+                            .iter()
+                            .map(|t| t.as_str().expect("extra tag"))
+                            .collect();
+                        for tag in RENYOU_TAGS {
+                            let need =
+                                utt_lps.contains(tag) && !sup_set.contains(tag) && tag != lid;
+                            assert_eq!(
+                                extra_set.contains(tag),
+                                need,
+                                "{batch} {in_id}: extra_support_lps mismatch for {tag}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        let graph_path = root.join(format!("data/staged/{batch}/lp-graph.json"));
+        let graph = load_and_roundtrip_graph(&graph_path);
+        for (lid, node) in &graph.nodes {
+            for bundle in &node.prereqs {
+                assert!(
+                    !bundle.required.iter().any(|r| r.as_str() == OLD),
+                    "{batch} graph {lid}: prereq still references {OLD}"
+                );
+            }
+        }
+        let mut batch_old_prompts = 0_usize;
+        for (pid, prompt) in &graph.prompts {
+            if prompt
+                .external_scaffolds
+                .iter()
+                .any(|s| s.as_str() == EXT_OLD)
+            {
+                graph_old_prompts.push((batch.to_owned(), pid.as_str().to_owned()));
+                batch_old_prompts += 1;
+            }
+        }
+        assert_eq!(
+            graph
+                .external_scaffolds
+                .iter()
+                .any(|s| s.as_str() == EXT_OLD),
+            batch_old_prompts > 0,
+            "{batch}: graph external_scaffolds mismatch for {EXT_OLD}"
+        );
+
+        let audit = audit_graph_file(&graph_path, &AuditConfig::default())
+            .unwrap_or_else(|e| panic!("audit {batch}: {e}"));
+        assert_no_structural_or_cycle_blockers(&audit.report.blockers, batch);
+    }
+
+    assert_eq!(godan_slots, 103);
+    assert_eq!(ichidan_slots, 77);
+
+    let expected_kept: Vec<(String, String, String, String)> = [
+        (
+            "batch0",
+            "st:b0.disc.tokoro-wo.apologetic-preface/intro",
+            "いただき",
+            "ありがとうございます",
+        ),
+        (
+            "batch0",
+            "st:b0.disc.tokoro-wo.apologetic-preface/intro#alt1",
+            "いただき",
+            "ありがとうございます",
+        ),
+        (
+            "batch0",
+            "st:b0.gram.tokoro-wo.contrary-to-norm/delayed_1#alt2",
+            "なり",
+            "申し訳ございません",
+        ),
+        (
+            "batch1",
+            "st:b1.gram.no-kiwami.height-of/delayed_2",
+            "徹夜し",
+            "疲労",
+        ),
+        (
+            "batch1",
+            "st:b1.gram.no-kiwami.height-of/delayed_2#alt2",
+            "徹夜し",
+            "限界",
+        ),
+        (
+            "batch2",
+            "st:b2.gram.mo-ba-mo.some-and-others/delayed_2#alt2",
+            "あり",
+            "昼",
+        ),
+    ]
+    .into_iter()
+    .map(|(b, i, t, n)| (b.to_owned(), i.to_owned(), t.to_owned(), n.to_owned()))
+    .collect();
+    assert_eq!(kept_slots, expected_kept);
+
+    let expected_graph_prompts: Vec<(String, String)> = vec![
+        (
+            "batch0".to_owned(),
+            "st:b0.disc.tokoro-wo.apologetic-preface/intro".to_owned(),
+        ),
+        (
+            "batch1".to_owned(),
+            "st:b1.gram.no-kiwami.height-of/delayed_2".to_owned(),
+        ),
+    ];
+    assert_eq!(graph_old_prompts, expected_graph_prompts);
 }
