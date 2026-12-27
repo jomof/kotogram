@@ -2,7 +2,9 @@
 
 pub mod error;
 pub mod model;
+pub mod pg_wire;
 pub mod postgres_contract;
+pub mod postgres_store;
 pub mod redb_store;
 pub mod trait_api;
 
@@ -12,6 +14,10 @@ pub use model::{
     CommitStatus, EvidenceKind, LearnerEventPayload, LpEvidenceRecord, LpEvidenceSummary,
     ProfileExport, ProfileProjection, SessionProjection, StoredEvent, request_fingerprint,
 };
+pub use pg_wire::{
+    PgColumn, PgConn, PgConnectOptions, PgEndpoint, PgParam, PgQueryResult, PgRow, PgServerError,
+    PgTxStatus, PgWireError,
+};
 pub use postgres_contract::{
     ConformanceReport, DEFAULT_CHECKPOINT_CADENCE, HASH_PARTITIONED_TABLES, LEARNER_RLS_TABLES,
     POSTGRES_HASH_PARTITIONS, POSTGRES_INIT_SQL, PgBouncerPoolMode, PostgresAdapterConfig,
@@ -20,6 +26,10 @@ pub use postgres_contract::{
     build_tenant_scope_binding, is_loopback_host, run_event_store_conformance_suite,
     run_event_store_semantic_conformance_suite, validate_profile_id_for_sql,
     verify_postgres_init_sql,
+};
+pub use postgres_store::{
+    InMemoryKeyStore, KeyStore, PostgresCredentials, PostgresEventStore, ProfileDek,
+    checkpoint_envelope_aad, envelope_decrypt, envelope_encrypt, event_envelope_aad,
 };
 pub use redb_store::{RedbEventStore, StoreConfig, ensure_outside_git_repo};
 pub use trait_api::EventStore;
