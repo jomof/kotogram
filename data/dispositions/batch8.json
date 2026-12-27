@@ -23,7 +23,28 @@
     "source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
     "source_manifest_sha256": "ff769eb63c2157749e752982c3bff2c531d8ce3ad3f65cdf0b128c8fe1f9cf4c",
     "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "d13_nandemo_waiver": {
+      "applied_by": "apply-d11-d13",
+      "lease": "lse_192",
+      "fence": 192,
+      "board_seq": 475,
+      "ruling": "Principal Ruling D13 (2026-12-27, Decision 5c Option A)",
+      "file": "何でも (anything・everything).yaml",
+      "file_sha256": "d22526861ce2bdeea1091ce553766d7d0aa0a176e41bbe68f5023c609a5e479b",
+      "merged_into_lp_id": "lp:gram.demo.any-at-all",
+      "in_legacy_table_corrected_from": false,
+      "in_legacy_table_corrected_to": true,
+      "waived_row": "Second legacy formation-table row '何 (なん) + で + も' ('everything', totality)",
+      "waiver_signed_by": "principal (D13, 2026-12-27)",
+      "waiver_recommended_by": "review-b9",
+      "waiver_recommendation_board_seq": 337,
+      "waiver_recommendation_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+      "waiver_precedent": "data/dispositions/batch4.json :: なり~なり (either... or...).yaml; data/dispositions/batch9.json :: と (quotation marker).yaml",
+      "status_unchanged": "quarantined",
+      "remaining_blocker": "Batch 6 v2 (curate-b6-fixes, post-22:29Z) closing review-b7 (#328) D-7 on lp:gram.demo.any-at-all (probe#alt[1] トースト) plus independent re-review and staging into data/staged/batch6/.",
+      "prior_batch8_dispositions_sha256": "fed7b1616d3f9514a7581f178aedda9a92a4e311351bfb04f0c8c3c75b3c4c43"
+    }
   },
   "summary": {
     "denominator": 1374,
@@ -61,7 +82,7 @@
       "merged_into": 1,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 8 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 8). Under strict Option A, 20/25 zero-defect files are accepted (18 imported -> 18 LPs / 72 sentences including lp:morph.na-adj.predicative which unblocks Batch 2's quarantined です, plus 2 accepted に merged_into files resolving to data/staged/bridge-b/lp-graph.json and data/staged/p2b/lp-graph.json with verbatim other_lps_covering_part per DEC-1). All 5 defect/held files are honestly quarantined citing review-b9 (#337, lse_128): D-1 on ておく, D-2/D-3 on sibling lp:lex.itasu.do-humble (excluding accepted siblings lp:gram.o-suru.humble and lp:gram.go-suru.humble from lp-graph.json), H-DISP-1 on 何でも (anything・everything), D-5 on たまえ, and D-4 on にかけては."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 8 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 8). Under strict Option A, 20/25 zero-defect files are accepted (18 imported -> 18 LPs / 72 sentences including lp:morph.na-adj.predicative which unblocks Batch 2's quarantined です, plus 2 accepted に merged_into files resolving to data/staged/bridge-b/lp-graph.json and data/staged/p2b/lp-graph.json with verbatim other_lps_covering_part per DEC-1). All 5 defect/held files remain honestly quarantined citing review-b9 (#337, lse_128): D-1 on ておく, D-2/D-3 on sibling lp:lex.itasu.do-humble (excluding accepted siblings lp:gram.o-suru.humble and lp:gram.go-suru.humble from lp-graph.json), H-DISP-1 on 何でも (anything・everything) (Principal Ruling D13 fixed in_legacy_table=true and waived the unpractised 'everything' row, leaving only Batch 6 v2 closing review-b7 D-7 on lp:gram.demo.any-at-all), D-5 on たまえ, and D-4 on にかけては."
   },
   "exclusions": [],
   "files": [
@@ -777,8 +798,8 @@
         "not_practised": [
           {
             "part": "何でも with an ordinary verb, meaning \"everything\" (何でも食べる).",
-            "owner": "lp:gram.demo.any-at-all: one more sentence in Batch 6's next version. The table doesn't list it separately, so it doesn't block the merge.",
-            "in_legacy_table": false
+            "owner": "lp:gram.demo.any-at-all: Principal Ruling D13 (2026-12-27, Decision 5c Option A) waived the unpractised second legacy formation-table row '何 (なん) + で + も' ('everything') for this merge (matching なり~なり and と (quotation marker) precedent; zero new owed_descendant_lp_ids); optional sentence queued for a future Batch 6 revision.",
+            "in_legacy_table": true
           }
         ],
         "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
@@ -788,7 +809,7 @@
       "status": "quarantined",
       "disposition_verdict": "hold",
       "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b9 (#337, lse_128) hold H-DISP-1 (DEC-2): merged_into target lp:gram.demo.any-at-all marked defect in review-b7 (#328, D-7 on probe#alt[1]) and not yet staged; awaiting Batch 6 v2 re-review plus ruling on unpractised second legacy formation-table row '何 (なん) + で + も' ('everything').",
+      "quarantine_reason": "review-b9 (#337, lse_128) hold H-DISP-1 (DEC-2): Principal Ruling D13 (2026-12-27, Decision 5c Option A) corrected in_legacy_table to true and waived the unpractised second legacy formation-table row '何 (なん) + で + も' ('everything'); file remains quarantined solely because merged_into target lp:gram.demo.any-at-all is marked defect in review-b7 (#328, D-7 on probe#alt[1]) and awaits post-22:29Z Batch 6 v2 fix, independent re-review, and staging.",
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
       "covered_by_files": [],

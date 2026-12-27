@@ -74,13 +74,57 @@
         "にも〜ない (try but cannot).yaml",
         "をいいことに (taking advantage).yaml"
       ]
+    },
+    "d13_reclassify_datte_but": {
+      "applied_by": "apply-d11-d13",
+      "lease": "lse_192",
+      "fence": 192,
+      "board_seq": 475,
+      "ruling": "Principal Ruling D13 (2026-12-27, Decision 5b Option A)",
+      "file": "だって (but, however).yaml",
+      "file_sha256": "2b1dc44f5e0df188d8ea416248bef633fa6b1ea3c51d8f1ad11b28a7e0563014",
+      "reclassified_disposition_from": "imported",
+      "reclassified_disposition_to": "merged_into",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "merged_into_lp_id": "lp:disc.datte.excuse",
+      "merged_into_graph_ref": null,
+      "pending_staging_graph_ref": "data/staged/batch6/lp-graph.json",
+      "staging_status_note": "lp:disc.datte.excuse passed review-b7 (lse_122, 4/0/0 accept, zero defects) and its parent Batch 6 file だって (because・since).yaml is promoted to accepted under D13; merged_into_graph_ref stays null until lp:disc.datte.excuse is mechanically staged into data/staged/batch6/lp-graph.json (zero data/staged/* edits in this change).",
+      "target_source_pack": "curator-b7/batch6-content.json",
+      "target_source_content_sha256": "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b",
+      "target_lp_canonical_sha256": "36768ba7706d2f8527e3884ac7bf986ffa396adbdb69ed57e0f3cadc452153c2",
+      "target_reviewer_id": "review-b7",
+      "target_review_lease": "lse_122",
+      "target_review_fence": 122,
+      "target_review_verdicts_sha256": "1161e8aef2283f81d533172a4a2c6f005dc1e28a4540ed7d50b3d7d253671ee3",
+      "target_review_report_sha256": "529ceb6f66c165216dd926961b114cef44a5cc277e740f8b27efd6fdaabc40c9",
+      "evidence_summary": "Both review-b7 (#328) and review-b8 (#351) independently verified 10/10 legacy examples in だって (but, however).yaml are sentence-initial opener uses and 0/10 are echo-disbelief, fulfilling Batch 6's merge_lock to lp:disc.datte.excuse.",
+      "standalone_detached_lps": [
+        {
+          "lp_id": "lp:gram.datte.echo-disbelief",
+          "review_verdict": "defect",
+          "review_defect": "review-b8 (#351) D-7 on st:b7.gram.datte.echo-disbelief/delayed_1#alt[1] (hearsay なんだって？ wrongly marked meaning_ok_no_target_credit)",
+          "follow_up": "Keep lp:gram.datte.echo-disbelief standalone in Batch 7 pending post-22:29Z Opus D-7 fix."
+        }
+      ],
+      "prior_batch7_dispositions_sha256": "991ffa6850fdb08afde4c464c6e478cc021d6feb6bb212ea6b30ce01a1ea6ef8",
+      "remaining_quarantined_files": [
+        "くらい (approximate quantity or degree).yaml",
+        "[Verb-て]あげる (to do for someone, outward).yaml",
+        "Verb[ておく・とく] (preparation・advance action).yaml",
+        "ことで (because of).yaml",
+        "ぬ (classical negative auxiliary).yaml",
+        "にも〜ない (try but cannot).yaml",
+        "をいいことに (taking advantage).yaml"
+      ]
     }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 17,
-    "quarantined": 8,
+    "audited_dispositions": 18,
+    "quarantined": 7,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
@@ -95,24 +139,24 @@
     "accepted_sentence_count": 72,
     "review_accepted_sentence_count": 95,
     "counts_by_disposition": {
-      "imported": 18,
+      "imported": 17,
       "split_imported": 4,
-      "merged_into": 3,
+      "merged_into": 4,
       "excluded_redundant": 0
     },
     "counts_by_disposition_accepted": {
       "imported": 10,
       "split_imported": 4,
-      "merged_into": 3,
+      "merged_into": 4,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
-      "imported": 8,
+      "imported": 7,
       "split_imported": 0,
       "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 7 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 7). Under strict Option A, 17/25 zero-defect files are accepted: 10 imported + 4 split_imported -> 18 LPs / 72 sentences, plus 3 accepted merged_into entries: の (possessive) resolving to data/staged/batch0/lp-graph.json lp:gram.no.noun-link (with verbatim covers_whole_table=false and Batch 4 kara-no/to-no note), and てある (resultant state) + Verb[てみる] (try doing) resolving to data/staged/batch8/lp-graph.json lp:gram.te-aru.intentional-result and lp:gram.te-miru.attempt (promoted after Batch 8 staging, review-b9 #337 4/0/0 accept, and independent merge re-review review-b7-b8-merges lse_164 2/0/0 accept, covers_whole_table=true). All 8 remaining files are honestly quarantined citing review-b8 (#351, lse_129/lse_132): Verb[ておく・とく] awaiting Batch 8 lp:gram.te-oku.preparatory D-1 fix (preserving accepted lp:morph.contraction.teku-toku under quarantined_file_lps and omitting it from lp-graph.json), くらい (D-8), [Verb-て]あげる (D-6 + H-2), ことで (because of) (H-1), だって (but, however) (hold + D-7), ぬ (D-2/D-3), にも〜ない (D-1), and をいいことに (D-4/D-5)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 7 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 7). Under strict Option A plus Principal Ruling D13 (2026-12-27, Decision 5b Option A), 18/25 files are accepted: 10 imported + 4 split_imported -> 18 LPs / 72 sentences, plus 4 accepted merged_into entries: の (possessive) resolving to data/staged/batch0/lp-graph.json lp:gram.no.noun-link (with verbatim covers_whole_table=false and Batch 4 kara-no/to-no note), てある (resultant state) + Verb[てみる] (try doing) resolving to data/staged/batch8/lp-graph.json lp:gram.te-aru.intentional-result and lp:gram.te-miru.attempt (promoted after Batch 8 staging, review-b9 #337 4/0/0 accept, and independent merge re-review review-b7-b8-merges lse_164 2/0/0 accept, covers_whole_table=true), and だって (but, however).yaml reclassified from imported to merged_into:lp:disc.datte.excuse (review-b7 #328 4/0/0 accept; both review-b7 and review-b8 verified 10/10 sentence-initial opener examples and 0/10 echo-disbelief; merged_into_graph_ref remains null until lp:disc.datte.excuse is mechanically staged into data/staged/batch6/lp-graph.json, while lp:gram.datte.echo-disbelief remains standalone in Batch 7 pending post-22:29Z Opus D-7 fix). All 7 remaining files are honestly quarantined citing review-b8 (#351, lse_129/lse_132): Verb[ておく・とく] awaiting Batch 8 lp:gram.te-oku.preparatory D-1 fix (preserving accepted lp:morph.contraction.teku-toku under quarantined_file_lps and omitting it from lp-graph.json), くらい (D-8), [Verb-て]あげる (D-6 + H-2), ことで (because of) (H-1), ぬ (D-2/D-3), にも〜ない (D-1), and をいいことに (D-4/D-5)."
   },
   "exclusions": [],
   "files": [
@@ -802,27 +846,50 @@
       "rel_path": "prior/data/grammar/だって (but, however).yaml",
       "sha256": "2b1dc44f5e0df188d8ea416248bef633fa6b1ea3c51d8f1ad11b28a7e0563014",
       "jlpt": "N3",
-      "disposition": "imported",
-      "merged_into_lp_id": null,
+      "disposition": "merged_into",
+      "merged_into_lp_id": "lp:disc.datte.excuse",
       "merged_into_graph_ref": null,
-      "merge": null,
+      "merge": {
+        "target_lp": "lp:disc.datte.excuse",
+        "target_pack": "curator-b7/batch6-content.json",
+        "target_pack_sha256": "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b",
+        "target_lp_canonical_sha256": "36768ba7706d2f8527e3884ac7bf986ffa396adbdb69ed57e0f3cadc452153c2",
+        "target_sentences": [
+          "st:b6.disc.datte.excuse/intro",
+          "st:b6.disc.datte.excuse/probe",
+          "st:b6.disc.datte.excuse/delayed_1",
+          "st:b6.disc.datte.excuse/delayed_2"
+        ],
+        "target_review": {
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-b7/review-report.md",
+          "sha256": "529ceb6f66c165216dd926961b114cef44a5cc277e740f8b27efd6fdaabc40c9"
+        },
+        "not_practised": [
+          {
+            "part": "Garbled legacy formation-table rows placing だって after a clause (0/10 legacy examples attest echo-disbelief; 10/10 are sentence-initial openers).",
+            "owner": "lp:gram.datte.echo-disbelief kept standalone in Batch 7 pending post-22:29Z Opus D-7 fix (Principal Ruling D13, 2026-12-27, Decision 5b Option A; review-b7 #328 and review-b8 #351).",
+            "in_legacy_table": true
+          }
+        ],
+        "covers_whole_table": false,
+        "pending_staging_graph_ref": "data/staged/batch6/lp-graph.json",
+        "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
+      },
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b8 (#351, lse_129/lse_132) disposition hold (10/10 legacy examples are sentence-initial opener, 0/10 echo-disbelief, matching review-b7 #328; coordinate with Batch 6) plus defect D-7 on descendant lp:gram.datte.echo-disbelief (delayed_1#alt[1] hearsay なんだって？ wrongly marked meaning_ok_no_target_credit).",
-      "descendant_lp_ids": [
-        "lp:gram.datte.echo-disbelief"
-      ],
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
       "covered_by_files": [
         "だって (because・since).yaml"
       ],
       "exclusion_approval": null,
-      "descendant_lp_verdicts": {
-        "lp:gram.datte.echo-disbelief": "defect"
-      },
+      "descendant_lp_verdicts": {},
       "author_ids": [
         "curator-b8"
       ],

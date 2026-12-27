@@ -246,6 +246,24 @@ struct Batch8Provenance {
     source_content_sha256: String,
     source_manifest_sha256: String,
     legacy_prose_copied: bool,
+    d13_nandemo_waiver: D13NandemoWaiver,
+}
+
+#[derive(Debug, Deserialize)]
+struct D13NandemoWaiver {
+    applied_by: String,
+    lease: String,
+    fence: u64,
+    ruling: String,
+    file: String,
+    file_sha256: String,
+    merged_into_lp_id: String,
+    in_legacy_table_corrected_from: bool,
+    in_legacy_table_corrected_to: bool,
+    waiver_signed_by: String,
+    waiver_recommended_by: String,
+    waiver_recommendation_report_sha256: String,
+    status_unchanged: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -302,6 +320,14 @@ struct MergeMetadata {
     target_pack_sha256: String,
     target_sentences: Vec<String>,
     target_review: TargetReview,
+    #[serde(default)]
+    not_practised: Vec<NotPractisedEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct NotPractisedEntry {
+    owner: String,
+    in_legacy_table: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -620,6 +646,26 @@ fn batch8_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     );
     assert_eq!(prov.source_content_sha256, B8_SOURCE_CONTENT_SHA256);
     assert_eq!(prov.source_manifest_sha256, B8_SOURCE_MANIFEST_SHA256);
+    let waiver = &prov.d13_nandemo_waiver;
+    assert_eq!(waiver.applied_by, "apply-d11-d13");
+    assert_eq!(waiver.lease, "lse_192");
+    assert_eq!(waiver.fence, 192);
+    assert!(waiver.ruling.contains("D13"));
+    assert_eq!(waiver.file, B8_QUAR_NANDEMO_ANY_FILE);
+    assert_eq!(
+        waiver.file_sha256,
+        "d22526861ce2bdeea1091ce553766d7d0aa0a176e41bbe68f5023c609a5e479b"
+    );
+    assert_eq!(waiver.merged_into_lp_id, "lp:gram.demo.any-at-all");
+    assert!(!waiver.in_legacy_table_corrected_from);
+    assert!(waiver.in_legacy_table_corrected_to);
+    assert!(waiver.waiver_signed_by.contains("D13"));
+    assert_eq!(waiver.waiver_recommended_by, "review-b9");
+    assert_eq!(
+        waiver.waiver_recommendation_report_sha256,
+        B8_REVIEW_REPORT_SHA256
+    );
+    assert_eq!(waiver.status_unchanged, "quarantined");
 
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
@@ -801,6 +847,18 @@ fn batch8_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         assert_eq!(target_lp, "lp:gram.demo.any-at-all");
                         assert!(entry.merged_into_graph_ref.is_none());
                         assert_eq!(merge.target_pack_sha256, B6_SOURCE_CONTENT_SHA256);
+                        assert_eq!(merge.not_practised.len(), 1);
+                        assert!(
+                            merge.not_practised[0].in_legacy_table,
+                            "D13 corrected in_legacy_table to true for 'everything' row"
+                        );
+                        assert!(merge.not_practised[0].owner.contains("D13"));
+                        assert!(merge.not_practised[0].owner.contains("waived"));
+                        let reason = entry
+                            .quarantine_reason
+                            .as_deref()
+                            .expect("quarantine_reason");
+                        assert!(reason.contains("D13") && reason.contains("D-7"));
                         merged_quar += 1;
                     }
                     other => panic!("unexpected merged_into entry {other}"),

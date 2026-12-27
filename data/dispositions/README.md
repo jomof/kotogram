@@ -41,6 +41,8 @@ manifests.
   SHA-256 digests appear here.
 - **External corpus and dictionary rights** belong in
   [`docs/data-cards`](../../docs/data-cards/README.md).
+- **Autonomous legacy-triage rules, waiver precedents, and escalation criteria** belong in
+  [`docs/spec/legacy-triage-governance.md`](../../docs/spec/legacy-triage-governance.md).
 - **Staged structural graphs and learner prose** belong in `data/staged/<batch>/`, never inside a
   disposition manifest.
 - **Runtime learner state (`.redb`) and signed evidence bundles** never belong in this directory.
@@ -88,8 +90,8 @@ manifests.
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
 digests across all committed `batch*.json` manifests. Combined across `batch0.json`–`batch9.json`:
-`250` legacy files dispositioned (`210/1,374` audited, `40` quarantined, `1` approved exclusion ->
-`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.53/5.00` Row 1
+`250` legacy files dispositioned (`212/1,374` audited, `38` quarantined, `1` approved exclusion ->
+`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.54/5.00` Row 1
 preview when independently verified).
 
 - **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`112`
@@ -97,7 +99,14 @@ preview when independently verified).
   Batch 1 `Verb[えば]` resolved against `data/staged/morph-bridge/` and Batch 2 `です` resolved
   against `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`).
 - **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files staged under
-  strict Option A (`98` accepted: `24` in `batch5`, `17` in `batch6`, `17` in `batch7`, `20` in
-  `batch8`, `20` in `batch9`; `27` honestly quarantined for open defects, holds, or unauthored
-  `owed_descendant_lp_ids`, with review-accepted descendants of quarantined files preserved under
-  `quarantined_file_lps` in `content.json` and excluded from `lp-graph.json`).
+  strict Option A and Principal Ruling D13 (`100` accepted: `24` in `batch5`, `18` in `batch6`, `18`
+  in `batch7`, `20` in `batch8`, `20` in `batch9`; `25` honestly quarantined for open defects,
+  holds, or unauthored `owed_descendant_lp_ids`). In `batch6.json`, `だって (because・since).yaml`
+  clears `lp:gram.datte.even` against `data/staged/batch7/lp-graph.json` while `lp:disc.datte.excuse`
+  awaits follow-on mechanical staging into `data/staged/batch6/`; in `batch7.json`,
+  `だって (but, however).yaml` is reclassified `merged_into:lp:disc.datte.excuse` (`merged_into_graph_ref:
+  null` until that staging pass) with `lp:gram.datte.echo-disbelief` kept standalone pending `D-7`;
+  in `batch8.json`, `何でも (anything・everything).yaml` records `in_legacy_table: true` and the D13
+  `'everything'` waiver while remaining quarantined until Batch 6 v2 closes `D-7` on
+  `lp:gram.demo.any-at-all`. Review-accepted descendants of quarantined files stay preserved under
+  `quarantined_file_lps` in `content.json` and excluded from `lp-graph.json`.

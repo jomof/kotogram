@@ -23,25 +23,65 @@
     "source_content_sha256": "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b",
     "source_manifest_sha256": "5fbb0b92739598015b5ba83523727e11ea1b9a61faa1607257ee19ab94f9fffc",
     "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "d13_promote_datte_because": {
+      "applied_by": "apply-d11-d13",
+      "lease": "lse_192",
+      "fence": 192,
+      "board_seq": 475,
+      "ruling": "Principal Ruling D13 (2026-12-27, Decision 5b Option A)",
+      "file": "だって (because・since).yaml",
+      "file_sha256": "72c64264c7e19f11cd33bd1fcc72cecd9fc06b1b2513ff51a85bce342ff1c052",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "descendant_lp_id": "lp:disc.datte.excuse",
+      "descendant_lp_canonical_sha256": "36768ba7706d2f8527e3884ac7bf986ffa396adbdb69ed57e0f3cadc452153c2",
+      "descendant_lp_review_verdict": "accept",
+      "descendant_lp_staging_status": "accepted_awaiting_mechanical_staging_into_data_staged_batch6",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:gram.datte.even"
+      ],
+      "staged_target_graph_ref": "data/staged/batch7/lp-graph.json",
+      "staged_target_graph_sha256": "82dd66d547374f56914cb16d372747ccad7b3728148e7a1450ad8dd3f2d35978",
+      "staged_target_content_sha256": "e124e3d6fb31fbd236c6d1944c3a010d1c9891fe693b9f833a2a54fa3360769b",
+      "target_lp_canonical_sha256": "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923",
+      "batch7_source_content_sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b",
+      "target_reviewer_id": "review-b8",
+      "target_review_lease": "lse_129",
+      "target_review_fence": 129,
+      "target_review_verdicts_sha256": "c5c7526ddf931b30b32352c1ad18a2ee71c4758149e5362d06c137bfd0b90ef6",
+      "target_review_report_sha256": "3aa0bd1385be24e1f5c15efb52bfaf6cf087d70fb133534a093ede4f32a65d33",
+      "merge_lock_fulfilled_by": "data/dispositions/batch7.json :: だって (but, however).yaml (reclassified merged_into:lp:disc.datte.excuse under D13)",
+      "prior_batch6_dispositions_sha256": "d22b437eeda43873768d9914ea41d44df747b16d9c0c12c6fe41fbf51c133d29",
+      "remaining_quarantined_files": [
+        "ずっと (continuous state or action).yaml",
+        "でも (even・any・no matter).yaml",
+        "込む (entering deeply).yaml",
+        "込む (to do thoroughly).yaml",
+        "[Noun]によって (cause・reason).yaml",
+        "を余儀なくされる (to be forced or compelled).yaml",
+        "さぞ (how... it must be).yaml"
+      ]
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 17,
-    "quarantined": 8,
+    "audited_dispositions": 18,
+    "quarantined": 7,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 2,
     "split_sources_complete": 0,
-    "accepted_lp_count": 18,
+    "accepted_lp_count": 19,
     "staged_lp_count": 18,
     "review_accepted_lp_count": 20,
-    "quarantined_file_accepted_lp_count": 2,
+    "quarantined_file_accepted_lp_count": 1,
     "held_lp_count": 2,
     "defect_lp_count": 6,
-    "accepted_sentence_count": 72,
+    "accepted_sentence_count": 76,
+    "staged_sentence_count": 72,
     "review_accepted_sentence_count": 102,
     "counts_by_disposition": {
       "imported": 23,
@@ -50,18 +90,18 @@
       "excluded_redundant": 0
     },
     "counts_by_disposition_accepted": {
-      "imported": 16,
+      "imported": 17,
       "split_imported": 1,
       "merged_into": 0,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
-      "imported": 7,
+      "imported": 6,
       "split_imported": 1,
       "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 6 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 6). Under strict Option A (review-b7 #328), ONLY the 17/25 independently verified zero-defect strict Row 1 ready files (16 imported + 1 split_imported はたして = 18 LPs / 72 sentences, 0 merges) are admitted as accepted and staged in data/staged/batch6/lp-graph.json. All 8 remaining files are honestly quarantined: 5 defect files (D-1..D-7: ずっと, でも, [Noun]によって (cause・reason), を余儀なくされる, さぞ), 2 hold-LP files (H-1..H-3 / nm[2]: 込む (entering deeply), 込む (to do thoroughly)), and 1 hold-disposition file (だって (because・since): owed_descendant_lp_ids normalized from ['gram.datte.even'] to ['lp:gram.datte.even'] + pending #300 Batch 7 coordination). The 2 review-accepted LPs inside quarantined files (lp:disc.datte.excuse and lp:gram.demo.even) are omitted from lp-graph.json and learning_points and recorded under quarantined_file_lps metadata in data/staged/batch6/content.json."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 6 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 6). Under strict Option A plus Principal Ruling D13 (2026-12-27, Decision 5b Option A), 18/25 files are accepted (17 imported + 1 split_imported はたして = 19 accepted-file LPs / 76 sentences, 0 merges): 18 LPs / 72 sentences are currently staged in data/staged/batch6/lp-graph.json, and だって (because・since).yaml (lp:disc.datte.excuse, 4/0/0 accept in review-b7 #328) is promoted to accepted after clearing its sole owed_descendant_lp_ids blocker (lp:gram.datte.even, accepted & staged in data/staged/batch7/lp-graph.json) and resolving #300 merge-lock coordination with Batch 7 (だって (but, however).yaml reclassified merged_into:lp:disc.datte.excuse); lp:disc.datte.excuse awaits follow-on mechanical staging into data/staged/batch6/ (zero data/staged/* edits in this change). All 7 remaining files are honestly quarantined: 5 defect files (D-1..D-7: ずっと, でも, [Noun]によって (cause・reason), を余儀なくされる, さぞ) and 2 hold-LP files (H-1..H-3 / nm[2]: 込む (entering deeply), 込む (to do thoroughly)). Only 1 review-accepted LP inside a quarantined file (lp:gram.demo.even) remains under quarantined_file_lps."
   },
   "exclusions": [],
   "files": [
@@ -284,15 +324,43 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b7 (#328): hold disposition — non-empty owed_descendant_lp_ids ['lp:gram.datte.even'] (normalized from missing 'lp:' prefix in source batch6-dispositions.json) and pending #300 merge-lock coordination with Batch 7 on 'だって (but, however).yaml'; lp:disc.datte.excuse itself passed review (4/4 accept) and is preserved under quarantined_file_lps metadata",
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:disc.datte.excuse"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:gram.datte.even"
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.datte.even",
+          "pack": "batch7",
+          "graph_ref": "data/staged/batch7/lp-graph.json",
+          "graph_sha256": "82dd66d547374f56914cb16d372747ccad7b3728148e7a1450ad8dd3f2d35978",
+          "content_ref": "data/staged/batch7/content.json",
+          "content_sha256": "e124e3d6fb31fbd236c6d1944c3a010d1c9891fe693b9f833a2a54fa3360769b",
+          "lp_canonical_sha256": "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923",
+          "source_content_sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b",
+          "source_file": "だって (even・also).yaml",
+          "source_file_sha256": "ea82410f43e7c8e9157a467055ec1b144e1ca3ad54af28daf712010ebb70cde4",
+          "author_ids": [
+            "curator-b8"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b8",
+          "review_lease": "lse_129",
+          "review_fence": 129,
+          "review_verdicts_sha256": "c5c7526ddf931b30b32352c1ad18a2ee71c4758149e5362d06c137bfd0b90ef6",
+          "review_report_sha256": "3aa0bd1385be24e1f5c15efb52bfaf6cf087d70fb133534a093ede4f32a65d33",
+          "prompt_ids": [
+            "st:b7.gram.datte.even/delayed_1",
+            "st:b7.gram.datte.even/delayed_2",
+            "st:b7.gram.datte.even/intro",
+            "st:b7.gram.datte.even/probe"
+          ],
+          "formerly_owed": true
+        }
       ],
       "covered_by_files": [],
       "exclusion_approval": null,

@@ -1,5 +1,6 @@
-//! Integration tests verifying the Batch 6 (17/25 strict Option A) disposition
-//! manifest and staged `kotogram-lp/v1` + verbatim companion content import.
+//! Integration tests verifying the Batch 6 (18/25 strict Option A + D13)
+//! disposition manifest and staged `kotogram-lp/v1` + verbatim companion
+//! content import.
 //!
 //! Kept in `kg-graph` (mirroring `batch0_import.rs`..`batch4_import.rs`) so
 //! zero `Cargo.toml` or `Cargo.lock` edits are required and all checks run
@@ -36,9 +37,23 @@ const B6_REVIEW_REPORT_SHA256: &str =
     "529ceb6f66c165216dd926961b114cef44a5cc277e740f8b27efd6fdaabc40c9";
 const B6_SOURCE_MANIFEST_SHA256: &str =
     "5fbb0b92739598015b5ba83523727e11ea1b9a61faa1607257ee19ab94f9fffc";
+const B6_DATTE_EXCUSE_CANONICAL_SHA256: &str =
+    "36768ba7706d2f8527e3884ac7bf986ffa396adbdb69ed57e0f3cadc452153c2";
+const B7_GRAPH_REF: &str = "data/staged/batch7/lp-graph.json";
+const B7_GRAPH_SHA256: &str = "82dd66d547374f56914cb16d372747ccad7b3728148e7a1450ad8dd3f2d35978";
+const B7_CONTENT_REF: &str = "data/staged/batch7/content.json";
+const B7_CONTENT_SHA256: &str = "e124e3d6fb31fbd236c6d1944c3a010d1c9891fe693b9f833a2a54fa3360769b";
+const B7_SOURCE_CONTENT_SHA256: &str =
+    "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b";
+const B7_DATTE_EVEN_CANONICAL_SHA256: &str =
+    "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923";
+const B7_REVIEW_VERDICTS_SHA256: &str =
+    "c5c7526ddf931b30b32352c1ad18a2ee71c4758149e5362d06c137bfd0b90ef6";
+const B7_REVIEW_REPORT_SHA256: &str =
+    "3aa0bd1385be24e1f5c15efb52bfaf6cf087d70fb133534a093ede4f32a65d33";
 
 const B6_QUAR_ZUTTO_FILE: &str = "ずっと (continuous state or action).yaml";
-const B6_QUAR_DATTE_FILE: &str = "だって (because・since).yaml";
+const B6_PROMOTED_DATTE_FILE: &str = "だって (because・since).yaml";
 const B6_QUAR_DEMO_FILE: &str = "でも (even・any・no matter).yaml";
 const B6_QUAR_KOMU_INTO_FILE: &str = "込む (entering deeply).yaml";
 const B6_QUAR_KOMU_THOROUGHLY_FILE: &str = "込む (to do thoroughly).yaml";
@@ -239,6 +254,29 @@ struct Batch6Provenance {
     source_content_sha256: String,
     source_manifest_sha256: String,
     legacy_prose_copied: bool,
+    d13_promote_datte_because: D13PromoteDatteBecause,
+}
+
+#[derive(Debug, Deserialize)]
+struct D13PromoteDatteBecause {
+    applied_by: String,
+    lease: String,
+    fence: u64,
+    ruling: String,
+    file: String,
+    file_sha256: String,
+    descendant_lp_id: String,
+    descendant_lp_canonical_sha256: String,
+    descendant_lp_staging_status: String,
+    resolved_owed_descendant_lp_ids: Vec<String>,
+    staged_target_graph_ref: String,
+    staged_target_graph_sha256: String,
+    staged_target_content_sha256: String,
+    target_lp_canonical_sha256: String,
+    target_reviewer_id: String,
+    target_review_verdicts_sha256: String,
+    target_review_report_sha256: String,
+    remaining_quarantined_files: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -259,6 +297,7 @@ struct Batch6Summary {
     held_lp_count: u64,
     defect_lp_count: u64,
     accepted_sentence_count: u64,
+    staged_sentence_count: u64,
     review_accepted_sentence_count: u64,
 }
 
@@ -278,6 +317,8 @@ struct Batch6Entry {
     quarantine_reason: Option<String>,
     descendant_lp_ids: Vec<String>,
     owed_descendant_lp_ids: Vec<String>,
+    #[serde(default)]
+    staged_target_refs: Vec<StagedTargetRef>,
     exclusion_approval: Option<ExclusionApproval>,
     descendant_lp_verdicts: BTreeMap<String, String>,
     author_ids: Vec<String>,
@@ -285,6 +326,24 @@ struct Batch6Entry {
     review_verdicts_sha256: String,
     source_rights_notes: SourceRightsNotes,
     merge_locks: Vec<MergeLock>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StagedTargetRef {
+    lp_id: String,
+    pack: String,
+    graph_ref: String,
+    graph_sha256: String,
+    content_ref: String,
+    content_sha256: String,
+    lp_canonical_sha256: String,
+    source_content_sha256: String,
+    review_verdict: String,
+    reviewer_id: String,
+    review_verdicts_sha256: String,
+    review_report_sha256: String,
+    prompt_ids: Vec<String>,
+    formerly_owed: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -565,24 +624,62 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     );
     assert_eq!(prov.source_content_sha256, B6_SOURCE_CONTENT_SHA256);
     assert_eq!(prov.source_manifest_sha256, B6_SOURCE_MANIFEST_SHA256);
+    let promo = &prov.d13_promote_datte_because;
+    assert_eq!(promo.applied_by, "apply-d11-d13");
+    assert_eq!(promo.lease, "lse_192");
+    assert_eq!(promo.fence, 192);
+    assert!(promo.ruling.contains("D13"));
+    assert_eq!(promo.file, B6_PROMOTED_DATTE_FILE);
+    assert_eq!(
+        promo.file_sha256,
+        "72c64264c7e19f11cd33bd1fcc72cecd9fc06b1b2513ff51a85bce342ff1c052"
+    );
+    assert_eq!(promo.descendant_lp_id, "lp:disc.datte.excuse");
+    assert_eq!(
+        promo.descendant_lp_canonical_sha256,
+        B6_DATTE_EXCUSE_CANONICAL_SHA256
+    );
+    assert_eq!(
+        promo.descendant_lp_staging_status,
+        "accepted_awaiting_mechanical_staging_into_data_staged_batch6"
+    );
+    assert_eq!(
+        promo.resolved_owed_descendant_lp_ids,
+        vec!["lp:gram.datte.even"]
+    );
+    assert_eq!(promo.staged_target_graph_ref, B7_GRAPH_REF);
+    assert_eq!(promo.staged_target_graph_sha256, B7_GRAPH_SHA256);
+    assert_eq!(promo.staged_target_content_sha256, B7_CONTENT_SHA256);
+    assert_eq!(
+        promo.target_lp_canonical_sha256,
+        B7_DATTE_EVEN_CANONICAL_SHA256
+    );
+    assert_eq!(promo.target_reviewer_id, "review-b8");
+    assert_eq!(
+        promo.target_review_verdicts_sha256,
+        B7_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(promo.target_review_report_sha256, B7_REVIEW_REPORT_SHA256);
+    assert_eq!(promo.remaining_quarantined_files.len(), 7);
 
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 17);
-    assert_eq!(sum.quarantined, 8);
+    assert_eq!(sum.audited_dispositions, 18);
+    assert_eq!(sum.quarantined, 7);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
     assert_eq!(sum.split_sources_total, 2);
     assert_eq!(sum.split_sources_complete, 0);
-    assert_eq!(sum.accepted_lp_count, 18);
+    assert_eq!(sum.accepted_lp_count, 19);
     assert_eq!(sum.staged_lp_count, 18);
     assert_eq!(sum.review_accepted_lp_count, 20);
-    assert_eq!(sum.quarantined_file_accepted_lp_count, 2);
+    assert_eq!(sum.quarantined_file_accepted_lp_count, 1);
     assert_eq!(sum.held_lp_count, 2);
     assert_eq!(sum.defect_lp_count, 6);
-    assert_eq!(sum.accepted_sentence_count, 72);
+    assert_eq!(sum.accepted_sentence_count, 76);
+    assert_eq!(sum.staged_sentence_count, 72);
     assert_eq!(sum.review_accepted_sentence_count, 102);
 
     assert!(manifest.exclusions.is_empty());
@@ -653,10 +750,32 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                 assert!(entry.quarantine_reason.is_none(), "{}", entry.file);
                 assert!(entry.owed_descendant_lp_ids.is_empty(), "{}", entry.file);
                 assert!(entry.descendant_lp_verdicts.values().all(|v| v == "accept"));
+                if entry.file == B6_PROMOTED_DATTE_FILE {
+                    assert_eq!(entry.descendant_lp_ids, vec!["lp:disc.datte.excuse"]);
+                    assert_eq!(entry.staged_target_refs.len(), 1);
+                    let tref = &entry.staged_target_refs[0];
+                    assert_eq!(tref.lp_id, "lp:gram.datte.even");
+                    assert_eq!(tref.pack, "batch7");
+                    assert_eq!(tref.graph_ref, B7_GRAPH_REF);
+                    assert_eq!(tref.graph_sha256, B7_GRAPH_SHA256);
+                    assert_eq!(tref.content_ref, B7_CONTENT_REF);
+                    assert_eq!(tref.content_sha256, B7_CONTENT_SHA256);
+                    assert_eq!(tref.lp_canonical_sha256, B7_DATTE_EVEN_CANONICAL_SHA256);
+                    assert_eq!(tref.source_content_sha256, B7_SOURCE_CONTENT_SHA256);
+                    assert_eq!(tref.review_verdict, "accept");
+                    assert_eq!(tref.reviewer_id, "review-b8");
+                    assert_eq!(tref.review_verdicts_sha256, B7_REVIEW_VERDICTS_SHA256);
+                    assert_eq!(tref.review_report_sha256, B7_REVIEW_REPORT_SHA256);
+                    assert_eq!(tref.prompt_ids.len(), 4);
+                    assert!(tref.formerly_owed);
+                } else {
+                    assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
+                }
             }
             "quarantined" => {
                 quarantined += 1;
                 assert!(!entry.ready_for_publish_batch_strict, "{}", entry.file);
+                assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
                 let reason = entry
                     .quarantine_reason
                     .as_deref()
@@ -666,17 +785,8 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                     "quarantine_reason must cite review-b7 (#328): {reason}"
                 );
                 quarantined_files.insert(entry.file.as_str());
-                if entry.file == B6_QUAR_DATTE_FILE {
-                    assert_eq!(entry.disposition_verdict, "hold");
-                    assert_eq!(entry.owed_descendant_lp_ids, vec!["lp:gram.datte.even"]);
-                    assert_eq!(
-                        entry.descendant_lp_verdicts.get("lp:disc.datte.excuse"),
-                        Some(&"accept".to_owned())
-                    );
-                } else {
-                    assert_eq!(entry.disposition_verdict, "accept", "{}", entry.file);
-                    assert!(entry.owed_descendant_lp_ids.is_empty(), "{}", entry.file);
-                }
+                assert_eq!(entry.disposition_verdict, "accept", "{}", entry.file);
+                assert!(entry.owed_descendant_lp_ids.is_empty(), "{}", entry.file);
             }
             other => panic!("unexpected status {other:?} on {}", entry.file),
         }
@@ -732,10 +842,10 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 17);
-    assert_eq!(quarantined, 8);
-    assert_eq!(imported_acc, 16);
-    assert_eq!(imported_quar, 7);
+    assert_eq!(accepted, 18);
+    assert_eq!(quarantined, 7);
+    assert_eq!(imported_acc, 17);
+    assert_eq!(imported_quar, 6);
     assert_eq!(split_acc, 1);
     assert_eq!(split_quar, 1);
     assert_eq!(seen_lps.len(), 28);
@@ -743,7 +853,6 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         quarantined_files,
         BTreeSet::from([
             B6_QUAR_ZUTTO_FILE,
-            B6_QUAR_DATTE_FILE,
             B6_QUAR_DEMO_FILE,
             B6_QUAR_KOMU_INTO_FILE,
             B6_QUAR_KOMU_THOROUGHLY_FILE,
@@ -877,12 +986,12 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(17));
+    assert_eq!(r1.numerator, Some(18));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(8));
+    assert_eq!(r1.quarantined, Some(7));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 17 / 1374) = floor(5950 / 1374) = 4 centipoints = 0.04 pts.
+    // floor(350 * 18 / 1374) = floor(6300 / 1374) = 4 centipoints = 0.04 pts.
     assert!((r1.earned_points - 0.04).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
@@ -938,8 +1047,8 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
 
-    assert_eq!(combined_audited, 129);
-    assert_eq!(combined_quarantined, 21);
+    assert_eq!(combined_audited, 130);
+    assert_eq!(combined_quarantined, 20);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 33);
@@ -1020,13 +1129,13 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(129));
+    assert_eq!(cr1.numerator, Some(130));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(21));
+    assert_eq!(cr1.quarantined, Some(20));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 129 / 1374) = floor(45150 / 1374) = 32 centipoints = 0.32 pts.
-    assert!((cr1.earned_points - 0.32).abs() < 1e-12);
+    // floor(350 * 130 / 1374) = floor(45500 / 1374) = 33 centipoints = 0.33 pts.
+    assert!((cr1.earned_points - 0.33).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1057,9 +1166,16 @@ fn batch6_lp_graph_audits_cleanly_is_acyclic_and_disjoint_from_all_staged_graphs
     let (_, manifest) = load_batch6_dispositions(&root);
 
     let mut expected_lp_origin: BTreeMap<String, (String, String)> = BTreeMap::new();
+    let mut d13_promoted_pending_staging = Vec::new();
     for entry in &manifest.files {
         if entry.status == "accepted" {
             for lid in &entry.descendant_lp_ids {
+                if entry.file == B6_PROMOTED_DATTE_FILE {
+                    // Promoted under D13 while data/staged/batch6/ remains untouched
+                    // pending follow-on mechanical staging of lp:disc.datte.excuse.
+                    d13_promoted_pending_staging.push(lid.clone());
+                    continue;
+                }
                 let prev = expected_lp_origin.insert(
                     lid.clone(),
                     (entry.sha256.clone(), entry.disposition.clone()),
@@ -1069,6 +1185,30 @@ fn batch6_lp_graph_audits_cleanly_is_acyclic_and_disjoint_from_all_staged_graphs
         }
     }
     assert_eq!(expected_lp_origin.len(), 18);
+    assert_eq!(d13_promoted_pending_staging, vec!["lp:disc.datte.excuse"]);
+
+    // Verify だって (because・since).yaml's cleared owed LP (lp:gram.datte.even)
+    // resolves cleanly in data/staged/batch7/lp-graph.json with exact SHA-256s.
+    let b7_graph_bytes = fs::read(root.join(B7_GRAPH_REF)).expect("read batch7 lp-graph.json");
+    assert_eq!(sha256_hex(&b7_graph_bytes), B7_GRAPH_SHA256);
+    let b7_content_bytes = fs::read(root.join(B7_CONTENT_REF)).expect("read batch7 content.json");
+    assert_eq!(sha256_hex(&b7_content_bytes), B7_CONTENT_SHA256);
+    let b7_graph = load_and_roundtrip_graph(&root.join(B7_GRAPH_REF));
+    let datte_entry = manifest
+        .files
+        .iter()
+        .find(|e| e.file == B6_PROMOTED_DATTE_FILE)
+        .expect("promoted datte entry");
+    let datte_even_ref = &datte_entry.staged_target_refs[0];
+    let datte_even_key = LpId::from(datte_even_ref.lp_id.as_str());
+    assert!(b7_graph.nodes.contains_key(&datte_even_key));
+    for pid in &datte_even_ref.prompt_ids {
+        let prompt = b7_graph
+            .prompts
+            .get(&PromptId::from(pid.as_str()))
+            .unwrap_or_else(|| panic!("missing staged batch7 prompt {pid}"));
+        assert_eq!(prompt.target_lp, datte_even_key, "{pid}");
+    }
 
     let all_excluded_lps: Vec<&str> = QUARANTINED_FILE_ACCEPTED_LP_IDS
         .iter()
@@ -1433,7 +1573,7 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
     assert_eq!(quar_meta.len(), 2);
     assert_eq!(quar_meta[0]["id"], "lp:disc.datte.excuse");
     assert_eq!(quar_meta[0]["review_verdict"], "accept");
-    assert_eq!(quar_meta[0]["source_file"], B6_QUAR_DATTE_FILE);
+    assert_eq!(quar_meta[0]["source_file"], B6_PROMOTED_DATTE_FILE);
     assert_eq!(
         quar_meta[0]["owed_descendant_lp_ids"],
         json!(["lp:gram.datte.even"])

@@ -11,7 +11,7 @@
 
 Before freezing the schema and solver contract, nine implicit or imprecise assumptions in the brief, shared plan, and legacy data were examined and resolved:
 
-1. **Flat register enum collapses orthogonal axes.** The plan lists `casual | polite | formal | written | kenjougo | sonkeigo` as a single axis, and legacy YAML mixes `teineigo (polite)` with `formal` and `speaker_gender: female`. In Japanese, **addressee politeness** (`plain` vs `desu/masu` vs `gozaimasu`), **formality/medium** (`intimate`..`literary_written`), **referent honorification** (`none` vs `sonkeigo` vs `kenjougo_i`/`ii` vs `bikago`), and **speaker stance** are orthogonal (e.g., plain + `sonkeigo` co-occur, as do polite + non-honorific). Section 3.7 models them separately with **no `speaker_gender` field**.
+1. **Flat register enum collapses orthogonal axes (updated per Principal Ruling D11, 2026-12-27).** The plan originally listed `casual | polite | formal | written | kenjougo | sonkeigo` as a single axis, and legacy YAML mixes `teineigo (polite)` with `formal` and a binary learner-identity tag `speaker_gender: female`. In Japanese, **addressee politeness** (`plain` vs `desu/masu` vs `gozaimasu`), **formality/medium** (`intimate`..`literary_written`), **referent honorification** (`none` vs `sonkeigo` vs `kenjougo_i`/`ii` vs `bikago`), **speaker stance**, and **gender-indexed sociolinguistic register** are orthogonal (e.g., plain + `sonkeigo` co-occur, as do polite + non-honorific). Section 3.7 models these axes separately — omitting any binary `speaker_gender` learner-identity gate while explicitly teaching real Japanese gendered/gender-indexed speech distinctions as sociolinguistic register and speaker-stance pragmatics, graded neutrally unless a prompt specifies a persona or register.
 2. **Zero-anaphora is not a pronoun variant.** Collapsing subject omission (pro-drop) with overt first-person pronoun selection (`私` vs `僕`) conflates a discourse/syntactic omission choice with a lexical/stance choice that has opposite L2 error transfer (over-production of overt pronouns). Zero-anaphora is a separate `discourse` LP.
 3. **Single fixed-point admission misses scaffold-only traps.** Merging scaffolded admission and unscaffolded admission into one monotone set `A` lets an LP whose *only* prompt relies on scaffolding enter `A` and unlock dependents indefinitely. Section 5 splits teachability into **two coupled monotone phases**: Phase 1 LFP (`B`, bootstrapped/introducible) and Phase 2 GFP-over-`B` (`U`, unscaffolded graduation), with an optional `StrictAcyclic` LFP mode (`U_strict`) and explicit reporting of mutual-bootstrap clusters.
 4. **Empty `prereqs` cannot silently mint roots.** If a non-root LP with `prereqs: []` and a zero-support prompt were accepted from `∅`, an orphan LP or a graph with zero declared roots would pass silently. Non-root LPs must be anchored via a non-empty satisfied prerequisite bundle or a non-empty prompt support/scaffold; starter LPs must declare `root` explicitly.
@@ -107,7 +107,7 @@ Vocabulary and grammar share **one** typed graph — there is no binary "vocab d
 | `orthography` | `vocab` | Distinct reading/script/homophone contrast when separately probed (e.g. `来る` stem readings `こ/き/く`, historical kana particles). |
 
 **Decision rule (Single LP vs. Separate LPs):** Split two candidates into distinct LPs iff they involve **(a) an independent productive choice** and **(b) distinct error-transfer / cue conditions**. Keep as one LP (with `alternate_valid` lattice branches) when interchangeable in the prompted contrast.
-- *Separate:* `godan-w` (`-う`, neg `-わ-`) vs `godan-t` vs `godan-r` (distinct stem rules even where `促音便` matches); `に` passive-agent vs `に` transfer-source; direct vs adversative passive; overt pronoun selection vs zero-anaphora; `私` vs `わたくし` vs `僕` vs `俺` when stance/formality differs; `ところを` narrative-timing vs apologetic-formula.
+- *Separate:* `godan-w` (`-う`, neg `-わ-`) vs `godan-t` vs `godan-r` (distinct stem rules even where `促音便` matches); `に` passive-agent vs `に` transfer-source; direct vs adversative passive; overt pronoun selection vs zero-anaphora; gender-indexed/stance-distinct first-person pronouns (`私` vs `わたくし` vs `僕` vs `俺` vs `あたし`) and sentence-final particles (`わ`, `ぞ`, `ぜ`, `かしら`) when sociolinguistic register or speaker stance differs; `ところを` narrative-timing vs apologetic-formula.
 - *Single LP + orthogonal register LP:* Constructions that differ *only* in `plain` vs `polite` vs `formal` copula/predicate ending share one construction LP and compose with the register LP in the realization lattice.
 
 ### 3.3 `production_contrast`
@@ -154,7 +154,7 @@ ConfusableLink {
 }
 ```
 
-### 3.7 `register_profile` (Orthogonal, Gender-Stereotype-Free)
+### 3.7 `register_profile` (Orthogonal Sociolinguistic Register & Speaker-Stance Pragmatics — D11)
 ```text
 RegisterProfile {
   addressee_politeness: "unmarked" | "plain" | "polite_desu_masu" | "hyperpolite_gozaimasu",
@@ -167,11 +167,14 @@ RegisterProfile {
   region: "unmarked" | "standard" | "kansai" | { other: String },
   register_gating: "required_exact" | "required_min_politeness" | "flexible_alternate_meaning",
   nonstandard_colloquial: bool,       // e.g. ra-nuki (見れる), i-nuki (食べてる)
-  sociolinguistic_tags: BTreeSet<String>, // optional neutral corpus/register tags (e.g. "generational_older", "formulaic")
+  sociolinguistic_tags: BTreeSet<String>, // sociolinguistic register & indexing tags (e.g. "masculine_indexed", "feminine_indexed", "gender_neutral", "persona_indexed", "generational_older", "formulaic")
 }
 ```
 
-**Prohibition:** `RegisterProfile` MUST NOT contain `speaker_gender`, `male_only`, `female_only`, or any binary gender restriction. First-person pronouns (`私`, `わたくし`, `僕`, `俺`, `あたし`, `うち`, `自分`) and sentence-final particles (`わ`, `ぞ`, `ぜ`, `の`, `かしら`) are tagged by `addressee_politeness`, `formality_medium`, `speaker_stance`, `region`, and `sociolinguistic_tags`. Prompts that test a specific stance/formality specify that role explicitly; otherwise interchangeable valid forms are accepted without penalizing the learner's identity.
+**Sociolinguistic Register & Gender-Indexed Speech Policy (Principal Ruling D11, 2026-12-27):**
+- **Teach real Japanese gender-indexed speech explicitly:** Real Japanese gendered/gender-indexed speech distinctions — including first-person pronouns (`私`, `わたくし`, `僕`, `俺`, `あたし`, `うち`, `自分`), sentence-final particles (`わ`, `ぞ`, `ぜ`, `の`, `かしら`), and gender-indexed lexical nuance — are taught explicitly as **sociolinguistic register and speaker-stance pragmatics**, never omitted or flattened behind "avoid gendered speech" guidance.
+- **No binary learner-identity gate:** `RegisterProfile` MUST NOT contain `speaker_gender`, `male_only`, `female_only`, or any binary rule restricting forms by a learner's personal gender identity. Instead, forms are characterized orthogonally via `addressee_politeness`, `formality_medium`, `speaker_stance`, `region`, and `sociolinguistic_tags` (such as `masculine_indexed`, `feminine_indexed`, `gender_neutral`, `persona_indexed`, `generational_older`).
+- **Neutral grading default:** Grading MUST remain neutral across valid interchangeable register/pronoun/particle realizations unless a prompt explicitly specifies a target persona, speaker stance, or sociolinguistic register. When a prompt does specify a persona or register (e.g., cuing a specific stance-marked pronoun or sentence-final particle), the lattice enforces that target register per `register_gating` and Section 3.9; otherwise interchangeable valid forms are accepted without penalizing the learner's identity (recording zero credit for any untested register LP).
 
 ### 3.8 `utility` (Uncertainty-Aware, Never a Naked Point Estimate)
 ```text
