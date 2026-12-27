@@ -1,4 +1,5 @@
 use kg_contracts::{FixtureKind, HardCapKind, LpKind, SubgateId};
+use kg_corpus::grammar_obligations::load_grammar_obligations_file;
 use kg_corpus::obligations::{
     load_vocab_obligations_file, parse_and_validate_vocab_obligations_json, partition_vocab,
     partition_vocab_with_rule, scan_json_for_embedded_payloads, verify_disjoint_buckets,
@@ -133,6 +134,359 @@ fn build_manifest_from_inputs(
     }
 }
 
+struct LiveStagedVocabCounts {
+    pack_ids: Vec<String>,
+    vocab_domain_total: u64,
+    vocab_authored: u64,
+    vocab_owed_canonical: u64,
+    vocab_owed_alt_confusable_only: u64,
+    vocab_owed_retired_crosswalk_only: u64,
+    vocab_lex_count: u64,
+    vocab_colloc_count: u64,
+    vocab_orth_count: u64,
+    excluded_discourse_row2_total: u64,
+    excluded_discourse_authored: u64,
+    excluded_discourse_owed: u64,
+}
+
+fn normalize_staged_lp_id(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let stripped = trimmed.strip_prefix("ext:").unwrap_or(trimmed);
+    let rest = stripped.strip_prefix("lp:")?;
+    let (prefix, tail) = rest.split_once('.')?;
+    if prefix.is_empty()
+        || tail.is_empty()
+        || !prefix.bytes().all(|b| b.is_ascii_lowercase())
+        || !tail.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+        })
+    {
+        return None;
+    }
+    Some(stripped.to_string())
+}
+
+fn push_lp_id(set: &mut BTreeSet<String>, value: &serde_json::Value) {
+    if let Some(s) = value.as_str().and_then(normalize_staged_lp_id) {
+        set.insert(s);
+    }
+}
+
+fn collect_live_staged_vocab_counts(repo_root: &Path) -> LiveStagedVocabCounts {
+    let mut pack_ids: Vec<String> = fs::read_dir(repo_root.join("data/staged"))
+        .expect("data/staged dir exists")
+        .filter_map(|entry| {
+            let entry = entry.expect("dir entry");
+            let path = entry.path();
+            (path.is_dir()
+                && path.join("lp-graph.json").is_file()
+                && path.join("content.json").is_file())
+            .then(|| entry.file_name().to_string_lossy().into_owned())
+        })
+        .collect();
+    pack_ids.sort();
+
+    let mut authored = BTreeMap::<String, (String, String, String)>::new();
+    let mut graph_canon_refs = BTreeSet::<String>::new();
+    let mut content_canon_refs = BTreeSet::<String>::new();
+    let mut content_alt_refs = BTreeSet::<String>::new();
+    let mut content_crosswalk_old_refs = BTreeSet::<String>::new();
+
+    for pack in &pack_ids {
+        let graph_val: serde_json::Value = serde_json::from_slice(
+            &fs::read(repo_root.join(format!("data/staged/{pack}/lp-graph.json")))
+                .expect("lp-graph.json readable"),
+        )
+        .expect("lp-graph.json valid JSON");
+        let content_val: serde_json::Value = serde_json::from_slice(
+            &fs::read(repo_root.join(format!("data/staged/{pack}/content.json")))
+                .expect("content.json readable"),
+        )
+        .expect("content.json valid JSON");
+
+        let nodes = graph_val["nodes"].as_object().expect("nodes map");
+        let lps = content_val["learning_points"]
+            .as_array()
+            .expect("learning_points array");
+
+        let graph_ids: BTreeSet<&str> = nodes.keys().map(String::as_str).collect();
+        let content_ids: BTreeSet<&str> = lps
+            .iter()
+            .map(|lp| lp["id"].as_str().expect("lp id"))
+            .collect();
+        assert_eq!(
+            graph_ids, content_ids,
+            "graph/content ID mismatch in {pack}"
+        );
+
+        for (id, node) in nodes {
+            let meta = (
+                node["domain"].as_str().expect("domain").to_string(),
+                node["kind"].as_str().expect("kind").to_string(),
+                node["band"].as_str().expect("band").to_string(),
+            );
+            if let Some(prev) = authored.insert(id.clone(), meta.clone()) {
+                assert_eq!(prev, meta, "conflicting cross-pack metadata for {id}");
+            }
+            if let Some(prereqs) = node.get("prereqs").and_then(|v| v.as_array()) {
+                for grp in prereqs {
+                    if let Some(req) = grp.get("required").and_then(|v| v.as_array()) {
+                        for item in req {
+                            push_lp_id(&mut graph_canon_refs, item);
+                        }
+                    }
+                }
+            }
+            for field in ["soft_sequence", "co_practice"] {
+                if let Some(arr) = node.get(field).and_then(|v| v.as_array()) {
+                    for item in arr {
+                        push_lp_id(&mut graph_canon_refs, item);
+                    }
+                }
+            }
+        }
+        if let Some(scaffolds) = graph_val
+            .get("external_scaffolds")
+            .and_then(|v| v.as_array())
+        {
+            for item in scaffolds {
+                push_lp_id(&mut graph_canon_refs, item);
+            }
+        }
+        if let Some(prompts) = graph_val.get("prompts").and_then(|v| v.as_object()) {
+            for prompt in prompts.values() {
+                for field in ["anchor_lps", "required_lps", "support_lps"] {
+                    if let Some(arr) = prompt.get(field).and_then(|v| v.as_array()) {
+                        for item in arr {
+                            push_lp_id(&mut graph_canon_refs, item);
+                        }
+                    }
+                }
+            }
+        }
+
+        for lp in lps {
+            if let Some(any_of) = lp
+                .get("prereqs")
+                .and_then(|v| v.get("any_of"))
+                .and_then(|v| v.as_array())
+            {
+                for grp in any_of {
+                    if let Some(all_of) = grp.get("all_of").and_then(|v| v.as_array()) {
+                        for item in all_of {
+                            push_lp_id(&mut content_canon_refs, item);
+                        }
+                    }
+                }
+            }
+            if let Some(arr) = lp.get("soft_sequence").and_then(|v| v.as_array()) {
+                for item in arr {
+                    push_lp_id(&mut content_canon_refs, item);
+                }
+            }
+            if let Some(arr) = lp.get("confusables").and_then(|v| v.as_array()) {
+                for item in arr {
+                    if item.is_string() {
+                        push_lp_id(&mut content_alt_refs, item);
+                    } else if let Some(obj) = item.as_object() {
+                        if let Some(v) = obj.get("lp").or_else(|| obj.get("target")) {
+                            push_lp_id(&mut content_alt_refs, v);
+                        }
+                    }
+                }
+            }
+            if let Some(arr) = lp.get("contrast_near_misses").and_then(|v| v.as_array()) {
+                for nm in arr {
+                    for field in ["blame_lp_id", "confused_with"] {
+                        if let Some(v) = nm.get(field) {
+                            push_lp_id(&mut content_alt_refs, v);
+                        }
+                    }
+                    if let Some(fails) = nm.get("fails_lps").and_then(|v| v.as_array()) {
+                        for item in fails {
+                            push_lp_id(&mut content_alt_refs, item);
+                        }
+                    }
+                }
+            }
+            if let Some(rivals) = lp
+                .get("production_contrast")
+                .and_then(|v| v.get("rivals"))
+                .and_then(|v| v.as_array())
+            {
+                for item in rivals {
+                    push_lp_id(&mut content_alt_refs, item);
+                }
+            }
+            if let Some(sentences) = lp.get("sentences").and_then(|v| v.as_array()) {
+                for sent in sentences {
+                    if let Some(supports) = sent.get("support_lps").and_then(|v| v.as_array()) {
+                        for sup in supports {
+                            if sup.is_string() {
+                                push_lp_id(&mut content_canon_refs, sup);
+                            } else if let Some(v) = sup.get("lp") {
+                                push_lp_id(&mut content_canon_refs, v);
+                            }
+                        }
+                    }
+                    if let Some(slots) = sent.get("slots").and_then(|v| v.as_array()) {
+                        for slot in slots {
+                            for field in ["lps", "form_lps"] {
+                                if let Some(arr) = slot.get(field).and_then(|v| v.as_array()) {
+                                    for item in arr {
+                                        push_lp_id(&mut content_canon_refs, item);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(alts) = sent.get("valid_alternatives").and_then(|v| v.as_array()) {
+                        for alt in alts {
+                            for field in ["extra_support_lps", "form_only_lps"] {
+                                if let Some(arr) = alt.get(field).and_then(|v| v.as_array()) {
+                                    for item in arr {
+                                        push_lp_id(&mut content_alt_refs, item);
+                                    }
+                                }
+                            }
+                            if let Some(slots) = alt.get("slots").and_then(|v| v.as_array()) {
+                                for slot in slots {
+                                    for field in ["lps", "form_lps"] {
+                                        if let Some(arr) =
+                                            slot.get(field).and_then(|v| v.as_array())
+                                        {
+                                            for item in arr {
+                                                push_lp_id(&mut content_alt_refs, item);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some(ev) = alt.get("evidence").and_then(|v| v.as_object()) {
+                                for key in ev.keys() {
+                                    if let Some(id) = normalize_staged_lp_id(key) {
+                                        content_alt_refs.insert(id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        match content_val.get("id_crosswalk") {
+            Some(serde_json::Value::Array(entries)) => {
+                for entry in entries {
+                    if let Some(v) = entry.get("earlier_name") {
+                        push_lp_id(&mut content_crosswalk_old_refs, v);
+                    }
+                }
+            }
+            Some(serde_json::Value::Object(map)) => {
+                for section in ["renamed", "retagged"] {
+                    if let Some(entries) = map.get(section).and_then(|v| v.as_array()) {
+                        for entry in entries {
+                            if let Some(v) = entry.get("v1") {
+                                push_lp_id(&mut content_crosswalk_old_refs, v);
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let authored_keys: BTreeSet<String> = authored.keys().cloned().collect();
+    let content_unauthored_canon: BTreeSet<String> = content_canon_refs
+        .difference(&authored_keys)
+        .cloned()
+        .collect();
+    let graph_unauthored_canon: BTreeSet<String> = graph_canon_refs
+        .difference(&authored_keys)
+        .cloned()
+        .collect();
+    assert_eq!(
+        content_unauthored_canon, graph_unauthored_canon,
+        "content.json and lp-graph.json canonical unauthored refs must match"
+    );
+
+    let mut universe = authored_keys;
+    universe.extend(content_canon_refs.iter().cloned());
+    universe.extend(content_alt_refs.iter().cloned());
+    universe.extend(content_crosswalk_old_refs.iter().cloned());
+
+    let mut counts = LiveStagedVocabCounts {
+        pack_ids,
+        vocab_domain_total: 0,
+        vocab_authored: 0,
+        vocab_owed_canonical: 0,
+        vocab_owed_alt_confusable_only: 0,
+        vocab_owed_retired_crosswalk_only: 0,
+        vocab_lex_count: 0,
+        vocab_colloc_count: 0,
+        vocab_orth_count: 0,
+        excluded_discourse_row2_total: 0,
+        excluded_discourse_authored: 0,
+        excluded_discourse_owed: 0,
+    };
+
+    for id in universe {
+        let classified = if let Some((dom, kind, _)) = authored.get(&id) {
+            if dom == "vocab" {
+                Some(("vocab", kind.as_str()))
+            } else if kind == "discourse" {
+                Some(("grammar", "discourse"))
+            } else {
+                None
+            }
+        } else if id.starts_with("lp:lex.") {
+            Some(("vocab", "lexeme_sense"))
+        } else if id.starts_with("lp:colloc.") {
+            Some(("vocab", "collocation"))
+        } else if id.starts_with("lp:orth.") {
+            Some(("vocab", "orthography"))
+        } else if id.starts_with("lp:disc.") {
+            Some(("grammar", "discourse"))
+        } else {
+            None
+        };
+
+        let Some((dom, kind)) = classified else {
+            continue;
+        };
+
+        if dom == "vocab" {
+            counts.vocab_domain_total += 1;
+            match kind {
+                "lexeme_sense" => counts.vocab_lex_count += 1,
+                "collocation" => counts.vocab_colloc_count += 1,
+                "orthography" => counts.vocab_orth_count += 1,
+                other => panic!("unexpected staged vocab kind {other} for {id}"),
+            }
+            if authored.contains_key(&id) {
+                counts.vocab_authored += 1;
+            } else if content_canon_refs.contains(&id) {
+                counts.vocab_owed_canonical += 1;
+            } else if content_alt_refs.contains(&id) {
+                counts.vocab_owed_alt_confusable_only += 1;
+            } else {
+                counts.vocab_owed_retired_crosswalk_only += 1;
+            }
+        } else {
+            counts.excluded_discourse_row2_total += 1;
+            if authored.contains_key(&id) {
+                counts.excluded_discourse_authored += 1;
+            } else {
+                counts.excluded_discourse_owed += 1;
+            }
+        }
+    }
+
+    counts
+}
+
 #[test]
 fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -159,13 +513,78 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
         .as_ref()
         .expect("staging_inventory_snapshot should be present");
     assert_eq!(snap.rubric_points, 0);
-    assert_eq!(snap.vocab_domain_total, 1006);
-    assert_eq!(snap.vocab_authored, 67);
-    assert_eq!(snap.vocab_lex_count, 1000);
-    assert_eq!(snap.vocab_colloc_count, 6);
-    assert_eq!(snap.excluded_discourse_row2_total, 36);
-    assert_eq!(snap.repo_staged_vocab_count, 16);
-    assert_eq!(snap.repo_staged_discourse_count, 3);
+    assert_eq!(
+        snap.source_inventory_sha256,
+        "e13aa5e149a0e4a232f22ee6519d7e75b1e7bec9c48d4da73962725fc32995b6"
+    );
+
+    let live = collect_live_staged_vocab_counts(&repo_root);
+    assert_eq!(live.pack_ids.len(), 17);
+    assert_eq!(snap.vocab_domain_total, 1881);
+    assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
+    assert_eq!(snap.vocab_authored, 109);
+    assert_eq!(snap.vocab_authored, live.vocab_authored);
+    assert_eq!(snap.vocab_owed_canonical, 1399);
+    assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
+    assert_eq!(snap.vocab_owed_alt_confusable_only, 353);
+    assert_eq!(
+        snap.vocab_owed_alt_confusable_only,
+        live.vocab_owed_alt_confusable_only
+    );
+    assert_eq!(snap.vocab_owed_retired_crosswalk_only, 20);
+    assert_eq!(
+        snap.vocab_owed_retired_crosswalk_only,
+        live.vocab_owed_retired_crosswalk_only
+    );
+    assert_eq!(snap.vocab_lex_count, 1871);
+    assert_eq!(snap.vocab_lex_count, live.vocab_lex_count);
+    assert_eq!(snap.vocab_colloc_count, 9);
+    assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
+    assert_eq!(snap.vocab_orth_count, 1);
+    assert_eq!(snap.vocab_orth_count, live.vocab_orth_count);
+    assert_eq!(snap.excluded_discourse_row2_total, 72);
+    assert_eq!(
+        snap.excluded_discourse_row2_total,
+        live.excluded_discourse_row2_total
+    );
+    assert_eq!(snap.excluded_discourse_authored, 16);
+    assert_eq!(
+        snap.excluded_discourse_authored,
+        live.excluded_discourse_authored
+    );
+    assert_eq!(snap.excluded_discourse_owed, 56);
+    assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
+    assert_eq!(snap.repo_staged_vocab_count, 109);
+    assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
+    assert_eq!(snap.repo_staged_discourse_count, 16);
+    assert_eq!(
+        snap.repo_staged_discourse_count,
+        live.excluded_discourse_authored
+    );
+
+    // Cross-row consistency with `data/obligations/grammar-v1.json`.
+    let (grammar, _) =
+        load_grammar_obligations_file(&repo_root.join("data/obligations/grammar-v1.json"))
+            .expect("grammar-v1.json loads");
+    let gsnap = grammar
+        .staging_inventory_snapshot
+        .as_ref()
+        .expect("grammar staging_inventory_snapshot present");
+    let gsnap_pack_ids: Vec<String> = gsnap.packs.iter().map(|p| p.pack_id.clone()).collect();
+    assert_eq!(gsnap_pack_ids, live.pack_ids);
+    assert_eq!(
+        snap.repo_staged_vocab_count,
+        gsnap.excluded_vocab_row3_total
+    );
+    assert_eq!(snap.vocab_authored, gsnap.excluded_vocab_row3_total);
+    assert_eq!(
+        snap.repo_staged_discourse_count,
+        gsnap.grammar_by_kind.discourse
+    );
+    assert_eq!(
+        snap.excluded_discourse_authored,
+        gsnap.grammar_by_kind.discourse
+    );
 
     // Committed file must be strictly canonical JSON.
     let canonical = manifest

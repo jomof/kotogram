@@ -279,8 +279,6 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
     let mut nodes_with_morph = BTreeSet::new();
     let mut unique_cells = BTreeSet::new();
     let mut unique_legacy_shas = BTreeSet::new();
-    let mut baseline_3pack_vocab = BTreeSet::new();
-    let mut baseline_3pack_discourse = BTreeSet::new();
 
     for pack in &staged_packs {
         let path = repo_root.join(format!("data/staged/{pack}/lp-graph.json"));
@@ -288,7 +286,6 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         let sha = kg_contracts::sha256_hex(&bytes);
         let parsed: serde_json::Value = serde_json::from_slice(&bytes).expect("valid JSON");
         let nodes = parsed["nodes"].as_object().expect("nodes map");
-        let in_initial_3packs = matches!(pack.as_str(), "batch0" | "batch1" | "p1");
 
         let mut p_gram = 0u64;
         let mut p_vocab = 0u64;
@@ -303,9 +300,6 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
             }
             if dom == "grammar" {
                 p_gram += 1;
-                if in_initial_3packs && kind_str == "discourse" {
-                    baseline_3pack_discourse.insert(id.clone());
-                }
                 if let Some(arr) = node.get("morphology_refs").and_then(|v| v.as_array()) {
                     if !arr.is_empty() {
                         nodes_with_morph.insert(id.clone());
@@ -326,9 +320,6 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
             } else {
                 assert_eq!(dom, "vocab", "unexpected staged domain {dom} for {id}");
                 p_vocab += 1;
-                if in_initial_3packs {
-                    baseline_3pack_vocab.insert(id.clone());
-                }
             }
         }
         let pack_ref = snap
@@ -492,31 +483,25 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         disp_strict
     );
 
-    // Cross-row consistency with `data/obligations/vocab-v1.json`.
-    // `vocab-v1.json` still pins the initial 3-pack (`batch0`, `batch1`, `p1`) snapshot until
-    // Row 3 refreshes to all 17 staged packs; accept either the 3-pack baseline or full 17-pack total.
+    // Strict 17-pack cross-row consistency with `data/obligations/vocab-v1.json`.
     let vsnap = vocab
         .staging_inventory_snapshot
         .as_ref()
         .expect("vocab staging snapshot");
-    assert!(
-        vsnap.repo_staged_vocab_count == baseline_3pack_vocab.len() as u64
-            || vsnap.repo_staged_vocab_count == snap.excluded_vocab_row3_total,
-        "vocab-v1.json repo_staged_vocab_count ({}) matches neither 3-pack baseline ({}) nor 17-pack total ({})",
+    assert_eq!(vsnap.rubric_points, 0);
+    assert_eq!(
         vsnap.repo_staged_vocab_count,
-        baseline_3pack_vocab.len(),
-        snap.excluded_vocab_row3_total,
+        snap.excluded_vocab_row3_total
     );
-    assert!(
-        vsnap.repo_staged_discourse_count == baseline_3pack_discourse.len() as u64
-            || vsnap.repo_staged_discourse_count == snap.grammar_by_kind.discourse,
-        "vocab-v1.json repo_staged_discourse_count ({}) matches neither 3-pack baseline ({}) nor 17-pack total ({})",
+    assert_eq!(vsnap.vocab_authored, snap.excluded_vocab_row3_total);
+    assert_eq!(
         vsnap.repo_staged_discourse_count,
-        baseline_3pack_discourse.len(),
-        snap.grammar_by_kind.discourse,
+        snap.grammar_by_kind.discourse
     );
-    assert!(snap.excluded_vocab_row3_total >= vsnap.repo_staged_vocab_count);
-    assert!(snap.grammar_by_kind.discourse >= vsnap.repo_staged_discourse_count);
+    assert_eq!(
+        vsnap.excluded_discourse_authored,
+        snap.grammar_by_kind.discourse
+    );
 }
 
 #[test]
