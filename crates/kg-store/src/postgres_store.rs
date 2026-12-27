@@ -1047,7 +1047,50 @@ impl EventStore for PostgresEventStore {
                 &[PgParam::Text(input.profile_id.clone())],
             )?;
 
-            let existing_profile = Self::fetch_profile_row(conn, &input.profile_id, false)?;
+            // Fetch profile state, idempotency receipt, session head, and current
+            // max event_seq in a single round trip while holding the per-profile
+            // advisory lock. Each predicate binds `profile_id = $1` directly so
+            // PostgreSQL prunes hash-partitioned tables to a single partition.
+            let req_id_str = input.request_id.to_string();
+            let pre_res = conn.query_params(
+                "SELECT \
+                    p.status, \
+                    p.kms_key_ref, \
+                    cc.method, \
+                    cc.request_hash, \
+                    cc.new_session_rev, \
+                    cc.event_seqs, \
+                    cc.response_json, \
+                    sh.session_rev, \
+                    (SELECT COALESCE(MAX(le.event_seq), 0) \
+                     FROM learner_events le \
+                     WHERE le.profile_id = $1) \
+                 FROM (SELECT 1) AS _one \
+                 LEFT JOIN profiles p ON p.profile_id = $1 \
+                 LEFT JOIN command_commits cc \
+                   ON cc.profile_id = $1 AND cc.request_id = $2::uuid \
+                 LEFT JOIN session_heads sh \
+                   ON sh.profile_id = $1 AND sh.session_id = $3",
+                &[
+                    PgParam::Text(input.profile_id.clone()),
+                    PgParam::Text(req_id_str.clone()),
+                    PgParam::Text(input.session_id.clone()),
+                ],
+            )?;
+            let pre_row = pre_res.rows.first().ok_or_else(|| {
+                StoreError::CorruptLog("pre-commit metadata query returned no row".to_owned())
+            })?;
+
+            let existing_profile = match (pre_row.opt_text(0)?, pre_row.opt_text(1)?) {
+                (Some(status), Some(key_ref)) => Some((status.to_owned(), key_ref.to_owned())),
+                (None, None) => None,
+                _ => {
+                    return Err(TxFailure::Fatal(StoreError::CorruptLog(format!(
+                        "profile '{}' has incomplete status/kms_key_ref columns",
+                        input.profile_id
+                    ))));
+                }
+            };
             if let Some((ref status, _)) = existing_profile
                 && status != "active"
             {
@@ -1058,27 +1101,17 @@ impl EventStore for PostgresEventStore {
             }
 
             // Check request_id idempotency strictly BEFORE session_rev conflict.
-            let idemp_res = conn.query_params(
-                "SELECT method, request_hash, new_session_rev, event_seqs, response_json \
-                 FROM command_commits \
-                 WHERE profile_id = $1 AND request_id = $2::uuid",
-                &[
-                    PgParam::Text(input.profile_id.clone()),
-                    PgParam::Text(input.request_id.to_string()),
-                ],
-            )?;
-            if let Some(row) = idemp_res.rows.first() {
-                let existing_method = row.text(0)?;
-                let existing_hash = row.text(1)?;
+            if let Some(existing_method) = pre_row.opt_text(2)? {
+                let existing_hash = pre_row.text(3)?;
                 if existing_method != input.method || existing_hash != input.request_hash {
                     return Err(TxFailure::Fatal(StoreError::IdempotencyPayloadMismatch {
                         request_id: input.request_id,
                     }));
                 }
-                let session_rev = row.u64(2)?;
-                let event_seqs = parse_pg_bigint_array(row.text(3)?)?;
+                let session_rev = pre_row.u64(4)?;
+                let event_seqs = parse_pg_bigint_array(pre_row.text(5)?)?;
                 let response_json: serde_json::Value =
-                    serde_json::from_str(row.text(4)?).map_err(StoreError::from)?;
+                    serde_json::from_str(pre_row.text(6)?).map_err(StoreError::from)?;
                 return Ok(CommitOutcome {
                     status: CommitStatus::IdempotentReplay,
                     session_rev,
@@ -1087,17 +1120,9 @@ impl EventStore for PostgresEventStore {
                 });
             }
 
-            // Lock and validate session_heads optimistic concurrency precondition.
-            let head_res = conn.query_params(
-                "SELECT session_rev FROM session_heads \
-                 WHERE profile_id = $1 AND session_id = $2 FOR UPDATE",
-                &[
-                    PgParam::Text(input.profile_id.clone()),
-                    PgParam::Text(input.session_id.clone()),
-                ],
-            )?;
-            let current_rev = match head_res.rows.first() {
-                Some(row) => row.u64(0)?,
+            // Validate session_heads optimistic concurrency precondition.
+            let current_rev = match pre_row.opt_text(7)? {
+                Some(_) => pre_row.u64(7)?,
                 None => 0,
             };
             if current_rev != input.expected_session_rev {
@@ -1107,6 +1132,8 @@ impl EventStore for PostgresEventStore {
                 }));
             }
 
+            let last_event_seq = pre_row.u64(8)?;
+
             // Provision or fetch profile row and active DEK.
             let (kms_key_ref, active_dek) = self.ensure_profile_and_dek_in_tx(
                 conn,
@@ -1114,19 +1141,6 @@ impl EventStore for PostgresEventStore {
                 existing_profile,
                 &mut orphan_key_ref,
             )?;
-
-            // Allocate strictly contiguous per-profile event_seq values.
-            let seq_res = conn.query_params(
-                "SELECT COALESCE(MAX(event_seq), 0) FROM learner_events WHERE profile_id = $1",
-                &[PgParam::Text(input.profile_id.clone())],
-            )?;
-            let last_event_seq = seq_res
-                .rows
-                .first()
-                .ok_or_else(|| {
-                    StoreError::CorruptLog("MAX(event_seq) query returned no row".to_owned())
-                })?
-                .u64(0)?;
 
             let new_session_rev = current_rev + 1;
             let new_rev_i64 = i64::try_from(new_session_rev).map_err(|_| {
@@ -1136,16 +1150,21 @@ impl EventStore for PostgresEventStore {
                 StoreError::InvalidArgument("prev_session_rev exceeds PostgreSQL BIGINT".to_owned())
             })?;
 
+            let response_json_str =
+                serde_json::to_string(&input.response_json).map_err(StoreError::from)?;
+
             let mut assigned_seqs = Vec::with_capacity(input.events.len());
             let mut stored_batch = Vec::with_capacity(input.events.len());
             let mut next_seq = last_event_seq;
-            let req_id_str = input.request_id.to_string();
 
-            for payload in &input.events {
+            if input.events.len() == 1 {
+                // Single-event fast path: execute learner_events, session_heads,
+                // and command_commits writes atomically in one writable CTE round trip.
                 next_seq += 1;
                 let seq_i64 = i64::try_from(next_seq).map_err(|_| {
                     StoreError::InvalidArgument("event_seq exceeds PostgreSQL BIGINT".to_owned())
                 })?;
+                let payload = &input.events[0];
                 let payload_bytes = serde_json::to_vec(payload).map_err(StoreError::from)?;
 
                 match (&self.encryption, &active_dek) {
@@ -1153,20 +1172,41 @@ impl EventStore for PostgresEventStore {
                         let aad = event_envelope_aad(&input.profile_id, next_seq);
                         let enc = envelope_encrypt(dek, &aad, &payload_bytes);
                         conn.query_params(
-                            "INSERT INTO learner_events ( \
-                                profile_id, event_seq, session_id, session_rev, \
-                                request_id, server_timestamp_ms, content_edition, \
-                                payload_enc, payload_json \
-                             ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, $8, NULL)",
+                            "WITH ins_ev AS ( \
+                                INSERT INTO learner_events ( \
+                                    profile_id, event_seq, session_id, session_rev, \
+                                    request_id, server_timestamp_ms, content_edition, \
+                                    payload_enc, payload_json \
+                                ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, $8, NULL) \
+                             ), ins_head AS ( \
+                                INSERT INTO session_heads ( \
+                                    profile_id, session_id, session_rev, last_event_seq, \
+                                    content_edition, updated_at \
+                                ) VALUES ($1, $3, $4, $2, $7, now()) \
+                                ON CONFLICT (profile_id, session_id) DO UPDATE SET \
+                                    session_rev = EXCLUDED.session_rev, \
+                                    last_event_seq = EXCLUDED.last_event_seq, \
+                                    content_edition = EXCLUDED.content_edition, \
+                                    updated_at = now() \
+                             ) \
+                             INSERT INTO command_commits ( \
+                                profile_id, request_id, session_id, method, request_hash, \
+                                prev_session_rev, new_session_rev, event_seqs, \
+                                server_timestamp_ms, response_json \
+                             ) VALUES ($1, $5::uuid, $3, $9, $10, $11, $4, ARRAY[$2::bigint], $6, $12::jsonb)",
                             &[
                                 PgParam::Text(input.profile_id.clone()),
                                 PgParam::Int8(seq_i64),
                                 PgParam::Text(input.session_id.clone()),
                                 PgParam::Int8(new_rev_i64),
-                                PgParam::Text(req_id_str.clone()),
+                                PgParam::Text(req_id_str),
                                 PgParam::Int8(input.server_timestamp_ms),
                                 PgParam::Text(input.content_edition.clone()),
                                 PgParam::Bytea(enc),
+                                PgParam::Text(input.method.clone()),
+                                PgParam::Text(input.request_hash.clone()),
+                                PgParam::Int8(prev_rev_i64),
+                                PgParam::Text(response_json_str),
                             ],
                         )?;
                     }
@@ -1181,20 +1221,41 @@ impl EventStore for PostgresEventStore {
                             StoreError::CorruptLog(format!("non-UTF8 serialized payload: {e}"))
                         })?;
                         conn.query_params(
-                            "INSERT INTO learner_events ( \
-                                profile_id, event_seq, session_id, session_rev, \
-                                request_id, server_timestamp_ms, content_edition, \
-                                payload_enc, payload_json \
-                             ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, NULL, $8::jsonb)",
+                            "WITH ins_ev AS ( \
+                                INSERT INTO learner_events ( \
+                                    profile_id, event_seq, session_id, session_rev, \
+                                    request_id, server_timestamp_ms, content_edition, \
+                                    payload_enc, payload_json \
+                                ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, NULL, $8::jsonb) \
+                             ), ins_head AS ( \
+                                INSERT INTO session_heads ( \
+                                    profile_id, session_id, session_rev, last_event_seq, \
+                                    content_edition, updated_at \
+                                ) VALUES ($1, $3, $4, $2, $7, now()) \
+                                ON CONFLICT (profile_id, session_id) DO UPDATE SET \
+                                    session_rev = EXCLUDED.session_rev, \
+                                    last_event_seq = EXCLUDED.last_event_seq, \
+                                    content_edition = EXCLUDED.content_edition, \
+                                    updated_at = now() \
+                             ) \
+                             INSERT INTO command_commits ( \
+                                profile_id, request_id, session_id, method, request_hash, \
+                                prev_session_rev, new_session_rev, event_seqs, \
+                                server_timestamp_ms, response_json \
+                             ) VALUES ($1, $5::uuid, $3, $9, $10, $11, $4, ARRAY[$2::bigint], $6, $12::jsonb)",
                             &[
                                 PgParam::Text(input.profile_id.clone()),
                                 PgParam::Int8(seq_i64),
                                 PgParam::Text(input.session_id.clone()),
                                 PgParam::Int8(new_rev_i64),
-                                PgParam::Text(req_id_str.clone()),
+                                PgParam::Text(req_id_str),
                                 PgParam::Int8(input.server_timestamp_ms),
                                 PgParam::Text(input.content_edition.clone()),
                                 PgParam::Text(payload_json),
+                                PgParam::Text(input.method.clone()),
+                                PgParam::Text(input.request_hash.clone()),
+                                PgParam::Int8(prev_rev_i64),
+                                PgParam::Text(response_json_str),
                             ],
                         )?;
                     }
@@ -1211,69 +1272,158 @@ impl EventStore for PostgresEventStore {
                     content_edition: input.content_edition.clone(),
                     payload: payload.clone(),
                 });
+            } else {
+                for payload in &input.events {
+                    next_seq += 1;
+                    let seq_i64 = i64::try_from(next_seq).map_err(|_| {
+                        StoreError::InvalidArgument(
+                            "event_seq exceeds PostgreSQL BIGINT".to_owned(),
+                        )
+                    })?;
+                    let payload_bytes = serde_json::to_vec(payload).map_err(StoreError::from)?;
+
+                    match (&self.encryption, &active_dek) {
+                        (EncryptionMode::Envelope(_), Some(dek)) => {
+                            let aad = event_envelope_aad(&input.profile_id, next_seq);
+                            let enc = envelope_encrypt(dek, &aad, &payload_bytes);
+                            conn.query_params(
+                                "INSERT INTO learner_events ( \
+                                    profile_id, event_seq, session_id, session_rev, \
+                                    request_id, server_timestamp_ms, content_edition, \
+                                    payload_enc, payload_json \
+                                 ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, $8, NULL)",
+                                &[
+                                    PgParam::Text(input.profile_id.clone()),
+                                    PgParam::Int8(seq_i64),
+                                    PgParam::Text(input.session_id.clone()),
+                                    PgParam::Int8(new_rev_i64),
+                                    PgParam::Text(req_id_str.clone()),
+                                    PgParam::Int8(input.server_timestamp_ms),
+                                    PgParam::Text(input.content_edition.clone()),
+                                    PgParam::Bytea(enc),
+                                ],
+                            )?;
+                        }
+                        (EncryptionMode::Envelope(_), None) => {
+                            return Err(TxFailure::Fatal(StoreError::CorruptLog(format!(
+                                "missing active DEK when appending event for '{}'",
+                                input.profile_id
+                            ))));
+                        }
+                        (EncryptionMode::Plaintext, _) => {
+                            let payload_json = String::from_utf8(payload_bytes).map_err(|e| {
+                                StoreError::CorruptLog(format!("non-UTF8 serialized payload: {e}"))
+                            })?;
+                            conn.query_params(
+                                "INSERT INTO learner_events ( \
+                                    profile_id, event_seq, session_id, session_rev, \
+                                    request_id, server_timestamp_ms, content_edition, \
+                                    payload_enc, payload_json \
+                                 ) VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, NULL, $8::jsonb)",
+                                &[
+                                    PgParam::Text(input.profile_id.clone()),
+                                    PgParam::Int8(seq_i64),
+                                    PgParam::Text(input.session_id.clone()),
+                                    PgParam::Int8(new_rev_i64),
+                                    PgParam::Text(req_id_str.clone()),
+                                    PgParam::Int8(input.server_timestamp_ms),
+                                    PgParam::Text(input.content_edition.clone()),
+                                    PgParam::Text(payload_json),
+                                ],
+                            )?;
+                        }
+                    }
+
+                    assigned_seqs.push(next_seq);
+                    stored_batch.push(StoredEvent {
+                        seq: next_seq,
+                        profile_id: input.profile_id.clone(),
+                        session_id: input.session_id.clone(),
+                        session_rev: new_session_rev,
+                        request_id: input.request_id,
+                        server_timestamp_ms: input.server_timestamp_ms,
+                        content_edition: input.content_edition.clone(),
+                        payload: payload.clone(),
+                    });
+                }
+
+                let next_seq_i64 = i64::try_from(next_seq).map_err(|_| {
+                    StoreError::InvalidArgument(
+                        "last_event_seq exceeds PostgreSQL BIGINT".to_owned(),
+                    )
+                })?;
+
+                conn.query_params(
+                    "INSERT INTO session_heads ( \
+                        profile_id, session_id, session_rev, last_event_seq, \
+                        content_edition, updated_at \
+                     ) VALUES ($1, $2, $3, $4, $5, now()) \
+                     ON CONFLICT (profile_id, session_id) DO UPDATE SET \
+                        session_rev = EXCLUDED.session_rev, \
+                        last_event_seq = EXCLUDED.last_event_seq, \
+                        content_edition = EXCLUDED.content_edition, \
+                        updated_at = now()",
+                    &[
+                        PgParam::Text(input.profile_id.clone()),
+                        PgParam::Text(input.session_id.clone()),
+                        PgParam::Int8(new_rev_i64),
+                        PgParam::Int8(next_seq_i64),
+                        PgParam::Text(input.content_edition.clone()),
+                    ],
+                )?;
+
+                conn.query_params(
+                    "INSERT INTO command_commits ( \
+                        profile_id, request_id, session_id, method, request_hash, \
+                        prev_session_rev, new_session_rev, event_seqs, \
+                        server_timestamp_ms, response_json \
+                     ) VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8::bigint[], $9, $10::jsonb)",
+                    &[
+                        PgParam::Text(input.profile_id.clone()),
+                        PgParam::Text(req_id_str),
+                        PgParam::Text(input.session_id.clone()),
+                        PgParam::Text(input.method.clone()),
+                        PgParam::Text(input.request_hash.clone()),
+                        PgParam::Int8(prev_rev_i64),
+                        PgParam::Int8(new_rev_i64),
+                        PgParam::Text(format_pg_bigint_array(&assigned_seqs)),
+                        PgParam::Int8(input.server_timestamp_ms),
+                        PgParam::Text(response_json_str),
+                    ],
+                )?;
             }
 
-            let next_seq_i64 = i64::try_from(next_seq).map_err(|_| {
-                StoreError::InvalidArgument("last_event_seq exceeds PostgreSQL BIGINT".to_owned())
-            })?;
-
-            conn.query_params(
-                "INSERT INTO session_heads ( \
-                    profile_id, session_id, session_rev, last_event_seq, \
-                    content_edition, updated_at \
-                 ) VALUES ($1, $2, $3, $4, $5, now()) \
-                 ON CONFLICT (profile_id, session_id) DO UPDATE SET \
-                    session_rev = EXCLUDED.session_rev, \
-                    last_event_seq = EXCLUDED.last_event_seq, \
-                    content_edition = EXCLUDED.content_edition, \
-                    updated_at = now()",
-                &[
-                    PgParam::Text(input.profile_id.clone()),
-                    PgParam::Text(input.session_id.clone()),
-                    PgParam::Int8(new_rev_i64),
-                    PgParam::Int8(next_seq_i64),
-                    PgParam::Text(input.content_edition.clone()),
-                ],
-            )?;
-
-            let response_json_str =
-                serde_json::to_string(&input.response_json).map_err(StoreError::from)?;
-            conn.query_params(
-                "INSERT INTO command_commits ( \
-                    profile_id, request_id, session_id, method, request_hash, \
-                    prev_session_rev, new_session_rev, event_seqs, \
-                    server_timestamp_ms, response_json \
-                 ) VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8::bigint[], $9, $10::jsonb)",
-                &[
-                    PgParam::Text(input.profile_id.clone()),
-                    PgParam::Text(req_id_str),
-                    PgParam::Text(input.session_id.clone()),
-                    PgParam::Text(input.method.clone()),
-                    PgParam::Text(input.request_hash.clone()),
-                    PgParam::Int8(prev_rev_i64),
-                    PgParam::Int8(new_rev_i64),
-                    PgParam::Text(format_pg_bigint_array(&assigned_seqs)),
-                    PgParam::Int8(input.server_timestamp_ms),
-                    PgParam::Text(response_json_str),
-                ],
-            )?;
-
             // Maintain periodic K = 64 checkpoints to keep delta replay bounded.
-            if self.config.checkpoint_cadence > 0 {
-                let mut cached_dek = active_dek.clone();
-                let existing_cp = self.load_checkpoint_in_tx(
-                    conn,
-                    &input.profile_id,
-                    Some(&kms_key_ref),
-                    &mut cached_dek,
+            // Check lightweight checkpoint metadata first so commits between
+            // checkpoint boundaries avoid transferring, decrypting, and parsing
+            // the full ProfileProjection payload on 63 out of 64 writes.
+            if self.config.checkpoint_cadence > 0 && next_seq >= self.config.checkpoint_cadence {
+                let meta_res = conn.query_params(
+                    "SELECT schema_version, checkpoint_event_seq \
+                     FROM profile_checkpoints WHERE profile_id = $1",
+                    &[PgParam::Text(input.profile_id.clone())],
                 )?;
-                let (mut projection, base_seq) = match existing_cp {
-                    Some(cp) if cp.schema_version == CHECKPOINT_SCHEMA_VERSION => {
-                        (cp.projection, cp.checkpoint_event_seq)
-                    }
-                    _ => (ProfileProjection::empty(input.profile_id.clone()), 0),
+                let meta_base_seq = match meta_res.rows.first() {
+                    Some(row) if row.u32(0)? == CHECKPOINT_SCHEMA_VERSION => row.u64(1)?,
+                    _ => 0,
                 };
-                if next_seq.saturating_sub(base_seq) >= self.config.checkpoint_cadence {
+                if next_seq.saturating_sub(meta_base_seq) >= self.config.checkpoint_cadence {
+                    let mut cached_dek = active_dek.clone();
+                    let (mut projection, base_seq) = if meta_base_seq > 0 {
+                        match self.load_checkpoint_in_tx(
+                            conn,
+                            &input.profile_id,
+                            Some(&kms_key_ref),
+                            &mut cached_dek,
+                        )? {
+                            Some(cp) if cp.schema_version == CHECKPOINT_SCHEMA_VERSION => {
+                                (cp.projection, cp.checkpoint_event_seq)
+                            }
+                            _ => (ProfileProjection::empty(input.profile_id.clone()), 0),
+                        }
+                    } else {
+                        (ProfileProjection::empty(input.profile_id.clone()), 0)
+                    };
                     if last_event_seq > base_seq {
                         let prior_delta = self.read_events_range_in_tx(
                             conn,
@@ -1356,17 +1506,35 @@ impl EventStore for PostgresEventStore {
 
     fn load_projection(&self, profile_id: &str) -> Result<ProfileProjection, StoreError> {
         self.with_tenant_tx(profile_id, TxIsolation::RepeatableReadReadOnly, |conn| {
-            let profile_row = Self::fetch_profile_row(conn, profile_id, false)?;
-            let kms_key_ref = profile_row.as_ref().map(|(_, k)| k.as_str());
+            let meta_res = conn.query_params(
+                "SELECT \
+                    c.schema_version, \
+                    c.checkpoint_event_seq, \
+                    c.projection_enc, \
+                    c.projection_json, \
+                    p.kms_key_ref \
+                 FROM (SELECT 1) AS _one \
+                 LEFT JOIN profiles p ON p.profile_id = $1 \
+                 LEFT JOIN profile_checkpoints c ON c.profile_id = $1",
+                &[PgParam::Text(profile_id.to_owned())],
+            )?;
+            let meta_row = meta_res.rows.first().ok_or_else(|| {
+                StoreError::CorruptLog("projection metadata query returned no row".to_owned())
+            })?;
+            let kms_key_ref = meta_row.opt_text(4)?;
             let mut cached_dek = None;
 
-            let (mut projection, after_seq) =
-                match self.load_checkpoint_in_tx(conn, profile_id, kms_key_ref, &mut cached_dek)? {
-                    Some(cp) if cp.schema_version == CHECKPOINT_SCHEMA_VERSION => {
-                        (cp.projection, cp.checkpoint_event_seq)
-                    }
-                    _ => (ProfileProjection::empty(profile_id), 0),
-                };
+            let (mut projection, after_seq) = if meta_row.opt_text(0)?.is_some() {
+                let cp =
+                    self.decode_checkpoint_row(profile_id, meta_row, kms_key_ref, &mut cached_dek)?;
+                if cp.schema_version == CHECKPOINT_SCHEMA_VERSION {
+                    (cp.projection, cp.checkpoint_event_seq)
+                } else {
+                    (ProfileProjection::empty(profile_id), 0)
+                }
+            } else {
+                (ProfileProjection::empty(profile_id), 0)
+            };
 
             let delta = self.read_events_range_in_tx(
                 conn,
