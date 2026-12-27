@@ -2,13 +2,21 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use anyhow::Result;
-use clap::Args;
+use clap::{Args, ValueEnum};
 use kg_contracts::{
     ClockTick, Command, CommandEnvelope, EditionRef, Event, FeedbackCategory, FixtureKind,
     ProfileSummary, Reducer, RequestId, Seed, View,
 };
 use kg_core::{apply_events, profile_summary, symbolic_smoke_catalog, CoreEngine, SessionState};
 use serde::Serialize;
+
+/// Color output preference (`kg play` emits plain monochrome text and honours `NO_COLOR`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+pub enum ColorChoice {
+    #[default]
+    Auto,
+    Never,
+}
 
 #[derive(Debug, Args)]
 pub struct PlayArgs {
@@ -43,6 +51,15 @@ pub struct PlayArgs {
     /// Optional redb state database path outside any Git repository (preview mode only).
     #[arg(long, value_name = "PATH", requires = "preview")]
     pub state_db: Option<PathBuf>,
+
+    /// Enable linear screen-reader mode (repeats converted kana for Enter confirmation before
+    /// grading in `--preview`; also enabled by `KG_UI=linear`).
+    #[arg(long, conflicts_with = "check_preview")]
+    pub linear: bool,
+
+    /// Color output mode (`NO_COLOR` is always honoured; `kg play` emits zero ANSI color codes).
+    #[arg(long, value_enum, value_name = "WHEN", default_value_t = ColorChoice::Auto)]
+    pub color: ColorChoice,
 }
 
 #[derive(Debug, Serialize)]
@@ -125,7 +142,15 @@ pub fn run(args: PlayArgs) -> Result<()> {
         return crate::preview::run_check(pack_path, args.json);
     }
     if let Some(pack_path) = args.preview.as_deref() {
-        return crate::preview::run_interactive(pack_path, args.state_db.as_deref());
+        let linear_confirm =
+            args.linear || std::env::var_os("KG_UI").is_some_and(|val| val == "linear");
+        let _color_disabled =
+            args.color == ColorChoice::Never || std::env::var_os("NO_COLOR").is_some();
+        return crate::preview::run_interactive_with_options(
+            pack_path,
+            args.state_db.as_deref(),
+            crate::preview::PreviewOptions { linear_confirm },
+        );
     }
 
     let seed = args.seed.unwrap_or(0);
@@ -260,7 +285,8 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
         let line = line?;
         let trimmed = line.trim();
         let cmd = match trimmed {
-            ":quit" | ":q" | ":exit" => break,
+            ":quit" | ":q" | ":exit" | ":stop" | "：quit" | "：stop" | "/quit" | "/q" | "/exit"
+            | "/stop" | "／quit" | "／stop" => break,
             ":next" | ":n" => Command::SessionNext,
             ":hint" | ":h" => Command::SessionHint,
             ":giveup" => Command::SessionGiveUp,

@@ -140,6 +140,22 @@ enum Stage {
     OfferOptional,
 }
 
+/// Runtime display/input options for the interactive preview loop.
+#[allow(dead_code)] // `preview.rs` is compiled both via `lib.rs` and privately via `main.rs`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PreviewOptions {
+    /// Repeat converted romaji kana and require an empty-Enter confirmation before grading
+    /// (CLI-08; enabled via `--linear` or `KG_UI=linear`).
+    pub linear_confirm: bool,
+}
+
+#[derive(Default)]
+struct LoopUiState {
+    menu_open: bool,
+    pending_confirm: Option<String>,
+    linear_confirm: bool,
+}
+
 pub trait PreviewClock {
     fn now_ms(&self) -> i64;
 }
@@ -451,7 +467,17 @@ pub fn run_check(pack_path: &Path, as_json: bool) -> Result<()> {
     Ok(())
 }
 
+#[allow(dead_code)]
 pub fn run_interactive(pack_path: &Path, state_db: Option<&Path>) -> Result<()> {
+    run_interactive_with_options(pack_path, state_db, PreviewOptions::default())
+}
+
+#[allow(dead_code)]
+pub fn run_interactive_with_options(
+    pack_path: &Path,
+    state_db: Option<&Path>,
+    options: PreviewOptions,
+) -> Result<()> {
     let loaded = load_and_validate_pack(pack_path)?;
     let store: Option<Box<dyn EventStore>> = match state_db {
         Some(db_path) => Some(Box::new(RedbEventStore::open(db_path).with_context(
@@ -466,7 +492,7 @@ pub fn run_interactive(pack_path: &Path, state_db: Option<&Path>) -> Result<()> 
     let stdout = io::stdout();
     let mut reader = stdin.lock();
     let mut writer = stdout.lock();
-    engine.run_loop(&clock, &mut reader, &mut writer)
+    engine.run_loop_with_options(&clock, &mut reader, &mut writer, options)
 }
 
 impl PreviewEngine {
@@ -1116,11 +1142,23 @@ impl PreviewEngine {
         Ok(())
     }
 
+    #[allow(dead_code)]
     fn run_loop(
         &mut self,
         clock: &dyn PreviewClock,
         reader: &mut dyn BufRead,
         out: &mut dyn Write,
+    ) -> Result<()> {
+        self.run_loop_with_options(clock, reader, out, PreviewOptions::default())
+    }
+
+    #[allow(dead_code)]
+    pub fn run_loop_with_options(
+        &mut self,
+        clock: &dyn PreviewClock,
+        reader: &mut dyn BufRead,
+        out: &mut dyn Write,
+        options: PreviewOptions,
     ) -> Result<()> {
         if matches!(self.stage, Stage::Unstarted) {
             self.advance_after_resolved(clock)?;
@@ -1136,6 +1174,10 @@ impl PreviewEngine {
         writeln!(out, "[{}]", self.labels().preview)?;
         self.render_current_stage(out)?;
 
+        let mut ui = LoopUiState {
+            linear_confirm: options.linear_confirm,
+            ..LoopUiState::default()
+        };
         let mut line = String::new();
         loop {
             write!(out, "> ")?;
@@ -1147,14 +1189,33 @@ impl PreviewEngine {
             }
             let raw = line.trim_end_matches(['\r', '\n']);
             if raw.chars().any(char::is_control) {
+                ui.pending_confirm = None;
                 writeln!(out, "{}", self.labels().not_placed)?;
                 continue;
             }
 
             let trimmed = raw.trim();
-            match parse_command(trimmed) {
-                ParsedCommand::Quit => break,
-                cmd => self.handle_command(clock, cmd, out)?,
+            let parsed = parse_command(trimmed);
+            if matches!(parsed, ParsedCommand::Quit) {
+                break;
+            }
+            if ui.pending_confirm.is_some() {
+                if matches!(parsed, ParsedCommand::Empty) {
+                    if let Some(confirmed) = ui.pending_confirm.take() {
+                        self.submit_practice_text(clock, &confirmed, out)?;
+                    }
+                    continue;
+                }
+                ui.pending_confirm = None;
+            }
+            if ui.menu_open {
+                if self.handle_menu_input(clock, trimmed, parsed, &mut ui, out)? {
+                    break;
+                }
+                continue;
+            }
+            if self.handle_command(clock, parsed, &mut ui, out)? {
+                break;
             }
         }
 
@@ -1165,12 +1226,102 @@ impl PreviewEngine {
         Ok(())
     }
 
+    fn handle_menu_input(
+        &mut self,
+        clock: &dyn PreviewClock,
+        trimmed: &str,
+        parsed: ParsedCommand<'_>,
+        ui: &mut LoopUiState,
+        out: &mut dyn Write,
+    ) -> Result<bool> {
+        if let Some(digit) = parse_menu_digit(trimmed) {
+            return self.dispatch_menu_digit(clock, digit, ui, out);
+        }
+        match parsed {
+            ParsedCommand::Empty | ParsedCommand::Input(_) => {
+                self.render_menu(out)?;
+                Ok(false)
+            }
+            cmd => {
+                ui.menu_open = false;
+                self.handle_command(clock, cmd, ui, out)
+            }
+        }
+    }
+
+    fn dispatch_menu_digit(
+        &mut self,
+        clock: &dyn PreviewClock,
+        digit: u8,
+        ui: &mut LoopUiState,
+        out: &mut dyn Write,
+    ) -> Result<bool> {
+        match &self.stage {
+            Stage::Practice(attempt) => match digit {
+                1 => {
+                    ui.menu_open = false;
+                    let view = attempt.session.learner_view();
+                    render_so_far(self.labels(), &view, out)?;
+                    Ok(false)
+                }
+                2 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::Hint, ui, out)
+                }
+                3 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::GiveUp, ui, out)
+                }
+                4 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::Challenge(None), ui, out)
+                }
+                5 => Ok(true),
+                _ => {
+                    self.render_menu(out)?;
+                    Ok(false)
+                }
+            },
+            Stage::Resolved(_) => match digit {
+                1 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::Next, ui, out)
+                }
+                2 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::GiveUp, ui, out)
+                }
+                3 => Ok(true),
+                _ => {
+                    self.render_menu(out)?;
+                    Ok(false)
+                }
+            },
+            Stage::OfferOptional => match digit {
+                1 => Ok(true),
+                2 => {
+                    ui.menu_open = false;
+                    self.handle_command(clock, ParsedCommand::Next, ui, out)
+                }
+                _ => {
+                    self.render_menu(out)?;
+                    Ok(false)
+                }
+            },
+            Stage::Teach { .. } | Stage::Unstarted => {
+                ui.menu_open = false;
+                Ok(false)
+            }
+        }
+    }
+
     fn handle_command(
         &mut self,
         clock: &dyn PreviewClock,
         cmd: ParsedCommand<'_>,
+        ui: &mut LoopUiState,
         out: &mut dyn Write,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         match &self.stage {
             Stage::Teach { .. } => match cmd {
                 ParsedCommand::Empty | ParsedCommand::Next => {
@@ -1182,7 +1333,11 @@ impl PreviewEngine {
                 }
             },
             Stage::Practice(_) => match cmd {
-                ParsedCommand::Empty | ParsedCommand::Next => {
+                ParsedCommand::Empty => {
+                    ui.menu_open = true;
+                    self.render_menu(out)?;
+                }
+                ParsedCommand::Next => {
                     writeln!(out, "{}", self.labels().actions)?;
                 }
                 ParsedCommand::Hint => {
@@ -1209,26 +1364,31 @@ impl PreviewEngine {
                     let converted = convert_line_with_input_engine(text);
                     if converted.trim().is_empty() {
                         writeln!(out, "{}", self.labels().actions)?;
-                        return Ok(());
+                        return Ok(false);
+                    }
+                    if converted.chars().any(|c| c.is_ascii_alphabetic()) {
+                        writeln!(out, "  -> {converted}")?;
+                        writeln!(out, "{}", self.labels().actions)?;
+                        return Ok(false);
+                    }
+                    if ui.linear_confirm && converted != text {
+                        writeln!(out, "  -> {converted}")?;
+                        writeln!(out, "{}", self.labels().continue_label)?;
+                        ui.pending_confirm = Some(converted);
+                        return Ok(false);
                     }
                     if converted != text {
                         writeln!(out, "  -> {converted}")?;
                     }
-                    let outcome = self.commit_and_apply(clock, ACTION_SUBMIT, Some(&converted))?;
-                    match &self.stage {
-                        Stage::Resolved(_) => self.render_resolved_outcome(out)?,
-                        Stage::Practice(attempt) => {
-                            if let Some(outcome) = outcome {
-                                render_turn_feedback(self.labels(), &outcome, out)?;
-                            }
-                            render_so_far(self.labels(), &attempt.session.learner_view(), out)?;
-                        }
-                        _ => {}
-                    }
+                    self.submit_practice_text(clock, &converted, out)?;
                 }
-                ParsedCommand::Quit => {}
+                ParsedCommand::Quit => return Ok(true),
             },
             Stage::Resolved(_) => match cmd {
+                ParsedCommand::Empty => {
+                    ui.menu_open = true;
+                    self.render_menu(out)?;
+                }
                 ParsedCommand::Next => {
                     self.advance_after_resolved(clock)?;
                     self.render_current_stage(out)?;
@@ -1249,25 +1409,95 @@ impl PreviewEngine {
                 }
             },
             Stage::OfferOptional => match cmd {
+                ParsedCommand::Empty => {
+                    ui.menu_open = true;
+                    self.render_menu(out)?;
+                }
                 ParsedCommand::Next => {
-                    let now_ms = self.next_timestamp_ms(clock);
-                    if let Some(due_idx) = self.pick_due_review(now_ms) {
-                        let item_id = self.loaded.pack.items[due_idx].id.clone();
-                        self.persist_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
-                        self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
-                    } else {
-                        let opt_idx = self.pick_optional_item();
-                        let item_id = self.loaded.pack.items[opt_idx].id.clone();
-                        self.persist_action(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms)?;
-                        self.apply_action(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms)?;
-                    }
+                    self.open_after_optional(clock)?;
                     self.render_current_stage(out)?;
                 }
+                ParsedCommand::Input(text) => match parse_menu_digit(text) {
+                    Some(1) => return Ok(true),
+                    Some(2) => {
+                        self.open_after_optional(clock)?;
+                        self.render_current_stage(out)?;
+                    }
+                    _ => {
+                        self.render_current_stage(out)?;
+                    }
+                },
+                ParsedCommand::Quit => return Ok(true),
                 _ => {
                     self.render_current_stage(out)?;
                 }
             },
             Stage::Unstarted => {}
+        }
+        Ok(false)
+    }
+
+    fn open_after_optional(&mut self, clock: &dyn PreviewClock) -> Result<()> {
+        let now_ms = self.next_timestamp_ms(clock);
+        if let Some(due_idx) = self.pick_due_review(now_ms) {
+            let item_id = self.loaded.pack.items[due_idx].id.clone();
+            self.persist_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+            self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+        } else {
+            let opt_idx = self.pick_optional_item();
+            let item_id = self.loaded.pack.items[opt_idx].id.clone();
+            self.persist_action(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms)?;
+            self.apply_action(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms)?;
+        }
+        Ok(())
+    }
+
+    fn submit_practice_text(
+        &mut self,
+        clock: &dyn PreviewClock,
+        converted: &str,
+        out: &mut dyn Write,
+    ) -> Result<()> {
+        let outcome = self.commit_and_apply(clock, ACTION_SUBMIT, Some(converted))?;
+        match &self.stage {
+            Stage::Resolved(_) => self.render_resolved_outcome(out)?,
+            Stage::Practice(attempt) => {
+                let mut show_valid_action = false;
+                if let Some(outcome) = &outcome {
+                    render_turn_feedback(self.labels(), outcome, out)?;
+                    show_valid_action = is_unplaced_outcome(outcome);
+                }
+                render_so_far(self.labels(), &attempt.session.learner_view(), out)?;
+                if show_valid_action {
+                    writeln!(out, "  /valid (:challenge)")?;
+                    writeln!(out, "{}", self.labels().actions)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn render_menu(&self, out: &mut dyn Write) -> Result<()> {
+        let labels = self.labels();
+        match &self.stage {
+            Stage::Practice(_) => {
+                writeln!(out, "  1  {}", labels.practice)?;
+                writeln!(out, "  2  /hint ({})", labels.hint)?;
+                writeln!(out, "  3  /show ({})", labels.answer)?;
+                writeln!(out, "  4  /valid ({})", labels.challenge)?;
+                writeln!(out, "  5  /stop ({})", labels.stop)?;
+            }
+            Stage::Resolved(_) => {
+                writeln!(out, "  1  /next ({})", labels.continue_label)?;
+                writeln!(out, "  2  /show ({})", labels.answer)?;
+                writeln!(out, "  3  /stop ({})", labels.stop)?;
+            }
+            Stage::OfferOptional => {
+                writeln!(out, "  1  /stop ({})", labels.stop)?;
+                writeln!(out, "  2  /next ({})", labels.again)?;
+            }
+            Stage::Teach { .. } | Stage::Unstarted => {}
         }
         Ok(())
     }
@@ -1310,7 +1540,8 @@ impl PreviewEngine {
             }
             Stage::OfferOptional => {
                 writeln!(out, "{}", labels.stop)?;
-                writeln!(out, "{} -> :next", labels.again)?;
+                writeln!(out, "  1  /stop")?;
+                writeln!(out, "  2  /next ({})", labels.again)?;
                 writeln!(out, "{}", labels.actions)?;
             }
             Stage::Unstarted => {}
@@ -1351,34 +1582,54 @@ fn parse_command(trimmed: &str) -> ParsedCommand<'_> {
     if trimmed.is_empty() {
         return ParsedCommand::Empty;
     }
-    let normalized = trimmed
-        .strip_prefix('：')
-        .or_else(|| trimmed.strip_prefix(':'));
-    if let Some(rest) = normalized {
+    if let Some(rest) = trimmed.strip_prefix([':', '：', '/', '／']) {
         let rest = rest.trim();
-        if rest == "hint" {
-            return ParsedCommand::Hint;
+        match rest {
+            "hint" => return ParsedCommand::Hint,
+            "giveup" | "show" => return ParsedCommand::GiveUp,
+            "next" => return ParsedCommand::Next,
+            "quit" | "stop" => return ParsedCommand::Quit,
+            "challenge" | "valid" => return ParsedCommand::Challenge(None),
+            _ => {}
         }
-        if rest == "giveup" {
-            return ParsedCommand::GiveUp;
-        }
-        if rest == "next" {
-            return ParsedCommand::Next;
-        }
-        if rest == "quit" {
-            return ParsedCommand::Quit;
-        }
-        if rest == "challenge" {
-            return ParsedCommand::Challenge(None);
-        }
-        if let Some(arg) = rest.strip_prefix("challenge") {
-            let arg = arg.trim();
-            if !arg.is_empty() && rest.as_bytes().get(9).is_some_and(u8::is_ascii_whitespace) {
-                return ParsedCommand::Challenge(Some(arg));
+        if let Some(after) = rest
+            .strip_prefix("challenge")
+            .or_else(|| rest.strip_prefix("valid"))
+        {
+            if after.chars().next().is_some_and(char::is_whitespace) {
+                let arg = after.trim();
+                if !arg.is_empty() {
+                    return ParsedCommand::Challenge(Some(arg));
+                }
             }
         }
     }
     ParsedCommand::Input(trimmed)
+}
+
+fn parse_menu_digit(trimmed: &str) -> Option<u8> {
+    let mut chars = trimmed.chars();
+    let ch = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    match ch {
+        '0'..='9' => Some(ch as u8 - b'0'),
+        '\u{FF10}'..='\u{FF19}' => Some((ch as u32 - 0xFF10) as u8),
+        _ => None,
+    }
+}
+
+fn is_unplaced_outcome(outcome: &TurnOutcome) -> bool {
+    matches!(
+        outcome,
+        TurnOutcome::Unrecognized { .. }
+            | TurnOutcome::RejectedContrastNearMiss { .. }
+            | TurnOutcome::RejectedRegisterMismatch { .. }
+            | TurnOutcome::RejectedBranchConflict { .. }
+            | TurnOutcome::RejectedOrderingViolation { .. }
+            | TurnOutcome::RejectedLoneFragment { .. }
+    )
 }
 
 fn convert_line_with_input_engine(line: &str) -> String {
