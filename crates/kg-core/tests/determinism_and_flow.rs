@@ -660,6 +660,440 @@ fn unmatched_token_blocks_retry_laundering() {
 }
 
 #[test]
+fn cold_give_up_emits_unobserved_without_error_or_answer_leak() {
+    use std::collections::BTreeSet;
+
+    let engine = CoreEngine::new(symbolic_smoke_catalog());
+    let edition = EditionRef::unratified();
+    let seed = Seed(1); // sym.prompt.n5.conj_pair_01
+    let mut state = SessionState::new(edition.clone());
+
+    // Giving up before any prompt is active is a no-op with zero evidence.
+    let (ev_idle, _) = engine
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionGiveUp),
+            ClockTick(10),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev_idle[0],
+        Event::AttemptNoOp {
+            attempt_id: None,
+            reason: NoOpReason::NoActiveAttempt,
+            ..
+        }
+    ));
+    state = apply_events(&state, &ev_idle);
+    assert!(state.evidence_log.is_empty());
+
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(2, 1, Command::SessionNext),
+            ClockTick(20),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let pid = state.active.as_ref().unwrap().prompt_id.clone();
+
+    // Immediate cold give-up: no answer is revealed, so untouched LPs are Unobserved.
+    let give_up_cmd = env(3, 2, Command::SessionGiveUp);
+    let (ev, view) = engine
+        .reduce(&state, &give_up_cmd, ClockTick(30), seed, &edition)
+        .unwrap();
+    assert_eq!(ev.len(), 1);
+    match &ev[0] {
+        Event::AttemptGivenUp { evidence, .. } => {
+            assert_eq!(evidence.len(), 5);
+            assert!(
+                evidence.iter().all(|e| e.kind == EvidenceKind::Unobserved),
+                "cold give-up without reveal must emit Unobserved only: {evidence:?}"
+            );
+            let lps: BTreeSet<&str> = evidence.iter().map(|e| e.lp_id.as_str()).collect();
+            let expected: BTreeSet<&str> = [
+                "sym.lp.n5.time_01",
+                "sym.lp.n5.noun_01",
+                "sym.lp.n5.obj_marker_01",
+                "sym.lp.n5.godan_mu_01",
+                "sym.lp.n5.polite_past_01",
+            ]
+            .into_iter()
+            .collect();
+            assert_eq!(lps, expected);
+        }
+        other => panic!("expected AttemptGivenUp, got {other:?}"),
+    }
+
+    assert_eq!(view.mode, SessionMode::CompletedAttempt);
+    let pv = view.active_prompt.as_ref().unwrap();
+    assert!(pv.given_up);
+    assert!(!pv.had_error);
+    assert!(!pv.more_needed);
+    assert!(pv.placed_fragments.is_empty());
+    assert_eq!(view.score, 0);
+    assert_eq!(
+        view.last_feedback.as_ref().unwrap().code,
+        "ATTEMPT_GIVEN_UP"
+    );
+    assert_no_unfilled_answer_leak(&view, &pid, &engine);
+
+    state = apply_events(&state, &ev);
+    assert!(state.active.as_ref().unwrap().erred_lps.is_empty());
+    let summary = profile_summary(&state);
+    assert_eq!(summary.unaided_error_count, 0);
+    assert_eq!(summary.abstain_count, 0);
+    assert_eq!(summary.completed_attempts, 0);
+
+    // Retrying with the same request_id is idempotent; a fresh give-up is AlreadyCompleted.
+    let (ev_dup, view_dup) = engine
+        .reduce(&state, &give_up_cmd, ClockTick(40), seed, &edition)
+        .unwrap();
+    assert!(ev_dup.is_empty());
+    assert_eq!(view_dup, view);
+
+    let (ev_again, _) = engine
+        .reduce(
+            &state,
+            &env(4, 3, Command::SessionGiveUp),
+            ClockTick(50),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev_again[0],
+        Event::AttemptNoOp {
+            reason: NoOpReason::AlreadyCompleted,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn give_up_preserves_prior_register_error_and_marks_untouched_unobserved() {
+    use std::collections::BTreeMap;
+
+    let engine = CoreEngine::new(symbolic_smoke_catalog());
+    let edition = EditionRef::unratified();
+    let seed = Seed(1); // sym.prompt.n5.conj_pair_01
+    let mut state = SessionState::new(edition.clone());
+
+    for (i, cmd) in [
+        Command::SessionNext,
+        Command::AttemptSubmit {
+            input: "sym_pred_plain_past".into(), // RegisterMismatch -> UnaidedError on polite_past_01
+        },
+        Command::AttemptSubmit {
+            input: "sym_typo_unknown".into(), // UnmatchedToken -> no UnaidedError
+        },
+        Command::AttemptSubmit {
+            input: "sym_frag_bare".into(), // LoneFragment -> no UnaidedError
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (ev, _) = engine
+            .reduce(
+                &state,
+                &env(i as u64 + 1, i as u64, cmd),
+                ClockTick(100 + i as i64),
+                seed,
+                &edition,
+            )
+            .unwrap();
+        state = apply_events(&state, &ev);
+    }
+
+    let (ev, view) = engine
+        .reduce(
+            &state,
+            &env(5, 4, Command::SessionGiveUp),
+            ClockTick(200),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    match &ev[0] {
+        Event::AttemptGivenUp { evidence, .. } => {
+            assert_eq!(evidence.len(), 4);
+            assert!(evidence.iter().all(|e| e.kind == EvidenceKind::Unobserved));
+            assert!(
+                !evidence
+                    .iter()
+                    .any(|e| e.lp_id.as_str() == "sym.lp.n5.polite_past_01"),
+                "already-erred LP must not be re-emitted as Unobserved: {evidence:?}"
+            );
+        }
+        other => panic!("expected AttemptGivenUp, got {other:?}"),
+    }
+
+    state = apply_events(&state, &ev);
+    assert_eq!(state.unaided_error_count, 1);
+    assert!(view.active_prompt.as_ref().unwrap().had_error);
+    assert!(view.active_prompt.as_ref().unwrap().given_up);
+    let active = state.active.as_ref().unwrap();
+    assert_eq!(active.erred_lps.len(), 1);
+    assert!(active
+        .erred_lps
+        .iter()
+        .any(|lp| lp.as_str() == "sym.lp.n5.polite_past_01"));
+
+    assert_eq!(state.evidence_log.len(), 5);
+    let by_lp: BTreeMap<&str, EvidenceKind> = state
+        .evidence_log
+        .iter()
+        .map(|e| (e.lp_id.as_str(), e.kind))
+        .collect();
+    assert_eq!(
+        by_lp.get("sym.lp.n5.polite_past_01"),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    for untouched in [
+        "sym.lp.n5.time_01",
+        "sym.lp.n5.noun_01",
+        "sym.lp.n5.obj_marker_01",
+        "sym.lp.n5.godan_mu_01",
+    ] {
+        assert_eq!(by_lp.get(untouched), Some(&EvidenceKind::Unobserved));
+    }
+}
+
+#[test]
+fn give_up_after_partial_fill_and_hint_preserves_credit_without_double_recording() {
+    use std::collections::BTreeMap;
+
+    let engine = CoreEngine::new(symbolic_smoke_catalog());
+    let edition = EditionRef::unratified();
+
+    // Multi-slot prompt: unaided fill, hint on anchor LP, assisted fill, then give-up.
+    let mut state = SessionState::new(edition.clone());
+    for (i, cmd) in [
+        Command::SessionNext,
+        Command::AttemptSubmit {
+            input: "sym_time_past".into(),
+        },
+        Command::SessionHint,
+        Command::AttemptSubmit {
+            input: "sym_obj_bound".into(),
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (ev, _) = engine
+            .reduce(
+                &state,
+                &env(i as u64 + 1, i as u64, cmd),
+                ClockTick(100 + i as i64),
+                Seed(1),
+                &edition,
+            )
+            .unwrap();
+        state = apply_events(&state, &ev);
+    }
+    let pid = state.active.as_ref().unwrap().prompt_id.clone();
+
+    let (ev, view) = engine
+        .reduce(
+            &state,
+            &env(5, 4, Command::SessionGiveUp),
+            ClockTick(200),
+            Seed(1),
+            &edition,
+        )
+        .unwrap();
+    match &ev[0] {
+        Event::AttemptGivenUp { evidence, .. } => {
+            assert_eq!(evidence.len(), 1);
+            assert_eq!(evidence[0].lp_id.as_str(), "sym.lp.n5.godan_mu_01");
+            assert_eq!(evidence[0].kind, EvidenceKind::Unobserved);
+        }
+        other => panic!("expected AttemptGivenUp, got {other:?}"),
+    }
+    assert_no_unfilled_answer_leak(&view, &pid, &engine);
+    let placed: Vec<&str> = view
+        .active_prompt
+        .as_ref()
+        .unwrap()
+        .placed_fragments
+        .iter()
+        .map(|f| f.display.as_str())
+        .collect();
+    assert_eq!(placed, vec!["SYM_TIME_PAST", "SYM_OBJ_BOUND"]);
+    assert!(!view.active_prompt.as_ref().unwrap().had_error);
+
+    state = apply_events(&state, &ev);
+    assert_eq!(state.unaided_error_count, 0);
+    assert_eq!(state.evidence_log.len(), 5);
+    let by_lp: BTreeMap<&str, EvidenceKind> = state
+        .evidence_log
+        .iter()
+        .map(|e| (e.lp_id.as_str(), e.kind))
+        .collect();
+    assert_eq!(
+        by_lp.get("sym.lp.n5.time_01"),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        by_lp.get("sym.lp.n5.noun_01"),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+    assert_eq!(
+        by_lp.get("sym.lp.n5.obj_marker_01"),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+    assert_eq!(
+        by_lp.get("sym.lp.n5.polite_past_01"),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+    assert_eq!(
+        by_lp.get("sym.lp.n5.godan_mu_01"),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // Discontinuous N1 prompt: filling `mid` records `discont_clause_01`; giving up while
+    // `tail` remains open must not downgrade or double-record `discont_clause_01`.
+    let mut n1_state = SessionState::new(edition.clone());
+    for (i, cmd) in [
+        Command::SessionNext,
+        Command::AttemptSubmit {
+            input: "sym_span_mid".into(),
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (ev, _) = engine
+            .reduce(
+                &n1_state,
+                &env(10 + i as u64, i as u64, cmd),
+                ClockTick(300 + i as i64),
+                Seed(3),
+                &edition,
+            )
+            .unwrap();
+        n1_state = apply_events(&n1_state, &ev);
+    }
+    let (ev, _) = engine
+        .reduce(
+            &n1_state,
+            &env(12, 2, Command::SessionGiveUp),
+            ClockTick(310),
+            Seed(3),
+            &edition,
+        )
+        .unwrap();
+    match &ev[0] {
+        Event::AttemptGivenUp { evidence, .. } => {
+            assert_eq!(evidence.len(), 1);
+            assert_eq!(evidence[0].lp_id.as_str(), "sym.lp.n2.clause_frame_01");
+            assert_eq!(evidence[0].kind, EvidenceKind::Unobserved);
+        }
+        other => panic!("expected AttemptGivenUp, got {other:?}"),
+    }
+    n1_state = apply_events(&n1_state, &ev);
+    assert_eq!(n1_state.unaided_error_count, 0);
+    assert_eq!(n1_state.evidence_log.len(), 2);
+    assert_eq!(
+        n1_state.evidence_log[0].lp_id.as_str(),
+        "sym.lp.n1.discont_clause_01"
+    );
+    assert_eq!(n1_state.evidence_log[0].kind, EvidenceKind::UnaidedCorrect);
+    assert_eq!(
+        n1_state.evidence_log[1].lp_id.as_str(),
+        "sym.lp.n2.clause_frame_01"
+    );
+    assert_eq!(n1_state.evidence_log[1].kind, EvidenceKind::Unobserved);
+
+    // Single remaining open slot with a typo before give-up: still zero UnaidedError.
+    let mut one_left = SessionState::new(edition.clone());
+    for (i, cmd) in [
+        Command::SessionNext,
+        Command::AttemptSubmit {
+            input: "sym_topic_a".into(),
+        },
+        Command::AttemptSubmit {
+            input: "typo_on_last_slot".into(),
+        },
+        Command::SessionGiveUp,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (ev, _) = engine
+            .reduce(
+                &one_left,
+                &env(20 + i as u64, i as u64, cmd),
+                ClockTick(400 + i as i64),
+                Seed(0),
+                &edition,
+            )
+            .unwrap();
+        one_left = apply_events(&one_left, &ev);
+    }
+    assert_eq!(one_left.unaided_error_count, 0);
+    let one_left_active = one_left.active.as_ref().unwrap();
+    assert!(one_left_active.had_error);
+    assert!(one_left_active.given_up);
+    assert_eq!(one_left.evidence_log.len(), 2);
+    assert_eq!(one_left.evidence_log[0].kind, EvidenceKind::UnaidedCorrect);
+    assert_eq!(
+        one_left.evidence_log[1].lp_id.as_str(),
+        "sym.lp.n5.copula_01"
+    );
+    assert_eq!(one_left.evidence_log[1].kind, EvidenceKind::Unobserved);
+}
+
+#[test]
+fn replay_legacy_give_up_event_with_unaided_error_preserves_error_state() {
+    use kg_contracts::{EvidenceRecord, LpId};
+
+    let engine = CoreEngine::new(symbolic_smoke_catalog());
+    let edition = EditionRef::unratified();
+    let s0 = SessionState::new(edition.clone());
+    let (ev, _) = engine
+        .reduce(
+            &s0,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(10),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    let s1 = apply_events(&s0, &ev);
+    let attempt_id = s1.active.as_ref().unwrap().attempt_id.clone();
+
+    let legacy = Event::AttemptGivenUp {
+        session_rev: SessionRev(2),
+        request_id: req(2),
+        tick_ms: 20,
+        attempt_id,
+        evidence: vec![EvidenceRecord {
+            lp_id: LpId::new("sym.lp.n5.copula_01").unwrap(),
+            kind: EvidenceKind::UnaidedError,
+            slot_id: Some("copula".to_string()),
+            tick_ms: 20,
+        }],
+    };
+    let s2 = apply_events(&s1, &[legacy]);
+    assert_eq!(s2.unaided_error_count, 1);
+    let active = s2.active.as_ref().unwrap();
+    assert!(active.given_up);
+    assert!(active.completed);
+    assert!(active.had_error);
+    assert!(active
+        .erred_lps
+        .iter()
+        .any(|lp| lp.as_str() == "sym.lp.n5.copula_01"));
+}
+
+#[test]
 fn core_and_contracts_have_zero_wall_clock_or_hashmap_reads() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dirs = [

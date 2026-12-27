@@ -512,9 +512,6 @@ fn unfilled_target_evidence(
             .or_else(|| slot.variants.first());
         if let Some(v) = variant {
             for lp_id in &v.probed_lps {
-                if kind == EvidenceKind::UnaidedError && active.erred_lps.contains(lp_id) {
-                    continue;
-                }
                 if !seen_lps.insert(lp_id.clone()) {
                     continue;
                 }
@@ -561,7 +558,20 @@ fn handle_give_up(
             .ok_or_else(|| ReduceError::MissingCatalogPrompt {
                 prompt_id: active.prompt_id.clone(),
             })?;
-    let evidence = unfilled_target_evidence(spec, active, EvidenceKind::UnaidedError, tick_ms);
+    // `Command::SessionGiveUp` and `Event::AttemptGivenUp` do not reveal answers in `View`,
+    // so untouched target LPs settle as `Unobserved` (not `ExposedOnly` or `UnaidedError`),
+    // matching `kg-grade::GradeSession::give_up()`. Preserve any LP already recorded on this
+    // attempt (e.g. prior `UnaidedError`, `AssistedOrHint`, or `UnaidedCorrect` on a shared
+    // discontinuous LP) without downgrading or double-recording.
+    let recorded_lps: BTreeSet<&LpId> = active
+        .erred_lps
+        .iter()
+        .chain(active.evidence.iter().map(|rec| &rec.lp_id))
+        .collect();
+    let evidence = unfilled_target_evidence(spec, active, EvidenceKind::Unobserved, tick_ms)
+        .into_iter()
+        .filter(|rec| !recorded_lps.contains(&rec.lp_id))
+        .collect();
     Ok(vec![Event::AttemptGivenUp {
         session_rev: next_rev,
         request_id,

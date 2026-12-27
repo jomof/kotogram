@@ -8,6 +8,8 @@
 //! - Built-in smoke fixtures are strictly `FixtureKind::SymbolicFixture` (0 rubric points)
 //!   and contain zero learner-facing Japanese prose.
 
+#![forbid(unsafe_code)]
+
 pub mod catalog;
 pub mod engine;
 pub mod state;

@@ -285,11 +285,11 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
             next.seen_request_ids.insert(request_id.clone());
             record_evidence(&mut next, evidence);
             if let Some(active) = &mut next.active {
-                active.had_error = true;
                 active.given_up = true;
                 active.completed = true;
                 for rec in evidence {
                     if rec.kind == EvidenceKind::UnaidedError {
+                        active.had_error = true;
                         active.erred_lps.insert(rec.lp_id.clone());
                     }
                 }
