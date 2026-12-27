@@ -5,6 +5,10 @@ members = [
     "crates/kg-core",
     "crates/kg-cli",
     "crates/kg-sim",
+    "crates/kg-store",
+    "crates/kg-rpc",
+    "crates/kg-corpus",
+    "crates/kg-graph",
 ]
 default-members = ["crates/kg-cli"]
 
