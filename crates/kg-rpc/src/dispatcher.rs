@@ -12,8 +12,9 @@ use crate::protocol::{
     ERR_SESSION_REV_CONFLICT, ERR_STORE, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest,
     JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
     METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_RESUME, ProfileSummaryParams, SessionGiveUpParams, SessionHintParams,
-    SessionMode, SessionNextParams, SessionResumeParams, is_valid_rpc_id,
+    METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, ProfileSummaryParams, SessionGiveUpParams,
+    SessionHintParams, SessionMode, SessionNextParams, SessionResumeParams, SessionSetModeParams,
+    is_valid_rpc_id,
 };
 use crate::trust::{AuthContext, Clock, reject_untrusted_client_fields};
 
@@ -142,6 +143,27 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     EngineCommand::SessionNext {
                         session_id: p.session_id.clone(),
                         mode: p.mode.unwrap_or(SessionMode::Practice),
+                        activity_override: p.activity_override,
+                    },
+                )
+            }
+
+            METHOD_SESSION_SET_MODE => {
+                let p: SessionSetModeParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_SET_MODE,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionSetActivityMode {
+                        session_id: p.session_id.clone(),
+                        activity_mode: p.activity_mode,
                     },
                 )
             }

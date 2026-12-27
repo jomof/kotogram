@@ -16,6 +16,7 @@
 
 use std::collections::BTreeSet;
 
+use kg_contracts::EvidenceChannel;
 use serde::{Deserialize, Serialize};
 
 use crate::{ClockTick, EvidenceKind, ScheduleError};
@@ -149,6 +150,20 @@ pub struct MasteryState {
 impl MasteryState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn record_for_channel(
+        &mut self,
+        config: &MasteryConfig,
+        channel: EvidenceChannel,
+        obs: &MasteryObservation,
+        snapshot: StabilitySnapshot,
+    ) -> Result<MasteryStatus, ScheduleError> {
+        if channel == EvidenceChannel::VocabStandalone {
+            config.validate()?;
+            return Ok(self.status);
+        }
+        self.record(config, obs, snapshot)
     }
 
     /// Record one observation and the resulting post-review scheduler stability snapshot.

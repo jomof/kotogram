@@ -3,9 +3,13 @@ use std::path::Path;
 
 use kg_contracts::{
     ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
-    FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId, Seed, SessionRev,
+    EvidenceChannel, FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId,
+    Seed, SessionRev, StudyActivityMode, VocabItemId,
 };
-use kg_core::{CoreEngine, PromptCatalog, PromptSpec, SessionState, symbolic_smoke_catalog};
+use kg_core::{
+    CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, symbolic_smoke_catalog,
+    symbolic_vocab_catalog,
+};
 use kg_grade::{
     EvidenceKind as GradeEvidenceKind, GradeSession, LpId as GradeLpId, LpSpanBinding, Realization,
     RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus, SlotId, SlotSpec,
@@ -13,9 +17,9 @@ use kg_grade::{
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION,
-    DEFAULT_T_MIN_SAME_DAY_SECS, DebtBudget, DueDebtItem, EvidenceEvent, EvidenceIngestor,
-    EvidenceKind as ScheduleEvidenceKind, Fsrs7, LpMacroKind, ScheduledAction, Scheduler,
-    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+    DEFAULT_T_MIN_SAME_DAY_SECS, DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent,
+    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, LpMacroKind, ScheduledAction,
+    Scheduler, SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -34,6 +38,11 @@ use crate::pack::{
     parse_preview_pack_bytes,
 };
 use crate::protocol::{FeedbackKind, SessionMode};
+use crate::vocab_rpc::{
+    ACTION_VOCAB_DEAL, build_pre_close_vocab_prompt_json, handle_set_activity_mode,
+    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
+    handle_vocab_next, replay_vocab_into_dual_ingestor, replay_vocab_state, should_deal_vocab,
+};
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
 const CORE_DEAL_ACTION: &str = "core_deal";
@@ -359,6 +368,7 @@ impl ReplayedSession {
 #[derive(Debug, Clone)]
 pub struct CoreSessionEngine {
     core: CoreEngine,
+    vocab_catalog: VocabCatalog,
     edition: EditionRef,
     seed: Seed,
     scheduler: Fsrs7,
@@ -391,6 +401,7 @@ impl CoreSessionEngine {
             Seed(seed),
         )
         .expect("built-in symbolic smoke catalog must produce valid lattices")
+        .with_vocab_catalog(symbolic_vocab_catalog())
     }
 
     /// Construct an engine from a caller-provided `kg-core` catalog, edition, and seed,
@@ -418,6 +429,7 @@ impl CoreSessionEngine {
 
         Ok(Self {
             core: CoreEngine::new(catalog),
+            vocab_catalog: VocabCatalog::empty(),
             edition,
             seed,
             scheduler,
@@ -500,6 +512,7 @@ impl CoreSessionEngine {
 
         Ok(Self {
             core,
+            vocab_catalog: VocabCatalog::empty(),
             edition,
             seed: Seed(seed),
             scheduler,
@@ -529,6 +542,16 @@ impl CoreSessionEngine {
     pub fn with_input_converter(mut self, converter: fn(&str) -> String) -> Self {
         self.input_converter = Some(converter);
         self
+    }
+
+    /// Attach a standalone vocabulary catalog (`VocabStandalone` / `MixedInterleaved`).
+    pub fn with_vocab_catalog(mut self, vocab_catalog: VocabCatalog) -> Self {
+        self.vocab_catalog = vocab_catalog;
+        self
+    }
+
+    pub fn vocab_catalog(&self) -> &VocabCatalog {
+        &self.vocab_catalog
     }
 
     /// Returns `true` when this engine was constructed from a preview pack.
@@ -686,6 +709,8 @@ impl CoreSessionEngine {
                     {
                         active.origin_mode = mode;
                         active.in_teach_card = mode == DealMode::Teach;
+                    } else if action == ACTION_VOCAB_DEAL {
+                        state.close_active();
                     }
                 }
                 LearnerEventPayload::SessionStarted { .. }
@@ -745,6 +770,12 @@ impl CoreSessionEngine {
         }
 
         (ingestor, first_seen_ms)
+    }
+
+    fn replay_dual_scheduler(&self, events: &[StoredEvent]) -> DualTrackIngestor {
+        let mut dual = DualTrackIngestor::new();
+        replay_vocab_into_dual_ingestor(events, &self.scheduler, &mut dual);
+        dual
     }
 
     fn replay_profile_pedagogy(&self, events: &[StoredEvent]) -> ProfilePedagogy {
@@ -1214,7 +1245,46 @@ impl CoreSessionEngine {
         let edition_str = self.content_edition().to_owned();
 
         match cmd {
-            EngineCommand::SessionNext { session_id, mode } => {
+            EngineCommand::SessionSetActivityMode {
+                session_id,
+                activity_mode,
+            } => {
+                let exists = projection.sessions.contains_key(session_id);
+                Ok(handle_set_activity_mode(
+                    &edition_str,
+                    session_id,
+                    exists,
+                    *activity_mode,
+                    next_session_rev,
+                    self.is_all_symbolic(),
+                ))
+            }
+
+            EngineCommand::SessionNext {
+                session_id,
+                mode,
+                activity_override,
+            } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                let effective_mode = activity_override.unwrap_or(vocab_state.activity_mode);
+                if should_deal_vocab(
+                    effective_mode,
+                    &vocab_state,
+                    &self.vocab_catalog,
+                    self.catalog().is_empty(),
+                ) {
+                    return Ok(handle_vocab_next(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        self.seed.value(),
+                        session_id,
+                        projection.sessions.contains_key(session_id),
+                        *mode,
+                        effective_mode,
+                        &vocab_state,
+                        next_session_rev,
+                    ));
+                }
                 let mut replayed = self.replay_session(events, session_id);
                 let existing = projection.sessions.get(session_id);
 
@@ -1392,6 +1462,8 @@ impl CoreSessionEngine {
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "mode": mode,
+                    "activity_mode": effective_mode,
+                    "activity_channel": EvidenceChannel::SentenceProduction,
                     "content_edition": edition_str,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
@@ -1423,6 +1495,24 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    return handle_vocab_input(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        input,
+                        next_session_rev,
+                        self.input_converter,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let mut replayed = self.replay_session(events, session_id);
                 let active =
                     replayed
@@ -1594,6 +1684,24 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptSubmit { session_id, input } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    return handle_vocab_input(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        input.as_deref().unwrap_or(""),
+                        next_session_rev,
+                        self.input_converter,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let mut replayed = self.replay_session(events, session_id);
                 let active =
                     replayed
@@ -1848,6 +1956,22 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    return handle_vocab_hint(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        next_session_rev,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let mut replayed = self.replay_session(events, session_id);
                 let active =
                     replayed
@@ -1933,6 +2057,22 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionGiveUp { session_id } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    return handle_vocab_give_up(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        next_session_rev,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let mut replayed = self.replay_session(events, session_id);
                 let active =
                     replayed
@@ -1995,6 +2135,23 @@ impl CoreSessionEngine {
                 note,
             } => {
                 let mut replayed = self.replay_session(events, session_id);
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(tid) = turn_id
+                    && let Some(ref active_vocab) = vocab_state.active
+                    && active_vocab.turn_id == *tid
+                {
+                    return handle_vocab_feedback(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        tid,
+                        *kind,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 let is_symbolic = self.is_all_symbolic();
 
                 if let Some(tid) = turn_id {
@@ -2120,42 +2277,60 @@ impl CoreSessionEngine {
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let replayed = self.replay_session(events, session_id);
+                let vocab_state = replay_vocab_state(events, session_id);
                 let mut active_pack_meta: Option<(DealMode, &'static str, &'static str)> = None;
-                let active_prompt = replayed.active.as_ref().and_then(|active| {
-                    let spec = self.prompt_spec(&active.prompt_id)?;
-                    let lv = active.session.learner_view();
-                    let ready = active.ready_to_submit();
-                    let required_register = self.required_register_str(&active.prompt_id);
-                    let pack_ctx = self.pack_meta.get(&active.prompt_id).map(|meta| {
-                        active_pack_meta = Some((
-                            active.effective_deal_mode(),
-                            active.stage_str(),
-                            active.kind_str(),
-                        ));
-                        PackPromptContext {
-                            meta,
-                            teach_heading: self.teach_heading(),
-                            effective_deal_mode: active.effective_deal_mode(),
-                            in_teach_card: active.in_teach_card,
-                            scaffolded: active.is_scaffolded(),
-                        }
-                    });
-                    Some(build_pre_close_prompt_json(
-                        &active.turn_id,
-                        spec,
-                        &lv.placed_fragments,
-                        !ready,
-                        &lv.collapsed_partial,
-                        active.hints_used,
-                        required_register,
-                        active.locked_register(),
-                        pack_ctx,
-                    ))
-                });
+                let active_prompt = if let Some(ref av) = vocab_state.active {
+                    VocabItemId::new(&av.vocab_item_id)
+                        .ok()
+                        .and_then(|id| self.vocab_catalog.find(&id))
+                        .map(|spec| {
+                            build_pre_close_vocab_prompt_json(
+                                &av.turn_id,
+                                spec,
+                                av.hints_used,
+                                &av.hint_cues,
+                            )
+                        })
+                } else if vocab_state.last_deal_was_vocab {
+                    None
+                } else {
+                    replayed.active.as_ref().and_then(|active| {
+                        let spec = self.prompt_spec(&active.prompt_id)?;
+                        let lv = active.session.learner_view();
+                        let ready = active.ready_to_submit();
+                        let required_register = self.required_register_str(&active.prompt_id);
+                        let pack_ctx = self.pack_meta.get(&active.prompt_id).map(|meta| {
+                            active_pack_meta = Some((
+                                active.effective_deal_mode(),
+                                active.stage_str(),
+                                active.kind_str(),
+                            ));
+                            PackPromptContext {
+                                meta,
+                                teach_heading: self.teach_heading(),
+                                effective_deal_mode: active.effective_deal_mode(),
+                                in_teach_card: active.in_teach_card,
+                                scaffolded: active.is_scaffolded(),
+                            }
+                        });
+                        Some(build_pre_close_prompt_json(
+                            &active.turn_id,
+                            spec,
+                            &lv.placed_fragments,
+                            !ready,
+                            &lv.collapsed_partial,
+                            active.hints_used,
+                            required_register,
+                            active.locked_register(),
+                            pack_ctx,
+                        ))
+                    })
+                };
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
+                    "activity_mode": vocab_state.activity_mode,
                     "content_edition": sess.content_edition,
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
@@ -2176,6 +2351,7 @@ impl CoreSessionEngine {
                 "session_id": session_id,
                 "session_rev": current_session_rev,
                 "exists": false,
+                "activity_mode": StudyActivityMode::SentenceProduction,
                 "content_edition": self.content_edition(),
                 "active_prompt": null,
                 "prompts_completed": 0,
@@ -2198,7 +2374,10 @@ impl CoreSessionEngine {
             .map(|s| s.prompts_completed)
             .sum();
         let (ingestor, _) = self.replay_scheduler(events);
+        let dual = self.replay_dual_scheduler(events);
+        let vocab_state = replay_vocab_state(events, "");
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let vocab_due_count = dual.due_vocab_count(now);
         let due_lp_count = ingestor
             .records()
             .values()
@@ -2223,6 +2402,9 @@ impl CoreSessionEngine {
             "total_events": projection.total_events,
             "session_count": projection.sessions.len(),
             "total_prompts_completed": total_prompts_completed,
+            "vocab_standalone_completed_count": vocab_state.profile_completed_count,
+            "vocab_standalone_unaided_count": vocab_state.profile_unaided_count,
+            "vocab_due_count": vocab_due_count,
             "feedback_submitted": projection.feedback_submitted,
             "lp_evidence": projection.lp_evidence,
             "scheduler": {
@@ -2230,6 +2412,8 @@ impl CoreSessionEngine {
                 "tracked_lp_count": ingestor.records().len(),
                 "due_lp_count": due_lp_count,
                 "next_due_at_ms": next_due_at_ms,
+                "vocab_tracked_lp_count": dual.standalone_records().len(),
+                "vocab_due_lp_count": vocab_due_count,
             },
         })
     }
@@ -2334,6 +2518,7 @@ fn build_pre_close_prompt_json(
             return json!({
                 "turn_id": turn_id,
                 "cue_code": ctx.teach_heading,
+                "activity_channel": EvidenceChannel::SentenceProduction,
                 "status": "teaching",
                 "deal_mode": DealMode::Teach,
                 "stage": "teaching",
@@ -2357,6 +2542,7 @@ fn build_pre_close_prompt_json(
             "turn_id": turn_id,
             "cue_code": ctx.meta.prompt,
             "prompt": ctx.meta.prompt,
+            "activity_channel": EvidenceChannel::SentenceProduction,
             "status": if more_needed { "in_progress" } else { "ready_to_submit" },
             "deal_mode": ctx.effective_deal_mode,
             "stage": "practice",
@@ -2386,6 +2572,7 @@ fn build_pre_close_prompt_json(
     let mut obj = json!({
         "turn_id": turn_id,
         "cue_code": spec.prompt_token,
+        "activity_channel": EvidenceChannel::SentenceProduction,
         "status": if more_needed { "in_progress" } else { "ready_to_submit" },
         "placed_fragments": placed_fragments,
         "collapsed_partial": collapsed_partial,

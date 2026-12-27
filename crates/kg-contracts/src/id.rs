@@ -96,6 +96,12 @@ string_id!(
 );
 
 string_id!(
+    /// Standalone vocabulary quiz item identifier.
+    VocabItemId,
+    "vocab_item_id"
+);
+
+string_id!(
     /// Deduplicated corpus generation ticket identifier.
     TicketId,
     "ticket_id"
@@ -244,6 +250,17 @@ pub enum LpKind {
     Discourse,
     Collocation,
     Orthography,
+}
+
+impl LpKind {
+    /// Whether this LP belongs to the vocabulary (`V`) domain eligible for
+    /// standalone vocabulary quiz/review (`docs/spec/standalone-vocab-mode.md` §2.1).
+    pub const fn is_vocab(self) -> bool {
+        matches!(
+            self,
+            Self::LexemeSense | Self::Collocation | Self::Orthography
+        )
+    }
 }
 
 /// JLPT / cross-level band classification (Plan §3).

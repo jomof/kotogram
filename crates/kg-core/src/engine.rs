@@ -4,7 +4,7 @@ use kg_contracts::{
     AttemptId, ClockTick, Command, CommandEnvelope, ContractError, CorpusNeed, CorpusTicket,
     EditionRef, Event, EvidenceKind, EvidenceRecord, FeedbackCategory, FixtureKind, LpId,
     NoOpReason, PlacedFragment, PromptId, Reducer, RegisterFormality, RejectReason, RequestId,
-    Seed, SessionRev, View,
+    Seed, SessionRev, StudyActivityMode, View, VocabEvidenceKind, VocabItemId,
 };
 use kg_grade::{
     evidence_map_to_contract_records, GradeSession, LpId as GradeLpId, Realization, RealizationId,
@@ -14,7 +14,11 @@ use kg_grade::{
 };
 
 use crate::catalog::{PromptCatalog, PromptSpec};
-use crate::state::{apply_events, project_view, ActiveAttemptState, SessionState};
+use crate::state::{
+    apply_events, project_view_with_vocab, ActiveAttemptState, ActiveVocabAttemptState,
+    SessionState,
+};
+use crate::vocab::{grade_vocab_input, VocabCatalog, VocabGradeOutcome};
 
 /// Error returned by the pure reducer on concurrency conflict or inconsistent state.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -27,6 +31,9 @@ pub enum ReduceError {
 
     #[error("active prompt {prompt_id} not found in catalog")]
     MissingCatalogPrompt { prompt_id: PromptId },
+
+    #[error("active vocab item {vocab_item_id} not found in vocab catalog")]
+    MissingVocabItem { vocab_item_id: VocabItemId },
 
     #[error("invalid realization lattice for prompt {prompt_id}: {reason}")]
     InvalidLattice { prompt_id: PromptId, reason: String },
@@ -50,6 +57,7 @@ pub enum ReduceError {
 pub struct CoreEngine {
     catalog: PromptCatalog,
     lattices: BTreeMap<PromptId, RealizationLattice>,
+    vocab_catalog: VocabCatalog,
 }
 
 impl CoreEngine {
@@ -57,6 +65,7 @@ impl CoreEngine {
         Self {
             catalog,
             lattices: BTreeMap::new(),
+            vocab_catalog: VocabCatalog::empty(),
         }
     }
 
@@ -64,7 +73,18 @@ impl CoreEngine {
         Self {
             catalog: PromptCatalog::empty(),
             lattices: BTreeMap::new(),
+            vocab_catalog: VocabCatalog::empty(),
         }
+    }
+
+    /// Attach a standalone vocabulary catalog (`VocabStandalone` / `MixedInterleaved`).
+    pub fn with_vocab_catalog(mut self, vocab_catalog: VocabCatalog) -> Self {
+        self.vocab_catalog = vocab_catalog;
+        self
+    }
+
+    pub fn vocab_catalog(&self) -> &VocabCatalog {
+        &self.vocab_catalog
     }
 
     /// Construct a `CoreEngine` with validated full [`RealizationLattice`] overrides
@@ -76,7 +96,11 @@ impl CoreEngine {
         for (prompt_id, lattice) in &lattices {
             validate_lattice(prompt_id, lattice)?;
         }
-        Ok(Self { catalog, lattices })
+        Ok(Self {
+            catalog,
+            lattices,
+            vocab_catalog: VocabCatalog::empty(),
+        })
     }
 
     /// Validate and register a full [`RealizationLattice`] for `prompt_id`.
@@ -101,7 +125,7 @@ impl CoreEngine {
     /// Project the learner-safe `View`, using registered lattices for canonical display
     /// ordering and optional-slot `more_needed` accuracy.
     pub fn project_view(&self, state: &SessionState) -> View {
-        project_view_with_lattices(state, &self.catalog, &self.lattices)
+        project_view_with_catalogs(state, &self.catalog, &self.lattices, &self.vocab_catalog)
     }
 
     /// Reconstruct the current attempt's [`GradeSession`] from event-sourced state.
@@ -125,9 +149,10 @@ impl Reducer for CoreEngine {
         seed: Seed,
         edition: &EditionRef,
     ) -> Result<(Vec<Event>, View), Self::Error> {
-        reduce_with_lattices(
+        reduce_with_catalogs(
             &self.catalog,
             &self.lattices,
+            &self.vocab_catalog,
             state,
             cmd,
             clock,
@@ -162,12 +187,38 @@ pub fn reduce_with_lattices(
     seed: Seed,
     edition: &EditionRef,
 ) -> Result<(Vec<Event>, View), ReduceError> {
+    let empty_vocab = VocabCatalog::empty();
+    reduce_with_catalogs(
+        catalog,
+        lattices,
+        &empty_vocab,
+        state,
+        cmd,
+        clock,
+        seed,
+        edition,
+    )
+}
+
+/// Pure deterministic reducer parameterized by sentence `catalog`, optional lattice overrides,
+/// and standalone `vocab_catalog`.
+#[allow(clippy::too_many_arguments)]
+pub fn reduce_with_catalogs(
+    catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+    vocab_catalog: &VocabCatalog,
+    state: &SessionState,
+    cmd: &CommandEnvelope,
+    clock: ClockTick,
+    seed: Seed,
+    edition: &EditionRef,
+) -> Result<(Vec<Event>, View), ReduceError> {
     // Idempotency check BEFORE session_rev check so retried requests carrying the
     // pre-mutation session_rev succeed safely without duplicating events or score.
     if state.seen_request_ids.contains(&cmd.request_id) {
         return Ok((
             Vec::new(),
-            project_view_with_lattices(state, catalog, lattices),
+            project_view_with_catalogs(state, catalog, lattices, vocab_catalog),
         ));
     }
 
@@ -184,38 +235,84 @@ pub fn reduce_with_lattices(
     let req_id = cmd.request_id.clone();
 
     let events = match &cmd.command {
-        Command::SessionNext => {
-            handle_session_next(catalog, state, next_rev, req_id, tick_ms, seed, edition)?
-        }
-        Command::SessionResume => vec![Event::SessionResumed {
+        Command::SessionSetActivityMode { mode } => vec![Event::ActivityModeChanged {
             session_rev: next_rev,
             request_id: req_id,
             tick_ms,
-            active_attempt_id: state.active.as_ref().map(|a| a.attempt_id.clone()),
+            mode: *mode,
         }],
-        // Incremental romaji/prefix buffering lives in `kg-input`; both commands
-        // delegate trimmed surface evaluation directly to `kg_grade::GradeSession`.
-        Command::AttemptApply { input } | Command::AttemptSubmit { input } => {
-            handle_attempt_input(catalog, lattices, state, next_rev, req_id, tick_ms, input)?
-        }
-        Command::SessionHint => handle_hint(catalog, state, next_rev, req_id, tick_ms)?,
-        Command::SessionGiveUp => {
-            handle_give_up(catalog, lattices, state, next_rev, req_id, tick_ms)?
-        }
-        Command::FeedbackSubmit { category, note } => handle_feedback(
+        Command::SessionNext => handle_session_next(
             catalog,
-            lattices,
+            vocab_catalog,
             state,
             next_rev,
             req_id,
             tick_ms,
-            *category,
-            note.clone(),
+            seed,
+            edition,
         )?,
+        Command::SessionResume => vec![Event::SessionResumed {
+            session_rev: next_rev,
+            request_id: req_id,
+            tick_ms,
+            active_attempt_id: state
+                .active
+                .as_ref()
+                .map(|a| a.attempt_id.clone())
+                .or_else(|| state.active_vocab.as_ref().map(|a| a.attempt_id.clone())),
+        }],
+        // Incremental romaji/prefix buffering lives in `kg-input`; both commands
+        // delegate trimmed surface evaluation directly to `kg_grade::GradeSession`
+        // (or whole-word vocab grading when an active standalone vocab turn is open).
+        Command::AttemptApply { input } | Command::AttemptSubmit { input } => {
+            if let Some(av) = &state.active_vocab {
+                handle_vocab_attempt_input(vocab_catalog, av, next_rev, req_id, tick_ms, input)?
+            } else {
+                handle_attempt_input(catalog, lattices, state, next_rev, req_id, tick_ms, input)?
+            }
+        }
+        Command::SessionHint => {
+            if let Some(av) = &state.active_vocab {
+                handle_vocab_hint(vocab_catalog, av, next_rev, req_id, tick_ms)?
+            } else {
+                handle_hint(catalog, state, next_rev, req_id, tick_ms)?
+            }
+        }
+        Command::SessionGiveUp => {
+            if let Some(av) = &state.active_vocab {
+                handle_vocab_give_up(vocab_catalog, av, next_rev, req_id, tick_ms)?
+            } else {
+                handle_give_up(catalog, lattices, state, next_rev, req_id, tick_ms)?
+            }
+        }
+        Command::FeedbackSubmit { category, note } => {
+            if let Some(av) = &state.active_vocab {
+                handle_vocab_feedback(
+                    vocab_catalog,
+                    av,
+                    next_rev,
+                    req_id,
+                    tick_ms,
+                    *category,
+                    note.clone(),
+                )?
+            } else {
+                handle_feedback(
+                    catalog,
+                    lattices,
+                    state,
+                    next_rev,
+                    req_id,
+                    tick_ms,
+                    *category,
+                    note.clone(),
+                )?
+            }
+        }
     };
 
     let next_state = apply_events(state, &events);
-    let view = project_view_with_lattices(&next_state, catalog, lattices);
+    let view = project_view_with_catalogs(&next_state, catalog, lattices, vocab_catalog);
     Ok((events, view))
 }
 
@@ -226,7 +323,17 @@ pub fn project_view_with_lattices(
     catalog: &PromptCatalog,
     lattices: &BTreeMap<PromptId, RealizationLattice>,
 ) -> View {
-    let mut view = project_view(state, catalog);
+    project_view_with_catalogs(state, catalog, lattices, &VocabCatalog::empty())
+}
+
+/// Project the learner-safe `View` using both sentence lattices and `vocab_catalog`.
+pub fn project_view_with_catalogs(
+    state: &SessionState,
+    catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+    vocab_catalog: &VocabCatalog,
+) -> View {
+    let mut view = project_view_with_vocab(state, catalog, vocab_catalog);
     if let (Some(active), Some(prompt_view)) = (&state.active, &mut view.active_prompt) {
         if let Some(lattice) = lattices.get(&active.prompt_id) {
             if let Ok(session) = replay_grade_session(&active.prompt_id, lattice, active) {
@@ -276,8 +383,10 @@ pub fn active_grade_session(
     )?))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_session_next(
     catalog: &PromptCatalog,
+    vocab_catalog: &VocabCatalog,
     state: &SessionState,
     next_rev: SessionRev,
     request_id: RequestId,
@@ -285,6 +394,33 @@ fn handle_session_next(
     seed: Seed,
     edition: &EditionRef,
 ) -> Result<Vec<Event>, ReduceError> {
+    let deal_vocab = match state.activity_mode {
+        StudyActivityMode::SentenceProduction => false,
+        StudyActivityMode::VocabStandalone => true,
+        StudyActivityMode::MixedInterleaved => {
+            let total = state
+                .prompts_served
+                .saturating_add(state.vocab_items_served);
+            if total % 2 == 1 {
+                !vocab_catalog.eligible_items().is_empty() || catalog.is_empty()
+            } else {
+                catalog.is_empty() && !vocab_catalog.eligible_items().is_empty()
+            }
+        }
+    };
+
+    if deal_vocab {
+        return handle_vocab_next(
+            vocab_catalog,
+            state,
+            next_rev,
+            request_id,
+            tick_ms,
+            seed,
+            edition,
+        );
+    }
+
     if catalog.is_empty() {
         let mut constraints = BTreeMap::new();
         constraints.insert("reason".to_string(), "empty_catalog_bootstrap".to_string());
@@ -1121,4 +1257,296 @@ fn replay_grade_session(
 /// belongs to the current sentence.
 fn is_lone_fragment_token(token: &str) -> bool {
     token.starts_with("sym_frag_")
+}
+
+fn handle_vocab_next(
+    vocab_catalog: &VocabCatalog,
+    state: &SessionState,
+    next_rev: SessionRev,
+    request_id: RequestId,
+    tick_ms: i64,
+    seed: Seed,
+    edition: &EditionRef,
+) -> Result<Vec<Event>, ReduceError> {
+    let eligible = vocab_catalog.eligible_items();
+    if eligible.is_empty() {
+        let mut constraints = BTreeMap::new();
+        constraints.insert("reason".to_string(), "no_eligible_vocab_items".to_string());
+        constraints.insert("channel".to_string(), "vocab_standalone".to_string());
+        let need = CorpusNeed {
+            edition: edition.clone(),
+            anchor_lp: LpId::new("sym.lp.v.bootstrap.root_01")?,
+            optional_weighted_due: BTreeMap::new(),
+            allowed_support: BTreeSet::new(),
+            forbidden_untaught: BTreeSet::new(),
+            required_register: None,
+            constraints,
+            relaxation_level: kg_contracts::RelaxationLevel::Strict,
+        };
+        let ticket = CorpusTicket::new_queued(need, FixtureKind::SymbolicFixture, tick_ms)?;
+        return Ok(vec![Event::CorpusTicketRequested {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            ticket,
+        }]);
+    }
+    let idx =
+        (seed.value().wrapping_add(state.vocab_items_served) % (eligible.len() as u64)) as usize;
+    let spec = eligible[idx];
+    let attempt_num = state.vocab_items_served + 1;
+    let attempt_id = AttemptId::new(format!("vatt_{}_{}", seed.value(), attempt_num))?;
+    Ok(vec![Event::VocabQuizDealt {
+        session_rev: next_rev,
+        request_id,
+        tick_ms,
+        edition: edition.clone(),
+        attempt_id,
+        vocab_item_id: spec.vocab_item_id.clone(),
+        quiz_kind: spec.quiz_kind,
+        fixture_kind: spec.fixture_kind,
+        seed,
+    }])
+}
+
+fn handle_vocab_attempt_input(
+    vocab_catalog: &VocabCatalog,
+    active: &ActiveVocabAttemptState,
+    next_rev: SessionRev,
+    request_id: RequestId,
+    tick_ms: i64,
+    raw_input: &str,
+) -> Result<Vec<Event>, ReduceError> {
+    if active.completed {
+        return Ok(vec![Event::AttemptNoOp {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: Some(active.attempt_id.clone()),
+            reason: NoOpReason::AlreadyCompleted,
+        }]);
+    }
+    let token = raw_input.trim();
+    if token.is_empty() {
+        return Ok(vec![Event::AttemptNoOp {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: Some(active.attempt_id.clone()),
+            reason: NoOpReason::EmptyInput,
+        }]);
+    }
+    let spec =
+        vocab_catalog
+            .find(&active.vocab_item_id)
+            .ok_or_else(|| ReduceError::MissingVocabItem {
+                vocab_item_id: active.vocab_item_id.clone(),
+            })?;
+    let elapsed_active_ms = tick_ms.saturating_sub(active.started_at_ms).max(0) as u64;
+
+    match grade_vocab_input(spec, token) {
+        VocabGradeOutcome::Matched => {
+            let assisted = active.hints_used > 0 || active.had_error;
+            let first_attempt_clean = !assisted;
+            let evidence = if first_attempt_clean {
+                VocabEvidenceKind::VocabStandaloneRecall
+            } else {
+                VocabEvidenceKind::VocabStandaloneAssisted
+            };
+            Ok(vec![Event::VocabAttemptGraded {
+                session_rev: next_rev,
+                request_id,
+                tick_ms,
+                attempt_id: active.attempt_id.clone(),
+                lp_id: spec.lp_id.clone(),
+                evidence,
+                first_attempt_clean,
+                assisted,
+                elapsed_active_ms,
+            }])
+        }
+        VocabGradeOutcome::LoneFragment => Ok(vec![Event::AttemptRejected {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: active.attempt_id.clone(),
+            submitted_input: token.to_string(),
+            reason: RejectReason::LoneFragment,
+            evidence: Vec::new(),
+        }]),
+        VocabGradeOutcome::ConfusableNearMiss { .. } => {
+            let mut events = Vec::new();
+            if !active.primary_evidence_recorded {
+                events.push(Event::VocabAttemptGraded {
+                    session_rev: next_rev,
+                    request_id: request_id.clone(),
+                    tick_ms,
+                    attempt_id: active.attempt_id.clone(),
+                    lp_id: spec.lp_id.clone(),
+                    evidence: VocabEvidenceKind::VocabStandaloneError,
+                    first_attempt_clean: false,
+                    assisted: active.hints_used > 0,
+                    elapsed_active_ms,
+                });
+            }
+            events.push(Event::AttemptRejected {
+                session_rev: next_rev,
+                request_id,
+                tick_ms,
+                attempt_id: active.attempt_id.clone(),
+                submitted_input: token.to_string(),
+                reason: RejectReason::ConfusableNearMiss,
+                evidence: Vec::new(),
+            });
+            Ok(events)
+        }
+        VocabGradeOutcome::Unmatched => {
+            let mut events = Vec::new();
+            if !active.primary_evidence_recorded {
+                events.push(Event::VocabAttemptGraded {
+                    session_rev: next_rev,
+                    request_id: request_id.clone(),
+                    tick_ms,
+                    attempt_id: active.attempt_id.clone(),
+                    lp_id: spec.lp_id.clone(),
+                    evidence: VocabEvidenceKind::VocabStandaloneError,
+                    first_attempt_clean: false,
+                    assisted: active.hints_used > 0,
+                    elapsed_active_ms,
+                });
+            }
+            events.push(Event::AttemptRejected {
+                session_rev: next_rev,
+                request_id,
+                tick_ms,
+                attempt_id: active.attempt_id.clone(),
+                submitted_input: token.to_string(),
+                reason: RejectReason::UnmatchedToken,
+                evidence: Vec::new(),
+            });
+            Ok(events)
+        }
+    }
+}
+
+fn handle_vocab_hint(
+    vocab_catalog: &VocabCatalog,
+    active: &ActiveVocabAttemptState,
+    next_rev: SessionRev,
+    request_id: RequestId,
+    tick_ms: i64,
+) -> Result<Vec<Event>, ReduceError> {
+    if active.completed {
+        return Ok(vec![Event::AttemptNoOp {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: Some(active.attempt_id.clone()),
+            reason: NoOpReason::AlreadyCompleted,
+        }]);
+    }
+    let spec =
+        vocab_catalog
+            .find(&active.vocab_item_id)
+            .ok_or_else(|| ReduceError::MissingVocabItem {
+                vocab_item_id: active.vocab_item_id.clone(),
+            })?;
+    let Some(cue) = spec
+        .hint_cues
+        .iter()
+        .find(|c| !active.hint_cues.contains(c))
+    else {
+        return Ok(vec![Event::AttemptNoOp {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: Some(active.attempt_id.clone()),
+            reason: NoOpReason::NoMoreHints,
+        }]);
+    };
+    Ok(vec![Event::HintIssued {
+        session_rev: next_rev,
+        request_id,
+        tick_ms,
+        attempt_id: active.attempt_id.clone(),
+        hint_level: active.hints_used.saturating_add(1),
+        cue_code: cue.clone(),
+        evidence: Vec::new(),
+    }])
+}
+
+fn handle_vocab_give_up(
+    vocab_catalog: &VocabCatalog,
+    active: &ActiveVocabAttemptState,
+    next_rev: SessionRev,
+    request_id: RequestId,
+    tick_ms: i64,
+) -> Result<Vec<Event>, ReduceError> {
+    if active.completed {
+        return Ok(vec![Event::AttemptNoOp {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: Some(active.attempt_id.clone()),
+            reason: NoOpReason::AlreadyCompleted,
+        }]);
+    }
+    let spec =
+        vocab_catalog
+            .find(&active.vocab_item_id)
+            .ok_or_else(|| ReduceError::MissingVocabItem {
+                vocab_item_id: active.vocab_item_id.clone(),
+            })?;
+    let elapsed_active_ms = tick_ms.saturating_sub(active.started_at_ms).max(0) as u64;
+    Ok(vec![Event::VocabAttemptGraded {
+        session_rev: next_rev,
+        request_id,
+        tick_ms,
+        attempt_id: active.attempt_id.clone(),
+        lp_id: spec.lp_id.clone(),
+        evidence: VocabEvidenceKind::VocabStandaloneExposed,
+        first_attempt_clean: false,
+        assisted: active.hints_used > 0,
+        elapsed_active_ms,
+    }])
+}
+
+fn handle_vocab_feedback(
+    vocab_catalog: &VocabCatalog,
+    active: &ActiveVocabAttemptState,
+    next_rev: SessionRev,
+    request_id: RequestId,
+    tick_ms: i64,
+    category: FeedbackCategory,
+    note: Option<String>,
+) -> Result<Vec<Event>, ReduceError> {
+    let mut events = vec![Event::FeedbackRecorded {
+        session_rev: next_rev,
+        request_id: request_id.clone(),
+        tick_ms,
+        attempt_id: Some(active.attempt_id.clone()),
+        category,
+        note,
+        abstained_evidence: Vec::new(),
+    }];
+    if !active.completed && category == FeedbackCategory::UnseenValidAlt {
+        let spec = vocab_catalog.find(&active.vocab_item_id).ok_or_else(|| {
+            ReduceError::MissingVocabItem {
+                vocab_item_id: active.vocab_item_id.clone(),
+            }
+        })?;
+        let elapsed_active_ms = tick_ms.saturating_sub(active.started_at_ms).max(0) as u64;
+        events.push(Event::VocabAttemptGraded {
+            session_rev: next_rev,
+            request_id,
+            tick_ms,
+            attempt_id: active.attempt_id.clone(),
+            lp_id: spec.lp_id.clone(),
+            evidence: VocabEvidenceKind::VocabStandaloneAbstain,
+            first_attempt_clean: false,
+            assisted: active.hints_used > 0,
+            elapsed_active_ms,
+        });
+    }
+    Ok(events)
 }

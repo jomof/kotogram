@@ -1,9 +1,75 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AttemptId, ClockTick, CorpusTicket, EditionRef, EvidenceRecord, FixtureKind, JlptBand,
-    PromptId, RegisterFormality, RequestId, Seed, SessionRev,
+    AttemptId, ClockTick, CorpusTicket, EditionRef, EvidenceChannel, EvidenceRecord, FixtureKind,
+    JlptBand, LpId, PromptId, RegisterFormality, RequestId, Seed, SessionRev, VocabEvidenceKind,
+    VocabItemId,
 };
+
+/// Technical feedback codes emitted for standalone vocabulary mode (mapped to
+/// Opus-authored labels by UI packs; zero embedded human-facing prose).
+pub const FEEDBACK_VOCAB_MODE_ACTIVE: &str = "VOCAB_MODE_ACTIVE";
+pub const FEEDBACK_VOCAB_RECALL_CORRECT: &str = "VOCAB_RECALL_CORRECT";
+pub const FEEDBACK_VOCAB_RECALL_ERROR: &str = "VOCAB_RECALL_ERROR";
+pub const FEEDBACK_VOCAB_CONFUSABLE_NEAR_MISS: &str = "VOCAB_CONFUSABLE_NEAR_MISS";
+pub const FEEDBACK_VOCAB_ASSISTED_COMPLETE: &str = "VOCAB_ASSISTED_COMPLETE";
+pub const FEEDBACK_VOCAB_ABSTAIN_CHALLENGED: &str = "VOCAB_ABSTAIN_CHALLENGED";
+pub const FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS: &str = "VOCAB_NO_ELIGIBLE_ITEMS";
+
+/// High-level learner study mode controlling item selection and grading channel.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum StudyActivityMode {
+    /// Default Kotogram loop: full contextual sentence production (G ∪ V).
+    #[default]
+    SentenceProduction,
+    /// Standalone single-LP vocabulary quiz and review (V only; zero sentence-mastery substitution).
+    VocabStandalone,
+    /// Interleaved session alternating contextual sentence turns with bounded standalone vocab
+    /// warm-ups/reviews under the shared active-time budget.
+    MixedInterleaved,
+}
+
+impl StudyActivityMode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::SentenceProduction => "sentence_production",
+            Self::VocabStandalone => "vocab_standalone",
+            Self::MixedInterleaved => "mixed_interleaved",
+        }
+    }
+
+    pub fn is_sentence_production(&self) -> bool {
+        matches!(self, Self::SentenceProduction)
+    }
+}
+
+/// Prompt kind for `EvidenceChannel::VocabStandalone` turns.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum VocabQuizKind {
+    /// Sense cue (+ optional register/domain tag) -> learner types target surface.
+    #[default]
+    MeaningToSurface,
+    /// Orthographic form -> learner types kana reading.
+    SurfaceToReading,
+    /// Contrastive sense cue distinguishing linked confusable sibling -> learner types target word.
+    ConfusableDisambiguation,
+}
+
+impl VocabQuizKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::MeaningToSurface => "meaning_to_surface",
+            Self::SurfaceToReading => "surface_to_reading",
+            Self::ConfusableDisambiguation => "confusable_disambiguation",
+        }
+    }
+}
 
 /// Category for learner feedback submitted on an attempt or session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -25,6 +91,9 @@ pub enum FeedbackCategory {
 pub enum Command {
     SessionNext,
     SessionResume,
+    SessionSetActivityMode {
+        mode: StudyActivityMode,
+    },
     AttemptApply {
         input: String,
     },
@@ -67,6 +136,7 @@ pub enum RejectReason {
     RegisterMismatch,
     LoneFragment,
     UnmatchedToken,
+    ConfusableNearMiss,
 }
 
 /// Append-only domain event emitted by the pure reducer.
@@ -170,6 +240,34 @@ pub enum Event {
         tick_ms: i64,
         ticket: CorpusTicket,
     },
+    ActivityModeChanged {
+        session_rev: SessionRev,
+        request_id: RequestId,
+        tick_ms: i64,
+        mode: StudyActivityMode,
+    },
+    VocabQuizDealt {
+        session_rev: SessionRev,
+        request_id: RequestId,
+        tick_ms: i64,
+        edition: EditionRef,
+        attempt_id: AttemptId,
+        vocab_item_id: VocabItemId,
+        quiz_kind: VocabQuizKind,
+        fixture_kind: FixtureKind,
+        seed: Seed,
+    },
+    VocabAttemptGraded {
+        session_rev: SessionRev,
+        request_id: RequestId,
+        tick_ms: i64,
+        attempt_id: AttemptId,
+        lp_id: LpId,
+        evidence: VocabEvidenceKind,
+        first_attempt_clean: bool,
+        assisted: bool,
+        elapsed_active_ms: u64,
+    },
 }
 
 /// High-level mode of the projected learner view.
@@ -239,6 +337,13 @@ pub struct PromptView {
     pub had_error: bool,
     pub abstained: bool,
     pub given_up: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "EvidenceChannel::is_sentence_production"
+    )]
+    pub activity_channel: EvidenceChannel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocab_quiz_kind: Option<VocabQuizKind>,
 }
 
 /// Learner-safe view returned by the reducer.
@@ -249,6 +354,11 @@ pub struct View {
     pub session_rev: SessionRev,
     pub edition: EditionRef,
     pub mode: SessionMode,
+    #[serde(
+        default,
+        skip_serializing_if = "StudyActivityMode::is_sentence_production"
+    )]
+    pub activity_mode: StudyActivityMode,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_prompt: Option<PromptView>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -277,6 +387,10 @@ pub struct ProfileSummary {
     pub unaided_error_count: u64,
     pub abstain_count: u64,
     pub pending_tickets: usize,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub vocab_standalone_completed_count: u64,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub vocab_standalone_unaided_count: u64,
 }
 
 /// Pure deterministic reducer contract (Plan §8):

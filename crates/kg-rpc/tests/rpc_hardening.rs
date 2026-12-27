@@ -14,8 +14,8 @@ use kg_rpc::{
     ERR_SESSION_REV_CONFLICT, FixedClock, HttpRpcConfig, HttpRpcServer, HttpServerError,
     JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, MAX_STDIO_LINE_BYTES, METHOD_ATTEMPT_APPLY,
     METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP,
-    METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, RpcDispatcher,
-    SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
+    METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    RpcDispatcher, SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
 };
 use kg_store::{
     Checkpoint, CommitInput, CommitOutcome, EventStore, ProfileExport, ProfileProjection,
@@ -138,6 +138,12 @@ fn valid_params_for(method: &str, request_id: Uuid, session_rev: u64, session_id
         }),
         METHOD_SESSION_RESUME => json!({
             "session_id": session_id
+        }),
+        METHOD_SESSION_SET_MODE => json!({
+            "request_id": request_id,
+            "session_rev": session_rev,
+            "session_id": session_id,
+            "activity_mode": "vocab_standalone"
         }),
         METHOD_FEEDBACK_SUBMIT => json!({
             "request_id": request_id,

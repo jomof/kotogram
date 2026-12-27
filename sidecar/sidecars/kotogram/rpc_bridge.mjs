@@ -21,6 +21,7 @@ export const ALLOWED_RPC_METHODS = new Set([
   'session.hint',
   'session.give_up',
   'session.resume',
+  'session.set_mode',
   'feedback.submit',
   'profile.summary',
 ]);

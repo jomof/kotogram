@@ -4,10 +4,13 @@ use std::path::PathBuf;
 use anyhow::Result;
 use clap::{Args, ValueEnum};
 use kg_contracts::{
-    ClockTick, Command, CommandEnvelope, EditionRef, Event, FeedbackCategory, FixtureKind,
-    ProfileSummary, Reducer, RequestId, Seed, View,
+    ClockTick, Command, CommandEnvelope, EditionRef, Event, EvidenceChannel, FeedbackCategory,
+    FixtureKind, ProfileSummary, Reducer, RequestId, Seed, StudyActivityMode, View,
 };
-use kg_core::{apply_events, profile_summary, symbolic_smoke_catalog, CoreEngine, SessionState};
+use kg_core::{
+    apply_events, profile_summary, symbolic_smoke_catalog, symbolic_vocab_catalog, CoreEngine,
+    SessionState,
+};
 use serde::Serialize;
 
 /// Color output preference (`kg play` emits plain monochrome text and honours `NO_COLOR`).
@@ -16,6 +19,25 @@ pub enum ColorChoice {
     #[default]
     Auto,
     Never,
+}
+
+/// Startup study activity mode (`docs/spec/standalone-vocab-mode.md` §7.1).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+pub enum ActivityModeArg {
+    #[default]
+    Sentence,
+    Vocab,
+    Mixed,
+}
+
+impl From<ActivityModeArg> for StudyActivityMode {
+    fn from(arg: ActivityModeArg) -> Self {
+        match arg {
+            ActivityModeArg::Sentence => Self::SentenceProduction,
+            ActivityModeArg::Vocab => Self::VocabStandalone,
+            ActivityModeArg::Mixed => Self::MixedInterleaved,
+        }
+    }
 }
 
 #[derive(Debug, Args)]
@@ -60,6 +82,10 @@ pub struct PlayArgs {
     /// Color output mode (`NO_COLOR` is always honoured; `kg play` emits zero ANSI color codes).
     #[arg(long, value_enum, value_name = "WHEN", default_value_t = ColorChoice::Auto)]
     pub color: ColorChoice,
+
+    /// Study activity mode (`sentence`, `vocab`, or `mixed`; defaults to `sentence`).
+    #[arg(long, value_enum, value_name = "MODE", default_value_t = ActivityModeArg::Sentence, conflicts_with_all = ["check_preview", "smoke"])]
+    pub mode: ActivityModeArg,
 }
 
 #[derive(Debug, Serialize)]
@@ -97,7 +123,8 @@ impl Driver {
     fn new(seed: u64, clock_ms: i64, step_ms: i64) -> Self {
         let edition = EditionRef::unratified();
         Self {
-            engine: CoreEngine::new(symbolic_smoke_catalog()),
+            engine: CoreEngine::new(symbolic_smoke_catalog())
+                .with_vocab_catalog(symbolic_vocab_catalog()),
             state: SessionState::new(edition.clone()),
             edition,
             seed: Seed(seed),
@@ -159,6 +186,12 @@ pub fn run(args: PlayArgs) -> Result<()> {
     let clock_ms = args.clock_ms.unwrap_or(1_700_000_000_000);
     let step_ms = args.step_ms.unwrap_or(1_000);
     let mut driver = Driver::new(seed, clock_ms, step_ms);
+    let activity_mode = StudyActivityMode::from(args.mode);
+    if activity_mode != StudyActivityMode::SentenceProduction {
+        let _ = driver.dispatch(Command::SessionSetActivityMode {
+            mode: activity_mode,
+        })?;
+    }
     if args.smoke {
         run_smoke(&mut driver, args.json)
     } else {
@@ -280,7 +313,7 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
     if !as_json {
         println!("[SYMBOLIC_FIXTURE] Cross-level smoke loop (0 rubric pts; opaque test tokens only, not Japanese lessons).");
         println!(
-            "Commands: :next | :hint | :giveup | :challenge | :resume | :status | :quit | <token>"
+            "Commands: :next | :hint | :giveup | :challenge | :resume | :mode <sentence|vocab|mixed> | :status | :quit | <token>"
         );
     }
 
@@ -303,6 +336,15 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
             ":hint" | ":h" => Command::SessionHint,
             ":giveup" => Command::SessionGiveUp,
             ":resume" => Command::SessionResume,
+            ":mode sentence" => Command::SessionSetActivityMode {
+                mode: StudyActivityMode::SentenceProduction,
+            },
+            ":mode vocab" => Command::SessionSetActivityMode {
+                mode: StudyActivityMode::VocabStandalone,
+            },
+            ":mode mixed" => Command::SessionSetActivityMode {
+                mode: StudyActivityMode::MixedInterleaved,
+            },
             ":challenge" => Command::FeedbackSubmit {
                 category: FeedbackCategory::UnseenValidAlt,
                 note: None,
@@ -313,14 +355,17 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
                     println!("{}", serde_json::to_string(&summary)?);
                 } else {
                     println!(
-                        "[STATUS] rev={} score={} completed={} clean={} assisted={} errors={} abstains={}",
+                        "[STATUS] rev={} score={} completed={} clean={} assisted={} errors={} abstains={} mode={} vocab_completed={} vocab_unaided={}",
                         summary.session_rev.value(),
                         summary.score,
                         summary.completed_attempts,
                         summary.first_attempt_clean_count,
                         summary.assisted_completion_count,
                         summary.unaided_error_count,
-                        summary.abstain_count
+                        summary.abstain_count,
+                        driver.state.activity_mode.as_str(),
+                        summary.vocab_standalone_completed_count,
+                        summary.vocab_standalone_unaided_count
                     );
                 }
                 stdout.flush()?;
@@ -356,8 +401,16 @@ fn print_view(view: &View, as_json: bool) -> Result<()> {
             }
             out
         };
+        let channel_tag = if p.activity_channel == EvidenceChannel::VocabStandalone {
+            match p.vocab_quiz_kind {
+                Some(kind) => format!(" [vocab_standalone:{}]", kind.as_str()),
+                None => " [vocab_standalone]".to_string(),
+            }
+        } else {
+            String::new()
+        };
         println!(
-            "[rev={}] [{}] [{:?}] {} (fixture={:?}, rubric_eligible={})",
+            "[rev={}] [{}] [{:?}]{channel_tag} {} (fixture={:?}, rubric_eligible={})",
             view.session_rev.value(),
             p.attempt_id,
             p.band,

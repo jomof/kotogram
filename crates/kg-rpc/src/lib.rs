@@ -8,6 +8,7 @@ pub mod pack;
 pub mod protocol;
 pub mod stdio;
 pub mod trust;
+pub(crate) mod vocab_rpc;
 
 pub use core_engine::{CoreSessionEngine, DealMode};
 pub use dispatcher::RpcDispatcher;
@@ -23,7 +24,7 @@ pub use protocol::{
     ERR_UNAUTHORIZED, FeedbackKind, JSONRPC_VERSION, JsonRpcError, JsonRpcRequest, JsonRpcResponse,
     METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_SUMMARY,
     METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
-    SUPPORTED_METHODS, SessionMode,
+    METHOD_SESSION_SET_MODE, SUPPORTED_METHODS, SessionMode,
 };
 pub use stdio::{MAX_STDIO_LINE_BYTES, serve_stdio};
 pub use trust::{AuthContext, Clock, FORBIDDEN_CLIENT_FIELDS, FixedClock, SystemClock};

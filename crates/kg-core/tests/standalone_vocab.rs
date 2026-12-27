@@ -1,0 +1,501 @@
+use kg_contracts::{
+    ClockTick, Command, CommandEnvelope, EditionRef, Event, EvidenceChannel, FeedbackCategory,
+    FixtureKind, JlptBand, LpId, LpKind, Reducer, RejectReason, RequestId, Seed, SessionMode,
+    SessionRev, StudyActivityMode, View, VocabEvidenceKind, VocabItemId, VocabQuizKind,
+    FEEDBACK_VOCAB_ABSTAIN_CHALLENGED, FEEDBACK_VOCAB_ASSISTED_COMPLETE,
+    FEEDBACK_VOCAB_CONFUSABLE_NEAR_MISS, FEEDBACK_VOCAB_MODE_ACTIVE,
+    FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS, FEEDBACK_VOCAB_RECALL_CORRECT, FEEDBACK_VOCAB_RECALL_ERROR,
+};
+use kg_core::{
+    apply_events, profile_summary, symbolic_smoke_catalog, symbolic_vocab_catalog, CoreEngine,
+    SessionState, VocabCatalog, VocabItemSpec,
+};
+
+fn req(n: u64) -> RequestId {
+    RequestId::new(format!("22222222-0000-4000-8000-{n:012x}")).unwrap()
+}
+
+fn env(n: u64, rev: u64, command: Command) -> CommandEnvelope {
+    CommandEnvelope {
+        request_id: req(n),
+        session_rev: SessionRev(rev),
+        command,
+    }
+}
+
+fn assert_no_vocab_leak(view: &View, spec: &VocabItemSpec) {
+    let raw = serde_json::to_string(view).unwrap();
+    for secret in spec
+        .all_secret_tokens()
+        .into_iter()
+        .chain([spec.vocab_item_id.as_str(), spec.lp_id.as_str()])
+    {
+        assert!(
+            !raw.contains(secret),
+            "LEAK: secret token {secret:?} appeared in pre-close View: {raw}"
+        );
+    }
+}
+
+#[test]
+fn mode_switch_preserves_active_sentence_and_vocab_has_zero_leaks_or_contextual_pollution() {
+    let vocab = symbolic_vocab_catalog();
+    let engine = CoreEngine::new(symbolic_smoke_catalog()).with_vocab_catalog(vocab.clone());
+    let edition = EditionRef::unratified();
+    let seed = Seed(0);
+    let mut state = SessionState::new(edition.clone());
+
+    // Start a sentence attempt.
+    let (ev, v1) = engine
+        .reduce(
+            &state,
+            &env(1, 0, Command::SessionNext),
+            ClockTick(100),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    assert_eq!(v1.activity_mode, StudyActivityMode::SentenceProduction);
+    assert_eq!(
+        v1.active_prompt.as_ref().unwrap().activity_channel,
+        EvidenceChannel::SentenceProduction
+    );
+
+    // Switch to VocabStandalone mid-attempt: active sentence is NOT forfeited.
+    let (ev, v2) = engine
+        .reduce(
+            &state,
+            &env(
+                2,
+                1,
+                Command::SessionSetActivityMode {
+                    mode: StudyActivityMode::VocabStandalone,
+                },
+            ),
+            ClockTick(200),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    assert_eq!(v2.activity_mode, StudyActivityMode::VocabStandalone);
+    assert_eq!(
+        v2.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_MODE_ACTIVE
+    );
+    assert!(state.active.is_some());
+    assert_eq!(
+        v2.active_prompt.as_ref().unwrap().activity_channel,
+        EvidenceChannel::SentenceProduction
+    );
+
+    // Next deal enters VocabStandalone (item 0: MeaningToSurface).
+    let (ev, v3) = engine
+        .reduce(
+            &state,
+            &env(3, 2, Command::SessionNext),
+            ClockTick(300),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let item0 = &vocab.items[0];
+    let pv = v3.active_prompt.as_ref().unwrap();
+    assert_eq!(pv.activity_channel, EvidenceChannel::VocabStandalone);
+    assert_eq!(pv.vocab_quiz_kind, Some(VocabQuizKind::MeaningToSurface));
+    assert_eq!(pv.collapsed_partial, "___");
+    assert!(pv.more_needed);
+    assert_no_vocab_leak(&v3, item0);
+
+    // Bare fragment rejection is non-punitive (no VocabStandaloneError).
+    let (ev, v_frag) = engine
+        .reduce(
+            &state,
+            &env(
+                4,
+                3,
+                Command::AttemptSubmit {
+                    input: "sym_frag_x".to_string(),
+                },
+            ),
+            ClockTick(400),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    assert!(!v_frag.active_prompt.as_ref().unwrap().had_error);
+    assert!(state.vocab_evidence_log.is_empty());
+
+    // Confusable sibling emits ConfusableNearMiss + VocabStandaloneError + zero leak.
+    let (ev, v_conf) = engine
+        .reduce(
+            &state,
+            &env(
+                5,
+                4,
+                Command::AttemptSubmit {
+                    input: "sym_word_a_conf".to_string(),
+                },
+            ),
+            ClockTick(500),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(ev.iter().any(|e| matches!(
+        e,
+        Event::VocabAttemptGraded {
+            evidence: VocabEvidenceKind::VocabStandaloneError,
+            ..
+        }
+    )));
+    assert!(ev.iter().any(|e| matches!(
+        e,
+        Event::AttemptRejected {
+            reason: RejectReason::ConfusableNearMiss,
+            ..
+        }
+    )));
+    assert_eq!(
+        v_conf.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_CONFUSABLE_NEAR_MISS
+    );
+    assert_no_vocab_leak(&v_conf, item0);
+    state = apply_events(&state, &ev);
+
+    // Correct answer after confusable error -> VocabStandaloneAssisted (no retry laundering!).
+    let (ev, v_retry) = engine
+        .reduce(
+            &state,
+            &env(
+                6,
+                5,
+                Command::AttemptSubmit {
+                    input: "sym_word_a".to_string(),
+                },
+            ),
+            ClockTick(650),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev.as_slice(),
+        [Event::VocabAttemptGraded {
+            evidence: VocabEvidenceKind::VocabStandaloneAssisted,
+            first_attempt_clean: false,
+            assisted: true,
+            elapsed_active_ms: 350,
+            ..
+        }]
+    ));
+    assert_eq!(
+        v_retry.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_ASSISTED_COMPLETE
+    );
+    assert_eq!(v_retry.mode, SessionMode::CompletedAttempt);
+    state = apply_events(&state, &ev);
+
+    // Item 1 (SurfaceToReading): rejects orthographic surface, then accepts reading on clean item 2.
+    let (ev, v_deal1) = engine
+        .reduce(
+            &state,
+            &env(7, 6, Command::SessionNext),
+            ClockTick(700),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    assert_no_vocab_leak(&v_deal1, &vocab.items[1]);
+    let (ev, v_ortho_err) = engine
+        .reduce(
+            &state,
+            &env(
+                8,
+                7,
+                Command::AttemptSubmit {
+                    input: "sym_ortho_b".to_string(),
+                },
+            ),
+            ClockTick(800),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert_eq!(
+        v_ortho_err.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_RECALL_ERROR
+    );
+    state = apply_events(&state, &ev);
+    // Give up records VocabStandaloneExposed.
+    let (ev, v_gu) = engine
+        .reduce(
+            &state,
+            &env(9, 8, Command::SessionGiveUp),
+            ClockTick(900),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev.as_slice(),
+        [Event::VocabAttemptGraded {
+            evidence: VocabEvidenceKind::VocabStandaloneExposed,
+            ..
+        }]
+    ));
+    assert_eq!(v_gu.mode, SessionMode::CompletedAttempt);
+    state = apply_events(&state, &ev);
+
+    // Item 2 (ConfusableDisambiguation): clean first-attempt recall -> VocabStandaloneRecall.
+    let (ev, v_deal2) = engine
+        .reduce(
+            &state,
+            &env(10, 9, Command::SessionNext),
+            ClockTick(1000),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    assert_no_vocab_leak(&v_deal2, &vocab.items[2]);
+    let (ev, v_clean) = engine
+        .reduce(
+            &state,
+            &env(
+                11,
+                10,
+                Command::AttemptSubmit {
+                    input: "sym_word_c".to_string(),
+                },
+            ),
+            ClockTick(1100),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev.as_slice(),
+        [Event::VocabAttemptGraded {
+            evidence: VocabEvidenceKind::VocabStandaloneRecall,
+            first_attempt_clean: true,
+            assisted: false,
+            ..
+        }]
+    ));
+    assert_eq!(
+        v_clean.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_RECALL_CORRECT
+    );
+    state = apply_events(&state, &ev);
+
+    // Idempotent replay produces zero duplicate events and unchanged counts.
+    let (ev_dup, _) = engine
+        .reduce(
+            &state,
+            &env(
+                11,
+                10,
+                Command::AttemptSubmit {
+                    input: "sym_word_c".to_string(),
+                },
+            ),
+            ClockTick(1150),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(ev_dup.is_empty());
+
+    // Hint + unseen-alt abstain on next item.
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(12, 11, Command::SessionNext),
+            ClockTick(1200),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let (ev, v_hint) = engine
+        .reduce(
+            &state,
+            &env(13, 12, Command::SessionHint),
+            ClockTick(1250),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert_no_vocab_leak(&v_hint, item0);
+    state = apply_events(&state, &ev);
+    let (ev, v_abs) = engine
+        .reduce(
+            &state,
+            &env(
+                14,
+                13,
+                Command::FeedbackSubmit {
+                    category: FeedbackCategory::UnseenValidAlt,
+                    note: None,
+                },
+            ),
+            ClockTick(1300),
+            seed,
+            &edition,
+        )
+        .unwrap();
+    assert!(ev.iter().any(|e| matches!(
+        e,
+        Event::VocabAttemptGraded {
+            evidence: VocabEvidenceKind::VocabStandaloneAbstain,
+            ..
+        }
+    )));
+    assert_eq!(
+        v_abs.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_ABSTAIN_CHALLENGED
+    );
+    state = apply_events(&state, &ev);
+
+    // Zero contextual pollution.
+    let summary = profile_summary(&state);
+    assert_eq!(summary.completed_attempts, 0);
+    assert_eq!(summary.first_attempt_clean_count, 0);
+    assert_eq!(summary.unaided_error_count, 0);
+    assert_eq!(summary.abstain_count, 0);
+    assert_eq!(summary.score, 0);
+    assert!(state.evidence_log.is_empty());
+    assert_eq!(summary.vocab_standalone_completed_count, 2);
+    assert_eq!(summary.vocab_standalone_unaided_count, 1);
+    assert!(state
+        .vocab_evidence_log
+        .iter()
+        .any(|r| r.kind == VocabEvidenceKind::VocabStandaloneError));
+}
+
+#[test]
+fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
+    let ineligible_catalog = VocabCatalog {
+        items: vec![
+            VocabItemSpec {
+                vocab_item_id: VocabItemId::new("sym.vocab.holdout").unwrap(),
+                lp_id: LpId::new("sym.lp.v.holdout").unwrap(),
+                lp_kind: LpKind::LexemeSense,
+                fixture_kind: FixtureKind::SymbolicFixture,
+                rubric_points_eligible: false,
+                band: JlptBand::N5,
+                quiz_kind: VocabQuizKind::MeaningToSurface,
+                prompt_token: "[SYM:HOLDOUT]".to_string(),
+                required_register: None,
+                accepted_surfaces: vec!["secret_holdout".to_string()],
+                canonical_display: "SECRET_HOLDOUT".to_string(),
+                accepted_readings: Vec::new(),
+                hint_cues: Vec::new(),
+                confusables: Vec::new(),
+                is_holdout: true,
+                is_root: false,
+            },
+            VocabItemSpec {
+                vocab_item_id: VocabItemId::new("sym.vocab.grammar").unwrap(),
+                lp_id: LpId::new("sym.lp.g.grammar").unwrap(),
+                lp_kind: LpKind::Grammar,
+                fixture_kind: FixtureKind::SymbolicFixture,
+                rubric_points_eligible: false,
+                band: JlptBand::N5,
+                quiz_kind: VocabQuizKind::MeaningToSurface,
+                prompt_token: "[SYM:GRAM]".to_string(),
+                required_register: None,
+                accepted_surfaces: vec!["secret_gram".to_string()],
+                canonical_display: "SECRET_GRAM".to_string(),
+                accepted_readings: Vec::new(),
+                hint_cues: Vec::new(),
+                confusables: Vec::new(),
+                is_holdout: false,
+                is_root: false,
+            },
+        ],
+    };
+    let engine = CoreEngine::new(symbolic_smoke_catalog()).with_vocab_catalog(ineligible_catalog);
+    let edition = EditionRef::unratified();
+    let mut state = SessionState::new(edition.clone());
+
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(
+                1,
+                0,
+                Command::SessionSetActivityMode {
+                    mode: StudyActivityMode::VocabStandalone,
+                },
+            ),
+            ClockTick(10),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let (ev, view) = engine
+        .reduce(
+            &state,
+            &env(2, 1, Command::SessionNext),
+            ClockTick(20),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    assert!(matches!(
+        ev.as_slice(),
+        [Event::CorpusTicketRequested { .. }]
+    ));
+    assert_eq!(view.mode, SessionMode::NoApprovedContent);
+    assert_eq!(
+        view.last_feedback.as_ref().unwrap().code,
+        FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS
+    );
+
+    // MixedInterleaved alternates sentence -> vocab -> sentence -> vocab.
+    let mixed_engine =
+        CoreEngine::new(symbolic_smoke_catalog()).with_vocab_catalog(symbolic_vocab_catalog());
+    let mut mstate = SessionState::new(edition.clone());
+    let (ev, _) = mixed_engine
+        .reduce(
+            &mstate,
+            &env(
+                10,
+                0,
+                Command::SessionSetActivityMode {
+                    mode: StudyActivityMode::MixedInterleaved,
+                },
+            ),
+            ClockTick(10),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    mstate = apply_events(&mstate, &ev);
+    let expected = [
+        EvidenceChannel::SentenceProduction,
+        EvidenceChannel::VocabStandalone,
+        EvidenceChannel::SentenceProduction,
+        EvidenceChannel::VocabStandalone,
+    ];
+    for (idx, exp) in expected.into_iter().enumerate() {
+        let (ev, v) = mixed_engine
+            .reduce(
+                &mstate,
+                &env(20 + idx as u64, (idx + 1) as u64, Command::SessionNext),
+                ClockTick(100 + idx as i64),
+                Seed(0),
+                &edition,
+            )
+            .unwrap();
+        mstate = apply_events(&mstate, &ev);
+        assert_eq!(v.active_prompt.as_ref().unwrap().activity_channel, exp);
+    }
+}

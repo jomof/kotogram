@@ -37,8 +37,10 @@ const CSS = `
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
 }
 :host([data-surface="bg"]) { --kg-surface: var(--kg-bg); }
-:host([data-action-fg="fg"]) button.main { color: var(--kg-fg); }
-:host([data-action-fg="bg"]) button.main { color: var(--kg-bg); }
+:host([data-action-fg="fg"]) button.main,
+:host([data-action-fg="fg"]) .mode-switch button[aria-checked="true"] { color: var(--kg-fg); }
+:host([data-action-fg="bg"]) button.main,
+:host([data-action-fg="bg"]) .mode-switch button[aria-checked="true"] { color: var(--kg-bg); }
 *, *::before, *::after { box-sizing: border-box; }
 .root {
   all: initial;
@@ -195,6 +197,16 @@ button.main {
   background: var(--kg-action);
   border-color: var(--kg-action);
 }
+.mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5em;
+}
+.mode-switch button[aria-checked="true"] {
+  color: var(--kg-action-fg);
+  background: var(--kg-action);
+  border-color: var(--kg-action);
+}
 button:disabled {
   cursor: not-allowed;
   opacity: .72;
@@ -269,7 +281,21 @@ const FEEDBACK = Object.freeze({
   FEEDBACK_ABSTAIN_UNSEEN_ALT: ['', 'Set aside for review. It does not count for or against you.'],
   SESSION_REV_CONFLICT: ['', 'This session continued in another window. Your text is still here.'],
   NO_APPROVED_CONTENT_TICKET_QUEUED: ['', 'This installation has no approved lessons yet.'],
+  ACTIVITY_MODE_CHANGED: ['', ''],
+  VOCAB_MODE_ACTIVE: ['', ''],
+  VOCAB_RECALL_CORRECT: ['placed', 'Complete.'],
+  VOCAB_RECALL_ERROR: ['', 'Not placed. Your text is still here to edit.'],
+  VOCAB_CONFUSABLE_NEAR_MISS: ['differs', 'Not placed. Your text is still here to edit.'],
+  VOCAB_ASSISTED_COMPLETE: ['placed', 'Complete.'],
+  VOCAB_ABSTAIN_CHALLENGED: ['', 'Set aside for review. It does not count for or against you.'],
+  VOCAB_NO_ELIGIBLE_ITEMS: ['', 'This installation has no approved lessons yet.'],
 });
+
+const ACTIVITY_MODES = Object.freeze([
+  'sentence_production',
+  'vocab_standalone',
+  'mixed_interleaved',
+]);
 
 const ERR_SESSION_REV_CONFLICT = -32001;
 const ERR_UNAUTHORIZED = -32003;
@@ -916,11 +942,16 @@ function extractClosureResults(result) {
     for (const rec of evidence) {
       if (!isPlainObject(rec) || typeof rec.lp_id !== 'string' || !rec.lp_id.trim()) continue;
       const name = typeof rec.label === 'string' && rec.label.trim() ? rec.label.trim() : rec.lp_id.trim();
-      if (rec.kind === 'unaided_correct') {
+      if (rec.kind === 'unaided_correct' || rec.kind === 'vocab_standalone_recall') {
         firstTry.push(name);
-      } else if (rec.kind === 'assisted_or_hint' || rec.kind === 'unaided_error') {
+      } else if (
+        rec.kind === 'assisted_or_hint' ||
+        rec.kind === 'unaided_error' ||
+        rec.kind === 'vocab_standalone_assisted' ||
+        rec.kind === 'vocab_standalone_error'
+      ) {
         withHelp.push(name);
-      } else if (rec.kind === 'abstain_unseen_alt') {
+      } else if (rec.kind === 'abstain_unseen_alt' || rec.kind === 'vocab_standalone_abstain') {
         setAside.push(name);
       }
     }
@@ -950,6 +981,9 @@ export class KgPlay extends HTMLElement {
   #connectionGen = 0;
   #readyEmitted = false;
   #phase = 'disconnected';
+  #activityMode = 'sentence_production';
+  #activityChannel = 'sentence_production';
+  #vocabQuizKind = '';
   #kind = 'practice';
   #index = null;
   #about = null;
@@ -1172,8 +1206,29 @@ export class KgPlay extends HTMLElement {
       'aria-hidden': 'true',
     });
     n.kind = el('span');
+    n.channel = el('span', { className: 'channel' });
     n.count = el('span');
-    n.meta = el('div', { className: 'meta' }, n.kind, n.count);
+    n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
+    n.modeButtons = ACTIVITY_MODES.map((mode) =>
+      el('button', {
+        type: 'button',
+        role: 'radio',
+        'data-mode': mode,
+        'aria-checked': mode === 'sentence_production' ? 'true' : 'false',
+        tabIndex: mode === 'sentence_production' ? 0 : -1,
+        textContent: mode,
+      })
+    );
+    n.modeSwitch = el(
+      'div',
+      {
+        className: 'mode-switch',
+        part: 'mode-switch',
+        role: 'radiogroup',
+        'aria-label': 'activity_mode',
+      },
+      ...n.modeButtons
+    );
     n.prompt = el('h2', { id: 'prompt', part: 'prompt' });
     n.scene = el('p', { className: 'scene' });
     n.register = el('p', { className: 'register', part: 'register' });
@@ -1189,7 +1244,13 @@ export class KgPlay extends HTMLElement {
     });
     n.hints = el('ul', { className: 'hints', 'aria-label': 'Hint' });
     // Persistent live region node: never replaced so screen readers observe updates.
-    n.fb = el('p', { id: 'fb', className: 'fb', part: 'feedback', role: 'status' });
+    n.fb = el('p', {
+      id: 'fb',
+      className: 'fb',
+      part: 'feedback',
+      role: 'status',
+      'aria-live': 'polite',
+    });
     n.input = el('input', {
       id: 'in',
       part: 'input',
@@ -1239,6 +1300,7 @@ export class KgPlay extends HTMLElement {
       n.surfaceProbe,
       n.actionProbe,
       n.actionFgProbe,
+      n.modeSwitch,
       n.meta,
       n.prompt,
       n.scene,
@@ -1263,6 +1325,34 @@ export class KgPlay extends HTMLElement {
     n.show.addEventListener('click', () => void this.#handleGiveUp());
     n.challenge.addEventListener('click', () => this.#openChallengePanel());
     n.stop.addEventListener('click', () => this.#handleStop());
+    for (const btn of n.modeButtons) {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-mode');
+        if (mode) void this.#handleSetActivityMode(mode);
+      });
+    }
+    n.modeSwitch.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const idx = n.modeButtons.indexOf(event.target);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % n.modeButtons.length;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + n.modeButtons.length) % n.modeButtons.length;
+      } else if (event.key === 'Home') {
+        nextIdx = 0;
+      } else if (event.key === 'End') {
+        nextIdx = n.modeButtons.length - 1;
+      }
+      if (nextIdx !== -1) {
+        event.preventDefault();
+        const target = n.modeButtons[nextIdx];
+        target.focus();
+        const mode = target.getAttribute('data-mode');
+        if (mode) void this.#handleSetActivityMode(mode);
+      }
+    });
 
     n.input.addEventListener('compositionstart', () => {
       this.#composing = true;
@@ -1565,6 +1655,9 @@ export class KgPlay extends HTMLElement {
 
   #resetDisconnected() {
     this.#phase = 'disconnected';
+    this.#activityMode = 'sentence_production';
+    this.#activityChannel = 'sentence_production';
+    this.#vocabQuizKind = '';
     this.#promptText = '';
     this.#sceneText = '';
     this.#registerText = '';
@@ -1659,6 +1752,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       const active = isPlainObject(result.active_prompt)
         ? result.active_prompt
         : isPlainObject(result.view?.active_prompt)
@@ -1691,7 +1785,89 @@ export class KgPlay extends HTMLElement {
     }
   }
 
+  #syncActivityMeta(result, prompt) {
+    const mode =
+      (isPlainObject(result) && typeof result.activity_mode === 'string' && result.activity_mode) ||
+      '';
+    if (ACTIVITY_MODES.includes(mode)) {
+      this.#activityMode = mode;
+    }
+    const channel =
+      (isPlainObject(prompt) &&
+        typeof prompt.activity_channel === 'string' &&
+        prompt.activity_channel) ||
+      (isPlainObject(result) &&
+        typeof result.activity_channel === 'string' &&
+        result.activity_channel) ||
+      '';
+    if (channel === 'sentence_production' || channel === 'vocab_standalone') {
+      this.#activityChannel = channel;
+    }
+    const quizKind =
+      (isPlainObject(prompt) &&
+        typeof prompt.vocab_quiz_kind === 'string' &&
+        prompt.vocab_quiz_kind) ||
+      (isPlainObject(result) &&
+        typeof result.vocab_quiz_kind === 'string' &&
+        result.vocab_quiz_kind) ||
+      '';
+    if (channel === 'sentence_production') {
+      this.#vocabQuizKind = '';
+    } else if (quizKind) {
+      this.#vocabQuizKind = quizKind;
+    }
+  }
+
+  async #handleSetActivityMode(mode) {
+    if (
+      this.#inFlight ||
+      !this.#transport ||
+      !ACTIVITY_MODES.includes(mode) ||
+      mode === this.#activityMode
+    ) {
+      return;
+    }
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('session.set_mode', mode);
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        'session.set_mode',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          activity_mode: mode,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      this.#syncActivityMeta(result, null);
+      this.#render({ updateFeedback: false });
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
   #applyNewPrompt(result, prompt, feedbackCode) {
+    this.#syncActivityMeta(result, prompt);
     const isTeaching =
       (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
       isPlainObject(prompt.teaching);
@@ -1776,6 +1952,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       const prompt = isPlainObject(result.prompt)
         ? result.prompt
         : isPlainObject(result.active_prompt)
@@ -1839,6 +2016,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       const prompt = isPlainObject(result.prompt)
         ? result.prompt
         : isPlainObject(result.active_prompt)
@@ -2023,6 +2201,8 @@ export class KgPlay extends HTMLElement {
     const isReject =
       code === 'not_matched' ||
       code === 'REJECT_UNMATCHED_TOKEN' ||
+      code === 'VOCAB_RECALL_ERROR' ||
+      code === 'VOCAB_CONFUSABLE_NEAR_MISS' ||
       code === 'register_differs' ||
       code === 'REJECT_REGISTER_MISMATCH' ||
       code === 'register_mix' ||
@@ -2097,6 +2277,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       if (result.completed === true || result.phase === 'complete') {
         this.#enterComplete(result, 'complete');
       } else {
@@ -2188,6 +2369,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       const hintCode = extractServerFeedbackCode(result);
       const noMoreHints =
         hintCode === 'NOOP_NO_MORE_HINTS' ||
@@ -2263,6 +2445,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       this.#enterComplete(result, 'shown');
     } catch {
       if (gen !== this.#connectionGen) return;
@@ -2315,6 +2498,7 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      this.#syncActivityMeta(result, null);
       this.#canChallenge = false;
       this.#lastRejectedInput = '';
       if (result.abstained === true) {
@@ -2501,6 +2685,9 @@ export class KgPlay extends HTMLElement {
     this.#n.show.disabled = busy;
     this.#n.challenge.disabled = busy;
     this.#n.stop.disabled = busy;
+    for (const btn of this.#n.modeButtons) {
+      btn.disabled = busy;
+    }
   }
 
   #renderPanel(focusFirst = false) {
@@ -2602,8 +2789,24 @@ export class KgPlay extends HTMLElement {
     const duplicateTeachHeading =
       teaching && promptHeading.trim().toLowerCase() === kindLabel.trim().toLowerCase();
 
+    n.section.dataset.activityMode = this.#activityMode;
+    n.section.dataset.activityChannel = this.#activityChannel;
+    n.modeSwitch.hidden = disconnected;
+    for (const btn of n.modeButtons) {
+      const checked = btn.getAttribute('data-mode') === this.#activityMode;
+      btn.setAttribute('aria-checked', checked ? 'true' : 'false');
+      btn.tabIndex = checked ? 0 : -1;
+    }
+
     n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
     n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
+    const isVocabTurn = this.#activityChannel === 'vocab_standalone';
+    n.channel.hidden = !isVocabTurn;
+    n.channel.textContent = isVocabTurn
+      ? this.#vocabQuizKind
+        ? `${this.#activityChannel}:${this.#vocabQuizKind}`
+        : this.#activityChannel
+      : '';
     n.count.textContent = countLabel;
 
     n.prompt.textContent = promptHeading;

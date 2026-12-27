@@ -1,5 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use kg_contracts::{EvidenceChannel, StudyActivityMode};
+use kg_core::symbolic_vocab_catalog;
+use kg_schedule::{
+    ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION, DualTrackIngestor, Fsrs7,
+};
 use kg_store::{
     EvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection, SessionProjection,
     StoredEvent,
@@ -9,6 +14,11 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::protocol::{FeedbackKind, SessionMode};
+use crate::vocab_rpc::{
+    build_pre_close_vocab_prompt_json, handle_set_activity_mode, handle_vocab_feedback,
+    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next,
+    replay_vocab_into_dual_ingestor, replay_vocab_state, should_deal_vocab,
+};
 
 /// Errors produced by a [`SessionEngine`] during pure state evaluation.
 #[derive(Debug, Error)]
@@ -26,6 +36,11 @@ pub enum EngineCommand {
     SessionNext {
         session_id: String,
         mode: SessionMode,
+        activity_override: Option<StudyActivityMode>,
+    },
+    SessionSetActivityMode {
+        session_id: String,
+        activity_mode: StudyActivityMode,
     },
     AttemptApply {
         session_id: String,
@@ -336,7 +351,42 @@ impl SymbolicFixtureEngine {
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
         match cmd {
-            EngineCommand::SessionNext { session_id, mode } => {
+            EngineCommand::SessionSetActivityMode {
+                session_id,
+                activity_mode,
+            } => {
+                let exists = projection.sessions.contains_key(session_id);
+                Ok(handle_set_activity_mode(
+                    Self::EDITION,
+                    session_id,
+                    exists,
+                    *activity_mode,
+                    next_session_rev,
+                    true,
+                ))
+            }
+
+            EngineCommand::SessionNext {
+                session_id,
+                mode,
+                activity_override,
+            } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                let effective_mode = activity_override.unwrap_or(vocab_state.activity_mode);
+                let vocab_catalog = symbolic_vocab_catalog();
+                if should_deal_vocab(effective_mode, &vocab_state, &vocab_catalog, false) {
+                    return Ok(handle_vocab_next(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        0,
+                        session_id,
+                        projection.sessions.contains_key(session_id),
+                        *mode,
+                        effective_mode,
+                        &vocab_state,
+                        next_session_rev,
+                    ));
+                }
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let existing = projection.sessions.get(session_id);
                 let completed_count = existing
@@ -369,12 +419,15 @@ impl SymbolicFixtureEngine {
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "mode": mode,
+                    "activity_mode": effective_mode,
+                    "activity_channel": EvidenceChannel::SentenceProduction,
                     "content_edition": Self::EDITION,
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                     "prompt": {
                         "turn_id": turn_id,
                         "cue_code": prompt.cue_code,
+                        "activity_channel": EvidenceChannel::SentenceProduction,
                         "status": "in_progress",
                         "placed_fragments": [],
                         "collapsed_partial": Self::collapsed_partial(prompt, &[]),
@@ -392,6 +445,25 @@ impl SymbolicFixtureEngine {
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    let vocab_catalog = symbolic_vocab_catalog();
+                    return handle_vocab_input(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        input,
+                        next_session_rev,
+                        None,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let (sess, prompt) = Self::active_prompt(projection, session_id)?;
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let turn_id = hist.active_turn_or_fallback(sess);
@@ -496,6 +568,25 @@ impl SymbolicFixtureEngine {
             }
 
             EngineCommand::AttemptSubmit { session_id, input } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    let vocab_catalog = symbolic_vocab_catalog();
+                    return handle_vocab_input(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        input.as_deref().unwrap_or(""),
+                        next_session_rev,
+                        None,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let (sess, prompt) = Self::active_prompt(projection, session_id)?;
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let turn_id = hist.active_turn_or_fallback(sess);
@@ -593,6 +684,23 @@ impl SymbolicFixtureEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    let vocab_catalog = symbolic_vocab_catalog();
+                    return handle_vocab_hint(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        next_session_rev,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let (sess, prompt) = Self::active_prompt(projection, session_id)?;
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let turn_id = hist.active_turn_or_fallback(sess);
@@ -628,6 +736,23 @@ impl SymbolicFixtureEngine {
             }
 
             EngineCommand::SessionGiveUp { session_id } => {
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(ref active_vocab) = vocab_state.active {
+                    let vocab_catalog = symbolic_vocab_catalog();
+                    return handle_vocab_give_up(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        next_session_rev,
+                    );
+                }
+                if vocab_state.last_deal_was_vocab {
+                    return Err(EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    });
+                }
                 let (sess, prompt) = Self::active_prompt(projection, session_id)?;
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let turn_id = hist.active_turn_or_fallback(sess);
@@ -697,6 +822,24 @@ impl SymbolicFixtureEngine {
                 note: _,
             } => {
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let vocab_state = replay_vocab_state(events, session_id);
+                if let Some(tid) = turn_id
+                    && let Some(ref active_vocab) = vocab_state.active
+                    && active_vocab.turn_id == *tid
+                {
+                    let vocab_catalog = symbolic_vocab_catalog();
+                    return handle_vocab_feedback(
+                        &vocab_catalog,
+                        Self::EDITION,
+                        session_id,
+                        vocab_state.activity_mode,
+                        active_vocab,
+                        tid,
+                        *kind,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 let active_sess = projection.sessions.get(session_id);
 
                 if let Some(tid) = turn_id {
@@ -850,27 +993,47 @@ impl SymbolicFixtureEngine {
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
-                let active_prompt = sess.active_prompt_id.as_deref().and_then(|pid| {
-                    Self::prompt_by_id(pid).map(|prompt| {
-                        let placed = Self::placed_fragments(prompt, &sess.applied_slots);
-                        let collapsed = Self::collapsed_partial(prompt, &sess.applied_slots);
-                        let all_slots_filled = sess.applied_slots.len() == prompt.slots.len();
-                        json!({
-                            "turn_id": hist.active_turn_or_fallback(sess),
-                            "cue_code": prompt.cue_code,
-                            "status": if all_slots_filled { "ready_to_submit" } else { "in_progress" },
-                            "placed_fragments": placed,
-                            "collapsed_partial": collapsed,
-                            "more_needed": !all_slots_filled,
-                            "ready_to_submit": all_slots_filled,
-                            "hints_used": sess.hints_used_on_active,
+                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_catalog = symbolic_vocab_catalog();
+                let active_prompt = if let Some(ref av) = vocab_state.active {
+                    kg_contracts::VocabItemId::new(&av.vocab_item_id)
+                        .ok()
+                        .and_then(|id| vocab_catalog.find(&id))
+                        .map(|spec| {
+                            build_pre_close_vocab_prompt_json(
+                                &av.turn_id,
+                                spec,
+                                av.hints_used,
+                                &av.hint_cues,
+                            )
+                        })
+                } else if vocab_state.last_deal_was_vocab {
+                    None
+                } else {
+                    sess.active_prompt_id.as_deref().and_then(|pid| {
+                        Self::prompt_by_id(pid).map(|prompt| {
+                            let placed = Self::placed_fragments(prompt, &sess.applied_slots);
+                            let collapsed = Self::collapsed_partial(prompt, &sess.applied_slots);
+                            let all_slots_filled = sess.applied_slots.len() == prompt.slots.len();
+                            json!({
+                                "turn_id": hist.active_turn_or_fallback(sess),
+                                "cue_code": prompt.cue_code,
+                                "activity_channel": EvidenceChannel::SentenceProduction,
+                                "status": if all_slots_filled { "ready_to_submit" } else { "in_progress" },
+                                "placed_fragments": placed,
+                                "collapsed_partial": collapsed,
+                                "more_needed": !all_slots_filled,
+                                "ready_to_submit": all_slots_filled,
+                                "hints_used": sess.hints_used_on_active,
+                            })
                         })
                     })
-                });
+                };
                 json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
+                    "activity_mode": vocab_state.activity_mode,
                     "content_edition": sess.content_edition,
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
@@ -883,6 +1046,7 @@ impl SymbolicFixtureEngine {
                 "session_id": session_id,
                 "session_rev": current_session_rev,
                 "exists": false,
+                "activity_mode": StudyActivityMode::SentenceProduction,
                 "content_edition": Self::EDITION,
                 "active_prompt": null,
                 "prompts_completed": 0,
@@ -947,11 +1111,28 @@ impl SessionEngine for SymbolicFixtureEngine {
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {
+        self.build_profile_summary_with_events(projection, &[], 0)
+    }
+
+    fn build_profile_summary_with_events(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        server_timestamp_ms: i64,
+    ) -> Value {
         let total_prompts_completed: u64 = projection
             .sessions
             .values()
             .map(|s| s.prompts_completed)
             .sum();
+        let vocab_state = replay_vocab_state(events, "");
+        let vocab_due_count = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
+            .map(|sched| {
+                let mut dual = DualTrackIngestor::new();
+                replay_vocab_into_dual_ingestor(events, &sched, &mut dual);
+                dual.due_vocab_count(ScheduleClockTick::from_millis_floor(server_timestamp_ms))
+            })
+            .unwrap_or(0);
         json!({
             "profile_id": projection.profile_id,
             "content_edition": Self::EDITION,
@@ -961,6 +1142,9 @@ impl SessionEngine for SymbolicFixtureEngine {
             "total_events": projection.total_events,
             "session_count": projection.sessions.len(),
             "total_prompts_completed": total_prompts_completed,
+            "vocab_standalone_completed_count": vocab_state.profile_completed_count,
+            "vocab_standalone_unaided_count": vocab_state.profile_unaided_count,
+            "vocab_due_count": vocab_due_count,
             "feedback_submitted": projection.feedback_submitted,
             "lp_evidence": projection.lp_evidence,
         })

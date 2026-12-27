@@ -23,14 +23,21 @@ pub use audit_evidence::{
 pub use corpus::{
     CorpusNeed, CorpusTicket, CorpusTicketStatus, RelaxationLevel, WeightedLp, CORPUS_TICKET_SCHEMA,
 };
-pub use evidence::{EvidenceKind, EvidenceRecord};
+pub use evidence::{
+    EvidenceChannel, EvidenceKind, EvidenceRecord, VocabEvidenceKind, VocabEvidenceRecord,
+};
 pub use id::{
     AttemptId, ClockTick, ContentDigest, EditionId, EditionRef, FixtureKind, JlptBand, LpId,
     LpKind, LpRef, PromptId, RegisterFormality, RequestId, Seed, SessionId, SessionRev, TicketId,
+    VocabItemId,
 };
 pub use reducer::{
     Command, CommandEnvelope, Event, FeedbackCategory, FeedbackTone, NoOpReason, PlacedFragment,
-    ProfileSummary, PromptView, Reducer, RejectReason, SessionMode, View, ViewFeedback,
+    ProfileSummary, PromptView, Reducer, RejectReason, SessionMode, StudyActivityMode, View,
+    ViewFeedback, VocabQuizKind, FEEDBACK_VOCAB_ABSTAIN_CHALLENGED,
+    FEEDBACK_VOCAB_ASSISTED_COMPLETE, FEEDBACK_VOCAB_CONFUSABLE_NEAR_MISS,
+    FEEDBACK_VOCAB_MODE_ACTIVE, FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS, FEEDBACK_VOCAB_RECALL_CORRECT,
+    FEEDBACK_VOCAB_RECALL_ERROR,
 };
 pub use rpc::{
     JsonRpcError, JsonRpcId, JsonRpcOutcome, JsonRpcRequest, JsonRpcResponse, MutationParams,

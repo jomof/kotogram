@@ -13,12 +13,18 @@
 pub mod catalog;
 pub mod engine;
 pub mod state;
+pub mod vocab;
 
 pub use catalog::{symbolic_smoke_catalog, PromptCatalog, PromptSpec, SlotSpec, SlotVariant};
 pub use engine::{
-    active_grade_session, project_view_with_lattices, reduce, reduce_with_lattices, CoreEngine,
-    ReduceError,
+    active_grade_session, project_view_with_catalogs, project_view_with_lattices, reduce,
+    reduce_with_catalogs, reduce_with_lattices, CoreEngine, ReduceError,
 };
 pub use state::{
-    apply_event, apply_events, profile_summary, project_view, ActiveAttemptState, SessionState,
+    apply_event, apply_events, profile_summary, project_view, project_view_with_vocab,
+    ActiveAttemptState, ActiveVocabAttemptState, SessionState,
+};
+pub use vocab::{
+    grade_vocab_input, normalize_vocab_surface, symbolic_vocab_catalog, VocabCatalog,
+    VocabConfusable, VocabGradeOutcome, VocabItemSpec,
 };

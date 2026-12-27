@@ -77,6 +77,7 @@ pub mod ranking;
 pub mod replay;
 pub mod scheduler;
 pub mod types;
+pub mod vocab;
 
 pub use ablation::{
     CostAdrAblationConfig, CostAdrAblationReport, CostAdrArmComparison, CostAdrPointSummary,
@@ -131,4 +132,12 @@ pub use scheduler::{
 pub use types::{
     ArmId, ClockTick, DEFAULT_T_MIN_SAME_DAY_SECS, EvidenceEvent, EvidenceKind, ExpandingState,
     LpMacroKind, MemoryStateDto, Rating, SECONDS_PER_DAY, ScheduleOutcome, SchedulerState,
+};
+pub use vocab::{
+    ChannelReviewObservation, CombinedDebtProjection, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
+    DEFAULT_DEDUP_MIN_SUPPRESSION_SECS, DEFAULT_REINFORCEMENT_BONUS_WEIGHT,
+    DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DualTrackIngestor,
+    VocabDualMemoryState, VocabEvidenceEvent, VocabIngestionOutcome, VocabSelectionInput,
+    VocabSelectionResult, partition_datasets_by_channel, partition_observations_by_channel,
+    select_vocab_action, vocab_evidence_to_rating,
 };

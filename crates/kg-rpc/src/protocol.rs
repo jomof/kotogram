@@ -1,3 +1,4 @@
+use kg_contracts::StudyActivityMode;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -25,6 +26,7 @@ pub const METHOD_ATTEMPT_SUBMIT: &str = "attempt.submit";
 pub const METHOD_SESSION_HINT: &str = "session.hint";
 pub const METHOD_SESSION_GIVE_UP: &str = "session.give_up";
 pub const METHOD_SESSION_RESUME: &str = "session.resume";
+pub const METHOD_SESSION_SET_MODE: &str = "session.set_mode";
 pub const METHOD_FEEDBACK_SUBMIT: &str = "feedback.submit";
 pub const METHOD_PROFILE_SUMMARY: &str = "profile.summary";
 
@@ -35,6 +37,7 @@ pub const SUPPORTED_METHODS: &[&str] = &[
     METHOD_SESSION_HINT,
     METHOD_SESSION_GIVE_UP,
     METHOD_SESSION_RESUME,
+    METHOD_SESSION_SET_MODE,
     METHOD_FEEDBACK_SUBMIT,
     METHOD_PROFILE_SUMMARY,
 ];
@@ -152,6 +155,17 @@ pub struct SessionNextParams {
     pub session_id: String,
     #[serde(default)]
     pub mode: Option<SessionMode>,
+    #[serde(default)]
+    pub activity_override: Option<StudyActivityMode>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionSetModeParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    pub activity_mode: StudyActivityMode,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -21,6 +21,8 @@ pub enum RpcMethod {
     SessionGiveUp,
     #[serde(rename = "session.resume")]
     SessionResume,
+    #[serde(rename = "session.set_mode")]
+    SessionSetMode,
     #[serde(rename = "feedback.submit")]
     FeedbackSubmit,
     #[serde(rename = "profile.summary")]
@@ -36,6 +38,7 @@ impl RpcMethod {
             Self::SessionHint => "session.hint",
             Self::SessionGiveUp => "session.give_up",
             Self::SessionResume => "session.resume",
+            Self::SessionSetMode => "session.set_mode",
             Self::FeedbackSubmit => "feedback.submit",
             Self::ProfileSummary => "profile.summary",
         }
