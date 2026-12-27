@@ -207,15 +207,15 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert_eq!(report.batches.len(), 10);
     assert_eq!(report.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(report.total_files_processed, 250);
-    assert_eq!(report.audited_dispositions, 212);
-    assert_eq!(report.quarantined, 38);
+    assert_eq!(report.audited_dispositions, 234);
+    assert_eq!(report.quarantined, 16);
     assert_eq!(report.excluded_approved, 1);
     assert_eq!(report.required_import_total, 1373);
     assert_eq!(report.strict_imported_complete, 0);
     assert_eq!(report.split_sources_total, 47);
     assert_eq!(report.split_sources_complete, 0);
     assert!(!report.rubric_eligible);
-    assert!(report.points_preview_note.contains("0.54/5.00"));
+    assert!(report.points_preview_note.contains("0.59/5.00"));
     assert!(report.points_preview_note.contains("NOT self-certified"));
 
     let expected_batches = [
@@ -225,10 +225,10 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
         ("batch3.json", 18, 7, 0, 8),
         ("batch4.json", 25, 0, 0, 3),
         ("batch5.json", 24, 1, 0, 6),
-        ("batch6.json", 18, 7, 0, 2),
-        ("batch7.json", 18, 7, 0, 4),
-        ("batch8.json", 20, 5, 0, 1),
-        ("batch9.json", 20, 5, 0, 3),
+        ("batch6.json", 25, 0, 0, 2),
+        ("batch7.json", 25, 0, 0, 4),
+        ("batch8.json", 25, 0, 0, 1),
+        ("batch9.json", 23, 2, 0, 3),
     ];
     let mut digest_input = String::new();
     for (entry, (name, audited, quar, excl, split)) in
@@ -264,9 +264,13 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
             "curator-b5",
             "curator-b5-fix",
             "curator-b6",
+            "curator-b6-fixes",
             "curator-b7",
+            "curator-b7-fixes",
             "curator-b8",
+            "curator-b8-fixes",
             "curator-b9",
+            "curator-b9-fixes",
         ]
     );
     assert_eq!(
@@ -279,10 +283,14 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
             "review-b3-fixes",
             "review-b4-fixes",
             "review-b5-fixes",
+            "review-b6-fixes",
             "review-b7",
             "review-b7-b8-merges",
+            "review-b7-fixes",
             "review-b8",
+            "review-b8-fixes",
             "review-b9",
+            "review-b9-fixes",
         ]
     );
     assert_eq!(report.exclusions.len(), 1);
@@ -325,10 +333,10 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     let stdout = String::from_utf8(text_out.stdout).unwrap();
     assert!(stdout.contains("Legacy Dispositions Aggregation Diagnostics"));
     assert!(stdout.contains("0/1374"));
-    assert!(stdout.contains("audited dispositions           : 212/1374"));
+    assert!(stdout.contains("audited dispositions           : 234/1374"));
     assert!(stdout.contains("rubric eligible                : false"));
 
-    // Independent EvidenceBundle referencing combined.json + SHA-256 scores 212/1374 (0.54/5.00).
+    // Independent EvidenceBundle referencing combined.json + SHA-256 scores 234/1374 (0.59/5.00).
     let combined_sha = sha256_hex(&combined_bytes);
     let bundle_path = tmp.path().join("bundle.json");
     let bundle = json!({
@@ -374,14 +382,14 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert_eq!(row1.status, RowStatus::Measured);
     assert!(!row1.stale);
     assert!(row1.failed_checks.is_empty(), "{:?}", row1.failed_checks);
-    assert_eq!(row1.numerator, Some(212));
+    assert_eq!(row1.numerator, Some(234));
     assert_eq!(row1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(row1.strict_imported, Some(0));
-    assert_eq!(row1.quarantined, Some(38));
+    assert_eq!(row1.quarantined, Some(16));
     assert_eq!(row1.excluded_approved, Some(1));
-    assert!((row1.earned_points - 0.54).abs() < 1e-12);
-    assert!((scored.raw_total - 0.54).abs() < 1e-12);
-    assert!((scored.effective_total - 0.54).abs() < 1e-12);
+    assert!((row1.earned_points - 0.59).abs() < 1e-12);
+    assert!((scored.raw_total - 0.59).abs() < 1e-12);
+    assert!((scored.effective_total - 0.59).abs() < 1e-12);
 
     // Mutating combined.json invalidates its pinned SHA-256 and drops Row 1 to 0.0.
     let mut tampered = combined_bytes;

@@ -5,24 +5,26 @@
   "staged_content_rubric_eligible": false,
   "provenance": {
     "author_ids": [
-      "curator-b10"
+      "curator-b10",
+      "curator-b9-fixes"
     ],
     "author_models": [
-      "opus-5.6-high"
+      "opus-5.6-high",
+      "opus-5.6-medium"
     ],
-    "reviewer_id": "review-b10",
+    "reviewer_id": "review-b9-fixes",
     "reviewer_model": "gemini-4-neon-2-high",
     "reviewer_is_human_native_jp": false,
     "reviewer_is_blind_to_keys": false,
-    "review_lease": "lse_135",
-    "review_fence": 135,
-    "reviewed_at": "2026-12-27T09:41:40Z",
-    "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
-    "review_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
-    "source_dispositions_sha256": "2055f7059336176ff65dd42a3a4ec2545da767c1d609c8185ab8404609a22cf7",
-    "source_content_sha256": "e6bc6aeec06948a123ecd8e00cd3103892abb70f9f0cd28ac96c682f7256afe8",
+    "review_lease": "lse_213",
+    "review_fence": 213,
+    "reviewed_at": "2026-12-27T22:46:24Z",
+    "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
+    "review_report_sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a",
+    "source_dispositions_sha256": "5589cb2b8af976d7621dcb51201267323195d4ec1f8e9141be1492cb62dff910",
+    "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
     "source_manifest_sha256": "4df741e1fb953911d9140546e3a873476035cbe595460df619d0982fc6d479f7",
-    "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
+    "authorization_scope": "independent_ai_triage_for_staged_import_only_not_public_release_not_production_ratification_not_holdout_0_pts",
     "legacy_prose_copied": false,
     "unquarantine_b9_to_quotative": {
       "applied_by": "unquarantine-b7-b9",
@@ -59,26 +61,84 @@
         "代わりに (instead of・in exchange for).yaml",
         "ものの (although・but).yaml"
       ]
+    },
+    "d13_dec1_kawari_ni_waiver": {
+      "applied_by": "stage-wave0-wave1",
+      "lease": "lse_223",
+      "fence": 223,
+      "board_seq": 569,
+      "ruling": "D13 §2.2 DEC-1 (kg-head-3 waiver concurred by review-b9-fixes)",
+      "file": "代わりに (instead of・in exchange for).yaml",
+      "file_sha256": "648507fdc4a62a7f3eb5dec8d04f3158859f09b9da7ea95184c11129aa224a5c",
+      "merged_into_lp_id": "lp:gram.kawari-ni.trade-off",
+      "also_needs_lp_ids": [
+        "lp:gram.kawari-ni.in-return",
+        "lp:gram.kawari-ni.in-place-of"
+      ],
+      "merged_into_graph_ref": "data/staged/batch9/lp-graph.json",
+      "staged_target_graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+      "staged_target_content_sha256": "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001",
+      "waiver_signed_by": "kg-head-3",
+      "waiver_decision": "DEC-1",
+      "waiver_concurred_by": "review-b9-fixes",
+      "waiver_concurrence_lease": "lse_213",
+      "waiver_concurrence_fence": 213,
+      "waiver_concurrence_board_seq": 557,
+      "waiver_concurrence_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
+      "waiver_concurrence_report_sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a",
+      "waived_rows": [
+        "な-Adjective (stem) + だった + 代わりに",
+        "Noun + だった + 代わりに"
+      ],
+      "in_legacy_table": true,
+      "covers_whole_table": false,
+      "follow_up": "Queue 1 だった代わりに sentence (preferring な-adjective + だった) in next revision of lp:gram.kawari-ni.trade-off."
+    },
+    "stage_wave0_wave1": {
+      "applied_by": "stage-wave0-wave1",
+      "lease": "lse_223",
+      "fence": 223,
+      "board_seq": 569,
+      "prior_batch9_dispositions_sha256": "beb0d03c0540932537942f1822bccac5eaadaa16e74c1be9e27708a07f84a538",
+      "prior_review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "prior_review_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
+      "promoted_files": [
+        "ものの (although・but).yaml",
+        "代わりに (in return).yaml",
+        "代わりに (instead of・in exchange for).yaml"
+      ],
+      "repaired_existing_files": [
+        "ようにする (make an effort to).yaml",
+        "注意する (to pay attention・to warn・to caution).yaml"
+      ],
+      "remaining_quarantined_files": [
+        "する (cost).yaml",
+        "する (to do・make).yaml"
+      ],
+      "to_quotative_entry_preserved_verbatim_from_8250e96": true,
+      "p1_v3_staged_graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
+      "p1_v3_staged_content_sha256": "15aec7c94b8fa71021dea71e12caf0b57114001968f0303a7a6e5b22132e97c2",
+      "prose_characters_edited": 0
     }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 20,
-    "quarantined": 5,
+    "audited_dispositions": 23,
+    "quarantined": 2,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 3,
     "split_sources_complete": 0,
-    "accepted_lp_count": 21,
-    "staged_lp_count": 21,
-    "review_accepted_lp_count": 23,
+    "accepted_lp_count": 23,
+    "staged_lp_count": 23,
+    "review_accepted_lp_count": 25,
     "quarantined_file_accepted_lp_count": 2,
     "held_lp_count": 0,
-    "defect_lp_count": 2,
-    "accepted_sentence_count": 84,
-    "review_accepted_sentence_count": 98,
+    "defect_lp_count": 0,
+    "accepted_sentence_count": 92,
+    "review_accepted_sentence_count": 100,
     "counts_by_disposition": {
       "imported": 19,
       "split_imported": 3,
@@ -86,18 +146,18 @@
       "excluded_redundant": 0
     },
     "counts_by_disposition_accepted": {
-      "imported": 15,
+      "imported": 17,
       "split_imported": 3,
-      "merged_into": 2,
+      "merged_into": 3,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
-      "imported": 4,
+      "imported": 2,
       "split_imported": 0,
-      "merged_into": 1,
+      "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 9 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 9). Under strict Option A, 20/25 zero-defect files are accepted: 15 imported + 3 split_imported [注意する, 聞こえる, を以て・をもって] -> 21 LPs / 84 draft prompts, plus 2 accepted merged_into entries: でできる (made of).yaml resolving to data/staged/p3/lp-graph.json lp:lex.dekite-iru.be-made-of with verbatim other_lps_covering_part [lp:gram.de.material] per DEC-2, and と (quotation marker).yaml resolving to data/staged/p1/lp-graph.json lp:gram.to.quotative under kg-head-2's signed DEC-3 waiver (recommended by review-b10 #362, matching batch4.json なり~なり precedent; one non-言う matrix-verb sentence queued for P1 v3). All 5 remaining files are honestly quarantined citing review-b10 (#362, lse_135): する (to do・make).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.play-sport under quarantined_file_lps and verbatim other_lps_covering_part [lp:lex.suru.do]), する (cost).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.cost under quarantined_file_lps), 代わりに (in return).yaml (D-1), 代わりに (instead of・in exchange for).yaml (H-DISP-2 / DEC-1), and ものの (although・but).yaml (D-2)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 9 v2 LPs are staged under edition_id=unratified. Under review-b9-fixes (lse_213, #557, 25/0/0 accept), 23/25 files are accepted (17 imported + 3 split_imported -> 23 staged LPs / 92 sentences, plus 3 merged_into incl. 代わりに (instead of・in exchange for).yaml promoted under D13 §2.2 DEC-1 waiver and verbatim 8250e96 と (quotation marker).yaml). Only 2/25 files stay quarantined on external owed_descendant_lp_ids: する (to do・make).yaml and する (cost).yaml (2 accepted descendants preserved under quarantined_file_lps)."
   },
   "exclusions": [],
   "files": [
@@ -461,10 +521,11 @@
         "lp:gram.you-ni-suru.make-sure-to": "accept"
       },
       "author_ids": [
-        "curator-b10"
+        "curator-b10",
+        "curator-b9-fixes"
       ],
-      "reviewer_id": "review-b10",
-      "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "reviewer_id": "review-b9-fixes",
+      "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
       "source_rights_notes": {
         "legacy_cites": "bunpro.jp",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
@@ -546,10 +607,11 @@
         "lp:lex.chuui-suru.warn": "accept"
       },
       "author_ids": [
-        "curator-b10"
+        "curator-b10",
+        "curator-b9-fixes"
       ],
-      "reviewer_id": "review-b10",
-      "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "reviewer_id": "review-b9-fixes",
+      "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
       "source_rights_notes": {
         "legacy_cites": "bunpro.jp",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
@@ -608,10 +670,10 @@
       "merge": null,
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b10 (#362, lse_135) defect D-1 on descendant lp:gram.kawari-ni.in-return (st:b9.gram.kawari-ni.in-return/intro canonical and alt[1]: contrastive は on 月曜日は mistagged as lp:gram.wa.topic, contradicting alt[0]'s note).",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.kawari-ni.in-return"
       ],
@@ -619,13 +681,14 @@
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
-        "lp:gram.kawari-ni.in-return": "defect"
+        "lp:gram.kawari-ni.in-return": "accept"
       },
       "author_ids": [
-        "curator-b10"
+        "curator-b10",
+        "curator-b9-fixes"
       ],
-      "reviewer_id": "review-b10",
-      "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "reviewer_id": "review-b9-fixes",
+      "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
       "source_rights_notes": {
         "legacy_cites": "bunpro.jp",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
@@ -752,7 +815,7 @@
       "jlpt": "N3",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:gram.kawari-ni.trade-off",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/batch9/lp-graph.json",
       "merge": {
         "target_lp": "lp:gram.kawari-ni.trade-off",
         "scope": "this_batch",
@@ -787,7 +850,7 @@
         "not_practised": [
           {
             "part": "だった before 代わりに, after a な-adjective or a noun.",
-            "owner": "lp:gram.kawari-ni.trade-off: one more sentence in its next version.",
+            "owner": "kg-head-3 waived both だった rows (な-Adjective (stem) + だった + 代わりに and Noun + だった + 代わりに) for this merge under D13 §2.2 (DEC-1), concurred by review-b9-fixes (lse_213, #557). Past copula だった is already staged as lp:gram.datta.plain-copula-past in data/staged/p2b/; one だった代わりに sentence is queued for the next revision of lp:gram.kawari-ni.trade-off.",
             "in_legacy_table": true
           }
         ],
@@ -796,10 +859,10 @@
       },
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b10 (#362, lse_135) hold H-DISP-2 (DEC-1): intra-batch merge into lp:gram.kawari-ni.trade-off with merge.also_needs [lp:gram.kawari-ni.in-return, lp:gram.kawari-ni.in-place-of] held until all 3 代わりに LPs are independently accepted and staged (in-return carries D-1; covers_whole_table: false for だった代わりに; merged_into_graph_ref: null).",
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
       "covered_by_files": [
@@ -810,17 +873,102 @@
       "exclusion_approval": null,
       "descendant_lp_verdicts": {},
       "author_ids": [
-        "curator-b10"
+        "curator-b10",
+        "curator-b9-fixes"
       ],
-      "reviewer_id": "review-b10",
-      "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "reviewer_id": "review-b9-fixes",
+      "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
       "source_rights_notes": {
         "legacy_cites": "bunpro.jp",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.kawari-ni.trade-off",
+          "pack": "batch9",
+          "graph_ref": "data/staged/batch9/lp-graph.json",
+          "graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+          "content_ref": "data/staged/batch9/content.json",
+          "content_sha256": "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001",
+          "lp_canonical_sha256": "4e90d965e2bd27163c0d3750b8e451f4c5bffe3fc96a5f30a42dbf360475fa0f",
+          "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+          "source_file": "代わりに (instead of in return for).yaml",
+          "source_file_sha256": "83cf0238f5ccff8d09da6fa9af46b5875645f9de9a2229f115c6e57c0b11bef5",
+          "author_ids": [
+            "curator-b10"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b10",
+          "review_lease": "lse_135",
+          "review_fence": 135,
+          "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+          "review_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
+          "prompt_ids": [
+            "st:b9.gram.kawari-ni.trade-off/delayed_1",
+            "st:b9.gram.kawari-ni.trade-off/delayed_2",
+            "st:b9.gram.kawari-ni.trade-off/intro",
+            "st:b9.gram.kawari-ni.trade-off/probe"
+          ]
+        },
+        {
+          "lp_id": "lp:gram.kawari-ni.in-return",
+          "pack": "batch9",
+          "graph_ref": "data/staged/batch9/lp-graph.json",
+          "graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+          "content_ref": "data/staged/batch9/content.json",
+          "content_sha256": "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001",
+          "lp_canonical_sha256": "82d9d28a03cf6327c15c615238953559aa5e975f1603101765b9b59269e17109",
+          "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+          "source_file": "代わりに (in return).yaml",
+          "source_file_sha256": "97ec45a6d21d64c1dad8d717013e2f17c8ebf556c1d0ffe09b2c901482b8e21b",
+          "author_ids": [
+            "curator-b10",
+            "curator-b9-fixes"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b9-fixes",
+          "review_lease": "lse_213",
+          "review_fence": 213,
+          "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
+          "review_report_sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a",
+          "prompt_ids": [
+            "st:b9.gram.kawari-ni.in-return/delayed_1",
+            "st:b9.gram.kawari-ni.in-return/delayed_2",
+            "st:b9.gram.kawari-ni.in-return/intro",
+            "st:b9.gram.kawari-ni.in-return/probe"
+          ]
+        },
+        {
+          "lp_id": "lp:gram.kawari-ni.in-place-of",
+          "pack": "batch9",
+          "graph_ref": "data/staged/batch9/lp-graph.json",
+          "graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+          "content_ref": "data/staged/batch9/content.json",
+          "content_sha256": "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001",
+          "lp_canonical_sha256": "2cda92597288a66a2f987179118cc86ee0d99f1df04aa73d782bbe079346b71a",
+          "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+          "source_file": "代わりに (instead of choosing).yaml",
+          "source_file_sha256": "cac1a22e697086b6fa7d6ed3eb30ed18e6666ac6cd7c4c35fc5bffb3a92d04c7",
+          "author_ids": [
+            "curator-b10"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b10",
+          "review_lease": "lse_135",
+          "review_fence": 135,
+          "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+          "review_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
+          "prompt_ids": [
+            "st:b9.gram.kawari-ni.in-place-of/delayed_1",
+            "st:b9.gram.kawari-ni.in-place-of/delayed_2",
+            "st:b9.gram.kawari-ni.in-place-of/intro",
+            "st:b9.gram.kawari-ni.in-place-of/probe"
+          ]
+        }
+      ]
     },
     {
       "file": "につけ (natural emotional response).yaml",
@@ -870,10 +1018,10 @@
       "merge": null,
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b10 (#362, lse_135) defect D-2 on descendant lp:gram.mono-no.although (st:b9.gram.mono-no.although/probe canonical and alt[1]: paired contrastive は on 席は mistagged as lp:gram.wa.topic, contradicting delayed_1).",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.mono-no.although"
       ],
@@ -881,13 +1029,14 @@
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
-        "lp:gram.mono-no.although": "defect"
+        "lp:gram.mono-no.although": "accept"
       },
       "author_ids": [
-        "curator-b10"
+        "curator-b10",
+        "curator-b9-fixes"
       ],
-      "reviewer_id": "review-b10",
-      "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+      "reviewer_id": "review-b9-fixes",
+      "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
       "source_rights_notes": {
         "legacy_cites": "bunpro.jp",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",

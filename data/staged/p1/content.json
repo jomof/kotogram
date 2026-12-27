@@ -7,73 +7,54 @@
  "staging_status": "draft_staged_ai_triaged_not_ratified",
  "graph_ref": "data/staged/p1/lp-graph.json",
  "dispositions_ref": null,
- "excluded_held_lp_ids": [
-  "lp:lex.kaeru.go-home",
-  "lp:lex.tomodachi.friend"
- ],
- "quarantined_lps": [
-  {
-   "id": "lp:lex.kaeru.go-home",
-   "verdict": "hold",
-   "disposition": "hold_for_human_jp_review",
-   "held_sentence_ids": [
-    "st:lex.kaeru.go-home/probe"
-   ],
-   "sentence_verdict_counts": {
-    "accept": 3,
-    "hold": 1,
-    "defect": 0
-   },
-   "reason": "Probe retains bare 友達 with dropped particle は for reachability; held awaiting human native-Japanese review (0 defects)."
-  },
-  {
-   "id": "lp:lex.tomodachi.friend",
-   "verdict": "hold",
-   "disposition": "hold_for_human_jp_review",
-   "held_sentence_ids": [
-    "st:lex.tomodachi.friend/probe"
-   ],
-   "sentence_verdict_counts": {
-    "accept": 3,
-    "hold": 1,
-    "defect": 0
-   },
-   "reason": "Probe retains bare 友達 with dropped particle は for reachability; held awaiting human native-Japanese review (0 defects)."
-  }
- ],
+ "excluded_held_lp_ids": [],
+ "quarantined_lps": [],
  "provenance": {
   "source_provenance": {
-   "author": "curator-p1-fix",
+   "author": "curator-p1-v3",
    "model": "opus-5.6-high",
-   "work_order": "curate-p1-fixes",
-   "revises": "scratch/curator-support-a/p1-support-pack.json",
-   "revises_sha256": "bdc144cd6ca33d32c188ad7610b8636df5d7ae089c76d0269d979cb44007223b",
+   "work_order": "curator-p1-v3",
+   "revises": "scratch/curator-p1-fix/p1-support-pack-v2.json",
+   "revises_sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
    "original_author": "curator-support-a",
-   "review_resolved": "scratch/review-support-first/review-report.md",
-   "generated_from": "work/p1-source-v2.yaml",
+   "prior_authors": [
+    "curator-support-a",
+    "curator-p1-fix"
+   ],
+   "revision_flags_compare_with": "scratch/curator-support-a/p1-support-pack.json",
+   "built_against": {
+    "git_head_short": "856a3ee",
+    "pins": "scratch/mission/fix-kits/built-against-856a3ee.json",
+    "pins_sha256": "2708ff1542b939e8f1878d9f437c2bce2dc5f7a34e44568ba7afd36b08e3f8be"
+   },
+   "review_resolved": "scratch/review-p1-fixes/review-report.md",
+   "generated_from": "work/p1-source-v3.yaml",
    "completes": "scratch/curator/candidate-starter-pack.yaml",
    "legacy_prose_copied": false,
    "independent_review": null
   },
-  "source_content_sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
-  "review_verdicts_sha256": "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01",
-  "review_report_sha256": "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6",
+  "source_content_sha256": "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37",
+  "review_verdicts_sha256": "d731e06b9a85ceb3e38747e59ff4a896bd00db58b9f47c19658fe5eb28843e96",
+  "review_report_sha256": "de8e67d33bef1899c9b74fe09111f610b30df71e1a19bc32851c5f5fbdfaa7bc",
   "author_ids": [
    "curator-support-a",
-   "curator-p1-fix"
+   "curator-p1-fix",
+   "curator-p1-v3"
   ],
-  "reviewer_id": "review-p1-fixes",
-  "review_lease": "lse_35",
-  "review_fence": 35,
-  "reviewed_at": "2026-12-27T06:56:27Z",
+  "reviewer_id": "review-p1-v3",
+  "review_lease": "lse_215",
+  "review_fence": 215,
+  "reviewed_at": "2026-12-27T22:49:15Z",
   "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 13,
-  "sentences_count": 52,
-  "learning_points_canonical_sha256": "579527e3fc8e19f0b4e80baa22b5217c228b13551f56e425d8092351caea47d9",
+  "learning_points_count": 15,
+  "sentences_count": 60,
+  "learning_points_canonical_sha256": "8f4198c59e9de3911de5a551ef478a8ac4a6f25b63f621163690ad9d2c568950",
   "rules_canonical_sha256": "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52",
   "per_lp_canonical_sha256": {
+   "lp:lex.tomodachi.friend": "a72c1ebb32e15a7dcaafc09528be3b1169329b643439dc334e5cba928a75d492",
+   "lp:lex.kaeru.go-home": "556c63032c07aeae3876c5141c8e711b57359ba1718529944bf508a2fb184f84",
    "lp:lex.iku.go": "23e0ee2a5f176edf11f51c64c203bc7ab429a4b776a70103429c789185d04f4f",
    "lp:lex.taberu.eat": "f1932b653fa549df6bd1bbaaa6fe63872d38a4355aed63e74a23064833cf70b7",
    "lp:lex.yobu.call": "3b0d11a0afca92362889fb311fa90ce7317457a7cff18f30641dde5afd878530",
@@ -89,7 +70,7 @@
    "lp:gram.to.quotative": "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c"
   },
   "authorization_scope": "accept_for_dev_preview_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
-  "held_lp_reference_note": "The 2 held LP IDs (lp:lex.kaeru.go-home, lp:lex.tomodachi.friend) are excluded from learning_points and lp-graph.json nodes. Inbound ID references inside the 13 accepted LP objects remain untouched verbatim for zero-edit parity (0 occurrences of the 2 held probes) and map to external scaffolds/prereqs in data/staged/p1/lp-graph.json.",
+  "held_lp_reference_note": "0 held LPs remain in P1 v3 (15/15 accepted). lp:lex.tomodachi.friend and lp:lex.kaeru.go-home were pulled verbatim from p1-pack-v3.json; the 13 previously staged LPs are preserved verbatim from data/staged/p1/content.json (retaining lse_136 id_drift_reconciliation confusable migrations on lp:gram.da.plain-copula and lp:gram.de-wa-nai.copula-negative).",
   "id_drift_reconciliation": {
    "applied_by": "apply-id-drift-reconcile",
    "lease": "lse_136",
@@ -114,6 +95,25 @@
      "confusables": 2
     }
    }
+  },
+  "prior_v2_staged_sha256": {
+   "source_content_sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
+   "review_verdicts_sha256": "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01",
+   "review_report_sha256": "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6",
+   "lp_graph_sha256": "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559",
+   "content_sha256": "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5"
+  },
+  "stage_wave0_wave1": {
+   "applied_by": "stage-wave0-wave1",
+   "lease": "lse_223",
+   "fence": 223,
+   "item": 247,
+   "added_lp_ids": [
+    "lp:lex.kaeru.go-home",
+    "lp:lex.tomodachi.friend"
+   ],
+   "preserved_live_lp_count": 13,
+   "prose_characters_edited": 0
   }
  },
  "rules": {
@@ -135,6 +135,2095 @@
  "overlaps": [],
  "id_crosswalk": {},
  "learning_points": [
+  {
+   "id": "lp:lex.tomodachi.friend",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": null,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "A friend, as opposed to someone you merely know.",
+    "rivals": [
+     "lp:lex.shiriai.acquaintance"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.shiriai.acquaintance",
+    "lp:lex.yuujin.friend-formal"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "A friend. The word is the same for one friend or several. Where English says \"my friend\", Japanese usually leaves out \"my\" unless it isn't clear whose friend you mean.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole word only"
+   },
+   "sentences": [
+    {
+     "id": "st:lex.tomodachi.friend/intro",
+     "role": "intro",
+     "prompt_en": "Your phone rings and your flatmate asks who it was. Casually say it was a friend.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "友達。",
+     "reading": "ともだち",
+     "katakana_in_reading": false,
+     "literal": "Friend.",
+     "idiomatic": "A friend.",
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "N",
+       "text": "友達",
+       "reading": "ともだち",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.tomodachi.friend"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.tomodachi.friend/intro#alt1",
+       "japanese": "友達だよ。",
+       "reading": "ともだちだよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "よ makes it friendlier."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/intro#alt2",
+       "japanese": "友達です。",
+       "reading": "ともだちです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unobserved"
+       },
+       "note": "Right word, but too polite for a flatmate."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": []
+     }
+    },
+    {
+     "id": "st:lex.tomodachi.friend/probe",
+     "role": "probe",
+     "prompt_en": "A station attendant is trying to wake someone who's asleep on a bench. It's your friend! Rush over, say sorry politely, and explain that they're a friend.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "すみません、友達です。",
+     "reading": "すみませんともだちです",
+     "katakana_in_reading": false,
+     "literal": "Sorry, is friend.",
+     "idiomatic": "I'm sorry, that's my friend.",
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:disc.sumimasen",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:gram.desu.polite-copula",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "APOL",
+       "text": "すみません",
+       "reading": "すみません",
+       "span": [
+        0,
+        5
+       ],
+       "lps": [
+        "lp:disc.sumimasen"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "N",
+       "text": "友達",
+       "reading": "ともだち",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.tomodachi.friend"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "COP",
+       "text": "です",
+       "reading": "です",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:gram.desu.polite-copula"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.tomodachi.friend/probe#alt1",
+       "japanese": "すみません、私の友達です。",
+       "reading": "すみませんわたしのともだちです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "すみません",
+         "reading": "すみません",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:disc.sumimasen"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unaided_correct",
+        "lp:gram.no.noun-link": "unobserved",
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct"
+       },
+       "note": "Spells out whose friend it is."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/probe#alt2",
+       "japanese": "すみません、友達なんです。",
+       "reading": "すみませんともだちなんです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "すみません",
+         "reading": "すみません",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:disc.sumimasen"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "EXPL",
+         "text": "なん",
+         "reading": "なん",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unaided_correct",
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct"
+       },
+       "note": "なんです offers it as the explanation."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/probe#alt3",
+       "japanese": "ごめんなさい、友達です。",
+       "reading": "ごめんなさいともだちです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "ごめんなさい",
+         "reading": "ごめんなさい",
+         "span": [
+          0,
+          6
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct",
+        "lp:disc.sumimasen": "unobserved"
+       },
+       "note": "Another way to say sorry, a little more personal."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/probe#alt4",
+       "japanese": "ごめん、友達なんだ。",
+       "reading": "ごめんともだちなんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "ごめん",
+         "reading": "ごめん",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "EXPL",
+         "text": "なん",
+         "reading": "なん",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved",
+        "lp:disc.sumimasen": "unobserved",
+        "lp:gram.desu.polite-copula": "unaided_error"
+       },
+       "note": "Right word, but too casual for station staff."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/probe#alt5",
+       "japanese": "すみません、連れです。",
+       "reading": "すみませんつれです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "すみません",
+         "reading": "すみません",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:disc.sumimasen"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "連れ",
+         "reading": "つれ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct",
+        "lp:lex.tomodachi.friend": "unobserved"
+       },
+       "note": "連れ is whoever you're out with. It doesn't say you're friends."
+      }
+     ],
+     "revision": {
+      "japanese_changed": true,
+      "prompt_changed": true,
+      "alternatives_changed": true,
+      "resolves": [
+       "Q1",
+       "review-p1-fixes hold st:lex.tomodachi.friend/probe"
+      ]
+     }
+    },
+    {
+     "id": "st:lex.tomodachi.friend/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "Your flatmate starts clearing away a half-full glass. Casually say that a friend is drinking it.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "友達が飲んでる。",
+     "reading": "ともだちがのんでる",
+     "katakana_in_reading": false,
+     "literal": "Friend is drinking.",
+     "idiomatic": "A friend's drinking that.",
+     "evidence": {
+      "target_slots": [
+       "SUBJ.N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "source": "p1_support",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:lex.nomu.drink",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:gram.te-iru.progressive",
+       "source": "p1_support",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-nu-bu-mu",
+       "source": "starter",
+       "use": "form_only",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "SUBJ.N",
+       "text": "友達",
+       "reading": "ともだち",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.tomodachi.friend"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "SUBJ.P",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED.TE",
+       "text": "飲んで",
+       "reading": "のんで",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.nomu.drink"
+       ],
+       "form_lps": [
+        "lp:morph.plain-past.godan-nu-bu-mu"
+       ]
+      },
+      {
+       "slot": "PRED.IRU",
+       "text": "る",
+       "reading": "る",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.te-iru.progressive"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.tomodachi.friend/delayed_1#alt1",
+       "japanese": "友達が飲んでいる。",
+       "reading": "ともだちがのんでいる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "SUBJ.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "飲んで",
+         "reading": "のんで",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:lex.nomu.drink": "unaided_correct",
+        "lp:gram.te-iru.progressive": "unaided_correct"
+       },
+       "note": "The full form, with い kept in."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/delayed_1#alt2",
+       "japanese": "友達のだよ。",
+       "reading": "ともだちのだよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "OWNER.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved",
+        "lp:gram.ga.subject": "unobserved",
+        "lp:lex.nomu.drink": "unobserved",
+        "lp:gram.te-iru.progressive": "unobserved"
+       },
+       "note": "\"That's my friend's.\" Saves the glass, but doesn't say anyone is drinking."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": []
+     }
+    },
+    {
+     "id": "st:lex.tomodachi.friend/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "A guest reaches for a glass that's already taken. Say politely that it's your friend's water.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "友達の水です。",
+     "reading": "ともだちのみずです",
+     "katakana_in_reading": false,
+     "literal": "It is friend's water.",
+     "idiomatic": "That's my friend's water.",
+     "evidence": {
+      "target_slots": [
+       "OWNER.N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "source": "owed_p2",
+       "use": "evidence",
+       "gloss_needed": true
+      },
+      {
+       "lp": "lp:lex.mizu.water",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:gram.desu.polite-copula",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "OWNER.N",
+       "text": "友達",
+       "reading": "ともだち",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.tomodachi.friend"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "OWNER.P",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "N",
+       "text": "水",
+       "reading": "みず",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:lex.mizu.water"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "COP",
+       "text": "です",
+       "reading": "です",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:gram.desu.polite-copula"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.tomodachi.friend/delayed_2#alt1",
+       "japanese": "友達のです。",
+       "reading": "ともだちのです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "OWNER.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct",
+        "lp:gram.no.noun-link": "unobserved",
+        "lp:lex.mizu.water": "unobserved"
+       },
+       "note": "\"It's my friend's.\" Natural when you can both see the glass, but it doesn't say what's in it."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/delayed_2#alt2",
+       "japanese": "友人の水です。",
+       "reading": "ゆうじんのみずです",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "formal",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "OWNER.N",
+         "text": "友人",
+         "reading": "ゆうじん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:gram.no.noun-link": "unaided_correct",
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unaided_correct",
+        "lp:lex.tomodachi.friend": "unobserved"
+       },
+       "note": "友人 is a more formal word for a friend."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": true,
+      "resolves": [
+       "defect st:lex.tomodachi.friend/delayed_2",
+       "PW-1",
+       "PW-3"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "知り合い",
+     "reading": "しりあい",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.tomodachi.friend/intro",
+     "fails_lps": [
+      "lp:lex.tomodachi.friend"
+     ],
+     "why": "Someone you know, but not a friend."
+    },
+    {
+     "japanese": "友達です水",
+     "reading": "ともだちですみず",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.tomodachi.friend/delayed_2",
+     "fails_lps": [
+      "lp:gram.no.noun-link"
+     ],
+     "why": "To join two nouns, use の between them. です can only come at the end."
+    }
+   ],
+   "adjudication_notes": [
+    "The probe tells a stranger about the speaker's own friend, so 友達 needs no お. The subject goes unsaid because the attendant can see who is meant."
+   ]
+  },
+  {
+   "id": "lp:lex.kaeru.go-home",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": null,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Going back to where you belong, as opposed to just going somewhere.",
+    "rivals": [
+     "lp:lex.iku.go"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.iku.go",
+    "lp:lex.modoru.go-back",
+    "lp:morph.polite-nonpast.ichidan"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "To go home. \"Home\" is already in the verb, so there's no extra word for it. It also covers going back to your own country, and guests leaving your place. It looks like 食べる but belongs with 飲む: the r never drops out.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole verb only"
+   },
+   "sentences": [
+    {
+     "id": "st:lex.kaeru.go-home/intro",
+     "role": "intro",
+     "prompt_en": "It's past midnight and the party shows no sign of ending. Casually tell your friend you're going home.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "帰る。",
+     "reading": "かえる",
+     "katakana_in_reading": false,
+     "literal": "Go home.",
+     "idiomatic": "I'm going home.",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "帰る",
+       "reading": "かえる",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kaeru.go-home"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.kaeru.go-home/intro#alt1",
+       "japanese": "帰るね。",
+       "reading": "かえるね",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "帰る",
+         "reading": "かえる",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "ね",
+         "reading": "ね",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kaeru.go-home": "unaided_correct"
+       },
+       "note": "ね softens the announcement."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/intro#alt2",
+       "japanese": "もう帰る。",
+       "reading": "もうかえる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "もう",
+         "reading": "もう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "帰る",
+         "reading": "かえる",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kaeru.go-home": "unaided_correct"
+       },
+       "note": "Adds \"now\", as in \"I'm off now\"."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/intro#alt3",
+       "japanese": "帰ります。",
+       "reading": "かえります",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "帰り",
+         "reading": "かえり",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kaeru.go-home": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unobserved"
+       },
+       "note": "Right verb, but polite for a friend."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": []
+     }
+    },
+    {
+     "id": "st:lex.kaeru.go-home/probe",
+     "role": "probe",
+     "prompt_en": "You and a friend are walking to a party when it starts to pour. Casually ask your friend which it is: going, or going home.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "行く？帰る？",
+     "reading": "いくかえる",
+     "katakana_in_reading": false,
+     "literal": "Go? Go home?",
+     "idiomatic": "Are we going, or going home?",
+     "evidence": {
+      "target_slots": [
+       "SECOND.PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:lex.iku.go",
+       "source": "p1_support",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "FIRST.PRED",
+       "text": "行く",
+       "reading": "いく",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.iku.go"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "SECOND.PRED",
+       "text": "帰る",
+       "reading": "かえる",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.kaeru.go-home"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.kaeru.go-home/probe#alt1",
+       "japanese": "行く？それとも帰る？",
+       "reading": "いくそれともかえる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "FIRST.PRED",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OR",
+         "text": "それとも",
+         "reading": "それとも",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.PRED",
+         "text": "帰る",
+         "reading": "かえる",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.iku.go": "unaided_correct",
+        "lp:lex.kaeru.go-home": "unaided_correct"
+       },
+       "note": "それとも spells out \"or\"."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/probe#alt2",
+       "japanese": "帰る？行く？",
+       "reading": "かえるいく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "FIRST.PRED",
+         "text": "帰る",
+         "reading": "かえる",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.PRED",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kaeru.go-home": "unaided_correct",
+        "lp:lex.iku.go": "unaided_correct"
+       },
+       "note": "The same two choices the other way round."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/probe#alt3",
+       "japanese": "行きますか？帰りますか？",
+       "reading": "いきますかかえりますか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "FIRST.STEM",
+         "text": "行き",
+         "reading": "いき",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.iku.go",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FIRST.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FIRST.Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.STEM",
+         "text": "帰り",
+         "reading": "かえり",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.iku.go": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unobserved",
+        "lp:lex.kaeru.go-home": "unaided_correct"
+       },
+       "note": "Right verbs, but polite for a friend."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/probe#alt4",
+       "japanese": "行く？戻る？",
+       "reading": "いくもどる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "FIRST.PRED",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SECOND.PRED",
+         "text": "戻る",
+         "reading": "もどる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.iku.go": "unaided_correct",
+        "lp:lex.kaeru.go-home": "unobserved"
+       },
+       "note": "戻る is turning back. It doesn't say you'd go home."
+      }
+     ],
+     "revision": {
+      "japanese_changed": true,
+      "prompt_changed": true,
+      "alternatives_changed": true,
+      "resolves": [
+       "Q1",
+       "review-p1-fixes hold st:lex.kaeru.go-home/probe"
+      ]
+     }
+    },
+    {
+     "id": "st:lex.kaeru.go-home/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "A colleague offers you a lift after work. Say politely that you're going home with a friend.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "友達と帰ります。",
+     "reading": "ともだちとかえります",
+     "katakana_in_reading": false,
+     "literal": "Go home with friend.",
+     "idiomatic": "I'm going home with a friend.",
+     "evidence": {
+      "target_slots": [
+       "PRED.STEM"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:lex.tomodachi.friend",
+       "source": "p1_support",
+       "use": "evidence",
+       "gloss_needed": false
+      },
+      {
+       "lp": "lp:gram.to.with",
+       "source": "owed_p2",
+       "use": "evidence",
+       "gloss_needed": true
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.godan",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "WITH.N",
+       "text": "友達",
+       "reading": "ともだち",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.tomodachi.friend"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "WITH.P",
+       "text": "と",
+       "reading": "と",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.to.with"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED.STEM",
+       "text": "帰り",
+       "reading": "かえり",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.kaeru.go-home",
+        "lp:morph.polite-nonpast.godan"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED.POL",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.godan"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.kaeru.go-home/delayed_1#alt1",
+       "japanese": "友達と一緒に帰ります。",
+       "reading": "ともだちといっしょにかえります",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "WITH.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "WITH.P",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.to.with"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "一緒に",
+         "reading": "いっしょに",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "帰り",
+         "reading": "かえり",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.to.with": "unaided_correct",
+        "lp:lex.kaeru.go-home": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unaided_correct"
+       },
+       "note": "一緒に spells out \"together\"."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": []
+     }
+    },
+    {
+     "id": "st:lex.kaeru.go-home/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You and a classmate stayed late to finish a surprise for your teacher. Casually ask your classmate if the teacher has gone home.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "先生、帰った？",
+     "reading": "せんせいかえった",
+     "katakana_in_reading": false,
+     "literal": "Teacher, went home?",
+     "idiomatic": "Has the teacher gone home?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:lex.sensei",
+       "source": "owed_p2",
+       "use": "evidence",
+       "gloss_needed": true
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-u-tsu-ru",
+       "source": "starter",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "SUBJ.N",
+       "text": "先生",
+       "reading": "せんせい",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.sensei"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED",
+       "text": "帰った",
+       "reading": "かえった",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.kaeru.go-home",
+        "lp:morph.plain-past.godan-u-tsu-ru"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.kaeru.go-home/delayed_2#alt1",
+       "japanese": "先生は帰った？",
+       "reading": "せんせいはかえった",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "先生",
+         "reading": "せんせい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sensei"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "帰った",
+         "reading": "かえった",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home",
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.sensei": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.kaeru.go-home": "unaided_correct",
+        "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+       },
+       "note": "The same question with は kept in."
+      },
+      {
+       "id": "st:lex.kaeru.go-home/delayed_2#alt2",
+       "japanese": "先生、もう帰った？",
+       "reading": "せんせいもうかえった",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "SUBJ.N",
+         "text": "先生",
+         "reading": "せんせい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sensei"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "もう",
+         "reading": "もう",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "帰った",
+         "reading": "かえった",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home",
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.kaeru.go-home": "unaided_correct",
+        "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+       },
+       "note": "Adds \"already\"."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": true,
+      "resolves": [
+       "PW-6"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "友達と帰ます",
+     "reading": "ともだちとかえます",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.kaeru.go-home/delayed_1",
+     "fails_lps": [
+      "lp:morph.polite-nonpast.godan"
+     ],
+     "why": "帰る keeps its r. It becomes り before ます."
+    },
+    {
+     "japanese": "友達と行きます",
+     "reading": "ともだちといきます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kaeru.go-home/delayed_1",
+     "fails_lps": [
+      "lp:lex.kaeru.go-home"
+     ],
+     "why": "Says you're going somewhere with a friend, not that you're going home."
+    }
+   ],
+   "adjudication_notes": [
+    "The probe sets 帰る against 行く, its nearest rival. Both people are deciding for themselves, so neither verb needs a subject.",
+    "行く is not listed as a near miss for the intro. もう行く is a normal way to leave a party."
+   ]
+  },
   {
    "id": "lp:lex.iku.go",
    "kind": "lexeme_sense",

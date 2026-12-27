@@ -90,8 +90,8 @@ manifests.
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
 digests across all committed `batch*.json` manifests. Combined across `batch0.json`–`batch9.json`:
-`250` legacy files dispositioned (`212/1,374` audited, `38` quarantined, `1` approved exclusion ->
-`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.54/5.00` Row 1
+`250` legacy files dispositioned (`234/1,374` audited, `16` quarantined, `1` approved exclusion ->
+`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.59/5.00` Row 1
 preview when independently verified).
 
 - **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`112`
@@ -99,14 +99,16 @@ preview when independently verified).
   Batch 1 `Verb[えば]` resolved against `data/staged/morph-bridge/` and Batch 2 `です` resolved
   against `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`).
 - **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files staged under
-  strict Option A and Principal Ruling D13 (`100` accepted: `24` in `batch5`, `18` in `batch6`, `18`
-  in `batch7`, `20` in `batch8`, `20` in `batch9`; `25` honestly quarantined for open defects,
-  holds, or unauthored `owed_descendant_lp_ids`). In `batch6.json`, `だって (because・since).yaml`
-  clears `lp:gram.datte.even` against `data/staged/batch7/lp-graph.json` while `lp:disc.datte.excuse`
-  awaits follow-on mechanical staging into `data/staged/batch6/`; in `batch7.json`,
-  `だって (but, however).yaml` is reclassified `merged_into:lp:disc.datte.excuse` (`merged_into_graph_ref:
-  null` until that staging pass) with `lp:gram.datte.echo-disbelief` kept standalone pending `D-7`;
-  in `batch8.json`, `何でも (anything・everything).yaml` records `in_legacy_table: true` and the D13
-  `'everything'` waiver while remaining quarantined until Batch 6 v2 closes `D-7` on
-  `lp:gram.demo.any-at-all`. Review-accepted descendants of quarantined files stay preserved under
-  `quarantined_file_lps` in `content.json` and excluded from `lp-graph.json`.
+  strict Option A and Principal Ruling D13 (`122` accepted: `24` in `batch5`, `25` in `batch6`, `25`
+  in `batch7`, `25` in `batch8`, `23` in `batch9`; `3` quarantined strictly on external
+  `owed_descendant_lp_ids` or blocked merge target: `1` in `batch5` and `2` `する` files in
+  `batch9`). `batch6.json` (`28` LPs) stages `lp:disc.datte.excuse` and `lp:gram.demo.any-at-all`
+  (clearing `だって (because・since).yaml` against `data/staged/batch7/lp-graph.json`); `batch7.json`
+  (`25` file-descendant LPs plus standalone `lp:gram.datte.echo-disbelief` = `26` staged LPs) pins
+  `だって (but, however).yaml` `merged_into_graph_ref` to `data/staged/batch6/lp-graph.json` and
+  co-stages `Verb[ておく・とく]` (`lp:morph.contraction.teku-toku`) alongside Batch 8
+  `lp:gram.te-oku.preparatory`; `batch8.json` (`24` LPs) accepts `何でも (anything・everything).yaml`
+  against `data/staged/batch6/lp-graph.json` (`lp:gram.demo.any-at-all`, preserving the D13
+  `'everything'` waiver); `batch9.json` (`23` LPs) accepts `代わりに (instead of・in exchange for).yaml`
+  under D13 §2.2 `DEC-1` (concurred by `review-b9-fixes`) and preserves the two accepted `する`
+  descendants under `quarantined_file_lps` in `content.json` (excluded from `lp-graph.json`).

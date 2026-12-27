@@ -580,9 +580,9 @@ fn bridge_b_has_zero_collisions_against_all_eight_existing_staged_graphs() {
         .expect("parse support content");
         support_held += c["excluded_held_lp_ids"].as_array().expect("held").len();
     }
-    assert_eq!(support_lps.len(), 97);
-    assert_eq!(support_prompts, 388);
-    assert_eq!(support_held, 16);
+    assert_eq!(support_lps.len(), 99);
+    assert_eq!(support_prompts, 396);
+    assert_eq!(support_held, 14);
 
     let mut lp_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut prompt_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -614,7 +614,7 @@ fn bridge_b_has_zero_collisions_against_all_eight_existing_staged_graphs() {
         prompt_collisions.is_empty(),
         "prompt collisions across 9 graphs: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 732);
+    assert_eq!(prompt_owners.len(), 740);
 
     // Only the 4 pre-existing declared Batch 0 sentence-pooling overlaps remain.
     let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
@@ -632,6 +632,6 @@ fn bridge_b_has_zero_collisions_against_all_eight_existing_staged_graphs() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 183);
-    assert_eq!(lp_owners.len(), 179);
+    assert_eq!(raw_lp_records, 185);
+    assert_eq!(lp_owners.len(), 181);
 }

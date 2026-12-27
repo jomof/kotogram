@@ -5,8 +5,12 @@
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.konnichiwa",
+    "ext:lp:disc.sumimasen",
     "ext:lp:exc.iku.plain-past",
+    "ext:lp:gram.desu.polite-copula",
     "ext:lp:gram.ni.source-giver",
+    "ext:lp:gram.no.noun-link",
+    "ext:lp:gram.to.with",
     "ext:lp:gram.wo.direct-object",
     "ext:lp:lex.akeru.open-something",
     "ext:lp:lex.ame.rain",
@@ -15,7 +19,6 @@
     "ext:lp:lex.hikkaku.scratch",
     "ext:lp:lex.hon.book",
     "ext:lp:lex.iu.say",
-    "ext:lp:lex.kaeru.go-home",
     "ext:lp:lex.kiku.ask",
     "ext:lp:lex.kinou.yesterday",
     "ext:lp:lex.miru.watch",
@@ -26,7 +29,6 @@
     "ext:lp:lex.nomu.drink",
     "ext:lp:lex.ocha.tea",
     "ext:lp:lex.sensei",
-    "ext:lp:lex.tomodachi.friend",
     "ext:lp:lex.tsumetai.cold-touch",
     "ext:lp:lex.yomu.read",
     "ext:lp:morph.plain-past.godan-nu-bu-mu",
@@ -846,6 +848,101 @@
         "review_ticket": "review-p1-fixes:lse_35"
       }
     },
+    "lp:lex.kaeru.go-home": {
+      "id": "lp:lex.kaeru.go-home",
+      "slug": "lex.kaeru.go-home",
+      "edition": "unratified",
+      "domain": "vocab",
+      "kind": "lexeme_sense",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "lexical_sense",
+        "target_choice_tag": "lex.kaeru.go-home",
+        "default_or_distractor_tags": [
+          "lp:lex.iku.go"
+        ],
+        "falsifiable_criterion": "Going back to where you belong, as opposed to just going somewhere."
+      },
+      "prereqs": [],
+      "soft_sequence": [],
+      "co_practice": [],
+      "confusables": [
+        {
+          "target": "lp:lex.iku.go",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "lexeme_sense_contrast"
+        },
+        {
+          "target": "lp:lex.modoru.go-back",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "lexeme_sense_contrast"
+        },
+        {
+          "target": "lp:morph.polite-nonpast.ichidan",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "lexeme_sense_contrast"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "unmarked",
+        "domain_setting": "unmarked",
+        "region": "unmarked",
+        "register_gating": "required_exact",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.1,
+        "blend_tag": "unscored_staged_placeholder",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": false,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:lex.kaeru.go-home",
+        "content_ref": "data/staged/p1/content.json#lp:lex.kaeru.go-home#explanation",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-p1-v3 (opus-5.6-high)",
+        "distinct_intro_prompt_id": "st:lex.kaeru.go-home/intro"
+      },
+      "lineage": {
+        "origin": "created",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-p1-v3:lse_215"
+      }
+    },
     "lp:lex.morau.receive": {
       "id": "lp:lex.morau.receive",
       "slug": "lex.morau.receive",
@@ -1027,6 +1124,94 @@
         "status": "active",
         "superseded_by": [],
         "review_ticket": "review-p1-fixes:lse_35"
+      }
+    },
+    "lp:lex.tomodachi.friend": {
+      "id": "lp:lex.tomodachi.friend",
+      "slug": "lex.tomodachi.friend",
+      "edition": "unratified",
+      "domain": "vocab",
+      "kind": "lexeme_sense",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "lexical_sense",
+        "target_choice_tag": "lex.tomodachi.friend",
+        "default_or_distractor_tags": [
+          "lp:lex.shiriai.acquaintance"
+        ],
+        "falsifiable_criterion": "A friend, as opposed to someone you merely know."
+      },
+      "prereqs": [],
+      "soft_sequence": [],
+      "co_practice": [],
+      "confusables": [
+        {
+          "target": "lp:lex.shiriai.acquaintance",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "lexeme_sense_contrast"
+        },
+        {
+          "target": "lp:lex.yuujin.friend-formal",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "lexeme_sense_contrast"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "unmarked",
+        "domain_setting": "unmarked",
+        "region": "unmarked",
+        "register_gating": "required_exact",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.1,
+        "blend_tag": "unscored_staged_placeholder",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": false,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:lex.tomodachi.friend",
+        "content_ref": "data/staged/p1/content.json#lp:lex.tomodachi.friend#explanation",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-p1-v3 (opus-5.6-high)",
+        "distinct_intro_prompt_id": "st:lex.tomodachi.friend/intro"
+      },
+      "lineage": {
+        "origin": "created",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-p1-v3:lse_215"
       }
     },
     "lp:lex.yobu.call": {
@@ -1381,11 +1566,11 @@
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend"
+      "required_support": [
+        "lp:lex.tomodachi.friend"
       ],
+      "scaffolded_support": [],
+      "external_scaffolds": [],
       "scaffolds_target": false
     },
     "st:gram.de-wa-nai.copula-negative/delayed_1": {
@@ -1433,11 +1618,11 @@
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend"
+      "required_support": [
+        "lp:lex.tomodachi.friend"
       ],
+      "scaffolded_support": [],
+      "external_scaffolds": [],
       "scaffolds_target": false
     },
     "st:gram.ga.subject/delayed_1": {
@@ -1478,11 +1663,12 @@
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
-      "required_support": [],
+      "required_support": [
+        "lp:lex.tomodachi.friend"
+      ],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.nomu.drink",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1495,11 +1681,11 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:lex.iku.go"
+        "lp:lex.iku.go",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1530,11 +1716,11 @@
       "required_support": [
         "lp:gram.wa.topic",
         "lp:lex.taberu.eat",
+        "lp:lex.tomodachi.friend",
         "lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.plain-past.ichidan"
       ],
       "scaffolds_target": false
@@ -1563,12 +1749,12 @@
       "is_holdout": false,
       "required_support": [
         "lp:gram.ga.subject",
+        "lp:lex.tomodachi.friend",
         "lp:lex.yobu.call",
         "lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.plain-past.godan-nu-bu-mu"
       ],
       "scaffolds_target": false
@@ -1616,10 +1802,11 @@
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
-      "required_support": [],
+      "required_support": [
+        "lp:lex.kaeru.go-home"
+      ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.kaeru.go-home",
         "ext:lp:lex.nomu.drink",
         "ext:lp:morph.plain-past.godan-nu-bu-mu",
         "ext:lp:morph.polite-nonpast.godan"
@@ -1634,13 +1821,13 @@
       "is_holdout": false,
       "required_support": [
         "lp:gram.ga.subject",
-        "lp:lex.iku.go"
+        "lp:lex.iku.go",
+        "lp:lex.kaeru.go-home",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:exc.iku.plain-past",
-        "ext:lp:lex.kaeru.go-home",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -1687,13 +1874,13 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:gram.wa.topic"
+        "lp:gram.wa.topic",
+        "lp:lex.kaeru.go-home",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.iu.say",
-        "ext:lp:lex.kaeru.go-home",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1707,13 +1894,13 @@
       "is_holdout": false,
       "required_support": [
         "lp:gram.da.plain-copula",
-        "lp:gram.wa.topic"
+        "lp:gram.wa.topic",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.iu.say",
         "ext:lp:lex.mizu.water",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1726,11 +1913,11 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:lex.iku.go"
+        "lp:lex.iku.go",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -1742,13 +1929,13 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:gram.ga.subject"
+        "lp:gram.ga.subject",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.mizu.water",
         "ext:lp:lex.nomu.drink",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1760,11 +1947,12 @@
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
-      "required_support": [],
+      "required_support": [
+        "lp:lex.kaeru.go-home",
+        "lp:lex.tomodachi.friend"
+      ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.kaeru.go-home",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1838,17 +2026,72 @@
       ],
       "scaffolds_target": false
     },
-    "st:lex.morau.receive/delayed_1": {
-      "id": "st:lex.morau.receive/delayed_1",
-      "target_lp": "lp:lex.morau.receive",
+    "st:lex.kaeru.go-home/delayed_1": {
+      "id": "st:lex.kaeru.go-home/delayed_1",
+      "target_lp": "lp:lex.kaeru.go-home",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [
+        "lp:lex.tomodachi.friend"
+      ],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.to.with",
+        "ext:lp:morph.polite-nonpast.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:lex.kaeru.go-home/delayed_2": {
+      "id": "st:lex.kaeru.go-home/delayed_2",
+      "target_lp": "lp:lex.kaeru.go-home",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:lex.sensei",
+        "ext:lp:morph.plain-past.godan-u-tsu-ru"
+      ],
+      "scaffolds_target": false
+    },
+    "st:lex.kaeru.go-home/intro": {
+      "id": "st:lex.kaeru.go-home/intro",
+      "target_lp": "lp:lex.kaeru.go-home",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [],
+      "scaffolds_target": false
+    },
+    "st:lex.kaeru.go-home/probe": {
+      "id": "st:lex.kaeru.go-home/probe",
+      "target_lp": "lp:lex.kaeru.go-home",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [
+        "lp:lex.iku.go"
+      ],
+      "scaffolded_support": [],
+      "external_scaffolds": [],
+      "scaffolds_target": false
+    },
+    "st:lex.morau.receive/delayed_1": {
+      "id": "st:lex.morau.receive/delayed_1",
+      "target_lp": "lp:lex.morau.receive",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [
+        "lp:lex.tomodachi.friend"
+      ],
+      "scaffolded_support": [],
+      "external_scaffolds": [
         "ext:lp:gram.ni.source-giver",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.plain-past.godan-u-tsu-ru"
       ],
       "scaffolds_target": false
@@ -1904,12 +2147,11 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:gram.ga.subject"
+        "lp:gram.ga.subject",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend"
-      ],
+      "external_scaffolds": [],
       "scaffolds_target": false
     },
     "st:lex.taberu.eat/delayed_2": {
@@ -1919,11 +2161,11 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:gram.wa.topic"
+        "lp:gram.wa.topic",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.plain-past.ichidan"
       ],
       "scaffolds_target": false
@@ -1955,18 +2197,76 @@
       ],
       "scaffolds_target": false
     },
-    "st:lex.yobu.call/delayed_1": {
-      "id": "st:lex.yobu.call/delayed_1",
-      "target_lp": "lp:lex.yobu.call",
+    "st:lex.tomodachi.friend/delayed_1": {
+      "id": "st:lex.tomodachi.friend/delayed_1",
+      "target_lp": "lp:lex.tomodachi.friend",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [
+        "lp:gram.ga.subject",
+        "lp:gram.te-iru.progressive"
+      ],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:lex.nomu.drink",
+        "ext:lp:morph.plain-past.godan-nu-bu-mu"
+      ],
+      "scaffolds_target": false
+    },
+    "st:lex.tomodachi.friend/delayed_2": {
+      "id": "st:lex.tomodachi.friend/delayed_2",
+      "target_lp": "lp:lex.tomodachi.friend",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:gram.desu.polite-copula",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.mizu.water"
+      ],
+      "scaffolds_target": false
+    },
+    "st:lex.tomodachi.friend/intro": {
+      "id": "st:lex.tomodachi.friend/intro",
+      "target_lp": "lp:lex.tomodachi.friend",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [],
+      "scaffolds_target": false
+    },
+    "st:lex.tomodachi.friend/probe": {
+      "id": "st:lex.tomodachi.friend/probe",
+      "target_lp": "lp:lex.tomodachi.friend",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:disc.sumimasen",
+        "ext:lp:gram.desu.polite-copula"
+      ],
+      "scaffolds_target": false
+    },
+    "st:lex.yobu.call/delayed_1": {
+      "id": "st:lex.yobu.call/delayed_1",
+      "target_lp": "lp:lex.yobu.call",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [
+        "lp:lex.tomodachi.friend"
+      ],
+      "scaffolded_support": [],
+      "external_scaffolds": [
         "ext:lp:gram.wo.direct-object",
         "ext:lp:lex.kinou.yesterday",
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -2005,11 +2305,11 @@
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:gram.ga.subject"
+        "lp:gram.ga.subject",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -2119,12 +2419,11 @@
       "is_holdout": false,
       "required_support": [
         "lp:gram.wa.topic",
-        "lp:lex.taberu.eat"
+        "lp:lex.taberu.eat",
+        "lp:lex.tomodachi.friend"
       ],
       "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.tomodachi.friend"
-      ],
+      "external_scaffolds": [],
       "scaffolds_target": false
     }
   }

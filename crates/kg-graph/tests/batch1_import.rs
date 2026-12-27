@@ -39,6 +39,12 @@ const P1_REVIEW_VERDICTS_SHA256: &str =
     "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01";
 const P1_REVIEW_REPORT_SHA256: &str =
     "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6";
+const P1_V3_SOURCE_CONTENT_SHA256: &str =
+    "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37";
+const P1_V3_REVIEW_VERDICTS_SHA256: &str =
+    "d731e06b9a85ceb3e38747e59ff4a896bd00db58b9f47c19658fe5eb28843e96";
+const P1_V3_REVIEW_REPORT_SHA256: &str =
+    "de8e67d33bef1899c9b74fe09111f610b30df71e1a19bc32851c5f5fbdfaa7bc";
 
 const B1_HELD_FILE: &str = "はあれ (despite existing).yaml";
 const B1_HELD_LP_ID: &str = "lp:gram.wa-are.granted-there-is";
@@ -57,15 +63,20 @@ const MORPH_BRIDGE_REVIEW_VERDICTS_SHA256: &str =
 const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
-const P1_HELD_LP_IDS: [&str; 2] = ["lp:lex.kaeru.go-home", "lp:lex.tomodachi.friend"];
-const P1_HELD_PROBES: [&str; 2] = ["友達、飲む", "友達、帰る"];
-
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "579527e3fc8e19f0b4e80baa22b5217c228b13551f56e425d8092351caea47d9";
+    "8f4198c59e9de3911de5a551ef478a8ac4a6f25b63f621163690ad9d2c568950";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
-const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
+const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
+    (
+        "lp:lex.tomodachi.friend",
+        "a72c1ebb32e15a7dcaafc09528be3b1169329b643439dc334e5cba928a75d492",
+    ),
+    (
+        "lp:lex.kaeru.go-home",
+        "556c63032c07aeae3876c5141c8e711b57359ba1718529944bf508a2fb184f84",
+    ),
     (
         "lp:lex.iku.go",
         "23e0ee2a5f176edf11f51c64c203bc7ab429a4b776a70103429c789185d04f4f",
@@ -820,12 +831,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(graph.edition_id.as_str(), "unratified");
     assert!(graph.edition_digest.is_none());
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
-    assert_eq!(graph.nodes.len(), 13);
-    assert_eq!(graph.prompts.len(), 52);
-
-    for held in P1_HELD_LP_IDS {
-        assert!(!graph.nodes.contains_key(&LpId::from(held)), "{held}");
-    }
+    assert_eq!(graph.nodes.len(), 15);
+    assert_eq!(graph.prompts.len(), 60);
 
     for (lid, node) in &graph.nodes {
         assert_eq!(&node.id, lid);
@@ -868,16 +875,13 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     assert!(!report.rubric_eligible);
     assert!(!report.passed);
     assert!(report.fires_cap_89());
-    assert_eq!(report.report.summary.total_lps, 13);
+    assert_eq!(report.report.summary.total_lps, 15);
     assert_eq!(report.report.summary.unscaffolded_lps, 0);
     assert_no_structural_or_cycle_blockers(&report.report.blockers, "p1");
 
     let content_raw =
         fs::read_to_string(root.join("data/staged/p1/content.json")).expect("read p1 content.json");
     assert_no_local_paths(&content_raw, "p1 content.json");
-    for probe in P1_HELD_PROBES {
-        assert!(!content_raw.contains(probe), "held probe leaked: {probe}");
-    }
 
     let doc: Value = serde_json::from_str(&content_raw).expect("parse p1 content.json");
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
@@ -885,12 +889,32 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(doc["batch"], "p1");
     assert_eq!(doc["edition"], "unratified");
     assert_eq!(doc["rubric_eligible"], false);
-    assert_eq!(doc["excluded_held_lp_ids"], json!(P1_HELD_LP_IDS));
-    assert_eq!(doc["quarantined_lps"].as_array().unwrap().len(), 2);
+    assert_eq!(doc["excluded_held_lp_ids"], json!([]));
+    assert_eq!(doc["quarantined_lps"].as_array().unwrap().len(), 0);
     assert_eq!(doc["provenance"]["prose_characters_edited"], 0);
     assert_eq!(
         doc["provenance"]["source_content_sha256"],
+        P1_V3_SOURCE_CONTENT_SHA256
+    );
+    assert_eq!(
+        doc["provenance"]["review_verdicts_sha256"],
+        P1_V3_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(
+        doc["provenance"]["review_report_sha256"],
+        P1_V3_REVIEW_REPORT_SHA256
+    );
+    assert_eq!(
+        doc["provenance"]["prior_v2_staged_sha256"]["source_content_sha256"],
         P1_SOURCE_CONTENT_SHA256
+    );
+    assert_eq!(
+        doc["provenance"]["prior_v2_staged_sha256"]["review_verdicts_sha256"],
+        P1_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(
+        doc["provenance"]["prior_v2_staged_sha256"]["review_report_sha256"],
+        P1_REVIEW_REPORT_SHA256
     );
     assert_eq!(
         sha256_hex(&serde_json::to_vec(&doc["rules"]).unwrap()),
@@ -904,8 +928,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 5124);
-    assert_eq!(char_count, 71345);
+    assert_eq!(str_count, 5947);
+    assert_eq!(char_count, 82160);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

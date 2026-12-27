@@ -44,7 +44,7 @@ const STARTER_GRAPH_SHA256: &str =
 const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
 const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
     "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
-const B8_GRAPH_SHA256: &str = "732f6b0e713a99e3aff2ec2574cc0fc427b0a8ad421f5a093bbd719a8dc24b6b";
+const B8_GRAPH_SHA256: &str = "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873a8fd556f95cd009";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";

@@ -610,10 +610,12 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
                     .expect("read upstream content"),
             )
             .expect("parse upstream content");
-            v["provenance"]["source_content_sha256"]
-                .as_str()
-                .expect("upstream sha")
-                .to_owned()
+            let sha_val = if *up == "p1" {
+                &v["provenance"]["prior_v2_staged_sha256"]["source_content_sha256"]
+            } else {
+                &v["provenance"]["source_content_sha256"]
+            };
+            sha_val.as_str().expect("upstream sha").to_owned()
         })
         .collect();
     assert_eq!(
@@ -785,9 +787,9 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         .expect("parse support content");
         support_held += c["excluded_held_lp_ids"].as_array().expect("held").len();
     }
-    assert_eq!(support_lps.len(), 110);
-    assert_eq!(support_prompts, 440);
-    assert_eq!(support_held, 18);
+    assert_eq!(support_lps.len(), 112);
+    assert_eq!(support_prompts, 448);
+    assert_eq!(support_held, 16);
 
     let mut lp_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut prompt_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -819,7 +821,7 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         prompt_collisions.is_empty(),
         "prompt collisions across 11 graphs: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 880);
+    assert_eq!(prompt_owners.len(), 888);
 
     // Only the 4 pre-existing declared Batch 0 sentence-pooling overlaps remain.
     let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
@@ -837,6 +839,6 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 220);
-    assert_eq!(lp_owners.len(), 216);
+    assert_eq!(raw_lp_records, 222);
+    assert_eq!(lp_owners.len(), 218);
 }

@@ -1,18 +1,15 @@
 {
  "schema": "kotogram-staged-content/v1",
- "source_schema": "kotogram-batch9-content/v1",
+ "source_schema": "kotogram-batch9-content/v2",
  "batch": "batch9",
  "edition": "unratified",
  "rubric_eligible": false,
  "staging_status": "draft_staged_ai_triaged_not_ratified",
- "staging_filter_policy": "strict_accepted_file_dispositions_only_21_of_25",
+ "staging_filter_policy": "strict_accepted_file_dispositions_only_23_of_25",
  "graph_ref": "data/staged/batch9/lp-graph.json",
  "dispositions_ref": "data/dispositions/batch9.json",
  "excluded_held_lp_ids": [],
- "excluded_defect_lp_ids": [
-  "lp:gram.kawari-ni.in-return",
-  "lp:gram.mono-no.although"
- ],
+ "excluded_defect_lp_ids": [],
  "excluded_quarantined_file_lp_ids": [
   "lp:lex.suru.cost",
   "lp:lex.suru.play-sport"
@@ -46,127 +43,305 @@
    "status": "staged_pending_independent_review",
    "rubric_points": 0,
    "legacy_prose_copied": false,
-   "review_needed": "review-batch-10, by someone other than the author"
+   "repairs_by": "curator-b9-fixes",
+   "replaces": "curator-b10/batch9-content.json",
+   "repairs": [
+    "D-1",
+    "D-2",
+    "PW-B9-1",
+    "PW-B9-2",
+    "PW-B9-3",
+    "H-DISP-2"
+   ],
+   "review_needed": "review-b9-fixes, not from the Claude family, and not curator-b10 or curator-b9-fixes"
   },
   "built_against": [
    {
     "pack": "starter_pack",
     "path": "curator-starter-patch/revised-starter-pack-v2.json",
-    "sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde"
+    "sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+    "staged": {
+     "content": {
+      "path": "data/staged/starter/content.json",
+      "sha256": "639792bd26862d1a0fce60f39dad67137707624c27297211ee8cd5e50da502d7"
+     },
+     "lp_graph": {
+      "path": "data/staged/starter/lp-graph.json",
+      "sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134"
+     }
+    }
    },
    {
     "pack": "p1_pack",
     "path": "curator-p1-fix/p1-support-pack-v2.json",
-    "sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3"
+    "sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
+    "staged": {
+     "content": {
+      "path": "data/staged/p1/content.json",
+      "sha256": "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5"
+     },
+     "lp_graph": {
+      "path": "data/staged/p1/lp-graph.json",
+      "sha256": "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559"
+     }
+    }
    },
    {
     "pack": "p2a_pack",
     "path": "curator-p2a-fix/p2a-support-pack-v2.json",
-    "sha256": "80f397df7062bb37b6c1e49d9d88b9a3f2c668b894dcfcb47ad7065563236312"
+    "sha256": "80f397df7062bb37b6c1e49d9d88b9a3f2c668b894dcfcb47ad7065563236312",
+    "staged": {
+     "content": {
+      "path": "data/staged/p2a/content.json",
+      "sha256": "ba0a714f1afc20e25fd8feb70559b865d5aeb19f12ae3576511464e39cac6e48"
+     },
+     "lp_graph": {
+      "path": "data/staged/p2a/lp-graph.json",
+      "sha256": "c84023c265817e7c07e8209730209be7bcb6a27c5d7a6c5264feb862b65328d2"
+     }
+    }
    },
    {
     "pack": "p2b_pack",
     "path": "curator-p2b-fix/p2b-support-pack-v2.json",
-    "sha256": "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66"
+    "sha256": "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66",
+    "staged": {
+     "content": {
+      "path": "data/staged/p2b/content.json",
+      "sha256": "16dfbeedd7a780fdaca96de65c76bc067ad6a743149bfcb47f0875b8b23ce832"
+     },
+     "lp_graph": {
+      "path": "data/staged/p2b/lp-graph.json",
+      "sha256": "d93ff0b0cfc80383c6508b7528ed498a91eddd0ca909fb00948d22327ead6198"
+     }
+    }
    },
    {
     "pack": "p3_pack",
     "path": "curator-support-d/p3-support-pack.json",
-    "sha256": "da0d803e4c990c29afb92ff5422ca930417cdbdced1ed5e6c1be39ef839a2e6b"
+    "sha256": "da0d803e4c990c29afb92ff5422ca930417cdbdced1ed5e6c1be39ef839a2e6b",
+    "staged": {
+     "content": {
+      "path": "data/staged/p3/content.json",
+      "sha256": "b179970bdda515b5cc3cbe4213b6c36aab4b8af26713f4b2bc4bc6e5b564f4f3"
+     },
+     "lp_graph": {
+      "path": "data/staged/p3/lp-graph.json",
+      "sha256": "f7dc706e68d7ef4f29697cd729678549afd9f19b713c5ed9a771ab075d551734"
+     }
+    }
    },
    {
     "pack": "morph_bridge",
     "path": "curator-morph-a-fix/morph-bridge-pack-v2.json",
-    "sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19"
+    "sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+    "staged": {
+     "content": {
+      "path": "data/staged/morph-bridge/content.json",
+      "sha256": "792289db4f57d31b04bcb3e3f0cc44fcd85bc8cbeb69a124abedd4df1fc6eb86"
+     },
+     "lp_graph": {
+      "path": "data/staged/morph-bridge/lp-graph.json",
+      "sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd"
+     }
+    }
    },
    {
     "pack": "bridge_b",
     "path": "curator-bridge-b/bridge-b-support-pack.json",
-    "sha256": "a9ede436b22e2daf3a9e9a04295181fb20f1b550c0258a666983469839ad7c24"
+    "sha256": "a9ede436b22e2daf3a9e9a04295181fb20f1b550c0258a666983469839ad7c24",
+    "staged": {
+     "content": {
+      "path": "data/staged/bridge-b/content.json",
+      "sha256": "2a8b16a803d7db256d156d04f3d3c8fadefada22881ae4a128c2da942f902e87"
+     },
+     "lp_graph": {
+      "path": "data/staged/bridge-b/lp-graph.json",
+      "sha256": "8179793d9f42f0fb4296c247b1d80d1e3972bfec0462445a740419037e175298"
+     }
+    }
    },
    {
     "pack": "renyou_stem",
     "path": "curator-renyou/renyou-stem-pack.json",
-    "sha256": "a87cb0b22f3db864feaaa1e3fb58a35462de38ae8b091171ede5d3466a0bf23b"
+    "sha256": "a87cb0b22f3db864feaaa1e3fb58a35462de38ae8b091171ede5d3466a0bf23b",
+    "staged": null
    },
    {
     "pack": "batch0",
     "path": "curator-b0-fix/batch0-content-v2.json",
-    "sha256": "ffb2d985db86132789cd51c39393ed0d685d1866e657beb13a7a00216db8958d"
+    "sha256": "ffb2d985db86132789cd51c39393ed0d685d1866e657beb13a7a00216db8958d",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch0/content.json",
+      "sha256": "3bb88d45a0512ac1db269a26930f85f4cb6280a81b7b357de0a57c1155dc3806"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch0/lp-graph.json",
+      "sha256": "1737904cb67f025a44e52268a1b4e4e67f31bff37e3435a850b89c665776884a"
+     }
+    }
    },
    {
     "pack": "batch1",
     "path": "curator-b1-fix/batch1-content-v2.json",
-    "sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce"
+    "sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch1/content.json",
+      "sha256": "569f799d13d0751f114734b5a4f2a237f048a755082f4880ffee97285ec86bfe"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch1/lp-graph.json",
+      "sha256": "868ea8e2c79d4d0cb661fe3fea18802dacc33cb43adf16e1e0d4919e718949ee"
+     }
+    }
    },
    {
     "pack": "batch2",
     "path": "curator-b2-fix/batch2-content-v2.json",
-    "sha256": "b5ed82416753fe6130d8251d9f8e918315cd97042a21e1e967c64b50f9bd674d"
+    "sha256": "b5ed82416753fe6130d8251d9f8e918315cd97042a21e1e967c64b50f9bd674d",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch2/content.json",
+      "sha256": "032576ef9873a7b118c15a0d74cc16131cadd2ea97abc5f068ead49c8853343a"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch2/lp-graph.json",
+      "sha256": "38fa87017ddf2cf80233c0591ebe43baeedd352f61490a47f08779d7868e3744"
+     }
+    }
    },
    {
     "pack": "batch3",
     "path": "curator-b3-fix/batch3-content-v2.json",
-    "sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3"
+    "sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch3/content.json",
+      "sha256": "0a9805b60e8ae5516552f7c849ec27bc7afe0a98bfa81fc12c9a2be53ff26c4c"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch3/lp-graph.json",
+      "sha256": "cf4c133c90b246abf1d63342c83bc135c91760f2864d5fefbb36fd5a7b897e5f"
+     }
+    }
    },
    {
     "pack": "batch4",
     "path": "curator-b4-fix/batch4-content-v2.json",
-    "sha256": "40d8b2dcb534c06020d803389dab082d307f1814907804d0857256eca8b7ea6e"
+    "sha256": "40d8b2dcb534c06020d803389dab082d307f1814907804d0857256eca8b7ea6e",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch4/content.json",
+      "sha256": "e8778bb84d0fc8c1e9c7ff071ce7494df92b51fc8f3c0da0f0fc76eea7be40ac"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch4/lp-graph.json",
+      "sha256": "257ae0a15c4425a54870d2683a2a953dcc865e391b8285e37759cb4fd144cf00"
+     }
+    }
    },
    {
     "pack": "batch5",
     "path": "curator-b5-fix/batch5-content-v2.json",
-    "sha256": "08ab87233fb9bcfc78451a8410eb0feef3d423768bbe21dbee1ef5b7e5f202ab"
+    "sha256": "08ab87233fb9bcfc78451a8410eb0feef3d423768bbe21dbee1ef5b7e5f202ab",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch5/content.json",
+      "sha256": "1490f9a45846a9feed3acccc35705003f49dd3fe30c1db003196116578b288dc"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch5/lp-graph.json",
+      "sha256": "eb83ad8481e2efecfd0c28e39de155d47bc781f4a4ae3a9b05b3832b12a12d46"
+     }
+    }
    },
    {
     "pack": "batch6",
     "path": "curator-b7/batch6-content.json",
-    "sha256": "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b"
+    "sha256": "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch6/content.json",
+      "sha256": "15db18dd542f29586c85f14dd8a82562f20cb524335f25510f559e4c6309dc34"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch6/lp-graph.json",
+      "sha256": "9bb7032876830612d30ceb894cf4c92e8c564d55453dd1120c815469be0400e1"
+     }
+    }
    },
    {
     "pack": "batch7",
     "path": "curator-b8/batch7-content.json",
-    "sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b"
+    "sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch7/content.json",
+      "sha256": "e124e3d6fb31fbd236c6d1944c3a010d1c9891fe693b9f833a2a54fa3360769b"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch7/lp-graph.json",
+      "sha256": "82dd66d547374f56914cb16d372747ccad7b3728148e7a1450ad8dd3f2d35978"
+     }
+    }
    },
    {
     "pack": "batch8",
     "path": "curator-b9/batch8-content.json",
-    "sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e"
+    "sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+    "staged": {
+     "content": {
+      "path": "data/staged/batch8/content.json",
+      "sha256": "97f160169cd2812a55389bb22d85289a6786d64afd8ad5e3ba3dfad6c5f2d04f"
+     },
+     "lp_graph": {
+      "path": "data/staged/batch8/lp-graph.json",
+      "sha256": "732f6b0e713a99e3aff2ec2574cc0fc427b0a8ad421f5a093bbd719a8dc24b6b"
+     }
+    }
    }
   ],
-  "source_content_sha256": "e6bc6aeec06948a123ecd8e00cd3103892abb70f9f0cd28ac96c682f7256afe8",
-  "source_dispositions_sha256": "2055f7059336176ff65dd42a3a4ec2545da767c1d609c8185ab8404609a22cf7",
-  "review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
-  "review_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
+  "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+  "source_dispositions_sha256": "5589cb2b8af976d7621dcb51201267323195d4ec1f8e9141be1492cb62dff910",
+  "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
+  "review_report_sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a",
   "author_ids": [
-   "curator-b10"
+   "curator-b10",
+   "curator-b9-fixes"
   ],
-  "reviewer_id": "review-b10",
-  "review_lease": "lse_135",
-  "review_fence": 135,
-  "reviewed_at": "2026-12-27T09:41:40Z",
+  "author_models": [
+   "opus-5.6-high",
+   "opus-5.6-medium"
+  ],
+  "reviewer_id": "review-b9-fixes",
+  "review_lease": "lse_213",
+  "review_fence": 213,
+  "reviewed_at": "2026-12-27T22:46:24Z",
   "verbatim_filter_only": true,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 21,
-  "sentences_count": 84,
-  "learning_points_canonical_sha256": "2b3a07f22a6f797cf5f3a4900f634d1633149248f9a3129c1aaae23ccdc14513",
+  "learning_points_count": 23,
+  "sentences_count": 92,
+  "learning_points_canonical_sha256": "985c9073afb94a46eebd5b9a95c74fbb8b80e07812c91524eedc33214116a7b7",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
    "lp:gram.to.and": "4f34c272715f0e71f0d94865b497e9158b66a8aeae78ede314c88e259bf31cb0",
    "lp:lex.suru.have-feature": "bc627352b0b2a07347a50b7f5c87a470fc02ba2bc0c079e30d3ca18c0fcfd880",
-   "lp:gram.you-ni-suru.make-sure-to": "8de8d251cb1f2cd3f04dc8630e30d5f446e212a2ceedb2586817ca0b6b20c502",
+   "lp:gram.you-ni-suru.make-sure-to": "48f80a26143df567f28ca3139ef01aef4e23115305c786a43714ea223a4b0189",
    "lp:lex.kawaru.change": "9230b4d29dd875ed080b47be753ccb5646eaa8a95478694bd9388f0ca5b5c776",
    "lp:lex.chuui-suru.pay-attention": "f468b0dd3cf0536923f240b9683156507a87b301689742ada55d238bb4ceecec",
-   "lp:lex.chuui-suru.warn": "4da4678aaf997d61fdcebbe799b20c8e2b170a56e32fe04bdce5a031c8477986",
+   "lp:lex.chuui-suru.warn": "4c5505d86ec7d1cc23f58e5628c7ba2145ab3f52d0abffeb1f45e7101ff5c96a",
    "lp:lex.kikoeru.be-audible": "1f5d34fa91c8aa033bae77eaff7c001396aca0bef005f7070afb37c999fa9345",
    "lp:lex.kikoeru.sound-like": "37a274619d6eaa7191669d458c6d476fb8cdb193de68f8c32c9518ea6b93ba5d",
+   "lp:gram.kawari-ni.in-return": "82d9d28a03cf6327c15c615238953559aa5e975f1603101765b9b59269e17109",
    "lp:lex.zutto.by-far": "9c2bdbf9f69656fd92df6b9f1457f78058e7579aefeab9cc1fb8c4c96a118734",
    "lp:gram.kawari-ni.in-place-of": "2cda92597288a66a2f987179118cc86ee0d99f1df04aa73d782bbe079346b71a",
    "lp:gram.kawari-ni.trade-off": "4e90d965e2bd27163c0d3750b8e451f4c5bffe3fc96a5f30a42dbf360475fa0f",
    "lp:gram.ni-tsuke.whenever-feel": "c25695dddb55cb03a9eca2b2caf5249281ab6daf4203fe7870e61a8052960a21",
+   "lp:gram.mono-no.although": "c0e5d855f9a3c67bc2918974acb0c0b03568a44767bcdb4c44ab00b8e77e6a1e",
    "lp:gram.koto-dakara.knowing-them": "34bd3cbdb4fc5922ff825f22f09475dddf05b3d02216dcd1eda93437e398067e",
    "lp:lex.man-ga-ichi.by-any-chance": "36809b95e6a256c05aad8b7df141866ef0853a1df15544145aa3967a6cb3ceba",
    "lp:gram.te-demo.even-if-it-takes": "0d5b47a287fcfa6d5d4fbc57a698a660f5ec49e097f912f61a3eddf0627d6d10",
@@ -177,16 +352,36 @@
    "lp:gram.to-ittara.speaking-of-awe": "293cb677fff338201bfe57976d603b12a3d6c8c523bf04728f08050de892eb31",
    "lp:gram.ba-koso.precisely-because": "1b84fe8db534d85b412eca85589a3e10019c179a4a65fea16b26bc690d160c08"
   },
-  "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
-  "renyou_stem_note": "Batch 9 arrived pre-migrated onto lp:morph.renyou.stem.{godan,ichidan} (47 godan + 41 ichidan = 88 slots across the 21 staged LPs; 104 across all 25 source LPs), while preserving 3/3 genuine clause-linking lp:morph.renyou.conjunctive slots (至り、 on lp:gram.ni-itatte.only-when-it-came-to intro#alt[0], delayed_1 canon, and delayed_2#alt[0], plus ext:lp:morph.renyou.conjunctive on delayed_1 support_lps) verbatim with zero post-staging edits.",
-  "form_lps_note": "Across the 21 staged LPs, all 3 い-adjective + です slots (st:b9.gram.kawari-ni.trade-off/intro canonical and alt[0..1] 安いです) carry lps: [] and form_lps: ['lp:gram.desu.polite-copula'], and the 1 canonical support_lps entry carries use: 'form_only' verbatim from batch9-content.json (the other 3 form_lps slots / 1 form_only entry in the 25-LP source belong to quarantined lp:gram.mono-no.although).",
+  "authorization_scope": "independent_ai_triage_for_staged_import_only_not_public_release_not_production_ratification_not_holdout_0_pts",
+  "renyou_stem_note": "Batch 9 v2 carries 56 godan + 44 ichidan = 100 lp:morph.renyou.stem.* slots across the 23 staged LPs, preserving 3/3 genuine clause-linking lp:morph.renyou.conjunctive slots verbatim.",
+  "form_lps_note": "Across the 23 staged LPs, all 6 い-adjective + です slots (3 on lp:gram.kawari-ni.trade-off and 3 on newly staged lp:gram.mono-no.although) carry lps: [] and form_lps: ['lp:gram.desu.polite-copula'], and all 2 canonical support_lps entries carry use: 'form_only' verbatim from batch9-content-v2.json.",
   "pack_wide_findings_notes": {
-   "PW-B9-1": "lp:gram.you-ni-suru.make-sure-to preserves falsifiable_criterion 'the_change_happens_by_itself_or_the_verb_is_volitional' verbatim from batch9-content.json; queued for Batch 9 v2 wording cleanup to 'verb_is_in_volitional_form' per review-b10 (#362).",
-   "PW-B9-2": "lp:lex.chuui-suru.warn preserves intro#alt[0] 'に' as lp:gram.ni.target vs delayed_2 lp:gram.ni.recipient verbatim from batch9-content.json; queued for Batch 9 v2 standardization to lp:gram.ni.recipient per review-b10 (#362).",
-   "PW-B9-6": "lp:gram.ni-tsuke.whenever-feel practises the V-dict row (4/4) with unowned paired AにつけBにつけ logged in legacy_risks_resolved; lp:gram.kawari-ni.trade-off leaves な-adj だった代わりに unpractised (logged in legacy_risks_resolved).",
-   "PW-B9-7": "built_against pins pre-v2 Batch 6/7/8 snapshots verbatim from batch9-content.json (0 LP ID collisions); Batch 9 v2 should re-pin after Batch 6/7/8 v2 fixes land. Incoming Batch 5 で (for).yaml merge_lock on でできる (made of).yaml is satisfied via P3 lp:lex.dekite-iru.be-made-of + other_lps_covering_part [lp:gram.de.material]."
+   "PW-B9-1": "Closed in Batch 9 v2: lp:gram.you-ni-suru.make-sure-to falsifiable_criterion updated to 'the_change_happens_by_itself_or_the_verb_is_in_volitional_form' in content.json and lp-graph.json.",
+   "PW-B9-2": "Closed in Batch 9 v2: lp:lex.chuui-suru.warn intro#alt[0] 'に' (学生に) updated from lp:gram.ni.target to lp:gram.ni.recipient.",
+   "PW-B9-3": "Closed in Batch 9 v2 src/expand.py (VOICE tuple check; morph.irreg-kuru.voice note logged by review-b9-fixes, untriggered in Batch 9).",
+   "PW-B9-6": "Unchanged note: lp:gram.ni-tsuke.whenever-feel practises V-dict (4/4); lp:gram.kawari-ni.trade-off だった代わりに rows waived under D13 §2.2 DEC-1 (1 sentence queued)."
   },
-  "excluded_lp_reference_note": "The 2 defect LPs (lp:gram.kawari-ni.in-return, lp:gram.mono-no.although) and 2 accepted LPs from quarantined owed!=[] files (lp:lex.suru.cost, lp:lex.suru.play-sport) — and all of their prose — are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 21 staged LP objects remain untouched verbatim for zero-edit parity and map to external confusables/scaffolds in data/staged/batch9/lp-graph.json."
+  "excluded_lp_reference_note": "The 2 accepted LPs from quarantined owed!=[] files (lp:lex.suru.cost, lp:lex.suru.play-sport) — and all of their prose — remain omitted from learning_points and lp-graph.json nodes. Inbound confusable links from lp:gram.kawari-ni.{trade-off,in-place-of} to newly staged lp:gram.kawari-ni.in-return are emitted as symmetric.",
+  "stage_wave0_wave1": {
+   "applied_by": "stage-wave0-wave1",
+   "lease": "lse_223",
+   "fence": 223,
+   "item": 247,
+   "prior_lp_graph_sha256": "1b14c511eb5d2f49985457ddc4431fd01643633478343947526d05f76453365f",
+   "prior_content_sha256": "2382981da082189dc2aad45e1f8574cd4ab2b496b1b571b1ee9f2762d23850eb",
+   "prior_source_content_sha256": "e6bc6aeec06948a123ecd8e00cd3103892abb70f9f0cd28ac96c682f7256afe8",
+   "prior_review_verdicts_sha256": "b09745e243bed9432ee8ab8b9d6ea3627f9b298daad342d17b8fd891c5ec5a4e",
+   "added_lp_ids": [
+    "lp:gram.kawari-ni.in-return",
+    "lp:gram.mono-no.although"
+   ],
+   "synced_pw_lp_ids": [
+    "lp:gram.you-ni-suru.make-sure-to",
+    "lp:lex.chuui-suru.warn"
+   ],
+   "unchanged_staged_lp_count": 19,
+   "prose_characters_edited": 0
+  }
  },
  "rules": {
   "span": "Half-open code-point offsets into the matching japanese string. Slot ids are unique within a string.",
@@ -5291,7 +5486,7 @@
      "change_that_happens_you-ni-naru",
      "trying_it_out_te-miru"
     ],
-    "falsifiable_criterion": "the_change_happens_by_itself_or_the_verb_is_volitional"
+    "falsifiable_criterion": "the_change_happens_by_itself_or_the_verb_is_in_volitional_form"
    },
    "prereqs": {
     "any_of": [
@@ -12376,7 +12571,7 @@
           11
          ],
          "lps": [
-          "lp:gram.ni.target"
+          "lp:gram.ni.recipient"
          ],
          "form_lps": []
         },
@@ -12415,7 +12610,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.ni.target"
+        "lp:gram.ni.recipient"
        ],
        "form_only_lps": []
       },
@@ -18417,6 +18612,2671 @@
       "lp:lex.kikoeru.sound-like"
      ],
      "why": "見える is for what you see. Sleep-talking is something you hear.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.kawari-ni.in-return",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N3",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "代わりに (in return).yaml",
+    "sha256": "97ec45a6d21d64c1dad8d717013e2f17c8ebf556c1d0ffe09b2c901482b8e21b",
+    "legacy_band": "N3",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Swapping one action for another as a fair exchange, as opposed to doing one and leaving out the other.",
+    "contrast_axis": "semantic",
+    "target_choice_tag": "one_action_paid_for_with_another",
+    "default_or_distractor_tags": [
+     "replacing_one_thing_kawari-ni",
+     "good_point_offsets_bad_kawari-ni",
+     "plain_reason_kara"
+    ],
+    "falsifiable_criterion": "the_first_action_does_not_happen_or_nothing_is_exchanged"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.dict.godan",
+       "lp:gram.wo.direct-object"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.kawari-ni.in-place-of",
+     "relation": "morphological_syncretism",
+     "axis": "both_actions_happen_versus_only_one"
+    },
+    {
+     "lp": "lp:gram.kawari-ni.trade-off",
+     "relation": "morphological_syncretism",
+     "axis": "two_actions_exchanged_versus_two_qualities_balanced"
+    },
+    {
+     "lp": "lp:gram.kara.because",
+     "relation": "false_friend",
+     "axis": "exchange_versus_reason"
+    },
+    {
+     "lp": "lp:gram.no-ni.despite",
+     "relation": "false_friend",
+     "axis": "fair_return_versus_complaint"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "GIVE",
+      "span_kind": "wrapper_clause",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "KAWARINI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs a verb phrase in front of it and what comes back after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "A代わりにB can set up a deal: you do A, and in return B happens. Both really take place: 荷物を持つ代わりに、お昼をおごってもらう. A is a verb in the dictionary form, or in the た form if it's already done. The same words can also mean \"instead of\", where A doesn't happen. If the two parts can only be a swap of favours, it's this one.",
+    "author_id": "curator-b10 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b9.gram.kawari-ni.in-return/intro",
+     "role": "intro",
+     "prompt_en": "A customer asks about your shifts. Politely say that in return for working on Saturday, you take Monday off.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "土曜日に出勤する代わりに、月曜日は休みます。",
+     "reading": "どようびにしゅっきんするかわりにげつようびはやすみます",
+     "has_katakana": false,
+     "idiomatic_en": "I work on Saturday and take Monday off in return.",
+     "slots": [
+      {
+       "slot": "GIVE.1",
+       "text": "土曜日",
+       "reading": "どようび",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.doyoubi.saturday"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.ni.time"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.3",
+       "text": "出勤する",
+       "reading": "しゅっきんする",
+       "span": [
+        4,
+        8
+       ],
+       "lps": [
+        "lp:lex.shukkin-suru.go-to-work",
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": [],
+       "group": "GIVE",
+       "furigana": [
+        [
+         "出勤",
+         "しゅっきん"
+        ]
+       ]
+      },
+      {
+       "slot": "KAWARINI",
+       "text": "代わりに",
+       "reading": "かわりに",
+       "span": [
+        8,
+        12
+       ],
+       "lps": [
+        "lp:gram.kawari-ni.in-return"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "代",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "月曜日",
+       "reading": "げつようび",
+       "span": [
+        13,
+        16
+       ],
+       "lps": [
+        "lp:lex.getsuyoubi.monday"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S6",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        16,
+        17
+       ],
+       "lps": [
+        "lp:gram.wa.contrastive"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "休み",
+       "reading": "やすみ",
+       "span": [
+        17,
+        19
+       ],
+       "lps": [
+        "lp:lex.yasumu.take-off",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "休",
+         "やす"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        19,
+        21
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.godan"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "GIVE",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "GIVE.1",
+        "GIVE.2",
+        "GIVE.3"
+       ],
+       "span": [
+        0,
+        8
+       ]
+      },
+      {
+       "role": "KAWARINI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAWARINI"
+       ],
+       "span": [
+        8,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ni.time",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.contrastive",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.doyoubi.saturday",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.getsuyoubi.monday",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.shukkin-suru.go-to-work",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.yasumu.take-off",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.godan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_stem",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "土曜日に出勤する代わりに、月曜日に休みます。",
+       "reading": "どようびにしゅっきんするかわりにげつようびにやすみます",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "に just gives the day. は sets Monday against Saturday.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "土曜日",
+         "reading": "どようび",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.doyoubi.saturday"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.ni.time"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "出勤する",
+         "reading": "しゅっきんする",
+         "span": [
+          4,
+          8
+         ],
+         "lps": [
+          "lp:lex.shukkin-suru.go-to-work",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "出勤",
+           "しゅっきん"
+          ]
+         ]
+        },
+        {
+         "slot": "KAWARINI",
+         "text": "代わりに",
+         "reading": "かわりに",
+         "span": [
+          8,
+          12
+         ],
+         "lps": [
+          "lp:gram.kawari-ni.in-return"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "代",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "月曜日",
+         "reading": "げつようび",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:lex.getsuyoubi.monday"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.ni.time"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "休み",
+         "reading": "やすみ",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:lex.yasumu.take-off",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "休",
+           "やす"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          19,
+          21
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "土曜日に出勤するから、月曜日は休みます。",
+       "reading": "どようびにしゅっきんするからげつようびはやすみます",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Because I work on Saturday\". Natural, but it gives a reason and not a swap.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "土曜日",
+         "reading": "どようび",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.doyoubi.saturday"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.ni.time"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "出勤する",
+         "reading": "しゅっきんする",
+         "span": [
+          4,
+          8
+         ],
+         "lps": [
+          "lp:lex.shukkin-suru.go-to-work",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "出勤",
+           "しゅっきん"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.kara.because"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "月曜日",
+         "reading": "げつようび",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:lex.getsuyoubi.monday"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "休み",
+         "reading": "やすみ",
+         "span": [
+          15,
+          17
+         ],
+         "lps": [
+          "lp:lex.yasumu.take-off",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "休",
+           "やす"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.kara.because"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.kawari-ni.in-return/probe",
+     "role": "probe",
+     "prompt_en": "Your friend is going away and needs a dog-sitter. Casually offer a deal: you'll look after the dog, and in return they should bring you back a souvenir.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "犬の世話をする代わりに、お土産を買ってきてね。",
+     "reading": "いぬのせわをするかわりにおみやげをかってきてね",
+     "has_katakana": false,
+     "idiomatic_en": "I'll look after the dog, but bring me back a souvenir in return.",
+     "slots": [
+      {
+       "slot": "GIVE.1",
+       "text": "犬",
+       "reading": "いぬ",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.inu.dog"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.2",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        1,
+        2
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.3",
+       "text": "世話",
+       "reading": "せわ",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:lex.sewa.care"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "OBJ",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.4",
+       "text": "する",
+       "reading": "する",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:lex.suru.do",
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "KAWARINI",
+       "text": "代わりに",
+       "reading": "かわりに",
+       "span": [
+        7,
+        11
+       ],
+       "lps": [
+        "lp:gram.kawari-ni.in-return"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "代",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "お土産",
+       "reading": "おみやげ",
+       "span": [
+        12,
+        15
+       ],
+       "lps": [
+        "lp:lex.omiyage.souvenir"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "土産",
+         "みやげ"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        15,
+        16
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S9",
+       "text": "買って",
+       "reading": "かって",
+       "span": [
+        16,
+        19
+       ],
+       "lps": [
+        "lp:lex.kau.buy",
+        "lp:morph.te-form.godan-u-tsu-ru"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "買",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S10",
+       "text": "きて",
+       "reading": "きて",
+       "span": [
+        19,
+        21
+       ],
+       "lps": [
+        "lp:gram.te-kuru.go-and-do",
+        "lp:morph.irreg-kuru.core",
+        "lp:gram.te.casual-request"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S11",
+       "text": "ね",
+       "reading": "ね",
+       "span": [
+        21,
+        22
+       ],
+       "lps": [
+        "lp:disc.ne.heads-up"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "GIVE",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "GIVE.1",
+        "GIVE.2",
+        "GIVE.3",
+        "OBJ",
+        "GIVE.4"
+       ],
+       "span": [
+        0,
+        7
+       ]
+      },
+      {
+       "role": "KAWARINI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAWARINI"
+       ],
+       "span": [
+        7,
+        11
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.ne.heads-up",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.te-kuru.go-and-do",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.te.casual-request",
+       "delivery": "on_screen_gloss",
+       "source": "batch0",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.inu.dog",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kau.buy",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.omiyage.souvenir",
+       "delivery": "on_screen_gloss",
+       "source": "batch3_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.sewa.care",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.suru.do",
+       "delivery": "on_screen_gloss",
+       "source": "bridge_b",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-kuru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-u-tsu-ru",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "犬の世話をする代わりに、お土産を買ってきて。",
+       "reading": "いぬのせわをするかわりにおみやげをかってきて",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "A bit blunter without ね.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "犬",
+         "reading": "いぬ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.inu.dog"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "世話",
+         "reading": "せわ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.sewa.care"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.4",
+         "text": "する",
+         "reading": "する",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.suru.do",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "KAWARINI",
+         "text": "代わりに",
+         "reading": "かわりに",
+         "span": [
+          7,
+          11
+         ],
+         "lps": [
+          "lp:gram.kawari-ni.in-return"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "代",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "お土産",
+         "reading": "おみやげ",
+         "span": [
+          12,
+          15
+         ],
+         "lps": [
+          "lp:lex.omiyage.souvenir"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "土産",
+           "みやげ"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          15,
+          16
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "買って",
+         "reading": "かって",
+         "span": [
+          16,
+          19
+         ],
+         "lps": [
+          "lp:lex.kau.buy",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "買",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "きて",
+         "reading": "きて",
+         "span": [
+          19,
+          21
+         ],
+         "lps": [
+          "lp:gram.te-kuru.go-and-do",
+          "lp:morph.irreg-kuru.core",
+          "lp:gram.te.casual-request"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "犬の世話をするから、お土産を買ってきてね。",
+       "reading": "いぬのせわをするからおみやげをかってきてね",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"I'll look after the dog, so...\". Natural, but the exchange is only implied.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "犬",
+         "reading": "いぬ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.inu.dog"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "世話",
+         "reading": "せわ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.sewa.care"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.4",
+         "text": "する",
+         "reading": "する",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.suru.do",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "S6",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:gram.kara.because"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "お土産",
+         "reading": "おみやげ",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.omiyage.souvenir"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "土産",
+           "みやげ"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "買って",
+         "reading": "かって",
+         "span": [
+          14,
+          17
+         ],
+         "lps": [
+          "lp:lex.kau.buy",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "買",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "きて",
+         "reading": "きて",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:gram.te-kuru.go-and-do",
+          "lp:morph.irreg-kuru.core",
+          "lp:gram.te.casual-request"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "ね",
+         "reading": "ね",
+         "span": [
+          19,
+          20
+         ],
+         "lps": [
+          "lp:disc.ne.heads-up"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.kara.because"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.kawari-ni.in-return/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You live at a temple guest house for free. In your diary, in plain style, write that in return for borrowing the room, you clean the garden every morning.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "部屋を借りる代わりに、毎朝庭の掃除をしている。",
+     "reading": "へやをかりるかわりにまいあさにわのそうじをしている",
+     "has_katakana": false,
+     "idiomatic_en": "In return for the room, I clean the garden every morning.",
+     "slots": [
+      {
+       "slot": "GIVE.1",
+       "text": "部屋",
+       "reading": "へや",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.heya.room"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "OBJ",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.2",
+       "text": "借りる",
+       "reading": "かりる",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.kariru.borrow",
+        "lp:morph.dict.ichidan"
+       ],
+       "form_lps": [],
+       "group": "GIVE",
+       "furigana": [
+        [
+         "借",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "KAWARINI",
+       "text": "代わりに",
+       "reading": "かわりに",
+       "span": [
+        6,
+        10
+       ],
+       "lps": [
+        "lp:gram.kawari-ni.in-return"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "代",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "毎朝",
+       "reading": "まいあさ",
+       "span": [
+        11,
+        13
+       ],
+       "lps": [
+        "lp:lex.maiasa.every-morning"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S6",
+       "text": "庭",
+       "reading": "にわ",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:lex.niwa.garden"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "掃除",
+       "reading": "そうじ",
+       "span": [
+        15,
+        17
+       ],
+       "lps": [
+        "lp:lex.souji.cleaning"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S9",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        17,
+        18
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S10",
+       "text": "して",
+       "reading": "して",
+       "span": [
+        18,
+        20
+       ],
+       "lps": [
+        "lp:lex.suru.do",
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S11",
+       "text": "いる",
+       "reading": "いる",
+       "span": [
+        20,
+        22
+       ],
+       "lps": [
+        "lp:gram.te-iru.progressive",
+        "lp:morph.dict.ichidan"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "GIVE",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "GIVE.1",
+        "OBJ",
+        "GIVE.2"
+       ],
+       "span": [
+        0,
+        6
+       ]
+      },
+      {
+       "role": "KAWARINI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAWARINI"
+       ],
+       "span": [
+        6,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.te-iru.progressive",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.heya.room",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kariru.borrow",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.maiasa.every-morning",
+       "delivery": "on_screen_gloss",
+       "source": "batch3_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.niwa.garden",
+       "delivery": "on_screen_gloss",
+       "source": "batch5_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.souji.cleaning",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.suru.do",
+       "delivery": "on_screen_gloss",
+       "source": "bridge_b",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.dict.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "部屋を貸してもらう代わりに、毎朝庭の掃除をしている。",
+       "reading": "へやをかしてもらうかわりにまいあさにわのそうじをしている",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"In return for having the room lent to me\". Shows that it's a favour.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "部屋",
+         "reading": "へや",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.heya.room"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "貸して",
+         "reading": "かして",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.kasu.lend",
+          "lp:morph.te-form.godan-su"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "貸",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "もらう",
+         "reading": "もらう",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku",
+          "lp:morph.dict.godan"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "KAWARINI",
+         "text": "代わりに",
+         "reading": "かわりに",
+         "span": [
+          9,
+          13
+         ],
+         "lps": [
+          "lp:gram.kawari-ni.in-return"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "代",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "毎朝",
+         "reading": "まいあさ",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.maiasa.every-morning"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "庭",
+         "reading": "にわ",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:lex.niwa.garden"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          17,
+          18
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "掃除",
+         "reading": "そうじ",
+         "span": [
+          18,
+          20
+         ],
+         "lps": [
+          "lp:lex.souji.cleaning"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          20,
+          21
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "して",
+         "reading": "して",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [
+          "lp:lex.suru.do",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S12",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          23,
+          25
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.juju.te-morau-itadaku",
+        "lp:lex.kasu.lend",
+        "lp:morph.dict.godan",
+        "lp:morph.te-form.godan-su"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "部屋を借りているお礼に、毎朝庭の掃除をしている。",
+       "reading": "へやをかりているおれいにまいあさにわのそうじをしている",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"As thanks for the room\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "部屋",
+         "reading": "へや",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.heya.room"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "借りて",
+         "reading": "かりて",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.kariru.borrow",
+          "lp:morph.te-form.ichidan"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "借",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "S5",
+         "text": "お礼",
+         "reading": "おれい",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.orei.thanks"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "礼",
+           "れい"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "毎朝",
+         "reading": "まいあさ",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.maiasa.every-morning"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "庭",
+         "reading": "にわ",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:lex.niwa.garden"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          15,
+          16
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "掃除",
+         "reading": "そうじ",
+         "span": [
+          16,
+          18
+         ],
+         "lps": [
+          "lp:lex.souji.cleaning"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          18,
+          19
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S12",
+         "text": "して",
+         "reading": "して",
+         "span": [
+          19,
+          21
+         ],
+         "lps": [
+          "lp:lex.suru.do",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S13",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ni.given-as",
+        "lp:lex.orei.thanks",
+        "lp:morph.te-form.ichidan"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.kawari-ni.in-return/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "A photographer friend took your portrait for free. Politely tell a colleague that in return for having photos taken, you made them dinner.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "写真を撮ってもらった代わりに、夕飯を作ってあげました。",
+     "reading": "しゃしんをとってもらったかわりにゆうはんをつくってあげました",
+     "has_katakana": false,
+     "idiomatic_en": "They took my photo, and I made them dinner in return.",
+     "slots": [
+      {
+       "slot": "GIVE.1",
+       "text": "写真",
+       "reading": "しゃしん",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.shashin.photo"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "OBJ",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "GIVE.2",
+       "text": "撮って",
+       "reading": "とって",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.toru.photograph",
+        "lp:morph.te-form.godan-u-tsu-ru"
+       ],
+       "form_lps": [],
+       "group": "GIVE",
+       "furigana": [
+        [
+         "撮",
+         "と"
+        ]
+       ]
+      },
+      {
+       "slot": "GIVE.3",
+       "text": "もらった",
+       "reading": "もらった",
+       "span": [
+        6,
+        10
+       ],
+       "lps": [
+        "lp:gram.juju.te-morau-itadaku",
+        "lp:morph.plain-past.godan-u-tsu-ru"
+       ],
+       "form_lps": [],
+       "group": "GIVE"
+      },
+      {
+       "slot": "KAWARINI",
+       "text": "代わりに",
+       "reading": "かわりに",
+       "span": [
+        10,
+        14
+       ],
+       "lps": [
+        "lp:gram.kawari-ni.in-return"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "代",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "夕飯",
+       "reading": "ゆうはん",
+       "span": [
+        15,
+        17
+       ],
+       "lps": [
+        "lp:lex.yuuhan.dinner"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        17,
+        18
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "作って",
+       "reading": "つくって",
+       "span": [
+        18,
+        21
+       ],
+       "lps": [
+        "lp:lex.tsukuru.make",
+        "lp:morph.te-form.godan-u-tsu-ru"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "作",
+         "つく"
+        ]
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "あげ",
+       "reading": "あげ",
+       "span": [
+        21,
+        23
+       ],
+       "lps": [
+        "lp:gram.juju.te-ageru-sashiageru",
+        "lp:morph.renyou.stem.ichidan"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S10",
+       "text": "ました",
+       "reading": "ました",
+       "span": [
+        23,
+        26
+       ],
+       "lps": [
+        "lp:morph.polite-past.mashita"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "GIVE",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "GIVE.1",
+        "OBJ",
+        "GIVE.2",
+        "GIVE.3"
+       ],
+       "span": [
+        0,
+        10
+       ]
+      },
+      {
+       "role": "KAWARINI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAWARINI"
+       ],
+       "span": [
+        10,
+        14
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.juju.te-ageru-sashiageru",
+       "delivery": "on_screen_gloss",
+       "source": "batch7",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.juju.te-morau-itadaku",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.shashin.photo",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.toru.photograph",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.tsukuru.make",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.yuuhan.dinner",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-u-tsu-ru",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.polite-past.mashita",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_stem",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-u-tsu-ru",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "写真を撮ってくれた代わりに、夕飯を作ってあげました。",
+       "reading": "しゃしんをとってくれたかわりにゆうはんをつくってあげました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Puts the friend in the picture as the one who did it.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "撮って",
+         "reading": "とって",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.toru.photograph",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "撮",
+           "と"
+          ]
+         ]
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "くれた",
+         "reading": "くれた",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:gram.te-kureru.favour",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "KAWARINI",
+         "text": "代わりに",
+         "reading": "かわりに",
+         "span": [
+          9,
+          13
+         ],
+         "lps": [
+          "lp:gram.kawari-ni.in-return"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "代",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "夕飯",
+         "reading": "ゆうはん",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.yuuhan.dinner"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "作って",
+         "reading": "つくって",
+         "span": [
+          17,
+          20
+         ],
+         "lps": [
+          "lp:lex.tsukuru.make",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "作",
+           "つく"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "あげ",
+         "reading": "あげ",
+         "span": [
+          20,
+          22
+         ],
+         "lps": [
+          "lp:gram.juju.te-ageru-sashiageru",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          22,
+          25
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.te-kureru.favour",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "写真を撮ってもらったお礼に、夕飯を作ってあげました。",
+       "reading": "しゃしんをとってもらったおれいにゆうはんをつくってあげました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"As thanks\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "GIVE.1",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "OBJ",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "GIVE.2",
+         "text": "撮って",
+         "reading": "とって",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.toru.photograph",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "group": "GIVE",
+         "furigana": [
+          [
+           "撮",
+           "と"
+          ]
+         ]
+        },
+        {
+         "slot": "GIVE.3",
+         "text": "もらった",
+         "reading": "もらった",
+         "span": [
+          6,
+          10
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku",
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "group": "GIVE"
+        },
+        {
+         "slot": "S5",
+         "text": "お礼",
+         "reading": "おれい",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.orei.thanks"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "礼",
+           "れい"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "夕飯",
+         "reading": "ゆうはん",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.yuuhan.dinner"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "作って",
+         "reading": "つくって",
+         "span": [
+          17,
+          20
+         ],
+         "lps": [
+          "lp:lex.tsukuru.make",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "作",
+           "つく"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "あげ",
+         "reading": "あげ",
+         "span": [
+          20,
+          22
+         ],
+         "lps": [
+          "lp:gram.juju.te-ageru-sashiageru",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          22,
+          25
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ni.given-as",
+        "lp:lex.orei.thanks"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "土曜日に出勤しない代わりに、月曜日は休みます。",
+     "reading": "どようびにしゅっきんしないかわりにげつようびはやすみます",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b9.gram.kawari-ni.in-return/intro",
+     "confused_with": "lp:morph.irreg-suru.core",
+     "blame_lp_id": "lp:gram.kawari-ni.in-return",
+     "fails_lps": [
+      "lp:gram.kawari-ni.in-return"
+     ],
+     "why": "Then you'd be off on both days, so nothing is exchanged.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "犬の代わりに、お土産を買ってきてね。",
+     "reading": "いぬのかわりにおみやげをかってきてね",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b9.gram.kawari-ni.in-return/probe",
+     "confused_with": "lp:gram.kawari-ni.in-place-of",
+     "blame_lp_id": "lp:gram.kawari-ni.in-return",
+     "fails_lps": [
+      "lp:gram.kawari-ni.in-return"
+     ],
+     "why": "After a noun it means \"instead of the dog\". The favour needs its verb.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "部屋を借りるの代わりに、毎朝庭の掃除をしている。",
+     "reading": "へやをかりるのかわりにまいあさにわのそうじをしている",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b9.gram.kawari-ni.in-return/delayed_1",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.kawari-ni.in-return",
+     "fails_lps": [
+      "lp:gram.kawari-ni.in-return"
+     ],
+     "why": "A verb joins 代わりに directly. の is only for nouns.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "写真を撮ってもらったのに、夕飯を作ってあげました。",
+     "reading": "しゃしんをとってもらったのにゆうはんをつくってあげました",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b9.gram.kawari-ni.in-return/delayed_2",
+     "confused_with": "lp:gram.no-ni.despite",
+     "blame_lp_id": "lp:gram.kawari-ni.in-return",
+     "fails_lps": [
+      "lp:gram.kawari-ni.in-return"
+     ],
+     "why": "のに says that the dinner is surprising after such a favour.",
      "expected_target_evidence": "unaided_error",
      "expected_blamed_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -28553,6 +31413,2584 @@
      ],
      "why": "Going to the station is something you decide to do. What follows has to be a feeling.",
      "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.mono-no.although",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N2",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "ものの (although・but).yaml",
+    "sha256": "df6df542f8fab0aaef1d729c7737f5261fd5cb959c2cf7045a9be8c6ff50ae70",
+    "legacy_band": "N2",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Admitting that something is true and then saying where it falls short, as opposed to complaining about it.",
+    "contrast_axis": "pragmatic",
+    "target_choice_tag": "true_as_far_as_it_goes_but",
+    "default_or_distractor_tags": [
+     "complaint_no-ni",
+     "plain_kedo",
+     "regret_mono-wo"
+    ],
+    "falsifiable_criterion": "a_request_or_plan_follows_or_na_is_missing"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.plain-past.ichidan",
+       "lp:gram.i-adj.predicate"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.kedo.but",
+     "relation": "register_mismatch",
+     "axis": "stiff_admission_versus_everyday_but"
+    },
+    {
+     "lp": "lp:gram.no-ni.despite",
+     "relation": "near_synonym",
+     "axis": "calm_admission_versus_complaint"
+    },
+    {
+     "lp": "lp:gram.mono-wo.if-only",
+     "relation": "false_friend",
+     "axis": "although_versus_regret"
+    },
+    {
+     "lp": "lp:gram.to-wa-ie.be-that-as-it-may",
+     "relation": "near_synonym",
+     "axis": "falls_short_versus_corrects_the_impression"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "neutral",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "unmarked",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "FACT",
+      "span_kind": "wrapper_clause",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "MONONO",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs a clause in front of it and the shortfall after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "XもののY admits X and then says what didn't follow from it: 買ったものの、使っていない. The first half is a fact, often something that has been done. The second half can't be a request or an invitation. It's stiffer than けど and calmer than のに, which complains. な-adjectives keep な, and nouns take である. Don't mix it up with ものを, which is about regret.",
+    "author_id": "curator-b10 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b9.gram.mono-no.although/intro",
+     "role": "intro",
+     "prompt_en": "A colleague asks how your piano lessons are going. Politely say that although you've started learning the piano, you have no time to practise.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "ピアノを習い始めたものの、練習する時間がありません。",
+     "reading": "ぴあのをならいはじめたもののれんしゅうするじかんがありません",
+     "has_katakana": true,
+     "idiomatic_en": "I've started learning the piano, but I have no time to practise.",
+     "slots": [
+      {
+       "slot": "FACT.1",
+       "text": "ピアノ",
+       "reading": "ぴあの",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.piano.piano"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.2",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.3",
+       "text": "習い",
+       "reading": "ならい",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.narau.learn-from",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "form_lps": [],
+       "group": "FACT",
+       "furigana": [
+        [
+         "習",
+         "なら"
+        ]
+       ]
+      },
+      {
+       "slot": "FACT.4",
+       "text": "始めた",
+       "reading": "はじめた",
+       "span": [
+        6,
+        9
+       ],
+       "lps": [
+        "lp:lex.hajimeru.begin",
+        "lp:gram.hajimeru.start-doing",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "form_lps": [],
+       "group": "FACT",
+       "furigana": [
+        [
+         "始",
+         "はじ"
+        ]
+       ]
+      },
+      {
+       "slot": "MONONO",
+       "text": "ものの",
+       "reading": "ものの",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:gram.mono-no.although"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S6",
+       "text": "練習する",
+       "reading": "れんしゅうする",
+       "span": [
+        13,
+        17
+       ],
+       "lps": [
+        "lp:lex.renshuu-suru.practise",
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "練習",
+         "れんしゅう"
+        ]
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "時間",
+       "reading": "じかん",
+       "span": [
+        17,
+        19
+       ],
+       "lps": [
+        "lp:lex.jikan.time"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        19,
+        20
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S9",
+       "text": "あり",
+       "reading": "あり",
+       "span": [
+        20,
+        22
+       ],
+       "lps": [
+        "lp:lex.aru.exist",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S10",
+       "text": "ません",
+       "reading": "ません",
+       "span": [
+        22,
+        25
+       ],
+       "lps": [
+        "lp:morph.polite-neg.masen"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "FACT",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "FACT.1",
+        "FACT.2",
+        "FACT.3",
+        "FACT.4"
+       ],
+       "span": [
+        0,
+        9
+       ]
+      },
+      {
+       "role": "MONONO",
+       "span_kind": "continuous",
+       "slots": [
+        "MONONO"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.hajimeru.start-doing",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.aru.exist",
+       "delivery": "on_screen_gloss",
+       "source": "bridge_b",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.hajimeru.begin",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.jikan.time",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.narau.learn-from",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.piano.piano",
+       "delivery": "on_screen_gloss",
+       "source": "batch3_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.renshuu-suru.practise",
+       "delivery": "on_screen_gloss",
+       "source": "batch6_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "prerequisite",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.polite-neg.masen",
+       "delivery": "on_screen_gloss",
+       "source": "morph_bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_stem",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "ピアノを習い始めたものの、なかなか練習する時間がありません。",
+       "reading": "ぴあのをならいはじめたもののなかなかれんしゅうするじかんがありません",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "なかなか says that the time is hard to find.",
+       "slots": [
+        {
+         "slot": "FACT.1",
+         "text": "ピアノ",
+         "reading": "ぴあの",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.piano.piano"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.3",
+         "text": "習い",
+         "reading": "ならい",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.narau.learn-from",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "習",
+           "なら"
+          ]
+         ]
+        },
+        {
+         "slot": "FACT.4",
+         "text": "始めた",
+         "reading": "はじめた",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.hajimeru.begin",
+          "lp:gram.hajimeru.start-doing",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "始",
+           "はじ"
+          ]
+         ]
+        },
+        {
+         "slot": "MONONO",
+         "text": "ものの",
+         "reading": "ものの",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:gram.mono-no.although"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "なかなか",
+         "reading": "なかなか",
+         "span": [
+          13,
+          17
+         ],
+         "lps": [
+          "lp:lex.nakanaka.not-easily"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "練習する",
+         "reading": "れんしゅうする",
+         "span": [
+          17,
+          21
+         ],
+         "lps": [
+          "lp:lex.renshuu-suru.practise",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "練習",
+           "れんしゅう"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "時間",
+         "reading": "じかん",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [
+          "lp:lex.jikan.time"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          23,
+          24
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          24,
+          26
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          26,
+          29
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.nakanaka.not-easily"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "ピアノを習い始めたけど、練習する時間がありません。",
+       "reading": "ぴあのをならいはじめたけどれんしゅうするじかんがありません",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "けど is the everyday way. Just as natural in speech, but it doesn't have the reserve of ものの.",
+       "slots": [
+        {
+         "slot": "FACT.1",
+         "text": "ピアノ",
+         "reading": "ぴあの",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.piano.piano"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.3",
+         "text": "習い",
+         "reading": "ならい",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.narau.learn-from",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "習",
+           "なら"
+          ]
+         ]
+        },
+        {
+         "slot": "FACT.4",
+         "text": "始めた",
+         "reading": "はじめた",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.hajimeru.begin",
+          "lp:gram.hajimeru.start-doing",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "始",
+           "はじ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "けど",
+         "reading": "けど",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:gram.kedo.but"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "練習する",
+         "reading": "れんしゅうする",
+         "span": [
+          12,
+          16
+         ],
+         "lps": [
+          "lp:lex.renshuu-suru.practise",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "練習",
+           "れんしゅう"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "時間",
+         "reading": "じかん",
+         "span": [
+          16,
+          18
+         ],
+         "lps": [
+          "lp:lex.jikan.time"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          18,
+          19
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          19,
+          21
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          21,
+          24
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.kedo.but"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.mono-no.although/probe",
+     "role": "probe",
+     "prompt_en": "You're writing up a concert in your diary. In plain style, write that although you managed to get a ticket, the seat was right at the back.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "チケットは取れたものの、席は一番後ろだった。",
+     "reading": "ちけっとはとれたもののせきはいちばんうしろだった",
+     "has_katakana": true,
+     "idiomatic_en": "I managed to get a ticket, but my seat was right at the back.",
+     "slots": [
+      {
+       "slot": "FACT.1",
+       "text": "チケット",
+       "reading": "ちけっと",
+       "span": [
+        0,
+        4
+       ],
+       "lps": [
+        "lp:lex.chiketto.event-ticket"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "CON",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wa.contrastive"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.2",
+       "text": "取れた",
+       "reading": "とれた",
+       "span": [
+        5,
+        8
+       ],
+       "lps": [
+        "lp:lex.toru.take",
+        "lp:morph.potential.godan",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "form_lps": [],
+       "group": "FACT",
+       "furigana": [
+        [
+         "取",
+         "と"
+        ]
+       ]
+      },
+      {
+       "slot": "MONONO",
+       "text": "ものの",
+       "reading": "ものの",
+       "span": [
+        8,
+        11
+       ],
+       "lps": [
+        "lp:gram.mono-no.although"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S5",
+       "text": "席",
+       "reading": "せき",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:lex.seki.seat"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "TOP",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:gram.wa.contrastive"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "一番",
+       "reading": "いちばん",
+       "span": [
+        14,
+        16
+       ],
+       "lps": [
+        "lp:lex.ichiban.most"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "後ろ",
+       "reading": "うしろ",
+       "span": [
+        16,
+        18
+       ],
+       "lps": [
+        "lp:lex.ushiro.behind"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "後",
+         "うし"
+        ]
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "だった",
+       "reading": "だった",
+       "span": [
+        18,
+        21
+       ],
+       "lps": [
+        "lp:gram.datta.plain-copula-past"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "FACT",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "FACT.1",
+        "CON",
+        "FACT.2"
+       ],
+       "span": [
+        0,
+        8
+       ]
+      },
+      {
+       "role": "MONONO",
+       "span_kind": "continuous",
+       "slots": [
+        "MONONO"
+       ],
+       "span": [
+        8,
+        11
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.datta.plain-copula-past",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.contrastive",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.chiketto.event-ticket",
+       "delivery": "on_screen_gloss",
+       "source": "batch3_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.ichiban.most",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.seki.seat",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.toru.take",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.ushiro.behind",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "prerequisite",
+       "source": "starter_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.potential.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch2",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "チケットが取れたものの、席は一番後ろだった。",
+       "reading": "ちけっとがとれたもののせきはいちばんうしろだった",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "が just states the fact.",
+       "slots": [
+        {
+         "slot": "FACT.1",
+         "text": "チケット",
+         "reading": "ちけっと",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.chiketto.event-ticket"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.3",
+         "text": "取れた",
+         "reading": "とれた",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.toru.take",
+          "lp:morph.potential.godan",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "取",
+           "と"
+          ]
+         ]
+        },
+        {
+         "slot": "MONONO",
+         "text": "ものの",
+         "reading": "ものの",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:gram.mono-no.although"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "席",
+         "reading": "せき",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:lex.seki.seat"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOP",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "一番",
+         "reading": "いちばん",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.ichiban.most"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "後ろ",
+         "reading": "うしろ",
+         "span": [
+          16,
+          18
+         ],
+         "lps": [
+          "lp:lex.ushiro.behind"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "後",
+           "うし"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "だった",
+         "reading": "だった",
+         "span": [
+          18,
+          21
+         ],
+         "lps": [
+          "lp:gram.datta.plain-copula-past"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ga.subject"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "チケットは取れたが、席は一番後ろだった。",
+       "reading": "ちけっとはとれたがせきはいちばんうしろだった",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "が joins the two facts with a plain \"but\".",
+       "slots": [
+        {
+         "slot": "FACT.1",
+         "text": "チケット",
+         "reading": "ちけっと",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.chiketto.event-ticket"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "CON",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "取れた",
+         "reading": "とれた",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.toru.take",
+          "lp:morph.potential.godan",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "取",
+           "と"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ga.but"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "席",
+         "reading": "せき",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:lex.seki.seat"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOP",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "一番",
+         "reading": "いちばん",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.ichiban.most"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "後ろ",
+         "reading": "うしろ",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.ushiro.behind"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "後",
+           "うし"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "だった",
+         "reading": "だった",
+         "span": [
+          16,
+          19
+         ],
+         "lps": [
+          "lp:gram.datta.plain-copula-past"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ga.but"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.mono-no.although/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You keep notes on restaurants. In plain style, write that although this restaurant's food is expensive, the flavour is reliable.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "この店の料理は高いものの、味は確かだ。",
+     "reading": "このみせのりょうりはたかいもののあじはたしかだ",
+     "has_katakana": false,
+     "idiomatic_en": "The food here is expensive, but it's reliably good.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "この",
+       "reading": "この",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kono.this"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S2",
+       "text": "店",
+       "reading": "みせ",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:lex.mise.shop"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S3",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "FACT.1",
+       "text": "料理",
+       "reading": "りょうり",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.ryouri.cooking"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "CON",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.wa.contrastive"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.2",
+       "text": "高い",
+       "reading": "たかい",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:lex.takai.expensive"
+       ],
+       "form_lps": [],
+       "group": "FACT",
+       "furigana": [
+        [
+         "高",
+         "たか"
+        ]
+       ]
+      },
+      {
+       "slot": "MONONO",
+       "text": "ものの",
+       "reading": "ものの",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:gram.mono-no.although"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "味",
+       "reading": "あじ",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:lex.aji.flavour"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "CON2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:gram.wa.contrastive"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S10",
+       "text": "確か",
+       "reading": "たしか",
+       "span": [
+        15,
+        17
+       ],
+       "lps": [
+        "lp:lex.tashika.reliable"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "確",
+         "たし"
+        ]
+       ]
+      },
+      {
+       "slot": "S11",
+       "text": "だ",
+       "reading": "だ",
+       "span": [
+        17,
+        18
+       ],
+       "lps": [
+        "lp:morph.na-adj.predicative",
+        "lp:gram.da.plain-copula"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "FACT",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "FACT.1",
+        "CON",
+        "FACT.2"
+       ],
+       "span": [
+        4,
+        9
+       ]
+      },
+      {
+       "role": "MONONO",
+       "span_kind": "continuous",
+       "slots": [
+        "MONONO"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.da.plain-copula",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.contrastive",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.aji.flavour",
+       "delivery": "on_screen_gloss",
+       "source": "batch4_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kono.this",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.mise.shop",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.ryouri.cooking",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.takai.expensive",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.tashika.reliable",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.na-adj.predicative",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "この店の料理は少し高いものの、味は確かだ。",
+       "reading": "このみせのりょうりはすこしたかいもののあじはたしかだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"A little expensive\". Softens the criticism.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "店",
+         "reading": "みせ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.mise.shop"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FACT.1",
+         "text": "料理",
+         "reading": "りょうり",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.ryouri.cooking"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "CON",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "少し",
+         "reading": "すこし",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.sukoshi.a-little"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "少",
+           "すこ"
+          ]
+         ]
+        },
+        {
+         "slot": "FACT.3",
+         "text": "高い",
+         "reading": "たかい",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.takai.expensive"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "高",
+           "たか"
+          ]
+         ]
+        },
+        {
+         "slot": "MONONO",
+         "text": "ものの",
+         "reading": "ものの",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:gram.mono-no.although"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "味",
+         "reading": "あじ",
+         "span": [
+          15,
+          16
+         ],
+         "lps": [
+          "lp:lex.aji.flavour"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "CON2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "確か",
+         "reading": "たしか",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:lex.tashika.reliable"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "確",
+           "たし"
+          ]
+         ]
+        },
+        {
+         "slot": "S12",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          19,
+          20
+         ],
+         "lps": [
+          "lp:morph.na-adj.predicative",
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.sukoshi.a-little"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "この店の料理は高いけど、味は確かだ。",
+       "reading": "このみせのりょうりはたかいけどあじはたしかだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "けど is the everyday way. Natural, but it doesn't have the reserve of ものの.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "店",
+         "reading": "みせ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.mise.shop"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FACT.1",
+         "text": "料理",
+         "reading": "りょうり",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.ryouri.cooking"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "CON",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "高い",
+         "reading": "たかい",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.takai.expensive"
+         ],
+         "form_lps": [],
+         "group": "FACT",
+         "furigana": [
+          [
+           "高",
+           "たか"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "けど",
+         "reading": "けど",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:gram.kedo.but"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "味",
+         "reading": "あじ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:lex.aji.flavour"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "CON2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.wa.contrastive"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "確か",
+         "reading": "たしか",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.tashika.reliable"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "確",
+           "たし"
+          ]
+         ]
+        },
+        {
+         "slot": "S11",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:morph.na-adj.predicative",
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.kedo.but"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b9.gram.mono-no.although/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're reviewing a vacuum cleaner on a website, in polite style. Write that although this vacuum cleaner is handy, it's noisy.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "この掃除機は便利なものの、音がうるさいです。",
+     "reading": "このそうじきはべんりなもののおとがうるさいです",
+     "has_katakana": false,
+     "idiomatic_en": "This vacuum cleaner is handy, but it's noisy.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "この",
+       "reading": "この",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kono.this"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "FACT.1",
+       "text": "掃除機",
+       "reading": "そうじき",
+       "span": [
+        2,
+        5
+       ],
+       "lps": [
+        "lp:lex.soujiki.vacuum-cleaner"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.3",
+       "text": "便利",
+       "reading": "べんり",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.benri.convenient"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "FACT.4",
+       "text": "な",
+       "reading": "な",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:morph.na-adj.attributive"
+       ],
+       "form_lps": [],
+       "group": "FACT"
+      },
+      {
+       "slot": "MONONO",
+       "text": "ものの",
+       "reading": "ものの",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:gram.mono-no.although"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "音",
+       "reading": "おと",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:lex.oto.sound"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S9",
+       "text": "うるさい",
+       "reading": "うるさい",
+       "span": [
+        15,
+        19
+       ],
+       "lps": [
+        "lp:lex.urusai.noisy"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S10",
+       "text": "です",
+       "reading": "です",
+       "span": [
+        19,
+        21
+       ],
+       "lps": [],
+       "form_lps": [
+        "lp:gram.desu.polite-copula"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "FACT",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "FACT.1",
+        "FACT.2",
+        "FACT.3",
+        "FACT.4"
+       ],
+       "span": [
+        2,
+        9
+       ]
+      },
+      {
+       "role": "MONONO",
+       "span_kind": "continuous",
+       "slots": [
+        "MONONO"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.desu.polite-copula",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack",
+       "use": "form_only"
+      },
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.benri.convenient",
+       "delivery": "on_screen_gloss",
+       "source": "batch3_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kono.this",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.oto.sound",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.soujiki.vacuum-cleaner",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.urusai.noisy",
+       "delivery": "on_screen_gloss",
+       "source": "batch4_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.na-adj.attributive",
+       "delivery": "on_screen_gloss",
+       "source": "batch8",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "この掃除機は便利なものの、音が少しうるさいです。",
+       "reading": "このそうじきはべんりなもののおとがすこしうるさいです",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"A little noisy\". Softens the criticism.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FACT.1",
+         "text": "掃除機",
+         "reading": "そうじき",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.soujiki.vacuum-cleaner"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.3",
+         "text": "便利",
+         "reading": "べんり",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.benri.convenient"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.4",
+         "text": "な",
+         "reading": "な",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:morph.na-adj.attributive"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "MONONO",
+         "text": "ものの",
+         "reading": "ものの",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:gram.mono-no.although"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "音",
+         "reading": "おと",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:lex.oto.sound"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "少し",
+         "reading": "すこし",
+         "span": [
+          15,
+          17
+         ],
+         "lps": [
+          "lp:lex.sukoshi.a-little"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "少",
+           "すこ"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "うるさい",
+         "reading": "うるさい",
+         "span": [
+          17,
+          21
+         ],
+         "lps": [
+          "lp:lex.urusai.noisy"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S11",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          21,
+          23
+         ],
+         "lps": [],
+         "form_lps": [
+          "lp:gram.desu.polite-copula"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.sukoshi.a-little"
+       ],
+       "form_only_lps": [
+        "lp:gram.desu.polite-copula"
+       ]
+      },
+      {
+       "japanese": "この掃除機は便利ですが、音がうるさいです。",
+       "reading": "このそうじきはべんりですがおとがうるさいです",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "ですが is the usual polite \"but\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "FACT.1",
+         "text": "掃除機",
+         "reading": "そうじき",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.soujiki.vacuum-cleaner"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.3",
+         "text": "便利",
+         "reading": "べんり",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.benri.convenient"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "FACT.4",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:morph.na-adj.predicative",
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": [],
+         "group": "FACT"
+        },
+        {
+         "slot": "S6",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ga.but"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "音",
+         "reading": "おと",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:lex.oto.sound"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "うるさい",
+         "reading": "うるさい",
+         "span": [
+          14,
+          18
+         ],
+         "lps": [
+          "lp:lex.urusai.noisy"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          18,
+          20
+         ],
+         "lps": [],
+         "form_lps": [
+          "lp:gram.desu.polite-copula"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ga.but",
+        "lp:morph.na-adj.predicative"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "ピアノを習い始めたものを、練習する時間がありません。",
+     "reading": "ぴあのをならいはじめたものをれんしゅうするじかんがありません",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b9.gram.mono-no.although/intro",
+     "confused_with": "lp:gram.mono-wo.if-only",
+     "blame_lp_id": "lp:gram.mono-no.although",
+     "fails_lps": [
+      "lp:gram.mono-no.although"
+     ],
+     "why": "ものを is about regret: \"if only it had been otherwise\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "チケットは取れたもの、席は一番後ろだった。",
+     "reading": "ちけっとはとれたものせきはいちばんうしろだった",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b9.gram.mono-no.although/probe",
+     "confused_with": "lp:lex.mono.thing",
+     "blame_lp_id": "lp:gram.mono-no.although",
+     "fails_lps": [
+      "lp:gram.mono-no.although"
+     ],
+     "why": "The の is missing. もの by itself is only \"thing\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "この店の料理は高いだものの、味は確かだ。",
+     "reading": "このみせのりょうりはたかいだもののあじはたしかだ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b9.gram.mono-no.although/delayed_1",
+     "confused_with": "lp:gram.da.plain-copula",
+     "blame_lp_id": "lp:gram.mono-no.although",
+     "fails_lps": [
+      "lp:gram.mono-no.although"
+     ],
+     "why": "An い-adjective takes no だ. It joins ものの directly.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "この掃除機は便利ものの、音がうるさいです。",
+     "reading": "このそうじきはべんりもののおとがうるさいです",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b9.gram.mono-no.although/delayed_2",
+     "confused_with": "lp:morph.na-adj.attributive",
+     "blame_lp_id": "lp:morph.na-adj.attributive",
+     "fails_lps": [
+      "lp:morph.na-adj.attributive"
+     ],
+     "why": "便利 needs な before ものの.",
+     "expected_target_evidence": "unobserved",
      "expected_blamed_evidence": "unaided_error",
      "expected_view": "not_placed"
     }

@@ -268,7 +268,7 @@ fn corpus_help_lists_build_pack_and_audit_grammar_deterministically() {
 }
 
 #[test]
-fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes_play_and_rpc() {
+fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes_play_and_rpc() {
     let tmp = TempDir::new().expect("tempdir");
     let staged_dir = repo_root().join("data/staged");
     let out_a = tmp.path().join("run_a/pack.json");
@@ -326,11 +326,11 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
     assert_eq!(summary["edition_id"], "unratified");
     assert_eq!(summary["pack_sha256"], expected_sha);
-    assert_eq!(summary["pack_count"], 18);
-    assert_eq!(summary["unique_lp_count"], 347);
-    assert_eq!(summary["item_count"], 1418);
-    assert_eq!(summary["slot_count"], 5650);
-    assert_eq!(summary["verified_canonical_count"], 1418);
+    assert_eq!(summary["pack_count"], 19);
+    assert_eq!(summary["unique_lp_count"], 377);
+    assert_eq!(summary["item_count"], 1538);
+    assert_eq!(summary["slot_count"], 6231);
+    assert_eq!(summary["verified_canonical_count"], 1538);
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["rubric_eligible"], false);
 
@@ -341,7 +341,7 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 1418);
+    assert_eq!(items.len(), 1538);
 
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
@@ -380,7 +380,7 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(unique_lps.len(), 347);
+    assert_eq!(unique_lps.len(), 377);
     assert_eq!(optional_in_bindings, 0);
     assert_eq!(soft_punct_surfaces, 0);
 
@@ -393,6 +393,7 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
         "p3",
         "bridge-b",
         "morph-bridge",
+        "renyou-stem",
         "batch0",
         "batch1",
         "batch2",
@@ -443,7 +444,7 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(expected_prose_by_sid.len(), 1418);
+    assert_eq!(expected_prose_by_sid.len(), 1538);
     assert!(
         !expected_prose_by_sid.contains_key("st:lex.sensei/probe_atomic"),
         "held st:lex.sensei/probe_atomic must remain excluded from compiled pack"
@@ -526,7 +527,7 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
         serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
     assert_eq!(check_json["ok"], true);
     assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(check_json["items"], 1418);
+    assert_eq!(check_json["items"], 1538);
     assert_eq!(check_json["rubric_points"], 0);
     assert_eq!(check_json["sha256"], expected_sha);
 
@@ -946,7 +947,7 @@ fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
     assert_eq!(summary["manifest_sha256"], expected_sha);
     assert_eq!(summary["obligation_count"], 0);
     assert_eq!(summary["staged_dir_verified"], true);
-    assert_eq!(summary["staged_pack_count"], 18);
+    assert_eq!(summary["staged_pack_count"], 19);
     assert_eq!(summary["dispositions_dir_verified"], true);
     assert_eq!(summary["disposition_batch_count"], 10);
     assert_eq!(summary["vocab_boundary_verified"], true);
@@ -1247,7 +1248,7 @@ fn audit_grammar_fails_closed_on_tampered_counts_digests_cap59_and_cross_row_dri
 
     // Tampered Row 3 vocab-v1.json cross-row counts fail closed against --vocab-manifest.
     let mut bad_vocab = vocab_val;
-    bad_vocab["staging_inventory_snapshot"]["repo_staged_discourse_count"] = json!(18);
+    bad_vocab["staging_inventory_snapshot"]["repo_staged_discourse_count"] = json!(19);
     let bad_vocab_path = tmp.path().join("bad-vocab.json");
     fs::write(
         &bad_vocab_path,

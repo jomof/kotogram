@@ -1146,9 +1146,9 @@ fn batch4_lp_graph_audits_cleanly_and_is_disjoint_from_all_existing_staged_graph
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 246);
-    assert_eq!(unique_lps.len(), 242);
-    assert_eq!(unique_prompts.len(), 984);
+    assert_eq!(raw_lp_count, 248);
+    assert_eq!(unique_lps.len(), 244);
+    assert_eq!(unique_prompts.len(), 992);
 
     for entry in manifest
         .files
