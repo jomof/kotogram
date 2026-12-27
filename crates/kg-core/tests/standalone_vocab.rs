@@ -499,3 +499,54 @@ fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
         assert_eq!(v.active_prompt.as_ref().unwrap().activity_channel, exp);
     }
 }
+
+#[test]
+fn particle_homophone_vocab_targets_and_confusables_precede_lone_fragment_guard() {
+    use kg_core::{grade_vocab_input, VocabConfusable, VocabGradeOutcome};
+
+    let target_tok = kg_grade::BARE_PARTICLES[0];
+    let conf_tok = kg_grade::BARE_PARTICLES[1];
+    let unrelated_tok = kg_grade::BARE_PARTICLES[2];
+    let spec = VocabItemSpec {
+        vocab_item_id: VocabItemId::new("sym.vocab.n5.homophone_01").unwrap(),
+        lp_id: LpId::new("sym.lp.v.n5.homophone_01").unwrap(),
+        lp_kind: LpKind::LexemeSense,
+        fixture_kind: FixtureKind::SymbolicFixture,
+        rubric_points_eligible: false,
+        band: JlptBand::N5,
+        quiz_kind: VocabQuizKind::MeaningToSurface,
+        prompt_token: "[SYM:VOCAB:HOMO:001]".to_string(),
+        required_register: None,
+        accepted_surfaces: vec![target_tok.to_string(), "sym_frag_never_match".to_string()],
+        canonical_display: "SYM_HOMO_01".to_string(),
+        accepted_readings: vec![target_tok.to_string()],
+        hint_cues: Vec::new(),
+        confusables: vec![VocabConfusable {
+            sibling_lp_id: LpId::new("sym.lp.v.n5.homophone_sib").unwrap(),
+            relation: "homophone".to_string(),
+            accepted_surfaces: vec![conf_tok.to_string()],
+        }],
+        is_holdout: false,
+        is_root: true,
+    };
+
+    assert_eq!(
+        grade_vocab_input(&spec, target_tok),
+        VocabGradeOutcome::Matched
+    );
+    assert_eq!(
+        grade_vocab_input(&spec, conf_tok),
+        VocabGradeOutcome::ConfusableNearMiss {
+            sibling_lp_id: LpId::new("sym.lp.v.n5.homophone_sib").unwrap(),
+        }
+    );
+    assert_eq!(
+        grade_vocab_input(&spec, unrelated_tok),
+        VocabGradeOutcome::LoneFragment
+    );
+    // `sym_frag_` prefix guard remains first regardless of target table.
+    assert_eq!(
+        grade_vocab_input(&spec, "sym_frag_never_match"),
+        VocabGradeOutcome::LoneFragment
+    );
+}

@@ -51,3 +51,28 @@ fn kg_play_mode_vocab_and_in_session_switching() {
     assert!(stdout.contains("ACTIVITY_MODE_CHANGED"));
     assert!(stdout.contains("[SYM:N5:001]"));
 }
+
+#[test]
+fn kg_play_preview_rejects_explicit_mode_flag() {
+    for mode in ["sentence", "vocab", "mixed"] {
+        let out = Command::new(kg_bin())
+            .args([
+                "play",
+                "--preview",
+                "/nonexistent-pack.json",
+                "--mode",
+                mode,
+            ])
+            .output()
+            .expect("run kg play --preview --mode");
+        assert!(
+            !out.status.success(),
+            "--preview --mode {mode} must fail closed"
+        );
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("--mode") && stderr.contains("--preview"),
+            "expected clap conflict mentioning --mode and --preview, got: {stderr}"
+        );
+    }
+}

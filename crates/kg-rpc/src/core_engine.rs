@@ -1283,6 +1283,7 @@ impl CoreSessionEngine {
                         effective_mode,
                         &vocab_state,
                         next_session_rev,
+                        self.is_all_symbolic(),
                     ));
                 }
                 let mut replayed = self.replay_session(events, session_id);

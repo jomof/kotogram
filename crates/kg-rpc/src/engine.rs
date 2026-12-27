@@ -385,6 +385,7 @@ impl SymbolicFixtureEngine {
                         effective_mode,
                         &vocab_state,
                         next_session_rev,
+                        true,
                     ));
                 }
                 let hist = SymbolicSessionHistory::from_events(events, session_id);

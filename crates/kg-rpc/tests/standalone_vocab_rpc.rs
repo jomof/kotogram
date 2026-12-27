@@ -409,3 +409,68 @@ fn core_engine_empty_vocab_catalog_returns_no_approved_content() {
             .with_vocab_catalog(symbolic_vocab_catalog());
     assert_eq!(populated.vocab_catalog().len(), 3);
 }
+
+#[test]
+fn empty_vocab_override_preserves_persisted_mode_and_is_symbolic_flag() {
+    use kg_contracts::FixtureKind;
+
+    let mut prompts = symbolic_smoke_catalog().prompts;
+    prompts[0].fixture_kind = FixtureKind::Production;
+    let engine =
+        CoreSessionEngine::new(PromptCatalog { prompts }, EditionRef::unratified(), Seed(0))
+            .unwrap();
+    let d = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        engine,
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("override-empty-vocab");
+
+    // 1-turn override onto empty vocab catalog must fail closed with symbolic_fixture=false
+    // and must NOT persist `vocab_standalone` as the session's activity_mode.
+    let res = call(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(res["status"], "no_approved_content");
+    assert_eq!(res["feedback_code"], FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS);
+    assert_eq!(res["symbolic_fixture"], false);
+
+    let resumed = call(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resumed["activity_mode"], "sentence_production");
+
+    let next_plain = call(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(next_plain["activity_mode"], "sentence_production");
+    assert_eq!(next_plain["activity_channel"], "sentence_production");
+    assert!(next_plain["prompt"].is_object());
+}

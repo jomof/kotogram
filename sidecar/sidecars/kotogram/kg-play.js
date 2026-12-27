@@ -1300,7 +1300,6 @@ export class KgPlay extends HTMLElement {
       n.surfaceProbe,
       n.actionProbe,
       n.actionFgProbe,
-      n.modeSwitch,
       n.meta,
       n.prompt,
       n.scene,
@@ -1314,7 +1313,8 @@ export class KgPlay extends HTMLElement {
       n.draft,
       n.results,
       n.actions,
-      n.panel
+      n.panel,
+      n.modeSwitch
     );
     this.#root.append(n.section);
 

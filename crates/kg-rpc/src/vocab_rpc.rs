@@ -350,6 +350,7 @@ pub fn handle_vocab_next(
     activity_mode: StudyActivityMode,
     state: &ReplayedVocabState,
     next_session_rev: u64,
+    is_symbolic: bool,
 ) -> EngineOutput {
     let eligible = catalog.eligible_items();
     let mut events = Vec::new();
@@ -360,11 +361,7 @@ pub fn handle_vocab_next(
         });
     }
     if eligible.is_empty() {
-        events.push(preview_ev(
-            session_id,
-            ACTION_ACTIVITY_MODE,
-            Some(activity_mode.as_str().to_owned()),
-        ));
+        events.push(preview_ev(session_id, ACTION_VOCAB_NOOP, None));
         let view = json!({
             "session_id": session_id,
             "session_rev": next_session_rev,
@@ -374,7 +371,7 @@ pub fn handle_vocab_next(
             "status": "no_approved_content",
             "feedback_code": FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS,
             "content_edition": edition,
-            "symbolic_fixture": true,
+            "symbolic_fixture": is_symbolic,
             "rubric_points": 0,
             "prompt": null,
         });

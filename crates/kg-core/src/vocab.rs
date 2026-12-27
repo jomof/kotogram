@@ -112,18 +112,19 @@ pub fn normalize_vocab_surface(raw: &str) -> String {
 
 /// Grade a trimmed standalone vocabulary input using strict whole-word matching.
 ///
-/// Rejects bare particles/fragments non-punitively, checks exact normalized acceptance
-/// tables (`accepted_readings` for `SurfaceToReading`, `accepted_surfaces` otherwise),
-/// and flags linked `VocabConfusable` siblings as `ConfusableNearMiss`.
+/// Keeps the prompt-independent `sym_frag_` guard first, checks exact normalized
+/// acceptance tables (`accepted_readings` for `SurfaceToReading`, `accepted_surfaces`
+/// otherwise) and linked `VocabConfusable` siblings before flagging unrelated bare
+/// particles as `LoneFragment` (so valid 1-mora/homophone vocabulary items are accepted).
 pub fn grade_vocab_input(spec: &VocabItemSpec, raw_input: &str) -> VocabGradeOutcome {
     let trimmed = raw_input.trim();
     if trimmed.is_empty() {
         return VocabGradeOutcome::Unmatched;
     }
-    let normalized_case = kg_grade::normalize_surface(trimmed);
-    if trimmed.starts_with("sym_frag_") || kg_grade::is_bare_particle(&normalized_case) {
+    if trimmed.starts_with("sym_frag_") {
         return VocabGradeOutcome::LoneFragment;
     }
+    let normalized_case = kg_grade::normalize_surface(trimmed);
     let norm = normalized_case.to_ascii_lowercase();
     let targets = match spec.quiz_kind {
         VocabQuizKind::SurfaceToReading => &spec.accepted_readings,
@@ -144,6 +145,9 @@ pub fn grade_vocab_input(spec: &VocabItemSpec, raw_input: &str) -> VocabGradeOut
                 sibling_lp_id: conf.sibling_lp_id.clone(),
             };
         }
+    }
+    if kg_grade::is_bare_particle(&normalized_case) {
+        return VocabGradeOutcome::LoneFragment;
     }
     VocabGradeOutcome::Unmatched
 }

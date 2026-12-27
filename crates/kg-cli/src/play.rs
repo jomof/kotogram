@@ -84,7 +84,7 @@ pub struct PlayArgs {
     pub color: ColorChoice,
 
     /// Study activity mode (`sentence`, `vocab`, or `mixed`; defaults to `sentence`).
-    #[arg(long, value_enum, value_name = "MODE", default_value_t = ActivityModeArg::Sentence, conflicts_with_all = ["check_preview", "smoke"])]
+    #[arg(long, value_enum, value_name = "MODE", default_value_t = ActivityModeArg::Sentence, conflicts_with_all = ["check_preview", "smoke", "preview"])]
     pub mode: ActivityModeArg,
 }
 
