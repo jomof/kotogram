@@ -7,7 +7,11 @@ description = "Kotogram sentence selection, strict relaxation, privacy-safe gene
 
 [dependencies]
 hex = "0.4"
+kg-contracts.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

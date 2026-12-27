@@ -44,4 +44,25 @@ pub enum CorpusError {
 
     #[error("invalid reviewer id: reviewer id must be non-empty")]
     EmptyReviewerId,
+
+    #[error("invalid deployment mode: expected {expected}, actual {actual}")]
+    InvalidDeploymentMode {
+        expected: &'static str,
+        actual: &'static str,
+    },
+
+    #[error("cannot transition to production_serve while corpus snapshot is empty")]
+    CannotServeEmptyCorpus,
+
+    #[error("persistence I/O error at `{path}`: {detail}")]
+    PersistenceIo { path: String, detail: String },
+
+    #[error("persistence integrity failure for {artifact}: {detail}")]
+    PersistenceIntegrityFailed {
+        artifact: &'static str,
+        detail: String,
+    },
+
+    #[error("kg-contracts mapping failure for `{field}`: {detail}")]
+    ContractMappingFailed { field: &'static str, detail: String },
 }

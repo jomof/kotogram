@@ -125,12 +125,32 @@ impl CorpusService {
         holdout_wall: HoldoutWall,
         deployment_mode: DeploymentMode,
     ) -> Result<Self, CorpusError> {
+        Self::from_parts(
+            snapshot,
+            holdout_wall,
+            TicketQueue::new(),
+            StagingQueue::new(),
+            deployment_mode,
+        )
+    }
+
+    /// Reconstructs a `CorpusService` from persisted components after verifying all invariants.
+    pub fn from_parts(
+        snapshot: CorpusSnapshot,
+        holdout_wall: HoldoutWall,
+        ticket_queue: TicketQueue,
+        staging_queue: StagingQueue,
+        deployment_mode: DeploymentMode,
+    ) -> Result<Self, CorpusError> {
+        holdout_wall.verify_integrity()?;
         snapshot.verify_integrity(&holdout_wall)?;
+        ticket_queue.verify_integrity()?;
+        staging_queue.verify_integrity()?;
         Ok(Self {
             snapshot: Arc::new(snapshot),
             holdout_wall,
-            ticket_queue: TicketQueue::new(),
-            staging_queue: StagingQueue::new(),
+            ticket_queue,
+            staging_queue,
             deployment_mode,
         })
     }

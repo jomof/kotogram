@@ -3,13 +3,19 @@
 //! Kotogram sentence selection, strict relaxation, privacy-safe generation tickets,
 //! immutable versioned corpus snapshots, mutable staging/promotion queue, and holdout wall.
 
+pub mod bootstrap;
+pub mod contracts;
 pub mod error;
+pub mod persistence;
 pub mod selector;
 pub mod snapshot;
 pub mod staging;
 pub mod ticket;
 pub mod types;
 
+pub use bootstrap::{
+    BootstrapIngestReport, BootstrapTicketBatch, StarterPackReview, StarterPackTarget,
+};
 pub use error::CorpusError;
 pub use selector::{
     ApprovedMatch, CorpusHealth, CorpusService, DeploymentMode, FallbackMatch, FallbackReason,

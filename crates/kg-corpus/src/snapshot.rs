@@ -131,6 +131,34 @@ impl HoldoutWall {
     pub fn evaluation_entries(&self) -> impl Iterator<Item = &HoldoutEntry> {
         self.entries.values()
     }
+
+    /// Verifies that map keys, stored content hashes, and the hash index match entry surfaces.
+    pub fn verify_integrity(&self) -> Result<(), CorpusError> {
+        let mut expected_hashes = BTreeSet::new();
+        for (id, entry) in &self.entries {
+            if id != &entry.id {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "holdout_wall",
+                    detail: format!("map key `{id}` does not match entry.id `{}`", entry.id),
+                });
+            }
+            let recomputed = canonical_content_hash(&entry.surface);
+            if recomputed != entry.content_hash {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "holdout_wall",
+                    detail: format!("entry `{id}` stored content_hash does not match surface"),
+                });
+            }
+            expected_hashes.insert(entry.content_hash.clone());
+        }
+        if self.content_hashes != expected_hashes {
+            return Err(CorpusError::PersistenceIntegrityFailed {
+                artifact: "holdout_wall",
+                detail: "content_hashes index does not match holdout entries".to_string(),
+            });
+        }
+        Ok(())
+    }
 }
 
 /// Immutable, versioned corpus snapshot served to `select_or_request`.
@@ -248,7 +276,8 @@ impl CorpusSnapshot {
                 ),
             });
         }
-        let mut seen_hashes = BTreeSet::new();
+        let mut expected_by_anchor: BTreeMap<LpId, Vec<SentenceId>> = BTreeMap::new();
+        let mut expected_content_hashes: BTreeMap<ContentHash, SentenceId> = BTreeMap::new();
         for (id, sentence) in &self.sentences {
             if id != &sentence.id {
                 return Err(CorpusError::SnapshotIntegrityFailed {
@@ -259,11 +288,33 @@ impl CorpusSnapshot {
                 });
             }
             validate_sentence_for_snapshot(sentence, &self.edition, self.policy, holdout)?;
-            if !seen_hashes.insert(&sentence.content_hash) {
+            if expected_content_hashes
+                .insert(sentence.content_hash.clone(), id.clone())
+                .is_some()
+            {
                 return Err(CorpusError::SnapshotIntegrityFailed {
                     detail: format!("duplicate content hash in snapshot for `{id}`"),
                 });
             }
+            for anchor in &sentence.anchor_lps {
+                expected_by_anchor
+                    .entry(anchor.clone())
+                    .or_default()
+                    .push(id.clone());
+            }
+        }
+        for ids in expected_by_anchor.values_mut() {
+            ids.sort();
+        }
+        if self.by_anchor != expected_by_anchor {
+            return Err(CorpusError::SnapshotIntegrityFailed {
+                detail: "by_anchor index does not match snapshot sentences".to_string(),
+            });
+        }
+        if self.content_hashes != expected_content_hashes {
+            return Err(CorpusError::SnapshotIntegrityFailed {
+                detail: "content_hashes index does not match snapshot sentences".to_string(),
+            });
         }
         Ok(())
     }
@@ -425,12 +476,15 @@ fn compute_snapshot_digest(
     });
     hasher.update(b"\0");
     for (id, sentence) in sentences {
-        hasher.update(id.as_str().as_bytes());
-        hasher.update(b":");
-        hasher.update(sentence.content_hash.as_str().as_bytes());
-        hasher.update(b":");
-        hasher.update(sentence.provenance.digest().as_bytes());
-        hasher.update(b"\n");
+        let id_bytes = id.as_str().as_bytes();
+        hasher.update((id_bytes.len() as u64).to_be_bytes());
+        hasher.update(id_bytes);
+        // Hash the full canonical sentence so tampering with formality, spans,
+        // stance tags, or anchor bindings invalidates the digest.
+        let sentence_bytes =
+            serde_json::to_vec(sentence).expect("ApprovedSentence serialization is infallible");
+        hasher.update((sentence_bytes.len() as u64).to_be_bytes());
+        hasher.update(&sentence_bytes);
     }
     SnapshotDigest(hex::encode(hasher.finalize()))
 }

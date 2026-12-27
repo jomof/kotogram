@@ -1,3 +1,4 @@
+use crate::error::CorpusError;
 use crate::types::{DraftId, EditionId, LpId, SentenceConstraints, SentenceId, TicketId};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -188,6 +189,56 @@ impl TicketQueue {
                 )
             })
             .collect()
+    }
+
+    pub fn all_tickets(&self) -> impl Iterator<Item = &GenerationTicket> {
+        self.tickets.values()
+    }
+
+    /// Verifies that map keys, deterministic ticket IDs, sequence numbers, and demand counts
+    /// are internally consistent (for example after loading from disk).
+    pub fn verify_integrity(&self) -> Result<(), CorpusError> {
+        let mut seen_seqs = BTreeSet::new();
+        for (key, ticket) in &self.tickets {
+            if key != &ticket.id {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!("map key `{key}` does not match ticket.id `{}`", ticket.id),
+                });
+            }
+            let expected_id = ticket.need.compute_ticket_id();
+            if expected_id != ticket.id {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!(
+                        "ticket `{}` does not match canonical need digest `{expected_id}`",
+                        ticket.id
+                    ),
+                });
+            }
+            if ticket.created_seq == 0 || ticket.created_seq > self.next_seq {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!(
+                        "ticket `{}` created_seq {} out of range 1..={}",
+                        ticket.id, ticket.created_seq, self.next_seq
+                    ),
+                });
+            }
+            if !seen_seqs.insert(ticket.created_seq) {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!("duplicate ticket created_seq {}", ticket.created_seq),
+                });
+            }
+            if ticket.demand_count == 0 {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!("ticket `{}` has zero demand_count", ticket.id),
+                });
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn attach_draft(&mut self, ticket_id: &TicketId, draft_id: DraftId) {

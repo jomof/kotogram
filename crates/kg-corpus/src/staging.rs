@@ -418,6 +418,37 @@ impl StagingQueue {
             .filter(|r| matches!(r.state, DraftState::ApprovedForPromotion { .. }))
             .count()
     }
+
+    pub fn len(&self) -> usize {
+        self.records.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
+
+    /// Verifies that map keys and stored normalized content hashes match staged candidates.
+    pub fn verify_integrity(&self) -> Result<(), CorpusError> {
+        for (key, record) in &self.records {
+            if key != &record.candidate.draft_id {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "staging_queue",
+                    detail: format!(
+                        "map key `{key}` does not match draft_id `{}`",
+                        record.candidate.draft_id
+                    ),
+                });
+            }
+            let recomputed = canonical_content_hash(&record.candidate.surface);
+            if recomputed != record.content_hash {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "staging_queue",
+                    detail: format!("draft `{key}` stored content_hash does not match surface"),
+                });
+            }
+        }
+        Ok(())
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

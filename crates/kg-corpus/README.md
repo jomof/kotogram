@@ -4,9 +4,12 @@ Sentence selection, strict relaxation, privacy-safe generation ticketing,
 immutable versioned corpus snapshots, mutable staging/promotion queues, and the
 evaluation holdout wall for Kotogram. Start at `CorpusService`.
 
-This crate does not call LLMs, own persistence or Git LFS I/O, or author
-learner-facing Japanese prose. Keeping those boundaries outside `kg-corpus`
-keeps selection deterministic, pure-Rust, and free of hidden wall-clock reads.
+This crate does not call LLMs, manage Git LFS, expose a CLI, or author
+learner-facing Japanese prose. Keeping generation and authoring outside
+`kg-corpus` keeps selection deterministic, pure-Rust, and free of hidden
+wall-clock reads. Atomic JSON persistence for corpus state lives in the
+explicit `persistence` module so callers opt into filesystem I/O only at
+process boundaries.
 
 ## How it works
 
@@ -40,6 +43,9 @@ non-blocking fallback lesson that still satisfies every hard invariant.
   that poll `TicketQueue` and submit `DraftCandidate` records to `StagingQueue`.
 - **External dataset licensing and clearance** live in
   [`docs/data-cards`](../../docs/data-cards/README.md).
+- **Shared wire DTOs** live in `kg-contracts`; `contracts` bridges
+  `CanonicalNeed`, `GenerationTicket`, `Formality`, `RelaxationApplied`, and
+  `TicketStatus` without hiding schema differences.
 
 ## You should know
 
