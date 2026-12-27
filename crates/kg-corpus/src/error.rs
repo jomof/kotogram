@@ -68,4 +68,7 @@ pub enum CorpusError {
 
     #[error("vocab obligations validation failed ({count} violation(s)): {summary}")]
     VocabObligationsInvalid { count: usize, summary: String },
+
+    #[error("grammar obligations validation failed ({count} violation(s)): {summary}")]
+    GrammarObligationsInvalid { count: usize, summary: String },
 }

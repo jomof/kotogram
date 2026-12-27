@@ -76,3 +76,48 @@ SHA-256 and data card.
 - **`unratified-*` edition IDs are unratified:** Both `"unratified"` and any
   `"unratified-<tag>"` require `edition_status: "unratified"`,
   `edition_digest: null`, and `rubric_eligible: false`.
+
+## Row 2 Grammar Obligations
+
+Repository-tracked `kotogram-grammar-obligations/v1` schema and staging manifest
+for Kotogram Scorecard Row 2 (`G`, `12.00` pts). Validated by the
+`grammar_obligations` module in `kg-corpus`, it mirrors the Row 3 MIT firewall
+and fail-closed edition guards while pinning equal-band stratification,
+morphology-skeleton coverage, and legacy grammar crosswalk accountability.
+
+- **`grammar-v1.schema.json`:** JSON Schema Draft 2020-12 mirror of
+  `GrammarObligationsManifest` (`additionalProperties: false` on every object).
+  Raw JSON parsing reuses the Row 3 payload scanner and adds guards against
+  legacy grammar fields (`learn_before`, `competing_grammar`,
+  `matcher_enforce_examples`, `writeup`), Irodori dump keys, and binary
+  gender-stereotype keys (`speaker_gender`, `male_only`, `female_only`).
+- **`grammar-v1.json`:** Canonical `kotogram-grammar-obligations/v1` manifest.
+  It stays `edition_status: "unratified"`, `edition_digest: null`, and
+  `rubric_eligible: false` with empty `obligations` until ID reconciliation,
+  morphology/crosswalk closure, and principal ratification finish. The
+  non-scoring `staging_inventory_snapshot` block pins the SHA-256 digests and
+  domain/kind/stratum totals of the committed `data/staged/*/lp-graph.json`
+  packs separately from `stratum_counts` and `obligations` (`rubric_points: 0`).
+- **Row 2 vs. Row 3 boundary:** Row 2 (`domain: "grammar"`) owns only 3-segment
+  kebab-case `lp:gram.*` (`grammar`), `lp:morph.*` (`morphology_rule`),
+  `lp:exc.*` (`lexical_exception`), `lp:reg.*` (`register_choice`), and
+  `lp:disc.*` (`discourse`). Row 3 prefixes (`lp:lex.*`, `lp:colloc.*`,
+  `lp:orth.*`), two-segment IDs missing a sense slug, `ext:` scaffolds, and
+  prefix/kind mismatches are rejected.
+- **Equal-band 6-subgate stratification (`equal-band-macro-v1`):** Every active
+  entry maps to one of six pairwise-disjoint strata (`n5`, `n4`, `n3`, `n2`,
+  `n1`, `cross_extra`), corresponding to `row2_grammar_{n5,n4,n3,n2,n1}` and
+  `row2_grammar_cross_extra` in `kg-contracts` (`6 * 200 cp = 1200 cp`). Bands
+  `cross` and `unbanded` map to `cross_extra`; `unestimated` is rejected in
+  ratified editions. Pending blind-sample audits (`<= 1%` defect cap) emit
+  `pending_blind_sample_audit` (`<= 99`).
+- **Morphology skeleton & legacy crosswalk accountability:** The `262`-ID
+  morphology skeleton splits into `256` Row 2 (`grammar`) IDs (`346` unique
+  `morph:*` cells) and `6` Row 3 (`vocab`, `lp:orth.*`) IDs (`6` cells); the
+  `6` orthography IDs stay excluded from Row 2 to prevent double-counting.
+  Entries link back to `docs/spec/morphology-grid.md` cells via
+  `morphology_refs` and to source skeleton IDs via `morph_skeleton_lp_id`
+  (which accepts 2- and 4-segment source IDs as provenance while canonical
+  `lp_id` enforces 3 segments). `legacy_crosswalk` pins the fixed `1,374`
+  legacy YAML denominator (`825` grammar, `434` hybrid, `115` vocab) and
+  committed `data/dispositions` batch references.

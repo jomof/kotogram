@@ -1,0 +1,166 @@
+{
+  "schema": "kotogram-grammar-obligations/v1",
+  "edition_status": "unratified",
+  "edition_id": "unratified",
+  "edition_digest": null,
+  "rubric_eligible": false,
+  "canonical_unit": "productive_choice_contrast",
+  "stratification_rule": {
+    "version": "equal-band-macro-v1",
+    "stratum_count": 6,
+    "points_per_stratum_cp": 200,
+    "total_points_cp": 1200,
+    "blind_audit_defect_cap_bps": 100,
+    "pending_blind_audit_cap": 99
+  },
+  "source_data_cards": [
+    {
+      "card_id": "jpf-jf-standard-irodori",
+      "data_card_ref": "docs/data-cards/jf-standard-irodori.md",
+      "data_card_sha256": "9dbcc4d3d2ba0ff51d917f2bab56e4cba297fccb857c3986646f4f357e07dff8",
+      "license": "Copyright-The-Japan-Foundation-NonCommercial",
+      "distribution_mode": "offline_reference_only",
+      "mit_repo_redistributable": false,
+      "clearance_status": "pending_principal_sign_off",
+      "rights_notes": "External read-only functional Can-Do gap audit reference; zero PDFs, audio, illustrations, or verbatim text in MIT repo."
+    }
+  ],
+  "stratum_counts": {
+    "n5": 0,
+    "n4": 0,
+    "n3": 0,
+    "n2": 0,
+    "n1": 0,
+    "cross_extra": 0,
+    "total_g": 0
+  },
+  "kind_counts": {
+    "grammar": 0,
+    "morphology_rule": 0,
+    "lexical_exception": 0,
+    "register_choice": 0,
+    "discourse": 0
+  },
+  "morphology_skeleton": {
+    "source_schema": "kotogram-morph-lp-skeleton/v1",
+    "source_skeleton_sha256": "13deae8358e2713301a45ccaba8f69ff09ca47b21aed52ed5b0dd255b4afaaec",
+    "morph_grid_spec_ref": "docs/spec/morphology-grid.md",
+    "morph_grid_spec_sha256": "6bf011f27c205681c9ef8dc01c075a11069117540b4d108dafcf2e503ee1e47f",
+    "family_count": 38,
+    "grid_sections_audited": 12,
+    "skeleton_total_lps": 262,
+    "row2_grammar_lps": 256,
+    "excluded_row3_orthography_lps": 6,
+    "skeleton_total_cells": 352,
+    "row2_grammar_cells": 346,
+    "excluded_row3_orthography_cells": 6,
+    "covered_row2_lps": 0,
+    "deferred_row2_lps": 0,
+    "covered_row2_cells": 0,
+    "reconciliation_pending_grammar_lps": 14
+  },
+  "legacy_crosswalk": {
+    "source_schema": "kotogram-edition-crosswalk-g/v1",
+    "source_crosswalk_sha256": "7aa55dcef3d54ec6b009d5e8a64f6ccd41b145ce792e9605768127d63a48e231",
+    "total_legacy_yaml_files": 1374,
+    "legacy_by_jlpt": {
+      "n5": 217,
+      "n4": 238,
+      "n3": 393,
+      "n2": 305,
+      "n1": 221
+    },
+    "refined_grammar_files": 825,
+    "refined_hybrid_g_and_v_files": 434,
+    "refined_vocab_files": 115,
+    "candidate_g_family_count": 1185,
+    "v_crosslink_seed_count": 983,
+    "near_duplicate_headword_groups": 49,
+    "near_duplicate_headword_files": 130,
+    "extra_morphological_overlap_groups": 8,
+    "planned_splits_genuine": 3,
+    "planned_splits_register_only": 9,
+    "planned_md_leads": 25,
+    "sources_bunpro_jp_url": 1003,
+    "sources_local_dojg_path": 5,
+    "sources_unsourced": 366,
+    "speaker_gender_stereotype_files": 1098,
+    "linked_legacy_files_in_manifest": 0,
+    "committed_disposition_batches": [
+      "data/dispositions/batch0.json",
+      "data/dispositions/batch1.json"
+    ],
+    "dispositioned_files_accepted": 47,
+    "dispositioned_files_quarantined": 3,
+    "dispositioned_files_excluded_approved": 1,
+    "required_import_total": 1373,
+    "strict_imported_complete": 0
+  },
+  "staging_inventory_snapshot": {
+    "source_schema": "kotogram-row2-staged-grammar-inventory/v1",
+    "rubric_points": 0,
+    "packs": [
+      {
+        "pack_id": "batch0",
+        "lp_graph_ref": "data/staged/batch0/lp-graph.json",
+        "lp_graph_sha256": "0c3f273b80e445b661ff3fb57f0d4b607df4056694d797d9c3a12441c4b89079",
+        "total_nodes": 34,
+        "grammar_domain_nodes": 33,
+        "vocab_domain_nodes": 1
+      },
+      {
+        "pack_id": "batch1",
+        "lp_graph_ref": "data/staged/batch1/lp-graph.json",
+        "lp_graph_sha256": "4d8bc0417df7395708df68f1bb2925417304cd73419df526aba2c206c19f9e1e",
+        "total_nodes": 26,
+        "grammar_domain_nodes": 15,
+        "vocab_domain_nodes": 11
+      },
+      {
+        "pack_id": "p1",
+        "lp_graph_ref": "data/staged/p1/lp-graph.json",
+        "lp_graph_sha256": "047c1e9204cfedf92cb259d87c780ddc048b8b110dafa132ea952c3d8cc53b28",
+        "total_nodes": 13,
+        "grammar_domain_nodes": 9,
+        "vocab_domain_nodes": 4
+      }
+    ],
+    "unique_total_nodes": 73,
+    "cross_pack_overlap_nodes": 0,
+    "grammar_domain_total": 57,
+    "grammar_by_kind": {
+      "grammar": 44,
+      "morphology_rule": 9,
+      "lexical_exception": 1,
+      "register_choice": 0,
+      "discourse": 3
+    },
+    "grammar_by_stratum": {
+      "n5": 15,
+      "n4": 16,
+      "n3": 6,
+      "n2": 10,
+      "n1": 10,
+      "cross_extra": 0,
+      "total_g": 57
+    },
+    "excluded_vocab_row3_total": 16,
+    "overlap_with_morph_skeleton_lps": 6,
+    "staged_nodes_with_morph_refs": 10,
+    "staged_unique_morph_cells": 17,
+    "staged_unique_legacy_sha256s": 34,
+    "id_reconciliation_pending_count": 3,
+    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (3 staged, 14 skeleton), morphology/crosswalk closure, and principal ratification."
+  },
+  "obligations": [],
+  "expansion_register": {
+    "excluded_categories": [
+      "proper_names",
+      "archaic_historical",
+      "ultra_specialized_jargon",
+      "regional_dialects",
+      "transient_neologisms"
+    ],
+    "items": []
+  }
+}
