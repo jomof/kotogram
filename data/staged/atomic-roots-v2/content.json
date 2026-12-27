@@ -1,0 +1,4059 @@
+{
+ "batch": "atomic-roots-v2",
+ "dispositions_ref": null,
+ "edition": "unratified",
+ "excluded_held_lp_ids": [],
+ "graph_ref": "data/staged/atomic-roots-v2/lp-graph.json",
+ "id_crosswalk": [],
+ "learning_points": [
+  {
+   "id": "lp:disc.konnichiwa",
+   "band": "N5",
+   "kind": "discourse",
+   "root": true,
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "production_contrast": "Daytime greeting, as opposed to the morning and evening greetings.",
+   "prereqs": {
+    "any_of": []
+   },
+   "soft_sequence": [],
+   "confusables": [
+    "lp:disc.ohayou-gozaimasu",
+    "lp:disc.konbanwa"
+   ],
+   "register_profile": {
+    "politeness": [
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "A daytime hello, good from late morning until it starts to get dark. It suits neighbours, teachers and people you are meeting; family members at home don't usually say it to each other. The last sound is said \"wa\" but written は, so type \"ha\". The ん needs care too: \"nn\" turns straight into ん, so type kon'nichiha or konnnichiha.",
+   "evidence_rule": {
+    "required_roles": [
+     "GREET"
+    ],
+    "optional_slots": [],
+    "slot_order": [],
+    "optional_gap": null,
+    "predicate_frame": null,
+    "fragment_guard": "whole formula only"
+   },
+   "adjudication_notes": [
+    "In the live kana mode, konnichiwa comes out as こんいちわ and konnichiha as こんいちは. The first is not evidence of a は/わ slip, only of the ん rule. kon'nichiwa and konnnichiwa give こんにちわ.",
+    "I propose crediting the greeting for こんにちわ and logging the は spelling to orth.particle-kana."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "starter",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "greet a neighbour",
+     "probe_atomic": "greet someone at a front desk"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:disc.konnichiwa/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You walk in for a two o'clock dentist appointment, and the receptionist looks up. Greet them politely.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "こんにちは。",
+     "reading": "こんにちは",
+     "katakana_in_reading": false,
+     "literal": "As for this day...",
+     "idiomatic": "Hello.",
+     "gender_material": false,
+     "evidence": {
+      "target_slots": [
+       "GREET"
+      ],
+      "required_slots": [
+       "GREET"
+      ],
+      "optional_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "GREET",
+       "text": "こんにちは",
+       "reading": "こんにちは",
+       "span": [
+        0,
+        5
+       ],
+       "lps": [
+        "lp:disc.konnichiwa"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:disc.konnichiwa/probe_atomic#alt1",
+       "japanese": "どうもこんにちは。",
+       "reading": "どうもこんにちは",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "どうも",
+         "reading": "どうも",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "GREET",
+         "text": "こんにちは",
+         "reading": "こんにちは",
+         "span": [
+          3,
+          8
+         ],
+         "lps": [
+          "lp:disc.konnichiwa"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.konnichiwa": "unaided_correct"
+       },
+       "note": "どうも in front makes it a little chattier."
+      },
+      {
+       "id": "st:disc.konnichiwa/probe_atomic#alt2",
+       "japanese": "失礼します。",
+       "reading": "しつれいします",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "GREET",
+         "text": "失礼します",
+         "reading": "しつれいします",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.konnichiwa": "unobserved"
+       },
+       "note": "What you say as you step into someone's space. Polite here, but it isn't \"hello\"."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "おはようございます",
+     "reading": "おはようございます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:disc.konnichiwa/probe_atomic",
+     "fails_lps": [
+      "lp:disc.konnichiwa"
+     ],
+     "grading": "target_error",
+     "why": "The morning greeting. It's already two o'clock."
+    }
+   ]
+  },
+  {
+   "id": "lp:disc.sumimasen",
+   "band": "N5",
+   "kind": "discourse",
+   "root": true,
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "production_contrast": "Light apology or attention-getter, as opposed to thanks or a heavy apology.",
+   "prereqs": {
+    "any_of": []
+   },
+   "soft_sequence": [],
+   "confusables": [
+    "lp:disc.gomen-nasai",
+    "lp:disc.moushiwake-arimasen",
+    "lp:disc.arigatou-gozaimasu"
+   ],
+   "register_profile": {
+    "politeness": [
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "One word for \"sorry\", \"excuse me\" and \"thanks for going to the trouble\". What links them is that you have put someone out a little. If you have caused real harm, it is too light.",
+   "evidence_rule": {
+    "required_roles": [
+     "APOL"
+    ],
+    "optional_slots": [],
+    "slot_order": [],
+    "optional_gap": null,
+    "predicate_frame": null,
+    "fragment_guard": "whole formula only"
+   },
+   "adjudication_notes": [
+    "ごめんなさい is a valid apology to a stranger for many speakers, so it is listed as an accepted answer without credit for すみません."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "starter",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "apologise",
+     "probe_atomic": "get someone's attention"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:disc.sumimasen/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You've finally chosen from the menu, but the server is on the other side of the room. Politely call them over.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "すみません。",
+     "reading": "すみません",
+     "katakana_in_reading": false,
+     "literal": "It does not settle.",
+     "idiomatic": "Excuse me!",
+     "gender_material": false,
+     "evidence": {
+      "target_slots": [
+       "APOL"
+      ],
+      "required_slots": [
+       "APOL"
+      ],
+      "optional_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "APOL",
+       "text": "すみません",
+       "reading": "すみません",
+       "span": [
+        0,
+        5
+       ],
+       "lps": [
+        "lp:disc.sumimasen"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:disc.sumimasen/probe_atomic#alt1",
+       "japanese": "すいません。",
+       "reading": "すいません",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "APOL",
+         "text": "すいません",
+         "reading": "すいません",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:disc.sumimasen"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unaided_correct"
+       },
+       "note": "The same word as people often say it."
+      },
+      {
+       "id": "st:disc.sumimasen/probe_atomic#alt2",
+       "japanese": "お願いします。",
+       "reading": "おねがいします",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "REQ",
+         "text": "お願いします",
+         "reading": "おねがいします",
+         "span": [
+          0,
+          6
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unobserved"
+       },
+       "note": "Also calls a server over, with a different phrase."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "ごめんなさい",
+     "reading": "ごめんなさい",
+     "role": "contrast_near_miss",
+     "applies_to": "st:disc.sumimasen/probe_atomic",
+     "fails_lps": [
+      "lp:disc.sumimasen"
+     ],
+     "grading": "target_error",
+     "why": "Only an apology. It doesn't call anyone over."
+    }
+   ]
+  },
+  {
+   "id": "lp:disc.arigatou-gozaimasu",
+   "band": "N5",
+   "kind": "discourse",
+   "root": true,
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "production_contrast": "Polite thanks, as opposed to casual ありがとう and to past-tense thanks for a finished favour.",
+   "prereqs": {
+    "any_of": []
+   },
+   "soft_sequence": [],
+   "confusables": [
+    "lp:disc.arigatou-gozaimashita",
+    "lp:disc.sumimasen"
+   ],
+   "register_profile": {
+    "politeness": [
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Polite thanks for something happening now. With friends, the first half, ありがとう, is enough. When the favour is over and you are looking back on it, the ending changes to ございました.",
+   "evidence_rule": {
+    "required_roles": [
+     "THANK"
+    ],
+    "optional_slots": [],
+    "slot_order": [],
+    "optional_gap": null,
+    "predicate_frame": null,
+    "fragment_guard": "whole formula only"
+   },
+   "adjudication_notes": [
+    "The line between ございます and ございました is soft at the moment a favour ends. Don't fail ございました without a second opinion."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "starter",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "thank shop staff",
+     "probe_atomic": "thank a stranger"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:disc.arigatou-gozaimasu/probe_atomic",
+     "role": "probe",
+     "prompt_en": "The bus is packed, and another passenger moves a bag so you can sit down. Thank them politely.",
+     "register": {
+      "politeness": "polite_desu_masu",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "ありがとうございます。",
+     "reading": "ありがとうございます",
+     "katakana_in_reading": false,
+     "literal": "It is a rare and welcome thing.",
+     "idiomatic": "Thank you.",
+     "gender_material": false,
+     "evidence": {
+      "target_slots": [
+       "THANK"
+      ],
+      "required_slots": [
+       "THANK"
+      ],
+      "optional_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "THANK",
+       "text": "ありがとうございます",
+       "reading": "ありがとうございます",
+       "span": [
+        0,
+        10
+       ],
+       "lps": [
+        "lp:disc.arigatou-gozaimasu"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:disc.arigatou-gozaimasu/probe_atomic#alt1",
+       "japanese": "どうもありがとうございます。",
+       "reading": "どうもありがとうございます",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "どうも",
+         "reading": "どうも",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "THANK",
+         "text": "ありがとうございます",
+         "reading": "ありがとうございます",
+         "span": [
+          3,
+          13
+         ],
+         "lps": [
+          "lp:disc.arigatou-gozaimasu"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.arigatou-gozaimasu": "unaided_correct"
+       },
+       "note": "どうも adds a little weight."
+      },
+      {
+       "id": "st:disc.arigatou-gozaimasu/probe_atomic#alt2",
+       "japanese": "すみません。",
+       "reading": "すみません",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "THANK",
+         "text": "すみません",
+         "reading": "すみません",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:disc.sumimasen"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:disc.sumimasen": "unobserved",
+        "lp:disc.arigatou-gozaimasu": "unobserved"
+       },
+       "note": "Very common here. It thanks them by apologising for the trouble."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "ありがとう",
+     "reading": "ありがとう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:disc.arigatou-gozaimasu/probe_atomic",
+     "fails_lps": [
+      "lp:disc.arigatou-gozaimasu"
+     ],
+     "grading": "target_error",
+     "why": "Real thanks, but casual. You don't know this person."
+    },
+    {
+     "japanese": "どういたしまして",
+     "reading": "どういたしまして",
+     "role": "contrast_near_miss",
+     "applies_to": "st:disc.arigatou-gozaimasu/probe_atomic",
+     "fails_lps": [
+      "lp:disc.arigatou-gozaimasu"
+     ],
+     "grading": "target_error",
+     "why": "That's \"you're welcome\". It's for whoever gets thanked."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.mizu.water",
+   "band": "N5",
+   "kind": "lexeme_sense",
+   "root": true,
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "production_contrast": "Cool or room-temperature water. Hot water has its own word.",
+   "prereqs": {
+    "any_of": []
+   },
+   "soft_sequence": [],
+   "confusables": [
+    "lp:lex.oyu.hot-water"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Water, as long as it isn't hot: Japanese has a separate word, お湯, for hot water. Adding お at the front (お水) makes it gentler, which is how you'll often hear it in restaurants.",
+   "evidence_rule": {
+    "required_roles": [
+     "N"
+    ],
+    "optional_slots": [],
+    "slot_order": [],
+    "optional_gap": null,
+    "predicate_frame": null,
+    "fragment_guard": "none"
+   },
+   "adjudication_notes": [],
+   "atomic_root_overlay": {
+    "base_pack": "starter",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "name what's in the glass",
+     "probe_atomic": "say what you want"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.mizu.water/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You've just come back from a run, and your flatmate asks what you want to drink. Casually say water.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "水。",
+     "reading": "みず",
+     "katakana_in_reading": false,
+     "literal": "Water.",
+     "idiomatic": "Water.",
+     "gender_material": false,
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "required_slots": [
+       "N"
+      ],
+      "optional_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "N",
+       "text": "水",
+       "reading": "みず",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.mizu.water"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.mizu.water/probe_atomic#alt1",
+       "japanese": "お水。",
+       "reading": "おみず",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "お水",
+         "reading": "おみず",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.mizu.water",
+          "lp:lex.o-prefix.polite"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:lex.o-prefix.polite": "unobserved"
+       },
+       "note": "お softens it. Plenty of people say it this way even with friends."
+      },
+      {
+       "id": "st:lex.mizu.water/probe_atomic#alt2",
+       "japanese": "水がいい。",
+       "reading": "みずがいい",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "いい",
+         "reading": "いい",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.ga.subject": "unobserved"
+       },
+       "note": "\"I'd like water.\""
+      },
+      {
+       "id": "st:lex.mizu.water/probe_atomic#alt3",
+       "japanese": "水、お願い。",
+       "reading": "みずおねがい",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "REQ",
+         "text": "お願い",
+         "reading": "おねがい",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.mizu.water": "unaided_correct"
+       },
+       "note": "\"Water, please\", between friends."
+      },
+      {
+       "id": "st:lex.mizu.water/probe_atomic#alt4",
+       "japanese": "水をください。",
+       "reading": "みずをください",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "REQ",
+         "text": "ください",
+         "reading": "ください",
+         "span": [
+          2,
+          6
+         ],
+         "lps": [
+          "lp:gram.kudasai.request"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.wo.direct-object": "unobserved",
+        "lp:gram.kudasai.request": "unobserved"
+       },
+       "note": "Right drink, but polite for a flatmate."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "お湯",
+     "reading": "おゆ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.mizu.water/probe_atomic",
+     "fails_lps": [
+      "lp:lex.mizu.water"
+     ],
+     "grading": "target_error",
+     "why": "Hot water, the kind you make tea with."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.nomu.drink",
+   "band": "N5",
+   "kind": "lexeme_sense",
+   "root": true,
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "production_contrast": "Drinking, as opposed to eating.",
+   "prereqs": {
+    "any_of": []
+   },
+   "soft_sequence": [],
+   "confusables": [
+    "lp:lex.taberu.eat"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain"
+    ],
+    "formality": [
+     "casual"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "To drink. This is the dictionary form, and among friends it already works as a whole sentence: \"I'll drink it\" or \"I'll have some\". Unlike English \"drink\" and \"drinks\", it stays the same whoever is doing the drinking. Japanese also uses it for swallowing medicine.",
+   "evidence_rule": {
+    "required_roles": [
+     "PRED"
+    ],
+    "optional_slots": [],
+    "slot_order": [],
+    "optional_gap": null,
+    "predicate_frame": null,
+    "fragment_guard": "any inflected form of the verb shows the word itself"
+   },
+   "adjudication_notes": [
+    "Medicine (薬を飲む) may need its own sense LP. It is kept out of this LP's prompts.",
+    "delayed_1 replaces 飲む？, which differed from the intro only in its question mark. The new sentence changes who drinks."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "starter",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you'll do",
+     "probe_atomic": "offer"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.nomu.drink/probe_atomic",
+     "role": "probe",
+     "prompt_en": "Your friend is out of breath after the climb, and you've got a full bottle in your hand. Casually offer them a drink from it.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "飲む？",
+     "reading": "のむ",
+     "katakana_in_reading": false,
+     "literal": "Drink?",
+     "idiomatic": "Want some?",
+     "gender_material": false,
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "required_slots": [
+       "PRED"
+      ],
+      "optional_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "飲む",
+       "reading": "のむ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.nomu.drink"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.nomu.drink/probe_atomic#alt1",
+       "japanese": "これ、飲む？",
+       "reading": "これのむ",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "これ",
+         "reading": "これ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.nomu.drink": "unaided_correct"
+       },
+       "note": "Points to the bottle as well."
+      },
+      {
+       "id": "st:lex.nomu.drink/probe_atomic#alt2",
+       "japanese": "飲みたい？",
+       "reading": "のみたい",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "飲みたい",
+         "reading": "のみたい",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.nomu.drink": "unaided_correct"
+       },
+       "note": "Asks if they feel like a drink. It isn't quite an offer."
+      },
+      {
+       "id": "st:lex.nomu.drink/probe_atomic#alt3",
+       "japanese": "飲みますか？",
+       "reading": "のみますか",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "飲み",
+         "reading": "のみ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.nomu.drink": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unobserved"
+       },
+       "note": "Right verb, but polite for a friend."
+      },
+      {
+       "id": "st:lex.nomu.drink/probe_atomic#alt4",
+       "japanese": "いる？",
+       "reading": "いる",
+       "katakana_in_reading": false,
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.nomu.drink": "unobserved"
+       },
+       "note": "\"Need some?\" Natural, but a different verb."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "食べる",
+     "reading": "たべる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.nomu.drink/probe_atomic",
+     "fails_lps": [
+      "lp:lex.nomu.drink"
+     ],
+     "grading": "target_error",
+     "why": "Offers something to eat."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.ame.rain",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Water falling from the sky, as opposed to water in a glass.",
+    "rivals": [
+     "lp:lex.mizu.water"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.mizu.water",
+    "lp:lex.yuki.snow",
+    "lp:lex.ame.candy"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Rain. The word on its own is enough to answer a question about the weather, where English would say \"it's raining\". There's no \"it\" to translate. 飴, a boiled sweet, is also spelled あめ. The tune of the word differs, but the letters you type don't.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole word only"
+   },
+   "adjudication_notes": [
+    "The intro asks for the noun by naming it in English. Without that, 降ってる alone would be an equally good answer that never shows 雨."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "report the weather",
+     "probe_atomic": "guess and check"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.ame.rain/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You've been indoors all day, and your friend turns up with dripping hair. Casually ask if it's raining.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "雨？",
+     "reading": "あめ",
+     "katakana_in_reading": false,
+     "literal": "Rain?",
+     "idiomatic": "Is it raining?",
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "N",
+       "text": "雨",
+       "reading": "あめ",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.ame.rain"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.ame.rain/probe_atomic#alt1",
+       "japanese": "雨降ってる？",
+       "reading": "あめふってる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "降って",
+         "reading": "ふって",
+         "span": [
+          1,
+          4
+         ],
+         "lps": [
+          "lp:lex.furu.fall-rain"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "る",
+         "reading": "る",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:lex.furu.fall-rain": "unobserved",
+        "lp:gram.te-iru.progressive": "unobserved"
+       },
+       "note": "The whole question, \"is it raining?\""
+      },
+      {
+       "id": "st:lex.ame.rain/probe_atomic#alt2",
+       "japanese": "雨ですか？",
+       "reading": "あめですか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unobserved"
+       },
+       "note": "Right word, but polite for a friend."
+      },
+      {
+       "id": "st:lex.ame.rain/probe_atomic#alt3",
+       "japanese": "降ってる？",
+       "reading": "ふってる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "PRED.TE",
+         "text": "降って",
+         "reading": "ふって",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.furu.fall-rain"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "る",
+         "reading": "る",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.furu.fall-rain": "unobserved",
+        "lp:gram.te-iru.progressive": "unobserved",
+        "lp:lex.ame.rain": "unobserved"
+       },
+       "note": "\"Is it coming down?\" Natural, and it leaves 雨 unsaid."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "雪？",
+     "reading": "ゆき",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.ame.rain/probe_atomic",
+     "fails_lps": [
+      "lp:lex.ame.rain"
+     ],
+     "why": "Asks if it's snowing."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.hon.book",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "A book, as opposed to a magazine or a newspaper.",
+    "rivals": [
+     "lp:lex.zasshi.magazine"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.zasshi.magazine",
+    "lp:lex.shinbun.newspaper"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "A book. One or many, the word stays the same. Magazines and newspapers have their own words. The same character is also used to count long thin things such as bottles and pencils, but that's a separate job.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole word only"
+   },
+   "adjudication_notes": [
+    "昨日の本 leans on what both friends remember. Check with a native reader that it isn't too clipped as a model answer."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what something is",
+     "probe_atomic": "guess and check"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.hon.book/probe_atomic",
+     "role": "probe",
+     "prompt_en": "Your friend hands you a birthday present. It's flat, hard and heavy for its size. Casually ask if it's a book.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "本？",
+     "reading": "ほん",
+     "katakana_in_reading": false,
+     "literal": "Book?",
+     "idiomatic": "Is it a book?",
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "N",
+       "text": "本",
+       "reading": "ほん",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.hon.book"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.hon.book/probe_atomic#alt1",
+       "japanese": "これ、本？",
+       "reading": "これほん",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "これ",
+         "reading": "これ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.hon.book": "unaided_correct"
+       },
+       "note": "\"Is this a book?\""
+      },
+      {
+       "id": "st:lex.hon.book/probe_atomic#alt2",
+       "japanese": "本かな？",
+       "reading": "ほんかな",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "かな",
+         "reading": "かな",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.hon.book": "unaided_correct"
+       },
+       "note": "\"A book, maybe?\" More like thinking out loud."
+      },
+      {
+       "id": "st:lex.hon.book/probe_atomic#alt3",
+       "japanese": "本ですか？",
+       "reading": "ほんですか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unobserved"
+       },
+       "note": "Right word, but polite for a friend."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "雑誌？",
+     "reading": "ざっし",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.hon.book/probe_atomic",
+     "fails_lps": [
+      "lp:lex.hon.book"
+     ],
+     "why": "Guesses a magazine."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.yomu.read",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Taking in words on a page, as opposed to just looking.",
+    "rivals": [
+     "lp:lex.miru.watch"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.miru.watch",
+    "lp:lex.yobu.call"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "To read, silently or out loud. It belongs with 飲む, so the casual past ends in んだ. That makes it sound just like the past of 呼ぶ \"call\": both are よんだ, and only the character tells them apart.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole verb only"
+   },
+   "adjudication_notes": [
+    "Typed よんだ can also be 呼んだ (called). The prompt settles which one is meant."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you'll do",
+     "probe_atomic": "offer"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.yomu.read/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You've finished your novel on the train, and the friend beside you has nothing to do. Hold it out and casually offer it to them to read.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "読む？",
+     "reading": "よむ",
+     "katakana_in_reading": false,
+     "literal": "Read?",
+     "idiomatic": "Want to read it?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "読む",
+       "reading": "よむ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.yomu.read"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.yomu.read/probe_atomic#alt1",
+       "japanese": "これ、読む？",
+       "reading": "これよむ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "これ",
+         "reading": "これ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "読む",
+         "reading": "よむ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.yomu.read"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.yomu.read": "unaided_correct"
+       },
+       "note": "Points to the book as well."
+      },
+      {
+       "id": "st:lex.yomu.read/probe_atomic#alt2",
+       "japanese": "読んでみる？",
+       "reading": "よんでみる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED.TE",
+         "text": "読んで",
+         "reading": "よんで",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.yomu.read"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ]
+        },
+        {
+         "slot": "TRY",
+         "text": "みる",
+         "reading": "みる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.yomu.read": "unaided_correct"
+       },
+       "note": "\"Want to give it a try?\""
+      },
+      {
+       "id": "st:lex.yomu.read/probe_atomic#alt3",
+       "japanese": "読みますか？",
+       "reading": "よみますか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "読み",
+         "reading": "よみ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.yomu.read",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.yomu.read": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unobserved"
+       },
+       "note": "Right verb, but polite for a friend."
+      },
+      {
+       "id": "st:lex.yomu.read/probe_atomic#alt4",
+       "japanese": "貸そうか？",
+       "reading": "かそうか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "貸そう",
+         "reading": "かそう",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.yomu.read": "unobserved"
+       },
+       "note": "\"Shall I lend it to you?\" A kind offer with a different verb."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "呼ぶ？",
+     "reading": "よぶ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.yomu.read/probe_atomic",
+     "fails_lps": [
+      "lp:lex.yomu.read"
+     ],
+     "why": "Asks about calling someone. One sound away from 読む."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.neru.sleep",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Going to bed or being asleep, as opposed to waking up.",
+    "rivals": [
+     "lp:lex.okiru.get-up"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.okiru.get-up",
+    "lp:lex.nemuru.fall-asleep",
+    "lp:lex.yasumu.take-off"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Covers both going to bed and being asleep, which English splits. 寝る on its own is \"I'm off to bed\". With ている it means the person is asleep right now. It only drops る, like 食べる, so nothing is left of the stem but 寝.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole verb only"
+   },
+   "adjudication_notes": [
+    "寝る in the past can mean \"went to bed\" or \"fell asleep\". The prompts keep to one of them each."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you'll do",
+     "probe_atomic": "suggest"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.neru.sleep/probe_atomic",
+     "role": "probe",
+     "prompt_en": "It's past midnight, and your friend keeps nodding off in front of the film. Casually ask if they want to go to bed.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "寝る？",
+     "reading": "ねる",
+     "katakana_in_reading": false,
+     "literal": "Sleep?",
+     "idiomatic": "Want to go to bed?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "寝る",
+       "reading": "ねる",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.neru.sleep"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.neru.sleep/probe_atomic#alt1",
+       "japanese": "もう寝る？",
+       "reading": "もうねる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "もう",
+         "reading": "もう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "寝る",
+         "reading": "ねる",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.neru.sleep"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.neru.sleep": "unaided_correct"
+       },
+       "note": "Adds \"already\" or \"now\"."
+      },
+      {
+       "id": "st:lex.neru.sleep/probe_atomic#alt2",
+       "japanese": "そろそろ寝る？",
+       "reading": "そろそろねる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "そろそろ",
+         "reading": "そろそろ",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "寝る",
+         "reading": "ねる",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.neru.sleep"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.neru.sleep": "unaided_correct"
+       },
+       "note": "\"About time for bed?\""
+      },
+      {
+       "id": "st:lex.neru.sleep/probe_atomic#alt3",
+       "japanese": "寝ますか？",
+       "reading": "ねますか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "寝",
+         "reading": "ね",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.neru.sleep",
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.neru.sleep": "unaided_correct",
+        "lp:morph.polite-nonpast.ichidan": "unobserved"
+       },
+       "note": "Right verb, but polite for a friend."
+      },
+      {
+       "id": "st:lex.neru.sleep/probe_atomic#alt4",
+       "japanese": "眠い？",
+       "reading": "ねむい",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "眠い",
+         "reading": "ねむい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.neru.sleep": "unobserved"
+       },
+       "note": "\"Sleepy?\" Natural, but it doesn't mention bed."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "起きる？",
+     "reading": "おきる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.neru.sleep/probe_atomic",
+     "fails_lps": [
+      "lp:lex.neru.sleep"
+     ],
+     "why": "Asks if they want to get up."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.miru.watch",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Looking at something yourself, as opposed to letting someone else see it.",
+    "rivals": [
+     "lp:lex.miseru.show"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.miseru.show",
+    "lp:lex.mieru.be-visible",
+    "lp:lex.yomu.read"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "To look at, see or watch. English picks a different verb for films, photos and people across the road, but Japanese uses this one for all of them. It drops る like 食べる. Meeting a person is a separate verb, 会う, so don't use 見る for \"I'm seeing a friend tonight\".",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole verb only"
+   },
+   "adjudication_notes": [
+    "観る is another way to write this verb for films and plays. Accept it wherever 見る means watching a show."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you'll do",
+     "probe_atomic": "offer"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.miru.watch/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You're scrolling through your holiday photos, and your friend leans in, curious. Casually offer them a look.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "見る？",
+     "reading": "みる",
+     "katakana_in_reading": false,
+     "literal": "Look?",
+     "idiomatic": "Want to see?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "見る",
+       "reading": "みる",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.miru.watch"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.miru.watch/probe_atomic#alt1",
+       "japanese": "写真、見る？",
+       "reading": "しゃしんみる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "見る",
+         "reading": "みる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.miru.watch"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.shashin.photo": "unobserved",
+        "lp:lex.miru.watch": "unaided_correct"
+       },
+       "note": "Mentions the photos too."
+      },
+      {
+       "id": "st:lex.miru.watch/probe_atomic#alt2",
+       "japanese": "見たい？",
+       "reading": "みたい",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "見たい",
+         "reading": "みたい",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.miru.watch"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.miru.watch": "unaided_correct"
+       },
+       "note": "Asks if they'd like to see. It isn't quite an offer."
+      },
+      {
+       "id": "st:lex.miru.watch/probe_atomic#alt3",
+       "japanese": "見ますか？",
+       "reading": "みますか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "見",
+         "reading": "み",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.miru.watch",
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.miru.watch": "unaided_correct",
+        "lp:morph.polite-nonpast.ichidan": "unobserved"
+       },
+       "note": "Right verb, but polite for a friend."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "見せる？",
+     "reading": "みせる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.miru.watch/probe_atomic",
+     "fails_lps": [
+      "lp:lex.miru.watch"
+     ],
+     "why": "Asks if they'll show them to somebody."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.ashita.tomorrow",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "The day after today, as opposed to the day before.",
+    "rivals": [
+     "lp:lex.kinou.yesterday"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.kinou.yesterday",
+    "lp:lex.kyou.today",
+    "lp:lex.asatte.day-after-tomorrow"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Tomorrow. Put it at the front of the sentence. The verb after it stays in its ordinary form, because Japanese has no separate future. あした is the everyday reading. あす is a little more formal, and you'll hear it on the news.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole word only"
+   },
+   "adjudication_notes": [
+    "Accept あす wherever あした appears. みょうにち is correct but very formal, so I'd abstain on it."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say when",
+     "probe_atomic": "check a surprise"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.ashita.tomorrow/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You had the picnic down for next week, but your friend is already making the sandwiches. Casually ask if it's tomorrow.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "明日？",
+     "reading": "あした",
+     "katakana_in_reading": false,
+     "literal": "Tomorrow?",
+     "idiomatic": "It's tomorrow?",
+     "evidence": {
+      "target_slots": [
+       "TIME"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "TIME",
+       "text": "明日",
+       "reading": "あした",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ashita.tomorrow"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.ashita.tomorrow/probe_atomic#alt1",
+       "japanese": "明日なの？",
+       "reading": "あしたなの",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "なの",
+         "reading": "なの",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct"
+       },
+       "note": "なの lets more of the surprise through."
+      },
+      {
+       "id": "st:lex.ashita.tomorrow/probe_atomic#alt2",
+       "japanese": "明日だっけ？",
+       "reading": "あしただっけ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "っけ",
+         "reading": "っけ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "\"Was it tomorrow?\" For something you feel you should know."
+      },
+      {
+       "id": "st:lex.ashita.tomorrow/probe_atomic#alt3",
+       "japanese": "明日ですか？",
+       "reading": "あしたですか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unobserved"
+       },
+       "note": "Right day, but polite for a friend."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "昨日？",
+     "reading": "きのう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.ashita.tomorrow/probe_atomic",
+     "fails_lps": [
+      "lp:lex.ashita.tomorrow"
+     ],
+     "why": "Asks if it was yesterday."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.kau.buy",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Paying for something to keep, as opposed to selling it.",
+    "rivals": [
+     "lp:lex.uru.sell"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.uru.sell",
+    "lp:lex.kariru.borrow",
+    "lp:lex.kau.keep-animal"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "To buy. The う at the end is a sound of its own, so the polite form has い there and the casual past has a small っ. 飼う, to keep a pet, is typed the same way in every form.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole verb only"
+   },
+   "adjudication_notes": [
+    "Typed かった can also be 勝った (won), and かって can also be 飼って (keeping a pet). The prompts settle which one is meant."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you've decided",
+     "probe_atomic": "suggest"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.kau.buy/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You and your flatmate are looking at a melon that costs more than lunch. Casually ask if you two should buy it.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "買う？",
+     "reading": "かう",
+     "katakana_in_reading": false,
+     "literal": "Buy?",
+     "idiomatic": "Shall we get it?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "買う",
+       "reading": "かう",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kau.buy"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.kau.buy/probe_atomic#alt1",
+       "japanese": "これ、買う？",
+       "reading": "これかう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "これ",
+         "reading": "これ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "買う",
+         "reading": "かう",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.kau.buy"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kau.buy": "unaided_correct"
+       },
+       "note": "Points to the melon as well."
+      },
+      {
+       "id": "st:lex.kau.buy/probe_atomic#alt2",
+       "japanese": "買おうか？",
+       "reading": "かおうか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "買おう",
+         "reading": "かおう",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.kau.buy"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kau.buy": "unaided_correct"
+       },
+       "note": "A \"shall we\" form. Equally natural here."
+      },
+      {
+       "id": "st:lex.kau.buy/probe_atomic#alt3",
+       "japanese": "買いますか？",
+       "reading": "かいますか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "買い",
+         "reading": "かい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kau.buy",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kau.buy": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unobserved"
+       },
+       "note": "Right verb, but polite for a flatmate."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "売る？",
+     "reading": "うる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kau.buy/probe_atomic",
+     "fails_lps": [
+      "lp:lex.kau.buy"
+     ],
+     "why": "Asks about selling it."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.isogashii.busy",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "Having too much to do, as opposed to having time to spare.",
+    "rivals": [
+     "lp:lex.hima.free"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.hima.free",
+    "lp:lex.isogu.hurry"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Busy, for people and for days. It ends in い and stands on its own among friends. For politeness, add です straight after it. だ never follows it. Rushing to be on time is a different idea, with the verb 急ぐ.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole adjective only"
+   },
+   "adjudication_notes": [
+    "です after an い adjective is listed as a form the sentence needs, with no credit for the です entry, because that entry only teaches です after nouns. A separate entry for adjectives plus です may be worth adding."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say how you are",
+     "probe_atomic": "ask how someone is"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.isogashii.busy/probe_atomic",
+     "role": "probe",
+     "prompt_en": "You need a hand with the sofa, but your flatmate is typing away. Casually ask if they're busy.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "忙しい？",
+     "reading": "いそがしい",
+     "katakana_in_reading": false,
+     "literal": "Busy?",
+     "idiomatic": "Are you busy?",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "PRED",
+       "text": "忙しい",
+       "reading": "いそがしい",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.isogashii.busy"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.isogashii.busy/probe_atomic#alt1",
+       "japanese": "今、忙しい？",
+       "reading": "いまいそがしい",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "今",
+         "reading": "いま",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "忙しい",
+         "reading": "いそがしい",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.isogashii.busy"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.isogashii.busy": "unaided_correct"
+       },
+       "note": "Adds \"right now\"."
+      },
+      {
+       "id": "st:lex.isogashii.busy/probe_atomic#alt2",
+       "japanese": "忙しいですか？",
+       "reading": "いそがしいですか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "忙しい",
+         "reading": "いそがしい",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.isogashii.busy"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": [
+          "lp:gram.desu.polite-copula"
+         ]
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.isogashii.busy": "unaided_correct"
+       },
+       "note": "Right word, but polite for a flatmate."
+      },
+      {
+       "id": "st:lex.isogashii.busy/probe_atomic#alt3",
+       "japanese": "暇？",
+       "reading": "ひま",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "暇",
+         "reading": "ひま",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.isogashii.busy": "unobserved"
+       },
+       "note": "\"Are you free?\" The same question from the other side."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "急いでる？",
+     "reading": "いそいでる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.isogashii.busy/probe_atomic",
+     "fails_lps": [
+      "lp:lex.isogashii.busy"
+     ],
+     "why": "Asks if they're in a hurry."
+    }
+   ]
+  },
+  {
+   "id": "lp:lex.ocha.tea",
+   "kind": "lexeme_sense",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "status": "staged_pending_independent_review",
+   "rubric_points": 0,
+   "root": true,
+   "production_contrast": {
+    "axis": "lexical_sense",
+    "summary": "The drink made with leaves, as opposed to plain hot water.",
+    "rivals": [
+     "lp:lex.oyu.hot-water"
+    ]
+   },
+   "prereqs": {
+    "any_of": []
+   },
+   "confusables": [
+    "lp:lex.oyu.hot-water",
+    "lp:lex.koucha.black-tea",
+    "lp:lex.mizu.water"
+   ],
+   "register_profile": {
+    "politeness": [
+     "plain",
+     "polite_desu_masu"
+    ],
+    "formality": [
+     "casual",
+     "neutral"
+    ],
+    "channel": [
+     "spoken"
+    ],
+    "honorific": [
+     "none"
+    ]
+   },
+   "utility": null,
+   "explanation": "Tea. Unless something says otherwise, people picture the green or brown Japanese kind. Tea with milk or lemon is 紅茶. The お is part of the everyday word, so keep it even with friends. 茶 without it sounds rough.",
+   "evidence_rule": {
+    "host_required": false,
+    "fragment_guard": "whole word only"
+   },
+   "adjudication_notes": [
+    "お is treated as part of this word, not as the separate polite お entry."
+   ],
+   "atomic_root_overlay": {
+    "base_pack": "p2a",
+    "atomic_root": true,
+    "repeats_intro_answer": true,
+    "counts_as_distinct_sentence": false,
+    "is_holdout": false,
+    "speech_act": {
+     "intro": "say what you want",
+     "probe_atomic": "guess and check"
+    }
+   },
+   "sentences": [
+    {
+     "id": "st:lex.ocha.tea/probe_atomic",
+     "role": "probe",
+     "prompt_en": "Your friend passes you a bottle with no label. Whatever's inside is pale green. Casually ask if it's tea.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "お茶？",
+     "reading": "おちゃ",
+     "katakana_in_reading": false,
+     "literal": "Tea?",
+     "idiomatic": "Is it tea?",
+     "evidence": {
+      "target_slots": [
+       "N"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [],
+     "slots": [
+      {
+       "slot": "N",
+       "text": "お茶",
+       "reading": "おちゃ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ocha.tea"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:lex.ocha.tea/probe_atomic#alt1",
+       "japanese": "これ、お茶？",
+       "reading": "これおちゃ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "これ",
+         "reading": "これ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct"
+       },
+       "note": "\"Is this tea?\""
+      },
+      {
+       "id": "st:lex.ocha.tea/probe_atomic#alt2",
+       "japanese": "お茶ですか？",
+       "reading": "おちゃですか",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.desu.polite-copula": "unobserved"
+       },
+       "note": "Right word, but polite for a friend."
+      },
+      {
+       "id": "st:lex.ocha.tea/probe_atomic#alt3",
+       "japanese": "緑茶？",
+       "reading": "りょくちゃ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "緑茶",
+         "reading": "りょくちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unobserved"
+       },
+       "note": "Green tea. More exact, but a different word."
+      }
+     ],
+     "revision": {
+      "japanese_changed": false,
+      "prompt_changed": false,
+      "alternatives_changed": false,
+      "resolves": [
+       "curate-atomic-roots"
+      ]
+     }
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "紅茶？",
+     "reading": "こうちゃ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.ocha.tea/probe_atomic",
+     "fails_lps": [
+      "lp:lex.ocha.tea"
+     ],
+     "why": "Black tea, which isn't green."
+    }
+   ]
+  }
+ ],
+ "overlaps": [
+  {
+   "lp": "lp:disc.konnichiwa",
+   "also_in": "data/staged/starter/lp-graph.json",
+   "also_in_content_ref": "data/staged/starter/content.json",
+   "also_in_batch": "starter",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:disc.konnichiwa/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:disc.konnichiwa/intro",
+    "st:disc.konnichiwa/probe",
+    "st:disc.konnichiwa/delayed_1",
+    "st:disc.konnichiwa/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:disc.sumimasen",
+   "also_in": "data/staged/starter/lp-graph.json",
+   "also_in_content_ref": "data/staged/starter/content.json",
+   "also_in_batch": "starter",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:disc.sumimasen/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:disc.sumimasen/intro",
+    "st:disc.sumimasen/probe",
+    "st:disc.sumimasen/delayed_1",
+    "st:disc.sumimasen/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:disc.arigatou-gozaimasu",
+   "also_in": "data/staged/starter/lp-graph.json",
+   "also_in_content_ref": "data/staged/starter/content.json",
+   "also_in_batch": "starter",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:disc.arigatou-gozaimasu/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:disc.arigatou-gozaimasu/intro",
+    "st:disc.arigatou-gozaimasu/probe",
+    "st:disc.arigatou-gozaimasu/delayed_1",
+    "st:disc.arigatou-gozaimasu/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.mizu.water",
+   "also_in": "data/staged/starter/lp-graph.json",
+   "also_in_content_ref": "data/staged/starter/content.json",
+   "also_in_batch": "starter",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.mizu.water/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.mizu.water/intro",
+    "st:lex.mizu.water/probe",
+    "st:lex.mizu.water/delayed_1",
+    "st:lex.mizu.water/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.nomu.drink",
+   "also_in": "data/staged/starter/lp-graph.json",
+   "also_in_content_ref": "data/staged/starter/content.json",
+   "also_in_batch": "starter",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.nomu.drink/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.nomu.drink/intro",
+    "st:lex.nomu.drink/probe",
+    "st:lex.nomu.drink/delayed_1",
+    "st:lex.nomu.drink/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.ame.rain",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.ame.rain/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.ame.rain/intro",
+    "st:lex.ame.rain/probe",
+    "st:lex.ame.rain/delayed_1",
+    "st:lex.ame.rain/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.hon.book",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.hon.book/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.hon.book/intro",
+    "st:lex.hon.book/probe",
+    "st:lex.hon.book/delayed_1",
+    "st:lex.hon.book/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.yomu.read",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.yomu.read/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.yomu.read/intro",
+    "st:lex.yomu.read/probe",
+    "st:lex.yomu.read/delayed_1",
+    "st:lex.yomu.read/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.neru.sleep",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.neru.sleep/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.neru.sleep/intro",
+    "st:lex.neru.sleep/probe",
+    "st:lex.neru.sleep/delayed_1",
+    "st:lex.neru.sleep/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.miru.watch",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.miru.watch/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.miru.watch/intro",
+    "st:lex.miru.watch/probe",
+    "st:lex.miru.watch/delayed_1",
+    "st:lex.miru.watch/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.ashita.tomorrow",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.ashita.tomorrow/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.ashita.tomorrow/intro",
+    "st:lex.ashita.tomorrow/probe",
+    "st:lex.ashita.tomorrow/delayed_1",
+    "st:lex.ashita.tomorrow/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.kau.buy",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.kau.buy/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.kau.buy/intro",
+    "st:lex.kau.buy/probe",
+    "st:lex.kau.buy/delayed_1",
+    "st:lex.kau.buy/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.isogashii.busy",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.isogashii.busy/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.isogashii.busy/intro",
+    "st:lex.isogashii.busy/probe",
+    "st:lex.isogashii.busy/delayed_1",
+    "st:lex.isogashii.busy/delayed_2"
+   ]
+  },
+  {
+   "lp": "lp:lex.ocha.tea",
+   "also_in": "data/staged/p2a/lp-graph.json",
+   "also_in_content_ref": "data/staged/p2a/content.json",
+   "also_in_batch": "p2a",
+   "rule": "Principal Ruling D10 Option 1 Day-1 atomic-root overlay: keep one LP under this id with canonical base-pack identity, append probe_atomic (counts_as_distinct_sentence: false, repeats_intro_answer: true, is_holdout: false) without replacing the 4 varied base-pack sentences.",
+   "sentences_here": [
+    "st:lex.ocha.tea/probe_atomic"
+   ],
+   "sentences_there": [
+    "st:lex.ocha.tea/intro",
+    "st:lex.ocha.tea/probe",
+    "st:lex.ocha.tea/delayed_1",
+    "st:lex.ocha.tea/delayed_2"
+   ]
+  }
+ ],
+ "provenance": {
+  "authorization_scope": "principal_ruling_d10_option1_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
+  "author_ids": [
+   "curator-atomic-roots",
+   "curator-atomic-fix"
+  ],
+  "author_model": "opus-5.6-high",
+  "base_pack_content_sha256": {
+   "starter": "639792bd26862d1a0fce60f39dad67137707624c27297211ee8cd5e50da502d7",
+   "p2a": "ba0a714f1afc20e25fd8feb70559b865d5aeb19f12ae3576511464e39cac6e48"
+  },
+  "base_pack_lp_graph_sha256": {
+   "starter": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+   "p2a": "c84023c265817e7c07e8209730209be7bcb6a27c5d7a6c5264feb862b65328d2"
+  },
+  "d10_ratification": {
+   "ruling_id": "D10",
+   "ruling_date": "2026-12-27",
+   "option": "option_1_narrow_atomic_root_s1_exception",
+   "acceptance_gates_section": "§1 Variety",
+   "roots_staged": 14,
+   "roots_held": 1,
+   "held_sentence_ids": [
+    "st:lex.sensei/probe_atomic"
+   ],
+   "held_lp_refs": [
+    "lp:lex.sensei"
+   ]
+  },
+  "learning_points_canonical_sha256": "598ace4e15c246101e9743d066980045db3036384a915c85775ffb44ac4439be",
+  "learning_points_count": 14,
+  "legacy_prose_copied": false,
+  "per_lp_canonical_sha256": {
+   "lp:disc.konnichiwa": "84a7a2fc63b9cdfefaca2ec7540ea8dcab740371009dfcb52e35abf4883c6e2c",
+   "lp:disc.sumimasen": "7b2f9b22039ff61083e7faff93e4c00aae5497a78ee11ba05346b8f22ce34a7c",
+   "lp:disc.arigatou-gozaimasu": "46784d69e9cc91135d26e811dd9792f1ff9ad37842e81213462d6d02931571fc",
+   "lp:lex.mizu.water": "abd00cff04a11d612236457e50838c5e0bd5aaa4c281196586cb1e9f703ecd3b",
+   "lp:lex.nomu.drink": "1a28678975f50059de1ec7a7488d0c9d7b52b88817df5a7082912dee822e8c07",
+   "lp:lex.ame.rain": "3eece56d88933054da1066fa3a1eb3e2834c23a216b8236481ec0afa9f117a18",
+   "lp:lex.hon.book": "cd3f74733c180f77355a1a5400b70fa84d7b52156bacb30834b78dcce0ea8d4f",
+   "lp:lex.yomu.read": "e669c9129b5e53ec7b0c5b3b501bb49c22bebcf0448cf648b8522a143549f191",
+   "lp:lex.neru.sleep": "be739b21b4fc03cb96ed7a09d1483013457a4250a7e49049eec8d2ffef2173c6",
+   "lp:lex.miru.watch": "deeafcbfad1a3875a3be6252058dd3903a8b88bd289bc7445247d982f624bdbe",
+   "lp:lex.ashita.tomorrow": "e76969307cc81c4dac73bb4e2e2d7ecee8a43f0c04e44a58be3c6a4925c5764d",
+   "lp:lex.kau.buy": "8d4ec0bccd4b39735d51f45167b1a405d4e53fc3f0fb151fa5321fdee94257ce",
+   "lp:lex.isogashii.busy": "dbafcc93a17ad5245aa6748fbfefa915ff1a91758378e4a4d4028dba794730c9",
+   "lp:lex.ocha.tea": "4deba13ba83dea48ef4624f05d085052edc7f1aabc8da12d899ce605eb5f14cf"
+  },
+  "per_lp_char_counts": {
+   "lp:disc.konnichiwa": 1706,
+   "lp:disc.sumimasen": 1378,
+   "lp:disc.arigatou-gozaimasu": 1680,
+   "lp:lex.mizu.water": 1556,
+   "lp:lex.nomu.drink": 1796,
+   "lp:lex.ame.rain": 1760,
+   "lp:lex.hon.book": 1451,
+   "lp:lex.yomu.read": 1709,
+   "lp:lex.neru.sleep": 1699,
+   "lp:lex.miru.watch": 1662,
+   "lp:lex.ashita.tomorrow": 1651,
+   "lp:lex.kau.buy": 1481,
+   "lp:lex.isogashii.busy": 1615,
+   "lp:lex.ocha.tea": 1432
+  },
+  "per_lp_near_misses_sha256": {
+   "lp:disc.konnichiwa": "8df21deed743e65a0320d32155bf08a8e57041af2f321eb6295ad1465e154515",
+   "lp:disc.sumimasen": "38c805501071065570ce68ecb6a43cbceaa8ae698bae9a86ecac041e53e9f07e",
+   "lp:disc.arigatou-gozaimasu": "2096f71f16ff460f94307816e9558d3bae12a0e5f1d77d1ecdd1980caffd4dc7",
+   "lp:lex.mizu.water": "150d2fe403fbaa0880c0b7d7bc43369d804b554c28e6e49ca3ae927372e44d98",
+   "lp:lex.nomu.drink": "9a54b22a6376bcee55390a7211b47fbc18b32ee4a8f457b6f1bf91fa999fdd69",
+   "lp:lex.ame.rain": "97671b58bef36d4c1ff5767d69112d86b899a62f6bfb538f34820f65943b70eb",
+   "lp:lex.hon.book": "697f054f9d3f77158676b1dee484accfed0ef48fd062fc936ce0dc0e9786b275",
+   "lp:lex.yomu.read": "aab03a4305cb33b108989eb34fb5d66d00cb83f30dac4828ed90d29e6dd08d9f",
+   "lp:lex.neru.sleep": "c167e9ab48af7b1df61bcb7966866f01d8307995a93cbf5ded2ca3c363638310",
+   "lp:lex.miru.watch": "cd93f3400c88a265a1e5f8f57f876617de94f363fdd9ce9d33e11e16436facc8",
+   "lp:lex.ashita.tomorrow": "c869e381ae766697c9f7a115e9eb16b542a0c3bb98b91fae6b80dd6b2e0856fa",
+   "lp:lex.kau.buy": "7a887be59cc496f4003e934c92c2839bc5ec9049e3b9b2b91949a10054e7ca1e",
+   "lp:lex.isogashii.busy": "0c15275aaf8794c23864b65a551a78b21a45dcae4845269b050274400d1524f5",
+   "lp:lex.ocha.tea": "f59e50cf8e08444e896c2a07922aadd6a91067a9713a762537913459b7a48b75"
+  },
+  "per_lp_sentence_sha256": {
+   "lp:disc.konnichiwa": "186428689c16d7e285d34c21488b535a63b81382185f3456de115498bcc1a739",
+   "lp:disc.sumimasen": "9b9f3102769e32b11f62b59ab16e4cd756d6ba11c978711ac93120170aabe830",
+   "lp:disc.arigatou-gozaimasu": "da968fc82193adf284e64a27bd1251e6f518eb7bde8bb6407e03463b2ca9a1d2",
+   "lp:lex.mizu.water": "6a89ffa9fbf4453909f06fda71983a2a30ada9848134701caf2e2218eb778c92",
+   "lp:lex.nomu.drink": "f34c562db2cd9e565c9d96c89393885af28b0a84d3d870f5d4f24a845ff6c780",
+   "lp:lex.ame.rain": "81a25e5959e07c3ebc0482edf607d9a5f5730d93abae94019397a92c8b06514a",
+   "lp:lex.hon.book": "0bfc8a461b967820396b22cc44a67171310ee6651999205a0cb0acabbab0c0d4",
+   "lp:lex.yomu.read": "d37972fea8de020dec37b286adefd5fa3ee4b5a8fe696f1c01a2a818ade41250",
+   "lp:lex.neru.sleep": "d746ca96b4074ba5200c397b43f9ebaf293f091e12984e427a1ba24eca61c01d",
+   "lp:lex.miru.watch": "d3e8889cc9fa6b817e107584c3f338680498d13e06e65dbf80dcee174a8a96af",
+   "lp:lex.ashita.tomorrow": "0b189a75e6f2ec7f10f51a5ffcea83bbf246b4e7e7bbf273685d17ae45b1c5fe",
+   "lp:lex.kau.buy": "214acef3af949bbd982f246e6172a72cda90e50ac258aba384a3e60d542e2a3f",
+   "lp:lex.isogashii.busy": "99b6ac1377526828fa5a50a1704aa77bed19d5c1abe21b2013c93362aab71e0b",
+   "lp:lex.ocha.tea": "671cb954deecaf6a4365890910a2ad348034dfc849a15ef8bbfb89b500b77e3e"
+  },
+  "per_lp_string_counts": {
+   "lp:disc.konnichiwa": 75,
+   "lp:disc.sumimasen": 72,
+   "lp:disc.arigatou-gozaimasu": 83,
+   "lp:lex.mizu.water": 123,
+   "lp:lex.nomu.drink": 111,
+   "lp:lex.ame.rain": 115,
+   "lp:lex.hon.book": 102,
+   "lp:lex.yomu.read": 120,
+   "lp:lex.neru.sleep": 117,
+   "lp:lex.miru.watch": 103,
+   "lp:lex.ashita.tomorrow": 108,
+   "lp:lex.kau.buy": 104,
+   "lp:lex.isogashii.busy": 97,
+   "lp:lex.ocha.tea": 99
+  },
+  "prose_characters_edited": 0,
+  "review_fence": 109,
+  "review_lease": "lse_109",
+  "review_report_sha256": "ca4a1c6183f34d352bfed21116b842a10de7babd48c9a259f7251a0a67c1b1b6",
+  "review_verdicts_sha256": "71606d258790712777ac917d5e2032e23f50e37d629b3369d6820ddd5080a0b4",
+  "reviewed_at": "2026-12-27T08:47:35Z",
+  "reviewer_id": "review-atomic-v2",
+  "rules_canonical_sha256": "9a0fadda5db37420d7af1e3c14cc475ff9618a93bcda46371259a58dfaab3e3f",
+  "sentences_count": 14,
+  "source_content_sha256": "318ed112cd1b7268432a310376791747eb24d45fb1dbed4751d75250a0064fbe",
+  "source_provenance": {
+   "author": "curator-atomic-roots",
+   "model": "opus-5.6-high",
+   "work_order": "curate-atomic-roots",
+   "generated_from": "work/build_overlay.py",
+   "applies_to_sha256": {
+    "scratch/curator-starter-patch/revised-starter-pack-v2.json": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+    "scratch/curator-p2a-fix/p2a-support-pack-v2.json": "80f397df7062bb37b6c1e49d9d88b9a3f2c668b894dcfcb47ad7065563236312"
+   },
+   "legacy_prose_copied": false,
+   "independent_review": null,
+   "revised_by": "curator-atomic-fix",
+   "revision_work_order": "curate-atomic-roots-fix",
+   "supersedes_sha256": {
+    "scratch/curator-atomic-roots/atomic-roots-overlay.json": "6397ad8fe3bd8bee5bdd872248564d07f705763abb273beb731857c61ef321b3",
+    "scratch/curator-atomic-roots/atomic-roots-overlay.yaml": "981b666bbe5714df57afe7ffc036e313caeb05aaa6918acc8d2f20d6f04a367f"
+   },
+   "changes_from_v1": [
+    {
+     "id": "st:lex.sensei/probe_atomic#alt2",
+     "resolves": "D-1",
+     "what": "lp:gram.desu.polite-copula moved from lps to form_lps on the COP slot and dropped from evidence. No text changed."
+    },
+    {
+     "id": "st:lex.isogashii.busy/probe_atomic#alt2",
+     "resolves": "D-1",
+     "what": "lp:gram.desu.polite-copula moved from lps to form_lps on the COP slot and dropped from evidence. No text changed."
+    }
+   ]
+  },
+  "total_chars": 22576,
+  "total_strings": 1429,
+  "verbatim_overlay_sentences_only": true
+ },
+ "quarantined_lps": [
+  {
+   "lp_ref": "lp:lex.sensei",
+   "base_pack": "p2a",
+   "held_sentence_ids": [
+    "st:lex.sensei/probe_atomic"
+   ],
+   "verdict": "hold_for_human_jp_review",
+   "reason": "Q1 hold from review-atomic-roots-v2 (lse_109): bare vocative probe_atomic carries polite_desu_masu with zero desu/masu morphology and flips polarity vs p2a intro; held for human native-JP & register-taxonomy review per Principal Ruling D10. Note: p2a's 4 accepted base sentences remain staged in data/staged/p2a/."
+  }
+ ],
+ "rubric_eligible": false,
+ "rules": {
+  "merge": "Append `sentence` to the entry's `sentences` and `contrast_near_misses` to its list of the same name. Replace nothing.",
+  "role": "Each entry then has two sentences with the role `probe`. Tell them apart by id.",
+  "inherits": "Every other field follows the rules of the pack named in `pack`.",
+  "repeats_intro_answer": "True when the model answer matches the intro's once punctuation is ignored.",
+  "counts_as_distinct_sentence": "False means it adds practice, not variety. Don't count it towards a distinct-sentence target.",
+  "holdout": "Everyone on the swarm can read these sentences, so none may be used as a held-out test item."
+ },
+ "schema": "kotogram-staged-content/v1",
+ "source_schema": "kotogram-atomic-roots-overlay/v1",
+ "staging_status": "draft_staged_ai_triaged_not_ratified"
+}

@@ -710,19 +710,33 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
         .expect("unique_prompt_count u64");
 
     assert!(
-        pack_count >= 12,
-        "expected pack_count >= 12, got {pack_count}"
+        pack_count >= 18,
+        "expected pack_count >= 18, got {pack_count}"
     );
     assert!(
-        unique_lp_count >= 242,
-        "expected unique_lp_count >= 242, got {unique_lp_count}"
+        unique_lp_count >= 347,
+        "expected unique_lp_count >= 347, got {unique_lp_count}"
     );
-    assert!(raw_lp_count >= unique_lp_count);
-    assert!(unique_prompt_count >= unique_lp_count);
+    assert!(raw_lp_count >= unique_lp_count + 18);
+    assert!(unique_prompt_count >= 1418);
     assert_eq!(doc["prompt_collisions"], json!([]));
     assert_eq!(doc["merged_draft_structural_cycles"], json!([]));
     assert_eq!(doc["simulated_approved_cycle_count"], 0);
     assert_eq!(doc["simulated_approved_asymmetric_confusable_count"], 0);
+
+    let atomic_pack = doc["packs"]
+        .as_array()
+        .expect("packs array")
+        .iter()
+        .find(|p| p["name"].as_str() == Some("atomic-roots-v2"))
+        .expect("atomic-roots-v2 pack must be present in data/staged");
+    assert_eq!(atomic_pack["lp_count"], 14);
+    assert_eq!(atomic_pack["prompt_count"], 14);
+    assert_eq!(atomic_pack["draft_structural_cycles_count"], 0);
+    assert!(
+        doc["duplicate_lp_packs"].get("lp:lex.sensei").is_none(),
+        "held lp:lex.sensei must not appear in atomic-roots-v2 overlaps"
+    );
 
     let band_sum: u64 = doc["band_counts"]
         .as_object()

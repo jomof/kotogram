@@ -268,7 +268,7 @@ fn corpus_help_lists_build_pack_and_audit_grammar_deterministically() {
 }
 
 #[test]
-fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes_play_and_rpc() {
+fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes_play_and_rpc() {
     let tmp = TempDir::new().expect("tempdir");
     let staged_dir = repo_root().join("data/staged");
     let out_a = tmp.path().join("run_a/pack.json");
@@ -326,11 +326,11 @@ fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
     assert_eq!(summary["edition_id"], "unratified");
     assert_eq!(summary["pack_sha256"], expected_sha);
-    assert_eq!(summary["pack_count"], 17);
+    assert_eq!(summary["pack_count"], 18);
     assert_eq!(summary["unique_lp_count"], 347);
-    assert_eq!(summary["item_count"], 1404);
-    assert_eq!(summary["slot_count"], 5636);
-    assert_eq!(summary["verified_canonical_count"], 1404);
+    assert_eq!(summary["item_count"], 1418);
+    assert_eq!(summary["slot_count"], 5650);
+    assert_eq!(summary["verified_canonical_count"], 1418);
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["rubric_eligible"], false);
 
@@ -341,7 +341,7 @@ fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 1404);
+    assert_eq!(items.len(), 1418);
 
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
@@ -403,6 +403,7 @@ fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes
         "batch7",
         "batch8",
         "batch9",
+        "atomic-roots-v2",
     ];
     let mut primary_explanation_by_lp: BTreeMap<String, String> = BTreeMap::new();
     let mut expected_prose_by_sid: BTreeMap<String, (String, String, String, String)> =
@@ -442,7 +443,11 @@ fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(expected_prose_by_sid.len(), 1404);
+    assert_eq!(expected_prose_by_sid.len(), 1418);
+    assert!(
+        !expected_prose_by_sid.contains_key("st:lex.sensei/probe_atomic"),
+        "held st:lex.sensei/probe_atomic must remain excluded from compiled pack"
+    );
     for item in items {
         let sid = item["id"].as_str().unwrap();
         let (exp_lp, exp_expl, exp_prompt, exp_answer) = expected_prose_by_sid
@@ -469,7 +474,7 @@ fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes
         serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
     assert_eq!(check_json["ok"], true);
     assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(check_json["items"], 1404);
+    assert_eq!(check_json["items"], 1418);
     assert_eq!(check_json["rubric_points"], 0);
     assert_eq!(check_json["sha256"], expected_sha);
 

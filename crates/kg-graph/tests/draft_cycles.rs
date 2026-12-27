@@ -19,9 +19,9 @@ use std::path::{Path, PathBuf};
 
 const UNRATIFIED_ED: &str = "unratified-draft-cycles";
 
-const MIN_STAGED_PACKS: usize = 17;
+const MIN_STAGED_PACKS: usize = 18;
 const MIN_UNIQUE_STAGED_LPS: usize = 347;
-const MIN_STAGED_PROMPTS: usize = 1404;
+const MIN_STAGED_PROMPTS: usize = 1418;
 
 /// The 4 planned Batch 0 sentence-pooling LP overlaps (canonical node definition
 /// lives in the listed support pack; prompts from both packs are pooled).
@@ -30,6 +30,26 @@ const BATCH0_PLANNED_OVERLAPS: &[(&str, &str)] = &[
     ("lp:gram.ni.source-giver", "starter"),
     ("lp:gram.no.noun-link", "p2a"),
     ("lp:gram.passive.adversative-indirect", "starter"),
+];
+
+/// The 14 planned Day-1 `atomic-roots-v2` overlay LP overlaps (Principal Ruling
+/// D10 Option 1; `lp:lex.sensei` remains held). Canonical node definitions match
+/// the listed base support pack verbatim; `probe_atomic` prompts are pooled.
+const ATOMIC_ROOTS_V2_PLANNED_OVERLAPS: &[(&str, &str)] = &[
+    ("lp:disc.arigatou-gozaimasu", "starter"),
+    ("lp:disc.konnichiwa", "starter"),
+    ("lp:disc.sumimasen", "starter"),
+    ("lp:lex.mizu.water", "starter"),
+    ("lp:lex.nomu.drink", "starter"),
+    ("lp:lex.ame.rain", "p2a"),
+    ("lp:lex.ashita.tomorrow", "p2a"),
+    ("lp:lex.hon.book", "p2a"),
+    ("lp:lex.isogashii.busy", "p2a"),
+    ("lp:lex.kau.buy", "p2a"),
+    ("lp:lex.miru.watch", "p2a"),
+    ("lp:lex.neru.sleep", "p2a"),
+    ("lp:lex.ocha.tea", "p2a"),
+    ("lp:lex.yomu.read", "p2a"),
 ];
 
 fn repo_root() -> PathBuf {
@@ -230,7 +250,11 @@ enum OverlapPolicy {
 }
 
 fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapPolicy) -> LpGraph {
-    let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS.iter().copied().collect();
+    let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS
+        .iter()
+        .chain(ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.iter())
+        .copied()
+        .collect();
     let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
     let mut seen_overlaps = BTreeSet::new();
 
@@ -806,8 +830,10 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         packs.insert(pack.clone(), graph);
     }
 
-    // Only the 4 planned Batch 0 overlaps reduce the unique LP count; prompt IDs never collide.
-    let expected_unique_lps = total_per_pack_lps - BATCH0_PLANNED_OVERLAPS.len();
+    // The 4 planned Batch 0 overlaps and 14 atomic-roots-v2 overlaps reduce the unique LP count;
+    // prompt IDs never collide.
+    let expected_unique_lps =
+        total_per_pack_lps - BATCH0_PLANNED_OVERLAPS.len() - ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.len();
     assert!(
         expected_unique_lps >= MIN_UNIQUE_STAGED_LPS,
         "unexpected staged unique LP drop: got {expected_unique_lps}, expected >= {MIN_UNIQUE_STAGED_LPS}"
