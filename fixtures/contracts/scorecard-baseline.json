@@ -1,0 +1,147 @@
+{
+  "schema": "kotogram-scorecard/v1",
+  "captured_at": "2026-12-26T23:55:00Z",
+  "git_commit": "81cce37",
+  "content_edition": "unratified",
+  "edition_digest": null,
+  "corpus_snapshot_digest": null,
+  "seeds": [],
+  "rows": [
+    {
+      "id": 1,
+      "name": "legacy_dispositions",
+      "status": "measured",
+      "numerator": 0,
+      "denominator": 1374,
+      "strict_imported": 0,
+      "quarantined": 0,
+      "excluded_approved": 0,
+      "earned_points": 0.0,
+      "max_points": 5.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 2,
+      "name": "approved_grammar_obligations",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 12.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 3,
+      "name": "approved_vocabulary_obligations",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 12.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 4,
+      "name": "sentence_supply_and_growth_loop",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 10.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 5,
+      "name": "witnessed_teachability",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 8.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 6,
+      "name": "answer_partial_credit_and_ime_correctness",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 12.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 7,
+      "name": "end_to_end_play_coverage_and_fairness",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 12.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 8,
+      "name": "learning_efficiency_and_efficacy",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 15.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 9,
+      "name": "ux_fun_embed_and_sidecar_flows",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 8.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    },
+    {
+      "id": 10,
+      "name": "pure_rust_reliability_storage_load_and_lfs",
+      "status": "unmeasured",
+      "numerator": null,
+      "denominator": null,
+      "earned_points": 0.0,
+      "max_points": 6.0,
+      "failed_checks": [],
+      "stale": false,
+      "evidence_uri": null
+    }
+  ],
+  "raw_total": 0.0,
+  "active_caps": [
+    {
+      "cap": 89,
+      "reason": "content_edition_unratified"
+    }
+  ],
+  "effective_total": 0.0,
+  "letter_grade": "F",
+  "principal_decisions_open": [
+    "ratify_all_level_edition_boundary",
+    "authorize_claude_3p_swarm_role_pins"
+  ]
+}

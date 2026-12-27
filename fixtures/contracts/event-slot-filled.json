@@ -1,0 +1,23 @@
+{
+  "type": "slot_filled",
+  "session_rev": 2,
+  "request_id": "11111111-2222-4333-8444-555555555555",
+  "tick_ms": 1700000005000,
+  "attempt_id": "att_0_2",
+  "slot_id": "pred",
+  "branch_locked": "polite",
+  "evidence": [
+    {
+      "lp_id": "sym.lp.n5.godan_mu_01",
+      "kind": "unaided_correct",
+      "slot_id": "pred",
+      "tick_ms": 1700000005000
+    },
+    {
+      "lp_id": "sym.lp.n5.polite_past_01",
+      "kind": "unaided_correct",
+      "slot_id": "pred",
+      "tick_ms": 1700000005000
+    }
+  ]
+}

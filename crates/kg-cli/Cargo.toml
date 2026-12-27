@@ -1,0 +1,18 @@
+[package]
+name = "kg-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kotogram CLI binary (`kg`) providing `kg audit` and `kg play` symbolic smoke loop."
+
+[[bin]]
+name = "kg"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+kg-contracts.workspace = true
+kg-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

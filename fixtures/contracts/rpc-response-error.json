@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+    "code": -32001,
+    "message": "session_rev conflict: expected 2, got 1",
+    "data": {
+      "request_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "expected_session_rev": 2,
+      "actual_session_rev": 1
+    }
+  }
+}

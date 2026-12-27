@@ -1,0 +1,46 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "request_id": "11111111-2222-4333-8444-555555555555",
+    "session_rev": 2,
+    "replayed": false,
+    "data": {
+      "session_rev": 2,
+      "edition": {
+        "edition": "unratified",
+        "digest": null
+      },
+      "mode": "active_attempt",
+      "active_prompt": {
+        "attempt_id": "att_0_2",
+        "fixture_kind": "symbolic_fixture",
+        "rubric_points_eligible": false,
+        "band": "N5",
+        "prompt_token": "[SYM:N5:002]",
+        "required_register": "polite",
+        "placed_fragments": [
+          {
+            "slot_id": "time",
+            "display": "SYM_TIME_PAST"
+          }
+        ],
+        "more_needed": true,
+        "hints_used": 0,
+        "hint_cues": [],
+        "had_error": false,
+        "abstained": false,
+        "given_up": false
+      },
+      "last_feedback": {
+        "tone": "success",
+        "code": "SLOT_FILLED"
+      },
+      "score": 10,
+      "completed_attempts": 1,
+      "first_attempt_clean_count": 1,
+      "assisted_completion_count": 0,
+      "pending_tickets": 0
+    }
+  }
+}

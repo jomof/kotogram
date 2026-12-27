@@ -1,0 +1,31 @@
+{
+  "schema": "kotogram-corpus-ticket/v1",
+  "ticket_id": "tkt_8468988e456f780d",
+  "dedup_key": "8468988e456f780d29b6a082efdd08db89e5d3f29458c546f286b4d4f61125d2",
+  "status": "queued",
+  "fixture_kind": "symbolic_fixture",
+  "created_at_ms": 1700000000000,
+  "need": {
+    "edition": {
+      "edition": "unratified",
+      "digest": null
+    },
+    "anchor_lp": "sym.lp.n1.discont_clause_01",
+    "optional_weighted_due": {
+      "sym.lp.n5.time_01": 2500
+    },
+    "allowed_support": [
+      "sym.lp.n2.clause_frame_01",
+      "sym.lp.n5.copula_01"
+    ],
+    "forbidden_untaught": [
+      "sym.lp.n1.archaic_99"
+    ],
+    "required_register": "formal",
+    "constraints": {
+      "max_slots": "3",
+      "slot_style": "symbolic_fixture"
+    },
+    "relaxation_level": "strict"
+  }
+}
