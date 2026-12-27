@@ -32,6 +32,15 @@ use crate::romaji::{feed_keystroke_stream, is_cjk_ideograph, is_kana, kana_to_ro
 use crate::telemetry::BlindBehaviorCounters;
 
 const MAX_TURNS_PER_PROMPT: u8 = 12;
+const MIN_STABILITY_SECS: f64 = 3_600.0;
+const MAX_STABILITY_SECS: f64 = 28.0 * (SECONDS_PER_DAY as f64);
+/// Minimum post-reveal stability as a fraction of initial stability
+/// (`base_stability_secs / difficulty`) so repeated answer reveals act as
+/// bounded re-learning exposures instead of collapsing to 1 hour forever.
+const REVEAL_STABILITY_FLOOR_RATIO: f64 = 0.50;
+/// Stability fraction restored when a full `Teach` re-entry card
+/// (explanation/example) is rendered for an already-seen prompt.
+const RETEACH_STABILITY_RATIO: f64 = 1.0;
 
 #[derive(Debug, Clone)]
 struct PromptMemory {
@@ -133,6 +142,16 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                     if let Some(hint) = &surface.hint_text {
                         extract_glosses(hint, &mut glosses);
                     }
+                    if surface.mode == PreviewDealMode::Teach
+                        && (surface.explanation.is_some() || surface.example.is_some())
+                    {
+                        observe_reteach(
+                            &mut memory,
+                            &view.context_signature,
+                            clock.now_secs(),
+                            params,
+                        );
+                    }
 
                     let mut placed = surface.placed_fragments.clone();
                     let mut hint_used = surface.hint_shown;
@@ -232,12 +251,17 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                                         _ => chunks,
                                                     };
                                                     if !save_chunks.is_empty() {
+                                                        let outcome = if misses == 0 && !hint_used {
+                                                            RetrievalOutcome::Clean
+                                                        } else {
+                                                            RetrievalOutcome::Assisted
+                                                        };
                                                         record_memory(
                                                             &mut memory,
                                                             &view.context_signature,
                                                             save_chunks,
                                                             clock.now_secs(),
-                                                            misses == 0 && !hint_used,
+                                                            outcome,
                                                             is_review,
                                                             params,
                                                             &mut rng,
@@ -276,7 +300,7 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                                                 &view.context_signature,
                                                                 chunks,
                                                                 clock.now_secs(),
-                                                                false,
+                                                                RetrievalOutcome::Revealed,
                                                                 is_review,
                                                                 params,
                                                                 &mut rng,
@@ -421,13 +445,36 @@ fn choose_preview_action(
     LearnerAction::Submit(target_chunk)
 }
 
+fn observe_reteach(
+    memory: &mut BTreeMap<String, PromptMemory>,
+    context_sig: &str,
+    now_secs: u64,
+    params: &BlindLearnerParams,
+) {
+    let Some(entry) = memory.get_mut(context_sig) else {
+        return;
+    };
+    let initial = params.base_stability_secs / entry.difficulty.max(0.25);
+    let restored =
+        (initial * RETEACH_STABILITY_RATIO).clamp(MIN_STABILITY_SECS, MAX_STABILITY_SECS);
+    entry.last_seen_secs = now_secs;
+    entry.stability_secs = entry.stability_secs.max(restored);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RetrievalOutcome {
+    Clean,
+    Assisted,
+    Revealed,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn record_memory(
     memory: &mut BTreeMap<String, PromptMemory>,
     context_sig: &str,
     chunks: Vec<String>,
     now_secs: u64,
-    successful_retrieval: bool,
+    outcome: RetrievalOutcome,
     is_review: bool,
     params: &BlindLearnerParams,
     rng: &mut DetRng,
@@ -450,11 +497,18 @@ fn record_memory(
     if is_review {
         entry.seen_without_support = true;
     }
-    if successful_retrieval {
-        entry.stability_secs = (entry.stability_secs * 1.65).min(28.0 * (SECONDS_PER_DAY as f64));
-    } else {
-        entry.stability_secs = (entry.stability_secs * 0.85).max(3_600.0);
-    }
+    let initial = params.base_stability_secs / entry.difficulty.max(0.25);
+    let relearn_floor =
+        (initial * REVEAL_STABILITY_FLOOR_RATIO).clamp(MIN_STABILITY_SECS, MAX_STABILITY_SECS);
+    entry.stability_secs = match outcome {
+        RetrievalOutcome::Clean => (entry.stability_secs * 1.65).min(MAX_STABILITY_SECS),
+        RetrievalOutcome::Assisted => {
+            (entry.stability_secs * 1.15).clamp(relearn_floor, MAX_STABILITY_SECS)
+        }
+        RetrievalOutcome::Revealed => {
+            (entry.stability_secs * 0.85).clamp(relearn_floor, MAX_STABILITY_SECS)
+        }
+    };
 }
 
 fn pick_confusable_observed(
@@ -697,5 +751,69 @@ mod tests {
         assert_eq!(replaced, "\u{3077}\u{307D}\u{3071}\u{3002}");
         let chunks = surface_to_romaji_chunks("\u{4E00}\u{307D}\u{3071}\u{3002}", &glosses);
         assert_eq!(chunks, vec!["pupopa"]);
+    }
+
+    #[test]
+    fn repeated_reveals_keep_bounded_relearn_floor_and_reteach_refreshes_trace() {
+        let params = BlindLearnerParams::default();
+        let mut rng = DetRng::derive(42, 0, "test_relearn");
+        let mut memory = BTreeMap::new();
+        let sig = "ctx-sym-01";
+        let chunks = vec!["nune".to_string()];
+
+        for step in 0..50u64 {
+            record_memory(
+                &mut memory,
+                sig,
+                chunks.clone(),
+                step * 1_000,
+                RetrievalOutcome::Revealed,
+                true,
+                &params,
+                &mut rng,
+            );
+        }
+        let after_lapses = memory.get(sig).unwrap().clone();
+        let initial = params.base_stability_secs / after_lapses.difficulty;
+        let expected_floor = initial * REVEAL_STABILITY_FLOOR_RATIO;
+        assert!(
+            after_lapses.stability_secs > MIN_STABILITY_SECS * 10.0,
+            "repeated reveals must not collapse stability to 3600s: {}",
+            after_lapses.stability_secs
+        );
+        assert!(
+            (after_lapses.stability_secs - expected_floor).abs() < 1e-6,
+            "expected floor {expected_floor}, got {}",
+            after_lapses.stability_secs
+        );
+        assert!(after_lapses.stability_secs < initial);
+
+        let reteach_time = 200_000u64;
+        observe_reteach(&mut memory, sig, reteach_time, &params);
+        let after_reteach = memory.get(sig).unwrap();
+        assert_eq!(after_reteach.last_seen_secs, reteach_time);
+        assert!(
+            (after_reteach.stability_secs - initial * RETEACH_STABILITY_RATIO).abs() < 1e-6,
+            "expected reteach stability {}, got {}",
+            initial * RETEACH_STABILITY_RATIO,
+            after_reteach.stability_secs
+        );
+        assert!(after_reteach.stability_secs < MAX_STABILITY_SECS);
+
+        // Assisted completion gives modest consolidation (smaller than clean 1.65x).
+        let before_assist = after_reteach.stability_secs;
+        record_memory(
+            &mut memory,
+            sig,
+            chunks,
+            reteach_time + 1_000,
+            RetrievalOutcome::Assisted,
+            true,
+            &params,
+            &mut rng,
+        );
+        let after_assist = memory.get(sig).unwrap().stability_secs;
+        assert!(after_assist > before_assist);
+        assert!(after_assist < before_assist * 1.65);
     }
 }

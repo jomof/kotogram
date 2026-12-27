@@ -1,10 +1,16 @@
+use std::cell::Cell;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use kg_cli::preview::{
+    parse_and_validate_pack_bytes, DealMode, PreviewClock, PreviewEngine, PreviewStageSnapshot,
+};
+use kg_schedule::ClockTick;
 use kg_store::{EventStore, LearnerEventPayload, RedbEventStore};
 use serde_json::{json, Value};
 use tempfile::TempDir;
+use uuid::Uuid;
 
 fn kg_bin() -> &'static str {
     env!("CARGO_BIN_EXE_kg")
@@ -483,4 +489,211 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
     let out3 = String::from_utf8(run3.stdout).unwrap();
     assert!(out3.contains("[LBL_TEACH]"));
     assert!(!out3.contains("ぽぱ"));
+}
+
+struct FixedClock {
+    now_ms: Cell<i64>,
+}
+
+impl FixedClock {
+    fn new(secs: i64) -> Self {
+        Self {
+            now_ms: Cell::new(secs * 1_000),
+        }
+    }
+
+    fn set_secs(&self, secs: i64) {
+        self.now_ms.set(secs * 1_000);
+    }
+}
+
+impl PreviewClock for FixedClock {
+    fn now_ms(&self) -> i64 {
+        self.now_ms.get()
+    }
+}
+
+#[test]
+fn repeated_give_ups_trigger_exponential_backoff_and_reteach_across_restart() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("leech-state.redb");
+    let mut pack = synthetic_pack();
+    let p02 = pack["items"][1].clone();
+    pack["items"] = json!([p02]);
+    let loaded = parse_and_validate_pack_bytes(&serde_json::to_vec(&pack).unwrap()).unwrap();
+    let reopen = || {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        PreviewEngine::open(loaded.clone(), Some(Box::new(store))).unwrap()
+    };
+
+    let clock = FixedClock::new(1_000);
+    let mut engine = reopen();
+    let mut seq = 1u128;
+    let mut next_id = || {
+        let id = Uuid::from_u128(seq);
+        seq += 1;
+        id
+    };
+
+    // Initial Teach -> Practice -> 1st give-up (streak 1): standard 120s cooldown, still Review.
+    engine.ensure_started(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Teach { item_idx: 0, .. }
+    ));
+    engine.begin_practice(&clock, next_id()).unwrap();
+    engine.give_up(&clock, next_id()).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_120))
+    );
+    assert!(!engine.has_due_review(1_119_000));
+
+    // At +120s, served as Review -> 2nd consecutive give-up (streak 2): 240s backoff + Teach.
+    clock.set_secs(1_120);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Practice {
+            mode: DealMode::Review,
+            ..
+        }
+    ));
+    engine.give_up(&clock, next_id()).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_360))
+    );
+
+    // At +120s (1_240s) the old flat loop would have fired; now it stays OfferOptional.
+    clock.set_secs(1_240);
+    assert!(!engine.has_due_review(1_240_000));
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::OfferOptional
+    ));
+
+    // Optional practice during cooldown must not alter due tick or reset lapse state.
+    engine.open_optional_next(&clock, next_id()).unwrap();
+    engine.give_up(&clock, next_id()).unwrap();
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::OfferOptional
+    ));
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_360))
+    );
+
+    // Restart from persisted event log while in OfferOptional: backoff & Teach re-entry survive.
+    drop(engine);
+    let mut engine = reopen();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_360))
+    );
+    assert!(!engine.has_due_review(1_359_000));
+    clock.set_secs(1_360);
+    engine.ensure_started(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Teach { item_idx: 0, .. }
+    ));
+
+    // 3rd consecutive give-up during Teach re-entry: 480s backoff (doubled) and stays Teach.
+    engine.begin_practice(&clock, next_id()).unwrap();
+    engine.give_up(&clock, next_id()).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_840))
+    );
+
+    // Restart again while Resolved: Teach re-entry survives advance_after_resolved_id.
+    drop(engine);
+    let mut engine = reopen();
+    clock.set_secs(1_840);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Teach { item_idx: 0, .. }
+    ));
+
+    // Completing Teach returns the next due presentation to Review after standard 120s cooldown.
+    engine.begin_practice(&clock, next_id()).unwrap();
+    engine.submit_committed(&clock, next_id(), "ぬね").unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(1_960))
+    );
+    clock.set_secs(1_960);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Practice {
+            mode: DealMode::Review,
+            ..
+        }
+    ));
+
+    // Neutral challenge does not escalate backoff or trigger Teach.
+    engine.challenge(&clock, next_id(), None).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(2_080))
+    );
+    clock.set_secs(2_080);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Practice {
+            mode: DealMode::Review,
+            ..
+        }
+    ));
+
+    // Unaided Review pass creates the FSRS record and resets the failure streak to 0.
+    engine.submit_committed(&clock, next_id(), "ぬね").unwrap();
+    let due_after_pass = engine.earliest_next_due_tick().unwrap().as_secs();
+    assert!(due_after_pass > 2_080 + 120);
+
+    // Even with an existing FSRS record, repeated give-ups apply cooldown & Teach re-entry
+    // (1st = 120s Review, confirming the streak was reset by the unaided pass; 2nd = 240s Teach).
+    clock.set_secs(due_after_pass);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Practice {
+            mode: DealMode::Review,
+            ..
+        }
+    ));
+    engine.give_up(&clock, next_id()).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(due_after_pass + 120))
+    );
+
+    let t2 = due_after_pass + 120;
+    clock.set_secs(t2);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Practice {
+            mode: DealMode::Review,
+            ..
+        }
+    ));
+    engine.give_up(&clock, next_id()).unwrap();
+    assert_eq!(
+        engine.earliest_next_due_tick(),
+        Some(ClockTick::from_secs(t2 + 240))
+    );
+    clock.set_secs(t2 + 240);
+    engine.advance_after_resolved_id(&clock, next_id()).unwrap();
+    assert!(matches!(
+        engine.stage_snapshot(),
+        PreviewStageSnapshot::Teach { item_idx: 0, .. }
+    ));
 }

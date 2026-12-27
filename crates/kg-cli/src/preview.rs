@@ -24,6 +24,11 @@ pub const PREVIEW_SCHEMA: &str = "kotogram-dev-preview/v1";
 const PREVIEW_PROFILE_ID: &str = "dev-preview";
 const PREVIEW_METHOD: &str = "preview.command";
 const DESIRED_RETENTION: f32 = 0.90;
+/// Consecutive non-optional give-ups or target-LP unaided errors that trigger
+/// re-entry into `DealMode::Teach` and exponential cooldown backoff.
+const LEECH_RETEACH_THRESHOLD: u32 = 2;
+/// Upper bound on exponential backoff cooldown for repeated failures (24 hours).
+const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
 
 const ACTION_OPEN_TEACH: &str = "open_teach";
 const ACTION_OPEN_REVIEW: &str = "open_review";
@@ -207,6 +212,13 @@ impl PreviewClock for SystemClock {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct ItemLapseState {
+    consecutive_failures: u32,
+    pending_reteach: bool,
+    backoff_active: bool,
+}
+
 pub struct PreviewEngine {
     loaded: LoadedPack,
     item_index: BTreeMap<String, usize>,
@@ -214,6 +226,7 @@ pub struct PreviewEngine {
     ingestor: EvidenceIngestor,
     introduced_items: BTreeSet<String>,
     last_graded_tick: BTreeMap<String, ClockTick>,
+    lapse_state: BTreeMap<String, ItemLapseState>,
     last_served_seq: BTreeMap<String, u64>,
     last_served_item: Option<String>,
     last_finalized_mode: Option<DealMode>,
@@ -511,6 +524,7 @@ impl PreviewEngine {
             ingestor: EvidenceIngestor::new(),
             introduced_items: BTreeSet::new(),
             last_graded_tick: BTreeMap::new(),
+            lapse_state: BTreeMap::new(),
             last_served_seq: BTreeMap::new(),
             last_served_item: None,
             last_finalized_mode: None,
@@ -634,15 +648,15 @@ impl PreviewEngine {
             self.advance_after_resolved_with_id(clock, request_id)?;
         } else if matches!(self.stage, Stage::OfferOptional) {
             let now_ms = self.next_timestamp_ms(clock);
-            if let Some(due_idx) = self.pick_due_review(now_ms) {
+            if let Some((mode, due_idx)) = self.pick_due_presentation(now_ms) {
                 let item_id = self.loaded.pack.items[due_idx].id.clone();
                 self.persist_action_with_id(
-                    ACTION_OPEN_REVIEW,
+                    mode.action_name(),
                     Some(&item_id),
                     now_ms,
                     request_id,
                 )?;
-                self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+                self.apply_action(mode.action_name(), Some(&item_id), now_ms)?;
             }
         }
         Ok(())
@@ -1005,12 +1019,14 @@ impl PreviewEngine {
             bail!("finalize_practice called outside practice stage");
         };
 
-        let item = &self.loaded.pack.items[attempt.item_idx];
-        self.introduced_items.insert(item.id.clone());
+        let item_id = self.loaded.pack.items[attempt.item_idx].id.clone();
+        let target_lp = self.loaded.pack.items[attempt.item_idx].target_lp.clone();
+        self.introduced_items.insert(item_id.clone());
         self.last_served_seq
-            .insert(item.id.clone(), attempt.attempt_seq);
-        self.last_served_item = Some(item.id.clone());
+            .insert(item_id.clone(), attempt.attempt_seq);
+        self.last_served_item = Some(item_id.clone());
 
+        let view = attempt.session.learner_view();
         self.last_finalized_mode = Some(attempt.mode);
         self.last_finalized_evidence.clear();
         if attempt.mode != DealMode::Optional && !attempt.evidence_ingested {
@@ -1039,11 +1055,11 @@ impl PreviewEngine {
                 self.last_finalized_evidence
                     .push((lp_id.as_str().to_owned(), mapped_kind));
             }
-            self.last_graded_tick.insert(item.id.clone(), tick);
+            self.last_graded_tick.insert(item_id.clone(), tick);
+            self.update_lapse_state(&item_id, &target_lp, attempt.mode, view.status);
             attempt.evidence_ingested = true;
         }
 
-        let view = attempt.session.learner_view();
         self.stage = Stage::Resolved(ResolvedState {
             item_idx: attempt.item_idx,
             status: view.status,
@@ -1053,14 +1069,91 @@ impl PreviewEngine {
         Ok(())
     }
 
-    #[allow(dead_code)]
-    fn item_due_tick(&self, item: &PreviewItem) -> Option<ClockTick> {
-        if let Some(rec) = self.ingestor.record(&item.target_lp) {
-            Some(rec.raw_due_at.max(rec.next_eligible_at))
+    fn update_lapse_state(
+        &mut self,
+        item_id: &str,
+        target_lp: &str,
+        mode: DealMode,
+        status: SessionStatus,
+    ) {
+        let state = self.lapse_state.entry(item_id.to_owned()).or_default();
+        let target_kind = self
+            .last_finalized_evidence
+            .iter()
+            .find(|(lp, _)| lp == target_lp)
+            .map(|(_, kind)| *kind);
+
+        match status {
+            SessionStatus::GivenUp => {
+                state.consecutive_failures = state.consecutive_failures.saturating_add(1);
+                if state.consecutive_failures >= LEECH_RETEACH_THRESHOLD {
+                    state.pending_reteach = true;
+                }
+                state.backoff_active = true;
+            }
+            SessionStatus::Completed => match target_kind {
+                Some(ScheduleEvidenceKind::UnaidedCorrect) => {
+                    state.consecutive_failures = 0;
+                    state.pending_reteach = false;
+                    state.backoff_active = false;
+                }
+                Some(ScheduleEvidenceKind::UnaidedError) => {
+                    state.consecutive_failures = state.consecutive_failures.saturating_add(1);
+                    if state.consecutive_failures >= LEECH_RETEACH_THRESHOLD {
+                        state.pending_reteach = true;
+                    }
+                    state.backoff_active = true;
+                }
+                _ => {
+                    // A completed scaffolded Teach returns the next due turn to Review
+                    // after the standard cooldown; only UnaidedCorrect clears the streak.
+                    if mode == DealMode::Teach {
+                        state.pending_reteach = false;
+                    }
+                    state.backoff_active = false;
+                }
+            },
+            SessionStatus::Abstained | SessionStatus::InProgress => {
+                state.backoff_active = false;
+            }
+        }
+    }
+
+    fn item_cooldown_secs(&self, item_id: &str) -> i64 {
+        let Some(state) = self.lapse_state.get(item_id) else {
+            return DEFAULT_T_MIN_SAME_DAY_SECS;
+        };
+        if !state.backoff_active || state.consecutive_failures < LEECH_RETEACH_THRESHOLD {
+            return DEFAULT_T_MIN_SAME_DAY_SECS;
+        }
+        let shift = (state.consecutive_failures - 1).min(20);
+        DEFAULT_T_MIN_SAME_DAY_SECS
+            .saturating_mul(1_i64 << shift)
+            .min(MAX_LEECH_BACKOFF_SECS)
+    }
+
+    fn due_mode_for_item(&self, item_id: &str) -> DealMode {
+        if self
+            .lapse_state
+            .get(item_id)
+            .is_some_and(|state| state.pending_reteach)
+        {
+            DealMode::Teach
         } else {
-            self.last_graded_tick
-                .get(&item.id)
-                .map(|prev_tick| prev_tick.add_secs(DEFAULT_T_MIN_SAME_DAY_SECS))
+            DealMode::Review
+        }
+    }
+
+    fn item_due_tick(&self, item: &PreviewItem) -> Option<ClockTick> {
+        let cooldown_at = self
+            .last_graded_tick
+            .get(&item.id)
+            .map(|prev_tick| prev_tick.add_secs(self.item_cooldown_secs(&item.id)));
+        match (self.ingestor.record(&item.target_lp), cooldown_at) {
+            (Some(rec), Some(cd)) => Some(rec.raw_due_at.max(rec.next_eligible_at).max(cd)),
+            (Some(rec), None) => Some(rec.raw_due_at.max(rec.next_eligible_at)),
+            (None, Some(cd)) => Some(cd),
+            (None, None) => None,
         }
     }
 
@@ -1068,23 +1161,16 @@ impl PreviewEngine {
         let now_tick = ClockTick::from_millis_floor(now_ms);
         let mut best: Option<(ClockTick, u64, usize)> = None;
         for (idx, item) in self.loaded.pack.items.iter().enumerate() {
-            let due_at = if let Some(rec) = self.ingestor.record(&item.target_lp) {
-                if now_tick < rec.raw_due_at || now_tick < rec.next_eligible_at {
-                    continue;
-                }
-                rec.raw_due_at
-            } else if let Some(&prev_tick) = self.last_graded_tick.get(&item.id) {
-                // Items whose target LP has no SRS record yet (e.g. scaffolded Teach first try,
-                // hinted, or challenged) become eligible for a delayed independent Review after
-                // the standard same-day cooldown.
-                let eligible_at = prev_tick.add_secs(DEFAULT_T_MIN_SAME_DAY_SECS);
-                if now_tick < eligible_at {
-                    continue;
-                }
-                eligible_at
-            } else {
+            let Some(eligible_at) = self.item_due_tick(item) else {
                 continue;
             };
+            if now_tick < eligible_at {
+                continue;
+            }
+            let due_at = self
+                .ingestor
+                .record(&item.target_lp)
+                .map_or(eligible_at, |rec| rec.raw_due_at);
             let served_seq = self.last_served_seq.get(&item.id).copied().unwrap_or(0);
             let key = (due_at, served_seq, idx);
             if best.is_none_or(|cur| key < cur) {
@@ -1094,9 +1180,15 @@ impl PreviewEngine {
         best.map(|(_, _, idx)| idx)
     }
 
+    fn pick_due_presentation(&self, now_ms: i64) -> Option<(DealMode, usize)> {
+        let idx = self.pick_due_review(now_ms)?;
+        let mode = self.due_mode_for_item(&self.loaded.pack.items[idx].id);
+        Some((mode, idx))
+    }
+
     fn pick_scheduled_next(&self, now_ms: i64) -> Option<(DealMode, usize)> {
-        if let Some(due_idx) = self.pick_due_review(now_ms) {
-            return Some((DealMode::Review, due_idx));
+        if let Some(due) = self.pick_due_presentation(now_ms) {
+            return Some(due);
         }
         for (idx, item) in self.loaded.pack.items.iter().enumerate() {
             if !self.introduced_items.contains(&item.id) {
@@ -1164,10 +1256,10 @@ impl PreviewEngine {
             self.advance_after_resolved(clock)?;
         } else if matches!(self.stage, Stage::OfferOptional) {
             let now_ms = self.next_timestamp_ms(clock);
-            if let Some(due_idx) = self.pick_due_review(now_ms) {
+            if let Some((mode, due_idx)) = self.pick_due_presentation(now_ms) {
                 let item_id = self.loaded.pack.items[due_idx].id.clone();
-                self.persist_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
-                self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+                self.persist_action(mode.action_name(), Some(&item_id), now_ms)?;
+                self.apply_action(mode.action_name(), Some(&item_id), now_ms)?;
             }
         }
 
@@ -1439,10 +1531,10 @@ impl PreviewEngine {
 
     fn open_after_optional(&mut self, clock: &dyn PreviewClock) -> Result<()> {
         let now_ms = self.next_timestamp_ms(clock);
-        if let Some(due_idx) = self.pick_due_review(now_ms) {
+        if let Some((mode, due_idx)) = self.pick_due_presentation(now_ms) {
             let item_id = self.loaded.pack.items[due_idx].id.clone();
-            self.persist_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
-            self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+            self.persist_action(mode.action_name(), Some(&item_id), now_ms)?;
+            self.apply_action(mode.action_name(), Some(&item_id), now_ms)?;
         } else {
             let opt_idx = self.pick_optional_item();
             let item_id = self.loaded.pack.items[opt_idx].id.clone();
