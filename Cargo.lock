@@ -376,6 +376,7 @@ name = "kg-core"
 version = "0.1.0"
 dependencies = [
  "kg-contracts",
+ "kg-grade",
  "serde",
  "serde_json",
  "thiserror",
@@ -398,6 +399,7 @@ dependencies = [
 name = "kg-grade"
 version = "0.1.0"
 dependencies = [
+ "kg-contracts",
  "kg-input",
  "serde",
  "serde_json",
