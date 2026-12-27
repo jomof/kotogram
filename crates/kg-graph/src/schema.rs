@@ -1,8 +1,11 @@
 //! Strongly-typed LP graph schema mirroring `docs/spec/lp-schema.md` (`kotogram-lp/v1`).
 //!
-//! Types are self-contained and serde-compatible with `kg-contracts` so this crate
-//! stays standalone during parallel development and drops cleanly into the workspace.
+//! Shared `LpKind` and `EvidenceKind` enums are re-exported directly from `kg-contracts`.
+//! Wrapper identifiers (`LpId`, `EditionId`, `PromptId`), `Band`, and `FixtureOrigin`
+//! preserve the `kotogram-lp/v1` wire format while providing lossless/validated
+//! conversions to and from `kg-contracts` types.
 
+pub use kg_contracts::{EvidenceKind, JlptBand, LpKind};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -10,8 +13,11 @@ use std::fmt;
 /// Canonical LP graph schema identifier.
 pub const SCHEMA_VERSION: &str = "kotogram-lp/v1";
 
-/// Prefix reserved exclusively for non-rubric symbolic test fixture LP IDs.
+/// Prefix reserved for non-rubric symbolic test fixture LP IDs in `kotogram-lp/v1`.
 pub const SYMBOLIC_ID_PREFIX: &str = "lp:sym:";
+
+/// Prefix reserved for non-rubric symbolic test fixture LP IDs in `kg-contracts`.
+pub const CONTRACT_SYMBOLIC_ID_PREFIX: &str = "sym.";
 
 macro_rules! string_id {
     ($name:ident, $doc:expr) => {
@@ -63,11 +69,61 @@ string_id!(
 );
 
 impl LpId {
-    /// Returns `true` when this ID uses the reserved symbolic fixture prefix.
+    /// Returns `true` when this ID uses either the `kotogram-lp/v1` (`lp:sym:`) or
+    /// `kg-contracts` (`sym.`) reserved symbolic fixture prefix.
     pub fn is_symbolic(&self) -> bool {
-        self.0.starts_with(SYMBOLIC_ID_PREFIX)
+        self.0.starts_with(SYMBOLIC_ID_PREFIX) || self.0.starts_with(CONTRACT_SYMBOLIC_ID_PREFIX)
     }
 }
+
+impl EditionId {
+    /// Returns `true` for the `"unratified"` or `"unratified-<tag>"` edition markers.
+    pub fn is_unratified(&self) -> bool {
+        let trimmed = self.0.trim();
+        trimmed == kg_contracts::EditionId::UNRATIFIED || trimmed.starts_with("unratified-")
+    }
+
+    /// Returns `true` when the edition identifier is non-empty and not marked unratified.
+    pub fn is_ratified(&self) -> bool {
+        !self.0.trim().is_empty() && !self.is_unratified()
+    }
+}
+
+macro_rules! contract_id_bridge {
+    ($local:ident, $contract:path) => {
+        impl TryFrom<&$local> for $contract {
+            type Error = kg_contracts::ContractError;
+
+            fn try_from(value: &$local) -> Result<Self, Self::Error> {
+                Self::new(value.0.as_str())
+            }
+        }
+
+        impl TryFrom<$local> for $contract {
+            type Error = kg_contracts::ContractError;
+
+            fn try_from(value: $local) -> Result<Self, Self::Error> {
+                Self::new(value.0)
+            }
+        }
+
+        impl From<$contract> for $local {
+            fn from(value: $contract) -> Self {
+                Self(value.as_str().to_owned())
+            }
+        }
+
+        impl From<&$contract> for $local {
+            fn from(value: &$contract) -> Self {
+                Self(value.as_str().to_owned())
+            }
+        }
+    };
+}
+
+contract_id_bridge!(LpId, kg_contracts::LpId);
+contract_id_bridge!(EditionId, kg_contracts::EditionId);
+contract_id_bridge!(PromptId, kg_contracts::PromptId);
 
 /// Distinguishes ratified edition content from zero-rubric symbolic test fixtures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -79,6 +135,24 @@ pub enum FixtureOrigin {
     SymbolicFixture,
 }
 
+impl From<FixtureOrigin> for kg_contracts::FixtureKind {
+    fn from(value: FixtureOrigin) -> Self {
+        match value {
+            FixtureOrigin::EditionContent => Self::Production,
+            FixtureOrigin::SymbolicFixture => Self::SymbolicFixture,
+        }
+    }
+}
+
+impl From<kg_contracts::FixtureKind> for FixtureOrigin {
+    fn from(value: kg_contracts::FixtureKind) -> Self {
+        match value {
+            kg_contracts::FixtureKind::Production => Self::EditionContent,
+            kg_contracts::FixtureKind::SymbolicFixture => Self::SymbolicFixture,
+        }
+    }
+}
+
 /// High-level domain partition for Scorecard Row 5 macro `50% G : 50% V` reporting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -87,21 +161,7 @@ pub enum LpDomain {
     Vocab,
 }
 
-/// Typed classification of a Learning Point in the joint graph.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LpKind {
-    Grammar,
-    LexemeSense,
-    MorphologyRule,
-    LexicalException,
-    RegisterChoice,
-    Discourse,
-    Collocation,
-    Orthography,
-}
-
-/// Difficulty / inventory stratum.
+/// Difficulty / inventory stratum (`kotogram-lp/v1` lowercase wire format).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Band {
@@ -112,6 +172,34 @@ pub enum Band {
     N1,
     Cross,
     Unbanded,
+}
+
+impl From<Band> for JlptBand {
+    fn from(value: Band) -> Self {
+        match value {
+            Band::N5 => Self::N5,
+            Band::N4 => Self::N4,
+            Band::N3 => Self::N3,
+            Band::N2 => Self::N2,
+            Band::N1 => Self::N1,
+            Band::Cross => Self::Cross,
+            Band::Unbanded => Self::Unbanded,
+        }
+    }
+}
+
+impl From<JlptBand> for Band {
+    fn from(value: JlptBand) -> Self {
+        match value {
+            JlptBand::N5 => Self::N5,
+            JlptBand::N4 => Self::N4,
+            JlptBand::N3 => Self::N3,
+            JlptBand::N2 => Self::N2,
+            JlptBand::N1 => Self::N1,
+            JlptBand::Cross => Self::Cross,
+            JlptBand::Unbanded => Self::Unbanded,
+        }
+    }
 }
 
 /// Explicit graph root classification.
@@ -375,18 +463,6 @@ impl UtilityEstimate {
     }
 }
 
-/// Canonical per-LP grading observation enum (aligned with `kg-contracts`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EvidenceKind {
-    UnaidedCorrect,
-    UnaidedError,
-    AssistedOrHint,
-    ExposedOnly,
-    Unobserved,
-    AbstainUnseenAlt,
-}
-
 /// Structural shape of a required realization span.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -582,6 +658,40 @@ impl LpNode {
     pub fn is_in_scaffold_pool(&self) -> bool {
         self.allow_as_temp_scaffold || self.root == Some(RootKind::ProvidedScaffold)
     }
+
+    /// Projects this node to a validated `kg_contracts::LpRef` given the enclosing graph's
+    /// fixture origin and optional edition digest.
+    pub fn to_contract_ref(
+        &self,
+        graph_origin: FixtureOrigin,
+        edition_digest: Option<&str>,
+    ) -> Result<kg_contracts::LpRef, kg_contracts::ContractError> {
+        let id = kg_contracts::LpId::try_from(&self.id)?;
+        let edition = kg_contracts::EditionId::try_from(&self.edition)?;
+        let digest = edition_digest
+            .map(kg_contracts::ContentDigest::new)
+            .transpose()?;
+        let is_symbolic = graph_origin == FixtureOrigin::SymbolicFixture
+            || self.fixture_origin == FixtureOrigin::SymbolicFixture
+            || self.id.is_symbolic();
+        let fixture_kind = if is_symbolic {
+            kg_contracts::FixtureKind::SymbolicFixture
+        } else {
+            kg_contracts::FixtureKind::Production
+        };
+        let rubric_points_eligible =
+            fixture_kind.rubric_points_eligible() && self.edition.is_ratified() && digest.is_some();
+        let lp_ref = kg_contracts::LpRef {
+            id,
+            edition: kg_contracts::EditionRef { edition, digest },
+            kind: self.kind,
+            band: self.band.into(),
+            fixture_kind,
+            rubric_points_eligible,
+        };
+        lp_ref.validate()?;
+        Ok(lp_ref)
+    }
 }
 
 /// Role of a prompt record in `kotogram-prompt/v1`.
@@ -670,5 +780,16 @@ impl LpGraph {
             nodes: BTreeMap::new(),
             prompts: BTreeMap::new(),
         }
+    }
+
+    /// Projects the graph's edition metadata to a validated `kg_contracts::EditionRef`.
+    pub fn to_edition_ref(&self) -> Result<kg_contracts::EditionRef, kg_contracts::ContractError> {
+        let edition = kg_contracts::EditionId::try_from(&self.edition_id)?;
+        let digest = self
+            .edition_digest
+            .as_deref()
+            .map(kg_contracts::ContentDigest::new)
+            .transpose()?;
+        Ok(kg_contracts::EditionRef { edition, digest })
     }
 }

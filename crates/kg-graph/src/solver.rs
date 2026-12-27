@@ -11,8 +11,9 @@
 //! independent of input insertion order.
 
 use crate::schema::{
-    ApprovalStatus, Band, EditionId, FixtureOrigin, IntroSpec, IntroStatus, LpDomain, LpGraph,
-    LpId, PromptId, PromptRole, RootKind, SCHEMA_VERSION, ScaffoldId,
+    ApprovalStatus, Band, ConfusableDirection, EditionId, FixtureOrigin, IntroSpec, IntroStatus,
+    LineageOrigin, LineageStatus, LpDomain, LpGraph, LpId, PromptId, PromptRole, RootKind,
+    SCHEMA_VERSION, ScaffoldId,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -103,6 +104,17 @@ pub enum CycleKind {
     Mixed,
 }
 
+/// Reason an LP's lineage metadata violates `docs/spec/lp-schema.md`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineageBlockerReason {
+    UnexpectedParentsForOrigin,
+    MissingParentsForOrigin,
+    ActiveHasSupersededBy,
+    MergedIntoMissingSupersededBy,
+    MissingRetiredReason,
+}
+
 /// Exact diagnostic blocker emitted by [`solve_teachability`].
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -133,6 +145,38 @@ pub enum Blocker {
         source: String,
         field: String,
         target_id: String,
+    },
+    InvalidIdentifier {
+        entity: String,
+        field: String,
+        value: String,
+        reason: String,
+    },
+    SelfReferenceLink {
+        lp: LpId,
+        field: String,
+    },
+    InvalidLinkWeight {
+        lp: LpId,
+        field: String,
+        target: LpId,
+    },
+    InvalidConfusable {
+        lp: LpId,
+        target: LpId,
+        reason: String,
+    },
+    AsymmetricConfusable {
+        lp: LpId,
+        target: LpId,
+    },
+    InvalidLineage {
+        lp: LpId,
+        reason: LineageBlockerReason,
+    },
+    LineageCycle {
+        field: String,
+        members: Vec<LpId>,
     },
     EmptyPrereqBundle {
         lp: LpId,
@@ -366,6 +410,271 @@ pub(crate) fn check_intro(
     Ok(())
 }
 
+fn check_non_empty_trimmed(entity: &str, field: &str, value: &str, blockers: &mut Vec<Blocker>) {
+    let reason = if value.is_empty() {
+        Some("must not be empty")
+    } else if value.trim() != value {
+        Some("must not have leading or trailing whitespace")
+    } else {
+        None
+    };
+    if let Some(reason) = reason {
+        blockers.push(Blocker::InvalidIdentifier {
+            entity: entity.to_owned(),
+            field: field.to_owned(),
+            value: value.to_owned(),
+            reason: reason.to_owned(),
+        });
+    }
+}
+
+fn validate_graph_envelope_ids(graph: &LpGraph, blockers: &mut Vec<Blocker>) {
+    if let Err(err) = kg_contracts::EditionId::try_from(&graph.edition_id) {
+        blockers.push(Blocker::InvalidIdentifier {
+            entity: "graph".to_owned(),
+            field: "edition_id".to_owned(),
+            value: graph.edition_id.0.clone(),
+            reason: err.to_string(),
+        });
+    }
+    if let Some(digest) = &graph.edition_digest
+        && let Err(err) = kg_contracts::ContentDigest::new(digest.as_str())
+    {
+        blockers.push(Blocker::InvalidIdentifier {
+            entity: "graph".to_owned(),
+            field: "edition_digest".to_owned(),
+            value: digest.clone(),
+            reason: err.to_string(),
+        });
+    }
+    for ext in &graph.external_scaffolds {
+        check_non_empty_trimmed("external_scaffold", "external_scaffolds", &ext.0, blockers);
+    }
+}
+
+fn is_valid_unit_weight(weight: f64) -> bool {
+    weight.is_finite() && weight > 0.0 && weight <= 1.0
+}
+
+fn emit_lineage_cycles(
+    field: &str,
+    ids: &[LpId],
+    edges: &[BTreeSet<usize>],
+    blockers: &mut Vec<Blocker>,
+) {
+    let adj: Vec<Vec<usize>> = edges.iter().map(|s| s.iter().copied().collect()).collect();
+    for scc in tarjan_scc(&adj) {
+        if scc.len() >= 2 {
+            let mut members: Vec<LpId> = scc.into_iter().map(|u| ids[u].clone()).collect();
+            members.sort();
+            blockers.push(Blocker::LineageCycle {
+                field: field.to_owned(),
+                members,
+            });
+        }
+    }
+}
+
+fn validate_node_links_and_lineage(
+    graph: &LpGraph,
+    ids: &[LpId],
+    id_to_idx: &BTreeMap<LpId, usize>,
+    blockers: &mut Vec<Blocker>,
+) {
+    let n = ids.len();
+    let mut parent_edges: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n];
+    let mut superseded_edges: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n];
+
+    for (u, id) in ids.iter().enumerate() {
+        let node = &graph.nodes[id];
+
+        for hint in &node.soft_sequence {
+            if !id_to_idx.contains_key(&hint.target) {
+                blockers.push(Blocker::MissingReference {
+                    source: id.0.clone(),
+                    field: "soft_sequence.target".to_owned(),
+                    target_id: hint.target.0.clone(),
+                });
+            } else if &hint.target == id {
+                blockers.push(Blocker::SelfReferenceLink {
+                    lp: id.clone(),
+                    field: "soft_sequence.target".to_owned(),
+                });
+            }
+            if !is_valid_unit_weight(hint.weight) {
+                blockers.push(Blocker::InvalidLinkWeight {
+                    lp: id.clone(),
+                    field: "soft_sequence.weight".to_owned(),
+                    target: hint.target.clone(),
+                });
+            }
+        }
+
+        for link in &node.co_practice {
+            if !id_to_idx.contains_key(&link.partner) {
+                blockers.push(Blocker::MissingReference {
+                    source: id.0.clone(),
+                    field: "co_practice.partner".to_owned(),
+                    target_id: link.partner.0.clone(),
+                });
+            } else if &link.partner == id {
+                blockers.push(Blocker::SelfReferenceLink {
+                    lp: id.clone(),
+                    field: "co_practice.partner".to_owned(),
+                });
+            }
+            if !is_valid_unit_weight(link.weight) {
+                blockers.push(Blocker::InvalidLinkWeight {
+                    lp: id.clone(),
+                    field: "co_practice.weight".to_owned(),
+                    target: link.partner.clone(),
+                });
+            }
+        }
+
+        for link in &node.confusables {
+            if !is_valid_unit_weight(link.interference_weight) {
+                blockers.push(Blocker::InvalidLinkWeight {
+                    lp: id.clone(),
+                    field: "confusables.interference_weight".to_owned(),
+                    target: link.target.clone(),
+                });
+            }
+            if link.disambiguation_axis.trim().is_empty() {
+                blockers.push(Blocker::InvalidConfusable {
+                    lp: id.clone(),
+                    target: link.target.clone(),
+                    reason: "disambiguation_axis must not be empty".to_owned(),
+                });
+            }
+            let Some(target_node) = graph.nodes.get(&link.target) else {
+                blockers.push(Blocker::MissingReference {
+                    source: id.0.clone(),
+                    field: "confusables.target".to_owned(),
+                    target_id: link.target.0.clone(),
+                });
+                continue;
+            };
+            if &link.target == id {
+                blockers.push(Blocker::SelfReferenceLink {
+                    lp: id.clone(),
+                    field: "confusables.target".to_owned(),
+                });
+                continue;
+            }
+            if link.direction == ConfusableDirection::Symmetric {
+                let has_reciprocal = target_node.confusables.iter().any(|rev| {
+                    &rev.target == id
+                        && rev.direction == ConfusableDirection::Symmetric
+                        && rev.relation == link.relation
+                });
+                if !has_reciprocal {
+                    blockers.push(Blocker::AsymmetricConfusable {
+                        lp: id.clone(),
+                        target: link.target.clone(),
+                    });
+                }
+            }
+        }
+
+        let lineage = &node.lineage;
+        match lineage.origin {
+            LineageOrigin::Created | LineageOrigin::DerivedLegacy => {
+                if !lineage.parents.is_empty() {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::UnexpectedParentsForOrigin,
+                    });
+                }
+            }
+            LineageOrigin::SplitFrom | LineageOrigin::MergedFrom => {
+                if lineage.parents.is_empty() {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::MissingParentsForOrigin,
+                    });
+                }
+            }
+        }
+        match lineage.status {
+            LineageStatus::Active => {
+                if !lineage.superseded_by.is_empty() {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::ActiveHasSupersededBy,
+                    });
+                }
+            }
+            LineageStatus::MergedInto => {
+                if lineage.superseded_by.is_empty() {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::MergedIntoMissingSupersededBy,
+                    });
+                }
+                if lineage
+                    .retired_reason
+                    .as_deref()
+                    .is_none_or(|r| r.trim().is_empty())
+                {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::MissingRetiredReason,
+                    });
+                }
+            }
+            LineageStatus::Retired => {
+                if lineage
+                    .retired_reason
+                    .as_deref()
+                    .is_none_or(|r| r.trim().is_empty())
+                {
+                    blockers.push(Blocker::InvalidLineage {
+                        lp: id.clone(),
+                        reason: LineageBlockerReason::MissingRetiredReason,
+                    });
+                }
+            }
+        }
+
+        for parent in &lineage.parents {
+            match id_to_idx.get(parent) {
+                None => blockers.push(Blocker::MissingReference {
+                    source: id.0.clone(),
+                    field: "lineage.parents".to_owned(),
+                    target_id: parent.0.clone(),
+                }),
+                Some(&p_u) if p_u == u => blockers.push(Blocker::SelfReferenceLink {
+                    lp: id.clone(),
+                    field: "lineage.parents".to_owned(),
+                }),
+                Some(&p_u) => {
+                    parent_edges[u].insert(p_u);
+                }
+            }
+        }
+        for replacement in &lineage.superseded_by {
+            match id_to_idx.get(replacement) {
+                None => blockers.push(Blocker::MissingReference {
+                    source: id.0.clone(),
+                    field: "lineage.superseded_by".to_owned(),
+                    target_id: replacement.0.clone(),
+                }),
+                Some(&r_u) if r_u == u => blockers.push(Blocker::SelfReferenceLink {
+                    lp: id.clone(),
+                    field: "lineage.superseded_by".to_owned(),
+                }),
+                Some(&r_u) => {
+                    superseded_edges[u].insert(r_u);
+                }
+            }
+        }
+    }
+
+    emit_lineage_cycles("lineage.parents", ids, &parent_edges, blockers);
+    emit_lineage_cycles("lineage.superseded_by", ids, &superseded_edges, blockers);
+}
+
 pub(crate) fn compile_graph(
     graph: &LpGraph,
     config: &SolveConfig,
@@ -390,6 +699,14 @@ pub(crate) fn compile_graph(
 
     for (u, id) in ids.iter().enumerate() {
         let node = &graph.nodes[id];
+        if let Err(err) = kg_contracts::LpId::try_from(id) {
+            blockers.push(Blocker::InvalidIdentifier {
+                entity: "lp".to_owned(),
+                field: "id".to_owned(),
+                value: id.0.clone(),
+                reason: err.to_string(),
+            });
+        }
         if &node.id != id {
             blockers.push(Blocker::KeyMismatch {
                 entity: "lp".to_owned(),
@@ -397,6 +714,15 @@ pub(crate) fn compile_graph(
                 embedded_id: node.id.0.clone(),
             });
         }
+        if let Err(err) = kg_contracts::EditionId::try_from(&node.edition) {
+            blockers.push(Blocker::InvalidIdentifier {
+                entity: id.0.clone(),
+                field: "edition".to_owned(),
+                value: node.edition.0.clone(),
+                reason: err.to_string(),
+            });
+        }
+        check_non_empty_trimmed(&id.0, "slug", &node.slug, blockers);
         if node.edition != graph.edition_id {
             blockers.push(Blocker::EditionMismatch {
                 lp: id.clone(),
@@ -471,8 +797,18 @@ pub(crate) fn compile_graph(
         }
     }
 
+    validate_node_links_and_lineage(graph, &ids, &id_to_idx, blockers);
+
     let mut prompts_for: Vec<Vec<&crate::schema::PromptRecord>> = vec![Vec::new(); n];
     for (pkey, prompt) in &graph.prompts {
+        if let Err(err) = kg_contracts::PromptId::try_from(pkey) {
+            blockers.push(Blocker::InvalidIdentifier {
+                entity: "prompt".to_owned(),
+                field: "id".to_owned(),
+                value: pkey.0.clone(),
+                reason: err.to_string(),
+            });
+        }
         if pkey != &prompt.id {
             blockers.push(Blocker::KeyMismatch {
                 entity: "prompt".to_owned(),
@@ -739,8 +1075,11 @@ pub fn solve_teachability(graph: &LpGraph, config: &SolveConfig) -> SolveReport 
             found: graph.schema_version.clone(),
         });
     }
+    validate_graph_envelope_ids(graph, &mut blockers);
     if graph.nodes.is_empty() {
         blockers.push(Blocker::EmptyGraph);
+        blockers.sort();
+        blockers.dedup();
         let summary = build_summary(graph, &[], &[], &[], &[]);
         return SolveReport {
             schema_version: TEACHABILITY_SCHEMA_VERSION.to_owned(),
@@ -1666,6 +2005,11 @@ fn build_summary(
         None
     };
 
+    let has_valid_digest = graph
+        .edition_digest
+        .as_deref()
+        .is_some_and(|d| !d.trim().is_empty() && d.trim() == d);
+
     ReachabilitySummary {
         total_lps: ids.len(),
         bootstrapped_lps,
@@ -1680,7 +2024,10 @@ fn build_summary(
         tail_unscaffolded,
         by_band,
         fixture_origin: graph.fixture_origin,
-        rubric_eligible: !has_symbolic && graph.edition_digest.is_some() && !ids.is_empty(),
+        rubric_eligible: !has_symbolic
+            && graph.edition_id.is_ratified()
+            && has_valid_digest
+            && !ids.is_empty(),
     }
 }
 

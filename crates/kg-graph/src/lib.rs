@@ -7,24 +7,32 @@
 
 #![forbid(unsafe_code)]
 
+pub mod audit;
 pub mod schema;
 pub mod solver;
 pub mod starvation;
 
+pub use audit::{
+    AuditConfig, GRAPH_AUDIT_SCHEMA_VERSION, GraphAuditError, GraphAuditReport,
+    WitnessVerificationStatus, audit_graph, audit_graph_file, audit_graph_json_str,
+    emit_audit_report_json, emit_audit_report_json_from_file,
+};
 pub use schema::{
-    AddresseePoliteness, ApprovalStatus, AuthorModelFamily, Band, CoPracticeLink, CoPracticeMode,
-    ConfusableDirection, ConfusableLink, ConfusableRelation, ContrastAxis, DiscontinuousGroup,
-    DomainSetting, EditionId, EvidenceKind, EvidenceRules, FixtureOrigin, FormalityMedium,
-    IntroSpec, IntroStatus, Lineage, LineageOrigin, LineageStatus, LpDomain, LpGraph, LpId, LpKind,
-    LpNode, MorphCellId, PrereqBundle, ProductionContrast, PromptId, PromptRecord, PromptRole,
-    ReferentHonorification, Region, RegisterGating, RegisterProfile, RootKind, SCHEMA_VERSION,
-    ScaffoldId, SoftSequenceHint, SourceProvenance, SpanKind, SpanRequirement, SpeakerStance,
-    UtilityEstimate, UtilitySourceWeight,
+    AddresseePoliteness, ApprovalStatus, AuthorModelFamily, Band, CONTRACT_SYMBOLIC_ID_PREFIX,
+    CoPracticeLink, CoPracticeMode, ConfusableDirection, ConfusableLink, ConfusableRelation,
+    ContrastAxis, DiscontinuousGroup, DomainSetting, EditionId, EvidenceKind, EvidenceRules,
+    FixtureOrigin, FormalityMedium, IntroSpec, IntroStatus, JlptBand, Lineage, LineageOrigin,
+    LineageStatus, LpDomain, LpGraph, LpId, LpKind, LpNode, MorphCellId, PrereqBundle,
+    ProductionContrast, PromptId, PromptRecord, PromptRole, ReferentHonorification, Region,
+    RegisterGating, RegisterProfile, RootKind, SCHEMA_VERSION, SYMBOLIC_ID_PREFIX, ScaffoldId,
+    SoftSequenceHint, SourceProvenance, SpanKind, SpanRequirement, SpeakerStance, UtilityEstimate,
+    UtilitySourceWeight,
 };
 pub use solver::{
-    BandReachability, Blocker, CycleKind, GraduationMode, IntroBlockerReason, MissingRootReason,
-    PromptBlockerReason, ReachabilitySummary, ScaffoldTrapReason, SolveConfig, SolveReport,
-    TEACHABILITY_SCHEMA_VERSION, WitnessOrder, WitnessStep, solve_teachability, verify_witness,
+    BandReachability, Blocker, CycleKind, GraduationMode, IntroBlockerReason, LineageBlockerReason,
+    MissingRootReason, PromptBlockerReason, ReachabilitySummary, ScaffoldTrapReason, SolveConfig,
+    SolveReport, TEACHABILITY_SCHEMA_VERSION, WitnessOrder, WitnessStep, solve_teachability,
+    verify_witness,
 };
 pub use starvation::{
     StarvationConfig, StarvationReport, TailLagRecord, UtilityKey, simulate_frontier_starvation,
