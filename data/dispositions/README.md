@@ -91,3 +91,17 @@ manifests.
   Batch 1 `merged_into` targets `lp:gram.da.plain-copula` and `lp:gram.de-wa-nai.copula-negative`)
   and records the `2` held P1 LPs (`lp:lex.kaeru.go-home`, `lp:lex.tomodachi.friend`) in
   `quarantined_lps`.
+- **`batch2.json`** (`data/staged/batch2/`): `25` legacy files (`20` `accepted`: `15` `imported`,
+  `4` `split_imported`, `1` `merged_into` targeting `lp:gram.te-mo-nakute-mo.whether-or-not` in
+  `data/staged/batch0/lp-graph.json`; `5` `quarantined` with `0` defects for unauthored
+  `owed_descendant_lp_ids`: `3` `split_imported` — `Verb[(ら)れる] (potential).yaml`,
+  `ばかり (only・just, often with nuance of excess).yaml`, and `限り (limit・extent).yaml` — plus `2`
+  `merged_into` — `です (polite copula).yaml` and `Verb[(ら)れる] (direct passive).yaml` — whose
+  Starter v2 targets remain unstaged under `data/staged/`). Fixed `denominator` and standalone
+  `required_import_total` remain `1374` (`0` exclusions; `7` `split_sources_total`). Following the
+  strict accepted-file staging rule, `data/staged/batch2/` holds `24` LPs and `96` draft prompts
+  (`excluded_held_lp_ids: []`), listing the `9` review-accepted descendants of the `3` quarantined
+  split files under `excluded_quarantined_file_lp_ids` and `quarantined_file_lps`. Source string
+  `merge_lock.batch` tags normalize to integer batch numbers matching `batch0.json` and
+  `batch1.json`, and `author_ids` lists both `curator-b3` and `curator-b2-fix` (while verbatim LP
+  objects retain their source `intro_spec.author_id`).
