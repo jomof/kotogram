@@ -3,7 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ContentDigest, ContractError, EditionId};
+use crate::{ContentDigest, ContractError, EditionId, SubgateScore};
 
 /// Required schema identifier for published rubric snapshots (`Kotogram-scorecard.md`).
 pub const SCORECARD_SCHEMA: &str = "kotogram-scorecard/v1";
@@ -132,6 +132,8 @@ pub struct ScorecardRow {
     pub failed_checks: Vec<String>,
     pub stale: bool,
     pub evidence_uri: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subgates: Vec<SubgateScore>,
 }
 
 /// Complete `kotogram-scorecard/v1` snapshot (decoupled from in-game learner mastery).
@@ -201,6 +203,7 @@ pub fn baseline_snapshot(
                 failed_checks: Vec::new(),
                 stale: false,
                 evidence_uri: None,
+                subgates: Vec::new(),
             });
         } else {
             rows.push(ScorecardRow {
@@ -217,6 +220,7 @@ pub fn baseline_snapshot(
                 failed_checks: Vec::new(),
                 stale: false,
                 evidence_uri: None,
+                subgates: Vec::new(),
             });
         }
     }

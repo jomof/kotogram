@@ -1,10 +1,17 @@
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use clap::{Args, ValueEnum};
-use kg_contracts::{baseline_snapshot, trunc_2dp, RowStatus, LEGACY_YAML_DENOMINATOR};
+use kg_contracts::{
+    baseline_snapshot, evaluate_evidence_bundles, hex_lower, sha256_hex, trunc_2dp, ActiveCap,
+    AuditTarget, ContentDigest, EditionId, EvidenceBundle, LoadedBundle, RowStatus,
+    ScorecardSnapshot, LEGACY_YAML_DENOMINATOR,
+};
+use sha2::{Digest, Sha256};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum OutputFormat {
@@ -29,6 +36,23 @@ pub struct AuditArgs {
     /// Override `git_commit` short SHA (defaults to `git rev-parse --short HEAD`).
     #[arg(long)]
     pub git_commit: Option<String>,
+
+    /// Evidence bundle JSON file(s) (`kotogram-evidence-bundle/v1`). Repeatable.
+    /// When omitted, emits the read-only baseline snapshot (`0/100`).
+    #[arg(long = "evidence", value_name = "PATH")]
+    pub evidence: Vec<PathBuf>,
+
+    /// Target content edition ID (defaults to `unratified`).
+    #[arg(long, value_name = "EDITION")]
+    pub content_edition: Option<String>,
+
+    /// Target edition digest (required when `--content-edition` is ratified).
+    #[arg(long, value_name = "DIGEST")]
+    pub edition_digest: Option<String>,
+
+    /// Target corpus snapshot digest.
+    #[arg(long, value_name = "DIGEST")]
+    pub corpus_snapshot_digest: Option<String>,
 }
 
 struct RepoDiagnostics {
@@ -45,113 +69,283 @@ pub fn run(args: AuditArgs) -> Result<()> {
         .git_commit
         .unwrap_or_else(|| read_git_short_head(&args.repo_root));
 
+    let content_edition = match args.content_edition {
+        Some(raw) => EditionId::new(raw).context("invalid --content-edition")?,
+        None => EditionId::unratified(),
+    };
+    let edition_digest = args
+        .edition_digest
+        .map(|raw| ContentDigest::new(raw).context("invalid --edition-digest"))
+        .transpose()?;
+    let corpus_snapshot_digest = args
+        .corpus_snapshot_digest
+        .map(|raw| ContentDigest::new(raw).context("invalid --corpus-snapshot-digest"))
+        .transpose()?;
+
+    if content_edition.is_ratified() && edition_digest.is_none() {
+        bail!(
+            "--content-edition {:?} is ratified and requires --edition-digest",
+            content_edition
+        );
+    }
+
     let diag = inspect_repo(&args.repo_root);
-    let mut snapshot = baseline_snapshot(captured_at, git_commit);
+    let evidence_mode = !args.evidence.is_empty();
 
-    // Row 1 remains `0/1374` (`0.00/5.00`) until independently verified dispositions are audited;
-    // unverified files cannot be self-certified into earned_points.
-    if let Some(row1) = snapshot.rows.first_mut() {
-        row1.numerator = Some(0);
-        row1.denominator = Some(LEGACY_YAML_DENOMINATOR);
-        row1.earned_points = 0.0;
-        if diag.curated_lp_files > 0 {
-            row1.failed_checks.push(format!(
-                "unverified_lp_files_present:{} (independent verifier signature required)",
-                diag.curated_lp_files
-            ));
+    let snapshot = if evidence_mode {
+        let mut loaded = Vec::with_capacity(args.evidence.len());
+        for path in &args.evidence {
+            let bytes = std::fs::read(path)
+                .with_context(|| format!("failed to read evidence file {}", path.display()))?;
+            let raw_sha256 = sha256_hex(&bytes);
+            let bundle: EvidenceBundle = serde_json::from_slice(&bytes)
+                .with_context(|| format!("failed to parse evidence bundle {}", path.display()))?;
+            loaded.push(LoadedBundle {
+                source: path.to_string_lossy().into_owned(),
+                raw_sha256,
+                bundle,
+            });
         }
-    }
 
-    if !diag.tracked_redb_files.is_empty() {
-        snapshot.active_caps.push(kg_contracts::ActiveCap {
-            cap: 59,
-            reason: "private_learner_state_tracked_in_git".to_string(),
-        });
-    }
+        let mut extra_caps = Vec::new();
+        if !diag.tracked_redb_files.is_empty() {
+            extra_caps.push(ActiveCap {
+                cap: 59,
+                reason: "private_learner_state_tracked_in_git".to_string(),
+            });
+        }
 
-    snapshot.recompute();
-    snapshot
-        .validate()
-        .context("generated baseline snapshot failed contract validation")?;
+        let target = AuditTarget {
+            captured_at,
+            git_commit,
+            content_edition,
+            edition_digest,
+            corpus_snapshot_digest,
+        };
+
+        let mut snap = evaluate_evidence_bundles(&target, &loaded, &extra_caps, |source, uri| {
+            let resolved = resolve_local_artifact_path(Path::new(source), uri)?;
+            hash_file_sha256(&resolved)
+        })
+        .context("failed to evaluate evidence bundles")?;
+
+        if diag.curated_lp_files > 0 && loaded.iter().all(|l| l.bundle.row1.is_none()) {
+            if let Some(row1) = snap.rows.first_mut() {
+                row1.failed_checks.push(format!(
+                    "unverified_lp_files_present:{} (independent verifier signature required)",
+                    diag.curated_lp_files
+                ));
+            }
+        }
+        snap
+    } else {
+        let mut snap = baseline_snapshot(captured_at, git_commit);
+        snap.content_edition = content_edition;
+        snap.edition_digest = edition_digest;
+        snap.corpus_snapshot_digest = corpus_snapshot_digest;
+        if snap.content_edition.is_ratified() {
+            snap.active_caps
+                .retain(|c| c.reason != "content_edition_unratified");
+            snap.principal_decisions_open
+                .retain(|d| d != "ratify_all_level_edition_boundary");
+        }
+
+        // Row 1 remains `0/1374` (`0.00/5.00`) until independently verified dispositions are audited;
+        // unverified files cannot be self-certified into earned_points.
+        if let Some(row1) = snap.rows.first_mut() {
+            row1.numerator = Some(0);
+            row1.denominator = Some(LEGACY_YAML_DENOMINATOR);
+            row1.earned_points = 0.0;
+            if diag.curated_lp_files > 0 {
+                row1.failed_checks.push(format!(
+                    "unverified_lp_files_present:{} (independent verifier signature required)",
+                    diag.curated_lp_files
+                ));
+            }
+        }
+
+        if !diag.tracked_redb_files.is_empty() {
+            snap.active_caps.push(ActiveCap {
+                cap: 59,
+                reason: "private_learner_state_tracked_in_git".to_string(),
+            });
+        }
+
+        snap.recompute();
+        snap.validate()
+            .context("generated baseline snapshot failed contract validation")?;
+        snap
+    };
 
     match args.format {
         OutputFormat::Json => {
             println!("{}", serde_json::to_string_pretty(&snapshot)?);
         }
-        OutputFormat::Text => {
-            println!("Kotogram Rubric Baseline Audit ({})", snapshot.schema);
-            println!("NOTE: Read-only baseline report; does NOT self-certify any rubric row.");
-            println!(
-                "git_commit={} | captured_at={} | content_edition={}",
-                snapshot.git_commit, snapshot.captured_at, snapshot.content_edition
-            );
-            let cap_str = match snapshot.lowest_active_cap() {
-                Some(c) => format!("<= {} ({})", c.cap, c.reason),
-                None => "none".to_string(),
-            };
-            println!(
-                "Raw Total: {:.2} / 100.00 | Active Cap: {} | Effective: {:.2} | Grade: {}",
-                trunc_2dp(snapshot.raw_total),
-                cap_str,
-                trunc_2dp(snapshot.effective_total),
-                snapshot.letter_grade
-            );
-            println!();
-            println!(
-                "{:<3} {:<44} {:<11} {:<12} {:>12} {:<5}",
-                "#", "Dimension", "Status", "Ratio", "Earned/Max", "Stale"
-            );
-            println!("{}", "-".repeat(92));
-            for row in &snapshot.rows {
-                let status = match row.status {
-                    RowStatus::Measured => "measured",
-                    RowStatus::Unmeasured => "unmeasured",
-                };
-                let ratio = match (row.numerator, row.denominator) {
-                    (Some(n), Some(d)) => format!("{n}/{d}"),
-                    _ => "-".to_string(),
-                };
-                println!(
-                    "{:<3} {:<44} {:<11} {:<12} {:>5.2}/{:<6.2} {:<5}",
-                    row.id,
-                    row.name,
-                    status,
-                    ratio,
-                    trunc_2dp(row.earned_points),
-                    row.max_points,
-                    row.stale
-                );
-            }
-            println!();
-            println!("Repository & LFS Gate Diagnostics (informational):");
-            println!(
-                "  data/corpus.db git filter attr : {}",
-                diag.corpus_attr_filter
-            );
-            println!(
-                "  git-lfs binary on PATH         : {}",
-                diag.git_lfs_on_path
-            );
-            println!(
-                "  data/corpus.db file present    : {}",
-                diag.corpus_db_present
-            );
-            println!(
-                "  data/lp/ files (unverified)    : {}",
-                diag.curated_lp_files
-            );
-            println!(
-                "  tracked *.redb files           : {}",
-                diag.tracked_redb_files.len()
-            );
-            println!(
-                "  open principal decisions       : {}",
-                snapshot.principal_decisions_open.join(", ")
-            );
-        }
+        OutputFormat::Text => print_text_report(&snapshot, &diag, evidence_mode),
     }
 
     Ok(())
+}
+
+fn print_text_report(snapshot: &ScorecardSnapshot, diag: &RepoDiagnostics, evidence_mode: bool) {
+    if evidence_mode {
+        println!("Kotogram Rubric Evidence Audit ({})", snapshot.schema);
+        println!(
+            "NOTE: Evidence-driven report; does NOT self-certify unverified or stale rubric rows."
+        );
+    } else {
+        println!("Kotogram Rubric Baseline Audit ({})", snapshot.schema);
+        println!("NOTE: Read-only baseline report; does NOT self-certify any rubric row.");
+    }
+    println!(
+        "git_commit={} | captured_at={} | content_edition={}",
+        snapshot.git_commit, snapshot.captured_at, snapshot.content_edition
+    );
+    let cap_str = match snapshot.lowest_active_cap() {
+        Some(c) => format!("<= {} ({})", c.cap, c.reason),
+        None => "none".to_string(),
+    };
+    let fmt_pts = |v: f64| {
+        if evidence_mode {
+            // Evidence mode emits exact centipoint values (`cp / 100.0`), already floored.
+            format!("{v:.2}")
+        } else {
+            format!("{:.2}", trunc_2dp(v))
+        }
+    };
+    println!(
+        "Raw Total: {} / 100.00 | Active Cap: {} | Effective: {} | Grade: {}",
+        fmt_pts(snapshot.raw_total),
+        cap_str,
+        fmt_pts(snapshot.effective_total),
+        snapshot.letter_grade
+    );
+    println!();
+    println!(
+        "{:<3} {:<44} {:<11} {:<12} {:>12} {:<5}",
+        "#", "Dimension", "Status", "Ratio", "Earned/Max", "Stale"
+    );
+    println!("{}", "-".repeat(92));
+    for row in &snapshot.rows {
+        let status = match row.status {
+            RowStatus::Measured => "measured",
+            RowStatus::Unmeasured => "unmeasured",
+        };
+        let ratio = match (row.numerator, row.denominator) {
+            (Some(n), Some(d)) => format!("{n}/{d}"),
+            _ => "-".to_string(),
+        };
+        println!(
+            "{:<3} {:<44} {:<11} {:<12} {:>5}/{:<6.2} {:<5}",
+            row.id,
+            row.name,
+            status,
+            ratio,
+            fmt_pts(row.earned_points),
+            row.max_points,
+            row.stale
+        );
+        if evidence_mode {
+            for sg in &row.subgates {
+                let state = if sg.accepted {
+                    "ok"
+                } else if sg.stale {
+                    "stale"
+                } else {
+                    "rejected"
+                };
+                println!(
+                    "      - {:<36} {:<9} {}/{:<9} {:>5}/{:<6.2}",
+                    sg.subgate_id,
+                    state,
+                    sg.passed,
+                    sg.denominator,
+                    fmt_pts(sg.earned_points),
+                    sg.max_points
+                );
+            }
+            for check in &row.failed_checks {
+                println!("      ! {check}");
+            }
+        }
+    }
+    if evidence_mode && !snapshot.active_caps.is_empty() {
+        println!();
+        println!("Active Hard Caps:");
+        for cap in &snapshot.active_caps {
+            println!("  <= {:>2} : {}", cap.cap, cap.reason);
+        }
+    }
+    println!();
+    println!("Repository & LFS Gate Diagnostics (informational):");
+    println!(
+        "  data/corpus.db git filter attr : {}",
+        diag.corpus_attr_filter
+    );
+    println!(
+        "  git-lfs binary on PATH         : {}",
+        diag.git_lfs_on_path
+    );
+    println!(
+        "  data/corpus.db file present    : {}",
+        diag.corpus_db_present
+    );
+    println!(
+        "  data/lp/ files (unverified)    : {}",
+        diag.curated_lp_files
+    );
+    println!(
+        "  tracked *.redb files           : {}",
+        diag.tracked_redb_files.len()
+    );
+    println!(
+        "  open principal decisions       : {}",
+        snapshot.principal_decisions_open.join(", ")
+    );
+}
+
+fn resolve_local_artifact_path(bundle_path: &Path, uri: &str) -> Result<PathBuf, String> {
+    let trimmed = uri.trim();
+    if trimmed.is_empty() {
+        return Err("empty artifact URI".to_string());
+    }
+    if let Some(rest) = trimmed.strip_prefix("file://") {
+        let p = PathBuf::from(rest);
+        if rest.is_empty() || !p.is_absolute() {
+            return Err(format!("file:// URI must specify an absolute path: {uri}"));
+        }
+        return Ok(p);
+    }
+    if trimmed.contains("://") {
+        return Err(format!(
+            "unsupported non-local URI scheme for SHA-256 verification: {uri}"
+        ));
+    }
+    let p = Path::new(trimmed);
+    if p.is_absolute() {
+        Ok(p.to_path_buf())
+    } else {
+        Ok(bundle_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join(p))
+    }
+}
+
+fn hash_file_sha256(path: &Path) -> Result<String, String> {
+    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0_u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex_lower(&hasher.finalize()))
 }
 
 fn inspect_repo(repo_root: &Path) -> RepoDiagnostics {

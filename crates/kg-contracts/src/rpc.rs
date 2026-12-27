@@ -55,11 +55,18 @@ pub enum JsonRpcId {
     Null,
 }
 
-fn serialize_jsonrpc_version<S: Serializer>(_: &(), s: S) -> Result<S::Ok, S::Error> {
+/// Zero-sized wire-format marker enforcing `"jsonrpc": "2.0"` during serde
+/// serialization and deserialization (not a manual `#[non_exhaustive]` field).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct JsonRpcVersion;
+
+fn serialize_jsonrpc_version<S: Serializer>(_: &JsonRpcVersion, s: S) -> Result<S::Ok, S::Error> {
     s.serialize_str(JSONRPC_VERSION)
 }
 
-fn deserialize_jsonrpc_version<'de, D: Deserializer<'de>>(d: D) -> Result<(), D::Error> {
+fn deserialize_jsonrpc_version<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<JsonRpcVersion, D::Error> {
     let actual = String::deserialize(d)?;
     if actual != JSONRPC_VERSION {
         return Err(serde::de::Error::custom(
@@ -69,7 +76,7 @@ fn deserialize_jsonrpc_version<'de, D: Deserializer<'de>>(d: D) -> Result<(), D:
             },
         ));
     }
-    Ok(())
+    Ok(JsonRpcVersion)
 }
 
 /// Required metadata on every mutating JSON-RPC request `params` object (Plan §8).
@@ -93,7 +100,7 @@ pub struct JsonRpcRequest<P = Value> {
         serialize_with = "serialize_jsonrpc_version",
         deserialize_with = "deserialize_jsonrpc_version"
     )]
-    version: (),
+    version: JsonRpcVersion,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<JsonRpcId>,
     pub method: RpcMethod,
@@ -103,7 +110,7 @@ pub struct JsonRpcRequest<P = Value> {
 impl<P> JsonRpcRequest<P> {
     pub fn new(id: JsonRpcId, method: RpcMethod, params: P) -> Self {
         Self {
-            version: (),
+            version: JsonRpcVersion,
             id: Some(id),
             method,
             params,
@@ -112,7 +119,7 @@ impl<P> JsonRpcRequest<P> {
 
     pub fn notification(method: RpcMethod, params: P) -> Self {
         Self {
-            version: (),
+            version: JsonRpcVersion,
             id: None,
             method,
             params,
@@ -168,7 +175,7 @@ pub enum JsonRpcOutcome<R> {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct JsonRpcResponse<R = Value> {
     #[serde(rename = "jsonrpc", serialize_with = "serialize_jsonrpc_version")]
-    version: (),
+    version: JsonRpcVersion,
     pub id: JsonRpcId,
     #[serde(flatten)]
     pub outcome: JsonRpcOutcome<R>,
@@ -219,7 +226,7 @@ impl<'de, R: Deserialize<'de>> Deserialize<'de> for JsonRpcResponse<R> {
             }
         };
         Ok(Self {
-            version: (),
+            version: JsonRpcVersion,
             id: raw.id,
             outcome,
         })
@@ -229,7 +236,7 @@ impl<'de, R: Deserialize<'de>> Deserialize<'de> for JsonRpcResponse<R> {
 impl<R> JsonRpcResponse<R> {
     pub fn ok(id: JsonRpcId, result: R) -> Self {
         Self {
-            version: (),
+            version: JsonRpcVersion,
             id,
             outcome: JsonRpcOutcome::Result(result),
         }
@@ -237,7 +244,7 @@ impl<R> JsonRpcResponse<R> {
 
     pub fn err(id: JsonRpcId, error: JsonRpcError) -> Self {
         Self {
-            version: (),
+            version: JsonRpcVersion,
             id,
             outcome: JsonRpcOutcome::Error(error),
         }

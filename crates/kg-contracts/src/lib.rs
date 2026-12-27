@@ -4,6 +4,7 @@
 //! zero I/O, and deterministic ordering (`BTreeMap`/`BTreeSet`) so they can
 //! be shared identically across native CLI/server builds and WASM targets.
 
+pub mod audit_evidence;
 pub mod corpus;
 pub mod evidence;
 pub mod id;
@@ -11,6 +12,12 @@ pub mod reducer;
 pub mod rpc;
 pub mod scorecard;
 
+pub use audit_evidence::{
+    evaluate_evidence_bundles, hex_lower, normalize_sha256, sha256_hex, AuditTarget,
+    EvidenceBundle, ExclusionApproval, ExclusionKind, HardCapKind, HardCapSignal, LoadedBundle,
+    Row1DispositionEvidence, SubgateEvidence, SubgateId, SubgateScore, SubgateScoring, SubgateSpec,
+    ALL_SUBGATE_SPECS, EVIDENCE_BUNDLE_SCHEMA,
+};
 pub use corpus::{
     CorpusNeed, CorpusTicket, CorpusTicketStatus, RelaxationLevel, WeightedLp, CORPUS_TICKET_SCHEMA,
 };
