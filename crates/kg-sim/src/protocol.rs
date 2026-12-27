@@ -162,6 +162,50 @@ pub struct SlotCue {
     pub required_register: Option<String>,
 }
 
+/// Mode of a rendered real-preview prompt (no internal lattice or LP identifiers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewDealMode {
+    Teach,
+    Review,
+    Optional,
+}
+
+/// Leak-free learner-facing prompt surface produced by the real preview engine.
+///
+/// Mirrors `kg_cli::preview` rendering: `explanation` and `example` are present ONLY
+/// when entering Teach mode; `support` is present ONLY outside Review mode;
+/// `placed_fragments` and `more_needed` come strictly from `kg_grade::LearnerView`
+/// (never unfilled slot counts, `slot_id`s, `lattice_id`, `target_lp`, or `answer`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreviewPromptSurface {
+    pub mode: PreviewDealMode,
+    pub prompt: String,
+    pub explanation: Option<String>,
+    pub example: Option<String>,
+    pub support: Vec<String>,
+    pub placed_fragments: Vec<String>,
+    pub more_needed: bool,
+    pub hint_shown: bool,
+    pub hint_text: Option<String>,
+}
+
+/// Leak-free learner-facing feedback surface produced by the real preview engine.
+///
+/// `hint_text` is populated ONLY in response to `session_hint`.
+/// `revealed_answer` is populated ONLY in response to `session_give_up`.
+/// `completed_sentence` is populated ONLY when the session reaches `Completed`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreviewFeedbackSurface {
+    pub feedback_code: String,
+    pub status: String,
+    pub placed_fragments: Vec<String>,
+    pub more_needed: bool,
+    pub required_register: Option<String>,
+    pub hint_text: Option<String>,
+    pub revealed_answer: Option<String>,
+    pub completed_sentence: Option<String>,
+}
+
 /// Delivered prompt view visible to a blind learner.
 ///
 /// Deliberately omits: answer keys, prereq graph, LP confusable lists,
@@ -180,6 +224,8 @@ pub struct BlindPromptView {
     /// True when the backend served a fallback consolidation prompt while async generation runs.
     pub corpus_fallback_active: bool,
     pub good_stopping_point: bool,
+    /// Populated by `RealPreviewBackend` with strictly leak-free rendered preview text & `LearnerView`.
+    pub surface: Option<PreviewPromptSurface>,
 }
 
 /// Delivered feedback view returned after `attempt.apply`, `attempt.submit`,
@@ -200,9 +246,12 @@ pub struct BlindFeedbackView {
     pub evidence_recorded: Vec<EvidenceKind>,
     pub corpus_fallback_active: bool,
     pub good_stopping_point: bool,
+    /// Populated by `RealPreviewBackend` with strictly leak-free feedback & `LearnerView`.
+    pub surface: Option<PreviewFeedbackSurface>,
 }
 
 /// Result of `session.next` / `session.resume`.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionNextResult {
     Prompt(BlindPromptView),

@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{bail, Context, Result};
 use kg_grade::{
     EvidenceKind as GradeEvidenceKind, GradeSession, LearnerView, RealizationLattice,
-    RegisterPolicy, SessionStatus, TurnOutcome,
+    RegisterPolicy, SessionStatus, SlotId, TurnOutcome,
 };
 use kg_input::InputEngine;
 use kg_schedule::{
@@ -100,7 +100,7 @@ struct CheckReport<'a> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DealMode {
+pub enum DealMode {
     Teach,
     Review,
     Optional,
@@ -140,8 +140,44 @@ enum Stage {
     OfferOptional,
 }
 
-trait PreviewClock {
+pub trait PreviewClock {
     fn now_ms(&self) -> i64;
+}
+
+/// Public snapshot of the current [`PreviewEngine`] stage (used by library callers such as `kg-sim`).
+#[allow(dead_code)] // `preview.rs` is also compiled privately via `main.rs` (`mod preview;`).
+#[derive(Debug, Clone)]
+pub enum PreviewStageSnapshot {
+    Unstarted,
+    Teach {
+        attempt_seq: u64,
+        item_idx: usize,
+    },
+    Practice {
+        attempt_seq: u64,
+        item_idx: usize,
+        mode: DealMode,
+        hint_shown: bool,
+        view: LearnerView,
+    },
+    Resolved {
+        item_idx: usize,
+        status: SessionStatus,
+        completed_sentence: Option<String>,
+        answer_revealed: bool,
+    },
+    OfferOptional,
+}
+
+/// Privileged internal state of the active practice attempt (for oracle harnesses only;
+/// never expose to learners).
+#[allow(dead_code)]
+#[derive(Debug, Clone)]
+pub struct PreviewAttemptOracle {
+    pub item_idx: usize,
+    pub mode: DealMode,
+    pub filled_slots: BTreeSet<SlotId>,
+    pub locked_branches: BTreeMap<String, String>,
 }
 
 struct SystemClock;
@@ -155,7 +191,7 @@ impl PreviewClock for SystemClock {
     }
 }
 
-struct PreviewEngine {
+pub struct PreviewEngine {
     loaded: LoadedPack,
     item_index: BTreeMap<String, usize>,
     scheduler: Fsrs7,
@@ -164,6 +200,8 @@ struct PreviewEngine {
     last_graded_tick: BTreeMap<String, ClockTick>,
     last_served_seq: BTreeMap<String, u64>,
     last_served_item: Option<String>,
+    last_finalized_mode: Option<DealMode>,
+    last_finalized_evidence: Vec<(String, ScheduleEvidenceKind)>,
     optional_cursor: usize,
     next_attempt_seq: u64,
     last_timestamp_ms: i64,
@@ -188,7 +226,8 @@ pub fn load_and_validate_pack(path: &Path) -> Result<LoadedPack> {
     parse_and_validate_pack_bytes(&raw_bytes)
 }
 
-fn parse_and_validate_pack_bytes(raw_bytes: &[u8]) -> Result<LoadedPack> {
+#[allow(dead_code)]
+pub fn parse_and_validate_pack_bytes(raw_bytes: &[u8]) -> Result<LoadedPack> {
     let text = std::str::from_utf8(raw_bytes).context("preview pack is not valid UTF-8")?;
     let pack: PreviewPack =
         serde_json::from_str(text).context("failed to parse preview pack JSON")?;
@@ -431,7 +470,7 @@ pub fn run_interactive(pack_path: &Path, state_db: Option<&Path>) -> Result<()> 
 }
 
 impl PreviewEngine {
-    fn open(loaded: LoadedPack, store: Option<Box<dyn EventStore>>) -> Result<Self> {
+    pub fn open(loaded: LoadedPack, store: Option<Box<dyn EventStore>>) -> Result<Self> {
         let scheduler = Fsrs7::new(DESIRED_RETENTION)
             .context("failed to initialize Fsrs7 scheduler for preview")?;
         let mut item_index = BTreeMap::new();
@@ -448,6 +487,8 @@ impl PreviewEngine {
             last_graded_tick: BTreeMap::new(),
             last_served_seq: BTreeMap::new(),
             last_served_item: None,
+            last_finalized_mode: None,
+            last_finalized_evidence: Vec::new(),
             optional_cursor: 0,
             next_attempt_seq: 1,
             last_timestamp_ms: 0,
@@ -459,16 +500,202 @@ impl PreviewEngine {
         Ok(engine)
     }
 
+    #[allow(dead_code)]
+    pub fn loaded(&self) -> &LoadedPack {
+        &self.loaded
+    }
+
+    #[allow(dead_code)]
+    pub fn labels(&self) -> &PreviewLabels {
+        &self.loaded.pack.labels
+    }
+
+    #[allow(dead_code)]
+    pub fn ingestor(&self) -> &EvidenceIngestor {
+        &self.ingestor
+    }
+
+    #[allow(dead_code)]
+    pub fn introduced_items(&self) -> &BTreeSet<String> {
+        &self.introduced_items
+    }
+
+    #[allow(dead_code)]
+    pub fn session_rev(&self) -> u64 {
+        self.session_rev
+    }
+
+    #[allow(dead_code)]
+    pub fn last_finalized_mode(&self) -> Option<DealMode> {
+        self.last_finalized_mode
+    }
+
+    #[allow(dead_code)]
+    pub fn last_finalized_evidence(&self) -> &[(String, ScheduleEvidenceKind)] {
+        &self.last_finalized_evidence
+    }
+
+    #[allow(dead_code)]
+    pub fn persisted_event_count(&self) -> Result<usize> {
+        match &self.store {
+            Some(store) => Ok(store
+                .read_events(PREVIEW_PROFILE_ID, 0)
+                .context("failed to read persisted preview events")?
+                .len()),
+            None => Ok(0),
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn stage_snapshot(&self) -> PreviewStageSnapshot {
+        match &self.stage {
+            Stage::Unstarted => PreviewStageSnapshot::Unstarted,
+            Stage::Teach {
+                attempt_seq,
+                item_idx,
+            } => PreviewStageSnapshot::Teach {
+                attempt_seq: *attempt_seq,
+                item_idx: *item_idx,
+            },
+            Stage::Practice(attempt) => PreviewStageSnapshot::Practice {
+                attempt_seq: attempt.attempt_seq,
+                item_idx: attempt.item_idx,
+                mode: attempt.mode,
+                hint_shown: attempt.hint_shown,
+                view: attempt.session.learner_view(),
+            },
+            Stage::Resolved(resolved) => PreviewStageSnapshot::Resolved {
+                item_idx: resolved.item_idx,
+                status: resolved.status,
+                completed_sentence: resolved.completed_sentence.clone(),
+                answer_revealed: resolved.answer_revealed,
+            },
+            Stage::OfferOptional => PreviewStageSnapshot::OfferOptional,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn active_practice_oracle(&self) -> Option<PreviewAttemptOracle> {
+        let Stage::Practice(attempt) = &self.stage else {
+            return None;
+        };
+        Some(PreviewAttemptOracle {
+            item_idx: attempt.item_idx,
+            mode: attempt.mode,
+            filled_slots: attempt.session.filled_slots().keys().cloned().collect(),
+            locked_branches: attempt.session.locked_branches().clone(),
+        })
+    }
+
+    #[allow(dead_code)]
+    pub fn has_due_review(&self, now_ms: i64) -> bool {
+        self.pick_due_review(now_ms).is_some()
+    }
+
+    #[allow(dead_code)]
+    pub fn earliest_next_due_tick(&self) -> Option<ClockTick> {
+        self.loaded
+            .pack
+            .items
+            .iter()
+            .filter_map(|item| self.item_due_tick(item))
+            .min()
+    }
+
+    #[allow(dead_code)]
+    pub fn ensure_started(&mut self, clock: &dyn PreviewClock, request_id: Uuid) -> Result<()> {
+        if matches!(self.stage, Stage::Unstarted) {
+            self.advance_after_resolved_with_id(clock, request_id)?;
+        } else if matches!(self.stage, Stage::OfferOptional) {
+            let now_ms = self.next_timestamp_ms(clock);
+            if let Some(due_idx) = self.pick_due_review(now_ms) {
+                let item_id = self.loaded.pack.items[due_idx].id.clone();
+                self.persist_action_with_id(
+                    ACTION_OPEN_REVIEW,
+                    Some(&item_id),
+                    now_ms,
+                    request_id,
+                )?;
+                self.apply_action(ACTION_OPEN_REVIEW, Some(&item_id), now_ms)?;
+            }
+        }
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn advance_after_resolved_id(
+        &mut self,
+        clock: &dyn PreviewClock,
+        request_id: Uuid,
+    ) -> Result<()> {
+        self.advance_after_resolved_with_id(clock, request_id)
+    }
+
+    #[allow(dead_code)]
+    pub fn open_optional_next(&mut self, clock: &dyn PreviewClock, request_id: Uuid) -> Result<()> {
+        let now_ms = self.next_timestamp_ms(clock);
+        let opt_idx = self.pick_optional_item();
+        let item_id = self.loaded.pack.items[opt_idx].id.clone();
+        self.persist_action_with_id(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms, request_id)?;
+        self.apply_action(ACTION_OPEN_OPTIONAL, Some(&item_id), now_ms)?;
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn begin_practice(&mut self, clock: &dyn PreviewClock, request_id: Uuid) -> Result<()> {
+        self.commit_and_apply_with_id(clock, ACTION_BEGIN_PRACTICE, None, request_id)?;
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn submit_committed(
+        &mut self,
+        clock: &dyn PreviewClock,
+        request_id: Uuid,
+        committed_text: &str,
+    ) -> Result<TurnOutcome> {
+        let outcome =
+            self.commit_and_apply_with_id(clock, ACTION_SUBMIT, Some(committed_text), request_id)?;
+        outcome.ok_or_else(|| anyhow::anyhow!("submit did not return a TurnOutcome"))
+    }
+
+    #[allow(dead_code)]
+    pub fn request_hint(&mut self, clock: &dyn PreviewClock, request_id: Uuid) -> Result<bool> {
+        let already_shown = match &self.stage {
+            Stage::Practice(attempt) => attempt.hint_shown,
+            _ => bail!("invalid preview hint request outside practice stage"),
+        };
+        if !already_shown {
+            self.commit_and_apply_with_id(clock, ACTION_HINT, None, request_id)?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn give_up(&mut self, clock: &dyn PreviewClock, request_id: Uuid) -> Result<()> {
+        self.commit_and_apply_with_id(clock, ACTION_GIVE_UP, None, request_id)?;
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn challenge(
+        &mut self,
+        clock: &dyn PreviewClock,
+        request_id: Uuid,
+        committed_arg: Option<&str>,
+    ) -> Result<()> {
+        self.commit_and_apply_with_id(clock, ACTION_CHALLENGE, committed_arg, request_id)?;
+        Ok(())
+    }
+
     fn session_id(&self) -> String {
         format!("preview-{}", self.loaded.sha256)
     }
 
     fn content_edition(&self) -> String {
         format!("dev-preview:{}", self.loaded.sha256)
-    }
-
-    fn labels(&self) -> &PreviewLabels {
-        &self.loaded.pack.labels
     }
 
     fn replay_persisted_events(&mut self) -> Result<()> {
@@ -538,6 +765,16 @@ impl PreviewEngine {
         argument: Option<&str>,
         server_ms: i64,
     ) -> Result<()> {
+        self.persist_action_with_id(action, argument, server_ms, Uuid::new_v4())
+    }
+
+    fn persist_action_with_id(
+        &mut self,
+        action: &str,
+        argument: Option<&str>,
+        server_ms: i64,
+        request_id: Uuid,
+    ) -> Result<()> {
         let Some(store) = self.store.as_ref() else {
             return Ok(());
         };
@@ -554,7 +791,7 @@ impl PreviewEngine {
         let input = CommitInput {
             profile_id: PREVIEW_PROFILE_ID.to_owned(),
             session_id: session_id.clone(),
-            request_id: Uuid::new_v4(),
+            request_id,
             method: PREVIEW_METHOD.to_owned(),
             request_hash: request_fingerprint(PREVIEW_METHOD, &params),
             expected_session_rev: self.session_rev,
@@ -581,8 +818,18 @@ impl PreviewEngine {
         action: &str,
         argument: Option<&str>,
     ) -> Result<Option<TurnOutcome>> {
+        self.commit_and_apply_with_id(clock, action, argument, Uuid::new_v4())
+    }
+
+    fn commit_and_apply_with_id(
+        &mut self,
+        clock: &dyn PreviewClock,
+        action: &str,
+        argument: Option<&str>,
+        request_id: Uuid,
+    ) -> Result<Option<TurnOutcome>> {
         let server_ms = self.next_timestamp_ms(clock);
-        self.persist_action(action, argument, server_ms)?;
+        self.persist_action_with_id(action, argument, server_ms, request_id)?;
         self.apply_action(action, argument, server_ms)
     }
 
@@ -738,6 +985,8 @@ impl PreviewEngine {
             .insert(item.id.clone(), attempt.attempt_seq);
         self.last_served_item = Some(item.id.clone());
 
+        self.last_finalized_mode = Some(attempt.mode);
+        self.last_finalized_evidence.clear();
         if attempt.mode != DealMode::Optional && !attempt.evidence_ingested {
             let tick = ClockTick::from_millis_floor(server_ms);
             let opportunity_id = format!("preview:{}:{}", self.loaded.sha256, attempt.attempt_seq);
@@ -761,6 +1010,8 @@ impl PreviewEngine {
                     .with_context(|| {
                         format!("failed to ingest preview evidence for {}", lp_id.as_str())
                     })?;
+                self.last_finalized_evidence
+                    .push((lp_id.as_str().to_owned(), mapped_kind));
             }
             self.last_graded_tick.insert(item.id.clone(), tick);
             attempt.evidence_ingested = true;
@@ -774,6 +1025,17 @@ impl PreviewEngine {
             answer_revealed,
         });
         Ok(())
+    }
+
+    #[allow(dead_code)]
+    fn item_due_tick(&self, item: &PreviewItem) -> Option<ClockTick> {
+        if let Some(rec) = self.ingestor.record(&item.target_lp) {
+            Some(rec.raw_due_at.max(rec.next_eligible_at))
+        } else {
+            self.last_graded_tick
+                .get(&item.id)
+                .map(|prev_tick| prev_tick.add_secs(DEFAULT_T_MIN_SAME_DAY_SECS))
+        }
     }
 
     fn pick_due_review(&self, now_ms: i64) -> Option<usize> {
@@ -834,13 +1096,21 @@ impl PreviewEngine {
     }
 
     fn advance_after_resolved(&mut self, clock: &dyn PreviewClock) -> Result<()> {
+        self.advance_after_resolved_with_id(clock, Uuid::new_v4())
+    }
+
+    fn advance_after_resolved_with_id(
+        &mut self,
+        clock: &dyn PreviewClock,
+        request_id: Uuid,
+    ) -> Result<()> {
         let now_ms = self.next_timestamp_ms(clock);
         if let Some((mode, idx)) = self.pick_scheduled_next(now_ms) {
             let item_id = self.loaded.pack.items[idx].id.clone();
-            self.persist_action(mode.action_name(), Some(&item_id), now_ms)?;
+            self.persist_action_with_id(mode.action_name(), Some(&item_id), now_ms, request_id)?;
             self.apply_action(mode.action_name(), Some(&item_id), now_ms)?;
         } else {
-            self.persist_action(ACTION_OFFER_OPTIONAL, None, now_ms)?;
+            self.persist_action_with_id(ACTION_OFFER_OPTIONAL, None, now_ms, request_id)?;
             self.apply_action(ACTION_OFFER_OPTIONAL, None, now_ms)?;
         }
         Ok(())

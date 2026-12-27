@@ -333,6 +333,7 @@ pub fn run_blind_learner<B: SimBackend>(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn observe_reveal(
     memory: &mut BTreeMap<String, CueMemory>,
     cue: &str,

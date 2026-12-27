@@ -55,6 +55,7 @@ pub struct SymbolFixture {
     pub sentences: Vec<SymbolSentence>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn lp(
     id: &str,
     kind: LpKind,

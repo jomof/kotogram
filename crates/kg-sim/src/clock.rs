@@ -128,7 +128,7 @@ pub fn plan_sessions(
                 }
             }
             AttendanceRegime::MixedRealistic => {
-                if day >= 10 && day < 16 {
+                if (10..16).contains(&day) {
                     had_gap = true;
                     (true, 0, false, 16 - day)
                 } else if is_weekend {

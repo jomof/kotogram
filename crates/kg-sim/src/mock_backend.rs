@@ -375,6 +375,7 @@ impl MockBackend {
             required_register: active.required_register.clone(),
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         }
     }
 
@@ -805,6 +806,7 @@ impl SimBackend for MockBackend {
             evidence_recorded: vec![],
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         };
         self.rev = SessionRev(self.rev.0 + 1);
         self.idempotency_cache.insert(
@@ -968,6 +970,7 @@ impl SimBackend for MockBackend {
             evidence_recorded,
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         };
 
         if !completed {
@@ -1033,6 +1036,7 @@ impl SimBackend for MockBackend {
             evidence_recorded,
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         };
         self.active = Some(active);
         self.rev = SessionRev(self.rev.0 + 1);
@@ -1106,6 +1110,7 @@ impl SimBackend for MockBackend {
             evidence_recorded,
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         };
         self.rev = SessionRev(self.rev.0 + 1);
         self.idempotency_cache.insert(
@@ -1194,6 +1199,7 @@ impl SimBackend for MockBackend {
             evidence_recorded,
             corpus_fallback_active: active.corpus_fallback_active,
             good_stopping_point: active.good_stopping_point,
+            surface: None,
         };
         self.rev = SessionRev(self.rev.0 + 1);
         self.idempotency_cache.insert(

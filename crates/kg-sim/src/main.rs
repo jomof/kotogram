@@ -3,16 +3,35 @@
 //! Usage:
 //!   kg-sim run [--seeds N] [--mode offline|growth|both] [--pretty]
 //!   kg-sim repro-deadlock [--seed S] [--pretty]
+//!   kg-sim [preview] --preview-pack <PATH> [--seeds 1,2,3,4,5] [--days N]
+//!                    [--state-db-dir <DIR>] [--out <PATH>] [--pretty]
+
+use std::path::PathBuf;
 
 use kg_sim::driver::{run_forced_deadlock_repro, run_multi_seed_suite, DEFAULT_SEEDS};
 use kg_sim::protocol::SimMode;
+use kg_sim::real_preview::run_real_preview_suite;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let cmd = args.first().map(String::as_str).unwrap_or("run");
     let pretty = args.iter().any(|a| a == "--pretty");
+    let has_preview_pack = args.iter().any(|a| a == "--preview-pack");
+    let first = args.first().map(String::as_str).unwrap_or("run");
 
-    match cmd {
+    if first == "preview" || has_preview_pack {
+        let start = if first == "preview" || first == "run" {
+            1
+        } else {
+            0
+        };
+        if let Err(err) = run_preview_cli(&args[start..], pretty) {
+            eprintln!("error: {err:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    match first {
         "run" => {
             let mut seed_count = DEFAULT_SEEDS.len();
             let mut mode_arg = "both".to_string();
@@ -77,8 +96,104 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown subcommand '{other}'. expected: run | repro-deadlock");
+            eprintln!(
+                "unknown subcommand '{other}'. expected: run | preview | repro-deadlock (or pass --preview-pack <PATH>)"
+            );
             std::process::exit(2);
         }
     }
+}
+
+fn run_preview_cli(args: &[String], pretty: bool) -> anyhow::Result<()> {
+    let mut pack_path: Option<PathBuf> = None;
+    let mut seeds: Vec<u64> = vec![1, 2, 3, 4, 5];
+    let mut days = 35u64;
+    let mut out_path: Option<PathBuf> = None;
+    let mut state_db_dir: Option<PathBuf> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--preview-pack" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| anyhow::anyhow!("--preview-pack requires a path"))?;
+                pack_path = Some(PathBuf::from(v));
+                i += 1;
+            }
+            "--seeds" => {
+                let v = args.get(i + 1).ok_or_else(|| {
+                    anyhow::anyhow!("--seeds requires comma-separated u64 values")
+                })?;
+                seeds = parse_seed_list(v)?;
+                i += 1;
+            }
+            "--days" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| anyhow::anyhow!("--days requires an integer"))?;
+                days = v
+                    .parse::<u64>()
+                    .map_err(|e| anyhow::anyhow!("invalid --days value {v:?}: {e}"))?
+                    .max(1);
+                i += 1;
+            }
+            "--out" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| anyhow::anyhow!("--out requires a path"))?;
+                out_path = Some(PathBuf::from(v));
+                i += 1;
+            }
+            "--state-db-dir" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| anyhow::anyhow!("--state-db-dir requires a directory path"))?;
+                state_db_dir = Some(PathBuf::from(v));
+                i += 1;
+            }
+            "--pretty" => {}
+            unknown => anyhow::bail!("unknown argument {unknown:?} in preview mode"),
+        }
+        i += 1;
+    }
+
+    let pack_path =
+        pack_path.ok_or_else(|| anyhow::anyhow!("preview mode requires --preview-pack <PATH>"))?;
+    let report = run_real_preview_suite(&pack_path, &seeds, days, state_db_dir.as_deref())?;
+    let encoded = if pretty || out_path.is_some() {
+        serde_json::to_string_pretty(&report)?
+    } else {
+        serde_json::to_string(&report)?
+    };
+
+    if let Some(path) = out_path {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent)?;
+            }
+        }
+        std::fs::write(&path, format!("{encoded}\n"))?;
+    } else {
+        println!("{encoded}");
+    }
+    Ok(())
+}
+
+fn parse_seed_list(raw: &str) -> anyhow::Result<Vec<u64>> {
+    let mut seeds = Vec::new();
+    for part in raw.split(',') {
+        let trimmed = part.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let val = trimmed
+            .parse::<u64>()
+            .map_err(|e| anyhow::anyhow!("invalid seed {trimmed:?}: {e}"))?;
+        seeds.push(val);
+    }
+    if seeds.is_empty() {
+        anyhow::bail!("--seeds must contain at least one integer");
+    }
+    Ok(seeds)
 }

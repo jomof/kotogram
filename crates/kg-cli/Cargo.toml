@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 description = "Kotogram CLI binary (`kg`) providing `kg audit` and `kg play` symbolic smoke loop."
 
+[lib]
+name = "kg_cli"
+path = "src/lib.rs"
+
 [[bin]]
 name = "kg"
 path = "src/main.rs"
