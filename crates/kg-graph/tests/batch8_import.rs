@@ -1,0 +1,1909 @@
+//! Integration tests verifying the Batch 8 disposition manifest and staged
+//! `kotogram-lp/v1` + verbatim companion content import.
+//!
+//! Kept in `kg-graph` (mirroring `batch0_import.rs`..`batch4_import.rs`) so
+//! zero `Cargo.toml` or `Cargo.lock` edits are required and all checks run
+//! cleanly on an offline clone without referencing local scratch paths.
+
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use kg_contracts::{
+    AuditTarget, EVIDENCE_BUNDLE_SCHEMA, EditionId as ContractEditionId, EvidenceBundle,
+    ExclusionApproval, LEGACY_YAML_DENOMINATOR, LetterGrade, LoadedBundle, Row1DispositionEvidence,
+    RowStatus, evaluate_evidence_bundles, normalize_sha256, sha256_hex,
+};
+use kg_graph::{
+    ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker, ConfusableDirection, CycleKind,
+    FixtureOrigin, GraduationMode, IntroStatus, LineageOrigin, LineageStatus, LpGraph, LpId,
+    PromptId, ReferentHonorification, RootKind, SCHEMA_VERSION, SolveConfig, audit_graph,
+    audit_graph_file, detect_draft_cycles,
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+const B8_SOURCE_DISPOSITIONS_SHA256: &str =
+    "78fc049181454b5f693667be514d018a8de1dfbeff94b4fa2ddb175c354ddf9d";
+const B8_SOURCE_CONTENT_SHA256: &str =
+    "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
+const B8_REVIEW_VERDICTS_SHA256: &str =
+    "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
+const B8_REVIEW_REPORT_SHA256: &str =
+    "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db";
+const B8_SOURCE_MANIFEST_SHA256: &str =
+    "ff769eb63c2157749e752982c3bff2c531d8ce3ad3f65cdf0b128c8fe1f9cf4c";
+
+const BRIDGE_B_SOURCE_CONTENT_SHA256: &str =
+    "a9ede436b22e2daf3a9e9a04295181fb20f1b550c0258a666983469839ad7c24";
+const BRIDGE_B_REVIEW_REPORT_SHA256: &str =
+    "e2b1149db1e61088da2606e9815e9574707a882df50bd7a49702597aca165d56";
+const P2B_SOURCE_CONTENT_SHA256: &str =
+    "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66";
+const P2B_REVIEW_REPORT_SHA256: &str =
+    "10a77f5fc94f38005e20ea89024c6422e0e82256cc395458e5ede413c3e60037";
+const MORPH_BRIDGE_SOURCE_CONTENT_SHA256: &str =
+    "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19";
+const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
+    "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
+const P1_SOURCE_CONTENT_SHA256: &str =
+    "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3";
+const P1_REVIEW_REPORT_SHA256: &str =
+    "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6";
+const B6_SOURCE_CONTENT_SHA256: &str =
+    "775bb9db95d550089ff8dd467a63395669e50b4ebedae20d65a3ccca370d721b";
+
+const B8_MERGE_NI_STATIC_FILE: &str = "に (static location・time).yaml";
+const B8_MERGE_NI_DEST_FILE: &str = "に (target・destination).yaml";
+const B8_IMPORT_WA_CONTRAST_FILE: &str = "は (topic and contrast).yaml";
+const B8_QUAR_TE_OKU_FILE: &str = "ておく (to do in advance).yaml";
+const B8_QUAR_HUMBLE_SPLIT_FILE: &str = "お[Verb-stem]する・いたす (humble action - kenjougo).yaml";
+const B8_QUAR_NANDEMO_ANY_FILE: &str = "何でも (anything・everything).yaml";
+const B8_QUAR_TAMAE_FILE: &str = "たまえ (light command).yaml";
+const B8_QUAR_NI_KAKETE_WA_FILE: &str = "にかけては (when it comes to).yaml";
+
+const QUARANTINED_FILE_LP_IDS: [&str; 2] = ["lp:gram.go-suru.humble", "lp:gram.o-suru.humble"];
+
+const DEFECT_LP_IDS: [&str; 4] = [
+    "lp:gram.ni-kakete-wa.when-it-comes-to-skill",
+    "lp:gram.tamae.superior-command",
+    "lp:gram.te-oku.preparatory",
+    "lp:lex.itasu.do-humble",
+];
+
+const EXISTING_STAGED_PACKS: [&str; 12] = [
+    "starter",
+    "p1",
+    "p2a",
+    "p2b",
+    "p3",
+    "bridge-b",
+    "morph-bridge",
+    "batch0",
+    "batch1",
+    "batch2",
+    "batch3",
+    "batch4",
+];
+
+const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
+    ("lp:gram.ni.passive-agent", "starter"),
+    ("lp:gram.ni.source-giver", "starter"),
+    ("lp:gram.no.noun-link", "p2a"),
+    ("lp:gram.passive.adversative-indirect", "starter"),
+];
+
+const EXPECTED_B8_LEARNING_POINTS_SHA256: &str =
+    "cb91cbd31df988aa1806ce64dbff89b273ea2c9a8562a52d71f8eff23902b717";
+const EXPECTED_B8_RULES_SHA256: &str =
+    "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
+const EXPECTED_B8_ID_CROSSWALK_SHA256: &str =
+    "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a";
+
+struct LpPin {
+    id: &'static str,
+    sha256: &'static str,
+    strings: usize,
+    chars: usize,
+}
+
+const EXPECTED_B8_LP_PINS: [LpPin; 18] = [
+    LpPin {
+        id: "lp:morph.na-adj.predicative",
+        sha256: "60d17315c7450759433316f2389b065af8c3fa25ef5dd43c50f94c12a2760364",
+        strings: 726,
+        chars: 9_168,
+    },
+    LpPin {
+        id: "lp:morph.na-adj.attributive",
+        sha256: "ccc8927c7117756c7d00aaec94ab6cfed3021e1a01ed4e38165a16e82a51e37b",
+        strings: 803,
+        chars: 9_795,
+    },
+    LpPin {
+        id: "lp:gram.wa.contrastive",
+        sha256: "6c84318be528e3942fdae22bd9c4ee64119ba478fd246f84dc598c05b7af11d5",
+        strings: 777,
+        chars: 9_400,
+    },
+    LpPin {
+        id: "lp:gram.te-aru.intentional-result",
+        sha256: "edf89a1d294fece3e96bd1fb56d66c284d384d47c68aec7beb08d93151b05d64",
+        strings: 810,
+        chars: 10_278,
+    },
+    LpPin {
+        id: "lp:gram.juju.te-morau-itadaku",
+        sha256: "677d0cb264314081f3fc7276629b080780d22fd5f6fb03a665ddebf6bb63a370",
+        strings: 940,
+        chars: 12_148,
+    },
+    LpPin {
+        id: "lp:gram.te-miru.attempt",
+        sha256: "e1d82e5d1b64599568755dc3171dedc7b3158d38d3eee184b14d4bcd47f7adc2",
+        strings: 733,
+        chars: 9_647,
+    },
+    LpPin {
+        id: "lp:gram.yori.more-degree",
+        sha256: "c536ea97ff5daa0d0c9946802242e71a7a8852300749a37b14c9223e2e5d6270",
+        strings: 953,
+        chars: 11_483,
+    },
+    LpPin {
+        id: "lp:lex.muki.facing-way",
+        sha256: "54989c5dfb1aef96b66fc54598dd778f30e5e6f2362da548e16c7ebbec5e2429",
+        strings: 914,
+        chars: 10_437,
+    },
+    LpPin {
+        id: "lp:gram.muki.suited-to",
+        sha256: "9afee2e6611a522f6b9c2176095d70cf91e02a81061dab8d992d2f1491a34667",
+        strings: 904,
+        chars: 10_056,
+    },
+    LpPin {
+        id: "lp:disc.nandemo.apparently",
+        sha256: "2c6faedc1ba9299ccb7be3231afdcdf90feed4b151675075bb9629fae6cb0e92",
+        strings: 963,
+        chars: 11_516,
+    },
+    LpPin {
+        id: "lp:gram.soretomo.or-question",
+        sha256: "ece5f583523cd249f96be9b66df6212222fbbab02d486fe4abbe0c9af5da24ce",
+        strings: 1_026,
+        chars: 12_237,
+    },
+    LpPin {
+        id: "lp:gram.to-iu-mono-da.thats-what-it-is",
+        sha256: "68cc7b3133098d31ecbb0b7cb32bd8dffbf9041ee685c859861b2bb39b408648",
+        strings: 1_085,
+        chars: 13_134,
+    },
+    LpPin {
+        id: "lp:gram.to-shite-mo.even-supposing",
+        sha256: "3fd347b937053945a6a5864a751a4e3cced58ec387971980632624480284a6be",
+        strings: 880,
+        chars: 11_142,
+    },
+    LpPin {
+        id: "lp:gram.atte-no.owes-its-existence",
+        sha256: "87237e3d22eff26d6405e42a308f2735cb4fdfe624087da5abe118d935022be4",
+        strings: 746,
+        chars: 9_806,
+    },
+    LpPin {
+        id: "lp:gram.gatera.while-at-it",
+        sha256: "d5a9d98f76720f2542b770e8b99514c954b83eae26764f4ce96529f52816f9f6",
+        strings: 898,
+        chars: 11_282,
+    },
+    LpPin {
+        id: "lp:gram.sura.even",
+        sha256: "dbbb62154a4d4bfbf3d00dbc3599426fda737e1717d0d5da836732ae92a402e5",
+        strings: 866,
+        chars: 10_522,
+    },
+    LpPin {
+        id: "lp:gram.to-iou-ka.how-to-put-it",
+        sha256: "9874a7b328a1e8713ceaae83f0c5c842a36d8612cfaf216219e5662c636270bf",
+        strings: 935,
+        chars: 11_416,
+    },
+    LpPin {
+        id: "lp:gram.ni-atte.under-circumstances",
+        sha256: "85c08f6c03f090fe6cd2e04729d970661603e4ff394c56cc4fd9234c3b115f26",
+        strings: 917,
+        chars: 11_559,
+    },
+];
+
+#[derive(Debug, Deserialize)]
+struct Batch8Manifest {
+    schema: String,
+    batch: String,
+    edition: String,
+    staged_content_rubric_eligible: bool,
+    provenance: Batch8Provenance,
+    summary: Batch8Summary,
+    exclusions: Vec<ExclusionApproval>,
+    files: Vec<Batch8Entry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Batch8Provenance {
+    author_ids: Vec<String>,
+    reviewer_id: String,
+    reviewer_is_human_native_jp: bool,
+    reviewer_is_blind_to_keys: bool,
+    review_lease: String,
+    review_fence: u64,
+    review_verdicts_sha256: String,
+    review_report_sha256: String,
+    source_dispositions_sha256: String,
+    source_content_sha256: String,
+    source_manifest_sha256: String,
+    legacy_prose_copied: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct Batch8Summary {
+    denominator: u64,
+    batch_files_total: u64,
+    audited_dispositions: u64,
+    quarantined: u64,
+    excluded_approved: u64,
+    required_import_total: u64,
+    strict_imported_complete: u64,
+    split_sources_total: u64,
+    split_sources_complete: u64,
+    accepted_lp_count: u64,
+    staged_lp_count: u64,
+    review_accepted_lp_count: u64,
+    quarantined_file_accepted_lp_count: u64,
+    held_lp_count: u64,
+    defect_lp_count: u64,
+    accepted_sentence_count: u64,
+    review_accepted_sentence_count: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct Batch8Entry {
+    file: String,
+    rel_path: String,
+    sha256: String,
+    jlpt: String,
+    disposition: String,
+    merged_into_lp_id: Option<String>,
+    merged_into_graph_ref: Option<String>,
+    merge: Option<MergeMetadata>,
+    other_lps_covering_part: Vec<OtherLpCoverage>,
+    other_lps_covering_part_graph_refs: BTreeMap<String, String>,
+    status: String,
+    disposition_verdict: String,
+    ready_for_publish_batch_strict: bool,
+    quarantine_reason: Option<String>,
+    descendant_lp_ids: Vec<String>,
+    owed_descendant_lp_ids: Vec<String>,
+    exclusion_approval: Option<ExclusionApproval>,
+    descendant_lp_verdicts: BTreeMap<String, String>,
+    author_ids: Vec<String>,
+    reviewer_id: String,
+    review_verdicts_sha256: String,
+    source_rights_notes: SourceRightsNotes,
+    merge_locks: Vec<MergeLock>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MergeMetadata {
+    target_lp: String,
+    target_pack_sha256: String,
+    target_sentences: Vec<String>,
+    target_review: TargetReview,
+}
+
+#[derive(Debug, Deserialize)]
+struct OtherLpCoverage {
+    lp: String,
+    covers: String,
+    pack_sha256: String,
+    sentences: Vec<String>,
+    review: TargetReview,
+}
+
+#[derive(Debug, Deserialize)]
+struct TargetReview {
+    verdict: String,
+    sha256: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct SourceRightsNotes {
+    text_copied: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct MergeLock {
+    file: String,
+    batch: u64,
+    sha256: String,
+    verified_on_disk_and_plan: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorManifest {
+    provenance: PriorProvenance,
+    summary: PriorSummary,
+    #[serde(default)]
+    exclusions: Vec<ExclusionApproval>,
+    files: Vec<PriorFileEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorProvenance {
+    author_ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummary {
+    denominator: u64,
+    audited_dispositions: u64,
+    quarantined: u64,
+    excluded_approved: u64,
+    strict_imported_complete: u64,
+    split_sources_total: u64,
+    split_sources_complete: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorFileEntry {
+    file: String,
+    rel_path: String,
+    sha256: String,
+    descendant_lp_ids: Vec<String>,
+}
+
+#[derive(Clone, Copy)]
+enum OverlapPolicy {
+    KeepSupportPack,
+    KeepBatch0,
+    UnionBundles,
+}
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("resolve workspace root")
+}
+
+fn assert_no_local_paths(raw: &str, label: &str) {
+    assert!(!raw.contains("/usr/local"), "{label}: local absolute path");
+    assert!(!raw.contains("jomof"), "{label}: local username leak");
+    assert!(
+        !raw.contains("kotogram.hold"),
+        "{label}: kotogram.hold path"
+    );
+}
+
+fn assert_lower_sha256(digest: &str, label: &str) {
+    let normalized =
+        normalize_sha256(digest).unwrap_or_else(|e| panic!("{label}: invalid sha256: {e}"));
+    assert_eq!(digest, normalized, "{label}: sha256 must be bare lowercase");
+}
+
+fn count_strings_and_chars(value: &Value) -> (usize, usize) {
+    match value {
+        Value::String(s) => (1, s.chars().count()),
+        Value::Array(items) => items.iter().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Object(map) => map.values().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Null | Value::Bool(_) | Value::Number(_) => (0, 0),
+    }
+}
+
+fn assert_no_structural_or_cycle_blockers(blockers: &[Blocker], label: &str) {
+    for blocker in blockers {
+        match blocker {
+            Blocker::UnsatisfiableAndOrCycle { .. }
+            | Blocker::LineageCycle { .. }
+            | Blocker::InvalidLineage { .. }
+            | Blocker::InvalidSchemaVersion { .. }
+            | Blocker::EmptyGraph
+            | Blocker::KeyMismatch { .. }
+            | Blocker::EditionMismatch { .. }
+            | Blocker::DuplicateSlug { .. }
+            | Blocker::InvalidIdentifier { .. }
+            | Blocker::SelfReferenceLink { .. }
+            | Blocker::InvalidLinkWeight { .. }
+            | Blocker::InvalidConfusable { .. }
+            | Blocker::AsymmetricConfusable { .. }
+            | Blocker::EmptyPrereqBundle { .. }
+            | Blocker::InvalidRootHasPrereqs { .. }
+            | Blocker::InvalidUtilityInterval { .. }
+            | Blocker::TargetInRequiredSupport { .. }
+            | Blocker::ScaffoldNotInRequiredSupport { .. }
+            | Blocker::DisallowedScaffold { .. } => {
+                panic!("{label}: unexpected structural/cycle blocker: {blocker:?}");
+            }
+            Blocker::MissingRoot { .. }
+            | Blocker::MissingReference { .. }
+            | Blocker::InvalidIntro { .. }
+            | Blocker::MissingSupportPrompt { .. }
+            | Blocker::UndeclaredRoot { .. }
+            | Blocker::InvalidAtomicRootNeedsSupport { .. }
+            | Blocker::ProvidedScaffoldNeverProduced { .. }
+            | Blocker::ScaffoldOnlyTrap { .. }
+            | Blocker::BlockedByUpstream { .. } => {}
+        }
+    }
+}
+
+fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
+    let raw = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    assert_no_local_paths(&raw, &path.display().to_string());
+
+    let graph: LpGraph =
+        serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+
+    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let top = raw_val.as_object_mut().expect("top-level object");
+    assert_eq!(
+        top.get("edition_digest"),
+        Some(&Value::Null),
+        "{}: edition_digest must be explicit null while unratified",
+        path.display()
+    );
+    top.remove("edition_digest");
+    let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
+    assert_eq!(
+        raw_val,
+        roundtrip_val,
+        "{}: must strictly match canonical LpGraph fields",
+        path.display()
+    );
+    graph
+}
+
+fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPolicy) -> LpGraph {
+    let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS.iter().copied().collect();
+    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut seen_overlaps = BTreeSet::new();
+
+    for (&pack_name, graph) in packs {
+        merged
+            .external_scaffolds
+            .extend(graph.external_scaffolds.iter().cloned());
+
+        for (lp_id, node) in &graph.nodes {
+            if let Some(existing) = merged.nodes.get_mut(lp_id) {
+                let canonical_support = overlap_map
+                    .get(lp_id.as_str())
+                    .copied()
+                    .unwrap_or_else(|| panic!("unexpected LP overlap `{lp_id}` in `{pack_name}`"));
+                seen_overlaps.insert(lp_id.as_str().to_owned());
+                let was_scaffold = existing.allow_as_temp_scaffold;
+                match policy {
+                    OverlapPolicy::KeepSupportPack => {
+                        if pack_name == canonical_support {
+                            *existing = node.clone();
+                        }
+                    }
+                    OverlapPolicy::KeepBatch0 => {
+                        if pack_name == "batch0" {
+                            *existing = node.clone();
+                        }
+                    }
+                    OverlapPolicy::UnionBundles => {
+                        let mut existing_sets: BTreeSet<BTreeSet<LpId>> = existing
+                            .prereqs
+                            .iter()
+                            .map(|b| b.required.clone())
+                            .collect();
+                        for b in &node.prereqs {
+                            if existing_sets.insert(b.required.clone()) {
+                                let mut cloned = b.clone();
+                                cloned.bundle_id = format!("{pack_name}_{}", cloned.bundle_id);
+                                existing.prereqs.push(cloned);
+                            }
+                        }
+                    }
+                }
+                existing.allow_as_temp_scaffold |= was_scaffold || node.allow_as_temp_scaffold;
+            } else {
+                merged.nodes.insert(lp_id.clone(), node.clone());
+            }
+        }
+
+        for (prompt_id, prompt) in &graph.prompts {
+            let prev = merged.prompts.insert(prompt_id.clone(), prompt.clone());
+            assert!(
+                prev.is_none(),
+                "unexpected prompt ID collision `{prompt_id}` in `{pack_name}`"
+            );
+        }
+    }
+
+    let expected_overlaps: BTreeSet<String> = overlap_map.keys().map(|s| (*s).to_owned()).collect();
+    assert_eq!(seen_overlaps, expected_overlaps);
+    merged
+}
+
+fn build_simulated_approved_graph(source: &LpGraph) -> LpGraph {
+    let mut sim = source.clone();
+    let in_graph: BTreeSet<LpId> = sim.nodes.keys().cloned().collect();
+    sim.external_scaffolds.clear();
+
+    for node in sim.nodes.values_mut() {
+        node.intro_spec.status = IntroStatus::Approved;
+        node.intro_spec.reviewer_id = Some("sim-verifier".to_owned());
+        let mut kept_bundles = Vec::new();
+        for mut bundle in std::mem::take(&mut node.prereqs) {
+            bundle.required.retain(|req| in_graph.contains(req));
+            if !bundle.required.is_empty() {
+                kept_bundles.push(bundle);
+            }
+        }
+        node.prereqs = kept_bundles;
+        if node.prereqs.is_empty() {
+            node.root = Some(RootKind::AtomicUtterance);
+        } else {
+            node.root = None;
+        }
+    }
+
+    for prompt in sim.prompts.values_mut() {
+        prompt.status = ApprovalStatus::Approved;
+        prompt.external_scaffolds.clear();
+        prompt.required_support.retain(|s| in_graph.contains(s));
+        prompt
+            .scaffolded_support
+            .retain(|s| prompt.required_support.contains(s));
+        if sim
+            .nodes
+            .get(&prompt.target_lp)
+            .is_some_and(|n| n.root == Some(RootKind::AtomicUtterance))
+        {
+            prompt.required_support.clear();
+            prompt.scaffolded_support.clear();
+        }
+    }
+
+    sim
+}
+
+fn load_batch8_dispositions(root: &Path) -> (String, Batch8Manifest) {
+    let path = root.join("data/dispositions/batch8.json");
+    let raw = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+    let manifest: Batch8Manifest = serde_json::from_str(&raw)
+        .unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()));
+    (raw, manifest)
+}
+
+fn load_prior_manifest(root: &Path, rel: &str) -> PriorManifest {
+    let raw = fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"));
+    serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {rel}: {e}"))
+}
+
+#[test]
+fn batch8_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches() {
+    let root = repo_root();
+    let (raw, manifest) = load_batch8_dispositions(&root);
+    assert_no_local_paths(&raw, "batch8.json");
+
+    assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
+    assert_eq!(manifest.batch, "batch8");
+    assert_eq!(manifest.edition, "unratified");
+    assert!(!manifest.staged_content_rubric_eligible);
+
+    let prov = &manifest.provenance;
+    assert_eq!(prov.author_ids, vec!["curator-b9"]);
+    assert_eq!(prov.reviewer_id, "review-b9");
+    assert_eq!(prov.review_lease, "lse_128");
+    assert_eq!(prov.review_fence, 128);
+    assert!(!prov.reviewer_is_human_native_jp);
+    assert!(!prov.reviewer_is_blind_to_keys);
+    assert!(!prov.legacy_prose_copied);
+    assert_eq!(prov.review_verdicts_sha256, B8_REVIEW_VERDICTS_SHA256);
+    assert_eq!(prov.review_report_sha256, B8_REVIEW_REPORT_SHA256);
+    assert_eq!(
+        prov.source_dispositions_sha256,
+        B8_SOURCE_DISPOSITIONS_SHA256
+    );
+    assert_eq!(prov.source_content_sha256, B8_SOURCE_CONTENT_SHA256);
+    assert_eq!(prov.source_manifest_sha256, B8_SOURCE_MANIFEST_SHA256);
+
+    let sum = &manifest.summary;
+    assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
+    assert_eq!(sum.batch_files_total, 25);
+    assert_eq!(sum.audited_dispositions, 20);
+    assert_eq!(sum.quarantined, 5);
+    assert_eq!(sum.excluded_approved, 0);
+    assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
+    assert_eq!(sum.strict_imported_complete, 0);
+    assert_eq!(sum.split_sources_total, 1);
+    assert_eq!(sum.split_sources_complete, 0);
+    assert_eq!(sum.accepted_lp_count, 18);
+    assert_eq!(sum.staged_lp_count, 18);
+    assert_eq!(sum.review_accepted_lp_count, 20);
+    assert_eq!(sum.quarantined_file_accepted_lp_count, 2);
+    assert_eq!(sum.held_lp_count, 0);
+    assert_eq!(sum.defect_lp_count, 4);
+    assert_eq!(sum.accepted_sentence_count, 72);
+    assert_eq!(sum.review_accepted_sentence_count, 92);
+
+    assert!(manifest.exclusions.is_empty());
+    assert_eq!(manifest.files.len(), 25);
+
+    let mut seen_files = BTreeSet::new();
+    let mut seen_rel_paths = BTreeSet::new();
+    let mut seen_shas = BTreeSet::new();
+    let mut seen_lps = BTreeSet::new();
+    let mut accepted = 0_u64;
+    let mut quarantined = 0_u64;
+    let mut imported_acc = 0_u64;
+    let mut imported_quar = 0_u64;
+    let split_acc = 0_u64;
+    let mut split_quar = 0_u64;
+    let mut merged_acc = 0_u64;
+    let mut merged_quar = 0_u64;
+    let mut quarantined_files = BTreeSet::new();
+    let mut seen_locks: BTreeSet<(&str, u64, &str)> = BTreeSet::new();
+    let mut other_lp_files = BTreeSet::new();
+    let valid_bands = BTreeSet::from(["N5", "N4", "N3", "N2", "N1"]);
+
+    for entry in &manifest.files {
+        assert!(seen_files.insert(entry.file.as_str()), "{}", entry.file);
+        assert!(
+            seen_rel_paths.insert(entry.rel_path.as_str()),
+            "{}",
+            entry.rel_path
+        );
+        assert_eq!(entry.rel_path, format!("prior/data/grammar/{}", entry.file));
+        assert_lower_sha256(&entry.sha256, &entry.file);
+        assert!(seen_shas.insert(entry.sha256.as_str()), "{}", entry.sha256);
+        assert!(valid_bands.contains(entry.jlpt.as_str()), "{}", entry.file);
+        assert_eq!(entry.author_ids, vec!["curator-b9"]);
+        assert_eq!(entry.reviewer_id, "review-b9");
+        assert!(
+            entry
+                .author_ids
+                .iter()
+                .all(|a| !a.eq_ignore_ascii_case(&entry.reviewer_id))
+        );
+        assert_eq!(entry.review_verdicts_sha256, B8_REVIEW_VERDICTS_SHA256);
+        assert_eq!(entry.source_rights_notes.text_copied, "none");
+        assert!(entry.owed_descendant_lp_ids.is_empty(), "{}", entry.file);
+        assert!(entry.exclusion_approval.is_none(), "{}", entry.file);
+        assert_eq!(
+            entry.descendant_lp_verdicts.len(),
+            entry.descendant_lp_ids.len(),
+            "{}",
+            entry.file
+        );
+
+        for lid in &entry.descendant_lp_ids {
+            assert!(seen_lps.insert(lid.as_str()), "duplicate LP {lid}");
+        }
+
+        match entry.status.as_str() {
+            "accepted" => {
+                accepted += 1;
+                assert_eq!(entry.disposition_verdict, "accept", "{}", entry.file);
+                assert!(entry.ready_for_publish_batch_strict, "{}", entry.file);
+                assert!(entry.quarantine_reason.is_none(), "{}", entry.file);
+                assert!(entry.descendant_lp_verdicts.values().all(|v| v == "accept"));
+            }
+            "quarantined" => {
+                quarantined += 1;
+                assert!(!entry.ready_for_publish_batch_strict, "{}", entry.file);
+                let reason = entry
+                    .quarantine_reason
+                    .as_deref()
+                    .expect("quarantine_reason");
+                assert!(
+                    reason.contains("review-b9") && reason.contains("#337"),
+                    "{}: quarantine_reason must cite review-b9 #337: {reason}",
+                    entry.file
+                );
+                quarantined_files.insert(entry.file.as_str());
+            }
+            other => panic!("unexpected status {other:?} on {}", entry.file),
+        }
+
+        match entry.disposition.as_str() {
+            "imported" => {
+                assert_eq!(entry.descendant_lp_ids.len(), 1, "{}", entry.file);
+                assert!(entry.merge.is_none(), "{}", entry.file);
+                if entry.status == "accepted" {
+                    imported_acc += 1;
+                } else {
+                    imported_quar += 1;
+                    assert_eq!(entry.disposition_verdict, "accept", "{}", entry.file);
+                    assert!(
+                        entry.descendant_lp_verdicts.values().all(|v| v == "defect"),
+                        "{}",
+                        entry.file
+                    );
+                }
+            }
+            "split_imported" => {
+                assert_eq!(entry.file, B8_QUAR_HUMBLE_SPLIT_FILE);
+                assert_eq!(entry.status, "quarantined");
+                assert_eq!(entry.disposition_verdict, "accept");
+                assert!(entry.merge.is_none());
+                assert_eq!(entry.descendant_lp_ids.len(), 3);
+                assert_eq!(
+                    entry
+                        .descendant_lp_verdicts
+                        .get("lp:gram.o-suru.humble")
+                        .map(String::as_str),
+                    Some("accept")
+                );
+                assert_eq!(
+                    entry
+                        .descendant_lp_verdicts
+                        .get("lp:gram.go-suru.humble")
+                        .map(String::as_str),
+                    Some("accept")
+                );
+                assert_eq!(
+                    entry
+                        .descendant_lp_verdicts
+                        .get("lp:lex.itasu.do-humble")
+                        .map(String::as_str),
+                    Some("defect")
+                );
+                split_quar += 1;
+            }
+            "merged_into" => {
+                assert!(entry.descendant_lp_ids.is_empty(), "{}", entry.file);
+                let target_lp = entry.merged_into_lp_id.as_deref().expect("target_lp");
+                let merge = entry.merge.as_ref().expect("merge metadata");
+                assert_eq!(merge.target_lp, target_lp);
+                assert_eq!(merge.target_sentences.len(), 4);
+                match entry.file.as_str() {
+                    B8_MERGE_NI_STATIC_FILE => {
+                        assert_eq!(entry.status, "accepted");
+                        assert_eq!(target_lp, "lp:gram.ni.static-existence");
+                        assert_eq!(
+                            entry.merged_into_graph_ref.as_deref(),
+                            Some("data/staged/bridge-b/lp-graph.json")
+                        );
+                        assert_eq!(merge.target_pack_sha256, BRIDGE_B_SOURCE_CONTENT_SHA256);
+                        assert_eq!(merge.target_review.verdict, "accept");
+                        assert_eq!(merge.target_review.sha256, BRIDGE_B_REVIEW_REPORT_SHA256);
+                        merged_acc += 1;
+                    }
+                    B8_MERGE_NI_DEST_FILE => {
+                        assert_eq!(entry.status, "accepted");
+                        assert_eq!(target_lp, "lp:gram.ni.destination");
+                        assert_eq!(
+                            entry.merged_into_graph_ref.as_deref(),
+                            Some("data/staged/p2b/lp-graph.json")
+                        );
+                        assert_eq!(merge.target_pack_sha256, P2B_SOURCE_CONTENT_SHA256);
+                        assert_eq!(merge.target_review.verdict, "accept");
+                        assert_eq!(merge.target_review.sha256, P2B_REVIEW_REPORT_SHA256);
+                        merged_acc += 1;
+                    }
+                    B8_QUAR_NANDEMO_ANY_FILE => {
+                        assert_eq!(entry.status, "quarantined");
+                        assert_eq!(entry.disposition_verdict, "hold");
+                        assert_eq!(target_lp, "lp:gram.demo.any-at-all");
+                        assert!(entry.merged_into_graph_ref.is_none());
+                        assert_eq!(merge.target_pack_sha256, B6_SOURCE_CONTENT_SHA256);
+                        merged_quar += 1;
+                    }
+                    other => panic!("unexpected merged_into entry {other}"),
+                }
+            }
+            other => panic!("unexpected disposition {other:?} on {}", entry.file),
+        }
+
+        if !entry.other_lps_covering_part.is_empty() {
+            other_lp_files.insert(entry.file.as_str());
+            assert_eq!(entry.other_lps_covering_part.len(), 1, "{}", entry.file);
+            let other = &entry.other_lps_covering_part[0];
+            assert!(!other.covers.is_empty(), "{}", entry.file);
+            assert_eq!(other.sentences.len(), 4, "{}", entry.file);
+            assert_eq!(other.review.verdict, "accept", "{}", entry.file);
+            match entry.file.as_str() {
+                B8_MERGE_NI_STATIC_FILE => {
+                    assert_eq!(other.lp, "lp:gram.ni.time");
+                    assert_eq!(other.pack_sha256, P2B_SOURCE_CONTENT_SHA256);
+                    assert_eq!(other.review.sha256, P2B_REVIEW_REPORT_SHA256);
+                    assert_eq!(
+                        entry
+                            .other_lps_covering_part_graph_refs
+                            .get("lp:gram.ni.time")
+                            .map(String::as_str),
+                        Some("data/staged/p2b/lp-graph.json")
+                    );
+                }
+                B8_MERGE_NI_DEST_FILE => {
+                    assert_eq!(other.lp, "lp:gram.ni.recipient");
+                    assert_eq!(other.pack_sha256, MORPH_BRIDGE_SOURCE_CONTENT_SHA256);
+                    assert_eq!(other.review.sha256, MORPH_BRIDGE_REVIEW_REPORT_SHA256);
+                    assert_eq!(
+                        entry
+                            .other_lps_covering_part_graph_refs
+                            .get("lp:gram.ni.recipient")
+                            .map(String::as_str),
+                        Some("data/staged/morph-bridge/lp-graph.json")
+                    );
+                }
+                B8_IMPORT_WA_CONTRAST_FILE => {
+                    assert_eq!(other.lp, "lp:gram.wa.topic");
+                    assert_eq!(other.pack_sha256, P1_SOURCE_CONTENT_SHA256);
+                    assert_eq!(other.review.sha256, P1_REVIEW_REPORT_SHA256);
+                    assert_eq!(
+                        entry
+                            .other_lps_covering_part_graph_refs
+                            .get("lp:gram.wa.topic")
+                            .map(String::as_str),
+                        Some("data/staged/p1/lp-graph.json")
+                    );
+                }
+                unexpected => panic!("unexpected other_lps_covering_part on {unexpected}"),
+            }
+        } else {
+            assert!(
+                entry.other_lps_covering_part_graph_refs.is_empty(),
+                "{}",
+                entry.file
+            );
+        }
+
+        for lock in &entry.merge_locks {
+            assert!(!lock.file.is_empty());
+            assert!(lock.batch > 0);
+            assert!(lock.verified_on_disk_and_plan);
+            assert_lower_sha256(&lock.sha256, &lock.file);
+            assert!(
+                seen_locks.insert((lock.file.as_str(), lock.batch, lock.sha256.as_str())),
+                "duplicate merge_lock on {}",
+                lock.file
+            );
+        }
+    }
+
+    assert_eq!(accepted, 20);
+    assert_eq!(quarantined, 5);
+    assert_eq!(imported_acc, 18);
+    assert_eq!(imported_quar, 3);
+    assert_eq!(split_acc, 0);
+    assert_eq!(split_quar, 1);
+    assert_eq!(merged_acc, 2);
+    assert_eq!(merged_quar, 1);
+    assert_eq!(seen_lps.len(), 24);
+    assert_eq!(
+        quarantined_files,
+        BTreeSet::from([
+            B8_QUAR_TE_OKU_FILE,
+            B8_QUAR_HUMBLE_SPLIT_FILE,
+            B8_QUAR_NANDEMO_ANY_FILE,
+            B8_QUAR_TAMAE_FILE,
+            B8_QUAR_NI_KAKETE_WA_FILE,
+        ])
+    );
+    assert_eq!(
+        other_lp_files,
+        BTreeSet::from([
+            B8_MERGE_NI_STATIC_FILE,
+            B8_MERGE_NI_DEST_FILE,
+            B8_IMPORT_WA_CONTRAST_FILE,
+        ])
+    );
+    assert_eq!(
+        seen_locks,
+        BTreeSet::from([
+            (
+                "Verb[ておく・とく] (preparation・advance action).yaml",
+                7,
+                "864fddd7e44265315e97b1abe07af39f81600f20e9c10fe847ff1a3a5f53fc7a",
+            ),
+            (
+                "Verb[てみる] (try doing).yaml",
+                7,
+                "cd7ebfaf5fa9b92125b8cb663c0c05b4af1641ade0343ee1745bd575c0978817",
+            ),
+            (
+                "てある (resultant state).yaml",
+                7,
+                "0953e4c9363fa5599d3d6626a7171ff8fc6a7c6807c2d83dde20f08c48f46c9e",
+            ),
+            (
+                "として (as).yaml",
+                50,
+                "981936b62cb75e41bb231e0da0d7609911f0e1a76d31a6380b5789b1b808808d",
+            ),
+            (
+                "な-Adjective[だ] (plain present).yaml",
+                37,
+                "0867a2ebe5773315096268bc29cacd1b62051e394ecc78616f7bc383fda1a552",
+            ),
+            (
+                "な-Adjective[ではない・じゃない] (plain negative).yaml",
+                37,
+                "055d7bcae60d8ec0dc343fc9476fed5805560630dcaaa709cc5e7adc475bb778",
+            ),
+            (
+                "な-Adjectives (adjectival nouns).yaml",
+                13,
+                "c45641f43bb80ed55195643e40bd1758623cb5f36a5aed9b9b85066db27001dd",
+            ),
+        ])
+    );
+
+    for prior_rel in [
+        "data/dispositions/batch0.json",
+        "data/dispositions/batch1.json",
+        "data/dispositions/batch2.json",
+        "data/dispositions/batch3.json",
+        "data/dispositions/batch4.json",
+    ] {
+        let prior = load_prior_manifest(&root, prior_rel);
+        for entry in &prior.files {
+            assert!(
+                !seen_files.contains(entry.file.as_str()),
+                "{prior_rel} file overlap: {}",
+                entry.file
+            );
+            assert!(
+                !seen_rel_paths.contains(entry.rel_path.as_str()),
+                "{prior_rel} rel_path overlap: {}",
+                entry.rel_path
+            );
+            assert!(
+                !seen_shas.contains(entry.sha256.as_str()),
+                "{prior_rel} sha256 overlap: {}",
+                entry.sha256
+            );
+            for lid in &entry.descendant_lp_ids {
+                assert!(
+                    !seen_lps.contains(lid.as_str()),
+                    "{prior_rel} LP overlap: {lid}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
+    let root = repo_root();
+    let (raw, manifest) = load_batch8_dispositions(&root);
+    let manifest_sha = sha256_hex(raw.as_bytes());
+    let sum = &manifest.summary;
+
+    let target = AuditTarget {
+        captured_at: "2026-12-27T09:30:00Z".to_owned(),
+        git_commit: "test-head".to_owned(),
+        content_edition: ContractEditionId::unratified(),
+        edition_digest: None,
+        corpus_snapshot_digest: None,
+    };
+
+    let standalone_row1 = Row1DispositionEvidence {
+        denominator: Some(sum.denominator),
+        audited_dispositions: sum.audited_dispositions,
+        strict_imported_complete: sum.strict_imported_complete,
+        required_import_total: sum.required_import_total,
+        quarantined: sum.quarantined,
+        excluded_approved: sum.excluded_approved,
+        split_sources_complete: sum.split_sources_complete,
+        split_sources_total: sum.split_sources_total,
+        manifest_ref: "data/dispositions/batch8.json".to_owned(),
+        manifest_sha256: Some(manifest_sha.clone()),
+        evidence_uri: Some("data/dispositions/batch8.json".to_owned()),
+        artifact_sha256: Some(manifest_sha.clone()),
+        exclusions: Vec::new(),
+        author_ids: manifest.provenance.author_ids.clone(),
+    };
+    let standalone_bundle = EvidenceBundle {
+        schema: EVIDENCE_BUNDLE_SCHEMA.to_owned(),
+        bundle_id: Some("batch8-row1-test".to_owned()),
+        git_commit: target.git_commit.clone(),
+        content_edition: target.content_edition.clone(),
+        edition_digest: None,
+        corpus_snapshot_digest: None,
+        captured_at: target.captured_at.clone(),
+        verifier_id: manifest.provenance.reviewer_id.clone(),
+        verifier_model: "gemini-4-neon-2-high".to_owned(),
+        author_ids: manifest.provenance.author_ids.clone(),
+        seeds: Vec::new(),
+        row1: Some(standalone_row1),
+        subgates: Vec::new(),
+        hard_caps: Vec::new(),
+    };
+    let standalone_bytes = serde_json::to_vec(&standalone_bundle).expect("serialize bundle");
+    let standalone_loaded = LoadedBundle {
+        source: "memory://batch8-row1-test.json".to_owned(),
+        raw_sha256: sha256_hex(&standalone_bytes),
+        bundle: standalone_bundle,
+    };
+
+    let snap = evaluate_evidence_bundles(&target, &[standalone_loaded], &[], |_source, uri| {
+        let bytes = fs::read(root.join(uri)).map_err(|e| e.to_string())?;
+        Ok(sha256_hex(&bytes))
+    })
+    .expect("standalone evaluate_evidence_bundles should succeed");
+
+    let r1 = &snap.rows[0];
+    assert_eq!(r1.id, 1);
+    assert_eq!(r1.status, RowStatus::Measured);
+    assert!(!r1.stale);
+    assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
+    assert_eq!(r1.numerator, Some(20));
+    assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
+    assert_eq!(r1.strict_imported, Some(0));
+    assert_eq!(r1.quarantined, Some(5));
+    assert_eq!(r1.excluded_approved, Some(0));
+    // floor(350 * 20 / 1374) = floor(7000 / 1374) = 5 centipoints = 0.05 pts.
+    assert!((r1.earned_points - 0.05).abs() < 1e-12);
+    assert_eq!(snap.letter_grade, LetterGrade::F);
+    assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
+
+    let b0_raw = fs::read_to_string(root.join("data/dispositions/batch0.json")).expect("b0");
+    let b1_raw = fs::read_to_string(root.join("data/dispositions/batch1.json")).expect("b1");
+    let b2_raw = fs::read_to_string(root.join("data/dispositions/batch2.json")).expect("b2");
+    let b3_raw = fs::read_to_string(root.join("data/dispositions/batch3.json")).expect("b3");
+    let b4_raw = fs::read_to_string(root.join("data/dispositions/batch4.json")).expect("b4");
+    let b0: PriorManifest = serde_json::from_str(&b0_raw).expect("parse b0");
+    let b1: PriorManifest = serde_json::from_str(&b1_raw).expect("parse b1");
+    let b2: PriorManifest = serde_json::from_str(&b2_raw).expect("parse b2");
+    let b3: PriorManifest = serde_json::from_str(&b3_raw).expect("parse b3");
+    let b4: PriorManifest = serde_json::from_str(&b4_raw).expect("parse b4");
+    for prior in [&b0, &b1, &b2, &b3, &b4] {
+        assert_eq!(prior.summary.denominator, LEGACY_YAML_DENOMINATOR);
+    }
+
+    let combined_audited = b0.summary.audited_dispositions
+        + b1.summary.audited_dispositions
+        + b2.summary.audited_dispositions
+        + b3.summary.audited_dispositions
+        + b4.summary.audited_dispositions
+        + sum.audited_dispositions;
+    let combined_quarantined = b0.summary.quarantined
+        + b1.summary.quarantined
+        + b2.summary.quarantined
+        + b3.summary.quarantined
+        + b4.summary.quarantined
+        + sum.quarantined;
+    let combined_excluded = b0.summary.excluded_approved
+        + b1.summary.excluded_approved
+        + b2.summary.excluded_approved
+        + b3.summary.excluded_approved
+        + b4.summary.excluded_approved
+        + sum.excluded_approved;
+    let combined_strict = b0.summary.strict_imported_complete
+        + b1.summary.strict_imported_complete
+        + b2.summary.strict_imported_complete
+        + b3.summary.strict_imported_complete
+        + b4.summary.strict_imported_complete
+        + sum.strict_imported_complete;
+    let combined_splits = b0.summary.split_sources_total
+        + b1.summary.split_sources_total
+        + b2.summary.split_sources_total
+        + b3.summary.split_sources_total
+        + b4.summary.split_sources_total
+        + sum.split_sources_total;
+    let combined_splits_complete = b0.summary.split_sources_complete
+        + b1.summary.split_sources_complete
+        + b2.summary.split_sources_complete
+        + b3.summary.split_sources_complete
+        + b4.summary.split_sources_complete
+        + sum.split_sources_complete;
+    assert_eq!(combined_audited, 131);
+    assert_eq!(combined_quarantined, 19);
+    assert_eq!(combined_excluded, 1);
+    assert_eq!(combined_strict, 0);
+    assert_eq!(combined_splits, 32);
+    assert_eq!(combined_splits_complete, 0);
+
+    let mut all_authors: BTreeSet<String> = BTreeSet::new();
+    for prior_authors in [
+        b0.provenance.author_ids,
+        b1.provenance.author_ids,
+        b2.provenance.author_ids,
+        b3.provenance.author_ids,
+        b4.provenance.author_ids,
+        manifest.provenance.author_ids.clone(),
+    ] {
+        all_authors.extend(prior_authors);
+    }
+    let combined_authors: Vec<String> = all_authors.into_iter().collect();
+
+    let mut combined_exclusions = Vec::new();
+    combined_exclusions.extend(b0.exclusions);
+    combined_exclusions.extend(b1.exclusions);
+    combined_exclusions.extend(b2.exclusions);
+    combined_exclusions.extend(b3.exclusions);
+    combined_exclusions.extend(b4.exclusions);
+    combined_exclusions.extend(manifest.exclusions.clone());
+
+    let combined_digest_doc = json!({
+        "batch0_sha256": sha256_hex(b0_raw.as_bytes()),
+        "batch1_sha256": sha256_hex(b1_raw.as_bytes()),
+        "batch2_sha256": sha256_hex(b2_raw.as_bytes()),
+        "batch3_sha256": sha256_hex(b3_raw.as_bytes()),
+        "batch4_sha256": sha256_hex(b4_raw.as_bytes()),
+        "batch8_sha256": manifest_sha,
+    });
+    let combined_uri = "memory://combined-batch0-1-2-3-4-8.json";
+    let combined_sha = sha256_hex(&serde_json::to_vec(&combined_digest_doc).expect("serialize"));
+
+    let eval_combined = |required_import_total: u64| {
+        let row1 = Row1DispositionEvidence {
+            denominator: Some(LEGACY_YAML_DENOMINATOR),
+            audited_dispositions: combined_audited,
+            strict_imported_complete: combined_strict,
+            required_import_total,
+            quarantined: combined_quarantined,
+            excluded_approved: combined_excluded,
+            split_sources_complete: combined_splits_complete,
+            split_sources_total: combined_splits,
+            manifest_ref: combined_uri.to_owned(),
+            manifest_sha256: Some(combined_sha.clone()),
+            evidence_uri: Some(combined_uri.to_owned()),
+            artifact_sha256: Some(combined_sha.clone()),
+            exclusions: combined_exclusions.clone(),
+            author_ids: combined_authors.clone(),
+        };
+        let bundle = EvidenceBundle {
+            schema: EVIDENCE_BUNDLE_SCHEMA.to_owned(),
+            bundle_id: Some("combined-b0-b1-b2-b3-b4-b8-row1-test".to_owned()),
+            git_commit: target.git_commit.clone(),
+            content_edition: target.content_edition.clone(),
+            edition_digest: None,
+            corpus_snapshot_digest: None,
+            captured_at: target.captured_at.clone(),
+            verifier_id: "review-b9".to_owned(),
+            verifier_model: "gemini-4-neon-2-high".to_owned(),
+            author_ids: combined_authors.clone(),
+            seeds: Vec::new(),
+            row1: Some(row1),
+            subgates: Vec::new(),
+            hard_caps: Vec::new(),
+        };
+        let bytes = serde_json::to_vec(&bundle).expect("serialize combined bundle");
+        let loaded = LoadedBundle {
+            source: "memory://combined-b0-b1-b2-b3-b4-b8-row1-test.json".to_owned(),
+            raw_sha256: sha256_hex(&bytes),
+            bundle,
+        };
+        evaluate_evidence_bundles(&target, &[loaded], &[], |_source, uri| {
+            assert_eq!(uri, combined_uri);
+            Ok(combined_sha.clone())
+        })
+        .expect("combined evaluate_evidence_bundles should succeed")
+    };
+
+    let combined_snap = eval_combined(LEGACY_YAML_DENOMINATOR - combined_excluded);
+    let cr1 = &combined_snap.rows[0];
+    assert_eq!(cr1.status, RowStatus::Measured);
+    assert!(!cr1.stale);
+    assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
+    assert_eq!(cr1.numerator, Some(131));
+    assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
+    assert_eq!(cr1.strict_imported, Some(0));
+    assert_eq!(cr1.quarantined, Some(19));
+    assert_eq!(cr1.excluded_approved, Some(1));
+    // floor(350 * 131 / 1374) = floor(45850 / 1374) = 33 centipoints = 0.33 pts.
+    assert!((cr1.earned_points - 0.33).abs() < 1e-12);
+    assert_eq!(combined_snap.letter_grade, LetterGrade::F);
+    assert!(
+        combined_snap
+            .lowest_active_cap()
+            .is_some_and(|c| c.cap <= 89)
+    );
+    assert!(
+        combined_snap
+            .active_caps
+            .iter()
+            .any(|c| c.cap == 89 && c.reason == "content_edition_unratified")
+    );
+
+    let invalid_combined = eval_combined(LEGACY_YAML_DENOMINATOR);
+    assert!(
+        invalid_combined.rows[0]
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("row1_required_plus_excluded_exceeds_denominator")),
+        "{:?}",
+        invalid_combined.rows[0].failed_checks
+    );
+}
+
+#[test]
+fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and_joined() {
+    let root = repo_root();
+    let (_, manifest) = load_batch8_dispositions(&root);
+
+    let mut expected_lp_origin: BTreeMap<String, (String, String)> = BTreeMap::new();
+    for entry in &manifest.files {
+        if entry.status == "accepted" {
+            for lid in &entry.descendant_lp_ids {
+                let prev = expected_lp_origin.insert(
+                    lid.clone(),
+                    (entry.sha256.clone(), entry.disposition.clone()),
+                );
+                assert!(prev.is_none(), "duplicate descendant LP {lid}");
+            }
+        }
+    }
+    assert_eq!(expected_lp_origin.len(), 18);
+
+    let graph_path = root.join("data/staged/batch8/lp-graph.json");
+    let raw = fs::read_to_string(&graph_path).expect("read batch8 lp-graph.json");
+    for excluded_id in QUARANTINED_FILE_LP_IDS.iter().chain(DEFECT_LP_IDS.iter()) {
+        let slug = excluded_id.strip_prefix("lp:").expect("lp: prefix");
+        assert!(
+            !raw.contains(&format!("st:b8.{slug}/")),
+            "excluded sentence leaked into lp-graph.json: {excluded_id}"
+        );
+    }
+
+    let graph = load_and_roundtrip_graph(&graph_path);
+
+    assert_eq!(graph.schema_version, SCHEMA_VERSION);
+    assert_eq!(graph.edition_id.as_str(), "unratified");
+    assert!(graph.edition_digest.is_none());
+    assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
+    assert_eq!(graph.nodes.len(), 18);
+    assert_eq!(graph.prompts.len(), 72);
+
+    for required_lp in [
+        "lp:morph.na-adj.predicative",
+        "lp:gram.te-aru.intentional-result",
+        "lp:gram.te-miru.attempt",
+    ] {
+        assert!(
+            graph.nodes.contains_key(&LpId::from(required_lp)),
+            "missing expected staged LP {required_lp}"
+        );
+    }
+
+    for excluded_id in QUARANTINED_FILE_LP_IDS
+        .iter()
+        .chain(DEFECT_LP_IDS.iter())
+        .copied()
+    {
+        assert!(
+            !graph.nodes.contains_key(&LpId::from(excluded_id)),
+            "excluded LP present as staged node: {excluded_id}"
+        );
+    }
+
+    let mut temp_scaffold_nodes = BTreeSet::new();
+    let mut symmetric_edges = 0_usize;
+    let mut unidirectional_edges = 0_usize;
+
+    for (lid, node) in &graph.nodes {
+        let (expected_sha, expected_disp) = expected_lp_origin
+            .get(lid.as_str())
+            .unwrap_or_else(|| panic!("unexpected node {lid}"));
+        assert_eq!(&node.id, lid);
+        assert_eq!(node.edition.as_str(), "unratified");
+        assert_eq!(node.fixture_origin, FixtureOrigin::EditionContent);
+        assert!(node.utility.is_valid(), "{lid}");
+        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{lid}");
+        assert!(node.intro_spec.reviewer_id.is_none(), "{lid}");
+        assert_eq!(
+            node.intro_spec.author_model_family,
+            Some(AuthorModelFamily::ClaudeOpus),
+            "{lid}"
+        );
+        assert_eq!(
+            node.intro_spec.author_id.as_deref(),
+            Some("curator-b9 (opus-5.6-high)"),
+            "{lid}"
+        );
+        assert_eq!(
+            node.intro_spec.content_ref.as_deref(),
+            Some(format!("data/staged/batch8/content.json#{lid}#intro").as_str()),
+            "{lid}"
+        );
+        let intro_pid = node
+            .intro_spec
+            .distinct_intro_prompt_id
+            .as_ref()
+            .expect("distinct_intro_prompt_id");
+        assert!(graph.prompts.contains_key(intro_pid), "{intro_pid}");
+        assert_eq!(node.lineage.origin, LineageOrigin::DerivedLegacy, "{lid}");
+        assert!(node.lineage.parents.is_empty(), "{lid}");
+        assert_eq!(node.lineage.status, LineageStatus::Active, "{lid}");
+        let sp = node.source_provenance.as_ref().expect("source_provenance");
+        assert_eq!(&sp.legacy_sha256, expected_sha, "{lid}");
+        assert_eq!(&sp.disposition, expected_disp, "{lid}");
+        assert_eq!(sp.data_card_ref, "data/dispositions/batch8.json", "{lid}");
+        assert!(
+            !node
+                .to_contract_ref(graph.fixture_origin, None)
+                .expect("valid contract ref")
+                .rubric_points_eligible
+        );
+
+        if node.allow_as_temp_scaffold {
+            temp_scaffold_nodes.insert(lid.as_str());
+        }
+        assert_eq!(
+            node.register_profile.referent_honorification,
+            ReferentHonorification::None,
+            "{lid}"
+        );
+
+        for conf in &node.confusables {
+            match conf.direction {
+                ConfusableDirection::Symmetric => {
+                    symmetric_edges += 1;
+                    let target_node = graph.nodes.get(&conf.target).unwrap_or_else(|| {
+                        panic!(
+                            "symmetric confusable {lid} -> {} escapes batch8",
+                            conf.target
+                        )
+                    });
+                    assert!(
+                        target_node.confusables.iter().any(|rev| {
+                            &rev.target == lid
+                                && rev.direction == ConfusableDirection::Symmetric
+                                && rev.relation == conf.relation
+                        }),
+                        "missing reciprocal symmetric confusable {} -> {lid} ({:?})",
+                        conf.target,
+                        conf.relation
+                    );
+                }
+                ConfusableDirection::Unidirectional => {
+                    unidirectional_edges += 1;
+                }
+            }
+        }
+    }
+
+    assert_eq!(
+        temp_scaffold_nodes,
+        BTreeSet::from([
+            "lp:gram.wa.contrastive",
+            "lp:morph.na-adj.attributive",
+            "lp:morph.na-adj.predicative",
+        ])
+    );
+    assert_eq!(symmetric_edges, 4);
+    assert_eq!(unidirectional_edges, 66);
+
+    for (pid, prompt) in &graph.prompts {
+        assert_eq!(&prompt.id, pid);
+        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pid}");
+        assert!(!prompt.is_holdout, "{pid}");
+        assert!(graph.nodes.contains_key(&prompt.target_lp), "{pid}");
+        for ext in &prompt.external_scaffolds {
+            assert!(graph.external_scaffolds.contains(ext), "{pid}: {ext}");
+        }
+    }
+
+    assert_eq!(graph.external_scaffolds.len(), 325);
+    assert!(
+        !graph
+            .external_scaffolds
+            .iter()
+            .any(|s| s.as_str() == "ext:lp:morph.renyou.conjunctive"),
+        "batch8 carries zero lp:morph.renyou.conjunctive references"
+    );
+
+    let default_report = audit_graph_file(&graph_path, &AuditConfig::default())
+        .expect("default audit_graph_file should succeed for batch8");
+    assert!(!default_report.rubric_eligible);
+    assert!(!default_report.passed);
+    assert!(default_report.fires_cap_89());
+    assert_eq!(default_report.edition.as_str(), "unratified");
+    assert!(default_report.edition_digest.is_none());
+    assert_eq!(default_report.report.summary.total_lps, 18);
+    assert_eq!(default_report.report.summary.unscaffolded_lps, 0);
+    assert!(default_report.draft_structural_cycles.is_empty());
+    assert_no_structural_or_cycle_blockers(&default_report.report.blockers, "batch8-default");
+
+    let strict_cfg = AuditConfig {
+        solve_config: SolveConfig {
+            graduation_mode: GraduationMode::StrictAcyclic,
+            ..SolveConfig::default()
+        },
+        ..AuditConfig::default()
+    };
+    let strict_report = audit_graph_file(&graph_path, &strict_cfg)
+        .expect("strict audit_graph_file should succeed for batch8");
+    assert!(!strict_report.rubric_eligible);
+    assert!(!strict_report.passed);
+    assert!(strict_report.draft_structural_cycles.is_empty());
+    assert_no_structural_or_cycle_blockers(&strict_report.report.blockers, "batch8-strict");
+
+    let sim_standalone = build_simulated_approved_graph(&graph);
+    let sim_standalone_report = audit_graph(&sim_standalone, &strict_cfg);
+    assert!(sim_standalone_report.draft_structural_cycles.is_empty());
+    assert_no_structural_or_cycle_blockers(
+        &sim_standalone_report.report.blockers,
+        "batch8-sim-approved-standalone",
+    );
+    assert_eq!(
+        sim_standalone_report.report.summary.bootstrapped_lps, 18,
+        "simulated-approved batch8 standalone should bootstrap 18/18 LPs"
+    );
+
+    let mut planted_standalone = sim_standalone.clone();
+    let id_a = LpId::from("lp:gram.sura.even");
+    let id_b = LpId::from("lp:gram.yori.more-degree");
+    planted_standalone.nodes.get_mut(&id_a).unwrap().root = None;
+    planted_standalone.nodes.get_mut(&id_b).unwrap().root = None;
+    planted_standalone
+        .nodes
+        .get_mut(&id_a)
+        .unwrap()
+        .prereqs
+        .push(kg_graph::PrereqBundle {
+            bundle_id: "planted".to_owned(),
+            required: BTreeSet::from([id_b.clone()]),
+            rationale_tag: None,
+        });
+    planted_standalone
+        .nodes
+        .get_mut(&id_b)
+        .unwrap()
+        .prereqs
+        .push(kg_graph::PrereqBundle {
+            bundle_id: "planted".to_owned(),
+            required: BTreeSet::from([id_a.clone()]),
+            rationale_tag: None,
+        });
+    let planted_report = audit_graph(&planted_standalone, &strict_cfg);
+    assert!(
+        planted_report
+            .draft_structural_cycles
+            .iter()
+            .any(|c| c.members == vec![id_a.clone(), id_b.clone()]
+                && c.cycle_kind == CycleKind::Prereq),
+        "planted cycle must be caught in draft_structural_cycles"
+    );
+    assert!(
+        planted_report
+            .report
+            .blockers
+            .iter()
+            .any(|b| matches!(b, Blocker::UnsatisfiableAndOrCycle { .. })),
+        "planted cycle must be caught as UnsatisfiableAndOrCycle under simulated approval"
+    );
+
+    let mut staged_graphs: BTreeMap<&str, LpGraph> = BTreeMap::new();
+    let mut raw_lp_count = graph.nodes.len();
+    let mut unique_lps: BTreeSet<LpId> = graph.nodes.keys().cloned().collect();
+    let mut unique_prompts: BTreeSet<PromptId> = graph.prompts.keys().cloned().collect();
+
+    for pack in EXISTING_STAGED_PACKS {
+        let prior =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        for lid in graph.nodes.keys() {
+            assert!(
+                !prior.nodes.contains_key(lid),
+                "b8/{pack} LP overlap: {lid}"
+            );
+        }
+        for excluded_id in QUARANTINED_FILE_LP_IDS
+            .iter()
+            .chain(DEFECT_LP_IDS.iter())
+            .copied()
+        {
+            assert!(
+                !prior.nodes.contains_key(&LpId::from(excluded_id)),
+                "b8-excluded/{pack} LP overlap: {excluded_id}"
+            );
+        }
+        for pid in graph.prompts.keys() {
+            assert!(
+                !prior.prompts.contains_key(pid),
+                "b8/{pack} prompt overlap: {pid}"
+            );
+        }
+        raw_lp_count += prior.nodes.len();
+        unique_lps.extend(prior.nodes.keys().cloned());
+        unique_prompts.extend(prior.prompts.keys().cloned());
+        staged_graphs.insert(pack, prior);
+    }
+
+    assert_eq!(raw_lp_count, 264);
+    assert_eq!(unique_lps.len(), 260);
+    assert_eq!(unique_prompts.len(), 1056);
+
+    let mut all_13_packs = staged_graphs.clone();
+    all_13_packs.insert("batch8", graph.clone());
+    for (label, policy) in [
+        ("keep_support_pack", OverlapPolicy::KeepSupportPack),
+        ("keep_batch0", OverlapPolicy::KeepBatch0),
+        ("union_bundles", OverlapPolicy::UnionBundles),
+    ] {
+        let merged = build_merged_staged_graph(&all_13_packs, policy);
+        assert_eq!(merged.nodes.len(), 260, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1056, "{label} unique prompt count");
+        assert!(
+            detect_draft_cycles(&merged).is_empty(),
+            "merged 13-pack graph ({label}) has draft structural cycles"
+        );
+        let merged_audit = audit_graph(&merged, &strict_cfg);
+        assert!(
+            merged_audit.draft_structural_cycles.is_empty(),
+            "{label}: unexpected draft_structural_cycles"
+        );
+        assert_no_structural_or_cycle_blockers(&merged_audit.report.blockers, label);
+    }
+
+    let merged_keep = build_merged_staged_graph(&all_13_packs, OverlapPolicy::KeepSupportPack);
+    let sim_joined = build_simulated_approved_graph(&merged_keep);
+    let sim_joined_report = audit_graph(&sim_joined, &strict_cfg);
+    assert!(sim_joined_report.draft_structural_cycles.is_empty());
+    assert_no_structural_or_cycle_blockers(
+        &sim_joined_report.report.blockers,
+        "joined-13-sim-approved",
+    );
+    assert_eq!(
+        sim_joined_report.report.summary.bootstrapped_lps, 260,
+        "simulated-approved joined 13-pack graph should bootstrap 260/260 LPs"
+    );
+
+    let mut planted_joined = sim_joined.clone();
+    let cross_a = LpId::from("lp:gram.yori.comparative");
+    let cross_b = LpId::from("lp:gram.yori.more-degree");
+    planted_joined.nodes.get_mut(&cross_a).unwrap().root = None;
+    planted_joined.nodes.get_mut(&cross_b).unwrap().root = None;
+    planted_joined.nodes.get_mut(&cross_a).unwrap().prereqs = vec![kg_graph::PrereqBundle {
+        bundle_id: "planted_cross".to_owned(),
+        required: BTreeSet::from([cross_b.clone()]),
+        rationale_tag: None,
+    }];
+    planted_joined.nodes.get_mut(&cross_b).unwrap().prereqs = vec![kg_graph::PrereqBundle {
+        bundle_id: "planted_cross".to_owned(),
+        required: BTreeSet::from([cross_a.clone()]),
+        rationale_tag: None,
+    }];
+    let planted_joined_report = audit_graph(&planted_joined, &strict_cfg);
+    assert!(
+        planted_joined_report
+            .draft_structural_cycles
+            .iter()
+            .any(|c| c.members == vec![cross_a.clone(), cross_b.clone()]
+                && c.cycle_kind == CycleKind::Prereq),
+        "planted cross-pack cycle must be caught in draft_structural_cycles"
+    );
+    assert!(
+        planted_joined_report
+            .report
+            .blockers
+            .iter()
+            .any(|b| matches!(b, Blocker::UnsatisfiableAndOrCycle { .. })),
+        "planted cross-pack cycle must be caught as UnsatisfiableAndOrCycle"
+    );
+
+    let resolve_staged = |graph_ref: &str| -> &LpGraph {
+        match graph_ref {
+            "data/staged/bridge-b/lp-graph.json" => &staged_graphs["bridge-b"],
+            "data/staged/p2b/lp-graph.json" => &staged_graphs["p2b"],
+            "data/staged/morph-bridge/lp-graph.json" => &staged_graphs["morph-bridge"],
+            "data/staged/p1/lp-graph.json" => &staged_graphs["p1"],
+            other => panic!("unexpected staged graph ref {other}"),
+        }
+    };
+
+    for entry in manifest
+        .files
+        .iter()
+        .filter(|e| e.disposition == "merged_into" && e.status == "accepted")
+    {
+        let graph_ref = entry
+            .merged_into_graph_ref
+            .as_deref()
+            .expect("merged_into_graph_ref");
+        let target_graph = resolve_staged(graph_ref);
+        let tid = entry.merged_into_lp_id.as_deref().expect("target_lp");
+        let tid_key = LpId::from(tid);
+        assert!(
+            target_graph.nodes.contains_key(&tid_key),
+            "{}: missing target LP {tid} in {graph_ref}",
+            entry.file
+        );
+        for sid in &entry.merge.as_ref().expect("merge").target_sentences {
+            let prompt = target_graph
+                .prompts
+                .get(&PromptId::from(sid.as_str()))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{}: missing target sentence {sid} in {graph_ref}",
+                        entry.file
+                    )
+                });
+            assert_eq!(prompt.target_lp, tid_key, "{sid}");
+        }
+    }
+
+    for entry in &manifest.files {
+        for other in &entry.other_lps_covering_part {
+            let graph_ref = entry
+                .other_lps_covering_part_graph_refs
+                .get(&other.lp)
+                .map(String::as_str)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{}: missing other_lps_covering_part_graph_refs for {}",
+                        entry.file, other.lp
+                    )
+                });
+            let target_graph = resolve_staged(graph_ref);
+            let tid_key = LpId::from(other.lp.as_str());
+            assert!(
+                target_graph.nodes.contains_key(&tid_key),
+                "{}: missing other_lps_covering_part LP {} in {graph_ref}",
+                entry.file,
+                other.lp
+            );
+            for sid in &other.sentences {
+                let prompt = target_graph
+                    .prompts
+                    .get(&PromptId::from(sid.as_str()))
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "{}: missing other_lps_covering_part sentence {sid} in {graph_ref}",
+                            entry.file
+                        )
+                    });
+                assert_eq!(prompt.target_lp, tid_key, "{sid}");
+            }
+        }
+    }
+}
+
+#[test]
+fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyou_rules() {
+    const OLD_RENYOU: &str = "lp:morph.renyou.conjunctive";
+
+    let root = repo_root();
+    let content_raw = fs::read_to_string(root.join("data/staged/batch8/content.json"))
+        .expect("read batch8 content.json");
+    assert_no_local_paths(&content_raw, "batch8 content.json");
+    for excluded_id in QUARANTINED_FILE_LP_IDS.iter().chain(DEFECT_LP_IDS.iter()) {
+        let slug = excluded_id.strip_prefix("lp:").expect("lp: prefix");
+        assert!(
+            !content_raw.contains(&format!("st:b8.{slug}/")),
+            "excluded sentence leaked into content.json: {excluded_id}"
+        );
+    }
+
+    let doc: Value = serde_json::from_str(&content_raw).expect("parse batch8 content.json");
+    assert_eq!(doc["schema"], "kotogram-staged-content/v1");
+    assert_eq!(doc["source_schema"], "kotogram-batch8-content/v1");
+    assert_eq!(doc["batch"], "batch8");
+    assert_eq!(doc["edition"], "unratified");
+    assert_eq!(doc["rubric_eligible"], false);
+    assert_eq!(
+        doc["staging_filter_policy"],
+        "strict_accepted_file_dispositions_only_18_of_24"
+    );
+    assert_eq!(doc["excluded_held_lp_ids"], json!([]));
+    assert_eq!(doc["excluded_defect_lp_ids"], json!(DEFECT_LP_IDS));
+    assert_eq!(
+        doc["excluded_quarantined_file_lp_ids"],
+        json!(QUARANTINED_FILE_LP_IDS)
+    );
+    let quar_meta = doc["quarantined_file_lps"]
+        .as_array()
+        .expect("quarantined_file_lps array");
+    assert_eq!(quar_meta.len(), 2);
+    for item in quar_meta {
+        assert_eq!(item["review_verdict"], "accept");
+        assert_eq!(item["source_file"], B8_QUAR_HUMBLE_SPLIT_FILE);
+        assert_eq!(
+            item["blocking_sibling_lp_ids"],
+            json!(["lp:lex.itasu.do-humble"])
+        );
+    }
+
+    let crosswalk = doc["id_crosswalk"].as_array().expect("id_crosswalk array");
+    assert_eq!(crosswalk.len(), 106);
+    for (idx, item) in crosswalk.iter().enumerate() {
+        if let Some(obj) = item.as_object() {
+            for (k, v) in obj {
+                assert!(
+                    v.is_string(),
+                    "id_crosswalk[{idx}].{k} must be string-typed"
+                );
+            }
+        } else {
+            assert!(
+                item.is_string(),
+                "id_crosswalk[{idx}] must be string or string-valued object"
+            );
+        }
+    }
+
+    let prov = &doc["provenance"];
+    assert_eq!(prov["author_ids"], json!(["curator-b9"]));
+    assert_eq!(prov["reviewer_id"], "review-b9");
+    assert_eq!(prov["review_lease"], "lse_128");
+    assert_eq!(prov["review_fence"], 128);
+    assert_eq!(prov["source_content_sha256"], B8_SOURCE_CONTENT_SHA256);
+    assert_eq!(
+        prov["source_dispositions_sha256"],
+        B8_SOURCE_DISPOSITIONS_SHA256
+    );
+    assert_eq!(prov["review_verdicts_sha256"], B8_REVIEW_VERDICTS_SHA256);
+    assert_eq!(prov["review_report_sha256"], B8_REVIEW_REPORT_SHA256);
+    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(prov["legacy_prose_copied"], false);
+    assert_eq!(prov["learning_points_count"], 18);
+    assert_eq!(prov["sentences_count"], 72);
+    assert_eq!(
+        prov["learning_points_canonical_sha256"],
+        EXPECTED_B8_LEARNING_POINTS_SHA256
+    );
+    assert_eq!(prov["rules_canonical_sha256"], EXPECTED_B8_RULES_SHA256);
+    assert_eq!(
+        prov["id_crosswalk_canonical_sha256"],
+        EXPECTED_B8_ID_CROSSWALK_SHA256
+    );
+    assert!(prov["pack_wide_findings_notes"]["PW-B8-1"].is_string());
+    assert!(prov["pack_wide_findings_notes"]["PW-B8-2"].is_string());
+    assert!(prov["pack_wide_findings_notes"]["PW-B8-3"].is_string());
+
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["rules"]).expect("serialize rules")),
+        EXPECTED_B8_RULES_SHA256
+    );
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["id_crosswalk"]).expect("serialize crosswalk")),
+        EXPECTED_B8_ID_CROSSWALK_SHA256
+    );
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("serialize lps")),
+        EXPECTED_B8_LEARNING_POINTS_SHA256
+    );
+
+    let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
+    assert_eq!(str_count, 15_876);
+    assert_eq!(char_count, 195_026);
+
+    let lps = doc["learning_points"]
+        .as_array()
+        .expect("learning_points array");
+    assert_eq!(lps.len(), EXPECTED_B8_LP_PINS.len());
+
+    let graph = load_and_roundtrip_graph(&root.join("data/staged/batch8/lp-graph.json"));
+    let mut content_lp_ids = BTreeSet::new();
+    let mut content_sent_ids = BTreeSet::new();
+    let mut honorific_counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut godan_slots = 0_usize;
+    let mut ichidan_slots = 0_usize;
+    let mut gozaru_slots = 0_usize;
+    let mut conjunctive_slots = 0_usize;
+    let mut form_lps_desu_slots = 0_usize;
+    let mut form_only_support_entries = 0_usize;
+
+    for (lp, pin) in lps.iter().zip(EXPECTED_B8_LP_PINS) {
+        let lid = lp["id"].as_str().expect("lp id");
+        assert_eq!(lid, pin.id);
+        assert!(content_lp_ids.insert(LpId::from(lid)));
+        assert_eq!(
+            lp["intro_spec"]["author_id"].as_str(),
+            Some("curator-b9 (opus-5.6-high)"),
+            "{lid}"
+        );
+        assert_eq!(
+            sha256_hex(&serde_json::to_vec(lp).expect("serialize lp")),
+            pin.sha256,
+            "batch8 canonical SHA drift on {lid}"
+        );
+        assert_eq!(
+            prov["per_lp_canonical_sha256"][lid], pin.sha256,
+            "batch8 provenance per-LP sha drift on {lid}"
+        );
+        let (lp_strings, lp_chars) = count_strings_and_chars(lp);
+        assert_eq!(lp_strings, pin.strings, "string count drift on {lid}");
+        assert_eq!(lp_chars, pin.chars, "char count drift on {lid}");
+
+        let prereq_json = serde_json::to_string(&lp["prereqs"]).expect("serialize prereqs");
+        assert!(
+            !prereq_json.contains(OLD_RENYOU),
+            "{lid}: prereqs still reference {OLD_RENYOU}"
+        );
+
+        for sent in lp["sentences"].as_array().expect("sentences array") {
+            let sid = sent["id"].as_str().expect("sentence id");
+            assert!(content_sent_ids.insert(PromptId::from(sid)));
+            let sup_arr = sent["support_lps"].as_array().expect("support_lps");
+            for sup in sup_arr {
+                assert_ne!(
+                    sup["lp"].as_str(),
+                    Some(OLD_RENYOU),
+                    "{sid}: canonical support_lps still references {OLD_RENYOU}"
+                );
+                if sup["use"].as_str() == Some("form_only") {
+                    assert_eq!(
+                        sup["lp"].as_str(),
+                        Some("lp:gram.desu.polite-copula"),
+                        "{sid}: unexpected form_only LP"
+                    );
+                    form_only_support_entries += 1;
+                }
+            }
+
+            if let Some(h) = sent["register"]["honorific"].as_str()
+                && h != "none"
+            {
+                *honorific_counts.entry(h.to_owned()).or_insert(0) += 1;
+            }
+            for alt in sent["valid_alternatives"].as_array().expect("alts array") {
+                if let Some(h) = alt["register"]["honorific"].as_str()
+                    && h != "none"
+                {
+                    *honorific_counts.entry(h.to_owned()).or_insert(0) += 1;
+                }
+            }
+
+            let mut utterances: Vec<&Value> = vec![sent];
+            utterances.extend(
+                sent["valid_alternatives"]
+                    .as_array()
+                    .expect("valid_alternatives")
+                    .iter(),
+            );
+
+            for obj in utterances {
+                let slots = obj["slots"].as_array().expect("slots");
+                for slot in slots {
+                    let lps_arr = slot["lps"].as_array().expect("slot lps");
+                    if let Some(form_lps) = slot.get("form_lps").and_then(Value::as_array)
+                        && !form_lps.is_empty()
+                    {
+                        assert!(
+                            lps_arr.is_empty(),
+                            "{sid}: non-empty form_lps slot must have empty lps"
+                        );
+                        assert_eq!(
+                            form_lps,
+                            &vec![json!("lp:gram.desu.polite-copula")],
+                            "{sid}: unexpected form_lps contents"
+                        );
+                        form_lps_desu_slots += 1;
+                    }
+                    for tag in lps_arr {
+                        match tag.as_str().expect("tag str") {
+                            "lp:morph.renyou.stem.godan" => godan_slots += 1,
+                            "lp:morph.renyou.stem.ichidan" => ichidan_slots += 1,
+                            "lp:exc.gozaru.defective" => gozaru_slots += 1,
+                            t if t == OLD_RENYOU => conjunctive_slots += 1,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let graph_lp_ids: BTreeSet<LpId> = graph.nodes.keys().cloned().collect();
+    let graph_prompt_ids: BTreeSet<PromptId> = graph.prompts.keys().cloned().collect();
+    assert_eq!(content_lp_ids, graph_lp_ids);
+    assert_eq!(content_sent_ids, graph_prompt_ids);
+    assert_eq!(content_sent_ids.len(), 72);
+    assert!(honorific_counts.is_empty(), "{honorific_counts:?}");
+    assert_eq!(form_lps_desu_slots, 11);
+    assert_eq!(form_only_support_entries, 3);
+    assert_eq!(godan_slots, 41);
+    assert_eq!(ichidan_slots, 26);
+    assert_eq!(godan_slots + ichidan_slots, 67);
+    assert_eq!(gozaru_slots, 0);
+    assert_eq!(conjunctive_slots, 0);
+}
