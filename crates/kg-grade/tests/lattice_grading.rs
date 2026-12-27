@@ -1575,3 +1575,1038 @@ fn lattice_and_turn_result_json_roundtrip() {
         serde_json::from_str(&res_json).expect("deserialize TurnResult");
     assert_eq!(res_decoded, result);
 }
+
+/// Symbolic `p02`-shaped fixture with optional subject, comma-suffixed time
+/// (shorter surface listed before longer to cover prefix deduplication), and
+/// a non-past contrast near-miss on `pred`.
+fn build_p02_contrast_fixture() -> RealizationLattice {
+    let mut lattice = build_drink_water_fixture(RegisterPolicy::Required {
+        required: Register::Polite,
+        required_target_lps: vec![LpId::new("lp:form:polite_past")],
+    });
+    lattice.lattice_id = "symbolic_fixture:p02_contrast".to_string();
+    lattice.slots.insert(
+        0,
+        SlotSpec {
+            id: SlotId::new("subj"),
+            display_order: 0,
+            optional: true,
+            placeholder: "＿＿".to_string(),
+            requires_bound_host: true,
+            realizations: vec![Realization {
+                id: RealizationId::new("subj_watashi"),
+                accepted_surfaces: vec!["わたしは".to_string(), "わたしは、".to_string()],
+                canonical_display: "わたしは".to_string(),
+                register: None,
+                branch_constraints: BTreeMap::new(),
+                is_alternate_only: false,
+                probed_lps: vec![],
+                exposed_lps: vec![],
+                is_contrast_near_miss: false,
+                contrast_failed_lps: vec![],
+                contrast_code: None,
+            }],
+        },
+    );
+    for slot in &mut lattice.slots[1..] {
+        slot.display_order += 1;
+    }
+    let time = lattice
+        .slots
+        .iter_mut()
+        .find(|s| s.id == SlotId::new("time"))
+        .unwrap();
+    time.realizations[0].accepted_surfaces = vec![
+        "きのう".to_string(),
+        "きのう、".to_string(),
+        "昨日".to_string(),
+        "昨日、".to_string(),
+    ];
+    time.realizations.push(Realization {
+        id: RealizationId::new("time_kinou_wa"),
+        accepted_surfaces: vec!["きのうは".to_string(), "きのうは、".to_string()],
+        canonical_display: "きのうは".to_string(),
+        register: None,
+        branch_constraints: BTreeMap::new(),
+        is_alternate_only: false,
+        probed_lps: vec![LpId::new("lp:lex:kinou")],
+        exposed_lps: vec![],
+        is_contrast_near_miss: false,
+        contrast_failed_lps: vec![],
+        contrast_code: None,
+    });
+    let pred = lattice
+        .slots
+        .iter_mut()
+        .find(|s| s.id == SlotId::new("pred"))
+        .unwrap();
+    pred.realizations.push(Realization {
+        id: RealizationId::new("pred_nomimasu"),
+        accepted_surfaces: vec!["のみます".to_string(), "飲みます".to_string()],
+        canonical_display: "のみます".to_string(),
+        register: Some(Register::Polite),
+        branch_constraints: BTreeMap::new(),
+        is_alternate_only: false,
+        probed_lps: vec![],
+        exposed_lps: vec![],
+        is_contrast_near_miss: true,
+        contrast_failed_lps: vec![LpId::new("lp:form:polite_past")],
+        contrast_code: Some("non_past".to_string()),
+    });
+    lattice.ordering.push(OrderingConstraint {
+        before: SlotId::new("subj"),
+        after: SlotId::new("pred"),
+    });
+    lattice
+}
+
+fn build_p04_kara_fixture(
+    register_policy: RegisterPolicy,
+    kara_is_alternate_only: bool,
+    kara_has_branch_constraint: bool,
+) -> RealizationLattice {
+    let mut ni_branch = BTreeMap::new();
+    let mut kara_branch = BTreeMap::new();
+    if kara_has_branch_constraint {
+        ni_branch.insert("agent_marker".to_string(), "ni".to_string());
+        kara_branch.insert("agent_marker".to_string(), "kara".to_string());
+    }
+    let pred_plain_lps = match &register_policy {
+        RegisterPolicy::PreferredAllowAlternate {
+            preferred_target_lps,
+            ..
+        } => preferred_target_lps.clone(),
+        _ => vec![],
+    };
+    RealizationLattice {
+        lattice_id: "symbolic_fixture:p04_kara".to_string(),
+        is_symbolic_fixture: true,
+        register_policy,
+        terminal_punctuation: "。".to_string(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("agent"),
+                display_order: 0,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("agent_buchou_ni"),
+                        accepted_surfaces: vec!["ぶちょうに".to_string(), "部長に".to_string()],
+                        canonical_display: "ぶちょうに".to_string(),
+                        register: None,
+                        branch_constraints: ni_branch.clone(),
+                        is_alternate_only: false,
+                        probed_lps: if kara_has_branch_constraint {
+                            vec![]
+                        } else {
+                            vec![LpId::new("lp:gram.ni.passive-agent")]
+                        },
+                        exposed_lps: vec![LpId::new("lp:lex.buchou")],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("agent_buchou_kara"),
+                        accepted_surfaces: vec!["ぶちょうから".to_string(), "部長から".to_string()],
+                        canonical_display: "ぶちょうから".to_string(),
+                        register: None,
+                        branch_constraints: kara_branch,
+                        is_alternate_only: kara_is_alternate_only,
+                        probed_lps: vec![],
+                        exposed_lps: vec![LpId::new("lp:lex.buchou")],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                ],
+            },
+            SlotSpec {
+                id: SlotId::new("pred"),
+                display_order: 1,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("pred_homeraremashita"),
+                        accepted_surfaces: vec!["ほめられました".to_string()],
+                        canonical_display: "ほめられました".to_string(),
+                        register: Some(Register::Polite),
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("pred_homerareta"),
+                        accepted_surfaces: vec!["ほめられた".to_string()],
+                        canonical_display: "ほめられた".to_string(),
+                        register: Some(Register::Plain),
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: pred_plain_lps,
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                ],
+            },
+        ],
+        ordering: vec![OrderingConstraint {
+            before: SlotId::new("agent"),
+            after: SlotId::new("pred"),
+        }],
+        lp_bindings: if kara_has_branch_constraint {
+            vec![LpSpanBinding {
+                lp_id: LpId::new("lp:gram.ni.passive-agent"),
+                required_slots: vec![SlotId::new("agent"), SlotId::new("pred")],
+                required_branch: ni_branch,
+            }]
+        } else {
+            vec![]
+        },
+    }
+}
+
+#[test]
+fn retype_full_sentence_after_partial_fill_p02_variants() {
+    let lattice = build_p02_contrast_fixture();
+
+    // A. Contiguous retype: kinou -> きのうみずをのみました
+    let mut input = InputEngine::default();
+    let mut s_contig = GradeSession::new(lattice.clone()).unwrap();
+    let r1 = s_contig.submit(&type_and_enter(&mut input, "kinou"));
+    assert_eq!(r1.score_delta, 10);
+    let r2 = s_contig.submit("きのうみずをのみました");
+    assert_eq!(
+        r2.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("obj"), SlotId::new("pred")],
+            is_alternate_meaning: false,
+            repaired_after_error: false,
+            completed_sentence: true,
+        }
+    );
+    assert_eq!(r2.score_delta, 20);
+    assert_eq!(r2.metrics.total_score, 30);
+    assert!(!r2.turn_evidence.contains_key(&LpId::new("lp:lex:kinou")));
+    assert_eq!(
+        s_contig.filled_slots()[&SlotId::new("time")].filled_on_turn,
+        1
+    );
+    assert_eq!(
+        s_contig.filled_slots()[&SlotId::new("obj")].filled_on_turn,
+        2
+    );
+    assert!(r2
+        .cumulative_evidence
+        .values()
+        .all(|&e| e == EvidenceKind::UnaidedCorrect));
+    assert!(r2.metrics.independent_first_attempt);
+    assert!(!r2.metrics.assisted_completion);
+    assert!(!r2.metrics.one_shot_sentence_fluency);
+    assert!(r2.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: false,
+    }));
+    assert_eq!(
+        r2.learner_view.placed_fragments,
+        vec!["きのう", "みずを", "のみました"]
+    );
+    assert!(!r2.learner_view.more_needed);
+
+    // B. Comma-separated and kanji full-sentence retypes (shorter surface listed first)
+    for retype in ["きのう、みずをのみました", "昨日、 水を 飲みました。"] {
+        let mut s = GradeSession::new(lattice.clone()).unwrap();
+        s.submit("きのう");
+        let r = s.submit(retype);
+        assert_eq!(r.status, SessionStatus::Completed, "retype `{retype}`");
+        assert_eq!(r.score_delta, 20);
+        assert!(r
+            .cumulative_evidence
+            .values()
+            .all(|&e| e == EvidenceKind::UnaidedCorrect));
+    }
+
+    // C. Two of three slots already filled (only 1 required slot open)
+    let mut s_one_left = GradeSession::new(lattice.clone()).unwrap();
+    s_one_left.submit("きのう");
+    s_one_left.submit("みずを");
+    let r_last = s_one_left.submit("きのうみずをのみました");
+    assert_eq!(
+        r_last.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("pred")],
+            is_alternate_meaning: false,
+            repaired_after_error: false,
+            completed_sentence: true,
+        }
+    );
+    assert_eq!(r_last.score_delta, 10);
+    assert_eq!(r_last.metrics.total_score, 30);
+
+    // D. Partial retype (1 filled + 1 open), then pure duplicate remains AlreadyFilledNoOp
+    let mut s_part = GradeSession::new(lattice.clone()).unwrap();
+    s_part.submit("きのう");
+    let r_p2 = s_part.submit("きのう みずを");
+    assert_eq!(
+        r_p2.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("obj")],
+            is_alternate_meaning: false,
+            repaired_after_error: false,
+            completed_sentence: false,
+        }
+    );
+    assert_eq!(r_p2.score_delta, 10);
+    let r_dup = s_part.submit("きのう みずを");
+    assert_eq!(
+        r_dup.outcome,
+        TurnOutcome::AlreadyFilledNoOp {
+            slot_id: SlotId::new("time"),
+        }
+    );
+    assert_eq!(r_dup.score_delta, 0);
+    assert!(r_dup.turn_evidence.is_empty());
+    let r_fin = s_part.submit("のみました");
+    assert_eq!(r_fin.status, SessionStatus::Completed);
+    assert!(r_fin.metrics.independent_first_attempt);
+
+    // E. Optional subject + out-of-order retype
+    let mut s_opt = GradeSession::new(lattice.clone()).unwrap();
+    s_opt.submit("のみました");
+    let r_opt = s_opt.submit("わたしは きのう みずを のみました");
+    assert_eq!(r_opt.status, SessionStatus::Completed);
+    assert_eq!(r_opt.score_delta, 30);
+    assert_eq!(r_opt.metrics.total_score, 40);
+    assert_eq!(
+        r_opt.learner_view.placed_fragments,
+        vec!["わたしは", "きのう", "みずを", "のみました"]
+    );
+
+    // F. Ordering violation inside mixed filled+open retype is still rejected
+    let mut s_ord = GradeSession::new(lattice.clone()).unwrap();
+    s_ord.submit("きのう");
+    let r_ord = s_ord.submit("のみました きのう");
+    assert_eq!(
+        r_ord.outcome,
+        TurnOutcome::RejectedOrderingViolation {
+            before: SlotId::new("time"),
+            after: SlotId::new("pred"),
+        }
+    );
+    assert_eq!(r_ord.score_delta, 0);
+    assert!(!s_ord.filled_slots().contains_key(&SlotId::new("pred")));
+
+    // G. Same-turn duplicate of already-filled slot cannot pass as consistent retype
+    let mut s_twice = GradeSession::new(lattice.clone()).unwrap();
+    s_twice.submit("きのう");
+    let r_twice = s_twice.submit("きのう きのう みずを");
+    assert!(matches!(r_twice.outcome, TurnOutcome::Unrecognized { .. }));
+    assert_eq!(r_twice.score_delta, 0);
+
+    // H. Compatible alternate realization (same register/branch/alt/probed_lps) keeps original display
+    let mut s_compat = GradeSession::new(lattice).unwrap();
+    s_compat.submit("きのう");
+    let r_compat = s_compat.submit("きのうは みずを のみました");
+    assert_eq!(r_compat.status, SessionStatus::Completed);
+    assert_eq!(r_compat.score_delta, 20);
+    assert_eq!(
+        r_compat.learner_view.placed_fragments,
+        vec!["きのう", "みずを", "のみました"]
+    );
+}
+
+#[test]
+fn retype_conflicting_branch_or_register_rejected_without_credit() {
+    // A. Branch constraint conflict on filled slot (p04-shaped ni vs kara)
+    let p04 = build_p04_kara_fixture(RegisterPolicy::Any, true, true);
+    let mut s_p04 = GradeSession::new(p04).unwrap();
+    s_p04.submit("ぶちょうに");
+    let r_bad_multi = s_p04.submit("ぶちょうから ほめられました");
+    assert_eq!(
+        r_bad_multi.outcome,
+        TurnOutcome::RejectedBranchConflict {
+            slot_id: SlotId::new("agent"),
+            branch_key: "agent_marker".to_string(),
+            locked_value: "ni".to_string(),
+            attempted_value: "kara".to_string(),
+        }
+    );
+    assert_eq!(r_bad_multi.score_delta, 0);
+    assert!(r_bad_multi.turn_evidence.is_empty());
+    assert!(!s_p04.filled_slots().contains_key(&SlotId::new("pred")));
+
+    // Single-slot conflicting re-entry on already-filled slot is also rejected cleanly
+    let r_bad_single = s_p04.submit("ぶちょうから");
+    assert_eq!(
+        r_bad_single.outcome,
+        TurnOutcome::RejectedBranchConflict {
+            slot_id: SlotId::new("agent"),
+            branch_key: "agent_marker".to_string(),
+            locked_value: "ni".to_string(),
+            attempted_value: "kara".to_string(),
+        }
+    );
+    assert_eq!(r_bad_single.score_delta, 0);
+    assert!(r_bad_single.turn_evidence.is_empty());
+
+    let r_ok = s_p04.submit("ぶちょうに ほめられました");
+    assert_eq!(r_ok.status, SessionStatus::Completed);
+    assert_eq!(
+        r_ok.cumulative_evidence
+            .get(&LpId::new("lp:gram.ni.passive-agent")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert!(!r_ok.metrics.independent_first_attempt);
+
+    // B. Required-register conflict on filled slot preserves settled UnaidedCorrect;
+    //    on open slot records UnaidedError without tainting unrelated open slots.
+    let p02 = build_p02_contrast_fixture();
+    let mut s_filled = GradeSession::new(p02.clone()).unwrap();
+    s_filled.submit("のみました");
+    let r_fbad = s_filled.submit("きのう みずを のんだ");
+    assert_eq!(
+        r_fbad.outcome,
+        TurnOutcome::RejectedRegisterMismatch {
+            slot_id: SlotId::new("pred"),
+            required: Register::Polite,
+            actual: Register::Plain,
+            failed_lps: vec![],
+        }
+    );
+    assert_eq!(r_fbad.score_delta, 0);
+    assert!(r_fbad.turn_evidence.is_empty());
+    assert_eq!(
+        r_fbad
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert!(!s_filled.filled_slots().contains_key(&SlotId::new("time")));
+
+    let mut s_open = GradeSession::new(p02).unwrap();
+    s_open.submit("きのう");
+    let r_obad = s_open.submit("きのう みずを のんだ");
+    assert_eq!(
+        r_obad.outcome,
+        TurnOutcome::RejectedRegisterMismatch {
+            slot_id: SlotId::new("pred"),
+            required: Register::Polite,
+            actual: Register::Plain,
+            failed_lps: vec![LpId::new("lp:form:polite_past")],
+        }
+    );
+    assert_eq!(r_obad.score_delta, 0);
+    assert_eq!(
+        r_obad
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    let r_ofix = s_open.submit("きのう みずを のみました");
+    assert_eq!(r_ofix.status, SessionStatus::Completed);
+    assert_eq!(
+        r_ofix
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    assert_eq!(
+        r_ofix.cumulative_evidence.get(&LpId::new("lp:lex:mizu")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+
+    // C. Cannot swap locked alternate register back to preferred via full-sentence retype
+    let pref = build_drink_water_fixture(RegisterPolicy::PreferredAllowAlternate {
+        preferred: Register::Polite,
+        allowed_alternates: vec![Register::Plain],
+        preferred_target_lps: vec![LpId::new("lp:form:polite_past")],
+    });
+    let mut s_pref = GradeSession::new(pref).unwrap();
+    s_pref.submit("のんだ");
+    let r_swap = s_pref.submit("きのう みずを のみました");
+    assert_eq!(
+        r_swap.outcome,
+        TurnOutcome::RejectedBranchConflict {
+            slot_id: SlotId::new("pred"),
+            branch_key: "register".to_string(),
+            locked_value: "plain".to_string(),
+            attempted_value: "polite".to_string(),
+        }
+    );
+    assert_eq!(r_swap.score_delta, 0);
+    let r_keep = s_pref.submit("きのう みずを のんだ");
+    assert_eq!(r_keep.status, SessionStatus::Completed);
+    assert!(r_keep.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: true,
+    }));
+    assert_eq!(
+        r_keep
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // D. Alternate-only realization without branch_constraints conflicts with committed primary
+    let p04_no_branch = build_p04_kara_fixture(RegisterPolicy::Any, true, false);
+    let mut s_nb = GradeSession::new(p04_no_branch).unwrap();
+    s_nb.submit("ぶちょうに");
+    let r_nb = s_nb.submit("ぶちょうから ほめられました");
+    assert_eq!(
+        r_nb.outcome,
+        TurnOutcome::RejectedBranchConflict {
+            slot_id: SlotId::new("agent"),
+            branch_key: "realization".to_string(),
+            locked_value: "agent_buchou_ni".to_string(),
+            attempted_value: "agent_buchou_kara".to_string(),
+        }
+    );
+    assert_eq!(r_nb.score_delta, 0);
+    assert!(!s_nb.filled_slots().contains_key(&SlotId::new("pred")));
+}
+
+#[test]
+fn contrast_near_miss_inside_full_sentence_is_atomic_and_untainted() {
+    let p02 = build_p02_contrast_fixture();
+
+    // A. Full sentence contrast near-miss on Turn 1 (atomic rejection, no taint on valid slots)
+    let mut input = InputEngine::default();
+    let mut s1 = GradeSession::new(p02.clone()).unwrap();
+    let r_miss = s1.submit(&type_and_enter(&mut input, "kinou mizuwo nomimasu"));
+    assert_eq!(
+        r_miss.outcome,
+        TurnOutcome::RejectedContrastNearMiss {
+            slot_id: SlotId::new("pred"),
+            failed_lps: vec![LpId::new("lp:form:polite_past")],
+        }
+    );
+    assert_eq!(
+        r_miss.feedback,
+        vec![FeedbackCode::ContrastNearMiss {
+            slot_id: SlotId::new("pred"),
+            contrast_code: Some("non_past".to_string()),
+        }]
+    );
+    assert_eq!(r_miss.score_delta, 0);
+    assert!(r_miss.learner_view.placed_fragments.is_empty());
+    assert_eq!(
+        r_miss.turn_evidence.get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+
+    let r_fix = s1.submit("きのう みずを のみました");
+    assert_eq!(
+        r_fix.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("time"), SlotId::new("obj"), SlotId::new("pred")],
+            is_alternate_meaning: false,
+            repaired_after_error: true,
+            completed_sentence: true,
+        }
+    );
+    assert_eq!(
+        r_fix
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    assert_eq!(
+        r_fix.cumulative_evidence.get(&LpId::new("lp:lex:kinou")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_fix.cumulative_evidence.get(&LpId::new("lp:lex:mizu")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_fix
+            .cumulative_evidence
+            .get(&LpId::new("lp:part:wo_object")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_fix
+            .cumulative_evidence
+            .get(&LpId::new("lp:verb:nomu_godan_mu")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert!(!r_fix.metrics.independent_first_attempt);
+    assert!(r_fix.metrics.assisted_completion);
+    assert!(!r_fix.metrics.one_shot_sentence_fluency);
+
+    // B. Contrast near-miss inside contiguous retype after partial fill
+    let mut s2 = GradeSession::new(p02.clone()).unwrap();
+    s2.submit("きのう");
+    let r_m2 = s2.submit("きのうみずをのみます");
+    assert_eq!(
+        r_m2.outcome,
+        TurnOutcome::RejectedContrastNearMiss {
+            slot_id: SlotId::new("pred"),
+            failed_lps: vec![LpId::new("lp:form:polite_past")],
+        }
+    );
+    assert_eq!(r_m2.score_delta, 0);
+    assert_eq!(r_m2.learner_view.placed_fragments, vec!["きのう"]);
+    let r_f2 = s2.submit("きのうみずをのみました");
+    assert_eq!(r_f2.score_delta, 20);
+    assert_eq!(
+        r_f2.cumulative_evidence.get(&LpId::new("lp:lex:mizu")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_f2.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+
+    // C. Contrast near-miss on an already-filled slot does not clobber settled UnaidedCorrect
+    let mut s3 = GradeSession::new(p02.clone()).unwrap();
+    s3.submit("のみました");
+    let r_m3 = s3.submit("きのう みずを のみます");
+    assert_eq!(
+        r_m3.outcome,
+        TurnOutcome::RejectedContrastNearMiss {
+            slot_id: SlotId::new("pred"),
+            failed_lps: vec![],
+        }
+    );
+    assert!(r_m3.turn_evidence.is_empty());
+    assert_eq!(
+        r_m3.cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+
+    // D. Wrong order with contrast near-miss reports RejectedOrderingViolation
+    let mut s4 = GradeSession::new(p02).unwrap();
+    let r_ord = s4.submit("のみます みずを");
+    assert_eq!(
+        r_ord.outcome,
+        TurnOutcome::RejectedOrderingViolation {
+            before: SlotId::new("obj"),
+            after: SlotId::new("pred"),
+        }
+    );
+    assert!(r_ord.turn_evidence.is_empty());
+
+    // E. Two contrast near-misses in one turn record UnaidedError for both
+    let dual = RealizationLattice {
+        lattice_id: "symbolic_fixture:dual_contrast".to_string(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Any,
+        terminal_punctuation: "。".to_string(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("subj"),
+                display_order: 0,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("s_ga"),
+                        accepted_surfaces: vec!["あめが".to_string()],
+                        canonical_display: "あめが".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![LpId::new("lp:ga")],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("s_wa"),
+                        accepted_surfaces: vec!["あめは".to_string()],
+                        canonical_display: "あめは".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: true,
+                        contrast_failed_lps: vec![LpId::new("lp:ga")],
+                        contrast_code: Some("wa_vs_ga".to_string()),
+                    },
+                ],
+            },
+            SlotSpec {
+                id: SlotId::new("pred"),
+                display_order: 1,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("p_past"),
+                        accepted_surfaces: vec!["ふりました".to_string()],
+                        canonical_display: "ふりました".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![LpId::new("lp:past")],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("p_nonpast"),
+                        accepted_surfaces: vec!["ふります".to_string()],
+                        canonical_display: "ふります".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: true,
+                        contrast_failed_lps: vec![LpId::new("lp:past")],
+                        contrast_code: Some("non_past".to_string()),
+                    },
+                ],
+            },
+        ],
+        ordering: vec![OrderingConstraint {
+            before: SlotId::new("subj"),
+            after: SlotId::new("pred"),
+        }],
+        lp_bindings: vec![],
+    };
+    let mut s_dual = GradeSession::new(dual).unwrap();
+    let r_dual = s_dual.submit("あめは ふります");
+    assert_eq!(
+        r_dual.outcome,
+        TurnOutcome::RejectedContrastNearMiss {
+            slot_id: SlotId::new("subj"),
+            failed_lps: vec![LpId::new("lp:ga"), LpId::new("lp:past")],
+        }
+    );
+    assert_eq!(r_dual.feedback.len(), 2);
+    assert_eq!(
+        r_dual.cumulative_evidence.get(&LpId::new("lp:ga")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    assert_eq!(
+        r_dual.cumulative_evidence.get(&LpId::new("lp:past")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+}
+
+#[test]
+fn retype_and_contrast_preserve_anti_laundering_and_discontinuous_spans() {
+    let p02 = build_p02_contrast_fixture();
+
+    // A. Typo taint is never laundered by a full-sentence retype
+    let mut s_taint = GradeSession::new(p02.clone()).unwrap();
+    s_taint.submit("きのう");
+    s_taint.submit("のむました");
+    let r_rep = s_taint.submit("きのうみずをのみました");
+    assert_eq!(r_rep.status, SessionStatus::Completed);
+    assert_eq!(
+        r_rep.cumulative_evidence.get(&LpId::new("lp:lex:kinou")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_rep.cumulative_evidence.get(&LpId::new("lp:lex:mizu")),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+    assert_eq!(
+        r_rep
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+
+    // B. Hint on one open slot stays AssistedOrHint after full-sentence retype
+    let mut s_hint = GradeSession::new(p02).unwrap();
+    s_hint.submit("きのう");
+    s_hint.apply_hint(&SlotId::new("pred"));
+    let r_hint = s_hint.submit("きのうみずをのみました");
+    assert_eq!(
+        r_hint.cumulative_evidence.get(&LpId::new("lp:lex:mizu")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_hint
+            .cumulative_evidence
+            .get(&LpId::new("lp:form:polite_past")),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+
+    // C. Discontinuous span (p06-shaped) with retype and full-sentence contrast near-miss
+    let p06 = RealizationLattice {
+        lattice_id: "symbolic_fixture:p06_discontinuous".to_string(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Any,
+        terminal_punctuation: "。".to_string(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("claim"),
+                display_order: 0,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r_claim"),
+                    accepted_surfaces: vec!["あめだ".to_string()],
+                    canonical_display: "あめだ".to_string(),
+                    register: None,
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![LpId::new("lp:claim")],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            },
+            SlotSpec {
+                id: SlotId::new("concession"),
+                display_order: 1,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r_conc"),
+                    accepted_surfaces: vec!["といっても".to_string(), "と言っても".to_string()],
+                    canonical_display: "と言っても".to_string(),
+                    register: None,
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            },
+            SlotSpec {
+                id: SlotId::new("denial"),
+                display_order: 2,
+                optional: false,
+                placeholder: "＿＿".to_string(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("r_denial_ok"),
+                        accepted_surfaces: vec![
+                            "かごんではない".to_string(),
+                            "過言ではない".to_string(),
+                        ],
+                        canonical_display: "過言ではない".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("r_denial_bad"),
+                        accepted_surfaces: vec!["かごんだ".to_string(), "過言だ".to_string()],
+                        canonical_display: "過言だ".to_string(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: true,
+                        contrast_failed_lps: vec![LpId::new("lp:n1:kagon")],
+                        contrast_code: Some("altered_polarity".to_string()),
+                    },
+                ],
+            },
+        ],
+        ordering: vec![
+            OrderingConstraint {
+                before: SlotId::new("claim"),
+                after: SlotId::new("concession"),
+            },
+            OrderingConstraint {
+                before: SlotId::new("concession"),
+                after: SlotId::new("denial"),
+            },
+        ],
+        lp_bindings: vec![LpSpanBinding {
+            lp_id: LpId::new("lp:n1:kagon"),
+            required_slots: vec![
+                SlotId::new("claim"),
+                SlotId::new("concession"),
+                SlotId::new("denial"),
+            ],
+            required_branch: BTreeMap::new(),
+        }],
+    };
+
+    // Clean retype resolves discontinuous LP as UnaidedCorrect
+    let mut s_ok = GradeSession::new(p06.clone()).unwrap();
+    s_ok.submit("あめだ");
+    let r_ok = s_ok.submit("あめだと言っても過言ではない");
+    assert_eq!(r_ok.score_delta, 20);
+    assert_eq!(
+        r_ok.cumulative_evidence.get(&LpId::new("lp:n1:kagon")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+
+    // Full-sentence contrast near-miss keeps lp:n1:kagon as UnaidedError without tainting lp:claim
+    let mut s_bad = GradeSession::new(p06.clone()).unwrap();
+    let r_bad = s_bad.submit("あめだと言っても過言だ");
+    assert_eq!(
+        r_bad.outcome,
+        TurnOutcome::RejectedContrastNearMiss {
+            slot_id: SlotId::new("denial"),
+            failed_lps: vec![LpId::new("lp:n1:kagon")],
+        }
+    );
+    let r_rec = s_bad.submit("あめだと言っても過言ではない");
+    assert_eq!(
+        r_rec.cumulative_evidence.get(&LpId::new("lp:n1:kagon")),
+        Some(&EvidenceKind::UnaidedError)
+    );
+    assert_eq!(
+        r_rec.cumulative_evidence.get(&LpId::new("lp:claim")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+
+    // Typo before retype downgrades discontinuous LP to AssistedOrHint
+    let mut s_typo = GradeSession::new(p06).unwrap();
+    s_typo.submit("あめだ");
+    s_typo.submit("かごんでわない");
+    let r_typo = s_typo.submit("あめだと言っても過言ではない");
+    assert_eq!(
+        r_typo.cumulative_evidence.get(&LpId::new("lp:n1:kagon")),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+    assert_eq!(
+        r_typo.cumulative_evidence.get(&LpId::new("lp:claim")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+}
+
+#[test]
+fn used_alternate_register_only_set_for_alternate_registers() {
+    // A. p04-shaped kara with is_alternate_only=true and register=None under Any:
+    //    must NOT set used_alternate_register, and grants zero target-LP credit.
+    let p04 = build_p04_kara_fixture(RegisterPolicy::Any, true, true);
+    let mut s_a = GradeSession::new(p04).unwrap();
+    let r_a = s_a.submit("ぶちょうから ほめられました");
+    assert!(matches!(
+        r_a.outcome,
+        TurnOutcome::Filled {
+            is_alternate_meaning: true,
+            completed_sentence: true,
+            ..
+        }
+    ));
+    assert!(r_a.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: false,
+    }));
+    assert!(r_a
+        .feedback
+        .contains(&FeedbackCode::AcceptedAlternateMeaning {
+            slot_ids: vec![SlotId::new("agent")],
+            chosen_register: None,
+            uncredited_target_lps: vec![LpId::new("lp:gram.ni.passive-agent")],
+        }));
+    assert_eq!(
+        r_a.cumulative_evidence
+            .get(&LpId::new("lp:gram.ni.passive-agent")),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // B. p05-shaped kara with is_alternate_only=true and slot-level primary LP (no lp_bindings)
+    let p05_like = build_p04_kara_fixture(RegisterPolicy::Any, true, false);
+    let mut s_b = GradeSession::new(p05_like).unwrap();
+    let r_b = s_b.submit("ぶちょうから ほめられた");
+    assert!(r_b.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: false,
+    }));
+    assert_eq!(
+        r_b.cumulative_evidence
+            .get(&LpId::new("lp:gram.ni.passive-agent")),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // C. PreferredAllowAlternate: non-register is_alternate_only slot does NOT flip
+    //    used_alternate_register or prematurely mark preferred_target_lps Unobserved.
+    let pref_policy = RegisterPolicy::PreferredAllowAlternate {
+        preferred: Register::Plain,
+        allowed_alternates: vec![Register::Polite],
+        preferred_target_lps: vec![LpId::new("lp:morph.plain-past")],
+    };
+    let mut s_c1 =
+        GradeSession::new(build_p04_kara_fixture(pref_policy.clone(), true, true)).unwrap();
+    let r_c1_agent = s_c1.submit("ぶちょうから");
+    assert!(!r_c1_agent
+        .cumulative_evidence
+        .contains_key(&LpId::new("lp:morph.plain-past")));
+    let r_c1_pred = s_c1.submit("ほめられた");
+    assert!(r_c1_pred
+        .feedback
+        .contains(&FeedbackCode::SentenceCompleted {
+            meaning_ok: true,
+            used_alternate_register: false,
+        }));
+    assert_eq!(
+        r_c1_pred
+            .cumulative_evidence
+            .get(&LpId::new("lp:morph.plain-past")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        r_c1_pred
+            .cumulative_evidence
+            .get(&LpId::new("lp:gram.ni.passive-agent")),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // Same lattice with an actual alternate register (Polite) MUST set used_alternate_register=true
+    let mut s_c2 = GradeSession::new(build_p04_kara_fixture(pref_policy, true, true)).unwrap();
+    let r_c2 = s_c2.submit("ぶちょうから ほめられました");
+    assert!(r_c2.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: true,
+    }));
+    assert_eq!(
+        r_c2.cumulative_evidence
+            .get(&LpId::new("lp:morph.plain-past")),
+        Some(&EvidenceKind::Unobserved)
+    );
+    assert_eq!(
+        r_c2.cumulative_evidence
+            .get(&LpId::new("lp:gram.ni.passive-agent")),
+        Some(&EvidenceKind::Unobserved)
+    );
+
+    // D. is_alternate_only=true carrying the *preferred* register does NOT set used_alternate_register
+    let mut p04_pref_alt = build_p04_kara_fixture(
+        RegisterPolicy::PreferredAllowAlternate {
+            preferred: Register::Plain,
+            allowed_alternates: vec![Register::Polite],
+            preferred_target_lps: vec![LpId::new("lp:morph.plain-past")],
+        },
+        true,
+        true,
+    );
+    p04_pref_alt.slots[0].realizations[1].register = Some(Register::Plain);
+    let mut s_d = GradeSession::new(p04_pref_alt).unwrap();
+    let r_d = s_d.submit("ぶちょうから ほめられた");
+    assert!(r_d.feedback.contains(&FeedbackCode::SentenceCompleted {
+        meaning_ok: true,
+        used_alternate_register: false,
+    }));
+}

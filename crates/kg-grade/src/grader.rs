@@ -498,23 +498,17 @@ impl GradeSession {
             return res;
         }
 
-        // 3. Repeat-Enter guard: if input matches an already-filled slot (or filled sequence),
-        //    return no-op with 0 credit and empty turn_evidence.
-        if let Some(slot_id) = self.find_matching_filled_slot(&normalized) {
-            let outcome = TurnOutcome::AlreadyFilledNoOp {
-                slot_id: slot_id.clone(),
-            };
+        // 3. Repeat-Enter guard: if input matches already-filled slot(s) consistently,
+        //    return no-op with 0 credit and empty turn_evidence; if it contradicts a
+        //    committed filled slot (branch/register conflict or contrast near-miss),
+        //    reject cleanly without granting credit or clobbering settled evidence.
+        if let Some(res) = self.try_filled_slot_match(&normalized) {
             self.audit_log.push(AuditEntry {
                 turn: self.turn_count,
                 normalized_input: normalized,
-                outcome: outcome.clone(),
+                outcome: res.outcome.clone(),
             });
-            return self.make_result(
-                outcome,
-                vec![FeedbackCode::AlreadyFilledNoOp { slot_id }],
-                BTreeMap::new(),
-                0,
-            );
+            return res;
         }
 
         // 4. Prompt-independent lone-fragment guard (bare particles & detached auxiliaries
@@ -597,26 +591,7 @@ impl GradeSession {
         // Otherwise report the first structured rejection (contrast, register mismatch, or branch lock).
         let (slot_id, real) = matching_candidates.into_iter().next()?;
         if real.is_contrast_near_miss {
-            self.had_any_error = true;
-            self.errored_slots.insert(slot_id.clone());
-            let mut turn_evidence = BTreeMap::new();
-            for lp in &real.contrast_failed_lps {
-                if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
-                    turn_evidence.insert(lp.clone(), EvidenceKind::UnaidedError);
-                }
-            }
-            return Some(self.make_result(
-                TurnOutcome::RejectedContrastNearMiss {
-                    slot_id: slot_id.clone(),
-                    failed_lps: real.contrast_failed_lps.clone(),
-                },
-                vec![FeedbackCode::ContrastNearMiss {
-                    slot_id,
-                    contrast_code: real.contrast_code,
-                }],
-                turn_evidence,
-                0,
-            ));
+            return Some(self.apply_contrast_near_miss_rejection(vec![(slot_id, real)]));
         }
 
         match self.check_policy_and_branches(&slot_id, &real) {
@@ -626,33 +601,39 @@ impl GradeSession {
     }
 
     fn try_multi_slot(&mut self, normalized: &str) -> Option<TurnResult> {
-        let open_slots: Vec<SlotSpec> = self
-            .lattice
-            .slots
-            .iter()
-            .filter(|s| !self.filled_slots.contains_key(&s.id))
-            .cloned()
-            .collect();
-        if open_slots.len() < 2 {
+        if self.lattice.slots.len() < 2 || self.filled_slots.len() == self.lattice.slots.len() {
             return None;
         }
 
-        // Collect all valid segmentations of `normalized` (with or without spaces) into >= 2 distinct open slots.
+        // Segment across all lattice slots (already-filled + open) so retyping a full or
+        // partial sentence after an earlier fill succeeds cleanly when the already-filled
+        // slots remain consistent with their committed realizations/branches. Pure
+        // already-filled sequences (zero open slots) are deferred to `try_filled_slot_match`.
         let compact = strip_whitespace(normalized);
         let mut results: Vec<Vec<(SlotId, Realization)>> = Vec::new();
         let mut used = BTreeSet::new();
         let mut current = Vec::new();
-        segment_multi_slot(&compact, &open_slots, &mut used, &mut current, &mut results);
+        segment_multi_slot(
+            &compact,
+            &self.lattice.slots,
+            false,
+            &mut used,
+            &mut current,
+            &mut results,
+        );
 
-        if results.is_empty() {
-            return None;
-        }
-
-        // 1. Prefer a segmentation that satisfies DAG ordering, RegisterPolicy, and mutual branch consistency.
         let mut first_ordering_err: Option<(SlotId, SlotId)> = None;
         let mut first_policy_err: Option<PolicyOrBranchRejection> = None;
 
+        // 1. Prefer a fillable segmentation (covering >= 1 open slot) that satisfies DAG
+        //    ordering, RegisterPolicy, mutual branch consistency, and filled-slot consistency.
         for seq in results {
+            if !seq
+                .iter()
+                .any(|(sid, _)| !self.filled_slots.contains_key(sid))
+            {
+                continue;
+            }
             if let Err((before, after)) = self.check_linear_ordering(&seq) {
                 if first_ordering_err.is_none() {
                     first_ordering_err = Some((before, after));
@@ -660,7 +641,13 @@ impl GradeSession {
                 continue;
             }
             match self.check_sequence_policy_and_branches(&seq) {
-                Ok(()) => return Some(self.commit_fills(seq)),
+                Ok(()) => {
+                    let new_fills: Vec<(SlotId, Realization)> = seq
+                        .into_iter()
+                        .filter(|(sid, _)| !self.filled_slots.contains_key(sid))
+                        .collect();
+                    return Some(self.commit_fills(new_fills));
+                }
                 Err(rej) => {
                     if first_policy_err.is_none() {
                         first_policy_err = Some(rej);
@@ -672,6 +659,68 @@ impl GradeSession {
         if let Some(rej) = first_policy_err {
             return Some(self.apply_branch_or_register_rejection(rej));
         }
+
+        // 2. If no ordered fillable segmentation matched, check segmentations containing
+        //    one or more contrast near-misses. Rejected turns are atomic (no valid slots
+        //    are committed and unrelated open slots stay untainted, matching register/branch
+        //    and ordering rejections).
+        let has_any_contrast = self
+            .lattice
+            .slots
+            .iter()
+            .any(|s| s.realizations.iter().any(|r| r.is_contrast_near_miss));
+        if has_any_contrast {
+            let mut contrast_results: Vec<Vec<(SlotId, Realization)>> = Vec::new();
+            used.clear();
+            current.clear();
+            segment_multi_slot(
+                &compact,
+                &self.lattice.slots,
+                true,
+                &mut used,
+                &mut current,
+                &mut contrast_results,
+            );
+            let mut first_contrast_policy_err: Option<PolicyOrBranchRejection> = None;
+            for seq in contrast_results {
+                if !seq.iter().any(|(_, r)| r.is_contrast_near_miss)
+                    || !seq
+                        .iter()
+                        .any(|(sid, _)| !self.filled_slots.contains_key(sid))
+                {
+                    continue;
+                }
+                if let Err((before, after)) = self.check_linear_ordering(&seq) {
+                    if first_ordering_err.is_none() {
+                        first_ordering_err = Some((before, after));
+                    }
+                    continue;
+                }
+                let non_contrast: Vec<(SlotId, Realization)> = seq
+                    .iter()
+                    .filter(|(_, r)| !r.is_contrast_near_miss)
+                    .cloned()
+                    .collect();
+                match self.check_sequence_policy_and_branches(&non_contrast) {
+                    Ok(()) => {
+                        let misses: Vec<(SlotId, Realization)> = seq
+                            .into_iter()
+                            .filter(|(_, r)| r.is_contrast_near_miss)
+                            .collect();
+                        return Some(self.apply_contrast_near_miss_rejection(misses));
+                    }
+                    Err(rej) => {
+                        if first_contrast_policy_err.is_none() {
+                            first_contrast_policy_err = Some(rej);
+                        }
+                    }
+                }
+            }
+            if let Some(rej) = first_contrast_policy_err {
+                return Some(self.apply_branch_or_register_rejection(rej));
+            }
+        }
+
         if let Some((before, after)) = first_ordering_err {
             self.had_any_error = true;
             return Some(self.make_result(
@@ -697,7 +746,6 @@ impl GradeSession {
         let mut score_delta = 0u32;
         let mut any_repaired = false;
         let mut any_alternate = false;
-        let mut alternate_register = None;
 
         for (slot_id, real) in fills {
             let had_prior_error = self.errored_slots.contains(&slot_id);
@@ -710,11 +758,13 @@ impl GradeSession {
                 any_repaired = true;
             }
 
-            let is_alt = self.is_realization_alternate(&real);
+            let is_alt_register = self.is_realization_alternate_register(&real);
+            let is_alt = real.is_alternate_only || is_alt_register;
             if is_alt {
                 any_alternate = true;
+            }
+            if is_alt_register {
                 self.used_alternate_register = true;
-                alternate_register = real.register;
             }
 
             // Lock register & branch constraints.
@@ -769,7 +819,10 @@ impl GradeSession {
 
             // If an allowed alternate register was chosen under PreferredAllowAlternate,
             // ensure preferred-only target LPs get ZERO credit (Unobserved, unless already UnaidedError).
-            if is_alt {
+            // Non-register `is_alternate_only` realizations (e.g. lexical/particle alternates)
+            // report `AcceptedAlternateMeaning` without flipping `used_alternate_register` or
+            // prematurely marking unrelated preferred-register target LPs as `Unobserved`.
+            if is_alt_register {
                 if let RegisterPolicy::PreferredAllowAlternate {
                     preferred_target_lps,
                     ..
@@ -787,10 +840,28 @@ impl GradeSession {
                     }
                     feedback.push(FeedbackCode::AcceptedAlternateMeaning {
                         slot_ids: vec![slot_id.clone()],
-                        chosen_register: alternate_register,
+                        chosen_register: real.register,
                         uncredited_target_lps: uncredited,
                     });
                 }
+            } else if real.is_alternate_only {
+                let uncredited = self
+                    .lattice
+                    .slots
+                    .iter()
+                    .find(|s| s.id == slot_id)
+                    .map(|s| {
+                        self.primary_target_lps_for_slot(s)
+                            .into_iter()
+                            .filter(|lp| !real.probed_lps.contains(lp))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                feedback.push(FeedbackCode::AcceptedAlternateMeaning {
+                    slot_ids: vec![slot_id.clone()],
+                    chosen_register: real.register,
+                    uncredited_target_lps: uncredited,
+                });
             }
         }
 
@@ -978,12 +1049,75 @@ impl GradeSession {
         Ok(())
     }
 
+    fn check_filled_slot_consistency(
+        &self,
+        slot_id: &SlotId,
+        existing: &FilledSlot,
+        real: &Realization,
+    ) -> Result<(), PolicyOrBranchRejection> {
+        self.check_policy_and_branches(slot_id, real)?;
+        if real.id == existing.realization_id {
+            return Ok(());
+        }
+        if real.register != existing.chosen_register {
+            return Err(PolicyOrBranchRejection::BranchConflict {
+                slot_id: slot_id.clone(),
+                branch_key: "register".to_string(),
+                locked_value: existing
+                    .chosen_register
+                    .map_or("none", Register::as_branch_value)
+                    .to_string(),
+                attempted_value: real
+                    .register
+                    .map_or("none", Register::as_branch_value)
+                    .to_string(),
+            });
+        }
+        if let Some(prev) = self
+            .lattice
+            .slots
+            .iter()
+            .find(|s| &s.id == slot_id)
+            .and_then(|s| {
+                s.realizations
+                    .iter()
+                    .find(|r| r.id == existing.realization_id)
+            })
+        {
+            if real.branch_constraints != prev.branch_constraints {
+                let (branch_key, locked_value, attempted_value) =
+                    first_branch_diff(&prev.branch_constraints, &real.branch_constraints);
+                return Err(PolicyOrBranchRejection::BranchConflict {
+                    slot_id: slot_id.clone(),
+                    branch_key,
+                    locked_value,
+                    attempted_value,
+                });
+            }
+            let prev_lps: BTreeSet<&LpId> = prev.probed_lps.iter().collect();
+            let curr_lps: BTreeSet<&LpId> = real.probed_lps.iter().collect();
+            if real.is_alternate_only != prev.is_alternate_only || curr_lps != prev_lps {
+                return Err(PolicyOrBranchRejection::BranchConflict {
+                    slot_id: slot_id.clone(),
+                    branch_key: "realization".to_string(),
+                    locked_value: prev.id.0.clone(),
+                    attempted_value: real.id.0.clone(),
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn check_sequence_policy_and_branches(
         &self,
         seq: &[(SlotId, Realization)],
     ) -> Result<(), PolicyOrBranchRejection> {
         let mut simulated_branches = self.locked_branches.clone();
         for (slot_id, real) in seq {
+            if let Some(existing) = self.filled_slots.get(slot_id) {
+                self.check_filled_slot_consistency(slot_id, existing, real)?;
+                continue;
+            }
             self.check_policy_and_branches(slot_id, real)?;
             if let Some(actual) = real.register {
                 let attempted = actual.as_branch_value().to_string();
@@ -1050,6 +1184,53 @@ impl GradeSession {
         Ok(())
     }
 
+    fn apply_contrast_near_miss_rejection(
+        &mut self,
+        misses: Vec<(SlotId, Realization)>,
+    ) -> TurnResult {
+        self.had_any_error = true;
+        let primary_slot_id = misses
+            .iter()
+            .find(|(sid, _)| !self.filled_slots.contains_key(sid))
+            .unwrap_or(&misses[0])
+            .0
+            .clone();
+        let mut failed_lps = Vec::new();
+        let mut seen_failed = BTreeSet::new();
+        let mut turn_evidence = BTreeMap::new();
+        let mut feedback = Vec::new();
+
+        for (slot_id, real) in misses {
+            // Only record UnaidedError on still-open slots so a contradictory re-entry
+            // never retroactively clobbers an already-settled slot's evidence.
+            if !self.filled_slots.contains_key(&slot_id) {
+                self.errored_slots.insert(slot_id.clone());
+                for lp in &real.contrast_failed_lps {
+                    if seen_failed.insert(lp.clone()) {
+                        failed_lps.push(lp.clone());
+                    }
+                    if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
+                        turn_evidence.insert(lp.clone(), EvidenceKind::UnaidedError);
+                    }
+                }
+            }
+            feedback.push(FeedbackCode::ContrastNearMiss {
+                slot_id,
+                contrast_code: real.contrast_code,
+            });
+        }
+
+        self.make_result(
+            TurnOutcome::RejectedContrastNearMiss {
+                slot_id: primary_slot_id,
+                failed_lps,
+            },
+            feedback,
+            turn_evidence,
+            0,
+        )
+    }
+
     fn apply_branch_or_register_rejection(&mut self, rej: PolicyOrBranchRejection) -> TurnResult {
         self.had_any_error = true;
         match rej {
@@ -1059,19 +1240,24 @@ impl GradeSession {
                 actual,
                 failed_lps,
             } => {
-                self.errored_slots.insert(slot_id.clone());
                 let mut turn_evidence = BTreeMap::new();
-                for lp in &failed_lps {
-                    if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
-                        turn_evidence.insert(lp.clone(), EvidenceKind::UnaidedError);
+                let recorded_failed_lps = if !self.filled_slots.contains_key(&slot_id) {
+                    self.errored_slots.insert(slot_id.clone());
+                    for lp in &failed_lps {
+                        if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
+                            turn_evidence.insert(lp.clone(), EvidenceKind::UnaidedError);
+                        }
                     }
-                }
+                    failed_lps
+                } else {
+                    Vec::new()
+                };
                 self.make_result(
                     TurnOutcome::RejectedRegisterMismatch {
                         slot_id: slot_id.clone(),
                         required,
                         actual,
-                        failed_lps,
+                        failed_lps: recorded_failed_lps,
                     },
                     vec![FeedbackCode::RegisterMismatch {
                         slot_id,
@@ -1088,12 +1274,15 @@ impl GradeSession {
                 locked_value,
                 attempted_value,
             } => {
-                self.errored_slots.insert(slot_id.clone());
                 let mut turn_evidence = BTreeMap::new();
-                if let Some(slot) = self.lattice.slots.iter().find(|s| s.id == slot_id) {
-                    for lp in self.primary_target_lps_for_slot(slot) {
-                        if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError) {
-                            turn_evidence.insert(lp, EvidenceKind::UnaidedError);
+                if !self.filled_slots.contains_key(&slot_id) {
+                    self.errored_slots.insert(slot_id.clone());
+                    if let Some(slot) = self.lattice.slots.iter().find(|s| s.id == slot_id) {
+                        for lp in self.primary_target_lps_for_slot(slot) {
+                            if self.record_evidence_monotone(lp.clone(), EvidenceKind::UnaidedError)
+                            {
+                                turn_evidence.insert(lp, EvidenceKind::UnaidedError);
+                            }
                         }
                     }
                 }
@@ -1117,15 +1306,15 @@ impl GradeSession {
         }
     }
 
-    fn is_realization_alternate(&self, real: &Realization) -> bool {
-        if real.is_alternate_only {
-            return true;
-        }
-        if let RegisterPolicy::PreferredAllowAlternate { preferred, .. } =
-            &self.lattice.register_policy
+    fn is_realization_alternate_register(&self, real: &Realization) -> bool {
+        if let RegisterPolicy::PreferredAllowAlternate {
+            preferred,
+            allowed_alternates,
+            ..
+        } = &self.lattice.register_policy
         {
             if let Some(reg) = real.register {
-                return reg != *preferred;
+                return reg != *preferred && allowed_alternates.contains(&reg);
             }
         }
         false
@@ -1163,17 +1352,48 @@ impl GradeSession {
         lps.into_iter().collect()
     }
 
-    fn find_matching_filled_slot(&self, normalized: &str) -> Option<SlotId> {
+    fn try_filled_slot_match(&mut self, normalized: &str) -> Option<TurnResult> {
+        if self.filled_slots.is_empty() {
+            return None;
+        }
+        let mut first_policy_err: Option<PolicyOrBranchRejection> = None;
+        let mut first_contrast: Option<(SlotId, Realization)> = None;
+
         for slot in &self.lattice.slots {
-            if !self.filled_slots.contains_key(&slot.id) {
+            let Some(existing) = self.filled_slots.get(&slot.id) else {
                 continue;
-            }
+            };
             for real in &slot.realizations {
-                if !real.is_contrast_near_miss && realization_matches_surface(real, normalized) {
-                    return Some(slot.id.clone());
+                if !realization_matches_surface(real, normalized) {
+                    continue;
+                }
+                if real.is_contrast_near_miss {
+                    if first_contrast.is_none() {
+                        first_contrast = Some((slot.id.clone(), real.clone()));
+                    }
+                    continue;
+                }
+                match self.check_filled_slot_consistency(&slot.id, existing, real) {
+                    Ok(()) => {
+                        let slot_id = slot.id.clone();
+                        return Some(self.make_result(
+                            TurnOutcome::AlreadyFilledNoOp {
+                                slot_id: slot_id.clone(),
+                            },
+                            vec![FeedbackCode::AlreadyFilledNoOp { slot_id }],
+                            BTreeMap::new(),
+                            0,
+                        ));
+                    }
+                    Err(rej) => {
+                        if first_policy_err.is_none() {
+                            first_policy_err = Some(rej);
+                        }
+                    }
                 }
             }
         }
+
         // Also catch re-submission of a multi-slot sequence consisting purely of already-filled slots.
         let filled_specs: Vec<SlotSpec> = self
             .lattice
@@ -1190,15 +1410,80 @@ impl GradeSession {
             segment_multi_slot(
                 &compact,
                 &filled_specs,
+                false,
                 &mut used,
                 &mut current,
                 &mut matches,
             );
-            if let Some(first_seq) = matches.first() {
-                if let Some((first_slot_id, _)) = first_seq.first() {
-                    return Some(first_slot_id.clone());
+            for seq in matches {
+                match self.check_sequence_policy_and_branches(&seq) {
+                    Ok(()) => {
+                        let slot_id = seq[0].0.clone();
+                        return Some(self.make_result(
+                            TurnOutcome::AlreadyFilledNoOp {
+                                slot_id: slot_id.clone(),
+                            },
+                            vec![FeedbackCode::AlreadyFilledNoOp { slot_id }],
+                            BTreeMap::new(),
+                            0,
+                        ));
+                    }
+                    Err(rej) => {
+                        if first_policy_err.is_none() {
+                            first_policy_err = Some(rej);
+                        }
+                    }
                 }
             }
+
+            if first_policy_err.is_none()
+                && filled_specs
+                    .iter()
+                    .any(|s| s.realizations.iter().any(|r| r.is_contrast_near_miss))
+            {
+                let mut contrast_matches = Vec::new();
+                used.clear();
+                current.clear();
+                segment_multi_slot(
+                    &compact,
+                    &filled_specs,
+                    true,
+                    &mut used,
+                    &mut current,
+                    &mut contrast_matches,
+                );
+                for seq in contrast_matches {
+                    if !seq.iter().any(|(_, r)| r.is_contrast_near_miss) {
+                        continue;
+                    }
+                    let non_contrast: Vec<(SlotId, Realization)> = seq
+                        .iter()
+                        .filter(|(_, r)| !r.is_contrast_near_miss)
+                        .cloned()
+                        .collect();
+                    match self.check_sequence_policy_and_branches(&non_contrast) {
+                        Ok(()) => {
+                            let misses: Vec<(SlotId, Realization)> = seq
+                                .into_iter()
+                                .filter(|(_, r)| r.is_contrast_near_miss)
+                                .collect();
+                            return Some(self.apply_contrast_near_miss_rejection(misses));
+                        }
+                        Err(rej) => {
+                            if first_policy_err.is_none() {
+                                first_policy_err = Some(rej);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(rej) = first_policy_err {
+            return Some(self.apply_branch_or_register_rejection(rej));
+        }
+        if let Some(miss) = first_contrast {
+            return Some(self.apply_contrast_near_miss_rejection(vec![miss]));
         }
         None
     }
@@ -1288,9 +1573,29 @@ fn realization_matches_surface(real: &Realization, normalized_input: &str) -> bo
     })
 }
 
+fn first_branch_diff(
+    locked: &BTreeMap<String, String>,
+    attempted: &BTreeMap<String, String>,
+) -> (String, String, String) {
+    let keys: BTreeSet<&String> = locked.keys().chain(attempted.keys()).collect();
+    for key in keys {
+        let l = locked.get(key).map(String::as_str);
+        let a = attempted.get(key).map(String::as_str);
+        if l != a {
+            return (
+                key.clone(),
+                l.unwrap_or("none").to_string(),
+                a.unwrap_or("none").to_string(),
+            );
+        }
+    }
+    unreachable!("first_branch_diff called on equal maps")
+}
+
 fn segment_multi_slot(
     remaining: &str,
-    open_slots: &[SlotSpec],
+    slots: &[SlotSpec],
+    include_contrast: bool,
     used: &mut BTreeSet<SlotId>,
     current: &mut Vec<(SlotId, Realization)>,
     out: &mut Vec<Vec<(SlotId, Realization)>>,
@@ -1301,30 +1606,34 @@ fn segment_multi_slot(
         }
         return;
     }
-    for slot in open_slots {
+    for slot in slots {
         if used.contains(&slot.id) {
             continue;
         }
         for real in &slot.realizations {
-            if real.is_contrast_near_miss {
+            if real.is_contrast_near_miss && !include_contrast {
                 continue;
             }
+            let mut seen_lengths: Vec<usize> = Vec::new();
             for surf in &real.accepted_surfaces {
                 let candidate = strip_whitespace(&normalize_surface(surf));
-                if !candidate.is_empty() && remaining.starts_with(&candidate) {
+                if !candidate.is_empty()
+                    && !seen_lengths.contains(&candidate.len())
+                    && remaining.starts_with(&candidate)
+                {
+                    seen_lengths.push(candidate.len());
                     used.insert(slot.id.clone());
                     current.push((slot.id.clone(), real.clone()));
                     segment_multi_slot(
                         &remaining[candidate.len()..],
-                        open_slots,
+                        slots,
+                        include_contrast,
                         used,
                         current,
                         out,
                     );
                     current.pop();
                     used.remove(&slot.id);
-                    // Avoid duplicate branches when two surfaces of the same realization share prefix.
-                    break;
                 }
             }
         }
