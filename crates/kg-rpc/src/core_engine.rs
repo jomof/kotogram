@@ -36,7 +36,7 @@ use crate::engine::{
     format_turn_id, ticket_matches_turn,
 };
 use crate::pack::{
-    LoadedPreviewPack, PackLoadError, PreviewPackLabels, load_preview_pack,
+    LoadedPreviewPack, PackLoadError, PreviewPackLabels, TeachExampleParts, load_preview_pack,
     parse_preview_pack_bytes,
 };
 use crate::protocol::{FeedbackKind, SessionMode};
@@ -167,6 +167,7 @@ struct PackItemMeta {
     target_lp: String,
     explanation: String,
     example: String,
+    example_parts: TeachExampleParts,
     prompt: String,
     support: Vec<String>,
     hint: String,
@@ -556,6 +557,7 @@ impl CoreSessionEngine {
                     target_lp: item.target_lp,
                     explanation: item.explanation,
                     example: item.example,
+                    example_parts: item.example_parts,
                     prompt: item.prompt,
                     support: item.support,
                     hint: item.hint,
@@ -2973,6 +2975,17 @@ fn build_pre_close_prompt_json(
 ) -> Value {
     if let Some(ctx) = pack_ctx {
         if ctx.in_teach_card {
+            let mut teaching = json!({
+                "explanation": ctx.meta.explanation,
+                "example": ctx.meta.example,
+                "support": ctx.meta.support,
+            });
+            if let (Some(card), Ok(Value::Object(parts))) = (
+                teaching.as_object_mut(),
+                serde_json::to_value(&ctx.meta.example_parts),
+            ) {
+                card.extend(parts);
+            }
             return json!({
                 "turn_id": turn_id,
                 "cue_code": ctx.teach_heading,
@@ -2981,11 +2994,7 @@ fn build_pre_close_prompt_json(
                 "deal_mode": DealMode::Teach,
                 "stage": "teaching",
                 "scaffolded": true,
-                "teaching": {
-                    "explanation": ctx.meta.explanation,
-                    "example": ctx.meta.example,
-                    "support": ctx.meta.support,
-                },
+                "teaching": teaching,
                 "placed_fragments": [],
                 "collapsed_partial": collapsed_partial,
                 "more_needed": true,

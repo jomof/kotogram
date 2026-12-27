@@ -6,7 +6,7 @@ use std::path::Path;
 
 use kg_contracts::{LpId, PromptId};
 use kg_grade::{RealizationLattice, RegisterPolicy};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Exact schema identifier accepted for preview packs (matches `kg play --preview`).
@@ -92,6 +92,40 @@ pub struct PreviewPackLabels {
     pub review: String,
 }
 
+/// Structured view of an item's `example` sentence for the Teach card.
+///
+/// Every value describes the example sentence, never the quizzed sentence. Packs built before
+/// these fields existed omit them, and `None` stays off the wire.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TeachExampleParts {
+    /// Text of the taught form as it appears in the example. Separated pieces are joined by `〜`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_surface: Option<String>,
+    /// Kana reading of `target_surface`, present only when it differs from the surface.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example_ja: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example_en: Option<String>,
+}
+
+impl TeachExampleParts {
+    fn values(&self) -> impl Iterator<Item = &String> {
+        [
+            &self.target_surface,
+            &self.target_reading,
+            &self.example_ja,
+            &self.example_reading,
+            &self.example_en,
+        ]
+        .into_iter()
+        .flatten()
+    }
+}
+
 /// Single authored lesson/practice item inside a `kotogram-dev-preview/v1` pack.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PreviewPackItem {
@@ -99,6 +133,8 @@ pub struct PreviewPackItem {
     pub target_lp: String,
     pub explanation: String,
     pub example: String,
+    #[serde(flatten)]
+    pub example_parts: TeachExampleParts,
     pub prompt: String,
     pub support: Vec<String>,
     pub hint: String,
@@ -174,6 +210,9 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         LpId::new(&item.target_lp).map_err(|_| PackLoadError::InvalidField)?;
         validate_non_empty_clean(&item.explanation)?;
         validate_non_empty_clean(&item.example)?;
+        for part in item.example_parts.values() {
+            validate_non_empty_clean(part)?;
+        }
         validate_non_empty_clean(&item.prompt)?;
         validate_non_empty_clean(&item.hint)?;
         validate_non_empty_clean(&item.answer)?;

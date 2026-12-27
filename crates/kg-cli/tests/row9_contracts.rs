@@ -1893,6 +1893,35 @@ fn web_kg_play_js_zero_jetski_deps_and_blob_origin_safety_static() {
 }
 
 #[test]
+fn web_kg_play_js_has_no_study_mode_switcher_or_stop_button_static() {
+    let raw = read_repo_text("web/kg-play.js");
+    for removed in [
+        "sentence_production:",
+        "mixed_interleaved",
+        "session.set_mode",
+        "radiogroup",
+        "Stop here",
+    ] {
+        assert!(
+            !raw.contains(removed),
+            "learner UI must not bring back '{removed}'"
+        );
+    }
+    for field in [
+        "target_surface",
+        "target_reading",
+        "example_ja",
+        "example_reading",
+        "example_en",
+    ] {
+        assert!(
+            raw.contains(&format!("trimmedField(teaching, '{field}')")),
+            "Teach card must render '{field}'"
+        );
+    }
+}
+
+#[test]
 fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
     // Static/source-level contract check (does NOT claim live browser execution).
     let raw = read_repo_text("web/kg-play.js");

@@ -37,10 +37,8 @@ const CSS = `
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
 }
 :host([data-surface="bg"]) { --kg-surface: var(--kg-bg); }
-:host([data-action-fg="fg"]) button.main,
-:host([data-action-fg="fg"]) .mode-switch button[aria-checked="true"] { color: var(--kg-fg); }
-:host([data-action-fg="bg"]) button.main,
-:host([data-action-fg="bg"]) .mode-switch button[aria-checked="true"] { color: var(--kg-bg); }
+:host([data-action-fg="fg"]) button.main { color: var(--kg-fg); }
+:host([data-action-fg="bg"]) button.main { color: var(--kg-bg); }
 *, *::before, *::after { box-sizing: border-box; }
 .root {
   all: initial;
@@ -100,10 +98,21 @@ h2 {
   border-block: 1px solid var(--kg-hairline);
   padding-block: .75em;
   display: grid;
-  gap: .5em;
+  gap: 1em;
   overflow-wrap: anywhere;
 }
-.teach-ex { color: var(--kg-text-2); overflow-wrap: anywhere; }
+.teach-ex { display: grid; gap: .125em; }
+.ex-label, .ex-reading { color: var(--kg-text-2); }
+.ex-label { font-size: .875em; }
+.badge {
+  padding: 0 .625em;
+  color: var(--kg-fg);
+  border: 1px solid var(--kg-edge);
+  border-radius: 1em;
+}
+.cue { color: var(--kg-text-2); }
+.root[data-phase="teaching"] .fb:empty { min-height: 0; }
+.root[data-phase="teaching"] .fb:empty ~ .actions { margin-top: -1em; }
 .support {
   list-style: none;
   padding: 0;
@@ -119,6 +128,19 @@ h2 {
 }
 .typed [lang="ja"] {
   font-size: 1.571em;
+}
+h2 .target { font-size: 1.6em; line-height: 1.4; }
+h2 .target-reading {
+  color: var(--kg-text-2);
+  font-size: .9em;
+  font-weight: 400;
+}
+.teach-ex .ex-reading { font-size: .9375em; line-height: 1.5; }
+.teach-ex .ex-plain { font-size: 1em; line-height: 1.5; }
+.ex-hit {
+  font-weight: 600;
+  text-decoration: underline 2px var(--kg-edge);
+  text-underline-offset: .25em;
 }
 .sofar {
   border-block: 1px solid var(--kg-hairline);
@@ -197,16 +219,6 @@ button.main {
   background: var(--kg-action);
   border-color: var(--kg-action);
 }
-.mode-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5em;
-}
-.mode-switch button[aria-checked="true"] {
-  color: var(--kg-action-fg);
-  background: var(--kg-action);
-  border-color: var(--kg-action);
-}
 button:disabled {
   cursor: not-allowed;
   opacity: .72;
@@ -260,8 +272,8 @@ const FEEDBACK = Object.freeze({
   no_approved_content: ['', 'This installation has no approved lessons yet.'],
   complete: ['placed', 'Complete.'],
   shown: ['', 'Shown.'],
-  paused: ['', 'Saved.'],
   offline: ['', 'Not sent yet. Your text is safe; retrying.'],
+  unreachable: ['', "Can't connect right now. Press Keep going to try again."],
   conflict: ['', 'This session continued in another window. Your text is still here.'],
   SLOT_FILLED: ['placed', 'Placed.'],
   NOOP_ALREADY_FILLED: ['', 'That part is already in your sentence.'],
@@ -291,11 +303,16 @@ const FEEDBACK = Object.freeze({
   VOCAB_NO_ELIGIBLE_ITEMS: ['', 'This installation has no approved lessons yet.'],
 });
 
-const ACTIVITY_MODES = Object.freeze([
-  'sentence_production',
-  'vocab_standalone',
-  'mixed_interleaved',
-]);
+const VOCAB_QUIZ_LABELS = Object.freeze({
+  meaning_to_surface: 'Vocab: type the word',
+  surface_to_reading: 'Vocab: type the reading',
+  confusable_disambiguation: 'Vocab: type the word that fits',
+});
+
+// Joins the separate pieces of a split pattern such as `お〜ください`.
+const TARGET_GAP = '〜';
+// Older packs carry only the flattened `example` string: `日本語 (reading) "English"`.
+const FLAT_EXAMPLE_RE = /^(.+?) \(([^()]+)\) "(.+)"$/;
 
 const ERR_SESSION_REV_CONFLICT = -32001;
 const ERR_UNAUTHORIZED = -32003;
@@ -873,6 +890,64 @@ function extractPromptText(prompt) {
   return '';
 }
 
+function trimmedField(source, key) {
+  return typeof source[key] === 'string' ? source[key].trim() : '';
+}
+
+function extractTeaching(teaching) {
+  const card = {
+    explanation: trimmedField(teaching, 'explanation'),
+    targetSurface: trimmedField(teaching, 'target_surface'),
+    targetReading: trimmedField(teaching, 'target_reading'),
+    exampleJa: trimmedField(teaching, 'example_ja'),
+    exampleReading: trimmedField(teaching, 'example_reading'),
+    exampleEn: trimmedField(teaching, 'example_en'),
+    examplePlain: '',
+  };
+  if (!card.exampleJa) {
+    const flat = trimmedField(teaching, 'example');
+    const parts = FLAT_EXAMPLE_RE.exec(flat);
+    if (parts && JP_TEXT_RE.test(parts[1])) {
+      [, card.exampleJa, card.exampleReading, card.exampleEn] = parts;
+    } else {
+      card.examplePlain = flat;
+    }
+  }
+  if (stripJpPunctuation(card.exampleJa) === stripJpPunctuation(card.exampleReading)) {
+    card.exampleReading = '';
+  }
+  return Object.values(card).some(Boolean) ? card : null;
+}
+
+function stripJpPunctuation(text) {
+  return text.replace(/[\s、。！？!?]/g, '');
+}
+
+/**
+ * Splits `sentence` into `{ text, hit }` runs marking where `target` appears. When a target piece
+ * also occurs elsewhere in the sentence its position is ambiguous, so nothing is marked.
+ */
+function splitTargetRuns(sentence, target) {
+  const plain = [{ text: sentence, hit: false }];
+  const pieces = target.split(TARGET_GAP).filter(Boolean);
+  if (pieces.length === 0) return plain;
+  for (const piece of pieces) {
+    const expected = pieces.filter((other) => other === piece).length;
+    if (sentence.split(piece).length - 1 !== expected) return plain;
+  }
+  const runs = [];
+  let pos = 0;
+  for (const piece of pieces) {
+    const at = sentence.indexOf(piece, pos);
+    if (at === -1) return plain;
+    if (at > pos) runs.push({ text: sentence.slice(pos, at), hit: false });
+    runs.push({ text: piece, hit: true });
+    pos = at + piece.length;
+  }
+  if (pos < sentence.length) runs.push({ text: sentence.slice(pos), hit: false });
+  return runs;
+}
+
 function extractOpaquePromptRef(prompt, fallback) {
   if (!isPlainObject(prompt)) return fallback;
   if (typeof prompt.turn_id === 'string' && prompt.turn_id.trim()) {
@@ -981,7 +1056,6 @@ export class KgPlay extends HTMLElement {
   #connectionGen = 0;
   #readyEmitted = false;
   #phase = 'disconnected';
-  #activityMode = 'sentence_production';
   #activityChannel = 'sentence_production';
   #vocabQuizKind = '';
   #kind = 'practice';
@@ -1016,6 +1090,7 @@ export class KgPlay extends HTMLElement {
   #inputEngine = new KgInputEngine();
   #engineActive = false;
   #committedRaw = [];
+  #onDocumentKeydown = (event) => this.#handleDocumentKeydown(event);
 
   static get observedAttributes() {
     return ['echo', 'session-id'];
@@ -1092,6 +1167,7 @@ export class KgPlay extends HTMLElement {
       attributes: true,
       attributeFilter: ['style', 'class'],
     });
+    document.addEventListener('keydown', this.#onDocumentKeydown);
     if (this.#transport && this.#phase === 'disconnected') {
       this.#connectionGen += 1;
       void this.#bootstrap(this.#connectionGen);
@@ -1099,6 +1175,7 @@ export class KgPlay extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.removeEventListener('keydown', this.#onDocumentKeydown);
     this.#mo?.disconnect();
     this.#mo = null;
     this.#connectionGen += 1;
@@ -1209,32 +1286,17 @@ export class KgPlay extends HTMLElement {
     n.channel = el('span', { className: 'channel' });
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
-    n.modeButtons = ACTIVITY_MODES.map((mode) =>
-      el('button', {
-        type: 'button',
-        role: 'radio',
-        'data-mode': mode,
-        'aria-checked': mode === 'sentence_production' ? 'true' : 'false',
-        tabIndex: mode === 'sentence_production' ? 0 : -1,
-        textContent: mode,
-      })
-    );
-    n.modeSwitch = el(
-      'div',
-      {
-        className: 'mode-switch',
-        part: 'mode-switch',
-        role: 'radiogroup',
-        'aria-label': 'activity_mode',
-      },
-      ...n.modeButtons
-    );
     n.prompt = el('h2', { id: 'prompt', part: 'prompt' });
     n.scene = el('p', { className: 'scene' });
     n.register = el('p', { className: 'register', part: 'register' });
     n.teachExp = el('p', { className: 'teach-exp' });
-    n.teachEx = el('p', { className: 'teach-ex', lang: 'ja' });
+    n.teachEx = el('div', { className: 'teach-ex' });
     n.teach = el('div', { className: 'teach', part: 'teach' }, n.teachExp, n.teachEx);
+    n.cue = el('p', {
+      id: 'cue',
+      className: 'cue',
+      textContent: "Read the note, then press Practice or Enter. You'll type your answer in romaji.",
+    });
     n.support = el('ul', { className: 'support', part: 'support' });
     n.sofar = el('div', {
       className: 'sofar',
@@ -1280,7 +1342,6 @@ export class KgPlay extends HTMLElement {
     n.hint = el('button', { type: 'button', textContent: 'Hint' });
     n.show = el('button', { type: 'button', textContent: 'Show answer' });
     n.challenge = el('button', { type: 'button', textContent: 'My answer is valid' });
-    n.stop = el('button', { type: 'button', textContent: 'Stop here' });
     n.actions = el(
       'div',
       { className: 'actions', part: 'actions' },
@@ -1288,8 +1349,7 @@ export class KgPlay extends HTMLElement {
       n.resume,
       n.hint,
       n.show,
-      n.challenge,
-      n.stop
+      n.challenge
     );
     n.panel = el('div', { className: 'panel', role: 'region', 'aria-label': 'Options' });
     n.section = el(
@@ -1306,6 +1366,7 @@ export class KgPlay extends HTMLElement {
       n.register,
       n.teach,
       n.support,
+      n.cue,
       n.sofar,
       n.hints,
       n.fb,
@@ -1313,8 +1374,7 @@ export class KgPlay extends HTMLElement {
       n.draft,
       n.results,
       n.actions,
-      n.panel,
-      n.modeSwitch
+      n.panel
     );
     this.#root.append(n.section);
 
@@ -1324,34 +1384,9 @@ export class KgPlay extends HTMLElement {
     n.hint.addEventListener('click', () => void this.#handleHintRequest());
     n.show.addEventListener('click', () => void this.#handleGiveUp());
     n.challenge.addEventListener('click', () => this.#openChallengePanel());
-    n.stop.addEventListener('click', () => this.#handleStop());
-    for (const btn of n.modeButtons) {
-      btn.addEventListener('click', () => {
-        const mode = btn.getAttribute('data-mode');
-        if (mode) void this.#handleSetActivityMode(mode);
-      });
-    }
-    n.modeSwitch.addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const idx = n.modeButtons.indexOf(event.target);
-      if (idx === -1) return;
-      let nextIdx = -1;
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-        nextIdx = (idx + 1) % n.modeButtons.length;
-      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-        nextIdx = (idx - 1 + n.modeButtons.length) % n.modeButtons.length;
-      } else if (event.key === 'Home') {
-        nextIdx = 0;
-      } else if (event.key === 'End') {
-        nextIdx = n.modeButtons.length - 1;
-      }
-      if (nextIdx !== -1) {
-        event.preventDefault();
-        const target = n.modeButtons[nextIdx];
-        target.focus();
-        const mode = target.getAttribute('data-mode');
-        if (mode) void this.#handleSetActivityMode(mode);
-      }
+    // A held Enter must not click through a card the learner has not seen yet.
+    n.actions.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && event.repeat) event.preventDefault();
     });
 
     n.input.addEventListener('compositionstart', () => {
@@ -1655,7 +1690,6 @@ export class KgPlay extends HTMLElement {
 
   #resetDisconnected() {
     this.#phase = 'disconnected';
-    this.#activityMode = 'sentence_production';
     this.#activityChannel = 'sentence_production';
     this.#vocabQuizKind = '';
     this.#promptText = '';
@@ -1742,10 +1776,7 @@ export class KgPlay extends HTMLElement {
           this.#resetDisconnected();
           return;
         }
-        this.#feedbackCode = 'offline';
-        this.#feedbackTextOverride = '';
-        this.#phase = 'paused';
-        this.#render();
+        this.#pauseOffline();
         return;
       }
       const result = isPlainObject(response.result) ? response.result : {};
@@ -1765,10 +1796,7 @@ export class KgPlay extends HTMLElement {
       }
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
-      this.#phase = this.#transport ? 'paused' : 'disconnected';
-      this.#render();
+      this.#pauseOffline();
       return;
     } finally {
       if (gen === this.#connectionGen) {
@@ -1786,12 +1814,6 @@ export class KgPlay extends HTMLElement {
   }
 
   #syncActivityMeta(result, prompt) {
-    const mode =
-      (isPlainObject(result) && typeof result.activity_mode === 'string' && result.activity_mode) ||
-      '';
-    if (ACTIVITY_MODES.includes(mode)) {
-      this.#activityMode = mode;
-    }
     const channel =
       (isPlainObject(prompt) &&
         typeof prompt.activity_channel === 'string' &&
@@ -1815,54 +1837,6 @@ export class KgPlay extends HTMLElement {
       this.#vocabQuizKind = '';
     } else if (quizKind) {
       this.#vocabQuizKind = quizKind;
-    }
-  }
-
-  async #handleSetActivityMode(mode) {
-    if (
-      this.#inFlight ||
-      !this.#transport ||
-      !ACTIVITY_MODES.includes(mode) ||
-      mode === this.#activityMode
-    ) {
-      return;
-    }
-    const gen = this.#connectionGen;
-    const requestId = this.#requestIdFor('session.set_mode', mode);
-    this.#setBusy(true);
-    try {
-      const outcome = await this.#rpc(
-        'session.set_mode',
-        {
-          request_id: requestId,
-          session_rev: this.#sessionRev,
-          session_id: this.#sessionId,
-          activity_mode: mode,
-        },
-        gen
-      );
-      if (outcome.stale) return;
-      const { response } = outcome;
-      if (response.error) {
-        await this.#handleRpcError(response.error, gen);
-        return;
-      }
-      this.#retryState = null;
-      const result = isPlainObject(response.result) ? response.result : {};
-      if (Number.isFinite(result.session_rev)) {
-        this.#sessionRev = result.session_rev;
-      }
-      this.#syncActivityMeta(result, null);
-      this.#render({ updateFeedback: false });
-    } catch {
-      if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
-      this.#render();
-    } finally {
-      if (gen === this.#connectionGen) {
-        this.#setBusy(false);
-      }
     }
   }
 
@@ -1898,9 +1872,7 @@ export class KgPlay extends HTMLElement {
     this.#sceneText = typeof prompt.scene === 'string' ? prompt.scene.trim() : '';
     this.#registerText = extractRegister(prompt);
     if (isTeaching) {
-      const exp = typeof prompt.teaching.explanation === 'string' ? prompt.teaching.explanation.trim() : '';
-      const ex = typeof prompt.teaching.example === 'string' ? prompt.teaching.example.trim() : '';
-      this.#teaching = exp || ex ? { explanation: exp, example: ex } : null;
+      this.#teaching = extractTeaching(prompt.teaching);
       this.#support = Array.isArray(prompt.teaching.support)
         ? prompt.teaching.support.filter((s) => typeof s === 'string' && s.trim())
         : [];
@@ -1920,6 +1892,21 @@ export class KgPlay extends HTMLElement {
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
     this.#render();
+  }
+
+  /**
+   * Lets Enter start practice before anything has focus, as on first load, without taking focus
+   * from the host page. A page with several players stays focus-driven so one key moves one player.
+   */
+  #handleDocumentKeydown(event) {
+    if (event.key !== 'Enter' || this.#phase !== 'teaching') return;
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && focused !== document.documentElement) return;
+    if (document.querySelectorAll('kg-play').length !== 1) return;
+    event.preventDefault();
+    void this.#handleBeginPractice();
   }
 
   async #handleBeginPractice() {
@@ -2046,11 +2033,12 @@ export class KgPlay extends HTMLElement {
       }
     } catch {
       if (gen !== this.#connectionGen) return;
+      if (this.#phase === 'disconnected') {
+        this.#pauseOffline();
+        return;
+      }
       this.#feedbackCode = 'offline';
       this.#feedbackTextOverride = '';
-      if (this.#phase === 'disconnected' && this.#transport) {
-        this.#phase = 'paused';
-      }
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -2528,17 +2516,18 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  #handleStop() {
-    if (!this.#transport) return;
+  /** Waits for the learner to reconnect. Focus moves only if it was already inside the player. */
+  #pauseOffline() {
+    const hadFocus = this.#root.activeElement !== null;
+    const alreadyPaused = this.#phase === 'paused';
     this.#openPanel = null;
     this.#phase = 'paused';
-    this.#preservedDraft = '';
-    this.#preservedDraftTyped = '';
-    this.#feedbackCode = 'paused';
+    this.#feedbackCode = 'unreachable';
     this.#feedbackTextOverride = '';
     this.#render();
-    this.#n.resume.focus();
-    this.#emit('kg-paused');
+    this.#setBusy(false);
+    if (hadFocus) this.#n.resume.focus();
+    if (!alreadyPaused) this.#emit('kg-paused');
   }
 
   async #handleResumeClick() {
@@ -2549,7 +2538,7 @@ export class KgPlay extends HTMLElement {
     }
     this.#connectionGen += 1;
     await this.#bootstrap(this.#connectionGen);
-    if (this.#phase === 'teaching') {
+    if (this.#phase === 'teaching' || this.#phase === 'paused') {
       this.#n.resume.focus();
     } else if (this.#phase === 'working') {
       this.#n.input.focus();
@@ -2684,10 +2673,6 @@ export class KgPlay extends HTMLElement {
     this.#n.hint.disabled = busy || this.#hintsExhausted;
     this.#n.show.disabled = busy;
     this.#n.challenge.disabled = busy;
-    this.#n.stop.disabled = busy;
-    for (const btn of this.#n.modeButtons) {
-      btn.disabled = busy;
-    }
   }
 
   #renderPanel(focusFirst = false) {
@@ -2713,15 +2698,13 @@ export class KgPlay extends HTMLElement {
         textContent: 'My answer is valid',
         disabled: !canChallenge,
       });
-      const bStop = el('button', { type: 'button', textContent: 'Stop here' });
       const bBack = el('button', { type: 'button', textContent: 'Go back' });
       bPlace.addEventListener('click', () => void this.#handlePlace());
       bHint.addEventListener('click', () => void this.#handleHintRequest());
       bShow.addEventListener('click', () => void this.#handleGiveUp());
       bValid.addEventListener('click', () => this.#openChallengePanel());
-      bStop.addEventListener('click', () => this.#handleStop());
       bBack.addEventListener('click', () => this.#closePanel(true));
-      panel.replaceChildren(el('div', { className: 'panel-actions' }, bPlace, bHint, bShow, bValid, bStop, bBack));
+      panel.replaceChildren(el('div', { className: 'panel-actions' }, bPlace, bHint, bShow, bValid, bBack));
     } else if (this.#openPanel === 'hint-confirm') {
       const msg = el('p', {
         textContent: 'Using it marks the missing part as "with help". No points are lost.',
@@ -2770,6 +2753,49 @@ export class KgPlay extends HTMLElement {
     }
   }
 
+  #renderHeading(heading) {
+    const el = this.#el.bind(this);
+    const card = this.#phase === 'teaching' ? this.#teaching : null;
+    if (!card?.targetSurface) {
+      this.#n.prompt.textContent = heading;
+      return;
+    }
+    const kids = [el('span', { className: 'target', lang: 'ja', textContent: card.targetSurface })];
+    if (card.targetReading && card.targetReading !== card.targetSurface) {
+      kids.push(
+        ' ',
+        el('span', { className: 'target-reading', lang: 'ja', textContent: card.targetReading })
+      );
+    }
+    this.#n.prompt.replaceChildren(...kids);
+  }
+
+  #renderExample(card) {
+    const el = this.#el.bind(this);
+    const kids = [];
+    if (card.exampleJa) {
+      const runs = splitTargetRuns(card.exampleJa, card.targetSurface).map((run) =>
+        run.hit ? el('span', { className: 'ex-hit', textContent: run.text }) : run.text
+      );
+      kids.push(el('p', { className: 'ex-ja', lang: 'ja' }, ...runs));
+      if (card.exampleReading) {
+        kids.push(el('p', { className: 'ex-reading', lang: 'ja', textContent: card.exampleReading }));
+      }
+      if (card.exampleEn) {
+        kids.push(el('p', { className: 'ex-en', textContent: card.exampleEn }));
+      }
+    } else if (card.examplePlain) {
+      const props = { className: 'ex-plain', textContent: card.examplePlain };
+      if (JP_TEXT_RE.test(card.examplePlain)) props.lang = 'ja';
+      kids.push(el('p', props));
+    }
+    this.#n.teachEx.hidden = kids.length === 0;
+    if (kids.length > 0) {
+      kids.unshift(el('p', { className: 'ex-label', textContent: 'Example' }));
+    }
+    this.#n.teachEx.replaceChildren(...kids);
+  }
+
   #render({ updateFeedback = true } = {}) {
     const n = this.#n;
     const el = this.#el.bind(this);
@@ -2787,29 +2813,23 @@ export class KgPlay extends HTMLElement {
         : '';
     const promptHeading = disconnected || paused ? 'Kotogram' : this.#promptText || 'Kotogram';
     const duplicateTeachHeading =
-      teaching && promptHeading.trim().toLowerCase() === kindLabel.trim().toLowerCase();
+      teaching &&
+      !this.#teaching?.targetSurface &&
+      promptHeading.trim().toLowerCase() === kindLabel.trim().toLowerCase();
 
-    n.section.dataset.activityMode = this.#activityMode;
+    n.section.dataset.phase = this.#phase;
     n.section.dataset.activityChannel = this.#activityChannel;
-    n.modeSwitch.hidden = disconnected;
-    for (const btn of n.modeButtons) {
-      const checked = btn.getAttribute('data-mode') === this.#activityMode;
-      btn.setAttribute('aria-checked', checked ? 'true' : 'false');
-      btn.tabIndex = checked ? 0 : -1;
-    }
-
     n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
     n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
+    n.kind.className = teaching && !duplicateTeachHeading ? 'badge' : '';
     const isVocabTurn = this.#activityChannel === 'vocab_standalone';
     n.channel.hidden = !isVocabTurn;
     n.channel.textContent = isVocabTurn
-      ? this.#vocabQuizKind
-        ? `${this.#activityChannel}:${this.#vocabQuizKind}`
-        : this.#activityChannel
+      ? (VOCAB_QUIZ_LABELS[this.#vocabQuizKind] ?? 'Vocab')
       : '';
     n.count.textContent = countLabel;
 
-    n.prompt.textContent = promptHeading;
+    this.#renderHeading(promptHeading);
     n.scene.hidden = disconnected || paused || !this.#sceneText;
     n.scene.textContent = this.#sceneText;
 
@@ -2824,14 +2844,16 @@ export class KgPlay extends HTMLElement {
     if (!n.teach.hidden) {
       n.teachExp.hidden = !this.#teaching.explanation;
       n.teachExp.textContent = this.#teaching.explanation;
-      n.teachEx.hidden = !this.#teaching.example;
-      n.teachEx.textContent = this.#teaching.example;
+      this.#renderExample(this.#teaching);
     } else {
       n.teachExp.textContent = '';
-      n.teachEx.textContent = '';
+      n.teachEx.replaceChildren();
     }
+    n.cue.hidden = !teaching;
 
-    n.support.hidden = disconnected || paused || complete || this.#support.length === 0;
+    // These readings belong to the coming question, so they wait for the practice screen.
+    n.support.hidden =
+      disconnected || paused || complete || teaching || this.#support.length === 0;
     if (!n.support.hidden) {
       n.support.replaceChildren(
         ...this.#support.map((entry) => el('li', { lang: 'ja', textContent: entry }))
@@ -2907,11 +2929,16 @@ export class KgPlay extends HTMLElement {
     n.actions.hidden = disconnected;
     n.next.hidden = !complete;
     n.resume.hidden = !paused && !teaching;
+    n.resume.textContent = teaching ? 'Practice' : 'Keep going';
+    if (teaching) {
+      n.resume.setAttribute('aria-describedby', 'cue');
+    } else {
+      n.resume.removeAttribute('aria-describedby');
+    }
     n.hint.hidden = !working;
     n.show.hidden = !working;
     n.challenge.hidden =
       disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;
-    n.stop.hidden = disconnected || paused;
 
     this.#renderActionStates();
     this.#renderPanel(false);

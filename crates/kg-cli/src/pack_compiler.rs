@@ -23,6 +23,7 @@ use kg_grade::{
     Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus,
     SlotId, SlotSpec, TurnOutcome,
 };
+use kg_rpc::TeachExampleParts;
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
@@ -156,6 +157,8 @@ pub struct CompiledPackItem {
     pub target_lp: String,
     pub explanation: String,
     pub example: String,
+    #[serde(flatten)]
+    pub example_parts: TeachExampleParts,
     pub prompt: String,
     pub support: Vec<String>,
     pub hint: String,
@@ -770,11 +773,13 @@ pub fn compile_staged_dir(
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
             let lattice = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
 
+            let example_sent = select_example(sent, &accepted_sents);
             let item = CompiledPackItem {
                 id: sid.clone(),
                 target_lp: lid.clone(),
                 explanation: primary_explanation.clone(),
-                example: make_example(sent, &accepted_sents)?,
+                example: make_example(example_sent)?,
+                example_parts: make_example_parts(lid, sent, example_sent)?,
                 prompt: sent.prompt_en.clone(),
                 support: extract_support_glosses(sent),
                 hint: make_hint(&entry.source_lp, sent)?,
@@ -1381,24 +1386,80 @@ fn extract_support_glosses(sent: &StagedSentence) -> Vec<String> {
     out
 }
 
-fn make_example(sent: &StagedSentence, accepted_sents: &[&StagedSentence]) -> Result<String> {
+/// Prefer another sentence of the same LP. Sentences are compared by text as well as ID, because an
+/// atomic probe can repeat the intro sentence word for word and would show its own answer.
+fn select_example<'a>(
+    sent: &'a StagedSentence,
+    accepted_sents: &[&'a StagedSentence],
+) -> &'a StagedSentence {
     let others: Vec<&StagedSentence> = accepted_sents
         .iter()
         .copied()
-        .filter(|s| s.id != sent.id)
+        .filter(|s| s.id != sent.id && s.japanese != sent.japanese)
         .collect();
-    let ex = others
+    others
         .iter()
         .copied()
         .find(|s| s.role == "intro")
         .or_else(|| others.first().copied())
-        .unwrap_or(sent);
+        .unwrap_or(sent)
+}
+
+fn make_example(ex: &StagedSentence) -> Result<String> {
     Ok(format!(
         "{} ({}) \"{}\"",
         ex.japanese,
         ex.reading,
         get_idiomatic(ex)?
     ))
+}
+
+/// Split the example into Teach-card fields. An LP whose only sentence is the quizzed one has no
+/// separate example, so its fields stay empty rather than restating the answer.
+fn make_example_parts(
+    lp_id: &str,
+    sent: &StagedSentence,
+    ex: &StagedSentence,
+) -> Result<TeachExampleParts> {
+    if ex.japanese == sent.japanese {
+        return Ok(TeachExampleParts::default());
+    }
+    let non_empty = |s: &str| (!s.trim().is_empty()).then(|| s.to_owned());
+    let (surface, reading) = target_surface_and_reading(lp_id, ex);
+    Ok(TeachExampleParts {
+        target_reading: non_empty(&reading).filter(|r| *r != surface),
+        target_surface: non_empty(&surface),
+        example_ja: non_empty(&ex.japanese),
+        example_reading: non_empty(&ex.reading),
+        example_en: non_empty(get_idiomatic(ex)?),
+    })
+}
+
+/// Text and reading of the slots carrying `lp_id`. Adjacent slots run together; slots separated by
+/// other words or punctuation are joined with `〜`, as in `お〜ください`.
+fn target_surface_and_reading(lp_id: &str, sent: &StagedSentence) -> (String, String) {
+    let mut surface = String::new();
+    let mut reading = String::new();
+    let mut prev: Option<(usize, &StagedSlot)> = None;
+    for (idx, sl) in sent.slots.iter().enumerate() {
+        if !group_lps(&[sl]).contains(lp_id) {
+            continue;
+        }
+        if let Some((prev_idx, prev_sl)) = prev {
+            let touching = match (prev_sl.span, sl.span) {
+                (Some(before), Some(after)) => before[1] == after[0],
+                _ => prev_idx + 1 == idx,
+            };
+            if !touching {
+                surface.push('〜');
+                reading.push('〜');
+            }
+        }
+        surface.push_str(&sl.text);
+        reading.push_str(&sl.reading);
+        prev = Some((idx, sl));
+    }
+    (surface, reading)
 }
 
 fn make_hint(source_lp: &StagedLp, sent: &StagedSentence) -> Result<String> {

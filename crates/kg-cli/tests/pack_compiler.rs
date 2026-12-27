@@ -457,7 +457,59 @@ fn build_pack_compiles_all_18_staged_packs_2x_byte_identical_verbatim_and_passes
         assert_eq!(item["explanation"].as_str().unwrap(), exp_expl.as_str());
         assert_eq!(item["prompt"].as_str().unwrap(), exp_prompt.as_str());
         assert_eq!(item["answer"].as_str().unwrap(), exp_answer.as_str());
+
+        // Teach fields restate the flattened example and never the quizzed sentence.
+        let example_ja = item["example_ja"].as_str().expect("example_ja");
+        let example_reading = item["example_reading"].as_str().expect("example_reading");
+        let example_en = item["example_en"].as_str().expect("example_en");
+        assert_eq!(
+            item["example"].as_str().unwrap(),
+            format!("{example_ja} ({example_reading}) \"{example_en}\""),
+            "structured example differs from flattened example on {sid}"
+        );
+        assert_ne!(
+            example_ja, exp_answer,
+            "Teach example restates answer of {sid}"
+        );
+        let target_surface = item["target_surface"].as_str().expect("target_surface");
+        let mut rest = example_ja;
+        for piece in target_surface.split('〜') {
+            let at = rest.find(piece).unwrap_or_else(|| {
+                panic!("target {target_surface:?} not found in {example_ja:?} for {sid}")
+            });
+            rest = &rest[at + piece.len()..];
+        }
+        assert_ne!(
+            item.get("target_reading").and_then(Value::as_str),
+            Some(target_surface),
+            "redundant target_reading on {sid}"
+        );
     }
+
+    let teach_fields = |sid: &str| {
+        let item = items
+            .iter()
+            .find(|item| item["id"] == sid)
+            .unwrap_or_else(|| panic!("compiled pack missing {sid}"));
+        [
+            "target_surface",
+            "target_reading",
+            "example_ja",
+            "example_reading",
+            "example_en",
+        ]
+        .map(|key| item.get(key).and_then(Value::as_str))
+    };
+    assert_eq!(
+        teach_fields("st:disc.konnichiwa/intro"),
+        [
+            Some("こんにちは"),
+            None,
+            Some("先生、こんにちは。"),
+            Some("せんせいこんにちは"),
+            Some("Hello, sensei."),
+        ]
+    );
 
     // Verify `kg play --check-preview <pack> --json` passes with identical SHA-256.
     let check_out = run_kg(

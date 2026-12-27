@@ -18,7 +18,8 @@ pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, Symbol
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};
 pub use pack::{
     LoadedPreviewPack, MAX_PACK_BYTES, PREVIEW_PACK_SCHEMA, PackLoadError, PreviewPack,
-    PreviewPackItem, PreviewPackLabels, load_preview_pack, parse_preview_pack_bytes, sha256_hex,
+    PreviewPackItem, PreviewPackLabels, TeachExampleParts, load_preview_pack,
+    parse_preview_pack_bytes, sha256_hex,
 };
 pub use protocol::{
     ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,

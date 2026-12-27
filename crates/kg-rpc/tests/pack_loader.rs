@@ -377,6 +377,72 @@ fn pack_loader_rejects_invalid_packs_with_sanitized_static_errors() {
 }
 
 #[test]
+fn pack_teach_card_forwards_optional_example_parts_only_when_present() {
+    let auth = AuthContext::new("pack-learner");
+    let teach_card = |pack: &Value| {
+        let tmp = TempDir::new().unwrap();
+        let bytes = serde_json::to_vec(pack).unwrap();
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("teach_parts.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(1_700_000_000_000),
+        );
+        let next = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_pre_close_clean(&next, ALL_INTERNAL_SECRETS, "teach parts");
+        let begin = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_pre_close_clean(&begin, &["TGT_", "EX_PART_"], "practice after teach parts");
+        next["prompt"]["teaching"].clone()
+    };
+
+    let mut pack = synthetic_pack_json();
+    assert_eq!(
+        teach_card(&pack),
+        json!({
+            "explanation": "EXP_A_SECRET",
+            "example": "EX_A_SECRET",
+            "support": ["SUP_A1"],
+        })
+    );
+
+    pack["items"][0]["target_surface"] = json!("TGT_SURFACE");
+    pack["items"][0]["example_ja"] = json!("EX_PART_JA");
+    pack["items"][0]["example_en"] = json!("EX_PART_EN");
+    assert_eq!(
+        teach_card(&pack),
+        json!({
+            "explanation": "EXP_A_SECRET",
+            "example": "EX_A_SECRET",
+            "support": ["SUP_A1"],
+            "target_surface": "TGT_SURFACE",
+            "example_ja": "EX_PART_JA",
+            "example_en": "EX_PART_EN",
+        })
+    );
+
+    pack["items"][0]["target_reading"] = json!("  ");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&pack).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}
+
+#[test]
 fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
     let tmp = TempDir::new().unwrap();
     let db_path = tmp.path().join("pack_lifecycle.redb");
