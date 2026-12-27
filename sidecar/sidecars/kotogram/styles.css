@@ -2,22 +2,6 @@
   color-scheme: light dark;
   --kg-bg: var(--background, light-dark(#ffffff, #16181c));
   --kg-fg: var(--foreground, light-dark(#1b1f24, #e9ebef));
-  --kg-surface: var(--card, var(--kg-bg));
-  --kg-action: var(--primary, light-dark(#1a5fd0, #7db0ff));
-  --kg-action-fg: var(--primary-foreground, light-dark(#ffffff, #0b1018));
-  --kg-text-2: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
-  --kg-edge: color-mix(in oklab, var(--kg-fg) 62%, var(--kg-bg));
-  --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
-  --kg-code-bg: color-mix(in oklab, var(--kg-fg) 6%, var(--kg-bg));
-  --kg-focus: var(--kg-fg);
-}
-
-:root[data-scheme="light"] {
-  color-scheme: light;
-}
-
-:root[data-scheme="dark"] {
-  color-scheme: dark;
 }
 
 /* Paired fallback when either --background or --foreground is missing from host. */
@@ -25,104 +9,14 @@
   color-scheme: light dark;
   --kg-bg: light-dark(#ffffff, #16181c);
   --kg-fg: light-dark(#1b1f24, #e9ebef);
-  --kg-surface: var(--kg-bg);
-  --kg-action: light-dark(#1a5fd0, #7db0ff);
-  --kg-action-fg: light-dark(#ffffff, #0b1018);
-  --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
 }
 
 html,
 body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
   /* Override preload.js inline body tokens so half-themes cannot drop contrast. */
   background: var(--kg-bg) !important;
   color: var(--kg-fg) !important;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  margin: 0;
-  line-height: 1.45;
-}
-
-/* preload.js zeroes body padding; apply layout spacing inside .container. */
-.container {
-  padding: 16px;
-  max-width: 720px;
-}
-
-.card {
-  background: var(--kg-surface);
-  border: 1px solid var(--kg-hairline);
-  border-radius: 6px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-}
-
-h1, h2 {
-  margin: 0 0 8px 0;
-  font-size: 15px;
-}
-
-.muted-text {
-  color: var(--kg-text-2);
-  font-size: 13px;
-  margin: 0 0 10px 0;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-button {
-  background: var(--kg-action);
-  color: var(--kg-action-fg);
-  border: 1px solid var(--kg-action);
-  border-radius: 4px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-button:hover {
-  background: color-mix(in oklab, var(--kg-action) 88%, var(--kg-fg));
-}
-
-:focus-visible {
-  outline: 3px solid var(--kg-focus);
-  outline-offset: 2px;
-}
-
-pre, code {
-  background: var(--kg-code-bg);
-  border: 1px solid var(--kg-hairline);
-  border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-}
-
-code {
-  padding: 1px 4px;
-}
-
-pre {
-  padding: 10px;
-  overflow-x: auto;
-  margin: 0;
-}
-
-@media (forced-colors: active) {
-  button {
-    border-color: ButtonText;
-  }
 }

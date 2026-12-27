@@ -42,6 +42,7 @@ if (!dataDir) {
 // Read static frontend assets once at startup (required by Jetski reload/marketplace guidance).
 const INDEX_HTML = readFileSync(join(__dirname, 'index.html'), 'utf-8');
 const STYLES_CSS = readFileSync(join(__dirname, 'styles.css'), 'utf-8');
+const KG_PLAY_JS = readFileSync(join(__dirname, 'kg-play.js'), 'utf-8');
 
 const bridge = new KgRpcBridge({
   binaryPath: process.env.KOTOGRAM_BIN || undefined,
@@ -57,6 +58,12 @@ app.page('/', () => INDEX_HTML);
 app.api(
   '/styles.css',
   () => new Response(STYLES_CSS, { contentType: 'text/css; charset=utf-8' }),
+  'GET'
+);
+
+app.api(
+  '/kg-play.js',
+  () => new Response(KG_PLAY_JS, { contentType: 'application/javascript; charset=utf-8' }),
   'GET'
 );
 

@@ -7,13 +7,13 @@ mod rpc_cmd;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use kg_cli::preview;
+use kg_cli::{preview, serve};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "kg",
     version,
-    about = "Kotogram pure-Rust CLI (audit, symbolic_fixture play, corpus lifecycle, stdio RPC)."
+    about = "Kotogram pure-Rust CLI (audit, symbolic_fixture play, corpus lifecycle, stdio RPC, HTTP serve)."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -30,6 +30,8 @@ enum Commands {
     Play(play::PlayArgs),
     /// Serve NDJSON JSON-RPC 2.0 over stdio backed by a `redb` event store outside Git.
     Rpc(rpc_cmd::RpcArgs),
+    /// Serve the standalone `<kg-play>` web shell and authenticated JSON-RPC 2.0 over loopback HTTP.
+    Serve(serve::ServeArgs),
 }
 
 fn main() -> Result<()> {
@@ -39,5 +41,6 @@ fn main() -> Result<()> {
         Commands::Corpus(args) => corpus::run(args),
         Commands::Play(args) => play::run(args),
         Commands::Rpc(args) => rpc_cmd::run(args),
+        Commands::Serve(args) => serve::run(args),
     }
 }

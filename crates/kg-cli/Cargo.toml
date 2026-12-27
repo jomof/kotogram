@@ -3,7 +3,7 @@ name = "kg-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Kotogram CLI binary (`kg`) providing `kg audit`, `kg play`, `kg corpus`, and `kg rpc`."
+description = "Kotogram CLI binary (`kg`) providing `kg audit`, `kg play`, `kg corpus`, `kg rpc`, and `kg serve`."
 
 [lib]
 name = "kg_cli"
@@ -28,6 +28,7 @@ kg-store = { path = "../kg-store" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+tiny_http = { version = "0.12", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

@@ -2,140 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kotogram</title>
   <script src="/preload.js"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="container">
-    <header class="card">
-      <h1>Kotogram Bridge Shell</h1>
-      <p class="muted-text">
-        Minimal Sidecar SDK host shell (zero game logic in Node). Proxies authenticated
-        <code>POST /api/rpc</code> calls to pure-Rust <code>kg rpc</code> over stdio.
-        Host spawn round-trip status: <strong>UNVERIFIED</strong>.
-      </p>
-      <div class="actions">
-        <button id="btn-status" type="button">Check Bridge Status (POST)</button>
-        <button id="btn-summary" type="button">Call profile.summary (POST)</button>
-      </div>
-    </header>
-
-    <!-- Mount point reserved for the standalone embeddable Kotogram Web Component -->
-    <section id="kotogram-root" class="card" aria-label="Kotogram Web Component Mount">
-      <p class="muted-text">Web Component mount point (<code>#kotogram-root</code>).</p>
-    </section>
-
-    <section class="card">
-      <h2>Bridge Output</h2>
-      <pre id="output">Idle.</pre>
-    </section>
-  </div>
-
-  <script>
+  <kg-play id="kotogram-play"></kg-play>
+  <script type="module" src="/kg-play.js"></script>
+  <script type="module">
     const root = document.documentElement;
-    const output = document.getElementById('output');
-    let nextRpcId = 1;
 
-    function relativeLuminance(color) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1;
-      canvas.height = 1;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return null;
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 1, 1);
-      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data)
-        .slice(0, 3)
-        .map((channel) => {
-          const s = channel / 255;
-          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    }
-
-    function contrastRatio(lumA, lumB) {
-      return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
-    }
-
-    function syncTheme() {
+    function syncRootTheme() {
       const cs = getComputedStyle(root);
       const bg = cs.getPropertyValue('--background').trim();
       const fg = cs.getPropertyValue('--foreground').trim();
-
       if (!bg || !fg) {
         if (root.dataset.theme !== 'own') root.dataset.theme = 'own';
-        if ('scheme' in root.dataset) delete root.dataset.scheme;
-        if (root.style.getPropertyValue('--kg-action-fg')) {
-          root.style.removeProperty('--kg-action-fg');
-        }
-        return;
-      }
-
-      if (root.dataset.theme !== 'host') root.dataset.theme = 'host';
-      try {
-        const bgLum = relativeLuminance(bg);
-        const fgLum = relativeLuminance(fg);
-        if (bgLum !== null) {
-          const scheme = bgLum > 0.18 ? 'light' : 'dark';
-          if (root.dataset.scheme !== scheme) root.dataset.scheme = scheme;
-        }
-        const primary = cs.getPropertyValue('--primary').trim();
-        const primaryFg = cs.getPropertyValue('--primary-foreground').trim();
-        if (primary && primaryFg && bgLum !== null && fgLum !== null) {
-          const pLum = relativeLuminance(primary);
-          const pfLum = relativeLuminance(primaryFg);
-          if (pLum !== null && pfLum !== null && contrastRatio(pLum, pfLum) < 4.5) {
-            const fallback = contrastRatio(pLum, fgLum) >= contrastRatio(pLum, bgLum) ? fg : bg;
-            if (root.style.getPropertyValue('--kg-action-fg') !== fallback) {
-              root.style.setProperty('--kg-action-fg', fallback);
-            }
-            return;
-          }
-        }
-      } catch {
-        // Keep host variables when canvas luminance calculation is unavailable.
-      }
-      if (root.style.getPropertyValue('--kg-action-fg')) {
-        root.style.removeProperty('--kg-action-fg');
+      } else if (root.dataset.theme !== 'host') {
+        root.dataset.theme = 'host';
       }
     }
 
-    const themeObserver = new MutationObserver(() => {
-      syncTheme();
-      themeObserver.takeRecords();
+    const observer = new MutationObserver(() => {
+      syncRootTheme();
+      observer.takeRecords();
     });
-    syncTheme();
-    themeObserver.observe(root, {
+    syncRootTheme();
+    observer.observe(root, {
       attributes: true,
       attributeFilter: ['style', 'class', 'data-theme'],
     });
 
-    async function postJson(path, payload) {
-      const res = await window.sidecar.fetch(path, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      output.textContent = JSON.stringify({ httpStatus: res.status, data }, null, 2);
+    await customElements.whenDefined('kg-play');
+    const kg = document.getElementById('kotogram-play');
+    if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
+      kg.transport = async (req) => {
+        const res = await window.sidecar.fetch('/api/rpc', {
+          method: 'POST',
+          body: JSON.stringify(req),
+        });
+        const text = await res.text();
+        if (!text) return null;
+        return JSON.parse(text);
+      };
     }
-
-    document.getElementById('btn-status').addEventListener('click', () => {
-      postJson('/api/bridge-status', {}).catch((err) => {
-        output.textContent = `Error: ${err.message}`;
-      });
-    });
-
-    document.getElementById('btn-summary').addEventListener('click', () => {
-      postJson('/api/rpc', {
-        jsonrpc: '2.0',
-        id: nextRpcId++,
-        method: 'profile.summary',
-        params: {},
-      }).catch((err) => {
-        output.textContent = `Error: ${err.message}`;
-      });
-    });
   </script>
 </body>
 </html>

@@ -1,0 +1,1592 @@
+// Standalone <kg-play> ES module (zero host-bridge deps, zero external imports).
+// Open Shadow DOM + constructed CSSStyleSheet; textContent only; allowlisted rendering.
+
+const CSS = `
+:host {
+  color-scheme: light dark;
+  --kg-bg: var(--background, light-dark(#ffffff, #16181c));
+  --kg-fg: var(--foreground, light-dark(#1b1f24, #e9ebef));
+  --kg-surface: var(--card, var(--kg-bg));
+  --kg-action: var(--primary, light-dark(#1a5fd0, #7db0ff));
+  --kg-action-fg: var(--primary-foreground, light-dark(#ffffff, #0b1018));
+  --kg-text-2: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+  --kg-edge: color-mix(in oklab, var(--kg-fg) 62%, var(--kg-bg));
+  --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
+  --kg-placed: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 70%, var(--kg-fg));
+  --kg-differs: color-mix(in oklab, light-dark(#7a4b00, #f2c063) 70%, var(--kg-fg));
+  --kg-focus: var(--kg-fg);
+  --kg-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kg-font-jp: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", var(--kg-font);
+  --kg-size: 1rem;
+  --kg-size-jp: 1.375rem;
+  display: block;
+  container-type: inline-size;
+  background: var(--kg-bg);
+  color: var(--kg-fg);
+  font: 400 var(--kg-size)/1.5 var(--kg-font);
+}
+:host([data-scheme="light"]) { color-scheme: light; }
+:host([data-scheme="dark"]) { color-scheme: dark; }
+:host([data-theme="own"]) {
+  color-scheme: light dark;
+  --kg-bg: light-dark(#ffffff, #16181c);
+  --kg-fg: light-dark(#1b1f24, #e9ebef);
+  --kg-surface: var(--kg-bg);
+  --kg-action: light-dark(#1a5fd0, #7db0ff);
+  --kg-action-fg: light-dark(#ffffff, #0b1018);
+  --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
+}
+:host([data-action-fg="fg"]) button.main { color: var(--kg-fg); }
+:host([data-action-fg="bg"]) button.main { color: var(--kg-bg); }
+*, *::before, *::after { box-sizing: border-box; }
+.root {
+  position: relative;
+  padding: 1rem;
+  max-width: 44rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1rem;
+}
+.action-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--kg-action);
+  color: var(--kg-action-fg);
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--kg-text-2);
+  font-size: .875rem;
+}
+h2, p, ul { margin: 0; }
+h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.scene { color: var(--kg-text-2); overflow-wrap: anywhere; }
+.register { color: var(--kg-text-2); }
+.register b { color: var(--kg-fg); }
+[lang="ja"] {
+  font-family: var(--kg-font-jp);
+  font-size: var(--kg-size-jp);
+  line-height: 1.7;
+}
+.sofar {
+  border-block: 1px solid var(--kg-hairline);
+  padding-block: .75rem;
+  min-height: 4.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .75rem;
+}
+.sofar .more { color: var(--kg-text-2); }
+.hints {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: .25rem;
+  color: var(--kg-text-2);
+}
+.fb { min-height: 1.5rem; overflow-wrap: anywhere; }
+.fb[data-tone="placed"] { color: var(--kg-placed); }
+.fb[data-tone="differs"] { color: var(--kg-differs); }
+.entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .5rem;
+  align-items: end;
+}
+label { grid-column: 1 / -1; }
+input {
+  width: 100%;
+  min-width: 0;
+  min-height: max(44px, 2.75rem);
+  padding: .25rem .625rem;
+  color: var(--kg-fg);
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-edge);
+  border-radius: 4px;
+}
+.typed {
+  grid-column: 1 / -1;
+  color: var(--kg-text-2);
+  font-size: .875rem;
+  min-height: 1.3rem;
+  overflow-wrap: anywhere;
+}
+button {
+  font: inherit;
+  min-height: max(44px, 2.75rem);
+  min-width: max(44px, 2.75rem);
+  padding: .25rem .875rem;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--kg-fg);
+  background: transparent;
+  border: 1px solid var(--kg-edge);
+}
+button.main {
+  color: var(--kg-action-fg);
+  background: var(--kg-action);
+  border-color: var(--kg-action);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: .72;
+}
+:focus-visible { outline: 3px solid var(--kg-focus); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.panel {
+  border-top: 1px solid var(--kg-hairline);
+  padding-top: .75rem;
+  display: grid;
+  gap: .5rem;
+}
+.panel-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.results {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .25rem 1rem;
+  margin: 0;
+}
+.results dt { color: var(--kg-text-2); }
+.results dd { margin: 0; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@container (max-width: 22rem) {
+  .root { padding: .75rem; }
+  .entry { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placed-new { animation: kg-in .16s ease-out; }
+}
+@keyframes kg-in { from { transform: translateY(-3px); } }
+@media (forced-colors: active) {
+  button.main { border-color: ButtonText; }
+}
+`;
+
+// Approved UI chrome copy mapped strictly from server feedback codes.
+const FEEDBACK = Object.freeze({
+  none: ['', ''],
+  disconnected: ['', 'Not connected.'],
+  resumed: ['', 'Welcome back. You were partway through this one.'],
+  placed: ['placed', 'Placed.'],
+  already_placed: ['', 'That part is already in your sentence.'],
+  register_differs: ['differs', 'The meaning fits, but this scene asks for a different register.'],
+  register_mix: ['differs', 'This mixes registers with what you placed.'],
+  not_matched: ['', 'Not placed. Your text is still here to edit.'],
+  fragment: ['', 'Type this together with the word it attaches to.'],
+  unfinished: ['', 'Some letters have not turned into kana yet. Nothing was checked.'],
+  challenged: ['', 'Set aside for review. It does not count for or against you.'],
+  no_more_hints: ['', 'No more hints.'],
+  no_content: ['', 'This installation has no approved lessons yet.'],
+  no_approved_content: ['', 'This installation has no approved lessons yet.'],
+  complete: ['placed', 'Complete.'],
+  shown: ['', 'Shown.'],
+  paused: ['', 'Saved.'],
+  offline: ['', 'Not sent yet. Your text is safe; retrying.'],
+  conflict: ['', 'This session continued in another window. Your text is still here.'],
+  SLOT_FILLED: ['placed', 'Placed.'],
+  NOOP_ALREADY_FILLED: ['', 'That part is already in your sentence.'],
+  REJECT_UNMATCHED_TOKEN: ['', 'Not placed. Your text is still here to edit.'],
+  REJECT_REGISTER_MISMATCH: [
+    'differs',
+    'The meaning fits, but this scene asks for a different register.',
+  ],
+  REJECT_REGISTER_MIX: ['differs', 'This mixes registers with what you placed.'],
+  REJECT_LONE_FRAGMENT: ['', 'Type this together with the word it attaches to.'],
+  NOOP_NO_MORE_HINTS: ['', 'No more hints.'],
+  FEEDBACK_ABSTAIN_UNSEEN_ALT: ['', 'Set aside for review. It does not count for or against you.'],
+  SESSION_REV_CONFLICT: ['', 'This session continued in another window. Your text is still here.'],
+  NO_APPROVED_CONTENT_TICKET_QUEUED: ['', 'This installation has no approved lessons yet.'],
+});
+
+const ERR_SESSION_REV_CONFLICT = -32001;
+const ERR_UNAUTHORIZED = -32003;
+const FULLWIDTH_ZERO = 0xff10;
+const FULLWIDTH_NINE = 0xff19;
+
+let sharedSheet = null;
+let colorCtx = null;
+
+function getSharedSheet() {
+  if (!sharedSheet) {
+    sharedSheet = new CSSStyleSheet();
+    sharedSheet.replaceSync(CSS);
+  }
+  return sharedSheet;
+}
+
+function getColorContext() {
+  if (!colorCtx && typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    colorCtx = canvas.getContext('2d', { willReadFrequently: true });
+  }
+  return colorCtx;
+}
+
+function parseColorRgba(color) {
+  if (typeof color !== 'string' || !color.trim()) return null;
+  const ctx = getColorContext();
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillStyle = '#010203';
+  const sentinelA = ctx.fillStyle;
+  ctx.fillStyle = color;
+  if (ctx.fillStyle === sentinelA) {
+    ctx.fillStyle = '#040506';
+    const sentinelB = ctx.fillStyle;
+    ctx.fillStyle = color;
+    if (ctx.fillStyle === sentinelB) return null;
+  }
+  ctx.fillRect(0, 0, 1, 1);
+  const data = ctx.getImageData(0, 0, 1, 1).data;
+  return [data[0], data[1], data[2], data[3] / 255];
+}
+
+function channelLinear(value) {
+  const s = value / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+function rgbaLuminance(rgba) {
+  return (
+    0.2126 * channelLinear(rgba[0]) +
+    0.7152 * channelLinear(rgba[1]) +
+    0.0722 * channelLinear(rgba[2])
+  );
+}
+
+/** Computes WCAG 2.x relative luminance for any browser-resolved CSS color. */
+export function luminance(color) {
+  const rgba = parseColorRgba(color);
+  return rgba ? rgbaLuminance(rgba) : 0;
+}
+
+/** Computes WCAG 2.x contrast ratio between two relative luminance values. */
+export function contrastRatio(lumA, lumB) {
+  return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
+}
+
+function newUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  throw new Error('Secure random source unavailable for request_id');
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function extractPlacedFragments(source) {
+  if (!isPlainObject(source)) return null;
+  const raw = Array.isArray(source.placed_fragments)
+    ? source.placed_fragments
+    : Array.isArray(source.placed)
+      ? source.placed
+      : null;
+  if (!raw) return null;
+  const out = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.length > 0) {
+      out.push(item);
+    } else if (isPlainObject(item) && typeof item.display === 'string' && item.display.length > 0) {
+      out.push(item.display);
+    }
+  }
+  return out;
+}
+
+function extractRegister(prompt) {
+  if (!isPlainObject(prompt)) return '';
+  if (typeof prompt.register === 'string' && prompt.register.trim()) {
+    return prompt.register.trim();
+  }
+  if (typeof prompt.required_register === 'string' && prompt.required_register.trim()) {
+    return `${prompt.required_register.trim()}, required`;
+  }
+  if (Object.prototype.hasOwnProperty.call(prompt, 'required_register') && prompt.required_register === null) {
+    return 'your choice';
+  }
+  return '';
+}
+
+function extractPromptText(prompt) {
+  if (!isPlainObject(prompt)) return '';
+  for (const key of ['prompt', 'cue_text', 'cue', 'prompt_token', 'cue_code']) {
+    if (typeof prompt[key] === 'string' && prompt[key].trim()) {
+      return prompt[key];
+    }
+  }
+  return '';
+}
+
+function extractOpaquePromptRef(prompt, fallback) {
+  if (!isPlainObject(prompt)) return fallback;
+  if (typeof prompt.turn_id === 'string' && prompt.turn_id.trim()) {
+    return { key: 'turn_id', value: prompt.turn_id.trim() };
+  }
+  if (typeof prompt.prompt_id === 'string' && prompt.prompt_id.trim()) {
+    return { key: 'prompt_id', value: prompt.prompt_id.trim() };
+  }
+  return fallback;
+}
+
+function extractClosureResults(result) {
+  const rows = [];
+  if (!isPlainObject(result)) return rows;
+  if (typeof result.accepted_answer === 'string' && result.accepted_answer.trim()) {
+    rows.push({ label: 'One way to say it', value: result.accepted_answer.trim(), ja: true });
+  }
+  if (Array.isArray(result.results)) {
+    for (const pair of result.results) {
+      if (Array.isArray(pair) && pair.length >= 2) {
+        const label = String(pair[0] ?? '').trim();
+        const value = String(pair[1] ?? '').trim();
+        if (label && value) rows.push({ label, value, ja: false });
+      }
+    }
+    return rows;
+  }
+  const evidence =
+    Array.isArray(result.closure_evidence) && result.closure_evidence.length > 0
+      ? result.closure_evidence
+      : Array.isArray(result.recorded_evidence)
+        ? result.recorded_evidence
+        : null;
+  if (evidence) {
+    const firstTry = [];
+    const withHelp = [];
+    const setAside = [];
+    for (const rec of evidence) {
+      if (!isPlainObject(rec) || typeof rec.lp_id !== 'string' || !rec.lp_id.trim()) continue;
+      const name = typeof rec.label === 'string' && rec.label.trim() ? rec.label.trim() : rec.lp_id.trim();
+      if (rec.kind === 'unaided_correct') {
+        firstTry.push(name);
+      } else if (rec.kind === 'assisted_or_hint' || rec.kind === 'unaided_error') {
+        withHelp.push(name);
+      } else if (rec.kind === 'abstain_unseen_alt') {
+        setAside.push(name);
+      }
+    }
+    if (firstTry.length > 0) rows.push({ label: 'First try', value: firstTry.join(', '), ja: false });
+    if (withHelp.length > 0) rows.push({ label: 'With help', value: withHelp.join(', '), ja: false });
+    if (setAside.length > 0) rows.push({ label: 'Set aside', value: setAside.join(', '), ja: false });
+  }
+  return rows;
+}
+
+function menuDigitFromKey(key) {
+  if (typeof key !== 'string' || key.length !== 1) return null;
+  const code = key.charCodeAt(0);
+  if (code >= 0x31 && code <= 0x39) return code - 0x30;
+  if (code > FULLWIDTH_ZERO && code <= FULLWIDTH_NINE) return code - FULLWIDTH_ZERO;
+  return null;
+}
+
+export class KgPlay extends HTMLElement {
+  #root;
+  #n = {};
+  #mo = null;
+  #transport = null;
+  #sessionId;
+  #sessionRev = 0;
+  #rpcId = 1;
+  #connectionGen = 0;
+  #readyEmitted = false;
+  #phase = 'disconnected';
+  #kind = 'practice';
+  #index = null;
+  #about = null;
+  #promptText = '';
+  #sceneText = '';
+  #registerText = '';
+  #promptRef = null;
+  #placed = [];
+  #newlyPlacedIndex = -1;
+  #hints = [];
+  #results = [];
+  #feedbackCode = 'disconnected';
+  #feedbackTextOverride = '';
+  #typed = '';
+  #missCount = 0;
+  #hintsConfirmed = false;
+  #lastRejectedInput = '';
+  #canChallenge = false;
+  #inFlight = false;
+  #composing = false;
+  #retryState = null;
+  #openPanel = null;
+
+  static get observedAttributes() {
+    return ['echo', 'session-id'];
+  }
+
+  constructor() {
+    super();
+    this.#sessionId = newUuid();
+    this.#root = this.attachShadow({ mode: 'open' });
+    this.#root.adoptedStyleSheets = [getSharedSheet()];
+    this.#build();
+    this.#render();
+  }
+
+  get transport() {
+    return this.#transport;
+  }
+
+  set transport(fn) {
+    this.#connectionGen += 1;
+    const gen = this.#connectionGen;
+    this.#inFlight = false;
+    this.#retryState = null;
+    this.#openPanel = null;
+    this.#readyEmitted = false;
+
+    if (typeof fn !== 'function') {
+      this.#transport = null;
+      this.#resetDisconnected();
+      return;
+    }
+
+    this.#transport = fn;
+    if (this.isConnected) {
+      void this.#bootstrap(gen);
+    }
+  }
+
+  get sessionId() {
+    return this.#sessionId;
+  }
+
+  attributeChangedCallback(name, _oldValue, newValue) {
+    if (name === 'echo') {
+      this.#renderTyped();
+    } else if (name === 'session-id') {
+      const trimmed = typeof newValue === 'string' ? newValue.trim() : '';
+      if (trimmed && trimmed !== this.#sessionId) {
+        this.#sessionId = trimmed;
+        this.#sessionRev = 0;
+        this.#retryState = null;
+        if (this.#transport && this.isConnected) {
+          this.#connectionGen += 1;
+          void this.#bootstrap(this.#connectionGen);
+        }
+      }
+    }
+  }
+
+  connectedCallback() {
+    const attrSession = (this.getAttribute('session-id') || '').trim();
+    if (attrSession) {
+      this.#sessionId = attrSession;
+    }
+    this.syncTheme();
+    this.#mo = new MutationObserver(() => this.syncTheme());
+    this.#mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style', 'class', 'data-theme'],
+    });
+    this.#mo.observe(this, {
+      attributes: true,
+      attributeFilter: ['style', 'class'],
+    });
+    if (this.#transport && this.#phase === 'disconnected') {
+      this.#connectionGen += 1;
+      void this.#bootstrap(this.#connectionGen);
+    }
+  }
+
+  disconnectedCallback() {
+    this.#mo?.disconnect();
+    this.#mo = null;
+    this.#connectionGen += 1;
+  }
+
+  /** Synchronizes host tokens with paired fallback and >= 4.5:1 action button contrast. */
+  syncTheme() {
+    if (!this.isConnected) return;
+    const cs = getComputedStyle(this);
+    const bgRaw = cs.getPropertyValue('--background').trim();
+    const fgRaw = cs.getPropertyValue('--foreground').trim();
+
+    if (!bgRaw || !fgRaw) {
+      this.#applyOwnTheme();
+      return;
+    }
+
+    this.dataset.theme = 'host';
+    delete this.dataset.scheme;
+    delete this.dataset.actionFg;
+
+    const hostCs = getComputedStyle(this);
+    const bgRgba = parseColorRgba(hostCs.backgroundColor);
+    const fgRgba = parseColorRgba(hostCs.color);
+    if (!bgRgba || !fgRgba || bgRgba[3] === 0 || fgRgba[3] === 0) {
+      this.#applyOwnTheme();
+      return;
+    }
+
+    const bgLum = rgbaLuminance(bgRgba);
+    const fgLum = rgbaLuminance(fgRgba);
+    this.dataset.scheme = bgLum > 0.18 ? 'light' : 'dark';
+
+    const probeCs = getComputedStyle(this.#n.actionProbe);
+    const actionBgRgba = parseColorRgba(probeCs.backgroundColor);
+    const actionFgRgba = parseColorRgba(probeCs.color);
+    if (actionBgRgba && actionBgRgba[3] > 0 && actionFgRgba && actionFgRgba[3] > 0) {
+      const actionBgLum = rgbaLuminance(actionBgRgba);
+      const actionFgLum = rgbaLuminance(actionFgRgba);
+      if (contrastRatio(actionBgLum, actionFgLum) < 4.5) {
+        const fgContrast = contrastRatio(actionBgLum, fgLum);
+        const bgContrast = contrastRatio(actionBgLum, bgLum);
+        this.dataset.actionFg = fgContrast >= bgContrast ? 'fg' : 'bg';
+      }
+    }
+    this.#mo?.takeRecords();
+  }
+
+  #applyOwnTheme() {
+    this.dataset.theme = 'own';
+    delete this.dataset.scheme;
+    delete this.dataset.actionFg;
+    this.#mo?.takeRecords();
+  }
+
+  #el(tag, props = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key in node) {
+        node[key] = value;
+      } else {
+        node.setAttribute(key, value);
+      }
+    }
+    node.append(...kids);
+    return node;
+  }
+
+  #build() {
+    const n = this.#n;
+    const el = this.#el.bind(this);
+
+    n.actionProbe = el('span', { className: 'action-probe', 'aria-hidden': 'true' });
+    n.kind = el('span');
+    n.count = el('span');
+    n.meta = el('div', { className: 'meta' }, n.kind, n.count);
+    n.prompt = el('h2', { id: 'prompt', part: 'prompt' });
+    n.scene = el('p', { className: 'scene' });
+    n.register = el('p', { className: 'register', part: 'register' });
+    n.sofar = el('div', {
+      className: 'sofar',
+      part: 'sofar',
+      role: 'group',
+      'aria-label': 'Your sentence so far',
+    });
+    n.hints = el('ul', { className: 'hints', 'aria-label': 'Hint' });
+    // Persistent live region node: never replaced so screen readers observe updates.
+    n.fb = el('p', { id: 'fb', className: 'fb', part: 'feedback', role: 'status' });
+    n.input = el('input', {
+      id: 'in',
+      part: 'input',
+      type: 'text',
+      autocomplete: 'off',
+      spellcheck: false,
+      lang: 'ja',
+      autocapitalize: 'none',
+      enterkeyhint: 'send',
+      autocorrect: 'off',
+      'aria-describedby': 'typed',
+    });
+    n.typed = el('p', { id: 'typed', className: 'typed' });
+    n.place = el('button', { type: 'button', className: 'main', textContent: 'Place' });
+    n.entry = el(
+      'div',
+      { className: 'entry' },
+      el('label', { htmlFor: 'in', textContent: 'Your answer, in romaji or kana' }),
+      n.input,
+      n.place,
+      n.typed
+    );
+    n.results = el('dl', { className: 'results' });
+    n.next = el('button', { type: 'button', className: 'main', textContent: 'Next' });
+    n.resume = el('button', { type: 'button', className: 'main', textContent: 'Keep going' });
+    n.hint = el('button', { type: 'button', textContent: 'Hint' });
+    n.show = el('button', { type: 'button', textContent: 'Show answer' });
+    n.challenge = el('button', { type: 'button', textContent: 'My answer is valid' });
+    n.stop = el('button', { type: 'button', textContent: 'Stop here' });
+    n.actions = el(
+      'div',
+      { className: 'actions', part: 'actions' },
+      n.next,
+      n.resume,
+      n.hint,
+      n.show,
+      n.challenge,
+      n.stop
+    );
+    n.panel = el('div', { className: 'panel', role: 'region', 'aria-label': 'Options' });
+    n.section = el(
+      'section',
+      { className: 'root', 'aria-labelledby': 'prompt' },
+      n.actionProbe,
+      n.meta,
+      n.prompt,
+      n.scene,
+      n.register,
+      n.sofar,
+      n.hints,
+      n.fb,
+      n.entry,
+      n.results,
+      n.actions,
+      n.panel
+    );
+    this.#root.append(n.section);
+
+    n.place.addEventListener('click', () => void this.#handlePlace());
+    n.next.addEventListener('click', () => void this.#handleNext(true));
+    n.resume.addEventListener('click', () => void this.#handleResumeClick());
+    n.hint.addEventListener('click', () => void this.#handleHintRequest());
+    n.show.addEventListener('click', () => void this.#handleGiveUp());
+    n.challenge.addEventListener('click', () => this.#openChallengePanel());
+    n.stop.addEventListener('click', () => this.#handleStop());
+
+    n.input.addEventListener('compositionstart', () => {
+      this.#composing = true;
+    });
+    n.input.addEventListener('compositionend', () => {
+      this.#composing = false;
+    });
+    n.input.addEventListener('input', () => {
+      if (this.#openPanel === 'menu') {
+        this.#openPanel = null;
+        this.#renderPanel();
+      }
+    });
+    n.input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      if (this.#composing || event.isComposing || event.keyCode === 229 || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      if (this.#phase !== 'working') return;
+      if (!n.input.value.trim()) {
+        if (this.#inFlight) return;
+        if (this.#retryState && this.#retryState.method === 'attempt.submit') {
+          void this.#handlePlace();
+          return;
+        }
+        if (this.#openPanel === 'menu') {
+          this.#closePanel(true);
+        } else {
+          this.#openPanel = 'menu';
+          this.#renderPanel(true);
+        }
+        return;
+      }
+      void this.#handlePlace();
+    });
+
+    n.panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.#closePanel(true);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      const digit = menuDigitFromKey(event.key);
+      if (digit === null) return;
+      const buttons = n.panel.querySelectorAll('button');
+      const target = buttons[digit - 1];
+      if (target && !target.disabled) {
+        event.preventDefault();
+        target.click();
+      }
+    });
+  }
+
+  #resetDisconnected() {
+    this.#phase = 'disconnected';
+    this.#promptText = '';
+    this.#sceneText = '';
+    this.#registerText = '';
+    this.#promptRef = null;
+    this.#placed = [];
+    this.#newlyPlacedIndex = -1;
+    this.#hints = [];
+    this.#results = [];
+    this.#feedbackCode = 'disconnected';
+    this.#feedbackTextOverride = '';
+    this.#typed = '';
+    this.#missCount = 0;
+    this.#lastRejectedInput = '';
+    this.#canChallenge = false;
+    this.#openPanel = null;
+    this.#n.input.value = '';
+    this.#render();
+  }
+
+  #emit(name) {
+    this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail: {} }));
+  }
+
+  #setBusy(busy) {
+    this.#inFlight = busy;
+    this.#n.section.setAttribute('aria-busy', busy ? 'true' : 'false');
+    this.#renderActionStates();
+  }
+
+  #requestIdFor(method, key) {
+    if (
+      this.#retryState &&
+      this.#retryState.method === method &&
+      this.#retryState.sessionRev === this.#sessionRev &&
+      this.#retryState.key === key
+    ) {
+      return this.#retryState.requestId;
+    }
+    const requestId = newUuid();
+    this.#retryState = { method, sessionRev: this.#sessionRev, key, requestId };
+    return requestId;
+  }
+
+  async #rpc(method, params, gen) {
+    const transport = this.#transport;
+    if (typeof transport !== 'function') {
+      throw new Error('Not connected.');
+    }
+    const request = {
+      jsonrpc: '2.0',
+      id: this.#rpcId++,
+      method,
+      params,
+    };
+    const response = await transport(request);
+    if (gen !== this.#connectionGen) {
+      return { stale: true };
+    }
+    if (!isPlainObject(response)) {
+      throw new Error('Invalid response');
+    }
+    return { stale: false, response };
+  }
+
+  async #bootstrap(gen) {
+    if (this.#inFlight) return;
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        if (response.error.code === ERR_UNAUTHORIZED) {
+          this.#resetDisconnected();
+          return;
+        }
+        this.#feedbackCode = 'offline';
+        this.#feedbackTextOverride = '';
+        this.#phase = 'paused';
+        this.#render();
+        return;
+      }
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      const active = isPlainObject(result.active_prompt)
+        ? result.active_prompt
+        : isPlainObject(result.view?.active_prompt)
+          ? result.view.active_prompt
+          : null;
+      if (active) {
+        this.#applyNewPrompt(result, active, 'resumed');
+        this.#emitReadyOnce();
+        return;
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#phase = this.#transport ? 'paused' : 'disconnected';
+      this.#render();
+      return;
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+    await this.#handleNext(false);
+  }
+
+  #emitReadyOnce() {
+    if (!this.#readyEmitted) {
+      this.#readyEmitted = true;
+      this.#emit('kg-ready');
+    }
+  }
+
+  #applyNewPrompt(result, prompt, feedbackCode) {
+    this.#phase = 'working';
+    this.#openPanel = null;
+    this.#retryState = null;
+    this.#missCount = 0;
+    this.#lastRejectedInput = '';
+    this.#canChallenge = false;
+    this.#results = [];
+    this.#newlyPlacedIndex = -1;
+    this.#typed = typeof result.typed === 'string' ? result.typed : '';
+    this.#kind = result.kind === 'new' ? 'new' : 'practice';
+    this.#index = Number.isFinite(result.index) ? result.index : null;
+    this.#about = Number.isFinite(result.about) ? result.about : null;
+    this.#promptText = extractPromptText(prompt);
+    this.#sceneText = typeof prompt.scene === 'string' ? prompt.scene.trim() : '';
+    this.#registerText = extractRegister(prompt);
+    this.#promptRef = extractOpaquePromptRef(prompt, extractOpaquePromptRef(result, null));
+    this.#placed = extractPlacedFragments(prompt) ?? extractPlacedFragments(result) ?? [];
+    this.#hints = Array.isArray(prompt.hint_cues)
+      ? prompt.hint_cues.filter((c) => typeof c === 'string' && c.trim())
+      : [];
+    this.#feedbackCode = feedbackCode;
+    this.#feedbackTextOverride = '';
+    this.#render();
+  }
+
+  async #handleNext(focusInput) {
+    if (this.#inFlight || !this.#transport) return;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('session.next', '');
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        'session.next',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          mode: 'practice',
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      const prompt = isPlainObject(result.prompt)
+        ? result.prompt
+        : isPlainObject(result.active_prompt)
+          ? result.active_prompt
+          : isPlainObject(result.view?.active_prompt)
+            ? result.view.active_prompt
+            : null;
+      if (prompt) {
+        this.#n.input.value = '';
+        this.#applyNewPrompt(result, prompt, 'none');
+        this.#emitReadyOnce();
+        if (focusInput) {
+          this.#n.input.focus();
+        }
+      } else {
+        this.#phase = 'complete';
+        this.#feedbackCode = 'no_content';
+        this.#feedbackTextOverride = '';
+        this.#results = [];
+        this.#render();
+        this.#emitReadyOnce();
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      if (this.#phase === 'disconnected' && this.#transport) {
+        this.#phase = 'paused';
+      }
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  async #handlePlace() {
+    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    if (this.#retryState && this.#retryState.method === 'attempt.submit') {
+      await this.#finalizeSubmit(this.#connectionGen);
+      return;
+    }
+    const rawInput = this.#n.input.value;
+    const trimmed = rawInput.trim();
+    if (!trimmed) return;
+
+    this.#openPanel = null;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('attempt.apply', trimmed);
+    this.#setBusy(true);
+    let shouldFinalize = false;
+    try {
+      const outcome = await this.#rpc(
+        'attempt.apply',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          input: trimmed,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      shouldFinalize = this.#applyAttemptResult(result, trimmed);
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+      this.#n.input.focus();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+    if (shouldFinalize && gen === this.#connectionGen) {
+      await this.#finalizeSubmit(gen);
+    }
+  }
+
+  #applyAttemptResult(result, submittedInput) {
+    if (Number.isFinite(result.session_rev)) {
+      this.#sessionRev = result.session_rev;
+    }
+    this.#promptRef = extractOpaquePromptRef(result, this.#promptRef);
+    const active = isPlainObject(result.active_prompt)
+      ? result.active_prompt
+      : isPlainObject(result.view?.active_prompt)
+        ? result.view.active_prompt
+        : null;
+    if (active) {
+      const updatedPrompt = extractPromptText(active);
+      if (updatedPrompt) this.#promptText = updatedPrompt;
+      this.#promptRef = extractOpaquePromptRef(active, this.#promptRef);
+    }
+
+    const serverPlaced = extractPlacedFragments(active) ?? extractPlacedFragments(result);
+    const prevLen = this.#placed.length;
+    if (serverPlaced !== null) {
+      this.#placed = serverPlaced;
+      this.#newlyPlacedIndex = serverPlaced.length > prevLen ? serverPlaced.length - 1 : -1;
+    } else if (result.accepted === true && result.duplicate_noop !== true) {
+      this.#placed = [...this.#placed, submittedInput];
+      this.#newlyPlacedIndex = this.#placed.length - 1;
+    } else {
+      this.#newlyPlacedIndex = -1;
+    }
+
+    if (typeof result.typed === 'string') {
+      this.#typed = result.typed;
+    }
+
+    const serverCode =
+      result.last_feedback?.code ??
+      result.view?.last_feedback?.code ??
+      (isPlainObject(result.feedback) ? result.feedback.code : null) ??
+      (typeof result.feedback === 'string' ? result.feedback : null);
+
+    let code = serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode) ? serverCode : '';
+    if (!code) {
+      if (result.duplicate_noop === true) {
+        code = 'already_placed';
+      } else if (result.accepted === true) {
+        code = 'placed';
+      } else if (result.completed === true) {
+        code = 'complete';
+      } else if (result.given_up === true) {
+        code = 'shown';
+      } else if (result.accepted === false) {
+        code = 'not_matched';
+      } else {
+        code = 'none';
+      }
+    }
+
+    const isReject =
+      code === 'not_matched' ||
+      code === 'REJECT_UNMATCHED_TOKEN' ||
+      code === 'register_differs' ||
+      code === 'REJECT_REGISTER_MISMATCH' ||
+      code === 'register_mix' ||
+      code === 'REJECT_REGISTER_MIX';
+
+    if (result.accepted === true || code === 'placed' || code === 'SLOT_FILLED') {
+      this.#n.input.value = '';
+      this.#typed = '';
+      this.#lastRejectedInput = '';
+      this.#canChallenge = false;
+      this.#feedbackTextOverride = '';
+    } else if (isReject) {
+      this.#lastRejectedInput = submittedInput;
+      this.#canChallenge = true;
+      this.#missCount += 1;
+      if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
+        this.#feedbackTextOverride =
+          'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
+      } else {
+        this.#feedbackTextOverride = '';
+      }
+    } else {
+      this.#feedbackTextOverride = '';
+    }
+
+    this.#feedbackCode = code;
+
+    if (
+      result.completed === true ||
+      result.given_up === true ||
+      result.phase === 'complete' ||
+      result.closed === true
+    ) {
+      this.#enterComplete(result, result.given_up === true ? 'shown' : 'complete');
+      return false;
+    }
+
+    this.#render();
+    this.#n.input.focus();
+    return result.ready_to_submit === true;
+  }
+
+  async #finalizeSubmit(gen) {
+    if (this.#inFlight || !this.#transport) return;
+    const requestId = this.#requestIdFor('attempt.submit', '');
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        'attempt.submit',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      if (result.completed === true || result.phase === 'complete') {
+        this.#enterComplete(result, 'complete');
+      } else {
+        this.#feedbackCode = 'not_matched';
+        this.#feedbackTextOverride = '';
+        this.#render();
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  #enterComplete(result, feedbackCode) {
+    const wasComplete = this.#phase === 'complete';
+    this.#inFlight = false;
+    this.#n.section.setAttribute('aria-busy', 'false');
+    this.#phase = 'complete';
+    this.#openPanel = null;
+    this.#feedbackCode = feedbackCode;
+    this.#feedbackTextOverride = '';
+    this.#results = extractClosureResults(result);
+    this.#render();
+    this.#n.next.focus();
+    if (!wasComplete) {
+      this.#emit('kg-item-closed');
+    }
+  }
+
+  async #handleHintRequest() {
+    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    if (!this.#hintsConfirmed) {
+      this.#openPanel = 'hint-confirm';
+      this.#renderPanel(true);
+      return;
+    }
+    await this.#sendHint();
+  }
+
+  async #sendHint() {
+    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    this.#hintsConfirmed = true;
+    this.#openPanel = null;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('session.hint', String(this.#hints.length));
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        'session.hint',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      const cues = Array.isArray(result.hint_cues)
+        ? result.hint_cues
+        : Array.isArray(result.active_prompt?.hint_cues)
+          ? result.active_prompt.hint_cues
+          : null;
+      if (cues) {
+        this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
+        this.#feedbackCode = 'none';
+        this.#feedbackTextOverride = this.#hints[this.#hints.length - 1] || '';
+      } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
+        this.#hints = [...this.#hints, result.hint_text.trim()];
+        this.#feedbackCode = 'none';
+        this.#feedbackTextOverride = result.hint_text.trim();
+      } else if (result.last_feedback?.code === 'NOOP_NO_MORE_HINTS') {
+        this.#feedbackCode = 'no_more_hints';
+        this.#feedbackTextOverride = '';
+      } else if (Number.isFinite(result.hint_level)) {
+        const label = `Hint ${Number(result.hint_level)}`;
+        this.#hints = [...this.#hints, label];
+        this.#feedbackCode = 'none';
+        this.#feedbackTextOverride = label;
+      }
+      this.#render();
+      this.#n.input.focus();
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  async #handleGiveUp() {
+    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    this.#openPanel = null;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('session.give_up', '');
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        'session.give_up',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      this.#enterComplete(result, 'shown');
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  #openChallengePanel() {
+    if (this.#inFlight || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef) return;
+    this.#openPanel = 'challenge-confirm';
+    this.#renderPanel(true);
+  }
+
+  async #sendChallenge(shareWithReviewer) {
+    if (this.#inFlight || !this.#transport || !this.#promptRef) return;
+    this.#openPanel = null;
+    const gen = this.#connectionGen;
+    const disputed = this.#lastRejectedInput;
+    const key = `${shareWithReviewer ? 'share' : 'private'}:${disputed}`;
+    const requestId = this.#requestIdFor('feedback.submit', key);
+    const params = {
+      request_id: requestId,
+      session_rev: this.#sessionRev,
+      session_id: this.#sessionId,
+      [this.#promptRef.key]: this.#promptRef.value,
+      kind: 'unseen_alt_challenge',
+    };
+    if (shareWithReviewer && disputed) {
+      params.note = disputed;
+    }
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc('feedback.submit', params, gen);
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+        return;
+      }
+      this.#retryState = null;
+      this.#inFlight = false;
+      this.#n.section.setAttribute('aria-busy', 'false');
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      this.#canChallenge = false;
+      this.#lastRejectedInput = '';
+      this.#feedbackCode = 'challenged';
+      this.#feedbackTextOverride = '';
+      this.#render();
+      if (this.#phase === 'complete') {
+        this.#n.next.focus();
+      } else {
+        this.#n.input.focus();
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  #handleStop() {
+    if (!this.#transport) return;
+    this.#openPanel = null;
+    this.#phase = 'paused';
+    this.#feedbackCode = 'paused';
+    this.#feedbackTextOverride = '';
+    this.#render();
+    this.#n.resume.focus();
+    this.#emit('kg-paused');
+  }
+
+  async #handleResumeClick() {
+    if (!this.#transport || this.#inFlight) return;
+    this.#connectionGen += 1;
+    await this.#bootstrap(this.#connectionGen);
+    if (this.#phase === 'working') {
+      this.#n.input.focus();
+    }
+  }
+
+  async #handleRpcError(error, gen) {
+    if (error.code === ERR_UNAUTHORIZED) {
+      this.#resetDisconnected();
+      return;
+    }
+    if (error.code === ERR_SESSION_REV_CONFLICT) {
+      // Reload server state without discarding the learner's input buffer or auto-resending.
+      this.#retryState = null;
+      const preservedBuffer = this.#n.input.value;
+      this.#feedbackCode = 'conflict';
+      this.#feedbackTextOverride = '';
+      try {
+        const resync = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+        if (resync.stale) return;
+        const result = isPlainObject(resync.response?.result) ? resync.response.result : null;
+        if (result && Number.isFinite(result.session_rev)) {
+          this.#sessionRev = result.session_rev;
+          const active = isPlainObject(result.active_prompt) ? result.active_prompt : null;
+          if (active) {
+            this.#promptText = extractPromptText(active);
+            this.#sceneText = typeof active.scene === 'string' ? active.scene.trim() : '';
+            this.#registerText = extractRegister(active);
+            this.#promptRef = extractOpaquePromptRef(active, this.#promptRef);
+            const serverPlaced = extractPlacedFragments(active);
+            if (serverPlaced !== null) {
+              this.#placed = serverPlaced;
+            }
+            this.#phase = 'working';
+          } else {
+            this.#phase = 'complete';
+            this.#results = [];
+          }
+        }
+      } catch {
+        if (gen !== this.#connectionGen) return;
+      }
+      this.#n.input.value = preservedBuffer;
+      this.#render();
+      if (this.#phase === 'working') {
+        this.#n.input.focus();
+      }
+      return;
+    }
+    this.#feedbackCode = 'offline';
+    this.#feedbackTextOverride = '';
+    this.#render();
+  }
+
+  #closePanel(restoreFocus) {
+    this.#openPanel = null;
+    this.#renderPanel(false);
+    if (!restoreFocus) return;
+    if (this.#phase === 'working') {
+      this.#n.input.focus();
+    } else if (this.#phase === 'complete') {
+      this.#n.next.focus();
+    }
+  }
+
+  #renderTyped() {
+    const hideEcho = this.getAttribute('echo') === 'kana';
+    this.#n.typed.hidden = hideEcho;
+    this.#n.typed.textContent = !hideEcho && this.#typed ? `Typed: ${this.#typed}` : '';
+  }
+
+  #renderActionStates() {
+    const busy = this.#inFlight;
+    this.#n.place.disabled = busy;
+    this.#n.next.disabled = busy;
+    this.#n.resume.disabled = busy;
+    this.#n.hint.disabled = busy;
+    this.#n.show.disabled = busy;
+    this.#n.challenge.disabled = busy;
+    this.#n.stop.disabled = busy;
+  }
+
+  #renderPanel(focusFirst = false) {
+    const panel = this.#n.panel;
+    const el = this.#el.bind(this);
+    if (!this.#openPanel) {
+      panel.hidden = true;
+      panel.replaceChildren();
+      return;
+    }
+    panel.hidden = false;
+
+    if (this.#openPanel === 'menu') {
+      const hasText = this.#n.input.value.trim().length > 0;
+      const canHint = this.#phase === 'working';
+      const canShow = this.#phase === 'working';
+      const canChallenge = this.#canChallenge && Boolean(this.#lastRejectedInput) && Boolean(this.#promptRef);
+      const bPlace = el('button', { type: 'button', textContent: 'Place', disabled: !hasText });
+      const bHint = el('button', { type: 'button', textContent: 'Hint', disabled: !canHint });
+      const bShow = el('button', { type: 'button', textContent: 'Show answer', disabled: !canShow });
+      const bValid = el('button', {
+        type: 'button',
+        textContent: 'My answer is valid',
+        disabled: !canChallenge,
+      });
+      const bStop = el('button', { type: 'button', textContent: 'Stop here' });
+      const bBack = el('button', { type: 'button', textContent: 'Go back' });
+      bPlace.addEventListener('click', () => void this.#handlePlace());
+      bHint.addEventListener('click', () => void this.#handleHintRequest());
+      bShow.addEventListener('click', () => void this.#handleGiveUp());
+      bValid.addEventListener('click', () => this.#openChallengePanel());
+      bStop.addEventListener('click', () => this.#handleStop());
+      bBack.addEventListener('click', () => this.#closePanel(true));
+      panel.replaceChildren(el('div', { className: 'panel-actions' }, bPlace, bHint, bShow, bValid, bStop, bBack));
+    } else if (this.#openPanel === 'hint-confirm') {
+      const msg = el('p', {
+        textContent: 'Using it marks the missing part as "with help". No points are lost.',
+      });
+      const bConfirm = el('button', { type: 'button', className: 'main', textContent: 'Show hint 1' });
+      const bBack = el('button', { type: 'button', textContent: 'Go back' });
+      bConfirm.addEventListener('click', () => void this.#sendHint());
+      bBack.addEventListener('click', () => this.#closePanel(true));
+      panel.replaceChildren(msg, el('div', { className: 'panel-actions' }, bConfirm, bBack));
+    } else if (this.#openPanel === 'challenge-confirm') {
+      const answerLine = el(
+        'p',
+        {},
+        'Your answer: ',
+        el('span', { lang: 'ja', textContent: this.#lastRejectedInput })
+      );
+      const q = el('p', {
+        textContent: 'Set it aside for review? It will not count for or against you.',
+      });
+      const privacy = el('p', {
+        textContent: 'Your text stays private unless you let a reviewer read it.',
+      });
+      const bShare = el('button', {
+        type: 'button',
+        textContent: 'Set aside and let a reviewer read this text',
+      });
+      const bPriv = el('button', {
+        type: 'button',
+        textContent: 'Set aside and keep it private',
+      });
+      const bKeep = el('button', { type: 'button', textContent: 'Keep trying' });
+      bShare.addEventListener('click', () => void this.#sendChallenge(true));
+      bPriv.addEventListener('click', () => void this.#sendChallenge(false));
+      bKeep.addEventListener('click', () => this.#closePanel(true));
+      panel.replaceChildren(
+        answerLine,
+        q,
+        privacy,
+        el('div', { className: 'panel-actions' }, bShare, bPriv, bKeep)
+      );
+    }
+
+    if (focusFirst) {
+      const first = panel.querySelector('button:not(:disabled)') || panel.querySelector('button');
+      first?.focus();
+    }
+  }
+
+  #render() {
+    const n = this.#n;
+    const el = this.#el.bind(this);
+    const disconnected = this.#phase === 'disconnected';
+    const paused = this.#phase === 'paused';
+    const working = this.#phase === 'working';
+    const complete = this.#phase === 'complete';
+
+    n.meta.hidden = disconnected || paused;
+    n.kind.textContent = this.#kind === 'new' ? 'New' : 'Practice';
+    n.count.textContent =
+      this.#index !== null && this.#about !== null
+        ? `${Number(this.#index)} of about ${Number(this.#about)}`
+        : '';
+
+    n.prompt.textContent = disconnected || paused ? 'Kotogram' : this.#promptText || 'Kotogram';
+    n.scene.hidden = disconnected || paused || !this.#sceneText;
+    n.scene.textContent = this.#sceneText;
+
+    n.register.hidden = disconnected || paused || !this.#registerText;
+    if (!n.register.hidden) {
+      n.register.replaceChildren('Register: ', el('b', { textContent: this.#registerText }));
+    } else {
+      n.register.replaceChildren();
+    }
+
+    n.sofar.hidden = disconnected || paused;
+    if (!n.sofar.hidden) {
+      const chips = this.#placed.map((text, idx) =>
+        el('span', {
+          lang: 'ja',
+          className: idx === this.#newlyPlacedIndex ? 'placed-new' : '',
+          textContent: text,
+        })
+      );
+      if (working) {
+        chips.push(
+          el('span', {
+            className: 'more',
+            textContent: this.#placed.length > 0 ? 'More needed' : 'Nothing placed yet',
+          })
+        );
+      }
+      n.sofar.replaceChildren(...chips);
+    } else {
+      n.sofar.replaceChildren();
+    }
+
+    n.hints.hidden = disconnected || paused || this.#hints.length === 0;
+    if (!n.hints.hidden) {
+      n.hints.replaceChildren(...this.#hints.map((cue) => el('li', { textContent: cue })));
+    } else {
+      n.hints.replaceChildren();
+    }
+
+    const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
+    n.fb.dataset.tone = tone;
+    n.fb.textContent = this.#feedbackTextOverride || defaultText;
+
+    n.entry.hidden = !working;
+    this.#renderTyped();
+
+    n.results.hidden = !complete || this.#results.length === 0;
+    if (!n.results.hidden) {
+      n.results.replaceChildren(
+        ...this.#results.flatMap((row) => [
+          el('dt', { textContent: row.label }),
+          row.ja ? el('dd', { lang: 'ja', textContent: row.value }) : el('dd', { textContent: row.value }),
+        ])
+      );
+    } else {
+      n.results.replaceChildren();
+    }
+
+    n.actions.hidden = disconnected;
+    n.next.hidden = !complete;
+    n.resume.hidden = !paused;
+    n.hint.hidden = !working;
+    n.show.hidden = !working;
+    n.challenge.hidden =
+      disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;
+    n.stop.hidden = disconnected || paused;
+
+    this.#renderActionStates();
+    this.#renderPanel(false);
+  }
+}
+
+if (typeof customElements !== 'undefined' && !customElements.get('kg-play')) {
+  customElements.define('kg-play', KgPlay);
+}
