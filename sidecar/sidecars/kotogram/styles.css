@@ -1,0 +1,71 @@
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--background, #fafafa);
+  color: var(--foreground, #222222);
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* preload.js zeroes body padding; apply layout spacing inside .container. */
+.container {
+  padding: 16px;
+  max-width: 720px;
+}
+
+.card {
+  background: var(--card, #ffffff);
+  border: 1px solid var(--card-border, var(--border, #dddddd));
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+h1, h2 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+}
+
+.muted-text {
+  color: var(--muted-foreground, #666666);
+  font-size: 13px;
+  margin: 0 0 10px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  background: var(--primary, #0e639c);
+  color: var(--primary-foreground, #ffffff);
+  border: 1px solid var(--border, transparent);
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover {
+  background: color-mix(in srgb, var(--primary, #0e639c) 88%, var(--foreground, #000000));
+}
+
+pre, code {
+  background: var(--secondary, #f4f4f4);
+  border: 1px solid var(--border, #dddddd);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+code {
+  padding: 1px 4px;
+}
+
+pre {
+  padding: 10px;
+  overflow-x: auto;
+  margin: 0;
+}

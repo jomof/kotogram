@@ -1,0 +1,25 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Kotogram Bridge",
+  "description": "Zero-game-logic Node Sidecar SDK bridge proxying JSON-RPC 2.0 over stdio to packaged kg rpc",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Kotogram",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Kotogram",
+        "hide_floating_composer": true
+      }
+    ]
+  },
+  "sandbox": {
+    "allowed_http_hosts": [],
+    "allowed_rpcs": [],
+    "read_only_paths": [],
+    "read_write_paths": []
+  }
+}

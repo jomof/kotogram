@@ -1,0 +1,19 @@
+[package]
+name = "kg-store"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+description = "Pure-Rust redb append-only learner event log, projections, checkpoints, and optimistic idempotency for Kotogram"
+
+[dependencies]
+hex = "0.4"
+redb = "5.0.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,433 @@
+use kg_store::{CommitInput, CommitStatus, EventStore, StoreError, request_fingerprint};
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use crate::engine::{EngineCommand, EngineError, SessionEngine};
+use crate::protocol::{
+    AttemptApplyParams, AttemptSubmitParams, ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL,
+    ERR_INVALID_PARAMS, ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE,
+    ERR_SESSION_REV_CONFLICT, ERR_STORE, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest,
+    JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
+    METHOD_SESSION_RESUME, ProfileSummaryParams, SessionGiveUpParams, SessionHintParams,
+    SessionMode, SessionNextParams, SessionResumeParams,
+};
+use crate::trust::{AuthContext, Clock, reject_untrusted_client_fields};
+
+/// Stateful JSON-RPC 2.0 dispatcher enforcing zero client trust, server-owned clock &
+/// identity, optimistic `session_rev` concurrency, and UUID `request_id` idempotency.
+pub struct RpcDispatcher<S, E, C> {
+    store: S,
+    engine: E,
+    clock: C,
+}
+
+impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
+    pub fn new(store: S, engine: E, clock: C) -> Self {
+        Self {
+            store,
+            engine,
+            clock,
+        }
+    }
+
+    pub fn store(&self) -> &S {
+        &self.store
+    }
+
+    pub fn engine(&self) -> &E {
+        &self.engine
+    }
+
+    /// Parse and handle a single raw JSON-RPC 2.0 frame.
+    /// Returns `None` only for valid JSON-RPC 2.0 notifications (requests without `id`).
+    pub fn handle_raw(&self, auth: &AuthContext, raw: &str) -> Option<JsonRpcResponse> {
+        let parsed: Value = match serde_json::from_str(raw) {
+            Ok(v) => v,
+            Err(err) => {
+                return Some(JsonRpcResponse::err(
+                    Value::Null,
+                    ERR_PARSE,
+                    format!("Parse error: {err}"),
+                    None,
+                ));
+            }
+        };
+
+        let id_hint = parsed.get("id").cloned();
+        let req: JsonRpcRequest = match serde_json::from_value(parsed) {
+            Ok(r) => r,
+            Err(err) => {
+                return Some(JsonRpcResponse::err(
+                    id_hint.unwrap_or(Value::Null),
+                    ERR_INVALID_REQUEST,
+                    format!("Invalid Request: {err}"),
+                    None,
+                ));
+            }
+        };
+
+        let is_notification = req.id.is_none();
+        let resp = self.handle_request(auth, req);
+        if is_notification { None } else { Some(resp) }
+    }
+
+    /// Dispatch a parsed JSON-RPC 2.0 request using server-authenticated `auth`.
+    pub fn handle_request(&self, auth: &AuthContext, req: JsonRpcRequest) -> JsonRpcResponse {
+        let id = req.id.clone().unwrap_or(Value::Null);
+
+        if req.jsonrpc != JSONRPC_VERSION {
+            return JsonRpcResponse::err(
+                id,
+                ERR_INVALID_REQUEST,
+                format!("Unsupported jsonrpc version '{}'; expected '2.0'", req.jsonrpc),
+                None,
+            );
+        }
+
+        if auth.profile_id.trim().is_empty() {
+            return JsonRpcResponse::err(
+                id,
+                ERR_INTERNAL,
+                "Server AuthContext missing profile_id",
+                None,
+            );
+        }
+
+        let raw_params = req.params.unwrap_or_else(|| json!({}));
+
+        // Zero-client-trust gate: reject client-supplied grades, clocks, answer keys, or IDs.
+        if let Err(forbidden_field) = reject_untrusted_client_fields(&raw_params) {
+            return JsonRpcResponse::err(
+                id,
+                ERR_INVALID_PARAMS,
+                format!("Untrusted client-supplied field rejected: '{forbidden_field}'"),
+                Some(json!({
+                    "code": "UNTRUSTED_CLIENT_FIELD",
+                    "field": forbidden_field,
+                })),
+            );
+        }
+
+        match req.method.as_str() {
+            METHOD_SESSION_NEXT => {
+                let p: SessionNextParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_NEXT,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionNext {
+                        session_id: p.session_id.clone(),
+                        mode: p.mode.unwrap_or(SessionMode::Practice),
+                    },
+                )
+            }
+
+            METHOD_ATTEMPT_APPLY => {
+                let p: AttemptApplyParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_ATTEMPT_APPLY,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::AttemptApply {
+                        session_id: p.session_id.clone(),
+                        input: p.input,
+                    },
+                )
+            }
+
+            METHOD_ATTEMPT_SUBMIT => {
+                let p: AttemptSubmitParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_ATTEMPT_SUBMIT,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::AttemptSubmit {
+                        session_id: p.session_id.clone(),
+                        input: p.input,
+                    },
+                )
+            }
+
+            METHOD_SESSION_HINT => {
+                let p: SessionHintParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_HINT,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionHint {
+                        session_id: p.session_id.clone(),
+                    },
+                )
+            }
+
+            METHOD_SESSION_GIVE_UP => {
+                let p: SessionGiveUpParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_GIVE_UP,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionGiveUp {
+                        session_id: p.session_id.clone(),
+                    },
+                )
+            }
+
+            METHOD_FEEDBACK_SUBMIT => {
+                let p: FeedbackSubmitParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_FEEDBACK_SUBMIT,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::FeedbackSubmit {
+                        session_id: p.session_id.clone(),
+                        prompt_id: p.prompt_id,
+                        kind: p.kind,
+                        note: p.note,
+                    },
+                )
+            }
+
+            METHOD_SESSION_RESUME => {
+                let p: SessionResumeParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                if p.session_id.trim().is_empty() {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_INVALID_PARAMS,
+                        "session_id must not be empty",
+                        None,
+                    );
+                }
+                match (
+                    self.store.load_projection(&auth.profile_id),
+                    self.store.session_rev(&auth.profile_id, &p.session_id),
+                ) {
+                    (Ok(proj), Ok(rev)) => {
+                        let view = self.engine.build_resume_view(&proj, &p.session_id, rev);
+                        JsonRpcResponse::ok(id, view)
+                    }
+                    (Err(err), _) | (_, Err(err)) => map_store_error(id, err),
+                }
+            }
+
+            METHOD_PROFILE_SUMMARY => {
+                let _: ProfileSummaryParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                match self.store.load_projection(&auth.profile_id) {
+                    Ok(proj) => JsonRpcResponse::ok(id, self.engine.build_profile_summary(&proj)),
+                    Err(err) => map_store_error(id, err),
+                }
+            }
+
+            other => JsonRpcResponse::err(
+                id,
+                ERR_METHOD_NOT_FOUND,
+                format!("Method not found: '{other}'"),
+                None,
+            ),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn dispatch_mutating(
+        &self,
+        id: Value,
+        auth: &AuthContext,
+        method: &str,
+        raw_params: &Value,
+        request_id: Uuid,
+        expected_session_rev: u64,
+        session_id: &str,
+        cmd: EngineCommand,
+    ) -> JsonRpcResponse {
+        if session_id.trim().is_empty() {
+            return JsonRpcResponse::err(
+                id,
+                ERR_INVALID_PARAMS,
+                "session_id must not be empty",
+                None,
+            );
+        }
+
+        let req_hash = request_fingerprint(method, raw_params);
+
+        // Step 1: Pre-engine idempotency check so retries of terminal transitions
+        // (e.g. attempt.submit / session.give_up) replay cleanly even after the active
+        // prompt has been cleared and session_rev has advanced.
+        match self
+            .store
+            .lookup_idempotency(&auth.profile_id, request_id, method, &req_hash)
+        {
+            Ok(Some(replayed)) => return attach_replay_meta(id, replayed.response_json, true),
+            Ok(None) => {}
+            Err(err) => return map_store_error(id, err),
+        }
+
+        // Step 2: Check session_rev before running engine to avoid misleading engine errors
+        // on stale tabs.
+        let current_rev = match self.store.session_rev(&auth.profile_id, session_id) {
+            Ok(r) => r,
+            Err(err) => return map_store_error(id, err),
+        };
+        if current_rev != expected_session_rev {
+            return map_store_error(
+                id,
+                StoreError::SessionRevConflict {
+                    expected: expected_session_rev,
+                    actual: current_rev,
+                },
+            );
+        }
+
+        // Step 3: Evaluate pure engine with server-owned clock.
+        let projection = match self.store.load_projection(&auth.profile_id) {
+            Ok(p) => p,
+            Err(err) => return map_store_error(id, err),
+        };
+        let server_ts_ms = self.clock.now_ms();
+        let next_rev = current_rev + 1;
+        let output = match self
+            .engine
+            .evaluate(&projection, &cmd, next_rev, server_ts_ms)
+        {
+            Ok(o) => o,
+            Err(EngineError::NoActivePrompt { session_id }) => {
+                return JsonRpcResponse::err(
+                    id,
+                    ERR_NO_ACTIVE_PROMPT,
+                    format!("No active prompt in session '{session_id}'; call session.next first"),
+                    Some(json!({
+                        "code": "NO_ACTIVE_PROMPT",
+                        "session_id": session_id,
+                    })),
+                );
+            }
+            Err(EngineError::InvalidInput(msg)) => {
+                return JsonRpcResponse::err(id, ERR_INVALID_PARAMS, msg, None);
+            }
+        };
+
+        // Step 4: Atomically commit inside the event store (re-checking idempotency and
+        // session_rev inside the write transaction against concurrent races).
+        let commit_input = CommitInput {
+            profile_id: auth.profile_id.clone(),
+            session_id: session_id.to_owned(),
+            request_id,
+            method: method.to_owned(),
+            request_hash: req_hash,
+            expected_session_rev,
+            server_timestamp_ms: server_ts_ms,
+            content_edition: output.content_edition,
+            events: output.events,
+            response_json: output.view,
+        };
+
+        match self.store.commit_command(commit_input) {
+            Ok(outcome) => {
+                let replayed = outcome.status == CommitStatus::IdempotentReplay;
+                attach_replay_meta(id, outcome.response_json, replayed)
+            }
+            Err(err) => map_store_error(id, err),
+        }
+    }
+}
+
+fn attach_replay_meta(id: Value, mut payload: Value, idempotent_replay: bool) -> JsonRpcResponse {
+    if let Value::Object(ref mut map) = payload {
+        map.insert(
+            "idempotent_replay".to_owned(),
+            Value::Bool(idempotent_replay),
+        );
+    }
+    JsonRpcResponse::ok(id, payload)
+}
+
+struct ParamParseError(String);
+
+impl ParamParseError {
+    fn into_response(self, id: Value) -> JsonRpcResponse {
+        JsonRpcResponse::err(
+            id,
+            ERR_INVALID_PARAMS,
+            format!("Invalid params: {}", self.0),
+            None,
+        )
+    }
+}
+
+fn parse_params<T: DeserializeOwned>(raw: &Value) -> Result<T, ParamParseError> {
+    serde_json::from_value(raw.clone()).map_err(|e| ParamParseError(e.to_string()))
+}
+
+fn map_store_error(id: Value, err: StoreError) -> JsonRpcResponse {
+    match err {
+        StoreError::SessionRevConflict { expected, actual } => JsonRpcResponse::err(
+            id,
+            ERR_SESSION_REV_CONFLICT,
+            format!("Session revision conflict: expected {expected}, actual {actual}"),
+            Some(json!({
+                "code": "SESSION_REV_CONFLICT",
+                "expected_session_rev": expected,
+                "actual_session_rev": actual,
+            })),
+        ),
+        StoreError::IdempotencyPayloadMismatch { request_id } => JsonRpcResponse::err(
+            id,
+            ERR_IDEMPOTENCY_PAYLOAD_MISMATCH,
+            format!("request_id {request_id} was already used with a different method or payload"),
+            Some(json!({
+                "code": "IDEMPOTENCY_PAYLOAD_MISMATCH",
+                "request_id": request_id,
+            })),
+        ),
+        other => JsonRpcResponse::err(id, ERR_STORE, other.to_string(), None),
+    }
+}

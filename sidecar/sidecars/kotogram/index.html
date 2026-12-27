@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kotogram Sidecar Bridge</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <h1>Kotogram Bridge Shell</h1>
+      <p class="muted-text">
+        Minimal Sidecar SDK host shell (zero game logic in Node). Proxies authenticated
+        <code>POST /api/rpc</code> calls to pure-Rust <code>kg rpc</code> over stdio.
+        Host spawn round-trip status: <strong>UNVERIFIED</strong>.
+      </p>
+      <div class="actions">
+        <button id="btn-status" type="button">Check Bridge Status (POST)</button>
+        <button id="btn-summary" type="button">Call profile.summary (POST)</button>
+      </div>
+    </header>
+
+    <!-- Mount point reserved for the standalone embeddable Kotogram Web Component -->
+    <section id="kotogram-root" class="card" aria-label="Kotogram Web Component Mount">
+      <p class="muted-text">Web Component mount point (<code>#kotogram-root</code>).</p>
+    </section>
+
+    <section class="card">
+      <h2>Bridge Output</h2>
+      <pre id="output">Idle.</pre>
+    </section>
+  </div>
+
+  <script>
+    const output = document.getElementById('output');
+
+    async function postJson(path, payload) {
+      const res = await window.sidecar.fetch(path, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      output.textContent = JSON.stringify({ httpStatus: res.status, data }, null, 2);
+    }
+
+    document.getElementById('btn-status').addEventListener('click', () => {
+      postJson('/api/bridge-status', {}).catch((err) => {
+        output.textContent = `Error: ${err.message}`;
+      });
+    });
+
+    document.getElementById('btn-summary').addEventListener('click', () => {
+      postJson('/api/rpc', { method: 'profile.summary', params: {} }).catch((err) => {
+        output.textContent = `Error: ${err.message}`;
+      });
+    });
+  </script>
+</body>
+</html>

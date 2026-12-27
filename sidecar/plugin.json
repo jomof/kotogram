@@ -1,0 +1,9 @@
+{
+  "name": "kotogram",
+  "description": "Minimal Node Sidecar SDK bridge for Kotogram's pure-Rust kg rpc engine (zero game logic in Node).",
+  "suggestedPrompts": [
+    "Open the Kotogram sidecar panel and check bridge status",
+    "Run a profile.summary JSON-RPC smoke call through the sidecar bridge",
+    "Verify sandboxed kg rpc child process startup in sidecar.log"
+  ]
+}

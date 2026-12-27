@@ -1,0 +1,188 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use uuid::Uuid;
+
+pub const JSONRPC_VERSION: &str = "2.0";
+
+// Standard JSON-RPC 2.0 error codes.
+pub const ERR_PARSE: i32 = -32700;
+pub const ERR_INVALID_REQUEST: i32 = -32600;
+pub const ERR_METHOD_NOT_FOUND: i32 = -32601;
+pub const ERR_INVALID_PARAMS: i32 = -32602;
+pub const ERR_INTERNAL: i32 = -32603;
+
+// Kotogram application error codes (-32000..-32099).
+pub const ERR_SESSION_REV_CONFLICT: i32 = -32001;
+pub const ERR_IDEMPOTENCY_PAYLOAD_MISMATCH: i32 = -32002;
+pub const ERR_UNAUTHORIZED: i32 = -32003;
+pub const ERR_NO_ACTIVE_PROMPT: i32 = -32004;
+pub const ERR_STORE: i32 = -32005;
+
+// Minimum JSON-RPC 2.0 surface defined in Kotogram-plan.md §8.
+pub const METHOD_SESSION_NEXT: &str = "session.next";
+pub const METHOD_ATTEMPT_APPLY: &str = "attempt.apply";
+pub const METHOD_ATTEMPT_SUBMIT: &str = "attempt.submit";
+pub const METHOD_SESSION_HINT: &str = "session.hint";
+pub const METHOD_SESSION_GIVE_UP: &str = "session.give_up";
+pub const METHOD_SESSION_RESUME: &str = "session.resume";
+pub const METHOD_FEEDBACK_SUBMIT: &str = "feedback.submit";
+pub const METHOD_PROFILE_SUMMARY: &str = "profile.summary";
+
+pub const SUPPORTED_METHODS: &[&str] = &[
+    METHOD_SESSION_NEXT,
+    METHOD_ATTEMPT_APPLY,
+    METHOD_ATTEMPT_SUBMIT,
+    METHOD_SESSION_HINT,
+    METHOD_SESSION_GIVE_UP,
+    METHOD_SESSION_RESUME,
+    METHOD_FEEDBACK_SUBMIT,
+    METHOD_PROFILE_SUMMARY,
+];
+
+/// Inbound JSON-RPC 2.0 request envelope.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JsonRpcRequest {
+    pub jsonrpc: String,
+    #[serde(default)]
+    pub id: Option<Value>,
+    pub method: String,
+    #[serde(default)]
+    pub params: Option<Value>,
+}
+
+/// Outbound JSON-RPC 2.0 error object.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JsonRpcError {
+    pub code: i32,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
+}
+
+/// Outbound JSON-RPC 2.0 response envelope.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JsonRpcResponse {
+    pub jsonrpc: String,
+    pub id: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<JsonRpcError>,
+}
+
+impl JsonRpcResponse {
+    pub fn ok(id: Value, result: Value) -> Self {
+        Self {
+            jsonrpc: JSONRPC_VERSION.to_owned(),
+            id,
+            result: Some(result),
+            error: None,
+        }
+    }
+
+    pub fn err(id: Value, code: i32, message: impl Into<String>, data: Option<Value>) -> Self {
+        Self {
+            jsonrpc: JSONRPC_VERSION.to_owned(),
+            id,
+            result: None,
+            error: Some(JsonRpcError {
+                code,
+                message: message.into(),
+                data,
+            }),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SessionMode {
+    Practice,
+    Review,
+    Consolidation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FeedbackKind {
+    UnseenAltChallenge,
+    BugReport,
+    UxNote,
+}
+
+impl FeedbackKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UnseenAltChallenge => "unseen_alt_challenge",
+            Self::BugReport => "bug_report",
+            Self::UxNote => "ux_note",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionNextParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    #[serde(default)]
+    pub mode: Option<SessionMode>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttemptApplyParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    pub input: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttemptSubmitParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    #[serde(default)]
+    pub input: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionHintParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionGiveUpParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionResumeParams {
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FeedbackSubmitParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    pub prompt_id: String,
+    pub kind: FeedbackKind,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileSummaryParams {}
