@@ -1,8 +1,10 @@
 # `kg-corpus`
 
 Sentence selection, strict relaxation, privacy-safe generation ticketing,
-immutable versioned corpus snapshots, mutable staging/promotion queues, and the
-evaluation holdout wall for Kotogram. Start at `CorpusService`.
+immutable versioned corpus snapshots, mutable staging/promotion queues, the
+evaluation holdout wall, and Row 3 (`V`) vocabulary obligation validation for
+Kotogram. Start at `CorpusService` (or `obligations::VocabObligationsManifest`
+for Row 3 obligation manifests).
 
 This crate does not call LLMs, manage Git LFS, expose a CLI, or author
 learner-facing Japanese prose. Keeping generation and authoring outside
@@ -43,6 +45,10 @@ non-blocking fallback lesson that still satisfies every hard invariant.
   that poll `TicketQueue` and submit `DraftCandidate` records to `StagingQueue`.
 - **External dataset licensing and clearance** live in
   [`docs/data-cards`](../../docs/data-cards/README.md).
+- **Row 3 (`V`) obligation manifests and JSON Schema** live in
+  [`data/obligations`](../../data/obligations/README.md); `obligations`
+  validates the `kotogram-vocab-obligations/v1` contract without bundling
+  third-party corpus payloads or dictionary glosses.
 - **Shared wire DTOs** live in `kg-contracts`; `contracts` bridges
   `CanonicalNeed`, `GenerationTicket`, `Formality`, `RelaxationApplied`, and
   `TicketStatus` without hiding schema differences.

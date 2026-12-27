@@ -1,0 +1,99 @@
+{
+  "schema": "kotogram-vocab-obligations/v1",
+  "edition_status": "unratified",
+  "edition_id": "unratified",
+  "edition_digest": null,
+  "rubric_eligible": false,
+  "canonical_unit": "lexeme_sense_reading_use",
+  "tier_partition_rule": {
+    "version": "disjoint-v1",
+    "u_min": 0.01,
+    "tail_bps": 2000,
+    "core_weight": 15,
+    "mid_weight": 40,
+    "low_weight": 25,
+    "rare_tail_cap": {
+      "cap": 99,
+      "reason": "unweighted_rare_tail_incomplete"
+    }
+  },
+  "frequency_provenance": {
+    "pipeline_mode": "uncomputed",
+    "blend_weights": {
+      "spoken": 0.7,
+      "written": 0.3
+    },
+    "sensitivity_grid_complete": false,
+    "source_data_cards": [
+      {
+        "card_id": "edrdg-jmdict",
+        "data_card_ref": "docs/data-cards/jmdict-edrdg.md",
+        "data_card_sha256": "488845e8f1a43d454d1ea13b6e4a27d944b9b104fe268ff5982831ec298bb8ad",
+        "license": "CC-BY-SA-4.0",
+        "distribution_mode": "offline_reference_only",
+        "mit_repo_redistributable": false,
+        "clearance_status": "pending_principal_sign_off",
+        "rights_notes": "EDRDG CC-BY-SA-4.0 sense inventory; external fetch only, not bundled in MIT repo."
+      },
+      {
+        "card_id": "ninjal-bccwj",
+        "data_card_ref": "docs/data-cards/bccwj.md",
+        "data_card_sha256": "70da185644fcd8f2ab46a579b6d69d4bcc980c6ab537277d5eafdfc0218222ee",
+        "license": "Proprietary-NINJAL-Research-Education",
+        "distribution_mode": "offline_reference_only",
+        "mit_repo_redistributable": false,
+        "clearance_status": "pending_principal_sign_off",
+        "rights_notes": "NINJAL BCCWJ written frequency lists; external fetch only, not bundled in MIT repo."
+      },
+      {
+        "card_id": "ninjal-cejc",
+        "data_card_ref": "docs/data-cards/cejc.md",
+        "data_card_sha256": "63a91289a1e4790aadccbcd68b16bf323c3e23054c8a24c76edb1e794da24934",
+        "license": "Proprietary-NINJAL-Research-Education",
+        "distribution_mode": "offline_reference_only",
+        "mit_repo_redistributable": false,
+        "clearance_status": "pending_principal_sign_off",
+        "rights_notes": "NINJAL CEJC spoken frequency lists; external fetch only, not bundled in MIT repo."
+      }
+    ]
+  },
+  "tier_counts": {
+    "core": 0,
+    "mid": 0,
+    "low": 0,
+    "idiom": 0,
+    "unweighted_tail": 0,
+    "total_v": 0
+  },
+  "staging_inventory_snapshot": {
+    "source_schema": "kotogram-row3-staged-vocab-inventory/v1",
+    "source_inventory_sha256": "33b57a5b588eb1212716e7c897134fbe2306f11a053fd9bdb7521c0f50d55cd4",
+    "blueprint_sha256": "93c605a927c54da31e706c3bc592820fc5444fb67073738190c8d1a035df893b",
+    "rubric_points": 0,
+    "vocab_domain_total": 1006,
+    "vocab_authored": 67,
+    "vocab_owed_canonical": 708,
+    "vocab_owed_alt_confusable_only": 230,
+    "vocab_owed_retired_crosswalk_only": 1,
+    "vocab_lex_count": 1000,
+    "vocab_colloc_count": 6,
+    "vocab_orth_count": 0,
+    "excluded_discourse_row2_total": 36,
+    "excluded_discourse_authored": 6,
+    "excluded_discourse_owed": 30,
+    "repo_staged_vocab_count": 16,
+    "repo_staged_discourse_count": 3,
+    "note": "Empty unratified staging manifest; obligations remain unset pending ID reconciliation, frequency ingestion, and principal sign-off on Gates R3-1..R3-4."
+  },
+  "obligations": [],
+  "expansion_register": {
+    "excluded_categories": [
+      "proper_names",
+      "archaic_historical",
+      "ultra_specialized_jargon",
+      "regional_dialects",
+      "transient_neologisms"
+    ],
+    "items": []
+  }
+}

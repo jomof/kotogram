@@ -65,4 +65,7 @@ pub enum CorpusError {
 
     #[error("kg-contracts mapping failure for `{field}`: {detail}")]
     ContractMappingFailed { field: &'static str, detail: String },
+
+    #[error("vocab obligations validation failed ({count} violation(s)): {summary}")]
+    VocabObligationsInvalid { count: usize, summary: String },
 }

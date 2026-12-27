@@ -1,0 +1,413 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kotogram.invalid/schemas/kotogram-vocab-obligations-v1.schema.json",
+  "title": "Kotogram Row 3 Vocabulary Obligations Manifest (v1)",
+  "description": "MIT-safe schema for kotogram-vocab-obligations/v1 manifests. Zero third-party corpus payloads, sentence strings, or dictionary glosses are permitted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "edition_status",
+    "edition_id",
+    "edition_digest",
+    "rubric_eligible",
+    "canonical_unit",
+    "tier_partition_rule",
+    "frequency_provenance",
+    "tier_counts",
+    "obligations",
+    "expansion_register"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kotogram-vocab-obligations/v1"
+    },
+    "edition_status": {
+      "type": "string",
+      "enum": ["unratified", "ratified"]
+    },
+    "edition_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "edition_digest": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/sha256" }
+      ]
+    },
+    "rubric_eligible": {
+      "type": "boolean"
+    },
+    "canonical_unit": {
+      "const": "lexeme_sense_reading_use"
+    },
+    "tier_partition_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "u_min",
+        "tail_bps",
+        "core_weight",
+        "mid_weight",
+        "low_weight",
+        "rare_tail_cap"
+      ],
+      "properties": {
+        "version": { "const": "disjoint-v1" },
+        "u_min": { "const": 0.01 },
+        "tail_bps": { "const": 2000 },
+        "core_weight": { "const": 15 },
+        "mid_weight": { "const": 40 },
+        "low_weight": { "const": 25 },
+        "rare_tail_cap": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cap", "reason"],
+          "properties": {
+            "cap": { "const": 99 },
+            "reason": { "const": "unweighted_rare_tail_incomplete" }
+          }
+        }
+      }
+    },
+    "frequency_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pipeline_mode",
+        "sensitivity_grid_complete",
+        "source_data_cards"
+      ],
+      "properties": {
+        "pipeline_mode": {
+          "type": "string",
+          "enum": [
+            "uncomputed",
+            "open_written_fallback_provisional",
+            "ninjal_7030"
+          ]
+        },
+        "blend_weights": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["spoken", "written"],
+              "properties": {
+                "spoken": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+                "written": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+              }
+            }
+          ]
+        },
+        "sensitivity_grid_complete": { "type": "boolean" },
+        "utility_artifact_sha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/sha256" }
+          ]
+        },
+        "source_data_cards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/source_rights_ref" }
+        }
+      }
+    },
+    "tier_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["core", "mid", "low", "idiom", "unweighted_tail", "total_v"],
+      "properties": {
+        "core": { "type": "integer", "minimum": 0 },
+        "mid": { "type": "integer", "minimum": 0 },
+        "low": { "type": "integer", "minimum": 0 },
+        "idiom": { "type": "integer", "minimum": 0 },
+        "unweighted_tail": { "type": "integer", "minimum": 0 },
+        "total_v": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "staging_inventory_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_schema",
+        "source_inventory_sha256",
+        "rubric_points",
+        "vocab_domain_total",
+        "vocab_authored",
+        "vocab_owed_canonical",
+        "vocab_owed_alt_confusable_only",
+        "vocab_owed_retired_crosswalk_only",
+        "vocab_lex_count",
+        "vocab_colloc_count",
+        "vocab_orth_count",
+        "excluded_discourse_row2_total",
+        "excluded_discourse_authored",
+        "excluded_discourse_owed",
+        "repo_staged_vocab_count",
+        "repo_staged_discourse_count",
+        "note"
+      ],
+      "properties": {
+        "source_schema": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "source_inventory_sha256": { "$ref": "#/$defs/sha256" },
+        "blueprint_sha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/sha256" }
+          ]
+        },
+        "rubric_points": { "const": 0 },
+        "vocab_domain_total": { "type": "integer", "minimum": 0 },
+        "vocab_authored": { "type": "integer", "minimum": 0 },
+        "vocab_owed_canonical": { "type": "integer", "minimum": 0 },
+        "vocab_owed_alt_confusable_only": { "type": "integer", "minimum": 0 },
+        "vocab_owed_retired_crosswalk_only": { "type": "integer", "minimum": 0 },
+        "vocab_lex_count": { "type": "integer", "minimum": 0 },
+        "vocab_colloc_count": { "type": "integer", "minimum": 0 },
+        "vocab_orth_count": { "type": "integer", "minimum": 0 },
+        "excluded_discourse_row2_total": { "type": "integer", "minimum": 0 },
+        "excluded_discourse_authored": { "type": "integer", "minimum": 0 },
+        "excluded_discourse_owed": { "type": "integer", "minimum": 0 },
+        "repo_staged_vocab_count": { "type": "integer", "minimum": 0 },
+        "repo_staged_discourse_count": { "type": "integer", "minimum": 0 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "obligations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/vocab_obligation_entry" }
+    },
+    "expansion_register": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["excluded_categories", "items"],
+      "properties": {
+        "excluded_categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/exclusion_category" }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lp_id", "category", "reason_tag"],
+            "properties": {
+              "lp_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "category": { "$ref": "#/$defs/exclusion_category" },
+              "reason_tag": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "edition_status": { "const": "unratified" } }
+      },
+      "then": {
+        "properties": {
+          "edition_id": { "pattern": "^unratified(-.+)?$" },
+          "edition_digest": { "type": "null" },
+          "rubric_eligible": { "const": false }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "edition_status": { "const": "ratified" } }
+      },
+      "then": {
+        "properties": {
+          "edition_id": { "not": { "pattern": "^unratified(-.+)?$" } },
+          "edition_digest": { "$ref": "#/$defs/sha256" },
+          "obligations": { "minItems": 1 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^(sha256:)?[0-9a-fA-F]{64}$"
+    },
+    "ascii_kebab": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "ascii_snake": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+    },
+    "exclusion_category": {
+      "type": "string",
+      "enum": [
+        "proper_names",
+        "archaic_historical",
+        "ultra_specialized_jargon",
+        "regional_dialects",
+        "transient_neologisms"
+      ]
+    },
+    "morph_key_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lemma", "pos1"],
+      "properties": {
+        "lemma": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "l_form": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "pos1": { "type": "string", "minLength": 1, "maxLength": 32 }
+      }
+    },
+    "source_rights_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card_id",
+        "data_card_ref",
+        "license",
+        "distribution_mode",
+        "mit_repo_redistributable",
+        "clearance_status"
+      ],
+      "properties": {
+        "card_id": { "$ref": "#/$defs/ascii_kebab" },
+        "data_card_ref": {
+          "type": "string",
+          "pattern": "^docs/data-cards/[^/\\\\]+\\.md$"
+        },
+        "data_card_sha256": { "$ref": "#/$defs/sha256" },
+        "license": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "distribution_mode": {
+          "type": "string",
+          "enum": ["offline_reference_only", "mit_distributable"]
+        },
+        "mit_repo_redistributable": { "type": "boolean" },
+        "clearance_status": {
+          "type": "string",
+          "enum": ["cleared", "pending_principal_sign_off", "prohibited"]
+        },
+        "snapshot_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "source_sha256": { "$ref": "#/$defs/sha256" },
+        "rights_notes": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "vocab_obligation_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lp_id",
+        "slug",
+        "domain",
+        "kind",
+        "pos",
+        "estimated_jlpt_band",
+        "band_status",
+        "tier",
+        "is_tail",
+        "u_freq",
+        "sense_ambiguity_k"
+      ],
+      "properties": {
+        "lp_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(lp:(lex|colloc|orth)\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*|(lp:sym:|sym\\.)[a-z0-9._-]+)$"
+        },
+        "slug": { "$ref": "#/$defs/ascii_kebab" },
+        "domain": { "const": "vocab" },
+        "kind": {
+          "type": "string",
+          "enum": ["lexeme_sense", "collocation", "orthography"]
+        },
+        "fixture_kind": {
+          "type": "string",
+          "enum": ["production", "symbolic_fixture"],
+          "default": "production"
+        },
+        "pos": { "$ref": "#/$defs/ascii_snake" },
+        "estimated_jlpt_band": {
+          "type": "string",
+          "enum": ["N5", "N4", "N3", "N2", "N1", "cross", "unbanded", "unestimated"]
+        },
+        "band_status": {
+          "type": "string",
+          "enum": ["unverified_estimate", "verified", "unestimated"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["core", "mid", "low", "idiom", "unweighted_tail"]
+        },
+        "is_tail": { "type": "boolean" },
+        "u_freq": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "number", "minimum": 0.01 }
+          ]
+        },
+        "u_freq_ci": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0.0 }
+        },
+        "sense_ambiguity_k": { "type": "integer", "minimum": 1 },
+        "external_refs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "jmdict_ent_seq": { "type": "integer", "minimum": 1 },
+            "jmdict_sense_index": { "type": "integer", "minimum": 0 },
+            "sudachi_key": { "$ref": "#/$defs/morph_key_ref" },
+            "unidic_key": { "$ref": "#/$defs/morph_key_ref" }
+          }
+        },
+        "register_tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9_-]+$"
+          }
+        },
+        "lineage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "status"],
+          "properties": {
+            "origin": {
+              "type": "string",
+              "enum": ["created", "split_from", "merged_from", "derived_legacy"]
+            },
+            "status": { "const": "active" },
+            "parents": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "superseded_by": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "retired_reason": { "type": "string", "minLength": 1, "maxLength": 256 }
+          }
+        }
+      }
+    }
+  }
+}
