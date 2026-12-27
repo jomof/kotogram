@@ -1322,3 +1322,367 @@ fn tail_flag_symbolic_fixture_permissive_license_and_duplicate_json_key_guards()
         Err(CorpusError::PersistenceIntegrityFailed { .. })
     ));
 }
+
+#[test]
+fn personal_use_cataloged_sources_pass_disk_and_sha256_verification_without_cap_59() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let hash_file = |rel: &str| {
+        let bytes = fs::read(repo_root.join(rel)).expect("repo file readable");
+        kg_contracts::sha256_hex(&bytes)
+    };
+
+    let cataloged_cards = vec![
+        SourceRightsRef {
+            card_id: "edrdg-jmdict".to_string(),
+            data_card_ref: "docs/data-cards/jmdict-edrdg.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/jmdict-edrdg.md")),
+            license: "CC-BY-SA-4.0".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("JMdict_e-2026-12-27".to_string()),
+            source_sha256: Some(sample_sha256('1')),
+            rights_notes: Some("D12 personal-use cataloged local cache".to_string()),
+        },
+        SourceRightsRef {
+            card_id: "ninjal-cejc".to_string(),
+            data_card_ref: "docs/data-cards/cejc.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/cejc.md")),
+            license: "Proprietary-NINJAL-Research-Education".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("cejc-wc-202209".to_string()),
+            source_sha256: Some(sample_sha256('2')),
+            rights_notes: None,
+        },
+        SourceRightsRef {
+            card_id: "ninjal-bccwj".to_string(),
+            data_card_ref: "docs/data-cards/bccwj.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/bccwj.md")),
+            license: "Proprietary-NINJAL-Research-Education".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("bccwj-suw-1.0".to_string()),
+            source_sha256: Some(sample_sha256('3')),
+            rights_notes: None,
+        },
+        SourceRightsRef {
+            card_id: "ninjal-unidic".to_string(),
+            data_card_ref: "docs/data-cards/unidic.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/unidic.md")),
+            license: "BSD-3-Clause".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("unidic-cwj-3.1.1".to_string()),
+            source_sha256: Some(sample_sha256('4')),
+            rights_notes: None,
+        },
+        SourceRightsRef {
+            card_id: "worksapp-sudachidict".to_string(),
+            data_card_ref: "docs/data-cards/sudachidict.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/sudachidict.md")),
+            license: "Apache-2.0".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("sudachidict-core-20241021".to_string()),
+            source_sha256: Some(sample_sha256('5')),
+            rights_notes: None,
+        },
+    ];
+
+    let items = vec![
+        ("lp:lex.mizu.water".to_string(), LpKind::LexemeSense, 0.75),
+        (
+            "lp:lex.yama.mountain".to_string(),
+            LpKind::LexemeSense,
+            0.50,
+        ),
+        ("lp:lex.kawa.river".to_string(), LpKind::LexemeSense, 0.25),
+        ("lp:lex.sora.sky".to_string(), LpKind::LexemeSense, 0.125),
+        ("lp:lex.tsuki.moon".to_string(), LpKind::LexemeSense, 0.01),
+    ];
+    let mut manifest = build_manifest_from_inputs(&items, true);
+    manifest.frequency_provenance.source_data_cards = cataloged_cards;
+
+    let report = manifest.validate_with_repo_root(&repo_root);
+    assert!(report.valid, "violations: {:?}", report.violations);
+    assert!(report.rubric_eligible);
+    assert!(
+        report.active_caps.is_empty(),
+        "unexpected caps: {:?}",
+        report.active_caps
+    );
+
+    // JSON round-trip preserves `personal_use_cataloged`.
+    let canonical = manifest.to_canonical_json_pretty().unwrap();
+    assert!(canonical.contains("\"distribution_mode\": \"personal_use_cataloged\""));
+    let (parsed, parsed_rep) = parse_and_validate_vocab_obligations_json(&canonical).unwrap();
+    assert!(parsed_rep.valid);
+    assert_eq!(parsed, manifest.canonicalized());
+}
+
+#[test]
+fn personal_use_cataloged_rejects_uncataloged_tatoeba_missing_catalog_or_sha_with_cap_59() {
+    let items = vec![("lp:lex.mizu.water".to_string(), LpKind::LexemeSense, 0.5)];
+
+    // 1. Uncataloged third-party dictionary fires UncatalogedPersonalUseSource + cap 59.
+    let mut uncat = build_manifest_from_inputs(&items, false);
+    uncat.frequency_provenance.source_data_cards = vec![SourceRightsRef {
+        card_id: "uncataloged-web-scrape".to_string(),
+        data_card_ref: "docs/data-cards/uncataloged-web-scrape.md".to_string(),
+        data_card_sha256: Some(sample_sha256('a')),
+        license: "Unknown-Third-Party".to_string(),
+        distribution_mode: DistributionMode::PersonalUseCataloged,
+        mit_repo_redistributable: false,
+        clearance_status: ClearanceStatus::Cleared,
+        snapshot_version: Some("1.0".to_string()),
+        source_sha256: Some(sample_sha256('b')),
+        rights_notes: None,
+    }];
+    let rep_uncat = uncat.validate();
+    assert!(!rep_uncat.valid);
+    assert!(rep_uncat.violations.iter().any(|v| matches!(
+        v,
+        ObligationViolation::UncatalogedPersonalUseSource { card_id, .. }
+            if card_id == "uncataloged-web-scrape"
+    )));
+    assert!(rep_uncat
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // 2. Rejected Tatoeba/Tanaka source is ALWAYS blocked with cap 59 even under PersonalUseCataloged.
+    let mut tatoeba = build_manifest_from_inputs(&items, false);
+    tatoeba.frequency_provenance.source_data_cards = vec![SourceRightsRef {
+        card_id: "tatoeba-tanaka-rejected".to_string(),
+        data_card_ref: "docs/data-cards/tatoeba-tanaka-rejected.md".to_string(),
+        data_card_sha256: Some(sample_sha256('a')),
+        license: "CC-BY-2.0-FR".to_string(),
+        distribution_mode: DistributionMode::PersonalUseCataloged,
+        mit_repo_redistributable: false,
+        clearance_status: ClearanceStatus::Cleared,
+        snapshot_version: Some("2026-12".to_string()),
+        source_sha256: Some(sample_sha256('b')),
+        rights_notes: None,
+    }];
+    let rep_tat = tatoeba.validate();
+    assert!(rep_tat.violations.iter().any(|v| matches!(
+        v,
+        ObligationViolation::RejectedSourceCardProhibited { card_id }
+            if card_id == "tatoeba-tanaka-rejected"
+    )));
+    assert!(rep_tat
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // 3. Missing source_sha256 or mit_repo_redistributable: true on PersonalUseCataloged fires cap 59.
+    let mut missing_sha = build_manifest_from_inputs(&items, false);
+    missing_sha.frequency_provenance.source_data_cards = vec![SourceRightsRef {
+        card_id: "ninjal-cejc".to_string(),
+        data_card_ref: "docs/data-cards/cejc.md".to_string(),
+        data_card_sha256: None,
+        license: "Proprietary-NINJAL-Research-Education".to_string(),
+        distribution_mode: DistributionMode::PersonalUseCataloged,
+        mit_repo_redistributable: true,
+        clearance_status: ClearanceStatus::Cleared,
+        snapshot_version: None,
+        source_sha256: None,
+        rights_notes: None,
+    }];
+    let rep_sha = missing_sha.validate();
+    assert!(rep_sha
+        .violations
+        .iter()
+        .any(|v| matches!(v, ObligationViolation::RedistributableFlagMismatch { .. })));
+    assert!(rep_sha
+        .violations
+        .iter()
+        .any(|v| matches!(v, ObligationViolation::UncatalogedPersonalUseSource { .. })));
+    assert!(rep_sha
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // 4. On-disk verification fails closed with cap 59 if LICENSING_CONSIDERATIONS.md is missing
+    //    or data_card_sha256 is tampered.
+    let tmp = tempfile::TempDir::new().unwrap();
+    fs::create_dir_all(tmp.path().join("docs/data-cards")).unwrap();
+    let fake_card_bytes = b"# fake cejc card\n";
+    fs::write(tmp.path().join("docs/data-cards/cejc.md"), fake_card_bytes).unwrap();
+    let card_sha = kg_contracts::sha256_hex(fake_card_bytes);
+
+    let mut disk_manifest = build_manifest_from_inputs(&items, false);
+    disk_manifest.frequency_provenance.source_data_cards = vec![SourceRightsRef {
+        card_id: "ninjal-cejc".to_string(),
+        data_card_ref: "docs/data-cards/cejc.md".to_string(),
+        data_card_sha256: Some(card_sha),
+        license: "Proprietary-NINJAL-Research-Education".to_string(),
+        distribution_mode: DistributionMode::PersonalUseCataloged,
+        mit_repo_redistributable: false,
+        clearance_status: ClearanceStatus::Cleared,
+        snapshot_version: Some("cejc-wc".to_string()),
+        source_sha256: Some(sample_sha256('e')),
+        rights_notes: None,
+    }];
+
+    // Missing LICENSING_CONSIDERATIONS.md triggers MissingLicensingCatalogEntry + cap 59.
+    let rep_no_cat = disk_manifest.validate_with_repo_root(tmp.path());
+    assert!(!rep_no_cat.valid);
+    assert!(rep_no_cat.violations.iter().any(|v| matches!(
+        v,
+        ObligationViolation::MissingLicensingCatalogEntry { card_id, .. }
+            if card_id == "ninjal-cejc"
+    )));
+    assert!(rep_no_cat
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // Adding a catalog file that omits `ninjal-cejc` still fails closed with cap 59.
+    fs::write(
+        tmp.path().join("LICENSING_CONSIDERATIONS.md"),
+        b"# Catalog without cejc\n",
+    )
+    .unwrap();
+    let rep_missing_entry = disk_manifest.validate_with_repo_root(tmp.path());
+    assert!(!rep_missing_entry.valid);
+    assert!(rep_missing_entry
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // Adding both `ninjal-cejc` and `docs/data-cards/cejc.md` makes on-disk verification pass.
+    fs::write(
+        tmp.path().join("LICENSING_CONSIDERATIONS.md"),
+        b"ninjal-cejc | docs/data-cards/cejc.md\n",
+    )
+    .unwrap();
+    let rep_ok = disk_manifest.validate_with_repo_root(tmp.path());
+    assert!(rep_ok.valid, "violations: {:?}", rep_ok.violations);
+    assert!(!rep_ok
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+}
+
+#[test]
+fn data_rights_tag_personal_use_cataloged_staging_promotion_and_fail_closed_guards() {
+    use kg_corpus::{
+        AuthorModelClass, ContentOrigin, CorpusSnapshot, DataRightsTag, DraftCandidate, DraftId,
+        EditionId as CorpusEditionId, Formality, HoldoutWall, LinguisticValidity, LpId,
+        LpSpanBinding, PoolKind, RejectionReason, ReviewChecklist, SentenceId, SnapshotPolicy,
+        SpanRole, StagingQueue, TextSpan, TicketQueue,
+    };
+
+    let edition = CorpusEditionId::new("v1.0.0");
+    let holdout = HoldoutWall::new();
+    let snapshot = CorpusSnapshot::empty(edition.clone(), SnapshotPolicy::ProductionOnly);
+    let mut queue = StagingQueue::new();
+    let mut tickets = TicketQueue::new();
+
+    let make_candidate = |id: &str, surface: &str, rights: DataRightsTag| DraftCandidate {
+        draft_id: DraftId::new(format!("draft-{id}")),
+        sentence_id: SentenceId::new(format!("sent-{id}")),
+        edition: edition.clone(),
+        pool: PoolKind::LiveTraining,
+        surface: surface.to_string(),
+        anchor_lps: BTreeSet::from([LpId::new("lp:lex.mizu.water")]),
+        lp_bindings: vec![LpSpanBinding {
+            lp_id: LpId::new("lp:lex.mizu.water"),
+            spans: vec![TextSpan::new(0, surface.len(), SpanRole::AnchorPrimary)],
+            required: true,
+        }],
+        formality: Formality::Polite,
+        stance_tags: BTreeSet::new(),
+        linguistic_validity: LinguisticValidity::VerifiedValid,
+        origin: ContentOrigin::AuthoredProduction {
+            author_id: "opus-author".to_string(),
+            model_class: AuthorModelClass::ClaudeOpus,
+        },
+        rights,
+        ticket_id: None,
+    };
+
+    // Valid PersonalUseCataloged entry passes staging and snapshot promotion.
+    let valid_rights = DataRightsTag::PersonalUseCataloged {
+        source_dataset: "edrdg-jmdict".to_string(),
+        catalog_ref: "LICENSING_CONSIDERATIONS.md".to_string(),
+        data_card_ref: "docs/data-cards/jmdict-edrdg.md".to_string(),
+        source_sha256: sample_sha256('7'),
+    };
+    assert!(valid_rights.is_promotable(false));
+    let good = make_candidate("ok", "水を飲みます。", valid_rights);
+    queue.submit_draft(good, &mut tickets).unwrap();
+    queue
+        .approve_draft(
+            &DraftId::new("draft-ok"),
+            "independent-reviewer",
+            ReviewChecklist::all_passed(),
+            &snapshot,
+            &holdout,
+            &mut tickets,
+        )
+        .unwrap();
+    let (promoted_snap, promo_report) = queue
+        .promote_approved(&snapshot, &holdout, &mut tickets)
+        .unwrap();
+    assert_eq!(promo_report.promoted_sentence_ids.len(), 1);
+    assert_eq!(promoted_snap.len(), 1);
+
+    // Uncataloged third-party dataset fails closed at staging and is not promotable.
+    let uncat_rights = DataRightsTag::PersonalUseCataloged {
+        source_dataset: "uncataloged-scrape".to_string(),
+        catalog_ref: "LICENSING_CONSIDERATIONS.md".to_string(),
+        data_card_ref: "docs/data-cards/jmdict-edrdg.md".to_string(),
+        source_sha256: sample_sha256('7'),
+    };
+    assert!(!uncat_rights.is_promotable(true));
+    let bad_uncat = make_candidate("uncat", "お茶を飲みます。", uncat_rights);
+    queue.submit_draft(bad_uncat, &mut tickets).unwrap();
+    let err_uncat = queue
+        .approve_draft(
+            &DraftId::new("draft-uncat"),
+            "independent-reviewer",
+            ReviewChecklist::all_passed(),
+            &promoted_snap,
+            &holdout,
+            &mut tickets,
+        )
+        .unwrap_err();
+    assert!(matches!(
+        err_uncat,
+        CorpusError::PromotionBlocked { reasons, .. }
+            if reasons.iter().any(|r| matches!(r, RejectionReason::RestrictedDataRights { .. }))
+    ));
+
+    // Rejected Tatoeba/Tanaka fails closed even when claiming PersonalUseCataloged.
+    let tat_rights = DataRightsTag::PersonalUseCataloged {
+        source_dataset: "tatoeba-tanaka".to_string(),
+        catalog_ref: "LICENSING_CONSIDERATIONS.md".to_string(),
+        data_card_ref: "docs/data-cards/tatoeba-tanaka-rejected.md".to_string(),
+        source_sha256: sample_sha256('7'),
+    };
+    assert!(!tat_rights.is_promotable(true));
+    let bad_tat = make_candidate("tat", "本を読みます。", tat_rights);
+    queue.submit_draft(bad_tat, &mut tickets).unwrap();
+    let err_tat = queue
+        .approve_draft(
+            &DraftId::new("draft-tat"),
+            "independent-reviewer",
+            ReviewChecklist::all_passed(),
+            &promoted_snap,
+            &holdout,
+            &mut tickets,
+        )
+        .unwrap_err();
+    assert!(matches!(
+        err_tat,
+        CorpusError::PromotionBlocked { reasons, .. }
+            if reasons.iter().any(|r| matches!(r, RejectionReason::RestrictedDataRights { .. }))
+    ));
+}

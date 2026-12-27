@@ -1538,6 +1538,360 @@ where
     Ok(snapshot)
 }
 
+/// Canonical repo-relative path to Kotogram's D12 licensing catalog.
+pub const LICENSING_CATALOG_REF: &str = "LICENSING_CONSIDERATIONS.md";
+
+/// Canonical `(card_id, data_card_ref)` third-party resources permitted under
+/// [`DataRightsMode::PersonalUseCataloged`] (Principal Ruling D12).
+pub const PERSONAL_USE_CATALOGED_SOURCES: &[(&str, &str)] = &[
+    ("aozora-bunko", "docs/data-cards/aozora-bunko.md"),
+    ("edrdg-jmdict", "docs/data-cards/jmdict-edrdg.md"),
+    ("jawiki-ja", "docs/data-cards/jawiki-ja.md"),
+    (
+        "jpf-jf-standard-irodori",
+        "docs/data-cards/jf-standard-irodori.md",
+    ),
+    ("ninjal-bccwj", "docs/data-cards/bccwj.md"),
+    ("ninjal-cejc", "docs/data-cards/cejc.md"),
+    ("ninjal-unidic", "docs/data-cards/unidic.md"),
+    ("worksapp-sudachidict", "docs/data-cards/sudachidict.md"),
+];
+
+/// Permanently rejected third-party sources that always fire
+/// [`HardCapKind::UnlicensedContentInRepo`] (`cap <= 59`), even under D12 Personal-Use Only.
+pub const REJECTED_THIRD_PARTY_SOURCES: &[&str] = &["tatoeba-tanaka", "tatoeba-tanaka-rejected"];
+
+/// Restricted (non-MIT / ShareAlike) card IDs that must never be declared
+/// [`DataRightsMode::MitDistributable`].
+const RESTRICTED_MIT_SOURCE_IDS: &[&str] = &[
+    "edrdg-jmdict",
+    "jawiki-ja",
+    "jpf-jf-standard-irodori",
+    "ninjal-bccwj",
+    "ninjal-cejc",
+    "tatoeba-tanaka",
+    "tatoeba-tanaka-rejected",
+];
+
+/// Strict allowlist of MIT-compatible permissive SPDX identifiers for
+/// [`DataRightsMode::MitDistributable`].
+const MIT_PERMISSIVE_LICENSES: &[&str] = &[
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unlicense",
+    "Zlib",
+];
+
+/// Data-rights posture for a third-party dictionary, frequency table, or corpus
+/// referenced during an audit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DataRightsMode {
+    /// Externally fetched offline reference; not bundled into the repository.
+    OfflineReferenceOnly,
+    /// Permissively licensed source cleared for MIT-compatible distribution.
+    MitDistributable,
+    /// Cataloged for personal-use local ingestion (Principal Ruling D12), backed
+    /// by `LICENSING_CONSIDERATIONS.md`, a canonical `docs/data-cards/<name>.md`
+    /// card, and pinned SHA-256 verification; never MIT-redistributable.
+    PersonalUseCataloged,
+}
+
+/// Clearance state for an attested third-party data source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DataClearanceStatus {
+    Cleared,
+    PendingPrincipalSignOff,
+    Prohibited,
+}
+
+/// Auditable third-party source provenance claim evaluated against D12
+/// `PersonalUseCataloged` and `cap <= 59` fail-closed rules.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DataSourceAuditClaim {
+    pub card_id: String,
+    pub data_card_ref: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_card_uri: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_card_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_uri: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_sha256: Option<String>,
+    pub license: String,
+    pub distribution_mode: DataRightsMode,
+    pub mit_repo_redistributable: bool,
+    pub clearance_status: DataClearanceStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_sha256: Option<String>,
+}
+
+/// Deterministic outcome of [`evaluate_data_source_claims`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataRightsAuditResult {
+    pub compliant: bool,
+    pub personal_use_cataloged_count: usize,
+    pub active_caps: Vec<HardCapSignal>,
+    pub failed_checks: Vec<String>,
+}
+
+/// Returns `true` if `card_id` is permanently rejected (e.g., Tatoeba/Tanaka).
+pub fn is_rejected_third_party_source(card_id: &str) -> bool {
+    REJECTED_THIRD_PARTY_SOURCES.contains(&card_id)
+}
+
+/// Returns the canonical `docs/data-cards/<name>.md` path for a cataloged
+/// personal-use dataset, or `None` if uncataloged.
+pub fn personal_use_cataloged_card_ref(card_id: &str) -> Option<&'static str> {
+    PERSONAL_USE_CATALOGED_SOURCES
+        .iter()
+        .find(|(id, _)| *id == card_id)
+        .map(|(_, path)| *path)
+}
+
+/// Returns `true` iff `(card_id, data_card_ref)` is cataloged under D12
+/// `PersonalUseCataloged`.
+pub fn is_personal_use_cataloged_source(card_id: &str, data_card_ref: &str) -> bool {
+    personal_use_cataloged_card_ref(card_id) == Some(data_card_ref)
+}
+
+fn is_valid_repo_data_card_ref(raw: &str) -> bool {
+    if raw.is_empty()
+        || raw.contains('\\')
+        || raw.contains("..")
+        || !raw.starts_with("docs/data-cards/")
+        || !raw.ends_with(".md")
+        || raw == "docs/data-cards/.md"
+    {
+        return false;
+    }
+    let tail = &raw["docs/data-cards/".len()..];
+    !tail.contains('/')
+}
+
+fn is_mit_permissive_license(license: &str) -> bool {
+    MIT_PERMISSIVE_LICENSES
+        .iter()
+        .any(|allowed| allowed.eq_ignore_ascii_case(license.trim()))
+}
+
+/// Evaluates third-party source provenance claims under Principal Ruling D12.
+///
+/// Permits cataloged [`DataRightsMode::PersonalUseCataloged`] dictionaries and
+/// frequency tables backed by `LICENSING_CONSIDERATIONS.md`, a canonical
+/// `docs/data-cards/<name>.md` card, and valid SHA-256 verification (with ZERO
+/// `UnlicensedContentInRepo` cap), while firing
+/// [`HardCapKind::UnlicensedContentInRepo`] (`cap <= 59`) fail-closed for any
+/// uncataloged source, rejected source, missing catalog/data-card entry,
+/// SHA-256 mismatch, or MIT-redistribution flag breach.
+pub fn evaluate_data_source_claims<F>(
+    claims: &[DataSourceAuditClaim],
+    read_artifact_sha256: F,
+) -> DataRightsAuditResult
+where
+    F: Fn(&str, &str) -> Result<String, String>,
+{
+    let mut failed_checks = Vec::new();
+    let mut seen_ids = BTreeSet::new();
+    let mut personal_use_cataloged_count = 0usize;
+
+    for claim in claims {
+        let id = claim.card_id.as_str();
+        if !is_non_empty_trimmed(id) {
+            failed_checks.push("empty_or_untrimmed_card_id".to_string());
+            continue;
+        }
+        if !seen_ids.insert(id) {
+            failed_checks.push(format!("duplicate_data_source_card_id:{id}"));
+        }
+        if !is_non_empty_trimmed(&claim.license)
+            || claim
+                .license
+                .chars()
+                .any(|c| c.is_control() || matches!(c, '\n' | '\r' | '\t'))
+        {
+            failed_checks.push(format!("{id}:invalid_license_string"));
+        }
+        if !is_valid_repo_data_card_ref(&claim.data_card_ref) {
+            failed_checks.push(format!(
+                "{id}:invalid_data_card_ref:{}",
+                claim.data_card_ref
+            ));
+        }
+
+        let expected_redist = claim.distribution_mode == DataRightsMode::MitDistributable;
+        if claim.mit_repo_redistributable != expected_redist {
+            failed_checks.push(format!(
+                "{id}:mit_repo_redistributable_mismatch:expected={expected_redist},got={}",
+                claim.mit_repo_redistributable
+            ));
+        }
+
+        if let Some(raw_sha) = claim.data_card_sha256.as_deref() {
+            if let Some(uri) = claim.data_card_uri.as_deref() {
+                verify_artifact_digest(
+                    id,
+                    uri,
+                    raw_sha,
+                    &format!("{id}_data_card"),
+                    &read_artifact_sha256,
+                    &mut failed_checks,
+                );
+            } else if let Err(err) = normalize_sha256(raw_sha) {
+                failed_checks.push(format!("{id}:invalid_data_card_sha256:{err}"));
+            }
+        }
+        if let Some(raw_sha) = claim.source_sha256.as_deref() {
+            if let Err(err) = normalize_sha256(raw_sha) {
+                failed_checks.push(format!("{id}:invalid_source_sha256:{err}"));
+            }
+        }
+        if let Some(raw_sha) = claim.catalog_sha256.as_deref() {
+            let uri = claim
+                .catalog_uri
+                .as_deref()
+                .or(claim.catalog_ref.as_deref())
+                .unwrap_or("");
+            verify_artifact_digest(
+                id,
+                uri,
+                raw_sha,
+                &format!("{id}_catalog"),
+                &read_artifact_sha256,
+                &mut failed_checks,
+            );
+        }
+
+        match claim.distribution_mode {
+            DataRightsMode::PersonalUseCataloged => {
+                let before_len = failed_checks.len();
+                if is_rejected_third_party_source(id) {
+                    failed_checks.push(format!("{id}:rejected_third_party_source_prohibited"));
+                } else {
+                    match personal_use_cataloged_card_ref(id) {
+                        None => {
+                            failed_checks.push(format!("{id}:uncataloged_personal_use_source"));
+                        }
+                        Some(expected_ref) if claim.data_card_ref != expected_ref => {
+                            failed_checks.push(format!(
+                                "{id}:data_card_ref_mismatch:expected={expected_ref},got={}",
+                                claim.data_card_ref
+                            ));
+                        }
+                        Some(_) => {}
+                    }
+                }
+                if claim.catalog_ref.as_deref() != Some(LICENSING_CATALOG_REF) {
+                    failed_checks.push(format!(
+                        "{id}:missing_or_invalid_catalog_ref:expected={LICENSING_CATALOG_REF}"
+                    ));
+                }
+                if claim.clearance_status == DataClearanceStatus::Prohibited {
+                    failed_checks.push(format!("{id}:prohibited_source_in_personal_use_cataloged"));
+                }
+                if claim.data_card_sha256.is_none() {
+                    failed_checks.push(format!("{id}:missing_data_card_sha256"));
+                }
+                if claim.source_sha256.is_none() {
+                    failed_checks.push(format!("{id}:missing_source_sha256"));
+                }
+                if failed_checks.len() == before_len {
+                    personal_use_cataloged_count += 1;
+                }
+            }
+            DataRightsMode::MitDistributable => {
+                if RESTRICTED_MIT_SOURCE_IDS.contains(&id) {
+                    failed_checks.push(format!("{id}:restricted_source_marked_mit_distributable"));
+                }
+                if is_rejected_third_party_source(id) {
+                    failed_checks.push(format!("{id}:rejected_third_party_source_prohibited"));
+                }
+                if !is_mit_permissive_license(&claim.license) {
+                    failed_checks.push(format!(
+                        "{id}:non_mit_license_in_mit_distributable:{}",
+                        claim.license
+                    ));
+                }
+                if claim.clearance_status == DataClearanceStatus::Prohibited {
+                    failed_checks.push(format!("{id}:prohibited_source_in_mit_distributable"));
+                }
+            }
+            DataRightsMode::OfflineReferenceOnly => {
+                if is_rejected_third_party_source(id)
+                    && claim.clearance_status != DataClearanceStatus::Prohibited
+                {
+                    failed_checks.push(format!("{id}:rejected_third_party_source_prohibited"));
+                }
+            }
+        }
+    }
+
+    failed_checks.sort();
+    failed_checks.dedup();
+
+    let mut active_caps = Vec::new();
+    if !failed_checks.is_empty() {
+        active_caps.push(HardCapSignal {
+            kind: HardCapKind::UnlicensedContentInRepo,
+            detail: Some(format!(
+                "data-rights audit failed ({} check(s)): {}",
+                failed_checks.len(),
+                failed_checks
+                    .iter()
+                    .take(5)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            )),
+            evidence_uri: None,
+        });
+    }
+
+    DataRightsAuditResult {
+        compliant: failed_checks.is_empty(),
+        personal_use_cataloged_count,
+        active_caps,
+        failed_checks,
+    }
+}
+
+/// Evaluates third-party data-rights claims together with evidence bundles.
+///
+/// Valid [`DataRightsMode::PersonalUseCataloged`] sources add zero `cap <= 59`
+/// penalties; any uncataloged, rejected, or SHA-256-mismatched source
+/// automatically fires [`HardCapKind::UnlicensedContentInRepo`] (`cap <= 59`)
+/// alongside any existing [`HardCapKind::PrivateLearnerStateInGit`] or bundle
+/// caps.
+pub fn evaluate_evidence_bundles_with_data_rights<F>(
+    target: &AuditTarget,
+    bundles: &[LoadedBundle],
+    data_sources: &[DataSourceAuditClaim],
+    extra_caps: &[ActiveCap],
+    read_artifact_sha256: F,
+) -> Result<(ScorecardSnapshot, DataRightsAuditResult), ContractError>
+where
+    F: Fn(&str, &str) -> Result<String, String>,
+{
+    let rights = evaluate_data_source_claims(data_sources, &read_artifact_sha256);
+    let mut merged_caps = extra_caps.to_vec();
+    for sig in &rights.active_caps {
+        merged_caps.push(sig.kind.to_active_cap());
+    }
+    let snapshot = evaluate_evidence_bundles(target, bundles, &merged_caps, &read_artifact_sha256)?;
+    Ok((snapshot, rights))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1809,5 +2163,237 @@ mod tests {
             .failed_checks
             .iter()
             .any(|c| c.contains("subgate_weight_mismatch")));
+    }
+
+    fn valid_personal_use_claim(card_id: &str, card_ref: &str) -> DataSourceAuditClaim {
+        DataSourceAuditClaim {
+            card_id: card_id.to_string(),
+            data_card_ref: card_ref.to_string(),
+            data_card_uri: Some(card_ref.to_string()),
+            data_card_sha256: Some("a".repeat(64)),
+            catalog_ref: Some(LICENSING_CATALOG_REF.to_string()),
+            catalog_uri: Some(LICENSING_CATALOG_REF.to_string()),
+            catalog_sha256: Some("b".repeat(64)),
+            license: "Proprietary-NINJAL-Research-Education".to_string(),
+            distribution_mode: DataRightsMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: DataClearanceStatus::Cleared,
+            source_sha256: Some("c".repeat(64)),
+        }
+    }
+
+    #[test]
+    fn personal_use_cataloged_sources_pass_without_cap_59_when_catalog_and_hashes_verify() {
+        let target = AuditTarget {
+            captured_at: "2026-12-27T20:30:00Z".to_string(),
+            git_commit: "e2a98f8".to_string(),
+            content_edition: EditionId::new("v1.0.0").unwrap(),
+            edition_digest: Some(ContentDigest::new("sha256:ed1").unwrap()),
+            corpus_snapshot_digest: Some(ContentDigest::new("sha256:corp1").unwrap()),
+        };
+        let mut b = empty_bundle(&target);
+        b.row1 = Some(Row1DispositionEvidence {
+            denominator: Some(1374),
+            audited_dispositions: 1374,
+            strict_imported_complete: 1374,
+            required_import_total: 1374,
+            quarantined: 0,
+            excluded_approved: 0,
+            split_sources_complete: 0,
+            split_sources_total: 0,
+            manifest_ref: "row1.json".to_string(),
+            manifest_sha256: None,
+            evidence_uri: None,
+            artifact_sha256: None,
+            exclusions: Vec::new(),
+            author_ids: Vec::new(),
+        });
+        for spec in ALL_SUBGATE_SPECS {
+            b.subgates.push(make_subgate(spec.id, 1, 1));
+        }
+
+        let claims = vec![
+            valid_personal_use_claim("edrdg-jmdict", "docs/data-cards/jmdict-edrdg.md"),
+            valid_personal_use_claim("ninjal-cejc", "docs/data-cards/cejc.md"),
+            valid_personal_use_claim("ninjal-bccwj", "docs/data-cards/bccwj.md"),
+            valid_personal_use_claim("ninjal-unidic", "docs/data-cards/unidic.md"),
+            valid_personal_use_claim("worksapp-sudachidict", "docs/data-cards/sudachidict.md"),
+        ];
+
+        let (snap, rights) = evaluate_evidence_bundles_with_data_rights(
+            &target,
+            &[wrap_bundle("full.json", b)],
+            &claims,
+            &[],
+            |_src, uri| {
+                if uri == LICENSING_CATALOG_REF {
+                    Ok("b".repeat(64))
+                } else {
+                    Ok("a".repeat(64))
+                }
+            },
+        )
+        .unwrap();
+
+        assert!(
+            rights.compliant,
+            "failed_checks: {:?}",
+            rights.failed_checks
+        );
+        assert_eq!(rights.personal_use_cataloged_count, 5);
+        assert!(rights.active_caps.is_empty());
+        assert_eq!(snap.effective_total, 100.0);
+        assert_eq!(snap.letter_grade, LetterGrade::APlus);
+    }
+
+    #[test]
+    fn uncataloged_rejected_or_tampered_sources_and_private_redb_fire_cap_59() {
+        let target = AuditTarget {
+            captured_at: "2026-12-27T20:30:00Z".to_string(),
+            git_commit: "e2a98f8".to_string(),
+            content_edition: EditionId::new("v1.0.0").unwrap(),
+            edition_digest: Some(ContentDigest::new("sha256:ed1").unwrap()),
+            corpus_snapshot_digest: Some(ContentDigest::new("sha256:corp1").unwrap()),
+        };
+        let mut b = empty_bundle(&target);
+        b.row1 = Some(Row1DispositionEvidence {
+            denominator: Some(1374),
+            audited_dispositions: 1374,
+            strict_imported_complete: 1374,
+            required_import_total: 1374,
+            quarantined: 0,
+            excluded_approved: 0,
+            split_sources_complete: 0,
+            split_sources_total: 0,
+            manifest_ref: "row1.json".to_string(),
+            manifest_sha256: None,
+            evidence_uri: None,
+            artifact_sha256: None,
+            exclusions: Vec::new(),
+            author_ids: Vec::new(),
+        });
+        for spec in ALL_SUBGATE_SPECS {
+            b.subgates.push(make_subgate(spec.id, 1, 1));
+        }
+
+        // 1. Uncataloged third-party dictionary fires cap 59.
+        let uncataloged = valid_personal_use_claim("scraped-blog-dict", "docs/data-cards/blog.md");
+        let (snap_uncat, rights_uncat) = evaluate_evidence_bundles_with_data_rights(
+            &target,
+            &[wrap_bundle("full.json", b.clone())],
+            &[uncataloged],
+            &[],
+            |_src, uri| {
+                if uri == LICENSING_CATALOG_REF {
+                    Ok("b".repeat(64))
+                } else {
+                    Ok("a".repeat(64))
+                }
+            },
+        )
+        .unwrap();
+        assert!(!rights_uncat.compliant);
+        assert!(rights_uncat
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("uncataloged_personal_use_source")));
+        assert_eq!(snap_uncat.effective_total, 59.0);
+        assert_eq!(snap_uncat.letter_grade, LetterGrade::F);
+        assert!(snap_uncat
+            .active_caps
+            .iter()
+            .any(|c| c.cap == 59 && c.reason == "unlicensed_content_in_repo"));
+
+        // 2. Rejected Tatoeba/Tanaka source fires cap 59 even under PersonalUseCataloged.
+        let tatoeba = valid_personal_use_claim(
+            "tatoeba-tanaka-rejected",
+            "docs/data-cards/tatoeba-tanaka-rejected.md",
+        );
+        let rights_tat = evaluate_data_source_claims(&[tatoeba], |_src, uri| {
+            if uri == LICENSING_CATALOG_REF {
+                Ok("b".repeat(64))
+            } else {
+                Ok("a".repeat(64))
+            }
+        });
+        assert!(!rights_tat.compliant);
+        assert!(rights_tat
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("rejected_third_party_source_prohibited")));
+        assert!(rights_tat
+            .active_caps
+            .iter()
+            .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+        // 3. Tampered data-card SHA-256 on a cataloged source fires cap 59.
+        let cejc = valid_personal_use_claim("ninjal-cejc", "docs/data-cards/cejc.md");
+        let rights_tampered =
+            evaluate_data_source_claims(std::slice::from_ref(&cejc), |_src, uri| {
+                if uri == LICENSING_CATALOG_REF {
+                    Ok("b".repeat(64))
+                } else {
+                    Ok("f".repeat(64))
+                }
+            });
+        assert!(!rights_tampered.compliant);
+        assert!(rights_tampered
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("sha256_mismatch")));
+        assert!(rights_tampered
+            .active_caps
+            .iter()
+            .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+
+        // 4. Missing catalog_ref or missing source_sha256 fires cap 59.
+        let mut missing_meta = cejc.clone();
+        missing_meta.catalog_ref = None;
+        missing_meta.catalog_sha256 = None;
+        missing_meta.source_sha256 = None;
+        let rights_missing =
+            evaluate_data_source_claims(&[missing_meta], |_src, _| Ok("a".repeat(64)));
+        assert!(!rights_missing.compliant);
+        assert!(rights_missing
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("missing_or_invalid_catalog_ref")));
+        assert!(rights_missing
+            .failed_checks
+            .iter()
+            .any(|c| c.contains("missing_source_sha256")));
+        assert!(rights_missing
+            .active_caps
+            .iter()
+            .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo));
+
+        // 5. PrivateLearnerStateInGit stays strictly cap 59 even when data sources are compliant.
+        let mut b_redb = b;
+        b_redb.hard_caps.push(HardCapSignal {
+            kind: HardCapKind::PrivateLearnerStateInGit,
+            detail: Some("tracked learner.redb".to_string()),
+            evidence_uri: None,
+        });
+        let (snap_redb, rights_ok) = evaluate_evidence_bundles_with_data_rights(
+            &target,
+            &[wrap_bundle("redb.json", b_redb)],
+            &[cejc],
+            &[],
+            |_src, uri| {
+                if uri == LICENSING_CATALOG_REF {
+                    Ok("b".repeat(64))
+                } else {
+                    Ok("a".repeat(64))
+                }
+            },
+        )
+        .unwrap();
+        assert!(rights_ok.compliant);
+        assert_eq!(snap_redb.effective_total, 59.0);
+        assert_eq!(snap_redb.letter_grade, LetterGrade::F);
+        assert!(snap_redb
+            .active_caps
+            .iter()
+            .any(|c| c.cap == 59 && c.reason == "private_learner_state_in_git"));
     }
 }

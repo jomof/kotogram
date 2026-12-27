@@ -209,17 +209,91 @@ impl ContentOrigin {
     }
 }
 
-/// Data rights classification preventing restricted third-party corpus text
-/// from leaking into MIT-redistributable Kotogram snapshots.
+/// Canonical repo-relative path to Kotogram's licensing catalog (Principal Ruling D12).
+pub const PERSONAL_USE_CATALOG_REF: &str = "LICENSING_CONSIDERATIONS.md";
+
+/// Canonical `(card_id, data_card_ref)` entries permitted under
+/// [`DataRightsTag::PersonalUseCataloged`] and
+/// [`crate::obligations::DistributionMode::PersonalUseCataloged`].
+pub const PERSONAL_USE_CATALOGED_DATASETS: &[(&str, &str)] = &[
+    ("aozora-bunko", "docs/data-cards/aozora-bunko.md"),
+    ("edrdg-jmdict", "docs/data-cards/jmdict-edrdg.md"),
+    ("jawiki-ja", "docs/data-cards/jawiki-ja.md"),
+    (
+        "jpf-jf-standard-irodori",
+        "docs/data-cards/jf-standard-irodori.md",
+    ),
+    ("ninjal-bccwj", "docs/data-cards/bccwj.md"),
+    ("ninjal-cejc", "docs/data-cards/cejc.md"),
+    ("ninjal-unidic", "docs/data-cards/unidic.md"),
+    ("worksapp-sudachidict", "docs/data-cards/sudachidict.md"),
+];
+
+/// Permanently rejected third-party datasets that MUST fail closed even under
+/// Personal-Use Only (Principal Ruling D12).
+pub const REJECTED_DATASETS: &[&str] = &["tatoeba-tanaka", "tatoeba-tanaka-rejected"];
+
+/// Validates that a `PersonalUseCataloged` provenance record references a
+/// cataloged (non-rejected) third-party dataset, `LICENSING_CONSIDERATIONS.md`,
+/// its canonical `docs/data-cards/<name>.md` card, and a valid 64-hex SHA-256 digest.
+pub fn validate_personal_use_catalog_entry(
+    source_dataset: &str,
+    catalog_ref: &str,
+    data_card_ref: &str,
+    source_sha256: &str,
+) -> Result<(), String> {
+    if source_dataset.is_empty() || source_dataset.trim() != source_dataset {
+        return Err("source_dataset must be non-empty without outer whitespace".to_string());
+    }
+    if REJECTED_DATASETS.contains(&source_dataset) {
+        return Err(format!(
+            "source `{source_dataset}` is permanently rejected and prohibited even under PersonalUseCataloged"
+        ));
+    }
+    let Some((_, expected_card_ref)) = PERSONAL_USE_CATALOGED_DATASETS
+        .iter()
+        .find(|(id, _)| *id == source_dataset)
+    else {
+        return Err(format!(
+            "uncataloged third-party source `{source_dataset}` is not cataloged in `{PERSONAL_USE_CATALOG_REF}`"
+        ));
+    };
+    if catalog_ref != PERSONAL_USE_CATALOG_REF {
+        return Err(format!(
+            "catalog_ref `{catalog_ref}` must equal `{PERSONAL_USE_CATALOG_REF}`"
+        ));
+    }
+    if data_card_ref != *expected_card_ref {
+        return Err(format!(
+            "data_card_ref `{data_card_ref}` does not match canonical data card `{expected_card_ref}` for `{source_dataset}`"
+        ));
+    }
+    kg_contracts::normalize_sha256(source_sha256)
+        .map(|_| ())
+        .map_err(|detail| format!("invalid source_sha256 for `{source_dataset}`: {detail}"))
+}
+
+/// Data rights classification preventing uncataloged or restricted third-party
+/// corpus text from leaking into Kotogram snapshots.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum DataRightsTag {
-    /// 100% original Kotogram-authored content cleared for MIT distribution.
+    /// 100% original Kotogram-authored content cleared for permissive/MIT distribution.
     OriginalKotogramMit,
+    /// Personal-use cataloged provenance (Principal Ruling D12) backed by
+    /// `LICENSING_CONSIDERATIONS.md`, a canonical `docs/data-cards/<name>.md`
+    /// card, and a pinned SHA-256 digest. Rejected sources (`tatoeba-tanaka*`)
+    /// and uncataloged third-party datasets fail closed.
+    PersonalUseCataloged {
+        source_dataset: String,
+        catalog_ref: String,
+        data_card_ref: String,
+        source_sha256: String,
+    },
     /// Non-prose symbolic placeholder strictly for automated tests.
     SymbolicFixtureOnly,
-    /// Quarantined / restricted third-party source (e.g., CEJC, BCCWJ, Irodori,
-    /// or unsegregated CC-BY-SA extracts) — NEVER promotable to MIT snapshots.
+    /// Quarantined / restricted third-party source (e.g., raw CEJC/BCCWJ/Irodori
+    /// extracts, Tatoeba/Tanaka, or uncataloged dumps) — NEVER promotable.
     RestrictedQuarantine {
         source_dataset: String,
         reason: String,
@@ -230,6 +304,18 @@ impl DataRightsTag {
     pub fn is_promotable(&self, allow_symbolic_fixtures: bool) -> bool {
         match self {
             Self::OriginalKotogramMit => true,
+            Self::PersonalUseCataloged {
+                source_dataset,
+                catalog_ref,
+                data_card_ref,
+                source_sha256,
+            } => validate_personal_use_catalog_entry(
+                source_dataset,
+                catalog_ref,
+                data_card_ref,
+                source_sha256,
+            )
+            .is_ok(),
             Self::SymbolicFixtureOnly => allow_symbolic_fixtures,
             Self::RestrictedQuarantine { .. } => false,
         }

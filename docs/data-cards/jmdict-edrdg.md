@@ -8,9 +8,11 @@ canonical_urls:
   - https://creativecommons.org/licenses/by-sa/4.0/
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_JMDICT_E_ONLY
 mit_repo_redistribution_status: RESTRICTED_DUAL_LICENSE_OR_EXTERNAL_ID_ONLY
 commercial_use_status: PERMITTED_UNDER_CC_BY_SA_4_0
-license_summary: "EDRDG General Dictionary Licence — Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) for core Japanese/English database; separate third-party volunteer copyrights apply to non-English glosses"
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
+license_summary: "EDRDG General Dictionary Licence — Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) for core Japanese/English database (JMdict_e); separate third-party volunteer copyrights apply to non-English glosses"
 last_verified_date: "2026-12-27"
 ---
 
@@ -20,7 +22,7 @@ last_verified_date: "2026-12-27"
 
 - **What it is:** Sense-structured Japanese-English (and multilingual) electronic dictionary maintained by James William Breen and the Electronic Dictionary Research and Development Group (EDRDG), assigning stable entry sequence numbers (`ent_seq`), kanji/reading elements (`keb`/`reb`), part-of-speech/usage flags, and discrete glossed senses.
 - **Intended role in Kotogram:** External sense-inventory crosswalk (`lexeme × sense × reading/use`) anchoring Kotogram's versioned Vocabulary Obligations (`V`), avoiding conflation of raw kanji spellings or productive inflections with distinct senses.
-- **Explicit non-role:** Not a frequency ranking, not a pedagogical progression, and **not** MIT-licensed material that can be silently relicensed under the repository's root MIT `LICENSE`.
+- **Explicit non-role:** Not a frequency ranking, not a pedagogical progression, and **never** raw XML/gloss dumps committed to Git (nor silently relicensed under MIT or proprietary terms in any future public release; see [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)).
 
 ---
 
@@ -48,14 +50,17 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), local personal-use ingestion of **`JMdict_e`** into gitignored cache storage (`$HOME/.cache/kotogram-datasets/`) with pinned SHA-256 verification is **PERMITTED** under `PersonalUseCataloged` provenance. Raw XML/gloss dumps and private `.redb` learner state remain strictly prohibited in Git (`cap <= 59`).
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, schema definitions, and clean-room JMdict XML parser code | **ALLOWED (MIT)** | Independent software and factual metadata; contains zero JMdict data. |
-| Bare external reference IDs (`jmdict_ent_seq`) linking original Kotogram-authored LP entries to external JMdict entries | **ALLOWED WITH LEGAL CHECK** | Factual pointer IDs only; zero copied JMdict glosses or raw XML. |
-| Raw `JMdict.xml` / `JMdict_e.xml`, transformed JSON/SQLite extracts, or copied JMdict glosses committed under root MIT `LICENSE` | **PROHIBITED** (Hard Cap `<= 59` if mislicensed under MIT) | Violates CC BY-SA 4.0 ShareAlike and Attribution obligations. |
-| Segregated JMdict_e derivative package clearly marked `CC-BY-SA-4.0` with EDRDG/Breen attribution and non-English glosses stripped | **PERMITTED ONLY AFTER PRINCIPAL DUAL-LICENSE DECISION** | Complies with CC BY-SA 4.0 when explicitly segregated from MIT code and properly attributed. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, schema definitions, and clean-room JMdict XML parser code | **ALLOWED** | Independent software and factual governance metadata; contains zero JMdict data. |
+| Local personal-use fetch & indexing of **`JMdict_e`** in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 (`distribution_mode: "personal_use_cataloged"`, `mit_repo_redistributable: false`) | **PERMITTED (LOCAL PERSONAL USE ONLY)** | Authorized by D12 and `CC-BY-SA-4.0` transform rights; cataloged in `LICENSING_CONSIDERATIONS.md` for pre-public-release clearance. |
+| Bare external reference IDs (`jmdict_ent_seq`, `jmdict_sense_index`) linking original Kotogram-authored LP entries to external JMdict entries | **ALLOWED** | Factual pointer IDs only; zero copied JMdict glosses or raw XML. |
+| Raw `JMdict.xml` / `JMdict_e.xml`, transformed JSON/SQLite extracts, or copied JMdict glosses committed to Git or marked `mit_distributable` | **PROHIBITED** (Hard Cap `<= 59`) | Violates repository firewall (`FORBIDDEN_PAYLOAD_KEYS` / `FORBIDDEN_PAYLOAD_MARKERS`) and `CC-BY-SA-4.0` ShareAlike/Attribution obligations if redistributed. |
+| Segregated `JMdict_e` derivative package clearly marked `CC-BY-SA-4.0` with EDRDG/Breen attribution and non-English glosses stripped | **FUTURE PUBLIC RELEASE ONLY (SEE `LICENSING_CONSIDERATIONS.md` §6)** | Complies with `CC-BY-SA-4.0` only when explicitly segregated from first-party licensing and properly attributed. |
 
 ---
 
@@ -67,11 +72,10 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Principal decision on distribution architecture: (a) local build-time user fetch of `JMdict_e` (zero JMdict data in Git), OR (b) explicit dual-licensed `CC-BY-SA-4.0` data directory with `LICENSE-CC-BY-SA-4.0` + EDRDG/Breen `NOTICE`.
-- [ ] Pin exact `JMdict_e` release date and SHA-256 digest (excluding non-English glosses).
-- [ ] Verify attribution text in CLI (`kg --version` / credits), Web Component footer, and release notices whenever JMdict-derived data is shipped.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch English-only **`JMdict_e`** directly into gitignored local cache (`$HOME/.cache/kotogram-datasets/`), record exact release date and SHA-256 (`source_sha256`), pin this data card's `data_card_sha256`, keep `mit_repo_redistributable: false`, and commit zero raw XML/glosses to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Decide between (a) local build-time user fetch of `JMdict_e` (zero JMdict data shipped), OR (b) explicit dual-licensed `CC-BY-SA-4.0` data directory with `LICENSE-CC-BY-SA-4.0` + EDRDG/Breen `NOTICE` in CLI (`kg --version` / credits), Web Component footer, and release notices.
 
 ## 6. Primary Citations
 

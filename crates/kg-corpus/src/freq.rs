@@ -14,15 +14,18 @@
 
 use crate::error::CorpusError;
 use crate::obligations::{
-    partition_vocab, partition_vocab_with_rule, scan_json_for_embedded_payloads, PartitionInput,
-    PartitionResult, TierPartitionRule, VocabTier, DEFAULT_U_MIN as OBLIGATIONS_DEFAULT_U_MIN,
+    partition_vocab, partition_vocab_with_rule, scan_json_for_embedded_payloads,
+    validate_source_rights_card, verify_source_cards_on_disk, ObligationViolation, PartitionInput,
+    PartitionResult, SourceRightsRef, TierPartitionRule, VocabTier,
+    DEFAULT_U_MIN as OBLIGATIONS_DEFAULT_U_MIN,
 };
-use kg_contracts::LpKind;
+use kg_contracts::{normalize_sha256, HardCapKind, HardCapSignal, LpKind};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::{LN_10, PI};
+use std::path::Path;
 use thiserror::Error;
 
 /// Canonical artifact schema identifier for derived LP utility outputs (§6.4).
@@ -175,6 +178,9 @@ pub enum FreqError {
 
     #[error("utility artifact failed raw-payload/rights guard ({count} violation(s)): {summary}")]
     PayloadGuardViolation { count: usize, summary: String },
+
+    #[error("frequency source provenance failed licensing/catalog guard ({count} violation(s)): {summary}")]
+    RightsViolation { count: usize, summary: String },
 
     #[error("Row 3 vocabulary partition failed: {0}")]
     PartitionFailed(#[from] CorpusError),
@@ -2526,6 +2532,210 @@ pub struct RankedVocabEdition {
     pub sensitivity: SensitivityGridReport,
     pub partition: PartitionResult,
     pub artifacts: Vec<LpUtilityArtifact>,
+}
+
+/// External source provenance binding a frequency-ranking run to cataloged
+/// third-party dictionaries and word-frequency tables (Principal Ruling D12).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FrequencySourceProvenance {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoken_source: Option<SourceRightsRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_source: Option<SourceRightsRef>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub auxiliary_sources: Vec<SourceRightsRef>,
+}
+
+/// Deterministic audit report produced by [`audit_frequency_provenance`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FrequencyRightsAuditReport {
+    pub valid: bool,
+    pub active_caps: Vec<HardCapSignal>,
+    pub violations: Vec<ObligationViolation>,
+}
+
+/// Audits frequency-ranking source provenance against D12 `PersonalUseCataloged`,
+/// `OfflineReferenceOnly`, `MitDistributable`, rejected-source, and SHA-256
+/// digest rules.
+///
+/// Permits cataloged personal-use datasets (`edrdg-jmdict`, `ninjal-cejc`,
+/// `ninjal-bccwj`, `ninjal-unidic`, `worksapp-sudachidict`, `jawiki-ja`,
+/// `aozora-bunko`, `jpf-jf-standard-irodori`) backed by
+/// `LICENSING_CONSIDERATIONS.md` + `docs/data-cards/<name>.md` + pinned SHA-256,
+/// while failing closed with `HardCapKind::UnlicensedContentInRepo` (`cap <= 59`)
+/// on any uncataloged source, missing provenance, rejected source, digest
+/// mismatch, or missing catalog/data-card file on disk.
+pub fn audit_frequency_provenance(
+    inputs: &[LpFrequencyInput],
+    provenance: &FrequencySourceProvenance,
+    repo_root: Option<&Path>,
+) -> FrequencyRightsAuditReport {
+    let mut violations = Vec::new();
+    let mut all_cards = Vec::new();
+    if let Some(card) = &provenance.spoken_source {
+        all_cards.push(card.clone());
+    }
+    if let Some(card) = &provenance.written_source {
+        all_cards.push(card.clone());
+    }
+    all_cards.extend(provenance.auxiliary_sources.iter().cloned());
+
+    let mut seen_cards = BTreeSet::new();
+    for card in &all_cards {
+        if !seen_cards.insert(card.card_id.as_str()) {
+            violations.push(ObligationViolation::DuplicateSourceCardId {
+                card_id: card.card_id.clone(),
+            });
+        }
+        validate_source_rights_card(card, false, &mut violations);
+    }
+
+    if let Some(root) = repo_root {
+        violations.extend(verify_source_cards_on_disk(&all_cards, root));
+    }
+
+    let check_channel = |channel: &'static str,
+                         card: Option<&SourceRightsRef>,
+                         inputs: &[LpFrequencyInput],
+                         extract: fn(&LpFrequencyInput) -> Option<&SourceObservation>,
+                         violations: &mut Vec<ObligationViolation>| {
+        let mut any_obs = false;
+        let expected_sha = card
+            .and_then(|c| c.source_sha256.as_deref())
+            .and_then(|raw| normalize_sha256(raw).ok());
+        for input in inputs {
+            let Some(obs) = extract(input) else {
+                continue;
+            };
+            any_obs = true;
+            if let Some(obs_raw) = obs.digest.as_deref() {
+                match (card, normalize_sha256(obs_raw), expected_sha.as_deref()) {
+                    (Some(c), Ok(obs_norm), Some(exp_norm)) if obs_norm != exp_norm => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "{channel} observation digest `{obs_norm}` for `{}` does not match cataloged source_sha256 `{exp_norm}`",
+                                input.lp_id
+                            ),
+                        });
+                    }
+                    (Some(c), Err(err), _) => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "invalid {channel} observation digest for `{}`: {err}",
+                                input.lp_id
+                            ),
+                        });
+                    }
+                    (Some(c), Ok(_), None) => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: c.card_id.clone(),
+                            detail: format!(
+                                "{channel} observation for `{}` specifies digest but source card lacks valid source_sha256",
+                                input.lp_id
+                            ),
+                        });
+                    }
+                    (None, _, _) => {}
+                    _ => {}
+                }
+            }
+        }
+        if any_obs && card.is_none() {
+            violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                card_id: format!("missing-{channel}-source"),
+                detail: format!(
+                    "frequency inputs include {channel} observations without a cataloged {channel}_source provenance entry"
+                ),
+            });
+        }
+    };
+
+    check_channel(
+        "spoken",
+        provenance.spoken_source.as_ref(),
+        inputs,
+        |i| i.spoken.as_ref(),
+        &mut violations,
+    );
+    check_channel(
+        "written",
+        provenance.written_source.as_ref(),
+        inputs,
+        |i| i.written.as_ref(),
+        &mut violations,
+    );
+
+    violations.sort();
+    violations.dedup();
+
+    let mut active_caps = Vec::new();
+    if violations
+        .iter()
+        .any(ObligationViolation::is_rights_or_payload_violation)
+    {
+        active_caps.push(HardCapSignal {
+            kind: HardCapKind::UnlicensedContentInRepo,
+            detail: Some(
+                "frequency provenance failed D12 PersonalUseCataloged / licensing guard"
+                    .to_string(),
+            ),
+            evidence_uri: None,
+        });
+    }
+
+    FrequencyRightsAuditReport {
+        valid: violations.is_empty(),
+        active_caps,
+        violations,
+    }
+}
+
+/// Runs [`audit_frequency_provenance`] fail-closed before executing
+/// [`rank_and_partition_vocab`] under the canonical partition rule.
+pub fn rank_and_partition_vocab_with_provenance(
+    inputs: &[LpFrequencyInput],
+    provenance: &FrequencySourceProvenance,
+    repo_root: Option<&Path>,
+    edition: &str,
+    cfg: &FreqEngineConfig,
+) -> Result<RankedVocabEdition, FreqError> {
+    rank_and_partition_vocab_with_provenance_and_rule(
+        inputs,
+        provenance,
+        repo_root,
+        edition,
+        cfg,
+        &TierPartitionRule::canonical(),
+    )
+}
+
+/// Runs [`audit_frequency_provenance`] fail-closed before executing
+/// [`rank_and_partition_vocab_with_rule`] with a custom [`TierPartitionRule`].
+pub fn rank_and_partition_vocab_with_provenance_and_rule(
+    inputs: &[LpFrequencyInput],
+    provenance: &FrequencySourceProvenance,
+    repo_root: Option<&Path>,
+    edition: &str,
+    cfg: &FreqEngineConfig,
+    rule: &TierPartitionRule,
+) -> Result<RankedVocabEdition, FreqError> {
+    let report = audit_frequency_provenance(inputs, provenance, repo_root);
+    if !report.valid {
+        let summary: Vec<String> = report
+            .violations
+            .iter()
+            .take(5)
+            .map(|v| format!("{v:?}"))
+            .collect();
+        return Err(FreqError::RightsViolation {
+            count: report.violations.len(),
+            summary: summary.join("; "),
+        });
+    }
+    rank_and_partition_vocab_with_rule(inputs, edition, cfg, rule)
 }
 
 /// End-to-end Row 3 pipeline: validates and scores every LP, runs the 7-point

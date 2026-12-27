@@ -9,9 +9,11 @@ canonical_urls:
   - https://clrd.ninjal.ac.jp/unidic/download.html
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_BSD_3_CLAUSE_ELECTED
 mit_repo_redistribution_status: OFFLINE_REFERENCE_ONLY_BSD_3_CLAUSE_ELECTED
 commercial_use_status: PERMITTED_UNDER_BSD_3_CLAUSE_OPTION_VERIFY_COPYING
-license_summary: "Disjunctive tri-license by NINJAL / UniDic Consortium: GPL-2.0 (verify pinned release COPYING for -only vs -or-later) OR LGPL-2.1 (verify pinned release COPYING for -only vs -or-later) OR BSD-3-Clause (Revised 3-Clause BSD); Kotogram elects BSD-3-Clause exclusively and keeps dictionary payloads offline/user-fetched"
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
+license_summary: "Disjunctive tri-license by NINJAL / UniDic Consortium: GPL-2.0 (verify pinned release COPYING for -only vs -or-later) OR LGPL-2.1 (verify pinned release COPYING for -only vs -or-later) OR BSD-3-Clause (Revised 3-Clause BSD); Kotogram elects BSD-3-Clause exclusively and keeps dictionary payloads in gitignored local cache"
 last_verified_date: "2026-12-27"
 ---
 
@@ -44,14 +46,17 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), local personal-use ingestion of pinned UniDic archives into gitignored `$HOME/.cache/kotogram-datasets/` with SHA-256 verification and `BSD-3-Clause` election is **PERMITTED** (`PersonalUseCataloged` or `OfflineReferenceOnly`). Raw binary/CSV dictionary dumps remain excluded from Git.
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official NINJAL UniDic URLs, and clean-room SUW/LUW alignment code | **ALLOWED (MIT)** | Independent software and factual governance metadata; zero dictionary payload. |
-| Bare `(lemma, l_form, pos1)` pointers (`external_refs.unidic_key`) in `data/obligations/vocab-v1.json` | **ALLOWED (AFTER `COPYING` CHECK FOR PINNED RELEASE)** | Non-expressive alignment keys; `BSD-3-Clause` option is MIT-compatible. |
-| Raw UniDic binary matrices (`sys.dic`, `matrix.bin`) or full lexicon CSVs committed to Git | **EXCLUDED FROM GIT (OFFLINE USER FETCH)** | Multi-hundred-MB third-party dictionary payload; keep user-fetched locally and record verbatim `BSD-3-Clause` notice in `THIRD_PARTY_LICENSES.md` if ever shipped with releases. |
-| Electing `GPL-2.0` or `LGPL-2.1` terms for bundled Kotogram artifacts | **PROHIBITED BY POLICY** | Copyleft terms conflict with Kotogram's MIT distribution model; always elect `BSD-3-Clause` after verifying `COPYING`. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official NINJAL UniDic URLs, and clean-room SUW/LUW alignment code | **ALLOWED** | Independent software and factual governance metadata; zero dictionary payload. |
+| Local personal-use fetch & alignment of pinned UniDic release in gitignored `$HOME/.cache/kotogram-datasets/` electing `BSD-3-Clause` with pinned SHA-256 (`PersonalUseCataloged` / `OfflineReferenceOnly`) | **PERMITTED (LOCAL PERSONAL USE)** | Authorized by D12 and UniDic `BSD-3-Clause` election after verifying pinned archive `COPYING` and `BSD`. |
+| Bare `(lemma, l_form, pos1)` pointers (`external_refs.unidic_key`) in `data/obligations/vocab-v1.json` | **ALLOWED (AFTER `COPYING` CHECK FOR PINNED RELEASE)** | Non-expressive alignment keys; `BSD-3-Clause` option is permissive. |
+| Raw UniDic binary matrices (`sys.dic`, `matrix.bin`) or full lexicon CSVs committed to Git | **EXCLUDED FROM GIT (GITIGNORED LOCAL CACHE)** | Multi-hundred-MB third-party dictionary payload; keep user-fetched locally and record verbatim `BSD-3-Clause` notice in `THIRD_PARTY_LICENSES.md` if ever shipped with public releases (`LICENSING_CONSIDERATIONS.md` §6). |
+| Electing `GPL-2.0` or `LGPL-2.1` terms for bundled Kotogram artifacts | **PROHIBITED BY POLICY** | Copyleft terms complicate future release options; always elect `BSD-3-Clause` after verifying `COPYING`. |
 
 ---
 
@@ -63,11 +68,10 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Choose and pin a single UniDic edition/version (e.g., `unidic-cwj` or `unidic-lite`) and archive SHA-256 digest (`snapshot_version`, `source_sha256`).
-- [ ] Inspect verbatim `COPYING` and `BSD` files inside the pinned archive to confirm `BSD-3-Clause` election covers all ingested files (and record exact SPDX expression verified from `COPYING`).
-- [ ] Keep dictionary binaries user-fetched offline (`downloaded_in_repo: false`) and enforce `unidic_key` `(lemma, l_form, pos1)` schema limits in `kg-corpus`.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch a single pinned UniDic edition/version (e.g., `unidic-cwj` or `unidic-lite`) into gitignored `$HOME/.cache/kotogram-datasets/`, record `snapshot_version`, `source_sha256`, and `data_card_sha256`, inspect verbatim `COPYING` and `BSD` files to confirm `BSD-3-Clause` election, and commit zero `.dic`/CSV payloads to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Keep compiled dictionary binaries user-fetched offline, OR bundle the verbatim UniDic Consortium / NINJAL `BSD-3-Clause` notice from the pinned archive in `THIRD_PARTY_LICENSES.md` and release notices.
 
 ## 6. Primary Citations
 

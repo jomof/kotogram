@@ -9,9 +9,11 @@ canonical_urls:
   - https://www.edrdg.org/wiki/index.php/Tanaka_Corpus
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: REJECTED_AND_PROHIBITED_EVEN_UNDER_D12
 mit_repo_redistribution_status: REJECTED_AND_PROHIBITED
 commercial_use_status: REJECTED_BY_KOTOGRAM_POLICY
-license_summary: "REJECTED / PROHIBITED: Tatoeba default text is CC-BY-2.0-FR (requiring per-contributor attribution across thousands of users) mixed with contributor-elected CC0-1.0 originals, per-recording audio licenses, and legacy Public Domain Tanaka Corpus pairs whose subsequent Tatoeba edits and translations inherit CC-BY-2.0-FR; additionally disqualified for non-native L2 errors and literal translationese"
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
+license_summary: "REJECTED / PROHIBITED (including under Principal Ruling D12 Personal-Use Only): Tatoeba default text is CC-BY-2.0-FR (requiring per-contributor attribution across thousands of users) mixed with contributor-elected CC0-1.0 originals, per-recording audio licenses, and legacy Public Domain Tanaka Corpus pairs whose subsequent Tatoeba edits and translations inherit CC-BY-2.0-FR; additionally disqualified for non-native L2 errors and literal translationese"
 last_verified_date: "2026-12-27"
 ---
 
@@ -51,14 +53,16 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use & Repository Firewall Rules (Permanent Rejection)
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Transitioning Kotogram from MIT to Personal-Use Only under Principal Ruling **D12** (2026-12-27; [`LICENSE`](../../LICENSE), [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)) does **NOT** unban Tatoeba or Tanaka Corpus. Both remain permanently rejected for learner prose quality and mixed-provenance licensing reasons, and are hard-blocked even under `PersonalUseCataloged` (`HardCapKind::UnlicensedContentInRepo`, `cap <= 59`).
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This rejection data card and blocklist entries (`tatoeba-tanaka`, `tatoeba-tanaka-rejected` in `kg-corpus`) | **ALLOWED (MIT)** | Factual governance guardrail documenting the rejection; zero corpus text. |
-| Tatoeba TSV/CSV dumps, API exports, legacy Tanaka `examples.utf`, or any mined sentence pairs | **PROHIBITED** (Hard Cap `<= 59` if merged) | `CC-BY-2.0-FR` mixed-provenance contamination and policy ban; blocked by `RESTRICTED_SOURCE_CARD_IDS` and `DataRightsTag::RestrictedQuarantine`. |
-| Frequency counts, dispersion statistics, or `u_freq` priors derived from Tatoeba/Tanaka | **PROHIBITED** | Excluded by Row 3 governance and [`docs/spec/frequency-ranking.md`](../spec/frequency-ranking.md) §1 (translated/L2 skew). |
-| Marking `tatoeba-tanaka` or `tatoeba-tanaka-rejected` as `mit_distributable` or `cleared` in `vocab-v1.json` / `grammar-v1.json` | **PROHIBITED** (Hard Cap `<= 59`) | Explicitly blocked in `crates/kg-corpus/src/obligations.rs` and `grammar_obligations.rs`. |
+| This rejection data card, `LICENSING_CONSIDERATIONS.md` §3.2 rejection entry, and blocklist entries (`tatoeba-tanaka`, `tatoeba-tanaka-rejected` in `kg-corpus` & `kg-contracts`) | **ALLOWED** | Factual governance guardrail documenting the permanent rejection; zero corpus text. |
+| Tatoeba TSV/CSV dumps, API exports, legacy Tanaka `examples.utf`, or any mined sentence pairs (even in local cache) | **PROHIBITED** (Hard Cap `<= 59`) | `CC-BY-2.0-FR` mixed-provenance contamination, L2 translationese, and policy ban; blocked by `REJECTED_SOURCE_CARD_IDS` and `DataRightsTag::RestrictedQuarantine`. |
+| Frequency counts, dispersion statistics, or `u_freq` priors derived from Tatoeba/Tanaka | **PROHIBITED** (Hard Cap `<= 59`) | Excluded by Row 3 governance and [`docs/spec/frequency-ranking.md`](../spec/frequency-ranking.md) §1 (translated/L2 skew). |
+| Marking `tatoeba-tanaka` or `tatoeba-tanaka-rejected` as `personal_use_cataloged`, `mit_distributable`, or `cleared` in manifests or audit evidence | **PROHIBITED** (Hard Cap `<= 59`) | Explicitly hard-blocked in `crates/kg-corpus/src/{types.rs,obligations.rs,freq.rs}` and `crates/kg-contracts/src/audit_evidence.rs`. |
 
 ---
 
@@ -72,8 +76,8 @@ last_verified_date: "2026-12-27"
 
 ## 5. Enforcement & Blocklist Controls
 
-- [x] `tatoeba-tanaka` and `tatoeba-tanaka-rejected` are hardcoded in `RESTRICTED_SOURCE_CARD_IDS` in `crates/kg-corpus/src/obligations.rs` and `crates/kg-corpus/src/grammar_obligations.rs` (blocking `mit_distributable` and firing Hard Cap `<= 59`).
-- [ ] Enforce `clearance_status: "prohibited"` in any provenance audit referencing Tatoeba/Tanaka and `DataRightsTag::RestrictedQuarantine` in `kg-corpus` so no sentence from either source can pass staging promotion.
+- [x] `tatoeba-tanaka` and `tatoeba-tanaka-rejected` are hardcoded in `RESTRICTED_SOURCE_CARD_IDS` and `REJECTED_SOURCE_CARD_IDS` in `crates/kg-corpus/src/{types.rs,obligations.rs,freq.rs}`, `crates/kg-corpus/src/grammar_obligations.rs`, and `crates/kg-contracts/src/audit_evidence.rs` (blocking `mit_distributable` AND `personal_use_cataloged`, firing Hard Cap `<= 59`).
+- [x] `DataRightsTag::PersonalUseCataloged` and `DataRightsTag::RestrictedQuarantine` in `kg-corpus` reject `tatoeba-tanaka` / `tatoeba-tanaka-rejected` at staging promotion and snapshot verification.
 - [ ] Reject any PR, ingest script, or authoring prompt that fetches `tatoeba.org`, `examples.utf`, or Tanaka Corpus text.
 
 ## 6. Primary Citations

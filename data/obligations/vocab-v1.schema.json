@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kotogram.invalid/schemas/kotogram-vocab-obligations-v1.schema.json",
   "title": "Kotogram Row 3 Vocabulary Obligations Manifest (v1)",
-  "description": "MIT-safe schema for kotogram-vocab-obligations/v1 manifests. Zero third-party corpus payloads, sentence strings, or dictionary glosses are permitted.",
+  "description": "Rights-safe schema for kotogram-vocab-obligations/v1 manifests (supporting PersonalUseCataloged local ingestion under Principal Ruling D12). Zero third-party corpus payloads, sentence strings, or dictionary glosses are permitted.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -292,7 +292,7 @@
         "license": { "type": "string", "minLength": 1, "maxLength": 128 },
         "distribution_mode": {
           "type": "string",
-          "enum": ["offline_reference_only", "mit_distributable"]
+          "enum": ["offline_reference_only", "mit_distributable", "personal_use_cataloged"]
         },
         "mit_repo_redistributable": { "type": "boolean" },
         "clearance_status": {

@@ -9,8 +9,10 @@ canonical_urls:
   - https://github.com/WorksApplications/SudachiDict/blob/develop/LEGAL
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_APACHE_2_0
 mit_repo_redistribution_status: PERMITTED_APACHE_2_0_KEYS_ONLY_OFFLINE_BINARIES
 commercial_use_status: PERMITTED_UNDER_APACHE_2_0_WITH_NOTICE
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
 license_summary: "Apache License, Version 2.0 (Copyright © Works Applications Co., Ltd.); ships LEGAL notice acknowledging UniDic and a part of NEologd; MIT-compatible SPDX (`Apache-2.0`) when license text and LEGAL/copyright notices are preserved"
 last_verified_date: "2026-12-27"
 ---
@@ -47,13 +49,16 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), local personal-use ingestion of SudachiDict (`core` or `small`) into gitignored `$HOME/.cache/kotogram-datasets/` with SHA-256 verification is **PERMITTED** (`PersonalUseCataloged`, `OfflineReferenceOnly`, or `MitDistributable` for bare key metadata). Compiled `.dic`/CSV binaries remain excluded from Git.
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official SudachiDict URLs, and clean-room tokenizer/alignment code | **ALLOWED (MIT)** | Independent software and factual metadata; zero dictionary payload. |
-| Bare `(lemma, pos1)` pointers (`external_refs.sudachi_key`) in `data/obligations/vocab-v1.json` | **ALLOWED (`Apache-2.0` MIT-compatible metadata)** | Non-expressive lexical alignment keys; `worksapp-sudachidict` + `Apache-2.0` cleared in `kg-corpus` schema. |
-| Large compiled `.dic` binaries or full lexicon CSV dumps committed directly to Git | **EXCLUDED FROM GIT (FETCH LOCALLY)** | Avoids multi-hundred-MB binary bloat in Git; if ever shipped in release packages, MUST bundle `LICENSE-2.0.txt` + `LEGAL` notice and update `THIRD_PARTY_LICENSES.md`. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official SudachiDict URLs, and clean-room tokenizer/alignment code | **ALLOWED** | Independent software and factual metadata; zero dictionary payload. |
+| Local personal-use fetch & alignment of SudachiDict (`core`/`small`) in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 (`PersonalUseCataloged` / `OfflineReferenceOnly`) | **PERMITTED (LOCAL PERSONAL USE)** | Authorized by D12 and `Apache-2.0`; retains `LICENSE-2.0.txt` and `LEGAL` verification in local cache. |
+| Bare `(lemma, pos1)` pointers (`external_refs.sudachi_key`) in `data/obligations/vocab-v1.json` | **ALLOWED (`Apache-2.0` permissive metadata)** | Non-expressive lexical alignment keys; `worksapp-sudachidict` + `Apache-2.0` cleared in `kg-corpus` schema. |
+| Large compiled `.dic` binaries or full lexicon CSV dumps committed directly to Git | **EXCLUDED FROM GIT (GITIGNORED LOCAL CACHE)** | Avoids multi-hundred-MB binary bloat in Git; if ever shipped in public release packages, MUST bundle `LICENSE-2.0.txt` + `LEGAL` notice and update `THIRD_PARTY_LICENSES.md` (`LICENSING_CONSIDERATIONS.md` §6). |
 | Treating SudachiDict Viterbi word/connection costs as corpus `u_freq` or `DP_norm` | **PROHIBITED BY SPEC** | Violates [`docs/spec/frequency-ranking.md`](../spec/frequency-ranking.md) §3–§4; segmentation costs are not corpus frequencies. |
 
 ---
@@ -66,11 +71,10 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Pin exact SudachiDict edition (`core` or `small`), release tag (`YYYYMMDD`), and SHA-256 digest (`snapshot_version`, `source_sha256`).
-- [ ] Verify verbatim `LICENSE-2.0.txt` and `LEGAL` files inside the pinned release archive; add `Apache-2.0` + `LEGAL` attribution to `THIRD_PARTY_LICENSES.md` if any SudachiDict artifact is ever distributed with release binaries.
-- [ ] Confirm zero `.dic`/CSV payloads enter Git and enforce `sudachi_key` `(lemma, pos1)` length/schema limits in `kg-corpus`.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch SudachiDict `core` (or `small`) into gitignored `$HOME/.cache/kotogram-datasets/`, pin release tag (`YYYYMMDD`), `source_sha256`, and `data_card_sha256`, verify verbatim `LICENSE-2.0.txt` and `LEGAL` inside the archive, and commit zero `.dic`/CSV payloads to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Keep `.dic`/CSV binaries user-fetched offline, OR bundle `LICENSE-2.0.txt` + `LEGAL` notice in `THIRD_PARTY_LICENSES.md` and release notices and mark any modified files per Apache-2.0 §4(b).
 
 ## 6. Primary Citations
 

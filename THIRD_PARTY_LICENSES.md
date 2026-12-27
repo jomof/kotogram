@@ -1,18 +1,27 @@
 # Third-Party Licenses and Data-Rights Boundary
 
-Kotogram's first-party source code and documentation are licensed under the MIT
-License (see [`LICENSE`](LICENSE)). This file records the verified Rust
-workspace dependency license inventory (all 84 locked packages and the
-`x86_64-unknown-linux-gnu` breakdown), the verbatim `BSD-3-Clause` license
-notice required for `fsrs`, and the boundary between this MIT repository and
-external, non-bundled Japanese language resources.
+Per Principal Ruling D12 (2026-12-27), Kotogram's first-party source code and
+documentation are governed as **Personal-Use Only (All Rights Reserved)** with
+no public redistribution or open-source license grant currently made (see root
+[`LICENSE`](LICENSE) and [`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md)).
+Note that existing `Cargo.toml` manifests retain legacy `license = "MIT"`
+metadata fields untouched per D12 scoping and are scheduled for reconciliation
+in [`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md) §2 and §6
+before any future release or publication.
+
+This file records the verified Rust workspace dependency license inventory (all
+84 locked packages and the `x86_64-unknown-linux-gnu` breakdown), the verbatim
+`BSD-3-Clause` license notice required for `fsrs`, and the boundary between
+this personal-use-only repository and external, non-bundled Japanese language
+resources cataloged for local personal-use ingestion (`PersonalUseCataloged`).
 
 No third-party crate source is vendored into this repository; Cargo resolves
 all external dependencies from `crates.io` using `Cargo.lock` (the single path
 dependency outside `[workspace].members`, `tools/kg-tempdir`, is a first-party
-MIT helper). No licensed external corpus,
-dictionary, coursebook, or legacy grammar prose payload is committed to this
-repository.
+dev-only helper). No licensed external corpus, dictionary, coursebook, or
+legacy grammar prose payload is committed to this repository; cataloged
+personal-use datasets are fetched strictly into local gitignored cache storage
+outside Git.
 
 This document records license metadata verified from upstream manifests and
 official publisher pages; it is not formal legal advice.
@@ -28,10 +37,12 @@ cargo metadata --offline --locked --filter-platform x86_64-unknown-linux-gnu --f
 
 - **Full `Cargo.lock` / unfiltered metadata total:** 84 packages (84
   `[[package]]` entries; exits 0 offline with zero unverified crates) — 11
-  first-party workspace member crates (all declared `license = "MIT"`), 1
+  first-party workspace member crates (legacy `license = "MIT"` metadata
+  superseded by root Personal-Use Only [`LICENSE`](LICENSE); see
+  [`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md) §2), 1
   first-party excluded path crate (`kg-tempdir 0.1.0` at `tools/kg-tempdir`,
-  `license = "MIT"`, `publish = false`, pure `std`, dev-only), and 72 external
-  `crates.io` crates (69 resolved on `x86_64-unknown-linux-gnu` plus 3
+  legacy `license = "MIT"`, `publish = false`, pure `std`, dev-only), and 72
+  external `crates.io` crates (69 resolved on `x86_64-unknown-linux-gnu` plus 3
   target-gated non-Linux crates listed below). Contains **0** `*-sys` crates.
   Running with `--all-features` yields the identical 84-package set.
 - **Resolved Linux total (`x86_64-unknown-linux-gnu`):** 81 packages — 11
@@ -260,15 +271,26 @@ can be elected instead of `LGPL-2.1-or-later`.
 
 External Japanese language corpora, dictionaries, and coursebooks referenced by
 Kotogram's design documents are **not** bundled into this repository and are
-**not** covered by the root MIT `LICENSE`. See
+**not** covered by root [`LICENSE`](LICENSE). Under Principal Ruling D12,
+cataloged third-party dictionaries and frequency tables may be ingested locally
+into gitignored storage (`$HOME/.cache/kotogram-datasets/`) with pinned SHA-256
+verification (`PersonalUseCataloged`), while uncataloged sources, rejected
+sources (`tatoeba-tanaka*`), raw corpus dumps in Git, and tracked `*.redb`
+files remain hard-blocked (`cap <= 59`). See
+[`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md) for the complete
+pre-public-release swap/clearance checklist and
 [`docs/data-cards/README.md`](docs/data-cards/README.md) for the full
-access / transform / redistribute matrix and `DataRightsTag::RestrictedQuarantine`
-enforcement in `kg-corpus`.
+access / transform / redistribute matrix.
 
-| Resource | License / custodian | Permitted local use | Redistribution in MIT repo | Reference |
+| Resource | License / custodian | Permitted local personal use (D12) | Git commit & future public redistribution | Reference |
 | :--- | :--- | :--- | :--- | :--- |
-| EDRDG JMdict (`JMdict_e` recommended) | `CC BY-SA 4.0` (EDRDG / James William Breen; separate volunteer copyrights on non-English glosses) | Download and transform (including commercial) with attribution; restrict to `JMdict_e` | **RESTRICTED** — ShareAlike conflicts with MIT relicensing. Use local build-time user fetch with bare external `ent_seq` refs, or a segregated `CC BY-SA 4.0` package with EDRDG/Breen attribution and notice. | [`docs/data-cards/jmdict-edrdg.md`](docs/data-cards/jmdict-edrdg.md) |
-| NINJAL CEJC and `cejc-wc` | NINJAL/NIHU proprietary terms (free for research/education; commercial use requires separate contract) | Research/education indexing only; commercial derivatives require contract; no "Analogs" (sentence extracts) | **PROHIBITED** — no raw corpus, "Analogs"/extracts, or `cejc-wc` frequency tables without written NINJAL CLRD clearance. | [`docs/data-cards/cejc.md`](docs/data-cards/cejc.md) |
-| NINJAL BCCWJ and frequency lists | NINJAL CLRD terms (public SUW/LUW frequency lists free for research/education; commercial case-by-case; offline corpus via contract) | Research/education SUW/LUW alignment only; no "Analogs" or third-party text extraction | **PROHIBITED** — no raw corpus, "Analogs"/extracts, or BCCWJ frequency tables without written NINJAL CLRD clearance. | [`docs/data-cards/bccwj.md`](docs/data-cards/bccwj.md) |
-| JF Standard and Irodori | Copyright © The Japan Foundation (free personal/classroom use; commercial sale prohibited; illustrations unalterable and Irodori-only) | External read-only functional Can-Do gap audit checklist only | **PROHIBITED** — no PDFs, audio, illustrations, word lists, or verbatim dialogues/Can-Do prose. | [`docs/data-cards/jf-standard-irodori.md`](docs/data-cards/jf-standard-irodori.md) |
-| Legacy `prior/data/grammar/` (`kotogram.hold`, outside this repo) | Mixed / third-party-sourced leads (1,374 YAML files: 1,003 with `bunpro.jp` URLs, 5 local `dojg` paths, 366 unsourced) | Read-only local inspection for structural metadata, SHA-256 tracking, and clean-room triage leads only | **PROHIBITED** for prose, examples, writeups, or matchers — zero legacy YAML files or prose are committed here. Author all learner-facing content clean-room. | External to repository |
+| EDRDG JMdict (`JMdict_e` only) | `CC-BY-SA-4.0` (EDRDG / James William Breen; separate volunteer copyrights on non-English glosses) | **PERMITTED (`PersonalUseCataloged`)** — fetch `JMdict_e` into local gitignored cache with SHA-256; bare `ent_seq` / `sense_index` refs in manifests | **NO RAW DUMPS IN GIT; RESTRICTED PUBLICLY** — ShareAlike requires segregated `CC-BY-SA-4.0` + EDRDG/Breen attribution or user-fetched local-only before any public release. | [`docs/data-cards/jmdict-edrdg.md`](docs/data-cards/jmdict-edrdg.md) |
+| NINJAL CEJC and `cejc-wc` | NINJAL/NIHU terms (free research/education/personal non-commercial; commercial requires contract; no redistribution; no "Analogs") | **PERMITTED (`PersonalUseCataloged`)** — local personal-use indexing of public `cejc-wc` frequency tables in gitignored cache with SHA-256; zero "Analogs" (sentence extracts) | **PROHIBITED** — no raw zips/TSVs or "Analogs" in Git; remove derived counts/tables or obtain written NINJAL CLRD contract before any public/commercial release. | [`docs/data-cards/cejc.md`](docs/data-cards/cejc.md) |
+| NINJAL BCCWJ and public frequency lists | NINJAL CLRD terms (public SUW/LUW frequency lists free for research/education/personal non-commercial; no redistribution; no "Analogs") | **PERMITTED (`PersonalUseCataloged`)** — local personal-use indexing of public SUW/LUW frequency lists in gitignored cache with SHA-256; zero "Analogs" or third-party text | **PROHIBITED** — no raw zips/TSVs or "Analogs" in Git; remove derived counts/tables or obtain written NINJAL CLRD clearance before any public/commercial release. | [`docs/data-cards/bccwj.md`](docs/data-cards/bccwj.md) |
+| JF Standard and Irodori | Copyright © The Japan Foundation (free personal/classroom use; commercial sale prohibited; illustrations unalterable & Irodori-only) | **PERMITTED (`PersonalUseCataloged` checklist only)** — external read-only functional Can-Do gap audit only | **PROHIBITED** — zero PDFs, audio, illustrations, word lists, or verbatim dialogues/Can-Do prose in Git or public releases. | [`docs/data-cards/jf-standard-irodori.md`](docs/data-cards/jf-standard-irodori.md) |
+| NINJAL UniDic | Tri-licensed `GPL-2.0` / `LGPL-2.1` / `BSD-3-Clause` (elect `BSD-3-Clause` after checking `COPYING`) | **PERMITTED (`PersonalUseCataloged` / `OfflineReferenceOnly`)** — local SUW/LUW alignment in gitignored cache; bare `unidic_key` refs in manifests; never elect GPL/LGPL | **OFFLINE BINARIES** — no `.dic`/CSV dumps in Git; bundle verbatim `BSD-3-Clause` notice if ever redistributed. | [`docs/data-cards/unidic.md`](docs/data-cards/unidic.md) |
+| Works Applications SudachiDict | `Apache-2.0` + `LEGAL` notice (UniDic & part of NEologd) | **PERMITTED (`PersonalUseCataloged` / `OfflineReferenceOnly` / `MitDistributable` keys)** — local `core`/`small` alignment in gitignored cache; bare `sudachi_key` refs | **KEYS ONLY / OFFLINE BINARIES** — no `.dic`/CSV dumps in Git; bundle `LICENSE-2.0.txt` + `LEGAL` if ever redistributed. | [`docs/data-cards/sudachidict.md`](docs/data-cards/sudachidict.md) |
+| Japanese Wikipedia (`jawiki`) | `CC-BY-SA-4.0` and `GFDL-1.2-or-later` (text only) | **PERMITTED (`PersonalUseCataloged` / `OfflineReferenceOnly`)** — local main-namespace (`ns=0`) written-fallback counting; discard wikitext immediately | **PROHIBITED (raw) / RESTRICTED** — no raw dumps/wikitext in Git; ShareAlike/attribution clearance required before shipping derivatives publicly. | [`docs/data-cards/jawiki-ja.md`](docs/data-cards/jawiki-ja.md) |
+| Aozora Bunko | Mixed Japanese PD (`著作権フラグ: なし`, deceased `<= 1967`) vs. copyrighted (`著作権フラグ: あり`, excluded) | **PERMITTED (`PersonalUseCataloged` / `OfflineReferenceOnly`, verified PD subset only)** — fail-closed PD filter; zero raw texts in Git | **PROHIBITED (raw)** — cross-jurisdiction PD audit (US/EU/JP Art. 60 moral rights) required before any public release. | [`docs/data-cards/aozora-bunko.md`](docs/data-cards/aozora-bunko.md) |
+| Tatoeba / Tanaka Corpus | Mixed `CC-BY-2.0-FR` / `CC0-1.0` / legacy PD Tanaka edits | **PERMANENTLY REJECTED — DO NOT FETCH** — disqualified for non-native translationese, L2 errors, invalid frequency signal, and license contamination | **REJECTED / PROHIBITED (`cap <= 59`)** — hard-blocked in `kg-corpus` and `kg-contracts::audit_evidence` even under Personal-Use Only. | [`docs/data-cards/tatoeba-tanaka-rejected.md`](docs/data-cards/tatoeba-tanaka-rejected.md) |
+| Legacy `prior/data/grammar/` (`kotogram.hold`, outside this repo) | Mixed / third-party-sourced leads (1,374 YAML files: 1,003 `bunpro.jp`, 5 local `dojg`, 366 unsourced) | Read-only local inspection for structural metadata, SHA-256 tracking, and clean-room triage leads only | **PROHIBITED** for prose, examples, writeups, or matchers — zero legacy YAML files or prose are committed here. Author all learner-facing content 100% clean-room. | External to repository |

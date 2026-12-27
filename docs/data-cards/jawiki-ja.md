@@ -10,8 +10,10 @@ canonical_urls:
   - https://creativecommons.org/licenses/by-sa/4.0/
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_LOCAL_COUNTING_ONLY
 mit_repo_redistribution_status: PROHIBITED_RAW_IN_MIT_OFFLINE_FALLBACK_ONLY
 commercial_use_status: PERMITTED_UNDER_CC_BY_SA_4_0_OR_GFDL
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
 license_summary: "Dual-licensed Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0) and GNU Free Documentation License (GFDL-1.2-or-later) for most article text; embedded media files carry independent per-file licenses and are excluded from text dumps; ShareAlike conflicts with MIT relicensing of raw dumps or text derivatives"
 last_verified_date: "2026-12-27"
 ---
@@ -45,15 +47,17 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), local personal-use written-fallback counting on official `jawiki` XML dumps in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 verification is **PERMITTED** (`PersonalUseCataloged` / `OfflineReferenceOnly`), provided main-namespace (`ns=0`) filtering is enforced and extracted wikitext is discarded immediately after counting. Raw dumps and wikitext remain strictly prohibited in Git (`cap <= 59`).
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official Wikimedia URLs, and clean-room local streaming XML/frequency parser code | **ALLOWED (MIT)** | Independent software and factual metadata; contains zero Wikipedia text. |
-| Raw `jawiki` `.xml`/`.bz2` dumps, `<mediawiki>` payloads, wikitext snippets, or extracted Wikipedia sentences | **PROHIBITED** (Hard Cap `<= 59` if merged) | Violates `CC-BY-SA-4.0` ShareAlike/Attribution under MIT; rejected by `kg-corpus` raw-JSON scanner (`wikitext`, `<mediawiki`) and `RESTRICTED_SOURCE_CARD_IDS`. |
-| Marking `jawiki-ja` as `distribution_mode: "mit_distributable"` in `vocab-v1.json` | **PROHIBITED** (Hard Cap `<= 59`) | Enforced by `RESTRICTED_SOURCE_CARD_IDS` in `crates/kg-corpus`; `jawiki-ja` must stay `offline_reference_only`. |
-| Derived `jawiki` numeric `u_freq` tables or tier labels committed under MIT | **PROHIBITED UNTIL DECISION GATE R3-2 CLEARED** | Requires principal/legal confirmation of statistical-aggregate boundary vs. external digest-pinned artifact. |
-| Segregated `CC-BY-SA-4.0` derivative package outside MIT paths with full Wikipedia attribution and `LICENSE-CC-BY-SA-4.0` | **PERMITTED ONLY AFTER PRINCIPAL DUAL-LICENSE DECISION** | Complies with `CC-BY-SA-4.0` only when explicitly segregated from MIT relicensing and properly attributed. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official Wikimedia URLs, and clean-room local streaming XML/frequency parser code | **ALLOWED** | Independent software and factual metadata; contains zero Wikipedia text. |
+| Local personal-use written-fallback counting in gitignored `$HOME/.cache/kotogram-datasets/` (`ns=0`, discard wikitext after counting, `distribution_mode: "personal_use_cataloged"`, `mit_repo_redistributable: false`) | **PERMITTED (LOCAL PERSONAL USE)** | Authorized by D12 and `CC-BY-SA-4.0`; keeps zero raw text in Git and records full provenance in `LICENSING_CONSIDERATIONS.md`. |
+| Raw `jawiki` `.xml`/`.bz2` dumps, `<mediawiki>` payloads, wikitext snippets, or extracted Wikipedia sentences in Git or JSON | **PROHIBITED** (Hard Cap `<= 59`) | Rejected by `kg-corpus` raw-JSON scanner (`wikitext`, `<mediawiki`) and `RESTRICTED_SOURCE_CARD_IDS`. |
+| Marking `jawiki-ja` as `distribution_mode: "mit_distributable"` or `mit_repo_redistributable: true` | **PROHIBITED** (Hard Cap `<= 59`) | Enforced by `RESTRICTED_SOURCE_CARD_IDS` in `crates/kg-corpus` and `kg-contracts::audit_evidence`. |
+| Derived `jawiki` numeric `u_freq` tables or tier labels in any future public release | **CLEARANCE REQUIRED (`LICENSING_CONSIDERATIONS.md` §6)** | Requires legal confirmation of `CC-BY-SA-4.0` statistical-aggregate boundary OR segregated `CC-BY-SA-4.0` package with Wikipedia attribution and dump revision date. |
 
 ---
 
@@ -65,11 +69,10 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Obtain principal sign-off on Decision Gates R3-1 (external user-fetch architecture), R3-2 (statistical-aggregate boundary under `CC-BY-SA-4.0`), and R3-4 (`open_written_fallback_provisional` blend policy).
-- [ ] Pin exact `jawiki-YYYYMMDD-pages-articles*.xml.bz2` snapshot version and SHA-256 digest in local ingest metadata (`source_sha256`).
-- [ ] Enforce main-namespace (`ns=0`) filtering, immediate disposal of extracted text after counting, `distribution_mode: "offline_reference_only"`, and `DataRightsTag::RestrictedQuarantine` in `kg-corpus`.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch official `jawiki-YYYYMMDD-pages-articles*.xml.bz2` into gitignored `$HOME/.cache/kotogram-datasets/`, pin `snapshot_version`, `source_sha256`, and `data_card_sha256`, enforce main-namespace (`ns=0`) filtering and immediate wikitext disposal, keep `mit_repo_redistributable: false`, and commit zero raw dumps or text to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Obtain legal confirmation on the `CC-BY-SA-4.0` statistical-aggregate boundary (Decision Gate R3-2) OR segregate derived tables under `CC-BY-SA-4.0` with Wikipedia contributor attribution, dump date, and licence link (or keep user-fetched local-only).
 
 ## 6. Primary Citations
 

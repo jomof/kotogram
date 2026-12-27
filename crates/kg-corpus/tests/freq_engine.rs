@@ -1438,3 +1438,199 @@ fn fail_closed_input_validation_rejects_malformed_inputs() {
     assert!(kendall_tau_b(&[1.0, f64::NAN], &[1.0, 2.0]).is_err());
     assert!(spearman_rho(&[1.0], &[1.0, 2.0]).is_err());
 }
+
+#[test]
+fn frequency_provenance_permits_personal_use_cataloged_and_blocks_uncataloged_with_cap_59() {
+    use kg_contracts::HardCapKind;
+    use kg_corpus::freq::{
+        audit_frequency_provenance, rank_and_partition_vocab_with_provenance,
+        FrequencySourceProvenance,
+    };
+    use kg_corpus::obligations::{
+        ClearanceStatus, DistributionMode, ObligationViolation, SourceRightsRef,
+    };
+    use std::fs;
+    use std::path::Path;
+
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let hash_file = |rel: &str| {
+        let bytes = fs::read(repo_root.join(rel)).expect("repo file readable");
+        kg_contracts::sha256_hex(&bytes)
+    };
+    let cejc_sha = "1".repeat(64);
+    let bccwj_sha = "2".repeat(64);
+    let jmdict_sha = "3".repeat(64);
+
+    let inputs = vec![
+        LpFrequencyInput {
+            lp_id: "lp:lex.mizu.water".to_string(),
+            kind: LpKind::LexemeSense,
+            alignment_unit: "suw".to_string(),
+            spoken: Some(SourceObservation {
+                lemma_count: 180.0,
+                exposure_millions: 2.4,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.85 },
+                digest: Some(cejc_sha.clone()),
+            }),
+            written: Some(SourceObservation {
+                lemma_count: 5200.0,
+                exposure_millions: 104.3,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.80 },
+                digest: Some(bccwj_sha.clone()),
+            }),
+            sense_model: SenseModel::Monosemous,
+            register_profile: BTreeSet::new(),
+            symbolic_fixture: false,
+        },
+        LpFrequencyInput {
+            lp_id: "lp:lex.taberu.eat".to_string(),
+            kind: LpKind::LexemeSense,
+            alignment_unit: "suw".to_string(),
+            spoken: Some(SourceObservation {
+                lemma_count: 420.0,
+                exposure_millions: 2.4,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.90 },
+                digest: Some(cejc_sha.clone()),
+            }),
+            written: Some(SourceObservation {
+                lemma_count: 9100.0,
+                exposure_millions: 104.3,
+                dispersion: SourceDispersion::FixedEvenness { evenness: 0.85 },
+                digest: Some(bccwj_sha.clone()),
+            }),
+            sense_model: SenseModel::Monosemous,
+            register_profile: BTreeSet::new(),
+            symbolic_fixture: false,
+        },
+    ];
+
+    let valid_provenance = FrequencySourceProvenance {
+        spoken_source: Some(SourceRightsRef {
+            card_id: "ninjal-cejc".to_string(),
+            data_card_ref: "docs/data-cards/cejc.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/cejc.md")),
+            license: "Proprietary-NINJAL-Research-Education".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("cejc-wc-202209".to_string()),
+            source_sha256: Some(cejc_sha.clone()),
+            rights_notes: None,
+        }),
+        written_source: Some(SourceRightsRef {
+            card_id: "ninjal-bccwj".to_string(),
+            data_card_ref: "docs/data-cards/bccwj.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/bccwj.md")),
+            license: "Proprietary-NINJAL-Research-Education".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("bccwj-suw-1.0".to_string()),
+            source_sha256: Some(bccwj_sha.clone()),
+            rights_notes: None,
+        }),
+        auxiliary_sources: vec![SourceRightsRef {
+            card_id: "edrdg-jmdict".to_string(),
+            data_card_ref: "docs/data-cards/jmdict-edrdg.md".to_string(),
+            data_card_sha256: Some(hash_file("docs/data-cards/jmdict-edrdg.md")),
+            license: "CC-BY-SA-4.0".to_string(),
+            distribution_mode: DistributionMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: ClearanceStatus::Cleared,
+            snapshot_version: Some("JMdict_e-2026-12".to_string()),
+            source_sha256: Some(jmdict_sha),
+            rights_notes: None,
+        }],
+    };
+
+    let cfg = FreqEngineConfig {
+        mc_draws: 100,
+        ..FreqEngineConfig::default()
+    };
+    let ok_audit = audit_frequency_provenance(&inputs, &valid_provenance, Some(&repo_root));
+    assert!(ok_audit.valid, "violations: {:?}", ok_audit.violations);
+    assert!(ok_audit.active_caps.is_empty());
+
+    let ranked = rank_and_partition_vocab_with_provenance(
+        &inputs,
+        &valid_provenance,
+        Some(&repo_root),
+        "unratified",
+        &cfg,
+    )
+    .expect("cataloged personal-use provenance must permit ranking");
+    assert_eq!(ranked.artifacts.len(), 2);
+
+    // Negative 1: Uncataloged spoken source fails closed with cap 59.
+    let mut uncat_prov = valid_provenance.clone();
+    uncat_prov.spoken_source.as_mut().unwrap().card_id = "uncataloged-subtitles".to_string();
+    uncat_prov.spoken_source.as_mut().unwrap().data_card_ref =
+        "docs/data-cards/uncataloged-subtitles.md".to_string();
+    let bad_uncat = audit_frequency_provenance(&inputs, &uncat_prov, Some(&repo_root));
+    assert!(!bad_uncat.valid);
+    assert!(bad_uncat
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+    assert!(matches!(
+        rank_and_partition_vocab_with_provenance(
+            &inputs,
+            &uncat_prov,
+            Some(&repo_root),
+            "unratified",
+            &cfg
+        ),
+        Err(FreqError::RightsViolation { .. })
+    ));
+
+    // Negative 2: Missing spoken provenance when inputs include spoken counts fails closed with cap 59.
+    let mut missing_spoken = valid_provenance.clone();
+    missing_spoken.spoken_source = None;
+    let bad_missing = audit_frequency_provenance(&inputs, &missing_spoken, Some(&repo_root));
+    assert!(!bad_missing.valid);
+    assert!(bad_missing
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // Negative 3: Observation SHA-256 mismatch against cataloged source_sha256 fails closed with cap 59.
+    let mut mismatched_inputs = inputs.clone();
+    mismatched_inputs[0].spoken.as_mut().unwrap().digest = Some("f".repeat(64));
+    let bad_sha =
+        audit_frequency_provenance(&mismatched_inputs, &valid_provenance, Some(&repo_root));
+    assert!(!bad_sha.valid);
+    assert!(bad_sha
+        .violations
+        .iter()
+        .any(|v| matches!(v, ObligationViolation::UncatalogedPersonalUseSource { .. })));
+    assert!(bad_sha
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+
+    // Negative 4: Rejected Tatoeba source fails closed with cap 59 even under PersonalUseCataloged.
+    let mut tatoeba_prov = valid_provenance;
+    tatoeba_prov.auxiliary_sources.push(SourceRightsRef {
+        card_id: "tatoeba-tanaka-rejected".to_string(),
+        data_card_ref: "docs/data-cards/tatoeba-tanaka-rejected.md".to_string(),
+        data_card_sha256: Some(hash_file("docs/data-cards/tatoeba-tanaka-rejected.md")),
+        license: "CC-BY-2.0-FR".to_string(),
+        distribution_mode: DistributionMode::PersonalUseCataloged,
+        mit_repo_redistributable: false,
+        clearance_status: ClearanceStatus::Cleared,
+        snapshot_version: Some("2026".to_string()),
+        source_sha256: Some("9".repeat(64)),
+        rights_notes: None,
+    });
+    let bad_tat = audit_frequency_provenance(&inputs, &tatoeba_prov, Some(&repo_root));
+    assert!(!bad_tat.valid);
+    assert!(bad_tat.violations.iter().any(|v| matches!(
+        v,
+        ObligationViolation::RejectedSourceCardProhibited { card_id }
+            if card_id == "tatoeba-tanaka-rejected"
+    )));
+    assert!(bad_tat
+        .active_caps
+        .iter()
+        .any(|c| c.kind == HardCapKind::UnlicensedContentInRepo && c.kind.cap() == 59));
+}

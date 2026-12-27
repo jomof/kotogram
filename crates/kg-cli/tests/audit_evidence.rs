@@ -984,3 +984,193 @@ fn tracked_redb_in_git_fires_cap_59_in_baseline_and_evidence_modes() {
         .iter()
         .any(|c| c.reason == "private_learner_state_tracked_in_git"));
 }
+
+#[test]
+fn personal_use_cataloged_passes_audit_while_uncataloged_and_redb_enforce_cap_59() {
+    use kg_contracts::audit_evidence::{
+        evaluate_data_source_claims, DataClearanceStatus, DataRightsMode, DataSourceAuditClaim,
+        LICENSING_CATALOG_REF,
+    };
+
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let hash_repo_file = |rel: &str| {
+        let bytes = fs::read(repo_root.join(rel)).expect("repo file readable");
+        sha256_hex(&bytes)
+    };
+    let catalog_path = repo_root.join(LICENSING_CATALOG_REF);
+    let catalog_sha = hash_repo_file(LICENSING_CATALOG_REF);
+
+    let make_repo_claim = |card_id: &str, rel: &str, license: &str, src_ch: char| {
+        let full = repo_root.join(rel);
+        DataSourceAuditClaim {
+            card_id: card_id.to_string(),
+            data_card_ref: rel.to_string(),
+            data_card_uri: Some(full.to_string_lossy().into_owned()),
+            data_card_sha256: Some(hash_repo_file(rel)),
+            catalog_ref: Some(LICENSING_CATALOG_REF.to_string()),
+            catalog_uri: Some(catalog_path.to_string_lossy().into_owned()),
+            catalog_sha256: Some(catalog_sha.clone()),
+            license: license.to_string(),
+            distribution_mode: DataRightsMode::PersonalUseCataloged,
+            mit_repo_redistributable: false,
+            clearance_status: DataClearanceStatus::Cleared,
+            source_sha256: Some(std::iter::repeat_n(src_ch, 64).collect()),
+        }
+    };
+
+    let read_disk_sha = |_src: &str, uri: &str| {
+        fs::read(uri)
+            .map(|bytes| sha256_hex(&bytes))
+            .map_err(|e| format!("{uri}: {e}"))
+    };
+
+    // 1. Positive: all real on-disk cataloged personal-use dictionaries & frequency tables pass
+    //    with zero UnlicensedContentInRepo caps, and CLI `kg audit --evidence` scores cleanly.
+    let valid_claims = vec![
+        make_repo_claim(
+            "edrdg-jmdict",
+            "docs/data-cards/jmdict-edrdg.md",
+            "CC-BY-SA-4.0",
+            '1',
+        ),
+        make_repo_claim(
+            "ninjal-cejc",
+            "docs/data-cards/cejc.md",
+            "Proprietary-NINJAL-Research-Education",
+            '2',
+        ),
+        make_repo_claim(
+            "ninjal-bccwj",
+            "docs/data-cards/bccwj.md",
+            "Proprietary-NINJAL-Research-Education",
+            '3',
+        ),
+        make_repo_claim(
+            "ninjal-unidic",
+            "docs/data-cards/unidic.md",
+            "BSD-3-Clause",
+            '4',
+        ),
+        make_repo_claim(
+            "worksapp-sudachidict",
+            "docs/data-cards/sudachidict.md",
+            "Apache-2.0",
+            '5',
+        ),
+    ];
+    let ok_rights = evaluate_data_source_claims(&valid_claims, read_disk_sha);
+    assert!(
+        ok_rights.compliant,
+        "expected compliant PersonalUseCataloged sources, got: {:?}",
+        ok_rights.failed_checks
+    );
+    assert_eq!(ok_rights.personal_use_cataloged_count, 5);
+    assert!(ok_rights.active_caps.is_empty());
+
+    let tmp = TempDir::new().unwrap();
+    let subgates: Vec<Value> = ALL_SUBGATE_SPECS
+        .iter()
+        .filter(|spec| spec.key != "row8_human_efficacy")
+        .map(|spec| make_subgate_json(spec.key, &["ok"], &["ok"], &[]))
+        .collect();
+    let ratified_flags = [
+        "--content-edition",
+        "v1.0.0",
+        "--edition-digest",
+        "sha256:ed1",
+        "--corpus-snapshot-digest",
+        "sha256:corp1",
+    ];
+    let mut bundle = json!({
+        "schema": "kotogram-evidence-bundle/v1",
+        "git_commit": COMMIT,
+        "content_edition": "v1.0.0",
+        "edition_digest": "sha256:ed1",
+        "corpus_snapshot_digest": "sha256:corp1",
+        "captured_at": CAPTURED_AT,
+        "verifier_id": "gate-verify",
+        "verifier_model": "hydrogen-l-tf-high",
+        "author_ids": ["revise-licensing"],
+        "row1": {
+            "denominator": 1374,
+            "audited_dispositions": 1374,
+            "strict_imported_complete": 1374,
+            "required_import_total": 1374,
+            "quarantined": 0,
+            "excluded_approved": 0,
+            "split_sources_complete": 0,
+            "split_sources_total": 0,
+            "manifest_ref": "row1.json"
+        },
+        "subgates": subgates,
+        "hard_caps": ok_rights.active_caps
+    });
+    let p_ok = write_json(tmp.path(), "personal-use-ok.json", &bundle);
+    let snap_ok = run_audit_json(&[&p_ok], &ratified_flags);
+    assert_eq!(snap_ok.raw_total, 92.0);
+    assert_eq!(snap_ok.effective_total, 89.0);
+    assert_eq!(snap_ok.letter_grade, LetterGrade::B);
+    assert!(!snap_ok
+        .active_caps
+        .iter()
+        .any(|c| c.reason == "unlicensed_content_in_repo"));
+
+    // 2. Negative: uncataloged third-party source triggers UnlicensedContentInRepo (cap <= 59, F).
+    let uncataloged_claim = DataSourceAuditClaim {
+        card_id: "uncataloged-third-party-dict".to_string(),
+        data_card_ref: "docs/data-cards/uncataloged-third-party-dict.md".to_string(),
+        data_card_uri: None,
+        data_card_sha256: Some("a".repeat(64)),
+        catalog_ref: Some(LICENSING_CATALOG_REF.to_string()),
+        catalog_uri: Some(catalog_path.to_string_lossy().into_owned()),
+        catalog_sha256: Some(catalog_sha.clone()),
+        license: "Unknown".to_string(),
+        distribution_mode: DataRightsMode::PersonalUseCataloged,
+        mit_repo_redistributable: false,
+        clearance_status: DataClearanceStatus::Cleared,
+        source_sha256: Some("b".repeat(64)),
+    };
+    let bad_rights = evaluate_data_source_claims(&[uncataloged_claim], read_disk_sha);
+    assert!(!bad_rights.compliant);
+    assert_eq!(bad_rights.active_caps.len(), 1);
+    bundle["hard_caps"] = serde_json::to_value(&bad_rights.active_caps).unwrap();
+    let p_bad = write_json(tmp.path(), "uncataloged-cap59.json", &bundle);
+    let snap_bad = run_audit_json(&[&p_bad], &ratified_flags);
+    assert_eq!(snap_bad.raw_total, 92.0);
+    assert_eq!(snap_bad.effective_total, 59.0);
+    assert_eq!(snap_bad.letter_grade, LetterGrade::F);
+    assert!(snap_bad
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 59 && c.reason == "unlicensed_content_in_repo"));
+
+    // 3. Negative: rejected Tatoeba source triggers UnlicensedContentInRepo (cap <= 59, F).
+    let tatoeba_claim = make_repo_claim(
+        "tatoeba-tanaka-rejected",
+        "docs/data-cards/tatoeba-tanaka-rejected.md",
+        "CC-BY-2.0-FR",
+        '9',
+    );
+    let tat_rights = evaluate_data_source_claims(&[tatoeba_claim], read_disk_sha);
+    assert!(!tat_rights.compliant);
+    bundle["hard_caps"] = serde_json::to_value(&tat_rights.active_caps).unwrap();
+    let p_tat = write_json(tmp.path(), "tatoeba-cap59.json", &bundle);
+    let snap_tat = run_audit_json(&[&p_tat], &ratified_flags);
+    assert_eq!(snap_tat.effective_total, 59.0);
+    assert_eq!(snap_tat.letter_grade, LetterGrade::F);
+    assert!(snap_tat
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 59 && c.reason == "unlicensed_content_in_repo"));
+
+    // 4. Negative: PrivateLearnerStateInGit stays armed at cap 59 even with compliant sources.
+    bundle["hard_caps"] = json!([{"kind": "private_learner_state_in_git", "detail": "state.redb"}]);
+    let p_redb = write_json(tmp.path(), "redb-cap59.json", &bundle);
+    let snap_redb = run_audit_json(&[&p_redb], &ratified_flags);
+    assert_eq!(snap_redb.effective_total, 59.0);
+    assert_eq!(snap_redb.letter_grade, LetterGrade::F);
+    assert!(snap_redb
+        .active_caps
+        .iter()
+        .any(|c| c.cap == 59 && c.reason == "private_learner_state_in_git"));
+}

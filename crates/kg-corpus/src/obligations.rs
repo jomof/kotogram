@@ -75,6 +75,18 @@ const MIT_COMPATIBLE_LICENSES: &[&str] = &[
     "Zlib",
 ];
 
+/// Canonical repo-relative path to Kotogram's third-party licensing catalog (Principal Ruling D12).
+pub const LICENSING_CATALOG_REF: &str = crate::types::PERSONAL_USE_CATALOG_REF;
+
+/// Canonical `(card_id, data_card_ref)` entries permitted under
+/// [`DistributionMode::PersonalUseCataloged`].
+pub const PERSONAL_USE_CATALOGED_CARDS: &[(&str, &str)] =
+    crate::types::PERSONAL_USE_CATALOGED_DATASETS;
+
+/// Permanently rejected third-party datasets that fail closed with `cap <= 59`
+/// even under Personal-Use Only (Principal Ruling D12).
+pub const REJECTED_SOURCE_CARD_IDS: &[&str] = crate::types::REJECTED_DATASETS;
+
 /// Data-card IDs known to be prohibited or restricted (non-MIT / ShareAlike)
 /// in `docs/data-cards/` and the Row 3 blueprint.
 const RESTRICTED_SOURCE_CARD_IDS: &[&str] = &[
@@ -228,14 +240,19 @@ impl fmt::Display for VocabTier {
     }
 }
 
-/// MIT repository distribution classification for an external lexical/frequency source.
+/// Repository and local-ingest distribution classification for an external
+/// lexical or frequency source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DistributionMode {
-    /// User-fetched locally outside Git; never bundled into the MIT repository.
+    /// User-fetched locally outside Git; never bundled into the repository.
     OfflineReferenceOnly,
     /// Permissively licensed source cleared for MIT-compatible distribution.
     MitDistributable,
+    /// Cataloged for personal-use local ingestion (Principal Ruling D12), backed
+    /// by `LICENSING_CONSIDERATIONS.md`, a canonical `docs/data-cards/<name>.md`
+    /// card, and pinned SHA-256 verification; never MIT-redistributable.
+    PersonalUseCataloged,
 }
 
 /// Principal / rights clearance state for an external source data card.
@@ -745,6 +762,17 @@ pub enum ObligationViolation {
     RestrictedSourceMarkedMitDistributable {
         card_id: String,
     },
+    RejectedSourceCardProhibited {
+        card_id: String,
+    },
+    UncatalogedPersonalUseSource {
+        card_id: String,
+        detail: String,
+    },
+    MissingLicensingCatalogEntry {
+        card_id: String,
+        detail: String,
+    },
     SourceClearanceBlockedForRatified {
         card_id: String,
         clearance_status: ClearanceStatus,
@@ -878,6 +906,9 @@ impl ObligationViolation {
             Self::InvalidLicenseForDistributionMode { .. }
                 | Self::RedistributableFlagMismatch { .. }
                 | Self::RestrictedSourceMarkedMitDistributable { .. }
+                | Self::RejectedSourceCardProhibited { .. }
+                | Self::UncatalogedPersonalUseSource { .. }
+                | Self::MissingLicensingCatalogEntry { .. }
                 | Self::EmbeddedRawPayloadField { .. }
                 | Self::EmbeddedRawPayloadContent { .. }
         )
@@ -901,6 +932,26 @@ pub fn is_mit_compatible_license(license: &str) -> bool {
     MIT_COMPATIBLE_LICENSES
         .iter()
         .any(|allowed| allowed.eq_ignore_ascii_case(license.trim()))
+}
+
+/// Returns `true` if `card_id` is permanently rejected (e.g. Tatoeba / Tanaka).
+pub fn is_rejected_source_card_id(card_id: &str) -> bool {
+    REJECTED_SOURCE_CARD_IDS.contains(&card_id)
+}
+
+/// Returns the canonical `docs/data-cards/<name>.md` path for a `PersonalUseCataloged`
+/// source card ID, or `None` if uncataloged.
+pub fn expected_personal_use_data_card_ref(card_id: &str) -> Option<&'static str> {
+    PERSONAL_USE_CATALOGED_CARDS
+        .iter()
+        .find(|(id, _)| *id == card_id)
+        .map(|(_, path)| *path)
+}
+
+/// Returns `true` iff `(card_id, data_card_ref)` matches an entry in
+/// [`PERSONAL_USE_CATALOGED_CARDS`].
+pub fn is_personal_use_cataloged_card(card_id: &str, data_card_ref: &str) -> bool {
+    expected_personal_use_data_card_ref(card_id) == Some(data_card_ref)
 }
 
 /// Returns `true` if `kind` belongs to Row 3 (`domain: "vocab"`).
@@ -1154,20 +1205,78 @@ pub fn load_vocab_obligations_file(
 
 /// Verifies that every `source_data_cards` entry's `data_card_ref` exists under
 /// `repo_root` and, when `data_card_sha256` is pinned, matches the file's SHA-256.
+///
+/// For [`DistributionMode::PersonalUseCataloged`] cards, also verifies that
+/// `LICENSING_CONSIDERATIONS.md` exists at `repo_root` and catalogs both
+/// `card_id` and `data_card_ref`, failing closed with
+/// [`ObligationViolation::MissingLicensingCatalogEntry`] (`cap <= 59`) if any
+/// catalog or data-card check fails.
 pub fn verify_source_data_cards_on_disk(
     manifest: &VocabObligationsManifest,
     repo_root: &Path,
 ) -> Vec<ObligationViolation> {
+    verify_source_cards_on_disk(&manifest.frequency_provenance.source_data_cards, repo_root)
+}
+
+/// Verifies a slice of [`SourceRightsRef`] entries against `repo_root` on disk,
+/// enforcing `docs/data-cards/<name>.md` presence, `data_card_sha256` parity,
+/// and `LICENSING_CONSIDERATIONS.md` cataloging for [`DistributionMode::PersonalUseCataloged`].
+pub fn verify_source_cards_on_disk(
+    cards: &[SourceRightsRef],
+    repo_root: &Path,
+) -> Vec<ObligationViolation> {
     let mut violations = Vec::new();
-    for card in &manifest.frequency_provenance.source_data_cards {
+    let needs_catalog = cards
+        .iter()
+        .any(|c| c.distribution_mode == DistributionMode::PersonalUseCataloged);
+    let catalog_text: Result<String, String> = if needs_catalog {
+        let catalog_path = repo_root.join(LICENSING_CATALOG_REF);
+        fs::read_to_string(&catalog_path)
+            .map_err(|err| format!("failed to read {LICENSING_CATALOG_REF}: {err}"))
+    } else {
+        Ok(String::new())
+    };
+
+    for card in cards {
+        let is_personal_cataloged =
+            card.distribution_mode == DistributionMode::PersonalUseCataloged;
+        if is_personal_cataloged {
+            match &catalog_text {
+                Ok(text) => {
+                    if !text.contains(&card.card_id) || !text.contains(&card.data_card_ref) {
+                        violations.push(ObligationViolation::MissingLicensingCatalogEntry {
+                            card_id: card.card_id.clone(),
+                            detail: format!(
+                                "{LICENSING_CATALOG_REF} does not catalog `{}` with `{}`",
+                                card.card_id, card.data_card_ref
+                            ),
+                        });
+                    }
+                }
+                Err(detail) => {
+                    violations.push(ObligationViolation::MissingLicensingCatalogEntry {
+                        card_id: card.card_id.clone(),
+                        detail: detail.clone(),
+                    });
+                }
+            }
+        }
+
         if !is_valid_data_card_ref(&card.data_card_ref) {
+            let detail = format!(
+                "data_card_ref {:?} must be a repo-relative `docs/data-cards/<name>.md` path",
+                card.data_card_ref
+            );
             violations.push(ObligationViolation::InvalidSourceCardRef {
                 card_id: card.card_id.clone(),
-                detail: format!(
-                    "data_card_ref {:?} must be a repo-relative `docs/data-cards/<name>.md` path",
-                    card.data_card_ref
-                ),
+                detail: detail.clone(),
             });
+            if is_personal_cataloged {
+                violations.push(ObligationViolation::MissingLicensingCatalogEntry {
+                    card_id: card.card_id.clone(),
+                    detail,
+                });
+            }
             continue;
         }
         let full_path = repo_root.join(&card.data_card_ref);
@@ -1178,27 +1287,65 @@ pub fn verify_source_data_cards_on_disk(
                         Ok(expected) => {
                             let actual = kg_contracts::sha256_hex(&bytes);
                             if actual != expected {
+                                let detail = format!(
+                                    "on-disk digest mismatch for {}: expected {expected}, got {actual}",
+                                    card.data_card_ref
+                                );
                                 violations.push(ObligationViolation::InvalidSha256 {
-                                    field: format!("source_data_cards[{}].data_card_sha256", card.card_id),
-                                    detail: format!(
-                                        "on-disk digest mismatch for {}: expected {expected}, got {actual}",
-                                        card.data_card_ref
+                                    field: format!(
+                                        "source_data_cards[{}].data_card_sha256",
+                                        card.card_id
                                     ),
+                                    detail: detail.clone(),
                                 });
+                                if is_personal_cataloged {
+                                    violations.push(
+                                        ObligationViolation::MissingLicensingCatalogEntry {
+                                            card_id: card.card_id.clone(),
+                                            detail,
+                                        },
+                                    );
+                                }
                             }
                         }
-                        Err(detail) => violations.push(ObligationViolation::InvalidSha256 {
-                            field: format!("source_data_cards[{}].data_card_sha256", card.card_id),
-                            detail,
-                        }),
+                        Err(detail) => {
+                            violations.push(ObligationViolation::InvalidSha256 {
+                                field: format!(
+                                    "source_data_cards[{}].data_card_sha256",
+                                    card.card_id
+                                ),
+                                detail: detail.clone(),
+                            });
+                            if is_personal_cataloged {
+                                violations.push(
+                                    ObligationViolation::MissingLicensingCatalogEntry {
+                                        card_id: card.card_id.clone(),
+                                        detail,
+                                    },
+                                );
+                            }
+                        }
                     }
+                } else if is_personal_cataloged {
+                    violations.push(ObligationViolation::MissingLicensingCatalogEntry {
+                        card_id: card.card_id.clone(),
+                        detail: "personal_use_cataloged requires pinned data_card_sha256"
+                            .to_string(),
+                    });
                 }
             }
             Err(err) => {
+                let detail = format!("failed to read {}: {err}", card.data_card_ref);
                 violations.push(ObligationViolation::InvalidSourceCardRef {
                     card_id: card.card_id.clone(),
-                    detail: format!("failed to read {}: {err}", card.data_card_ref),
+                    detail: detail.clone(),
                 });
+                if is_personal_cataloged {
+                    violations.push(ObligationViolation::MissingLicensingCatalogEntry {
+                        card_id: card.card_id.clone(),
+                        detail,
+                    });
+                }
             }
         }
     }
@@ -1326,6 +1473,22 @@ impl VocabObligationsManifest {
         }
     }
 
+    /// Validates this manifest including on-disk `docs/data-cards/` and
+    /// `LICENSING_CONSIDERATIONS.md` verification under `repo_root`.
+    pub fn validate_with_repo_root(&self, repo_root: &Path) -> VocabValidationReport {
+        let mut report = self.validate();
+        let disk_violations = verify_source_data_cards_on_disk(self, repo_root);
+        if !disk_violations.is_empty() {
+            report.violations.extend(disk_violations);
+            report.violations.sort();
+            report.violations.dedup();
+            report.valid = false;
+            report.rubric_eligible = false;
+            report.active_caps = self.derive_active_caps(&report.violations, None);
+        }
+        report
+    }
+
     /// Validates this manifest and returns `Err(CorpusError::VocabObligationsInvalid)` on failure.
     pub fn validate_or_err(&self) -> Result<VocabValidationReport, CorpusError> {
         let report = self.validate();
@@ -1359,7 +1522,7 @@ impl VocabObligationsManifest {
             caps.push(HardCapSignal {
                 kind: HardCapKind::UnlicensedContentInRepo,
                 detail: Some(
-                    "Row 3 vocab obligations manifest failed MIT rights or raw-payload guard"
+                    "Row 3 vocab obligations manifest failed licensing/data-rights or raw-payload guard"
                         .to_string(),
                 ),
                 evidence_uri: None,
@@ -1556,111 +1719,12 @@ impl VocabObligationsManifest {
 
         let mut seen_cards = BTreeSet::new();
         for card in &prov.source_data_cards {
-            if card.card_id.is_empty()
-                || card.card_id.len() > MAX_SLUG_LEN
-                || !is_ascii_kebab(&card.card_id)
-            {
-                violations.push(ObligationViolation::InvalidScalarField {
-                    field: format!("source_data_cards[{}].card_id", card.card_id),
-                    detail: "must be non-empty lowercase ASCII kebab-case".to_string(),
-                });
-            }
             if !seen_cards.insert(card.card_id.as_str()) {
                 violations.push(ObligationViolation::DuplicateSourceCardId {
                     card_id: card.card_id.clone(),
                 });
             }
-            if !is_valid_data_card_ref(&card.data_card_ref) {
-                violations.push(ObligationViolation::InvalidSourceCardRef {
-                    card_id: card.card_id.clone(),
-                    detail: format!(
-                        "expected repo-relative `docs/data-cards/<name>.md`, got `{}`",
-                        card.data_card_ref
-                    ),
-                });
-            }
-            if let Some(raw) = card.data_card_sha256.as_deref() {
-                if let Err(detail) = normalize_sha256(raw) {
-                    violations.push(ObligationViolation::InvalidSha256 {
-                        field: format!("source_data_cards[{}].data_card_sha256", card.card_id),
-                        detail,
-                    });
-                }
-            }
-            if let Some(raw) = card.source_sha256.as_deref() {
-                if let Err(detail) = normalize_sha256(raw) {
-                    violations.push(ObligationViolation::InvalidSha256 {
-                        field: format!("source_data_cards[{}].source_sha256", card.card_id),
-                        detail,
-                    });
-                }
-            }
-
-            let license_field = format!("source_data_cards[{}].license", card.card_id);
-            validate_compact_single_line(
-                &license_field,
-                &card.license,
-                MAX_LICENSE_LEN,
-                violations,
-            );
-
-            let expected_redist = card.distribution_mode == DistributionMode::MitDistributable;
-            if card.mit_repo_redistributable != expected_redist {
-                violations.push(ObligationViolation::RedistributableFlagMismatch {
-                    card_id: card.card_id.clone(),
-                    distribution_mode: card.distribution_mode,
-                    mit_repo_redistributable: card.mit_repo_redistributable,
-                });
-            }
-
-            if card.distribution_mode == DistributionMode::MitDistributable {
-                if RESTRICTED_SOURCE_CARD_IDS.contains(&card.card_id.as_str()) {
-                    violations.push(
-                        ObligationViolation::RestrictedSourceMarkedMitDistributable {
-                            card_id: card.card_id.clone(),
-                        },
-                    );
-                }
-                if !card.license.trim().is_empty() && !is_mit_compatible_license(&card.license) {
-                    violations.push(ObligationViolation::InvalidLicenseForDistributionMode {
-                        card_id: card.card_id.clone(),
-                        license: card.license.clone(),
-                        distribution_mode: card.distribution_mode,
-                        detail: "license is not in the MIT-compatible permissive allowlist; declare `offline_reference_only` or elect an MIT-compatible branch".to_string(),
-                    });
-                }
-            }
-
-            if let Some(ver) = card.snapshot_version.as_deref() {
-                validate_compact_single_line(
-                    &format!("source_data_cards[{}].snapshot_version", card.card_id),
-                    ver,
-                    MAX_SNAPSHOT_VERSION_LEN,
-                    violations,
-                );
-            }
-            if let Some(notes) = card.rights_notes.as_deref() {
-                validate_compact_single_line(
-                    &format!("source_data_cards[{}].rights_notes", card.card_id),
-                    notes,
-                    MAX_REASON_LEN,
-                    violations,
-                );
-            }
-
-            if self.is_ratified() {
-                if card.clearance_status != ClearanceStatus::Cleared {
-                    violations.push(ObligationViolation::SourceClearanceBlockedForRatified {
-                        card_id: card.card_id.clone(),
-                        clearance_status: card.clearance_status,
-                    });
-                }
-                if card.source_sha256.is_none() {
-                    violations.push(ObligationViolation::MissingSourceSha256ForRatified {
-                        card_id: card.card_id.clone(),
-                    });
-                }
-            }
+            validate_source_rights_card(card, self.is_ratified(), violations);
         }
     }
 
@@ -1972,6 +2036,172 @@ impl VocabObligationsManifest {
                 MAX_REASON_LEN,
                 violations,
             );
+        }
+    }
+}
+
+/// Validates a single [`SourceRightsRef`] against D12 personal-use-cataloged,
+/// MIT-distributable, offline-reference, and rejected-source rules.
+pub fn validate_source_rights_card(
+    card: &SourceRightsRef,
+    require_ratified_clearance: bool,
+    violations: &mut Vec<ObligationViolation>,
+) {
+    if card.card_id.is_empty()
+        || card.card_id.len() > MAX_SLUG_LEN
+        || !is_ascii_kebab(&card.card_id)
+    {
+        violations.push(ObligationViolation::InvalidScalarField {
+            field: format!("source_data_cards[{}].card_id", card.card_id),
+            detail: "must be non-empty lowercase ASCII kebab-case".to_string(),
+        });
+    }
+    if !is_valid_data_card_ref(&card.data_card_ref) {
+        violations.push(ObligationViolation::InvalidSourceCardRef {
+            card_id: card.card_id.clone(),
+            detail: format!(
+                "expected repo-relative `docs/data-cards/<name>.md`, got `{}`",
+                card.data_card_ref
+            ),
+        });
+    }
+    if let Some(raw) = card.data_card_sha256.as_deref() {
+        if let Err(detail) = normalize_sha256(raw) {
+            violations.push(ObligationViolation::InvalidSha256 {
+                field: format!("source_data_cards[{}].data_card_sha256", card.card_id),
+                detail,
+            });
+        }
+    }
+    if let Some(raw) = card.source_sha256.as_deref() {
+        if let Err(detail) = normalize_sha256(raw) {
+            violations.push(ObligationViolation::InvalidSha256 {
+                field: format!("source_data_cards[{}].source_sha256", card.card_id),
+                detail,
+            });
+        }
+    }
+
+    let license_field = format!("source_data_cards[{}].license", card.card_id);
+    validate_compact_single_line(&license_field, &card.license, MAX_LICENSE_LEN, violations);
+
+    let expected_redist = card.distribution_mode == DistributionMode::MitDistributable;
+    if card.mit_repo_redistributable != expected_redist {
+        violations.push(ObligationViolation::RedistributableFlagMismatch {
+            card_id: card.card_id.clone(),
+            distribution_mode: card.distribution_mode,
+            mit_repo_redistributable: card.mit_repo_redistributable,
+        });
+    }
+
+    match card.distribution_mode {
+        DistributionMode::MitDistributable => {
+            if RESTRICTED_SOURCE_CARD_IDS.contains(&card.card_id.as_str()) {
+                violations.push(
+                    ObligationViolation::RestrictedSourceMarkedMitDistributable {
+                        card_id: card.card_id.clone(),
+                    },
+                );
+            }
+            if is_rejected_source_card_id(&card.card_id) {
+                violations.push(ObligationViolation::RejectedSourceCardProhibited {
+                    card_id: card.card_id.clone(),
+                });
+            }
+            if !card.license.trim().is_empty() && !is_mit_compatible_license(&card.license) {
+                violations.push(ObligationViolation::InvalidLicenseForDistributionMode {
+                    card_id: card.card_id.clone(),
+                    license: card.license.clone(),
+                    distribution_mode: card.distribution_mode,
+                    detail: "license is not in the MIT-compatible permissive allowlist; declare `offline_reference_only`, `personal_use_cataloged`, or elect an MIT-compatible branch".to_string(),
+                });
+            }
+        }
+        DistributionMode::PersonalUseCataloged => {
+            if is_rejected_source_card_id(&card.card_id) {
+                violations.push(ObligationViolation::RejectedSourceCardProhibited {
+                    card_id: card.card_id.clone(),
+                });
+            } else {
+                match expected_personal_use_data_card_ref(&card.card_id) {
+                    None => violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                        card_id: card.card_id.clone(),
+                        detail: format!(
+                            "source `{}` is not cataloged in `{LICENSING_CATALOG_REF}` for personal_use_cataloged ingestion",
+                            card.card_id
+                        ),
+                    }),
+                    Some(expected_ref) if card.data_card_ref != expected_ref => {
+                        violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                            card_id: card.card_id.clone(),
+                            detail: format!(
+                                "data_card_ref `{}` does not match canonical `{expected_ref}` for `{}`",
+                                card.data_card_ref, card.card_id
+                            ),
+                        });
+                    }
+                    Some(_) => {}
+                }
+            }
+            if card.clearance_status == ClearanceStatus::Prohibited {
+                violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                    card_id: card.card_id.clone(),
+                    detail: "prohibited source cannot be ingested under personal_use_cataloged"
+                        .to_string(),
+                });
+            }
+            if card.data_card_sha256.is_none() {
+                violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                    card_id: card.card_id.clone(),
+                    detail: "personal_use_cataloged requires pinned data_card_sha256".to_string(),
+                });
+            }
+            if card.source_sha256.is_none() {
+                violations.push(ObligationViolation::UncatalogedPersonalUseSource {
+                    card_id: card.card_id.clone(),
+                    detail: "personal_use_cataloged requires pinned source_sha256".to_string(),
+                });
+            }
+        }
+        DistributionMode::OfflineReferenceOnly => {
+            if is_rejected_source_card_id(&card.card_id)
+                && card.clearance_status != ClearanceStatus::Prohibited
+            {
+                violations.push(ObligationViolation::RejectedSourceCardProhibited {
+                    card_id: card.card_id.clone(),
+                });
+            }
+        }
+    }
+
+    if let Some(ver) = card.snapshot_version.as_deref() {
+        validate_compact_single_line(
+            &format!("source_data_cards[{}].snapshot_version", card.card_id),
+            ver,
+            MAX_SNAPSHOT_VERSION_LEN,
+            violations,
+        );
+    }
+    if let Some(notes) = card.rights_notes.as_deref() {
+        validate_compact_single_line(
+            &format!("source_data_cards[{}].rights_notes", card.card_id),
+            notes,
+            MAX_REASON_LEN,
+            violations,
+        );
+    }
+
+    if require_ratified_clearance {
+        if card.clearance_status != ClearanceStatus::Cleared {
+            violations.push(ObligationViolation::SourceClearanceBlockedForRatified {
+                card_id: card.card_id.clone(),
+                clearance_status: card.clearance_status,
+            });
+        }
+        if card.source_sha256.is_none() {
+            violations.push(ObligationViolation::MissingSourceSha256ForRatified {
+                card_id: card.card_id.clone(),
+            });
         }
     }
 }

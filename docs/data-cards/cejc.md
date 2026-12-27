@@ -10,9 +10,11 @@ canonical_urls:
   - https://clrd.ninjal.ac.jp/
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_PUBLIC_FREQ_TABLES_ONLY
 mit_repo_redistribution_status: PROHIBITED
 commercial_use_status: REQUIRES_SEPARATE_NINJAL_COMMERCIAL_CONTRACT
-license_summary: "Proprietary / NINJAL-NIHU Terms of Use (free non-commercial research & education tier; separate paid/commercial contract required for commercial use; strict no-redistribution and no-Analogs clauses)"
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
+license_summary: "Proprietary / NINJAL-NIHU Terms of Use (free non-commercial research, education, and personal study tier for public cejc-wc frequency tables; separate paid/commercial contract required for commercial use; strict no-redistribution, no-derivative-dictionary-redistribution, and no-Analogs clauses)"
 last_verified_date: "2026-12-27"
 ---
 
@@ -51,18 +53,18 @@ last_verified_date: "2026-12-27"
 
 - **Raw corpus (audio, video, transcripts, annotations):** **STRICTLY PROHIBITED.** Cannot be uploaded, mirrored, shared with third parties, or bundled into any repository or release. Each authorized user must obtain access directly from NINJAL.
 - **Analogs (partial sentences, extracts, translations, reconstructible subsets):** **STRICTLY PROHIBITED.**
-- **Public `cejc-wc` frequency tables & derived weight tables in an MIT repo:** **PROHIBITED under MIT without written NINJAL CLRD clearance.** Because Kotogram's repository is MIT-licensed (granting unrestricted commercial use and redistribution to downstream recipients), committing `cejc-wc` tables or direct numeric copies of them into the MIT repository would exceed the free research/educational grant.
+- **Public `cejc-wc` frequency tables & derived weight tables in public/MIT repos:** **STRICTLY PROHIBITED without written NINJAL CLRD clearance.** Under Principal Ruling **D12** (2026-12-27), Kotogram's root [`LICENSE`](../../LICENSE) is **Personal-Use Only (no public redistribution)**, allowing local personal-use indexing of publicly downloaded `cejc-wc` tables in gitignored local cache (`$HOME/.cache/kotogram-datasets/`) under `PersonalUseCataloged` provenance. All NINJAL-derived frequency tables MUST be removed or cleared by written NINJAL CLRD contract before any future public or commercial release (see [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md) §6).
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official NINJAL URLs, and citation metadata | **ALLOWED** | Factual governance documentation only. |
-| Clean-room local ETL / alignment code reading a user-supplied local `cejc-wc` path (without shipping the data) | **ALLOWED** | Software does not redistribute NINJAL data; user must comply with NINJAL terms locally. |
-| Raw CEJC transcripts, audio, video, or extracted example sentences | **PROHIBITED** (Hard Cap `<= 59` if merged) | Violates NINJAL no-redistribution & no-Analogs rules. |
-| Downloaded `cejc-wc` zips/TSVs or committed CEJC-derived frequency tables under MIT | **PROHIBITED** unless written NINJAL commercial/redistribution clearance is recorded | Exceeds research/education-only terms; incompatible with MIT downstream rights. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official NINJAL URLs, and citation metadata | **ALLOWED** | Factual governance documentation only. |
+| Clean-room local ETL / alignment code reading a locally fetched `cejc-wc` path in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 (`distribution_mode: "personal_use_cataloged"`, `mit_repo_redistributable: false`) | **PERMITTED (LOCAL PERSONAL USE ONLY)** | Authorized by D12 under NINJAL's non-commercial research/education/personal scope; zero redistribution or derivative dictionary sharing. |
+| Raw CEJC transcripts, audio, video, or extracted example sentences ("Analogs") | **PROHIBITED** (Hard Cap `<= 59`) | Violates NINJAL no-redistribution & no-Analogs rules; blocked permanently even under Personal-Use Only. |
+| Downloaded `cejc-wc` zips/TSVs committed to Git, uncataloged CEJC data, or marking `ninjal-cejc` as `mit_distributable` / `mit_repo_redistributable: true` | **PROHIBITED** (Hard Cap `<= 59`) | Exceeds non-commercial personal/research scope; enforced fail-closed by `kg-corpus` and `kg-contracts::audit_evidence`. |
 
 ---
 
@@ -76,11 +78,11 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Confirm target `cejc-wc` version manual terms in writing (redistribution & commercial product clause).
-- [ ] Decide deployment path: (a) local user-fetched weighting only (zero NINJAL data in repo), OR (b) signed NINJAL commercial/redistribution license + segregated provenance record.
-- [ ] Enforce `DataRightsTag::RestrictedQuarantine` in `kg-corpus` so no CEJC-sourced sentence can ever enter a live snapshot.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch public `cejc-wc` word-frequency tables directly from official NINJAL URLs (zero login/CAPTCHA/EULA bypass) into gitignored `$HOME/.cache/kotogram-datasets/`, pin `source_sha256` and `data_card_sha256`, keep `mit_repo_redistributable: false`, commit zero raw zips/TSVs or "Analogs" to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Remove all CEJC-derived counts/tables from distributed artifacts (keeping CEJC strictly local/user-fetched or swapping to a cleared open spoken corpus), **OR** execute a written NINJAL CLRD / NIHU commercial & redistribution contract.
+- [x] Enforce `DataRightsTag::RestrictedQuarantine` and `FORBIDDEN_PAYLOAD_KEYS` in `kg-corpus` so no CEJC sentence extract ("Analog") can ever enter a live snapshot or manifest.
 
 ## 6. Primary Citations
 

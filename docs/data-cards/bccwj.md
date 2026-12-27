@@ -9,9 +9,11 @@ canonical_urls:
   - https://chunagon.ninjal.ac.jp/
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_PUBLIC_FREQ_LISTS_ONLY
 mit_repo_redistribution_status: PROHIBITED
 commercial_use_status: REQUIRES_CASE_BY_CASE_NINJAL_APPROVAL
-license_summary: "Proprietary / NINJAL Terms of Use (public SUW/LUW/POS/wtype frequency lists free for research & education; offline corpus requires usage contract; strict no-redistribution and no-Analogs clauses; commercial use reviewed case-by-case)"
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
+license_summary: "Proprietary / NINJAL Terms of Use (public SUW/LUW/POS/wtype frequency lists free for non-commercial research, education, and personal study; offline corpus requires usage contract; strict no-redistribution, no-derivative-dictionary-redistribution, and no-Analogs clauses; commercial use reviewed case-by-case)"
 last_verified_date: "2026-12-27"
 ---
 
@@ -44,18 +46,18 @@ last_verified_date: "2026-12-27"
 ### Axis C: Redistribute Rights
 
 - **Full corpus / raw text / partial sentence extracts ("Analogs"):** **STRICTLY PROHIBITED.** BCCWJ samples third-party copyrighted books, newspapers, magazines, and web sources; redistributing raw text or partial excerpts infringes both NINJAL's contract and underlying authors' copyrights.
-- **Public BCCWJ frequency lists & modified frequency datasets in an MIT repo:** **PROHIBITED under MIT without written NINJAL CLRD permission.** Although publicly downloadable for research and education, secondary redistribution and commercial bundling are not cleared under an MIT/CC0 grant and require explicit review of `BCCWJ_frequencylist_manual_ver1_0.pdf` and written NINJAL CLRD approval.
+- **Public BCCWJ frequency lists & modified frequency datasets in public/MIT repos:** **STRICTLY PROHIBITED without written NINJAL CLRD permission.** Under Principal Ruling **D12** (2026-12-27), Kotogram's root [`LICENSE`](../../LICENSE) is **Personal-Use Only (no public redistribution)**, allowing local personal-use indexing of publicly downloaded `BCCWJ_frequencylist_*` tables in gitignored local cache (`$HOME/.cache/kotogram-datasets/`) under `PersonalUseCataloged` provenance. All BCCWJ-derived frequency tables MUST be removed or cleared by written NINJAL CLRD approval before any future public or commercial release (see [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md) §6).
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official NINJAL URLs, and SUW/LUW alignment schema specs | **ALLOWED** | Factual metadata and clean-room architecture specs only. |
-| Clean-room local ranking/parser code expecting a user-provided local BCCWJ frequency-list directory | **ALLOWED** | Does not redistribute NINJAL files; user fetches directly from NINJAL under their own eligible terms. |
-| Raw BCCWJ corpus text, Chunagon/Shonagon query dumps, or extracted sentences | **PROHIBITED** (Hard Cap `<= 59` if merged) | Violates NINJAL no-redistribution / no-Analogs rules and third-party text copyrights. |
-| Bundled `BCCWJ_frequencylist_*.zip`/TSV files or committed BCCWJ-derived numeric tables under MIT | **PROHIBITED** unless written NINJAL CLRD commercial/redistribution clearance is obtained | Research/education-only terms conflict with MIT's unrestricted commercial & redistribution license. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official NINJAL URLs, and SUW/LUW alignment schema specs | **ALLOWED** | Factual metadata and clean-room architecture specs only. |
+| Clean-room local ranking/parser code reading locally fetched `BCCWJ_frequencylist_*` files in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 (`distribution_mode: "personal_use_cataloged"`, `mit_repo_redistributable: false`) | **PERMITTED (LOCAL PERSONAL USE ONLY)** | Authorized by D12 under NINJAL's non-commercial research/education/personal scope; zero redistribution or derivative dictionary sharing. |
+| Raw BCCWJ corpus text, Chunagon/Shonagon query dumps, or extracted sentences ("Analogs") | **PROHIBITED** (Hard Cap `<= 59`) | Violates NINJAL no-redistribution / no-Analogs rules and third-party text copyrights; blocked permanently even under Personal-Use Only. |
+| Bundled `BCCWJ_frequencylist_*.zip`/TSV files committed to Git, uncataloged BCCWJ data, or marking `ninjal-bccwj` as `mit_distributable` / `mit_repo_redistributable: true` | **PROHIBITED** (Hard Cap `<= 59`) | Exceeds non-commercial personal/research scope; enforced fail-closed by `kg-corpus` and `kg-contracts::audit_evidence`. |
 
 ---
 
@@ -69,11 +71,11 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Inspect exact redistribution & commercial clauses in `BCCWJ_frequencylist_manual_ver1_0.pdf`.
-- [ ] Obtain written NINJAL CLRD clearance for any redistributed derived frequency artifacts, OR keep BCCWJ weighting strictly local/user-fetched with zero BCCWJ data committed to the MIT repo.
-- [ ] Enforce `DataRightsTag::RestrictedQuarantine` in `kg-corpus` so no BCCWJ text can ever pass staging promotion.
+- [x] **D12 personal-use local ingest cleared (`PersonalUseCataloged`):** Fetch public `BCCWJ_frequencylist_*` SUW/LUW tables directly from official NINJAL URLs (zero login/CAPTCHA/EULA bypass) into gitignored `$HOME/.cache/kotogram-datasets/`, pin `source_sha256` and `data_card_sha256`, keep `mit_repo_redistributable: false`, commit zero raw zips/TSVs or "Analogs" to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Remove all BCCWJ-derived counts/tables from distributed artifacts (keeping BCCWJ strictly local/user-fetched or swapping to cleared open written corpora), **OR** obtain written NINJAL CLRD commercial & redistribution clearance after reviewing `BCCWJ_frequencylist_manual_ver1_0.pdf`.
+- [x] Enforce `DataRightsTag::RestrictedQuarantine` and `FORBIDDEN_PAYLOAD_KEYS` in `kg-corpus` so no BCCWJ text can ever pass staging promotion or manifest validation.
 
 ## 6. Primary Citations
 

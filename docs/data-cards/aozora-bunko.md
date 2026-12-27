@@ -9,8 +9,10 @@ canonical_urls:
   - https://www.aozora.gr.jp/index_pages/person_all.html
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_VERIFIED_JP_PD_SUBSET_ONLY
 mit_repo_redistribution_status: PROHIBITED_RAW_IN_MIT_OFFLINE_REFERENCE_ONLY
 commercial_use_status: PERMITTED_ONLY_FOR_VERIFIED_PD_WORKS_JURISDICTION_CHECK_REQUIRED
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
 license_summary: "Mixed catalog requiring strict work-by-work copyright hygiene: Japanese public-domain works (著作権フラグ: なし, authors deceased <= 1967 under Japan's non-retroactive 2018 life+70 amendment) are freely reusable in Japan; copyright-subsisting permission works (著作権フラグ: あり) are restricted to personal reading without individual rightsholder clearance; cross-jurisdiction PD status and Japanese post-mortem moral rights (著作者人格権) must be verified per work"
 last_verified_date: "2026-12-27"
 ---
@@ -47,14 +49,17 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), local personal-use literary cross-checks on the fail-closed verified Japanese public-domain subset (`著作権フラグ: なし`, every author/translator deceased `<= 1967`) in gitignored `$HOME/.cache/kotogram-datasets/` with pinned SHA-256 verification are **PERMITTED** (`PersonalUseCataloged` / `OfflineReferenceOnly`). Copyright-subsisting works (`著作権フラグ: あり`) and raw literary texts in Git remain strictly prohibited (`cap <= 59`).
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official Aozora Bunko URLs, and clean-room fail-closed catalog filter / statistical code | **ALLOWED (MIT)** | Independent software and factual governance metadata; zero literary text. |
-| Unfiltered Aozora Bunko mirrors or any `著作権フラグ: あり` (copyright-subsisting) files | **PROHIBITED** (Hard Cap `<= 59` if merged) | Unauthorized copying/redistribution of copyrighted works offered for personal reading only. |
-| Raw `.txt`/XHTML Aozora literary works or extracted sentences/passages (even from `著作権フラグ: なし` works) | **PROHIBITED** | Violates Kotogram's zero-third-party-text repo firewall and creates cross-jurisdiction PD risk. |
-| Derived literary-register statistics or `expansion_register` checks using verified PD-only offline cache | **OFFLINE REFERENCE ONLY** (`distribution_mode: "offline_reference_only"`) | Keeps raw texts outside Git; requires per-work PD audit log and principal sign-off before influencing `vocab-v1.json`. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official Aozora Bunko URLs, and clean-room fail-closed catalog filter / statistical code | **ALLOWED** | Independent software and factual governance metadata; zero literary text. |
+| Local personal-use statistical/literary cross-checks strictly on verified JP PD works (`著作権フラグ: なし`, deceased `<= 1967`, `distribution_mode: "personal_use_cataloged"`, `mit_repo_redistributable: false`) in gitignored local cache | **PERMITTED (LOCAL PERSONAL USE ONLY)** | Authorized by D12; keeps raw texts outside Git and excludes all `著作権フラグ: あり` works fail-closed. |
+| Unfiltered Aozora Bunko mirrors or any `著作権フラグ: あり` (copyright-subsisting) files | **PROHIBITED** (Hard Cap `<= 59`) | Unauthorized copying/redistribution of copyrighted works offered for personal reading only. |
+| Raw `.txt`/XHTML Aozora literary works or extracted sentences/passages committed to Git (even from `著作権フラグ: なし` works) | **PROHIBITED** | Violates Kotogram's zero-third-party-text repo firewall and creates cross-jurisdiction PD risk. |
+| Marking `aozora-bunko` as `mit_distributable` / `mit_repo_redistributable: true` | **PROHIBITED** (Hard Cap `<= 59`) | Bare `"PD"` is not MIT-redistributable; cross-jurisdiction PD and Art. 60 moral-rights checks are required before any public release (`LICENSING_CONSIDERATIONS.md` §6). |
 
 ---
 
@@ -66,11 +71,10 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Ingest
+## 5. Clearance Gate Before Ingest & Future Public Release
 
-- [ ] Implement and verify a fail-closed catalog filter checking `著作権フラグ == なし`, every listed author/translator death date `<= 1967`, and target-jurisdiction copyright status for each ingested work ID.
-- [ ] Pin exact catalog snapshot date and SHA-256 digest (`list_person_all_extended_utf8.zip`) in local non-Git ingest metadata; verify zero literary texts enter Git.
-- [ ] Keep `distribution_mode: "offline_reference_only"` (`mit_repo_redistributable: false`) and isolate Meiji–early Showa literary counts from contemporary `u_freq` calibration unless explicitly gated.
+- [x] **D12 personal-use local ingest rules (`PersonalUseCataloged`):** Enforce fail-closed catalog filter checking `著作権フラグ == なし` and every listed author/translator death date `<= 1967`, pin `list_person_all_extended_utf8.zip` SHA-256 (`source_sha256`) and `data_card_sha256` in local non-Git storage, keep `mit_repo_redistributable: false`, and commit zero raw literary texts to Git.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Audit per-work target-jurisdiction copyright expiry (US 95-year/URAA, EU life+70, JP Art. 60 moral rights) and retain `底本`/transcriber/proofreader credits for any work influencing distributed artifacts.
 
 ## 6. Primary Citations
 

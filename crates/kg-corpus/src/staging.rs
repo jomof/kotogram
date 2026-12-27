@@ -510,6 +510,24 @@ fn evaluate_approval_gates(
 
     match &candidate.rights {
         DataRightsTag::OriginalKotogramMit => {}
+        DataRightsTag::PersonalUseCataloged {
+            source_dataset,
+            catalog_ref,
+            data_card_ref,
+            source_sha256,
+        } => {
+            if let Err(reason) = crate::types::validate_personal_use_catalog_entry(
+                source_dataset,
+                catalog_ref,
+                data_card_ref,
+                source_sha256,
+            ) {
+                failures.push(RejectionReason::RestrictedDataRights {
+                    source_dataset: source_dataset.clone(),
+                    reason,
+                });
+            }
+        }
         DataRightsTag::SymbolicFixtureOnly if allow_symbolic => {}
         DataRightsTag::SymbolicFixtureOnly => {
             failures.push(RejectionReason::UnauthorizedAuthorForProduction);

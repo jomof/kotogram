@@ -8,8 +8,10 @@ canonical_urls:
   - https://jfstandard.jpf.go.jp/
 epistemic_status: metadata_verified_not_downloaded
 downloaded_in_repo: false
+personal_use_ingestion_status: PERMITTED_PERSONAL_USE_CATALOGED_READ_ONLY_CHECKLIST_ONLY
 mit_repo_redistribution_status: PROHIBITED
 commercial_use_status: PROHIBITED_WITHOUT_JPF_PERMISSION
+licensing_catalog_ref: LICENSING_CONSIDERATIONS.md
 license_summary: "Copyright © The Japan Foundation (not open-source / not CC-BY / not MIT). Free for personal study, classroom use, and free-of-charge teacher-made derivative materials with attribution; commercial sale and unrelated commercial exploitation strictly prohibited; illustrations cannot be altered or reused outside teaching Irodori"
 last_verified_date: "2026-12-27"
 ---
@@ -22,7 +24,7 @@ last_verified_date: "2026-12-27"
   - **JF Standard for Japanese-Language Education (`jfstandard.jpf.go.jp`):** CEFR-aligned framework and *Minna no Can-do* (Everyone's Can-do) functional proficiency database operated by the Japan Foundation Japanese-Language Institute, Urawa.
   - **Irodori: Japanese for Life in Japan (`irodori.jpf.go.jp`):** Free coursebook series (Starter A1, Elementary 1 A2, Elementary 2 A2) aligned to JF Standard Can-Do statements, including PDFs, MP3 audio, vocabulary lists, grammar worksheets, and illustrations.
 - **Intended role in Kotogram:** Strictly an **external functional task gap-audit checklist** (checking whether Kotogram's independently authored all-level curriculum covers real-life functional Can-Do scenarios such as errands, workplace interaction, healthcare, and daily communication).
-- **Explicit non-role:** **Never** a raw grammar syllabus, never a source of copied dialogues/sentences/worksheets/audio/illustrations, and never bundled into the MIT repository.
+- **Explicit non-role:** **Never** a raw grammar syllabus, never a source of copied dialogues/sentences/worksheets/audio/illustrations, and never bundled into Git (even under Personal-Use Only D12; see [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)).
 
 ---
 
@@ -49,14 +51,16 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 3. MIT Repository Firewall Rules
+## 3. D12 Personal-Use Cataloged & Repository Firewall Rules
 
-| Artifact Category | Status in Kotogram MIT Repo | Rationale |
+Under Principal Ruling **D12** (2026-12-27, Personal-Use Only root [`LICENSE`](../../LICENSE) and [`LICENSING_CONSIDERATIONS.md`](../../LICENSING_CONSIDERATIONS.md)), external read-only personal-use functional Can-Do auditing may be cataloged under `PersonalUseCataloged` (`mit_repo_redistributable: false`) with pinned SHA-256 verification. Zero Japan Foundation PDFs, audio, illustrations, word lists, or verbatim prose may enter Git (`cap <= 59`).
+
+| Artifact Category | Status Under D12 Personal-Use Repo | Rationale |
 | :--- | :--- | :--- |
-| This data card, official Japan Foundation URLs, and clean-room functional audit reports describing Kotogram's own original scenarios | **ALLOWED** | Independent analysis and citation only; zero copied Japan Foundation text or assets. |
-| High-level audit cross-references to public JF Can-Do IDs / broad functional themes paired with 100% original Opus/Fable Kotogram tasks | **ALLOWED** | External reference pointers without reproducing copyrighted text. |
-| Verbatim Irodori dialogues, example sentences, grammar worksheets, word lists, PDFs, MP3 audio, or illustrations | **PROHIBITED** (Hard Cap `<= 59` if merged) | Copyright © The Japan Foundation; non-commercial & illustration restrictions conflict with MIT. |
-| Bulk-scraped or verbatim *Minna no Can-do* text tables committed into the repo | **PROHIBITED** | Unauthorized reproduction of Japan Foundation database content under MIT. |
+| This data card, `LICENSING_CONSIDERATIONS.md` catalog entry, official Japan Foundation URLs, and clean-room functional audit reports describing Kotogram's own original scenarios | **ALLOWED** | Independent analysis and citation only; zero copied Japan Foundation text or assets. |
+| High-level audit cross-references to public JF Can-Do IDs / broad functional themes paired with 100% original Opus/Fable Kotogram tasks (`PersonalUseCataloged` or `OfflineReferenceOnly`, `mit_repo_redistributable: false`) | **PERMITTED (READ-ONLY CHECKLIST)** | External reference pointers without reproducing copyrighted text. |
+| Verbatim Irodori dialogues, example sentences, grammar worksheets, word lists, PDFs, MP3 audio, or illustrations (unalterable & Irodori-only) | **PROHIBITED** (Hard Cap `<= 59`) | Copyright © The Japan Foundation; non-commercial & illustration restrictions forbid copying or reuse outside Irodori. |
+| Bulk-scraped or verbatim *Minna no Can-do* text tables committed to Git or marked `mit_distributable` | **PROHIBITED** (Hard Cap `<= 59`) | Unauthorized reproduction of Japan Foundation database content; enforced fail-closed by `kg-corpus` and `kg-contracts::audit_evidence`. |
 
 ---
 
@@ -68,11 +72,11 @@ last_verified_date: "2026-12-27"
 
 ---
 
-## 5. Clearance Gate Before Functional Audit Use
+## 5. Clearance Gate Before Functional Audit Use & Future Public Release
 
-- [ ] Confirm audit pipeline uses **read-only external inspection** only — zero downloaded Irodori PDFs, audio, illustrations, or scraped Can-Do prose committed to Git or LFS.
-- [ ] Author 100% original Kotogram functional task descriptions and Japanese examples (via authorized Opus/Fable lanes) rather than copying or paraphrasing Irodori dialogues.
-- [ ] Enforce `DataRightsTag::RestrictedQuarantine` in `kg-corpus` for any flagged Japan Foundation text.
+- [x] **D12 personal-use checklist rule:** Audit pipeline uses **read-only external inspection** only — zero downloaded Irodori PDFs, audio, illustrations, or scraped Can-Do prose committed to Git or LFS; `mit_repo_redistributable: false`.
+- [ ] **Before any future public/commercial release (`LICENSING_CONSIDERATIONS.md` §6):** Confirm 100% original Kotogram functional task descriptions and Japanese examples (via authorized Opus/Fable lanes) with zero copied or paraphrased Japan Foundation content, or obtain written permission from The Japan Foundation.
+- [x] Enforce `DataRightsTag::RestrictedQuarantine` and `FORBIDDEN_PAYLOAD_KEYS` (`irodori_text`) in `kg-corpus` for any flagged Japan Foundation text.
 
 ## 6. Primary Citations
 
