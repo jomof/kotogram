@@ -9,6 +9,8 @@ members = [
     "crates/kg-rpc",
     "crates/kg-corpus",
     "crates/kg-graph",
+    "crates/kg-input",
+    "crates/kg-grade",
 ]
 default-members = ["crates/kg-cli"]
 
