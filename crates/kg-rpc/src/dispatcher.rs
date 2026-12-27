@@ -11,7 +11,7 @@ use crate::protocol::{
     JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
     METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
     METHOD_SESSION_RESUME, ProfileSummaryParams, SessionGiveUpParams, SessionHintParams,
-    SessionMode, SessionNextParams, SessionResumeParams,
+    SessionMode, SessionNextParams, SessionResumeParams, is_valid_rpc_id,
 };
 use crate::trust::{AuthContext, Clock, reject_untrusted_client_fields};
 
@@ -55,7 +55,7 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             }
         };
 
-        let id_hint = parsed.get("id").cloned();
+        let id_hint = parsed.get("id").filter(|v| is_valid_rpc_id(v)).cloned();
         let req: JsonRpcRequest = match serde_json::from_value(parsed) {
             Ok(r) => r,
             Err(err) => {
@@ -68,13 +68,23 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             }
         };
 
-        let is_notification = req.id.is_none();
+        let is_notification = req.id.is_none() && req.jsonrpc == JSONRPC_VERSION;
         let resp = self.handle_request(auth, req);
         if is_notification { None } else { Some(resp) }
     }
 
     /// Dispatch a parsed JSON-RPC 2.0 request using server-authenticated `auth`.
     pub fn handle_request(&self, auth: &AuthContext, req: JsonRpcRequest) -> JsonRpcResponse {
+        if let Some(ref raw_id) = req.id
+            && !is_valid_rpc_id(raw_id)
+        {
+            return JsonRpcResponse::err(
+                Value::Null,
+                ERR_INVALID_REQUEST,
+                "Invalid Request: JSON-RPC id must be a string, number, or null",
+                None,
+            );
+        }
         let id = req.id.clone().unwrap_or(Value::Null);
 
         if req.jsonrpc != JSONRPC_VERSION {
@@ -217,6 +227,14 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     Ok(v) => v,
                     Err(e) => return e.into_response(id),
                 };
+                if p.prompt_id.trim().is_empty() {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_INVALID_PARAMS,
+                        "prompt_id must not be empty",
+                        None,
+                    );
+                }
                 self.dispatch_mutating(
                     id,
                     auth,
@@ -302,25 +320,28 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
 
         let req_hash = request_fingerprint(method, raw_params);
 
-        // Step 1: Pre-engine idempotency check so retries of terminal transitions
+        // Check idempotency before running the engine so retries of terminal transitions
         // (e.g. attempt.submit / session.give_up) replay cleanly even after the active
         // prompt has been cleared and session_rev has advanced.
-        match self
-            .store
-            .lookup_idempotency(&auth.profile_id, request_id, method, &req_hash)
+        if let Some(resp) =
+            self.check_idempotency(&id, &auth.profile_id, request_id, method, &req_hash)
         {
-            Ok(Some(replayed)) => return attach_replay_meta(id, replayed.response_json, true),
-            Ok(None) => {}
-            Err(err) => return map_store_error(id, err),
+            return resp;
         }
 
-        // Step 2: Check session_rev before running engine to avoid misleading engine errors
-        // on stale tabs.
+        // Check session_rev before running the engine to avoid misleading engine errors
+        // on stale tabs; re-check idempotency on mismatch in case a duplicate committed
+        // concurrently between the two reads.
         let current_rev = match self.store.session_rev(&auth.profile_id, session_id) {
             Ok(r) => r,
             Err(err) => return map_store_error(id, err),
         };
         if current_rev != expected_session_rev {
+            if let Some(resp) =
+                self.check_idempotency(&id, &auth.profile_id, request_id, method, &req_hash)
+            {
+                return resp;
+            }
             return map_store_error(
                 id,
                 StoreError::SessionRevConflict {
@@ -330,36 +351,59 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             );
         }
 
-        // Step 3: Evaluate pure engine with server-owned clock.
+        // Evaluate the pure engine with the server-owned clock.
         let projection = match self.store.load_projection(&auth.profile_id) {
             Ok(p) => p,
             Err(err) => return map_store_error(id, err),
         };
         let server_ts_ms = self.clock.now_ms();
-        let next_rev = current_rev + 1;
+        let Some(next_rev) = current_rev.checked_add(1) else {
+            return JsonRpcResponse::err(id, ERR_INTERNAL, "session_rev overflow", None);
+        };
         let output = match self
             .engine
             .evaluate(&projection, &cmd, next_rev, server_ts_ms)
         {
             Ok(o) => o,
-            Err(EngineError::NoActivePrompt { session_id }) => {
-                return JsonRpcResponse::err(
-                    id,
-                    ERR_NO_ACTIVE_PROMPT,
-                    format!("No active prompt in session '{session_id}'; call session.next first"),
-                    Some(json!({
-                        "code": "NO_ACTIVE_PROMPT",
-                        "session_id": session_id,
-                    })),
-                );
-            }
-            Err(EngineError::InvalidInput(msg)) => {
-                return JsonRpcResponse::err(id, ERR_INVALID_PARAMS, msg, None);
+            Err(engine_err) => {
+                if let Some(resp) =
+                    self.check_idempotency(&id, &auth.profile_id, request_id, method, &req_hash)
+                {
+                    return resp;
+                }
+                return match engine_err {
+                    EngineError::NoActivePrompt { session_id } => {
+                        match self.store.session_rev(&auth.profile_id, &session_id) {
+                            Ok(actual) if actual != expected_session_rev => map_store_error(
+                                id,
+                                StoreError::SessionRevConflict {
+                                    expected: expected_session_rev,
+                                    actual,
+                                },
+                            ),
+                            Ok(_) => JsonRpcResponse::err(
+                                id,
+                                ERR_NO_ACTIVE_PROMPT,
+                                format!(
+                                    "No active prompt in session '{session_id}'; call session.next first"
+                                ),
+                                Some(json!({
+                                    "code": "NO_ACTIVE_PROMPT",
+                                    "session_id": session_id,
+                                })),
+                            ),
+                            Err(err) => map_store_error(id, err),
+                        }
+                    }
+                    EngineError::InvalidInput(msg) => {
+                        JsonRpcResponse::err(id, ERR_INVALID_PARAMS, msg, None)
+                    }
+                };
             }
         };
 
-        // Step 4: Atomically commit inside the event store (re-checking idempotency and
-        // session_rev inside the write transaction against concurrent races).
+        // Atomically commit inside the event store, re-checking idempotency and
+        // session_rev inside the write transaction against concurrent races.
         let commit_input = CommitInput {
             profile_id: auth.profile_id.clone(),
             session_id: session_id.to_owned(),
@@ -379,6 +423,25 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                 attach_replay_meta(id, outcome.response_json, replayed)
             }
             Err(err) => map_store_error(id, err),
+        }
+    }
+    fn check_idempotency(
+        &self,
+        id: &Value,
+        profile_id: &str,
+        request_id: Uuid,
+        method: &str,
+        req_hash: &str,
+    ) -> Option<JsonRpcResponse> {
+        match self
+            .store
+            .lookup_idempotency(profile_id, request_id, method, req_hash)
+        {
+            Ok(Some(replayed)) => {
+                Some(attach_replay_meta(id.clone(), replayed.response_json, true))
+            }
+            Ok(None) => None,
+            Err(err) => Some(map_store_error(id.clone(), err)),
         }
     }
 }

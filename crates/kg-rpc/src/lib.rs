@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod dispatcher;
 pub mod engine;
 pub mod http;

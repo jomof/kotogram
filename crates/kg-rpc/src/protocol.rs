@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -41,13 +41,37 @@ pub const SUPPORTED_METHODS: &[&str] = &[
 
 /// Inbound JSON-RPC 2.0 request envelope.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JsonRpcRequest {
     pub jsonrpc: String,
-    #[serde(default)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_id"
+    )]
     pub id: Option<Value>,
     pub method: String,
     #[serde(default)]
     pub params: Option<Value>,
+}
+
+/// JSON-RPC 2.0 restricts `id` (when present) to string, number, or null.
+pub(crate) fn is_valid_rpc_id(value: &Value) -> bool {
+    matches!(value, Value::Null | Value::String(_) | Value::Number(_))
+}
+
+fn deserialize_present_id<'de, D>(deserializer: D) -> Result<Option<Value>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    if is_valid_rpc_id(&value) {
+        Ok(Some(value))
+    } else {
+        Err(serde::de::Error::custom(
+            "JSON-RPC id must be a string, number, or null",
+        ))
+    }
 }
 
 /// Outbound JSON-RPC 2.0 error object.

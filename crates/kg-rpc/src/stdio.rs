@@ -93,7 +93,11 @@ fn read_bounded_line<R: BufRead>(
 ) -> io::Result<usize> {
     let mut total = 0usize;
     loop {
-        let available = reader.fill_buf()?;
+        let available = match reader.fill_buf() {
+            Ok(buf) => buf,
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        };
         if available.is_empty() {
             return Ok(total);
         }
@@ -105,7 +109,7 @@ fn read_bounded_line<R: BufRead>(
             }
             let consumed = pos + 1;
             reader.consume(consumed);
-            total += consumed;
+            total = total.saturating_add(consumed);
             return Ok(total);
         } else {
             let len = available.len();
@@ -114,7 +118,7 @@ fn read_bounded_line<R: BufRead>(
                 out.extend_from_slice(&available[..take]);
             }
             reader.consume(len);
-            total += len;
+            total = total.saturating_add(len);
         }
     }
 }

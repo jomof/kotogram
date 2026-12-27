@@ -172,8 +172,8 @@ fn handle_http_request<S, E, C>(
             }
 
             if let Some(ct) = header_value(&req, "content-type") {
-                let lower = ct.to_ascii_lowercase();
-                if !lower.starts_with("application/json") {
+                let media_type = ct.split(';').next().unwrap_or("").trim();
+                if !media_type.eq_ignore_ascii_case("application/json") {
                     let _ = req.respond(json_response(
                         415,
                         json!({"error": "Content-Type must be application/json"}).to_string(),
