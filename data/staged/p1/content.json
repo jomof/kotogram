@@ -50,7 +50,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 15,
   "sentences_count": 60,
-  "learning_points_canonical_sha256": "8f4198c59e9de3911de5a551ef478a8ac4a6f25b63f621163690ad9d2c568950",
+  "learning_points_canonical_sha256": "84e3e8aa5d5474864a50863ba207eddd63408f39c4fba6305fe8835a2aa22550",
   "rules_canonical_sha256": "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52",
   "per_lp_canonical_sha256": {
    "lp:lex.tomodachi.friend": "a72c1ebb32e15a7dcaafc09528be3b1169329b643439dc334e5cba928a75d492",
@@ -59,10 +59,10 @@
    "lp:lex.taberu.eat": "f1932b653fa549df6bd1bbaaa6fe63872d38a4355aed63e74a23064833cf70b7",
    "lp:lex.yobu.call": "3b0d11a0afca92362889fb311fa90ce7317457a7cff18f30641dde5afd878530",
    "lp:lex.morau.receive": "1ce9ba71d9c2001b42469f7cf86d8f367cc4ae365582a59b03ba6cb9984ae729",
-   "lp:morph.polite-nonpast.ichidan": "c592bce9cd6909d4363dd7d35e7c04d81c6b9d9edf926b0c05c4d46969fb2f0f",
+   "lp:morph.polite-nonpast.ichidan": "d789a4023b74851d530dc98a871c88db26866a5d164c24388c9ad2a4b95ad338",
    "lp:morph.plain-past.godan-ku": "17016c71c0a0d986e7b55be866849d06fc05e2041eb9cd852541f8dda22d1427",
    "lp:gram.wa.topic": "e899e23fc13fd4c6c8c1cad4eb47e875dfbacc847b159c84216dd28f5a0a7ea9",
-   "lp:gram.ga.subject": "8c0591f7ba0a67a4821871102f7d7b33fa286fc96ea3d7fb7674f2517106f42c",
+   "lp:gram.ga.subject": "43670788ac82e23e42124049ea0daa3c5cb8cf10e76521da942d602bd2921c37",
    "lp:gram.da.plain-copula": "905df29b9e69b244130765f77314d48eedbc957816e40f568326fca88b910120",
    "lp:gram.de-wa-nai.copula-negative": "2b49865a960de3f9b21e4fda55423e2d75fe3dbe04d41e6b620b2607c63b5665",
    "lp:gram.te-iru.progressive": "d0eb86a73dc15992f58ff81b3bc5cc8c04d77676422de0410b40879d97b9a282",
@@ -114,6 +114,24 @@
    ],
    "preserved_live_lp_count": 13,
    "prose_characters_edited": 0
+  },
+  "prompt_clarity_d14": {
+   "applied_by": "curator-prompt-clarity",
+   "author_model": "opus-5.6-high",
+   "board_seq": 609,
+   "ruling_id": "D14",
+   "ruling_date": "2026-12-27",
+   "rewritten_prompt_ids": [
+    "st:morph.polite-nonpast.ichidan/intro",
+    "st:gram.ga.subject/intro"
+   ],
+   "fields_changed": [
+    "prompt_en",
+    "revision.prompt_changed"
+   ],
+   "pre_rewrite_content_sha256": "15aec7c94b8fa71021dea71e12caf0b57114001968f0303a7a6e5b22132e97c2",
+   "pre_rewrite_learning_points_canonical_sha256": "8f4198c59e9de3911de5a551ef478a8ac4a6f25b63f621163690ad9d2c568950",
+   "independent_review": null
   }
  },
  "rules": {
@@ -5750,7 +5768,7 @@
     {
      "id": "st:morph.polite-nonpast.ichidan/intro",
      "role": "intro",
-     "prompt_en": "Your host has cooked far too much and asks if you'll eat. Say politely that you will.",
+     "prompt_en": "Your host has cooked far too much and asks if you'll eat. Say politely that you'll eat.",
      "register": {
       "politeness": "polite_desu_masu",
       "formality": "neutral",
@@ -5889,7 +5907,7 @@
      ],
      "revision": {
       "japanese_changed": false,
-      "prompt_changed": false,
+      "prompt_changed": true,
       "alternatives_changed": true,
       "resolves": [
        "PW-1",
@@ -8355,7 +8373,7 @@
     {
      "id": "st:gram.ga.subject/intro",
      "role": "intro",
-     "prompt_en": "Your host holds up an empty juice carton and asks who drank it. Say politely that your friend did, using the verb.",
+     "prompt_en": "Your host holds up an empty juice carton and asks who drank it. Say politely that your friend drank it.",
      "register": {
       "politeness": "polite_desu_masu",
       "formality": "neutral",
@@ -8510,7 +8528,7 @@
      ],
      "revision": {
       "japanese_changed": false,
-      "prompt_changed": false,
+      "prompt_changed": true,
       "alternatives_changed": false,
       "resolves": []
      }

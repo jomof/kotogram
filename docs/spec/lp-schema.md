@@ -267,6 +267,20 @@ An LP passes the solver's **intro gate** iff:
 A prompt `p` is **unscaffolded** iff `!p.scaffolds_target && p.scaffolded_support.is_empty() && p.external_scaffolds.is_empty()`.
 A prompt `p` is **production-eligible** iff `p.status == approved && !p.is_holdout && p.role ∈ {immediate_probe, delayed_review}`.
 
+### 4.1 Plain Prompt Text (`prompt_en`, Principal Ruling D14, 2026-12-27)
+
+The learner-facing text lives in each pack's `content.json` as `prompt_en`. Principal, on a riddle prompt for `水`: *"It's fine to say "water" or whatever needs to be translated."*
+
+- **Say what to express.** A prompt MUST state in plain English what the learner has to translate or express. Naming the target English word is allowed and usually best.
+- **No riddles.** A prompt MUST NOT hide basic vocabulary or grammar behind clues, descriptions or an elided verb. The prompt tests whether the learner can say it in Japanese, not whether they can guess what "it" is.
+- **Speech acts count.** For set phrases, naming the everyday act (greet, thank, apologise, get someone's attention) is a plain statement of the meaning.
+- **Context only where it matters.** Include a short situation only where politeness, speaker stance or nuance depends on it.
+
+| Riddle or evasive (rejected) | Plain (accepted) |
+| :--- | :--- |
+| `Name what's in the glass. It's cold and clear.` | `Say "water".` |
+| `… asks who drank it. Say politely that your friend did, using the verb.` | `… asks who drank it. Say politely that your friend drank it.` |
+
 ---
 
 ## 5. Two-Phase AND/OR Teachability Contract

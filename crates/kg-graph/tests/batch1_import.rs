@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "8f4198c59e9de3911de5a551ef478a8ac4a6f25b63f621163690ad9d2c568950";
+    "84e3e8aa5d5474864a50863ba207eddd63408f39c4fba6305fe8835a2aa22550";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -95,7 +95,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:morph.polite-nonpast.ichidan",
-        "c592bce9cd6909d4363dd7d35e7c04d81c6b9d9edf926b0c05c4d46969fb2f0f",
+        "d789a4023b74851d530dc98a871c88db26866a5d164c24388c9ad2a4b95ad338",
     ),
     (
         "lp:morph.plain-past.godan-ku",
@@ -107,7 +107,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.ga.subject",
-        "8c0591f7ba0a67a4821871102f7d7b33fa286fc96ea3d7fb7674f2517106f42c",
+        "43670788ac82e23e42124049ea0daa3c5cb8cf10e76521da942d602bd2921c37",
     ),
     (
         "lp:gram.da.plain-copula",
@@ -929,7 +929,7 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 5947);
-    assert_eq!(char_count, 82160);
+    assert_eq!(char_count, 82151);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

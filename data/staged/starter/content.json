@@ -93,14 +93,14 @@
   "legacy_prose_copied": false,
   "learning_points_count": 20,
   "sentences_count": 80,
-  "learning_points_canonical_sha256": "6eed61497d4d6a83f7d405f10d177cd7885c724f0a486a4c888ab9ec5714553a",
+  "learning_points_canonical_sha256": "e31b3002505ff1ff5358d92ef25f0c459935548c6f4421b9d147034a5673ed8d",
   "rules_canonical_sha256": "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
   "per_lp_canonical_sha256": {
    "lp:disc.konnichiwa": "f383f714004cb139d71100a5dc251152c3700dddcb8e9c4721de3b97026ad3bd",
-   "lp:disc.sumimasen": "c7237c63f2c1263aee7a37aac00e15f8d058cd951cadc03bbd4dc53653a125c0",
-   "lp:disc.arigatou-gozaimasu": "c4e62e19c009efc6bb436f6830e44f76d8ea4be66f39a8aa186728b2e111ec72",
-   "lp:lex.mizu.water": "09560cc8add6218c017373bc82238ea0b3121ed92549df1a06742077df3da6d2",
-   "lp:lex.nomu.drink": "c29365525bc6a51be8f4285efbe39fb82dfca929c5eabff3434acb6a207c393e",
+   "lp:disc.sumimasen": "5df44ea7acdc4618bb4617c5d4caddb46905bf77c066195f3e14ab6fe1508374",
+   "lp:disc.arigatou-gozaimasu": "e56d2d2d39e263d98b8465bff4fec8c33a3cbbd00100ba26b5436c1072b6ea71",
+   "lp:lex.mizu.water": "2ff4220f4cd0f7308e36b6515b58e0503b90c4a57e571a34a4f3d3802952b168",
+   "lp:lex.nomu.drink": "b58fccbb808d241b7f11a42ad8db5a940779b9d4f3e2a1f9f7e7a5c194b378cb",
    "lp:gram.desu.polite-copula": "55db1acb61e34906917f424cf2444a1d8554b5ed56e69be70a70b784cb75205b",
    "lp:morph.polite-nonpast.godan": "19f404398d5b91ae44b47c711f4ea73a58a08aa504482a85604041f309be86d2",
    "lp:morph.polite-past.mashita": "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
@@ -176,6 +176,26 @@
      "confusables": 1
     }
    }
+  },
+  "prompt_clarity_d14": {
+   "applied_by": "curator-prompt-clarity",
+   "author_model": "opus-5.6-high",
+   "board_seq": 609,
+   "ruling_id": "D14",
+   "ruling_date": "2026-12-27",
+   "rewritten_prompt_ids": [
+    "st:disc.sumimasen/delayed_2",
+    "st:disc.arigatou-gozaimasu/probe",
+    "st:lex.mizu.water/intro",
+    "st:lex.nomu.drink/probe"
+   ],
+   "fields_changed": [
+    "prompt_en",
+    "revision.prompt_changed"
+   ],
+   "pre_rewrite_content_sha256": "639792bd26862d1a0fce60f39dad67137707624c27297211ee8cd5e50da502d7",
+   "pre_rewrite_learning_points_canonical_sha256": "6eed61497d4d6a83f7d405f10d177cd7885c724f0a486a4c888ab9ec5714553a",
+   "independent_review": null
   }
  },
  "rules": {
@@ -1423,7 +1443,7 @@
     {
      "id": "st:disc.sumimasen/delayed_2",
      "role": "delayed_2",
-     "prompt_en": "A stranger runs after you with the glove you dropped. Acknowledge their trouble first, then thank them politely.",
+     "prompt_en": "A stranger runs after you with the glove you dropped. Say sorry for the trouble, then thank them politely.",
      "register": {
       "politeness": "polite_desu_masu",
       "formality": "neutral",
@@ -1726,7 +1746,7 @@
     {
      "id": "st:disc.arigatou-gozaimasu/probe",
      "role": "probe",
-     "prompt_en": "Your host hands you a glass of water. Name it and thank them politely.",
+     "prompt_en": "Your host hands you a glass of water. Thank them politely for the water.",
      "register": {
       "politeness": "polite_desu_masu",
       "formality": "neutral",
@@ -1843,7 +1863,7 @@
      ],
      "revision": {
       "japanese_changed": false,
-      "prompt_changed": false,
+      "prompt_changed": true,
       "resolves": []
      }
     },
@@ -2121,7 +2141,7 @@
     {
      "id": "st:lex.mizu.water/intro",
      "role": "intro",
-     "prompt_en": "Name what's in the glass. It's cold and clear.",
+     "prompt_en": "Say \"water\".",
      "register": {
       "politeness": "plain",
       "formality": "neutral",
@@ -2198,7 +2218,7 @@
      ],
      "revision": {
       "japanese_changed": false,
-      "prompt_changed": false,
+      "prompt_changed": true,
       "resolves": []
      }
     },
@@ -3041,7 +3061,7 @@
     {
      "id": "st:lex.nomu.drink/probe",
      "role": "probe",
-     "prompt_en": "A friend drops by while you're making tea. Casually offer some.",
+     "prompt_en": "A friend drops by while you're making tea. Casually ask if they'll drink some tea.",
      "register": {
       "politeness": "plain",
       "formality": "casual",
@@ -3208,7 +3228,7 @@
      ],
      "revision": {
       "japanese_changed": false,
-      "prompt_changed": false,
+      "prompt_changed": true,
       "resolves": []
      }
     },
