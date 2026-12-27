@@ -23,13 +23,49 @@
     "source_content_sha256": "e6bc6aeec06948a123ecd8e00cd3103892abb70f9f0cd28ac96c682f7256afe8",
     "source_manifest_sha256": "4df741e1fb953911d9140546e3a873476035cbe595460df619d0982fc6d479f7",
     "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "unquarantine_b9_to_quotative": {
+      "applied_by": "unquarantine-b7-b9",
+      "lease": "lse_168",
+      "fence": 168,
+      "board_seq": 417,
+      "file": "と (quotation marker).yaml",
+      "file_sha256": "8a3fc3e8c534bf1ebc8efba5e5e29038d326cc5033da6ea4092ae7aac0b525a5",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "merged_into_lp_id": "lp:gram.to.quotative",
+      "merged_into_graph_ref": "data/staged/p1/lp-graph.json",
+      "staged_target_graph_sha256": "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559",
+      "staged_target_content_sha256": "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5",
+      "lp_canonical_sha256": "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c",
+      "p1_source_content_sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
+      "target_reviewer_id": "review-p1-fixes",
+      "target_review_lease": "lse_35",
+      "target_review_fence": 35,
+      "target_review_verdicts_sha256": "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01",
+      "target_review_report_sha256": "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6",
+      "waiver_signed_by": "kg-head-2",
+      "waiver_decision": "DEC-3",
+      "waiver_recommended_by": "review-b10",
+      "waiver_recommendation_board_seq": 362,
+      "waiver_recommendation_report_sha256": "8f135ab3bec3f47e639e1e20cbddce732a8054fbe6b41395df6437597616751e",
+      "waiver_precedent": "data/dispositions/batch4.json :: なり~なり (either... or...).yaml (kg-head-1)",
+      "follow_up": "Queue one non-言う matrix-verb sentence (e.g. 書く or 聞く) in P1 v3; zero new owed_descendant_lp_ids.",
+      "prior_batch9_dispositions_sha256": "159ab25521d822e0f2063a43ea648d9ee191b543581177badee962a440c85344",
+      "remaining_quarantined_files": [
+        "する (to do・make).yaml",
+        "する (cost).yaml",
+        "代わりに (in return).yaml",
+        "代わりに (instead of・in exchange for).yaml",
+        "ものの (although・but).yaml"
+      ]
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 19,
-    "quarantined": 6,
+    "audited_dispositions": 20,
+    "quarantined": 5,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
@@ -52,16 +88,16 @@
     "counts_by_disposition_accepted": {
       "imported": 15,
       "split_imported": 3,
-      "merged_into": 1,
+      "merged_into": 2,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 4,
       "split_imported": 0,
-      "merged_into": 2,
+      "merged_into": 1,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 9 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 9). Under strict Option A, 19/25 zero-defect files are accepted (15 imported + 3 split_imported [注意する, 聞こえる, を以て・をもって] -> 21 LPs / 84 draft prompts, plus 1 accepted merged_into でできる (made of).yaml resolving to data/staged/p3/lp-graph.json lp:lex.dekite-iru.be-made-of with verbatim other_lps_covering_part [lp:gram.de.material] per DEC-2). All 6 remaining files are honestly quarantined citing review-b10 (#362, lse_135): する (to do・make).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.play-sport under quarantined_file_lps and verbatim other_lps_covering_part [lp:lex.suru.do]), する (cost).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.cost under quarantined_file_lps), と (quotation marker).yaml (H-DISP-1 / DEC-3), 代わりに (in return).yaml (D-1), 代わりに (instead of・in exchange for).yaml (H-DISP-2 / DEC-1), and ものの (although・but).yaml (D-2)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 9 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 9). Under strict Option A, 20/25 zero-defect files are accepted: 15 imported + 3 split_imported [注意する, 聞こえる, を以て・をもって] -> 21 LPs / 84 draft prompts, plus 2 accepted merged_into entries: でできる (made of).yaml resolving to data/staged/p3/lp-graph.json lp:lex.dekite-iru.be-made-of with verbatim other_lps_covering_part [lp:gram.de.material] per DEC-2, and と (quotation marker).yaml resolving to data/staged/p1/lp-graph.json lp:gram.to.quotative under kg-head-2's signed DEC-3 waiver (recommended by review-b10 #362, matching batch4.json なり~なり precedent; one non-言う matrix-verb sentence queued for P1 v3). All 5 remaining files are honestly quarantined citing review-b10 (#362, lse_135): する (to do・make).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.play-sport under quarantined_file_lps and verbatim other_lps_covering_part [lp:lex.suru.do]), する (cost).yaml (owed_descendant_lp_ids != [], preserving accepted lp:lex.suru.cost under quarantined_file_lps), 代わりに (in return).yaml (D-1), 代わりに (instead of・in exchange for).yaml (H-DISP-2 / DEC-1), and ものの (although・but).yaml (D-2)."
   },
   "exclusions": [],
   "files": [
@@ -245,7 +281,7 @@
       "jlpt": "N5",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:gram.to.quotative",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/p1/lp-graph.json",
       "merge": {
         "target_lp": "lp:gram.to.quotative",
         "target_pack": "curator-p1-fix/p1-support-pack-v2.json",
@@ -265,7 +301,7 @@
         "not_practised": [
           {
             "part": "と with 思う, 書く and 聞く. The table's row names them next to 言う.",
-            "owner": "lp:gram.to-omou.think for 思う (owed by several packs). 書く and 聞く: one more sentence in the next version of lp:gram.to.quotative.",
+            "owner": "lp:gram.to-omou.think for 思う (owed by several packs). 書く and 聞く: kg-head-2 waived the non-言う matrix-verb gap for this merge per review-b10 DEC-3 and queued one non-言う sentence for P1 v3.",
             "in_legacy_table": true
           }
         ],
@@ -273,12 +309,40 @@
       },
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b10 (#362, lse_135) hold H-DISP-1 (DEC-3): merged_into target lp:gram.to.quotative (P1 v2) uses 言う on 4/4 canonicals vs legacy table listing 言う/思う/書く/聞く/etc. (in_legacy_table: true); held pending explicit waiver or P1 v3 書く/聞く sentence (merged_into_graph_ref: null).",
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.to.quotative",
+          "pack": "p1",
+          "graph_ref": "data/staged/p1/lp-graph.json",
+          "graph_sha256": "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559",
+          "content_ref": "data/staged/p1/content.json",
+          "content_sha256": "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5",
+          "lp_canonical_sha256": "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c",
+          "source_content_sha256": "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3",
+          "author_ids": [
+            "curator-support-a",
+            "curator-p1-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-p1-fixes",
+          "review_lease": "lse_35",
+          "review_fence": 35,
+          "review_verdicts_sha256": "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01",
+          "review_report_sha256": "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6",
+          "prompt_ids": [
+            "st:gram.to.quotative/delayed_1",
+            "st:gram.to.quotative/delayed_2",
+            "st:gram.to.quotative/intro",
+            "st:gram.to.quotative/probe"
+          ]
+        }
+      ],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {},

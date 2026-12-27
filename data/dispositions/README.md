@@ -88,8 +88,8 @@ manifests.
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
 digests across all committed `batch*.json` manifests. Combined across `batch0.json`–`batch9.json`:
-`250` legacy files dispositioned (`207/1,374` audited, `43` quarantined, `1` approved exclusion ->
-`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.52/5.00` Row 1
+`250` legacy files dispositioned (`210/1,374` audited, `40` quarantined, `1` approved exclusion ->
+`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.53/5.00` Row 1
 preview when independently verified).
 
 - **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`112`
@@ -97,7 +97,7 @@ preview when independently verified).
   Batch 1 `Verb[えば]` resolved against `data/staged/morph-bridge/` and Batch 2 `です` resolved
   against `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`).
 - **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files staged under
-  strict Option A (`95` accepted: `24` in `batch5`, `17` in `batch6`, `15` in `batch7`, `20` in
-  `batch8`, `19` in `batch9`; `30` honestly quarantined for open defects, holds, or unauthored
+  strict Option A (`98` accepted: `24` in `batch5`, `17` in `batch6`, `17` in `batch7`, `20` in
+  `batch8`, `20` in `batch9`; `27` honestly quarantined for open defects, holds, or unauthored
   `owed_descendant_lp_ids`, with review-accepted descendants of quarantined files preserved under
   `quarantined_file_lps` in `content.json` and excluded from `lp-graph.json`).

@@ -49,15 +49,23 @@ const P1_SOURCE_CONTENT_SHA256: &str =
     "bb03a638a03706790b2f5a20cb22efea9152704a843d61d2301027b53a2512b3";
 const P1_REVIEW_REPORT_SHA256: &str =
     "ffae86be8302e4f3c34d70c7b9512dd03bab834f8dfc13750afac9c1e48797b6";
+const P1_REVIEW_VERDICTS_SHA256: &str =
+    "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01";
+const P1_GRAPH_REF: &str = "data/staged/p1/lp-graph.json";
+const P1_GRAPH_SHA256: &str = "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559";
+const P1_CONTENT_REF: &str = "data/staged/p1/content.json";
+const P1_CONTENT_SHA256: &str = "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5";
+const P1_TO_QUOT_CANONICAL_SHA256: &str =
+    "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c";
 
 const B9_MERGE_DE_DEKIRU_FILE: &str = "でできる (made of).yaml";
+const B9_MERGE_TO_QUOT_FILE: &str = "と (quotation marker).yaml";
 const B9_SPLIT_CHUUI_FILE: &str = "注意する (to pay attention・to warn・to caution).yaml";
 const B9_SPLIT_KIKOERU_FILE: &str = "聞こえる (to be audible).yaml";
 const B9_SPLIT_WO_MOTTE_FILE: &str = "を以て・をもって (by means of・with).yaml";
 
 const B9_QUAR_SURU_DO_FILE: &str = "する (to do・make).yaml";
 const B9_QUAR_SURU_COST_FILE: &str = "する (cost).yaml";
-const B9_QUAR_TO_QUOT_FILE: &str = "と (quotation marker).yaml";
 const B9_QUAR_KAWARI_IN_RETURN_FILE: &str = "代わりに (in return).yaml";
 const B9_QUAR_KAWARI_EXCHANGE_FILE: &str = "代わりに (instead of・in exchange for).yaml";
 const B9_QUAR_MONO_NO_FILE: &str = "ものの (although・but).yaml";
@@ -258,6 +266,26 @@ struct Batch9Provenance {
     source_content_sha256: String,
     source_manifest_sha256: String,
     legacy_prose_copied: bool,
+    unquarantine_b9_to_quotative: UnquarantineB9ToQuotative,
+}
+
+#[derive(Debug, Deserialize)]
+struct UnquarantineB9ToQuotative {
+    applied_by: String,
+    lease: String,
+    fence: u64,
+    file: String,
+    merged_into_lp_id: String,
+    merged_into_graph_ref: String,
+    staged_target_graph_sha256: String,
+    staged_target_content_sha256: String,
+    lp_canonical_sha256: String,
+    target_reviewer_id: String,
+    target_review_verdicts_sha256: String,
+    target_review_report_sha256: String,
+    waiver_signed_by: String,
+    waiver_decision: String,
+    waiver_recommended_by: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -299,6 +327,8 @@ struct Batch9Entry {
     quarantine_reason: Option<String>,
     descendant_lp_ids: Vec<String>,
     owed_descendant_lp_ids: Vec<String>,
+    #[serde(default)]
+    staged_target_refs: Vec<StagedTargetRef>,
     covered_by_files: Vec<String>,
     exclusion_approval: Option<ExclusionApproval>,
     descendant_lp_verdicts: BTreeMap<String, String>,
@@ -307,6 +337,23 @@ struct Batch9Entry {
     review_verdicts_sha256: String,
     source_rights_notes: SourceRightsNotes,
     merge_locks: Vec<MergeLock>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StagedTargetRef {
+    lp_id: String,
+    pack: String,
+    graph_ref: String,
+    graph_sha256: String,
+    content_ref: String,
+    content_sha256: String,
+    lp_canonical_sha256: String,
+    source_content_sha256: String,
+    review_verdict: String,
+    reviewer_id: String,
+    review_verdicts_sha256: String,
+    review_report_sha256: String,
+    prompt_ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -320,9 +367,17 @@ struct MergeMetadata {
     #[serde(default)]
     target_review: Option<TargetReview>,
     #[serde(default)]
+    not_practised: Vec<NotPractisedEntry>,
+    #[serde(default)]
     also_needs: Vec<AlsoNeedsEntry>,
     #[serde(default)]
     covers_whole_table: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+struct NotPractisedEntry {
+    owner: String,
+    in_legacy_table: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -647,12 +702,31 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     );
     assert_eq!(prov.source_content_sha256, B9_SOURCE_CONTENT_SHA256);
     assert_eq!(prov.source_manifest_sha256, B9_SOURCE_MANIFEST_SHA256);
+    let promo = &prov.unquarantine_b9_to_quotative;
+    assert_eq!(promo.applied_by, "unquarantine-b7-b9");
+    assert_eq!(promo.lease, "lse_168");
+    assert_eq!(promo.fence, 168);
+    assert_eq!(promo.file, B9_MERGE_TO_QUOT_FILE);
+    assert_eq!(promo.merged_into_lp_id, "lp:gram.to.quotative");
+    assert_eq!(promo.merged_into_graph_ref, P1_GRAPH_REF);
+    assert_eq!(promo.staged_target_graph_sha256, P1_GRAPH_SHA256);
+    assert_eq!(promo.staged_target_content_sha256, P1_CONTENT_SHA256);
+    assert_eq!(promo.lp_canonical_sha256, P1_TO_QUOT_CANONICAL_SHA256);
+    assert_eq!(promo.target_reviewer_id, "review-p1-fixes");
+    assert_eq!(
+        promo.target_review_verdicts_sha256,
+        P1_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(promo.target_review_report_sha256, P1_REVIEW_REPORT_SHA256);
+    assert_eq!(promo.waiver_signed_by, "kg-head-2");
+    assert_eq!(promo.waiver_decision, "DEC-3");
+    assert_eq!(promo.waiver_recommended_by, "review-b10");
 
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 19);
-    assert_eq!(sum.quarantined, 6);
+    assert_eq!(sum.audited_dispositions, 20);
+    assert_eq!(sum.quarantined, 5);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
@@ -710,6 +784,9 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         assert_eq!(entry.review_verdicts_sha256, B9_REVIEW_VERDICTS_SHA256);
         assert_eq!(entry.source_rights_notes.text_copied, "none");
         assert!(entry.exclusion_approval.is_none(), "{}", entry.file);
+        if entry.file != B9_MERGE_TO_QUOT_FILE {
+            assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
+        }
         assert_eq!(
             entry.descendant_lp_verdicts.len(),
             entry.descendant_lp_ids.len(),
@@ -827,11 +904,11 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         assert_eq!(tr.sha256, P3_REVIEW_REPORT_SHA256);
                         merged_acc += 1;
                     }
-                    B9_QUAR_TO_QUOT_FILE => {
-                        assert_eq!(entry.status, "quarantined");
-                        assert_eq!(entry.disposition_verdict, "hold");
+                    B9_MERGE_TO_QUOT_FILE => {
+                        assert_eq!(entry.status, "accepted");
+                        assert_eq!(entry.disposition_verdict, "accept");
                         assert_eq!(target_lp, "lp:gram.to.quotative");
-                        assert!(entry.merged_into_graph_ref.is_none());
+                        assert_eq!(entry.merged_into_graph_ref.as_deref(), Some(P1_GRAPH_REF));
                         assert_eq!(
                             merge.target_pack_sha256.as_deref(),
                             Some(P1_SOURCE_CONTENT_SHA256)
@@ -839,7 +916,31 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         let tr = merge.target_review.as_ref().expect("p1 target_review");
                         assert_eq!(tr.verdict, "accept");
                         assert_eq!(tr.sha256, P1_REVIEW_REPORT_SHA256);
-                        merged_quar += 1;
+                        assert_eq!(merge.not_practised.len(), 1);
+                        assert!(merge.not_practised[0].in_legacy_table);
+                        assert!(
+                            merge.not_practised[0]
+                                .owner
+                                .contains("kg-head-2 waived the non-言う matrix-verb gap")
+                        );
+                        assert!(merge.not_practised[0].owner.contains("DEC-3"));
+                        assert!(merge.not_practised[0].owner.contains("P1 v3"));
+                        assert_eq!(entry.staged_target_refs.len(), 1);
+                        let tref = &entry.staged_target_refs[0];
+                        assert_eq!(tref.lp_id, target_lp);
+                        assert_eq!(tref.pack, "p1");
+                        assert_eq!(tref.graph_ref, P1_GRAPH_REF);
+                        assert_eq!(tref.graph_sha256, P1_GRAPH_SHA256);
+                        assert_eq!(tref.content_ref, P1_CONTENT_REF);
+                        assert_eq!(tref.content_sha256, P1_CONTENT_SHA256);
+                        assert_eq!(tref.lp_canonical_sha256, P1_TO_QUOT_CANONICAL_SHA256);
+                        assert_eq!(tref.source_content_sha256, P1_SOURCE_CONTENT_SHA256);
+                        assert_eq!(tref.review_verdict, "accept");
+                        assert_eq!(tref.reviewer_id, "review-p1-fixes");
+                        assert_eq!(tref.review_verdicts_sha256, P1_REVIEW_VERDICTS_SHA256);
+                        assert_eq!(tref.review_report_sha256, P1_REVIEW_REPORT_SHA256);
+                        assert_eq!(tref.prompt_ids.len(), 4);
+                        merged_acc += 1;
                     }
                     B9_QUAR_KAWARI_EXCHANGE_FILE => {
                         assert_eq!(entry.status, "quarantined");
@@ -931,14 +1032,14 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 19);
-    assert_eq!(quarantined, 6);
+    assert_eq!(accepted, 20);
+    assert_eq!(quarantined, 5);
     assert_eq!(imported_acc, 15);
     assert_eq!(imported_quar, 4);
     assert_eq!(split_acc, 3);
     assert_eq!(split_quar, 0);
-    assert_eq!(merged_acc, 1);
-    assert_eq!(merged_quar, 2);
+    assert_eq!(merged_acc, 2);
+    assert_eq!(merged_quar, 1);
     assert_eq!(seen_lps.len(), 25);
     assert_eq!(
         split_files,
@@ -953,7 +1054,6 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         BTreeSet::from([
             B9_QUAR_SURU_DO_FILE,
             B9_QUAR_SURU_COST_FILE,
-            B9_QUAR_TO_QUOT_FILE,
             B9_QUAR_KAWARI_IN_RETURN_FILE,
             B9_QUAR_KAWARI_EXCHANGE_FILE,
             B9_QUAR_MONO_NO_FILE,
@@ -1072,13 +1172,13 @@ fn batch9_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(19));
+    assert_eq!(r1.numerator, Some(20));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(6));
+    assert_eq!(r1.quarantined, Some(5));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 19 / 1374) = floor(6650 / 1374) = 4 centipoints = 0.04 pts.
-    assert!((r1.earned_points - 0.04).abs() < 1e-12);
+    // floor(350 * 20 / 1374) = floor(7000 / 1374) = 5 centipoints = 0.05 pts.
+    assert!((r1.earned_points - 0.05).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
@@ -1140,8 +1240,8 @@ fn batch9_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + b8.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 151);
-    assert_eq!(combined_quarantined, 24);
+    assert_eq!(combined_audited, 152);
+    assert_eq!(combined_quarantined, 23);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 35);
@@ -1233,12 +1333,12 @@ fn batch9_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(151));
+    assert_eq!(cr1.numerator, Some(152));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(24));
+    assert_eq!(cr1.quarantined, Some(23));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 151 / 1374) = floor(52850 / 1374) = 38 centipoints = 0.38 pts.
+    // floor(350 * 152 / 1374) = floor(53200 / 1374) = 38 centipoints = 0.38 pts.
     assert!((cr1.earned_points - 0.38).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1645,17 +1745,20 @@ fn batch9_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
 
     let resolve_staged = |graph_ref: &str| -> &LpGraph {
         match graph_ref {
+            P1_GRAPH_REF => &staged_graphs["p1"],
             "data/staged/p3/lp-graph.json" => &staged_graphs["p3"],
             "data/staged/bridge-b/lp-graph.json" => &staged_graphs["bridge-b"],
             other => panic!("unexpected staged graph ref {other}"),
         }
     };
 
+    let mut accepted_merges = 0_usize;
     for entry in manifest
         .files
         .iter()
         .filter(|e| e.disposition == "merged_into" && e.status == "accepted")
     {
+        accepted_merges += 1;
         let graph_ref = entry
             .merged_into_graph_ref
             .as_deref()
@@ -1680,7 +1783,31 @@ fn batch9_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
                 });
             assert_eq!(prompt.target_lp, tid_key, "{sid}");
         }
+        for tref in &entry.staged_target_refs {
+            let tref_graph = resolve_staged(&tref.graph_ref);
+            let tref_lp_key = LpId::from(tref.lp_id.as_str());
+            assert!(
+                tref_graph.nodes.contains_key(&tref_lp_key),
+                "{}: missing staged_target_refs LP {} in {}",
+                entry.file,
+                tref.lp_id,
+                tref.graph_ref
+            );
+            for pid in &tref.prompt_ids {
+                let prompt = tref_graph
+                    .prompts
+                    .get(&PromptId::from(pid.as_str()))
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "{}: missing staged_target_refs prompt {pid} in {}",
+                            entry.file, tref.graph_ref
+                        )
+                    });
+                assert_eq!(prompt.target_lp, tref_lp_key, "{pid}");
+            }
+        }
     }
+    assert_eq!(accepted_merges, 2);
 
     for entry in &manifest.files {
         for other in &entry.other_lps_covering_part {

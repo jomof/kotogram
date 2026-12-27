@@ -43,16 +43,32 @@ const B0_REVIEW_REPORT_SHA256: &str =
     "4cd6b2a6150b8a411d2420767023ad2617d82a4cdd857c1d63fab31b61bbdb56";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
+const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
+const B8_GRAPH_SHA256: &str = "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
+const B8_CONTENT_REF: &str = "data/staged/batch8/content.json";
+const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
+const B8_REVIEW_VERDICTS_SHA256: &str =
+    "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
+const B8_REVIEW_REPORT_SHA256: &str =
+    "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db";
+const B8_TE_ARU_CANONICAL_SHA256: &str =
+    "edf89a1d294fece3e96bd1fb56d66c284d384d47c68aec7beb08d93151b05d64";
+const B8_TE_MIRU_CANONICAL_SHA256: &str =
+    "e1d82e5d1b64599568755dc3171dedc7b3158d38d3eee184b14d4bcd47f7adc2";
+const B7_MERGE_REVIEW_VERDICTS_SHA256: &str =
+    "7fa17d65ab7575947d05c3d38a82e58a8a433586e19ab7af295ccb94cca7565e";
+const B7_MERGE_REVIEW_REPORT_SHA256: &str =
+    "a31280abf4327275a79776a90182aa36c204230f64cffc9b447f940d1ee47e04";
 
 const B7_MERGE_NO_POSSESSIVE_FILE: &str = "の (possessive).yaml";
+const B7_MERGE_TE_ARU_FILE: &str = "てある (resultant state).yaml";
+const B7_MERGE_TE_MIRU_FILE: &str = "Verb[てみる] (try doing).yaml";
 const B7_SPLIT_MADE_FILE: &str = "まで (even to the extent).yaml";
 const B7_SPLIT_I_ADJ_KU_FILE: &str = "い-Adjective (connecting and adverbial form).yaml";
 const B7_SPLIT_KOTO_DE_MEANS_FILE: &str = "ことで (by means of).yaml";
 const B7_SPLIT_ITTAN_FILE: &str = "一旦 (once・for the time being).yaml";
 
 const B7_QUAR_TEOKU_TOKU_FILE: &str = "Verb[ておく・とく] (preparation・advance action).yaml";
-const B7_QUAR_TE_ARU_FILE: &str = "てある (resultant state).yaml";
-const B7_QUAR_TE_MIRU_FILE: &str = "Verb[てみる] (try doing).yaml";
 const B7_QUAR_KURAI_FILE: &str = "くらい (approximate quantity or degree).yaml";
 const B7_QUAR_TE_AGERU_FILE: &str = "[Verb-て]あげる (to do for someone, outward).yaml";
 const B7_QUAR_KOTO_DE_CAUSE_FILE: &str = "ことで (because of).yaml";
@@ -246,6 +262,25 @@ struct Batch7Provenance {
     source_content_sha256: String,
     source_manifest_sha256: String,
     legacy_prose_copied: bool,
+    unquarantine_b7_b8_merges: UnquarantineB7B8Merges,
+}
+
+#[derive(Debug, Deserialize)]
+struct UnquarantineB7B8Merges {
+    applied_by: String,
+    lease: String,
+    fence: u64,
+    merge_reviewer_id: String,
+    merge_review_lease: String,
+    merge_review_fence: u64,
+    merge_review_verdicts_sha256: String,
+    merge_review_report_sha256: String,
+    staged_target_graph_ref: String,
+    staged_target_graph_sha256: String,
+    staged_target_content_sha256: String,
+    target_reviewer_id: String,
+    target_review_verdicts_sha256: String,
+    target_review_report_sha256: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -287,6 +322,8 @@ struct Batch7Entry {
     quarantine_reason: Option<String>,
     descendant_lp_ids: Vec<String>,
     owed_descendant_lp_ids: Vec<String>,
+    #[serde(default)]
+    staged_target_refs: Vec<StagedTargetRef>,
     exclusion_approval: Option<ExclusionApproval>,
     descendant_lp_verdicts: BTreeMap<String, String>,
     author_ids: Vec<String>,
@@ -294,6 +331,23 @@ struct Batch7Entry {
     review_verdicts_sha256: String,
     source_rights_notes: SourceRightsNotes,
     merge_locks: Vec<MergeLock>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StagedTargetRef {
+    lp_id: String,
+    pack: String,
+    graph_ref: String,
+    graph_sha256: String,
+    content_ref: String,
+    content_sha256: String,
+    lp_canonical_sha256: String,
+    source_content_sha256: String,
+    review_verdict: String,
+    reviewer_id: String,
+    review_verdicts_sha256: String,
+    review_report_sha256: String,
+    prompt_ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -619,12 +673,36 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     );
     assert_eq!(prov.source_content_sha256, B7_SOURCE_CONTENT_SHA256);
     assert_eq!(prov.source_manifest_sha256, B7_SOURCE_MANIFEST_SHA256);
+    let promo = &prov.unquarantine_b7_b8_merges;
+    assert_eq!(promo.applied_by, "unquarantine-b7-b9");
+    assert_eq!(promo.lease, "lse_168");
+    assert_eq!(promo.fence, 168);
+    assert_eq!(promo.merge_reviewer_id, "review-b7-b8-merges");
+    assert_eq!(promo.merge_review_lease, "lse_164");
+    assert_eq!(promo.merge_review_fence, 164);
+    assert_eq!(
+        promo.merge_review_verdicts_sha256,
+        B7_MERGE_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(
+        promo.merge_review_report_sha256,
+        B7_MERGE_REVIEW_REPORT_SHA256
+    );
+    assert_eq!(promo.staged_target_graph_ref, B8_GRAPH_REF);
+    assert_eq!(promo.staged_target_graph_sha256, B8_GRAPH_SHA256);
+    assert_eq!(promo.staged_target_content_sha256, B8_CONTENT_SHA256);
+    assert_eq!(promo.target_reviewer_id, "review-b9");
+    assert_eq!(
+        promo.target_review_verdicts_sha256,
+        B8_REVIEW_VERDICTS_SHA256
+    );
+    assert_eq!(promo.target_review_report_sha256, B8_REVIEW_REPORT_SHA256);
 
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 15);
-    assert_eq!(sum.quarantined, 10);
+    assert_eq!(sum.audited_dispositions, 17);
+    assert_eq!(sum.quarantined, 8);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
@@ -653,7 +731,7 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let mut split_acc = 0_u64;
     let split_quar = 0_u64;
     let mut merged_acc = 0_u64;
-    let mut merged_quar = 0_u64;
+    let merged_quar = 0_u64;
     let mut split_files = BTreeSet::new();
     let mut quarantined_files = BTreeSet::new();
     let mut seen_locks: BTreeSet<(&str, u64, &str)> = BTreeSet::new();
@@ -671,14 +749,26 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         assert!(seen_shas.insert(entry.sha256.as_str()), "{}", entry.sha256);
         assert!(valid_bands.contains(entry.jlpt.as_str()), "{}", entry.file);
         assert_eq!(entry.author_ids, vec!["curator-b8"]);
-        assert_eq!(entry.reviewer_id, "review-b8");
+        if matches!(
+            entry.file.as_str(),
+            B7_MERGE_TE_ARU_FILE | B7_MERGE_TE_MIRU_FILE
+        ) {
+            assert_eq!(entry.reviewer_id, "review-b7-b8-merges");
+            assert_eq!(
+                entry.review_verdicts_sha256,
+                B7_MERGE_REVIEW_VERDICTS_SHA256
+            );
+        } else {
+            assert_eq!(entry.reviewer_id, "review-b8");
+            assert_eq!(entry.review_verdicts_sha256, B7_REVIEW_VERDICTS_SHA256);
+            assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
+        }
         assert!(
             entry
                 .author_ids
                 .iter()
                 .all(|a| !a.eq_ignore_ascii_case(&entry.reviewer_id))
         );
-        assert_eq!(entry.review_verdicts_sha256, B7_REVIEW_VERDICTS_SHA256);
         assert_eq!(entry.source_rights_notes.text_copied, "none");
         assert!(entry.owed_descendant_lp_ids.is_empty(), "{}", entry.file);
         assert!(entry.exclusion_approval.is_none(), "{}", entry.file);
@@ -822,27 +912,66 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         );
                         merged_acc += 1;
                     }
-                    B7_QUAR_TE_ARU_FILE => {
-                        assert_eq!(entry.status, "quarantined");
-                        assert_eq!(entry.disposition_verdict, "hold");
+                    B7_MERGE_TE_ARU_FILE => {
+                        assert_eq!(entry.status, "accepted");
+                        assert_eq!(entry.disposition_verdict, "accept");
                         assert_eq!(target_lp, "lp:gram.te-aru.intentional-result");
-                        assert!(entry.merged_into_graph_ref.is_none());
+                        assert_eq!(entry.merged_into_graph_ref.as_deref(), Some(B8_GRAPH_REF));
                         assert_eq!(merge.target_pack_sha256, B8_SOURCE_CONTENT_SHA256);
-                        assert_eq!(merge.target_review.verdict, "pending");
-                        assert!(merge.target_review.sha256.is_none());
+                        assert_eq!(merge.target_review.verdict, "accept");
+                        assert_eq!(
+                            merge.target_review.sha256.as_deref(),
+                            Some(B8_REVIEW_REPORT_SHA256)
+                        );
                         assert!(merge.covers_whole_table);
-                        merged_quar += 1;
+                        assert_eq!(merge.not_practised.len(), 2);
+                        assert!(merge.not_practised.iter().all(|np| !np.in_legacy_table));
+                        assert_eq!(entry.staged_target_refs.len(), 1);
+                        let tref = &entry.staged_target_refs[0];
+                        assert_eq!(tref.lp_id, target_lp);
+                        assert_eq!(tref.pack, "batch8");
+                        assert_eq!(tref.graph_ref, B8_GRAPH_REF);
+                        assert_eq!(tref.graph_sha256, B8_GRAPH_SHA256);
+                        assert_eq!(tref.content_ref, B8_CONTENT_REF);
+                        assert_eq!(tref.content_sha256, B8_CONTENT_SHA256);
+                        assert_eq!(tref.lp_canonical_sha256, B8_TE_ARU_CANONICAL_SHA256);
+                        assert_eq!(tref.source_content_sha256, B8_SOURCE_CONTENT_SHA256);
+                        assert_eq!(tref.review_verdict, "accept");
+                        assert_eq!(tref.reviewer_id, "review-b9");
+                        assert_eq!(tref.review_verdicts_sha256, B8_REVIEW_VERDICTS_SHA256);
+                        assert_eq!(tref.review_report_sha256, B8_REVIEW_REPORT_SHA256);
+                        assert_eq!(tref.prompt_ids.len(), 4);
+                        merged_acc += 1;
                     }
-                    B7_QUAR_TE_MIRU_FILE => {
-                        assert_eq!(entry.status, "quarantined");
-                        assert_eq!(entry.disposition_verdict, "hold");
+                    B7_MERGE_TE_MIRU_FILE => {
+                        assert_eq!(entry.status, "accepted");
+                        assert_eq!(entry.disposition_verdict, "accept");
                         assert_eq!(target_lp, "lp:gram.te-miru.attempt");
-                        assert!(entry.merged_into_graph_ref.is_none());
+                        assert_eq!(entry.merged_into_graph_ref.as_deref(), Some(B8_GRAPH_REF));
                         assert_eq!(merge.target_pack_sha256, B8_SOURCE_CONTENT_SHA256);
-                        assert_eq!(merge.target_review.verdict, "pending");
-                        assert!(merge.target_review.sha256.is_none());
+                        assert_eq!(merge.target_review.verdict, "accept");
+                        assert_eq!(
+                            merge.target_review.sha256.as_deref(),
+                            Some(B8_REVIEW_REPORT_SHA256)
+                        );
                         assert!(merge.covers_whole_table);
-                        merged_quar += 1;
+                        assert!(merge.not_practised.is_empty());
+                        assert_eq!(entry.staged_target_refs.len(), 1);
+                        let tref = &entry.staged_target_refs[0];
+                        assert_eq!(tref.lp_id, target_lp);
+                        assert_eq!(tref.pack, "batch8");
+                        assert_eq!(tref.graph_ref, B8_GRAPH_REF);
+                        assert_eq!(tref.graph_sha256, B8_GRAPH_SHA256);
+                        assert_eq!(tref.content_ref, B8_CONTENT_REF);
+                        assert_eq!(tref.content_sha256, B8_CONTENT_SHA256);
+                        assert_eq!(tref.lp_canonical_sha256, B8_TE_MIRU_CANONICAL_SHA256);
+                        assert_eq!(tref.source_content_sha256, B8_SOURCE_CONTENT_SHA256);
+                        assert_eq!(tref.review_verdict, "accept");
+                        assert_eq!(tref.reviewer_id, "review-b9");
+                        assert_eq!(tref.review_verdicts_sha256, B8_REVIEW_VERDICTS_SHA256);
+                        assert_eq!(tref.review_report_sha256, B8_REVIEW_REPORT_SHA256);
+                        assert_eq!(tref.prompt_ids.len(), 4);
+                        merged_acc += 1;
                     }
                     other => panic!("unexpected merged_into entry {other}"),
                 }
@@ -863,14 +992,14 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 15);
-    assert_eq!(quarantined, 10);
+    assert_eq!(accepted, 17);
+    assert_eq!(quarantined, 8);
     assert_eq!(imported_acc, 10);
     assert_eq!(imported_quar, 8);
     assert_eq!(split_acc, 4);
     assert_eq!(split_quar, 0);
-    assert_eq!(merged_acc, 1);
-    assert_eq!(merged_quar, 2);
+    assert_eq!(merged_acc, 3);
+    assert_eq!(merged_quar, 0);
     assert_eq!(seen_lps.len(), 26);
     assert_eq!(
         split_files,
@@ -885,8 +1014,6 @@ fn batch7_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         quarantined_files,
         BTreeSet::from([
             B7_QUAR_TEOKU_TOKU_FILE,
-            B7_QUAR_TE_ARU_FILE,
-            B7_QUAR_TE_MIRU_FILE,
             B7_QUAR_KURAI_FILE,
             B7_QUAR_TE_AGERU_FILE,
             B7_QUAR_KOTO_DE_CAUSE_FILE,
@@ -1027,13 +1154,13 @@ fn batch7_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(15));
+    assert_eq!(r1.numerator, Some(17));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(10));
+    assert_eq!(r1.quarantined, Some(8));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 15 / 1374) = floor(5250 / 1374) = 3 centipoints = 0.03 pts.
-    assert!((r1.earned_points - 0.03).abs() < 1e-12);
+    // floor(350 * 17 / 1374) = floor(5950 / 1374) = 4 centipoints = 0.04 pts.
+    assert!((r1.earned_points - 0.04).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
@@ -1095,8 +1222,8 @@ fn batch7_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + b8.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 147);
-    assert_eq!(combined_quarantined, 28);
+    assert_eq!(combined_audited, 149);
+    assert_eq!(combined_quarantined, 26);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 36);
@@ -1188,12 +1315,12 @@ fn batch7_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(147));
+    assert_eq!(cr1.numerator, Some(149));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(28));
+    assert_eq!(cr1.quarantined, Some(26));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 147 / 1374) = floor(51450 / 1374) = 37 centipoints = 0.37 pts.
+    // floor(350 * 149 / 1374) = floor(52150 / 1374) = 37 centipoints = 0.37 pts.
     assert!((cr1.earned_points - 0.37).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1588,33 +1715,56 @@ fn batch7_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "planted cross-pack cycle must be caught as UnsatisfiableAndOrCycle"
     );
 
+    let mut accepted_merges = 0_usize;
     for entry in manifest
         .files
         .iter()
         .filter(|e| e.disposition == "merged_into" && e.status == "accepted")
     {
-        assert_eq!(entry.file, B7_MERGE_NO_POSSESSIVE_FILE);
-        assert_eq!(
-            entry.merged_into_graph_ref.as_deref(),
-            Some("data/staged/batch0/lp-graph.json")
-        );
-        let b0_graph = &staged_graphs["batch0"];
+        accepted_merges += 1;
+        let (expected_ref, target_graph) = match entry.file.as_str() {
+            B7_MERGE_NO_POSSESSIVE_FILE => {
+                ("data/staged/batch0/lp-graph.json", &staged_graphs["batch0"])
+            }
+            B7_MERGE_TE_ARU_FILE | B7_MERGE_TE_MIRU_FILE => {
+                (B8_GRAPH_REF, &staged_graphs["batch8"])
+            }
+            other => panic!("unexpected accepted merged_into entry {other}"),
+        };
+        assert_eq!(entry.merged_into_graph_ref.as_deref(), Some(expected_ref));
         let tid = entry.merged_into_lp_id.as_deref().expect("target_lp");
         let tid_key = LpId::from(tid);
         assert!(
-            b0_graph.nodes.contains_key(&tid_key),
-            "missing target LP {tid} in data/staged/batch0/lp-graph.json"
+            target_graph.nodes.contains_key(&tid_key),
+            "missing target LP {tid} in {expected_ref}"
         );
         for sid in &entry.merge.as_ref().expect("merge").target_sentences {
-            let prompt = b0_graph
+            let prompt = target_graph
                 .prompts
                 .get(&PromptId::from(sid.as_str()))
-                .unwrap_or_else(|| {
-                    panic!("missing target sentence {sid} in data/staged/batch0/lp-graph.json")
-                });
+                .unwrap_or_else(|| panic!("missing target sentence {sid} in {expected_ref}"));
             assert_eq!(prompt.target_lp, tid_key, "{sid}");
         }
+        for tref in &entry.staged_target_refs {
+            assert_eq!(tref.graph_ref, expected_ref);
+            let tref_lp_key = LpId::from(tref.lp_id.as_str());
+            assert!(
+                target_graph.nodes.contains_key(&tref_lp_key),
+                "missing staged_target_refs LP {} in {expected_ref}",
+                tref.lp_id
+            );
+            for pid in &tref.prompt_ids {
+                let prompt = target_graph
+                    .prompts
+                    .get(&PromptId::from(pid.as_str()))
+                    .unwrap_or_else(|| {
+                        panic!("missing staged_target_refs prompt {pid} in {expected_ref}")
+                    });
+                assert_eq!(prompt.target_lp, tref_lp_key, "{pid}");
+            }
+        }
     }
+    assert_eq!(accepted_merges, 3);
 
     let b4_graph = &staged_graphs["batch4"];
     assert!(

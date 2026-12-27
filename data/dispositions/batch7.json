@@ -23,13 +23,64 @@
     "source_content_sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b",
     "source_manifest_sha256": "7ca2c5b7c1919cd4a92d1203e87c5e963cc7a9f25d73c6a9625d8cf374e465dd",
     "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "unquarantine_b7_b8_merges": {
+      "applied_by": "unquarantine-b7-b9",
+      "lease": "lse_168",
+      "fence": 168,
+      "board_seq": 417,
+      "files": [
+        {
+          "file": "てある (resultant state).yaml",
+          "file_sha256": "0953e4c9363fa5599d3d6626a7171ff8fc6a7c6807c2d83dde20f08c48f46c9e",
+          "promoted_status_from": "quarantined",
+          "promoted_status_to": "accepted",
+          "merged_into_lp_id": "lp:gram.te-aru.intentional-result",
+          "merged_into_graph_ref": "data/staged/batch8/lp-graph.json",
+          "lp_canonical_sha256": "edf89a1d294fece3e96bd1fb56d66c284d384d47c68aec7beb08d93151b05d64"
+        },
+        {
+          "file": "Verb[てみる] (try doing).yaml",
+          "file_sha256": "cd7ebfaf5fa9b92125b8cb663c0c05b4af1641ade0343ee1745bd575c0978817",
+          "promoted_status_from": "quarantined",
+          "promoted_status_to": "accepted",
+          "merged_into_lp_id": "lp:gram.te-miru.attempt",
+          "merged_into_graph_ref": "data/staged/batch8/lp-graph.json",
+          "lp_canonical_sha256": "e1d82e5d1b64599568755dc3171dedc7b3158d38d3eee184b14d4bcd47f7adc2"
+        }
+      ],
+      "merge_reviewer_id": "review-b7-b8-merges",
+      "merge_review_lease": "lse_164",
+      "merge_review_fence": 164,
+      "merge_review_verdicts_sha256": "7fa17d65ab7575947d05c3d38a82e58a8a433586e19ab7af295ccb94cca7565e",
+      "merge_review_report_sha256": "a31280abf4327275a79776a90182aa36c204230f64cffc9b447f940d1ee47e04",
+      "staged_target_graph_ref": "data/staged/batch8/lp-graph.json",
+      "staged_target_graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+      "staged_target_content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+      "batch8_source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+      "target_reviewer_id": "review-b9",
+      "target_review_lease": "lse_128",
+      "target_review_fence": 128,
+      "target_review_verdicts_sha256": "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9",
+      "target_review_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+      "prior_batch7_dispositions_sha256": "2b3d78dcbd222e63c281f2f33c4bc17800ce7dbf2df649bea8508196ddaf5be1",
+      "remaining_quarantined_files": [
+        "くらい (approximate quantity or degree).yaml",
+        "[Verb-て]あげる (to do for someone, outward).yaml",
+        "Verb[ておく・とく] (preparation・advance action).yaml",
+        "ことで (because of).yaml",
+        "だって (but, however).yaml",
+        "ぬ (classical negative auxiliary).yaml",
+        "にも〜ない (try but cannot).yaml",
+        "をいいことに (taking advantage).yaml"
+      ]
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 15,
-    "quarantined": 10,
+    "audited_dispositions": 17,
+    "quarantined": 8,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
@@ -52,16 +103,16 @@
     "counts_by_disposition_accepted": {
       "imported": 10,
       "split_imported": 4,
-      "merged_into": 1,
+      "merged_into": 3,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 8,
       "split_imported": 0,
-      "merged_into": 2,
+      "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 7 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 7). Under strict Option A, 15/25 zero-defect files are accepted (10 imported + 4 split_imported -> 18 LPs / 72 sentences, plus 1 accepted merged_into の (possessive) resolving to data/staged/batch0/lp-graph.json lp:gram.no.noun-link with verbatim covers_whole_table=false and Batch 4 kara-no/to-no note). All 10 remaining files are honestly quarantined citing review-b8 (#351, lse_129/lse_132): Verb[ておく・とく] awaiting Batch 8 lp:gram.te-oku.preparatory D-1 fix (preserving accepted lp:morph.contraction.teku-toku under quarantined_file_lps and omitting it from lp-graph.json), てある and Verb[てみる] (pending target_review re-pin/re-check against staged Batch 8, merged_into_graph_ref=null), くらい (D-8), [Verb-て]あげる (D-6 + H-2), ことで (because of) (H-1), だって (but, however) (hold + D-7), ぬ (D-2/D-3), にも〜ない (D-1), and をいいことに (D-4/D-5)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 7 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 7). Under strict Option A, 17/25 zero-defect files are accepted: 10 imported + 4 split_imported -> 18 LPs / 72 sentences, plus 3 accepted merged_into entries: の (possessive) resolving to data/staged/batch0/lp-graph.json lp:gram.no.noun-link (with verbatim covers_whole_table=false and Batch 4 kara-no/to-no note), and てある (resultant state) + Verb[てみる] (try doing) resolving to data/staged/batch8/lp-graph.json lp:gram.te-aru.intentional-result and lp:gram.te-miru.attempt (promoted after Batch 8 staging, review-b9 #337 4/0/0 accept, and independent merge re-review review-b7-b8-merges lse_164 2/0/0 accept, covers_whole_table=true). All 8 remaining files are honestly quarantined citing review-b8 (#351, lse_129/lse_132): Verb[ておく・とく] awaiting Batch 8 lp:gram.te-oku.preparatory D-1 fix (preserving accepted lp:morph.contraction.teku-toku under quarantined_file_lps and omitting it from lp-graph.json), くらい (D-8), [Verb-て]あげる (D-6 + H-2), ことで (because of) (H-1), だって (but, however) (hold + D-7), ぬ (D-2/D-3), にも〜ない (D-1), and をいいことに (D-4/D-5)."
   },
   "exclusions": [],
   "files": [
@@ -341,7 +392,7 @@
       "jlpt": "N4",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:gram.te-aru.intentional-result",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/batch8/lp-graph.json",
       "merge": {
         "target_lp": "lp:gram.te-aru.intentional-result",
         "target_pack": "curator-b9/batch8-content.json",
@@ -353,31 +404,71 @@
           "st:b8.gram.te-aru.intentional-result/delayed_2"
         ],
         "target_review": {
-          "verdict": "pending",
-          "sentences": "not reviewed yet",
-          "report": null,
-          "sha256": null
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-b9/review-report.md",
+          "sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db"
         },
-        "not_practised": [],
+        "not_practised": [
+          {
+            "part": "Object marked with を before てある (mentioned as 'sometimes を' in the Batch 8 intro).",
+            "owner": "lp:gram.te-aru.intentional-result: optional in a future revision. It isn't in the legacy formation table, so it doesn't block the merge.",
+            "in_legacy_table": false
+          },
+          {
+            "part": "Negative polarity (てありません / てない / てありませんでした / てなかった); all four Batch 8 sentences are affirmative.",
+            "owner": "Compositional negation of auxiliary ある (lp:exc.aru.negative / lp:morph.polite-neg.masen). It isn't in the legacy formation table, so it doesn't block the merge.",
+            "in_legacy_table": false
+          }
+        ],
         "covers_whole_table": true,
         "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
       },
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b8 (#351, lse_129/lse_132) disposition hold: batch7-dispositions.json still records target_review.verdict='pending' against Batch 8 lp:gram.te-aru.intentional-result; held awaiting re-pin to staged Batch 8 and independent re-check (merged_into_graph_ref=null).",
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.te-aru.intentional-result",
+          "pack": "batch8",
+          "graph_ref": "data/staged/batch8/lp-graph.json",
+          "graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+          "content_ref": "data/staged/batch8/content.json",
+          "content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+          "lp_canonical_sha256": "edf89a1d294fece3e96bd1fb56d66c284d384d47c68aec7beb08d93151b05d64",
+          "source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+          "source_file": "Verb[てある] (result of purposeful action).yaml",
+          "source_file_sha256": "45da654ef0445d31916bbe13975fc24a3d56811730897fd289d6b1aebc2cf424",
+          "author_ids": [
+            "curator-b9"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b9",
+          "review_lease": "lse_128",
+          "review_fence": 128,
+          "review_verdicts_sha256": "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9",
+          "review_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+          "prompt_ids": [
+            "st:b8.gram.te-aru.intentional-result/delayed_1",
+            "st:b8.gram.te-aru.intentional-result/delayed_2",
+            "st:b8.gram.te-aru.intentional-result/intro",
+            "st:b8.gram.te-aru.intentional-result/probe"
+          ]
+        }
+      ],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {},
       "author_ids": [
         "curator-b8"
       ],
-      "reviewer_id": "review-b8",
-      "review_verdicts_sha256": "c5c7526ddf931b30b32352c1ad18a2ee71c4758149e5362d06c137bfd0b90ef6",
+      "reviewer_id": "review-b7-b8-merges",
+      "review_verdicts_sha256": "7fa17d65ab7575947d05c3d38a82e58a8a433586e19ab7af295ccb94cca7565e",
       "source_rights_notes": {
         "legacy_cites": "none",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
@@ -469,7 +560,7 @@
       "jlpt": "N4",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:gram.te-miru.attempt",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/batch8/lp-graph.json",
       "merge": {
         "target_lp": "lp:gram.te-miru.attempt",
         "target_pack": "curator-b9/batch8-content.json",
@@ -481,10 +572,10 @@
           "st:b8.gram.te-miru.attempt/delayed_2"
         ],
         "target_review": {
-          "verdict": "pending",
-          "sentences": "not reviewed yet",
-          "report": null,
-          "sha256": null
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-b9/review-report.md",
+          "sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db"
         },
         "not_practised": [],
         "covers_whole_table": true,
@@ -492,20 +583,49 @@
       },
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
-      "disposition_verdict": "hold",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b8 (#351, lse_129/lse_132) disposition hold: batch7-dispositions.json still records target_review.verdict='pending' against Batch 8 lp:gram.te-miru.attempt; held awaiting re-pin to staged Batch 8 and independent re-check (merged_into_graph_ref=null).",
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.te-miru.attempt",
+          "pack": "batch8",
+          "graph_ref": "data/staged/batch8/lp-graph.json",
+          "graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+          "content_ref": "data/staged/batch8/content.json",
+          "content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+          "lp_canonical_sha256": "e1d82e5d1b64599568755dc3171dedc7b3158d38d3eee184b14d4bcd47f7adc2",
+          "source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
+          "source_file": "てみる (try and see).yaml",
+          "source_file_sha256": "7079e27c7718e5667ed31d6012ba3126b442f490f22db0ab5662da0f7581e6ff",
+          "author_ids": [
+            "curator-b9"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b9",
+          "review_lease": "lse_128",
+          "review_fence": 128,
+          "review_verdicts_sha256": "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9",
+          "review_report_sha256": "004d74d00dbab7136eb9ae74dc914a668a497a57abd48b67e91661699f57b8db",
+          "prompt_ids": [
+            "st:b8.gram.te-miru.attempt/delayed_1",
+            "st:b8.gram.te-miru.attempt/delayed_2",
+            "st:b8.gram.te-miru.attempt/intro",
+            "st:b8.gram.te-miru.attempt/probe"
+          ]
+        }
+      ],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {},
       "author_ids": [
         "curator-b8"
       ],
-      "reviewer_id": "review-b8",
-      "review_verdicts_sha256": "c5c7526ddf931b30b32352c1ad18a2ee71c4758149e5362d06c137bfd0b90ef6",
+      "reviewer_id": "review-b7-b8-merges",
+      "review_verdicts_sha256": "7fa17d65ab7575947d05c3d38a82e58a8a433586e19ab7af295ccb94cca7565e",
       "source_rights_notes": {
         "legacy_cites": "none",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md",
