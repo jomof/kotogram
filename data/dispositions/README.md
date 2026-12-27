@@ -71,21 +71,22 @@ manifests.
 - **Enforce `merge_locks` across batches:** Entries with a `merge_locks` record bind a duplicate
   legacy file in a later batch by exact batch number and SHA-256. Deviating from the locked
   disposition requires sending both files back to review.
-- **`lp:morph.renyou.conjunctive` is clause-linking only in staged packs:** Across `batch0`,
-  `batch1`, `batch2`, and `batch3`, verb stems before attached endings (`ます`, `たい`, `そう`,
-  `方`, `よう`, `にくい`, etc.) carry `lp:morph.renyou.stem.godan` or `lp:morph.renyou.stem.ichidan`
-  (irregular `し`/`き` drop the tag while keeping `lp:morph.irreg-{suru,kuru}.core`, and `ござい`
-  carries `lp:exc.gozaru.defective`), leaving `lp:morph.renyou.conjunctive` solely on `、`
-  clause-linking (`連用中止形`) slots. Original `rules` and string-typed `id_crosswalk` stay
-  verbatim from the reviewed source pack. `batch0`–`batch2` record their post-staging rewrite under
-  `provenance.renyou_stem_migration` (`0` prose edits), while `batch3` arrived pre-migrated before
-  review and keeps `provenance.verbatim_filter_only: true`.
+- **`lp:morph.renyou.conjunctive` is clause-linking only in staged packs:** Across `batch0`
+  through `batch4`, verb stems before attached endings (`ます`, `たい`, `そう`, `方`, `よう`,
+  `にくい`, etc.) carry `lp:morph.renyou.stem.godan` or `lp:morph.renyou.stem.ichidan` (irregular
+  `し`/`き` drop the tag while keeping `lp:morph.irreg-{suru,kuru}.core`, and `ござい` carries
+  `lp:exc.gozaru.defective`), leaving `lp:morph.renyou.conjunctive` solely on `、` clause-linking
+  (`連用中止形`) slots. Original `rules` and string-typed `id_crosswalk` stay verbatim from the
+  reviewed source pack. `batch0`–`batch2` record their post-staging rewrite under
+  `provenance.renyou_stem_migration` (`0` prose edits), while `batch3` and `batch4` arrived
+  pre-migrated before review and keep `provenance.verbatim_filter_only: true`.
 
 ## Staged batches
 
-Combined across `batch0.json`–`batch3.json`: `100` legacy files dispositioned (`86/1,374` audited,
+Combined across `batch0.json`–`batch4.json`: `125` legacy files dispositioned (`111/1,374` audited,
 `14` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
-`strict_imported_complete: 0`).
+`strict_imported_complete: 0`, `31` split sources; `0.28/5.00` Row 1 preview if independently
+verified).
 
 - **`batch0.json`** (`data/staged/batch0/`): `25` legacy files (`24` `accepted`, `1` `quarantined`
   on `lp:gram.no-wa-no-koto-da.time-cleft`), `0` exclusions (`required_import_total: 1374`), staging
@@ -140,3 +141,19 @@ Combined across `batch0.json`–`batch3.json`: `100` legacy files dispositioned 
   `merge_lock` batch tags (including the `2` `merge.not_practised` locks on `も〜ば〜も`) normalize
   to integer batch numbers, and `author_ids` lists both `curator-b4` and `curator-b3-fix` (while
   staged LP objects retain their verbatim source `intro_spec.author_id`).
+- **`batch4.json`** (`data/staged/batch4/`): `25` legacy files (`25` `accepted`: `20` `imported`,
+  `3` `split_imported`, `2` `merged_into`; `0` `quarantined`, `0` defects, `0` holds, and `0`
+  `owed_descendant_lp_ids`). Both accepted `merged_into` entries resolve in committed staged
+  graphs: `[Noun]をください (please give me).yaml` targets `lp:gram.kudasai.request` in
+  `data/staged/p2a/lp-graph.json`, and `なり~なり (either... or...).yaml` honors `batch3.json`'s
+  `merge_lock` by targeting `lp:gram.nari-nari.either-suggestion` in
+  `data/staged/batch3/lp-graph.json` (under the recorded `PW-B4-1` and `なり~なり` review rulings).
+  Fixed `denominator` and standalone `required_import_total` remain `1374` (`0` exclusions; `3`
+  `split_sources_total`). Following the strict accepted-file staging rule, `data/staged/batch4/`
+  holds all `26` LPs and `104` draft prompts (`excluded_held_lp_ids: []`,
+  `excluded_quarantined_file_lp_ids: []`, `quarantined_file_lps: []`), with `is_tail: true` on the
+  `4` N1 LPs and `63` pre-migrated `renyou.stem.*` slots (`29` godan, `34` ichidan; `0`
+  `lp:morph.renyou.conjunctive`). Source string `merge_lock.batch` tags (`"batch10"`, `"batch27"`,
+  `"batch51"`) normalize to integer batch numbers (`10`, `27`, `51`), and `author_ids` lists both
+  `curator-b5` and `curator-b4-fix` (while staged LP objects retain their verbatim source
+  `intro_spec.author_id`).
