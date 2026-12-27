@@ -427,6 +427,10 @@ dependencies = [
 name = "kg-rpc"
 version = "0.1.0"
 dependencies = [
+ "kg-contracts",
+ "kg-core",
+ "kg-grade",
+ "kg-schedule",
  "kg-store",
  "serde",
  "serde_json",
