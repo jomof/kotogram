@@ -89,3 +89,9 @@ prior/data/corpus-kc-index.db
 prior/data/corpus-inference.db
 prior/data/corpus.db-wal
 prior/data/corpus.db-shm
+
+# Rust builds & private local learner state
+/target/
+*.redb
+/data/corpus.db-wal
+/data/corpus.db-shm

@@ -4,7 +4,9 @@ members = [
     "crates/kg-contracts",
     "crates/kg-core",
     "crates/kg-cli",
+    "crates/kg-sim",
 ]
+default-members = ["crates/kg-cli"]
 
 [workspace.package]
 version = "0.1.0"

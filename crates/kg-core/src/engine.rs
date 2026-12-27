@@ -245,19 +245,11 @@ fn handle_attempt_input(
     }
 
     let Some((slot, variant)) = matched else {
-        // Record an unattributed UnaidedError on the prompt's anchor LP once (never a
-        // blanket fail across every tag, and `apply_event` marks `had_unattributed_error`
-        // so `wrong, wrong, right` cannot yield `UnaidedCorrect` on later fills).
-        let evidence = if active.erred_lps.contains(&spec.anchor_lp) {
-            Vec::new()
-        } else {
-            vec![EvidenceRecord {
-                lp_id: spec.anchor_lp.clone(),
-                kind: EvidenceKind::UnaidedError,
-                slot_id: None,
-                tick_ms,
-            }]
-        };
+        // An unrecognized token or typo is NOT a confidently diagnosed failure on the
+        // anchor LP (avoid false SRS penalties). Retain the private `submitted_input`
+        // for replay/challenge review, and `apply_event` sets `had_unattributed_error`
+        // so subsequent feedback-dependent fills downgrade to `AssistedOrHint` instead
+        // of laundering into `UnaidedCorrect`.
         return Ok(vec![Event::AttemptRejected {
             session_rev: next_rev,
             request_id,
@@ -265,7 +257,7 @@ fn handle_attempt_input(
             attempt_id: active.attempt_id.clone(),
             submitted_input: token.to_string(),
             reason: RejectReason::UnmatchedToken,
-            evidence,
+            evidence: Vec::new(),
         }]);
     };
 

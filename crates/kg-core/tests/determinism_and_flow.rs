@@ -417,16 +417,15 @@ fn unmatched_token_blocks_retry_laundering() {
         .unwrap();
     state = apply_events(&state, &ev);
 
-    // wrong, wrong -> records UnaidedError on anchor LP once (no empty-evidence laundering)
+    // wrong, wrong -> non-diagnostic rejection (retains private submitted_input,
+    // emits NO UnaidedError so typos/unknown inputs never falsely penalize SRS).
     let (ev_w1, _) = engine
         .reduce(&state, &env(2, 1, Command::AttemptSubmit { input: "bogus_1".into() }), ClockTick(20), Seed(0), &edition)
         .unwrap();
     match &ev_w1[0] {
         Event::AttemptRejected { reason: RejectReason::UnmatchedToken, submitted_input, evidence, .. } => {
             assert_eq!(submitted_input, "bogus_1");
-            assert_eq!(evidence.len(), 1);
-            assert_eq!(evidence[0].kind, EvidenceKind::UnaidedError);
-            assert_eq!(evidence[0].lp_id.as_str(), "sym.lp.n5.copula_01");
+            assert!(evidence.is_empty(), "unrecognized input must not fabricate UnaidedError: {evidence:?}");
         }
         other => panic!("expected UnmatchedToken, got {other:?}"),
     }
@@ -436,9 +435,9 @@ fn unmatched_token_blocks_retry_laundering() {
         .reduce(&state, &env(3, 2, Command::AttemptSubmit { input: "bogus_2".into() }), ClockTick(30), Seed(0), &edition)
         .unwrap();
     state = apply_events(&state, &ev_w2);
-    assert_eq!(state.unaided_error_count, 1);
+    assert_eq!(state.unaided_error_count, 0);
 
-    // right, right -> MUST NOT emit UnaidedCorrect after unattributed errors
+    // right, right -> MUST NOT emit UnaidedCorrect after unattributed rejections
     let (ev_r1, _) = engine
         .reduce(&state, &env(4, 3, Command::AttemptSubmit { input: "sym_topic_a".into() }), ClockTick(40), Seed(0), &edition)
         .unwrap();
@@ -451,6 +450,11 @@ fn unmatched_token_blocks_retry_laundering() {
     assert!(
         !state.evidence_log.iter().any(|e| e.kind == EvidenceKind::UnaidedCorrect),
         "wrong, wrong, right must never yield UnaidedCorrect: {:?}",
+        state.evidence_log
+    );
+    assert!(
+        state.evidence_log.iter().all(|e| e.kind == EvidenceKind::AssistedOrHint),
+        "corrected fills after unattributed rejection must downgrade to AssistedOrHint: {:?}",
         state.evidence_log
     );
     assert_eq!(state.first_attempt_clean_count, 0);
