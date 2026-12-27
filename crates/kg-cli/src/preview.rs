@@ -222,12 +222,16 @@ struct ItemLapseState {
 pub struct PreviewEngine {
     loaded: LoadedPack,
     item_index: BTreeMap<String, usize>,
+    lp_order: Vec<String>,
+    lp_items: BTreeMap<String, Vec<usize>>,
     scheduler: Fsrs7,
     ingestor: EvidenceIngestor,
     introduced_items: BTreeSet<String>,
+    introduced_lps: BTreeSet<String>,
     last_graded_tick: BTreeMap<String, ClockTick>,
     lapse_state: BTreeMap<String, ItemLapseState>,
     last_served_seq: BTreeMap<String, u64>,
+    lp_pending_review_item: BTreeMap<String, usize>,
     last_served_item: Option<String>,
     last_finalized_mode: Option<DealMode>,
     last_finalized_evidence: Vec<(String, ScheduleEvidenceKind)>,
@@ -513,19 +517,30 @@ impl PreviewEngine {
         let scheduler = Fsrs7::new(DESIRED_RETENTION)
             .context("failed to initialize Fsrs7 scheduler for preview")?;
         let mut item_index = BTreeMap::new();
+        let mut lp_order = Vec::new();
+        let mut lp_items: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (idx, item) in loaded.pack.items.iter().enumerate() {
             item_index.insert(item.id.clone(), idx);
+            let entry = lp_items.entry(item.target_lp.clone()).or_insert_with(|| {
+                lp_order.push(item.target_lp.clone());
+                Vec::new()
+            });
+            entry.push(idx);
         }
 
         let mut engine = Self {
             loaded,
             item_index,
+            lp_order,
+            lp_items,
             scheduler,
             ingestor: EvidenceIngestor::new(),
             introduced_items: BTreeSet::new(),
+            introduced_lps: BTreeSet::new(),
             last_graded_tick: BTreeMap::new(),
             lapse_state: BTreeMap::new(),
             last_served_seq: BTreeMap::new(),
+            lp_pending_review_item: BTreeMap::new(),
             last_served_item: None,
             last_finalized_mode: None,
             last_finalized_evidence: Vec::new(),
@@ -634,11 +649,9 @@ impl PreviewEngine {
 
     #[allow(dead_code)]
     pub fn earliest_next_due_tick(&self) -> Option<ClockTick> {
-        self.loaded
-            .pack
-            .items
+        self.lp_order
             .iter()
-            .filter_map(|item| self.item_due_tick(item))
+            .filter_map(|lp| self.lp_due_tick(lp))
             .min()
     }
 
@@ -1022,6 +1035,7 @@ impl PreviewEngine {
         let item_id = self.loaded.pack.items[attempt.item_idx].id.clone();
         let target_lp = self.loaded.pack.items[attempt.item_idx].target_lp.clone();
         self.introduced_items.insert(item_id.clone());
+        self.introduced_lps.insert(target_lp.clone());
         self.last_served_seq
             .insert(item_id.clone(), attempt.attempt_seq);
         self.last_served_item = Some(item_id.clone());
@@ -1057,6 +1071,7 @@ impl PreviewEngine {
             }
             self.last_graded_tick.insert(item_id.clone(), tick);
             self.update_lapse_state(&item_id, &target_lp, attempt.mode, view.status);
+            self.update_pending_lp_item(&target_lp, attempt.item_idx, attempt.mode, view.status);
             attempt.evidence_ingested = true;
         }
 
@@ -1132,11 +1147,40 @@ impl PreviewEngine {
             .min(MAX_LEECH_BACKOFF_SECS)
     }
 
+    fn update_pending_lp_item(
+        &mut self,
+        target_lp: &str,
+        item_idx: usize,
+        mode: DealMode,
+        status: SessionStatus,
+    ) {
+        let target_kind = self
+            .last_finalized_evidence
+            .iter()
+            .find(|(lp, _)| lp == target_lp)
+            .map(|(_, kind)| *kind);
+        match (mode, status, target_kind) {
+            (
+                DealMode::Review,
+                SessionStatus::Completed,
+                Some(ScheduleEvidenceKind::UnaidedCorrect),
+            ) => {
+                self.lp_pending_review_item.remove(target_lp);
+            }
+            (DealMode::Teach | DealMode::Review, _, _) => {
+                self.lp_pending_review_item
+                    .insert(target_lp.to_owned(), item_idx);
+            }
+            (DealMode::Optional, _, _) => {}
+        }
+    }
+
     fn due_mode_for_item(&self, item_id: &str) -> DealMode {
-        if self
-            .lapse_state
-            .get(item_id)
-            .is_some_and(|state| state.pending_reteach)
+        if !self.introduced_items.contains(item_id)
+            || self
+                .lapse_state
+                .get(item_id)
+                .is_some_and(|state| state.pending_reteach)
         {
             DealMode::Teach
         } else {
@@ -1144,40 +1188,102 @@ impl PreviewEngine {
         }
     }
 
-    fn item_due_tick(&self, item: &PreviewItem) -> Option<ClockTick> {
-        let cooldown_at = self
-            .last_graded_tick
-            .get(&item.id)
-            .map(|prev_tick| prev_tick.add_secs(self.item_cooldown_secs(&item.id)));
-        match (self.ingestor.record(&item.target_lp), cooldown_at) {
+    fn lp_cooldown_at(&self, target_lp: &str) -> Option<ClockTick> {
+        self.lp_items
+            .get(target_lp)?
+            .iter()
+            .filter_map(|&idx| {
+                let id = &self.loaded.pack.items[idx].id;
+                self.last_graded_tick
+                    .get(id)
+                    .map(|prev_tick| prev_tick.add_secs(self.item_cooldown_secs(id)))
+            })
+            .max()
+    }
+
+    fn lp_due_tick(&self, target_lp: &str) -> Option<ClockTick> {
+        let cooldown_at = self.lp_cooldown_at(target_lp);
+        match (self.ingestor.record(target_lp), cooldown_at) {
             (Some(rec), Some(cd)) => Some(rec.raw_due_at.max(rec.next_eligible_at).max(cd)),
-            (Some(rec), None) => Some(rec.raw_due_at.max(rec.next_eligible_at)),
+            (Some(rec), None) if self.introduced_lps.contains(target_lp) => {
+                Some(rec.raw_due_at.max(rec.next_eligible_at))
+            }
+            (Some(_), None) | (None, None) => None,
             (None, Some(cd)) => Some(cd),
-            (None, None) => None,
         }
+    }
+
+    fn pick_due_item_for_lp(&self, target_lp: &str) -> Option<usize> {
+        let indices = self.lp_items.get(target_lp)?;
+        if let Some(&pending_idx) = self.lp_pending_review_item.get(target_lp) {
+            return Some(pending_idx);
+        }
+        // Only surface a fresh sibling variant once the LP already has an FSRS
+        // record (a delayed review cycle); before then, keep rotating introduced
+        // items until the initial delayed review completes.
+        if self.ingestor.record(target_lp).is_some() {
+            if let Some(&unseen_idx) = indices.iter().find(|&&idx| {
+                !self
+                    .introduced_items
+                    .contains(&self.loaded.pack.items[idx].id)
+            }) {
+                return Some(unseen_idx);
+            }
+        }
+        indices
+            .iter()
+            .copied()
+            .filter(|&idx| {
+                self.introduced_items
+                    .contains(&self.loaded.pack.items[idx].id)
+            })
+            .min_by_key(|&idx| {
+                let id = &self.loaded.pack.items[idx].id;
+                (self.last_served_seq.get(id).copied().unwrap_or(0), idx)
+            })
+            .or_else(|| indices.first().copied())
     }
 
     fn pick_due_review(&self, now_ms: i64) -> Option<usize> {
         let now_tick = ClockTick::from_millis_floor(now_ms);
-        let mut best: Option<(ClockTick, u64, usize)> = None;
-        for (idx, item) in self.loaded.pack.items.iter().enumerate() {
-            let Some(eligible_at) = self.item_due_tick(item) else {
+        let mut best: Option<(ClockTick, bool, u64, usize)> = None;
+        for lp in &self.lp_order {
+            let Some(eligible_at) = self.lp_due_tick(lp) else {
                 continue;
             };
             if now_tick < eligible_at {
                 continue;
             }
+            let Some(idx) = self.pick_due_item_for_lp(lp) else {
+                continue;
+            };
             let due_at = self
                 .ingestor
-                .record(&item.target_lp)
+                .record(lp)
                 .map_or(eligible_at, |rec| rec.raw_due_at);
-            let served_seq = self.last_served_seq.get(&item.id).copied().unwrap_or(0);
-            let key = (due_at, served_seq, idx);
+            let awaiting_verification = self.lp_pending_review_item.contains_key(lp)
+                && self
+                    .introduced_items
+                    .contains(&self.loaded.pack.items[idx].id);
+            let lp_served_seq = self
+                .lp_items
+                .get(lp)
+                .into_iter()
+                .flatten()
+                .map(|&i| {
+                    self.last_served_seq
+                        .get(&self.loaded.pack.items[i].id)
+                        .copied()
+                        .unwrap_or(0)
+                })
+                .max()
+                .unwrap_or(0);
+            let key = (due_at, !awaiting_verification, lp_served_seq, idx);
             if best.is_none_or(|cur| key < cur) {
                 best = Some(key);
             }
         }
-        best.map(|(_, _, idx)| idx)
+        best.map(|(_, _, _, idx)| idx)
     }
 
     fn pick_due_presentation(&self, now_ms: i64) -> Option<(DealMode, usize)> {
@@ -1190,9 +1296,11 @@ impl PreviewEngine {
         if let Some(due) = self.pick_due_presentation(now_ms) {
             return Some(due);
         }
-        for (idx, item) in self.loaded.pack.items.iter().enumerate() {
-            if !self.introduced_items.contains(&item.id) {
-                return Some((DealMode::Teach, idx));
+        for lp in &self.lp_order {
+            if !self.introduced_lps.contains(lp) {
+                if let Some(&idx) = self.lp_items.get(lp).and_then(|v| v.first()) {
+                    return Some((DealMode::Teach, idx));
+                }
             }
         }
         None

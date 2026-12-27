@@ -7,8 +7,8 @@
 
 use crate::clock::{VirtualClock, SECONDS_PER_DAY};
 use crate::protocol::{
-    CommandRecord, PrivilegedOracle, RequestIdGen, RpcError, SessionNextResult, SessionRev,
-    SimBackend, SimMode,
+    CommandRecord, PreviewDealMode, PrivilegedOracle, RequestIdGen, RpcError, SessionNextResult,
+    SessionRev, SimBackend, SimMode,
 };
 use crate::telemetry::{DeadlockReproducer, RunTelemetry};
 
@@ -274,7 +274,17 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                     clock.advance(60);
                 } else {
                     stalled_cycles += 1;
-                    if let Some(next_ready) = oracle.next_ready_secs {
+                    let is_scheduled_preview = view
+                        .surface
+                        .as_ref()
+                        .is_some_and(|s| s.mode != PreviewDealMode::Optional);
+                    if is_scheduled_preview {
+                        // A non-optional preview prompt indicates active scheduled work (with
+                        // unseen LPs potentially waiting behind a due review). Advance by a
+                        // short pause and let `IdleNoContent` trigger jumps to `next_ready_secs`
+                        // so unseen LPs are never starved across review windows.
+                        clock.advance(60);
+                    } else if let Some(next_ready) = oracle.next_ready_secs {
                         if next_ready > clock.now_secs() {
                             clock.advance_to(next_ready);
                         } else {

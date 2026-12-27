@@ -792,3 +792,337 @@ fn real_preview_enforces_idempotency_and_stale_rev() {
         Err(RpcError::StaleSessionRev { .. })
     ));
 }
+
+fn synthetic_multi_item_pack() -> Value {
+    let make_item = |id: &str, lp: &str, kana: &str, display: &str, support: &[&str]| {
+        let surfaces = if kana == display {
+            json!([kana])
+        } else {
+            json!([kana, display])
+        };
+        json!({
+            "id": id,
+            "target_lp": lp,
+            "explanation": format!("SYM_EXP_{id}"),
+            "example": format!("SYM_EX_{id}"),
+            "prompt": format!("SYM_PROMPT_{id}"),
+            "support": support,
+            "hint": format!("SYM_HINT_{id}"),
+            "answer": format!("{display}\u{3002}"),
+            "lattice": {
+                "lattice_id": format!("sym:{id}"),
+                "is_symbolic_fixture": true,
+                "register_policy": {"kind": "any"},
+                "terminal_punctuation": "\u{3002}",
+                "slots": [
+                    {
+                        "id": format!("SLOT_{id}"),
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [
+                            {
+                                "id": format!("REAL_{id}"),
+                                "accepted_surfaces": surfaces,
+                                "canonical_display": display,
+                                "probed_lps": [lp]
+                            }
+                        ]
+                    }
+                ],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        })
+    };
+
+    let mut base = synthetic_preview_pack();
+    base["items"] = json!([
+        make_item(
+            "a/intro",
+            "lp:gram.a",
+            "\u{3071}\u{3074}",
+            "\u{3071}\u{3074}",
+            &[]
+        ),
+        make_item(
+            "a/probe",
+            "lp:gram.a",
+            "\u{3077}\u{307A}",
+            "\u{4E00}",
+            &["\u{4E00} (\u{3077}\u{307A})"],
+        ),
+        make_item(
+            "a/delayed_1",
+            "lp:gram.a",
+            "\u{307D}\u{3071}",
+            "\u{4E8C}",
+            &["\u{4E8C} (\u{307D}\u{3071})"],
+        ),
+        make_item(
+            "a/delayed_2",
+            "lp:gram.a",
+            "\u{3074}\u{307D}",
+            "\u{4E09}",
+            &["\u{4E09} (\u{3074}\u{307D})"],
+        ),
+        make_item(
+            "b/intro",
+            "lp:lex.b",
+            "\u{306C}\u{306D}",
+            "\u{306C}\u{306D}",
+            &[]
+        ),
+        make_item(
+            "b/probe",
+            "lp:lex.b",
+            "\u{306D}\u{306C}",
+            "\u{56DB}",
+            &["\u{56DB} (\u{306D}\u{306C})"],
+        ),
+        make_item(
+            "b/delayed_1",
+            "lp:lex.b",
+            "\u{3071}\u{307A}",
+            "\u{4E94}",
+            &["\u{4E94} (\u{3071}\u{307A})"],
+        ),
+        make_item(
+            "b/delayed_2",
+            "lp:lex.b",
+            "\u{3077}\u{3071}",
+            "\u{516D}",
+            &["\u{516D} (\u{3077}\u{3071})"],
+        ),
+        make_item(
+            "c/intro",
+            "lp:disc.c",
+            "\u{307A}\u{3071}",
+            "\u{307A}\u{3071}",
+            &[]
+        ),
+        make_item(
+            "c/probe",
+            "lp:disc.c",
+            "\u{307D}\u{3077}",
+            "\u{4E03}",
+            &["\u{4E03} (\u{307D}\u{3077})"],
+        ),
+        make_item(
+            "c/delayed_1",
+            "lp:disc.c",
+            "\u{306C}\u{3071}",
+            "\u{516B}",
+            &["\u{516B} (\u{306C}\u{3071})"],
+        ),
+        make_item(
+            "c/delayed_2",
+            "lp:disc.c",
+            "\u{306D}\u{3074}",
+            "\u{4E5D}",
+            &["\u{4E5D} (\u{306D}\u{3074})"],
+        ),
+    ]);
+    base
+}
+
+#[test]
+fn multi_item_privileged_coverage_reaches_all_lps_without_starvation() {
+    let bytes = serde_json::to_vec(&synthetic_multi_item_pack()).unwrap();
+    for seed in [1u64, 2u64] {
+        let mut backend =
+            RealPreviewBackend::from_pack_bytes(&bytes, RealPreviewConfig::privileged(seed))
+                .unwrap();
+        let cfg = PrivilegedConfig::new("multi_item_synthetic", SimMode::FrozenOffline, seed);
+        let tel = run_privileged_coverage(&mut backend, &cfg);
+        assert!(
+            tel.completed,
+            "seed {seed} stalled on multi-item pack: {:?}",
+            tel.deadlock
+        );
+        assert!(tel.deadlock.is_none());
+        let oracle = backend.oracle_snapshot();
+        assert_eq!(oracle.total_lps, 3);
+        assert_eq!(oracle.introduced_lps.len(), 3);
+        assert_eq!(oracle.durable_lps.len(), 3);
+        let metrics = backend.real_metrics().unwrap();
+        assert_eq!(metrics.direct_non_ascii_chars, 0);
+        assert!(tel.final_clock_secs > 86_400);
+        let fsrs = backend.fsrs_summaries();
+        for lp in &oracle.all_lp_ids {
+            assert!(fsrs[&lp.0].unaided_correct_count >= 2);
+        }
+    }
+}
+
+struct SupportExposureAudit {
+    introduced_sigs: BTreeSet<String>,
+    violations: Vec<String>,
+    reviews_seen: usize,
+    siblings_taught_with_support: usize,
+}
+
+struct SupportExposureProxy<B> {
+    inner: B,
+    audit: Rc<RefCell<SupportExposureAudit>>,
+}
+
+impl<B: SimBackend> SimBackend for SupportExposureProxy<B> {
+    fn session_next(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, SessionNextResult), RpcError> {
+        let out = self.inner.session_next(req_id, expected_rev)?;
+        if let SessionNextResult::Prompt(ref view) = out.1 {
+            if let Some(s) = &view.surface {
+                let mut audit = self.audit.borrow_mut();
+                match s.mode {
+                    PreviewDealMode::Teach | PreviewDealMode::Optional => {
+                        if audit.introduced_sigs.insert(view.context_signature.clone())
+                            && !s.support.is_empty()
+                        {
+                            audit.siblings_taught_with_support += 1;
+                        }
+                    }
+                    PreviewDealMode::Review => {
+                        audit.reviews_seen += 1;
+                        if !s.support.is_empty() {
+                            audit.violations.push(format!(
+                                "review prompt {} leaked support",
+                                view.context_signature
+                            ));
+                        }
+                        if !audit.introduced_sigs.contains(&view.context_signature) {
+                            audit.violations.push(format!(
+                                "prompt {} entered Review before Teach/Optional",
+                                view.context_signature
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn attempt_apply(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+        input_romaji: &str,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        self.inner.attempt_apply(req_id, expected_rev, input_romaji)
+    }
+
+    fn attempt_submit(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+        input_romaji: &str,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        self.inner
+            .attempt_submit(req_id, expected_rev, input_romaji)
+    }
+
+    fn session_hint(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        self.inner.session_hint(req_id, expected_rev)
+    }
+
+    fn session_give_up(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        self.inner.session_give_up(req_id, expected_rev)
+    }
+
+    fn session_resume(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, SessionNextResult), RpcError> {
+        self.inner.session_resume(req_id, expected_rev)
+    }
+
+    fn feedback_submit(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+        kind: kg_sim::protocol::FeedbackKind,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        self.inner.feedback_submit(req_id, expected_rev, kind)
+    }
+
+    fn profile_summary(&self) -> Result<ProfileSummaryView, RpcError> {
+        self.inner.profile_summary()
+    }
+
+    fn advance_clock(&mut self, new_now_secs: u64) -> Result<(), RpcError> {
+        self.inner.advance_clock(new_now_secs)
+    }
+}
+
+#[test]
+fn multi_item_blind_learner_surfaces_sibling_support_before_review_with_zero_non_ascii() {
+    let bytes = serde_json::to_vec(&synthetic_multi_item_pack()).unwrap();
+    let regimes = [
+        AttendanceRegime::Regular5m,
+        AttendanceRegime::WeekendHeavy,
+        AttendanceRegime::MarathonCram,
+        AttendanceRegime::Dropout {
+            gap_start_day: 7,
+            gap_days: 7,
+        },
+        AttendanceRegime::MixedRealistic,
+    ];
+
+    let mut total_siblings_with_support = 0;
+    let mut total_reviews = 0;
+    for (idx, regime) in regimes.iter().enumerate() {
+        let seed = 1 + idx as u64;
+        let backend =
+            RealPreviewBackend::from_pack_bytes(&bytes, RealPreviewConfig::blind(seed)).unwrap();
+        let audit = Rc::new(RefCell::new(SupportExposureAudit {
+            introduced_sigs: BTreeSet::new(),
+            violations: Vec::new(),
+            reviews_seen: 0,
+            siblings_taught_with_support: 0,
+        }));
+        let mut proxy = SupportExposureProxy {
+            inner: backend,
+            audit: Rc::clone(&audit),
+        };
+        let params = BlindLearnerParams {
+            regime: *regime,
+            total_days: 90,
+            ..BlindLearnerParams::default()
+        };
+        let out = run_blind_preview_learner(&mut proxy, seed, &params);
+        assert!(
+            out.completed,
+            "seed {seed} failed: {:?}",
+            out.error_or_deadlock
+        );
+        let metrics = proxy.inner.real_metrics().unwrap();
+        assert_eq!(
+            metrics.direct_non_ascii_chars, 0,
+            "seed {seed} ({regime:?}) leaked non-ASCII chars"
+        );
+        let st = audit.borrow();
+        assert!(
+            st.violations.is_empty(),
+            "seed {seed} violations: {:?}",
+            st.violations
+        );
+        total_siblings_with_support += st.siblings_taught_with_support;
+        total_reviews += st.reviews_seen;
+    }
+    assert!(total_siblings_with_support > 0);
+    assert!(total_reviews > 0);
+}
