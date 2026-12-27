@@ -781,7 +781,10 @@ impl GradeSession {
         // partial sentence after an earlier fill succeeds cleanly when the already-filled
         // slots remain consistent with their committed realizations/branches. Pure
         // already-filled sequences (zero open slots) are deferred to `try_filled_slot_match`.
-        let compact = strip_whitespace(normalized);
+        let compact = compact_for_match(normalized);
+        if compact.is_empty() {
+            return None;
+        }
         let mut results: Vec<Vec<(SlotId, Realization)>> = Vec::new();
         let mut used = BTreeSet::new();
         let mut current = Vec::new();
@@ -1528,6 +1531,10 @@ impl GradeSession {
         if self.filled_slots.is_empty() {
             return None;
         }
+        let compact = compact_for_match(normalized);
+        if compact.is_empty() {
+            return None;
+        }
         let mut first_policy_err: Option<PolicyOrBranchRejection> = None;
         let mut first_contrast: Option<(SlotId, Realization)> = None;
 
@@ -1575,7 +1582,6 @@ impl GradeSession {
             .cloned()
             .collect();
         if filled_specs.len() >= 2 {
-            let compact = strip_whitespace(normalized);
             let mut used = BTreeSet::new();
             let mut current = Vec::new();
             let mut matches = Vec::new();
@@ -1664,7 +1670,8 @@ impl GradeSession {
     /// any bare particle or detached auxiliary gets the exact same `RejectedLoneFragment`
     /// reply regardless of which particles appear in this prompt, preventing oracle leaks.
     fn is_lone_fragment_token_class(&self, normalized: &str) -> bool {
-        is_bare_particle(normalized)
+        let compact = compact_for_match(normalized);
+        !compact.is_empty() && is_bare_particle(&compact)
     }
 
     fn make_result(
@@ -1731,17 +1738,27 @@ pub fn normalize_surface(raw: &str) -> String {
         .to_string()
 }
 
-fn strip_whitespace(s: &str) -> String {
-    s.chars()
-        .filter(|&c| !c.is_whitespace() && c != '\u{3000}')
+/// Soft punctuation ignored during surface matching (NFC + whitespace-folded):
+/// sentence-ending marks, commas, and Japanese corner quotes.
+/// Deliberately excludes phonemic `ー` (U+30FC), middle dot `・`, and wave dash `〜`.
+const MATCH_IGNORED_PUNCT: &[char] = &[
+    '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
+];
+
+fn compact_for_match(s: &str) -> String {
+    s.nfc()
+        .filter(|&c| !c.is_whitespace() && c != '\u{3000}' && !MATCH_IGNORED_PUNCT.contains(&c))
         .collect()
 }
 
 fn realization_matches_surface(real: &Realization, normalized_input: &str) -> bool {
-    let compact_input = strip_whitespace(normalized_input);
+    let compact_input = compact_for_match(normalized_input);
+    if compact_input.is_empty() {
+        return false;
+    }
     real.accepted_surfaces.iter().any(|surf| {
-        let norm_surf = normalize_surface(surf);
-        norm_surf == normalized_input || strip_whitespace(&norm_surf) == compact_input
+        let compact_surf = compact_for_match(surf);
+        !compact_surf.is_empty() && compact_surf == compact_input
     })
 }
 
@@ -1788,7 +1805,7 @@ fn segment_multi_slot(
             }
             let mut seen_lengths: Vec<usize> = Vec::new();
             for surf in &real.accepted_surfaces {
-                let candidate = strip_whitespace(&normalize_surface(surf));
+                let candidate = compact_for_match(surf);
                 if !candidate.is_empty()
                     && !seen_lengths.contains(&candidate.len())
                     && remaining.starts_with(&candidate)
