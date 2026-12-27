@@ -24,6 +24,10 @@ pub struct ExpectedStep {
     #[cfg_attr(feature = "serde", serde(default))]
     pub ime_preedit: Option<String>,
     /// Optional exact check on submitted output (from `Enter`).
+    ///
+    /// `None` skips asserting on `submitted` (it does **not** assert
+    /// `outcome.submitted.is_none()`); inspect the `Vec<EventOutcome>` returned
+    /// by [`verify_transcript`] to assert exact absence of submission.
     #[cfg_attr(feature = "serde", serde(default))]
     pub submitted: Option<String>,
     /// Optional exact check on script mode.
@@ -91,6 +95,74 @@ pub fn verify_transcript(
                 expected: format!("{:?}", preedit_nfc),
                 actual: format!("{:?}", outcome.snapshot.ime_preedit),
             });
+        }
+        // Enforce mutual exclusion between pending_romaji and ime_preedit.
+        if outcome.snapshot.is_composing && !outcome.snapshot.pending_romaji.is_empty() {
+            return Err(TranscriptMismatch {
+                transcript_name: transcript.name.clone(),
+                step_index: idx,
+                field: "composing_pending_invariant",
+                expected: String::new(),
+                actual: outcome.snapshot.pending_romaji.clone(),
+            });
+        }
+        if !outcome.snapshot.is_composing && !outcome.snapshot.ime_preedit.is_empty() {
+            return Err(TranscriptMismatch {
+                transcript_name: transcript.name.clone(),
+                step_index: idx,
+                field: "idle_preedit_invariant",
+                expected: String::new(),
+                actual: outcome.snapshot.ime_preedit.clone(),
+            });
+        }
+        let expected_display = if outcome.snapshot.is_composing {
+            format!(
+                "{}{}",
+                outcome.snapshot.committed, outcome.snapshot.ime_preedit
+            )
+        } else {
+            format!(
+                "{}{}",
+                outcome.snapshot.committed, outcome.snapshot.pending_romaji
+            )
+        };
+        if outcome.snapshot.display != expected_display {
+            return Err(TranscriptMismatch {
+                transcript_name: transcript.name.clone(),
+                step_index: idx,
+                field: "display_invariant",
+                expected: expected_display,
+                actual: outcome.snapshot.display.clone(),
+            });
+        }
+        if let Some(ref submitted) = outcome.submitted {
+            let submitted_nfc: String = submitted.nfc().collect();
+            if submitted != &submitted_nfc {
+                return Err(TranscriptMismatch {
+                    transcript_name: transcript.name.clone(),
+                    step_index: idx,
+                    field: "submitted_nfc_invariant",
+                    expected: format!("{:?}", submitted_nfc),
+                    actual: format!("{:?}", submitted),
+                });
+            }
+            if !matches!(step.event, InputEvent::Enter)
+                || outcome.snapshot.is_composing
+                || !outcome.snapshot.committed.is_empty()
+                || !outcome.snapshot.pending_romaji.is_empty()
+                || !outcome.snapshot.ime_preedit.is_empty()
+            {
+                return Err(TranscriptMismatch {
+                    transcript_name: transcript.name.clone(),
+                    step_index: idx,
+                    field: "submitted_state_invariant",
+                    expected: "Enter while not composing with cleared buffers".to_string(),
+                    actual: format!(
+                        "event={:?} composing={} display={:?}",
+                        step.event, outcome.snapshot.is_composing, outcome.snapshot.display
+                    ),
+                });
+            }
         }
 
         if outcome.snapshot.display != step.expect.display {

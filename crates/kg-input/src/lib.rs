@@ -20,6 +20,8 @@
 //!
 //! Note: Do not claim exact WaniKani parity beyond the documented golden cases tested.
 
+#![forbid(unsafe_code)]
+
 pub mod table;
 pub mod transcript;
 
@@ -334,12 +336,16 @@ impl InputEngine {
 
     /// Paste arbitrary UTF-8 text (romaji, kana, kanji, NFD, or mixed).
     ///
-    /// Incoming text is NFC-normalized first. If an OS IME preedit was active,
-    /// it is committed verbatim before processing the paste. Any preceding
-    /// pending `n` resolves cleanly against the pasted stream, and if
-    /// `config.flush_trailing_n_on_paste` is enabled, a trailing single `n` is
-    /// converted to `ん`/`ン`.
+    /// An empty paste is a no-op so it does not prematurely flush pending
+    /// romaji or commit an active OS IME preedit. Otherwise, incoming text is
+    /// NFC-normalized first. If an OS IME preedit was active, it is committed
+    /// verbatim before processing the paste. Any preceding pending `n` resolves
+    /// cleanly against the pasted stream, and if `config.flush_trailing_n_on_paste`
+    /// is enabled, a trailing single `n` is converted to `ん`/`ン`.
     pub fn paste(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
         if self.ime_composing {
             let preedit = std::mem::take(&mut self.ime_preedit);
             self.ime_composing = false;
@@ -375,10 +381,20 @@ impl InputEngine {
     }
 
     /// End OS IME composition and commit `text` verbatim across the NFC boundary.
+    ///
+    /// If invoked with non-empty `text` while no composition session was active
+    /// (e.g., a single-shot `compositionend` without `compositionstart`), any
+    /// pending romaji is flushed first so buffered characters are never reordered
+    /// after the committed text. A stray empty `compositionend` while inactive is
+    /// ignored without disturbing `pending_romaji`.
     pub fn composition_end(&mut self, text: &str) {
+        let was_composing = self.ime_composing;
         self.ime_preedit.clear();
         self.ime_composing = false;
         if !text.is_empty() {
+            if !was_composing {
+                self.flush_pending_all();
+            }
             self.push_committed_nfc(text);
         }
     }
