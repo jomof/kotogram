@@ -1,0 +1,13 @@
+[package]
+name = "kg-corpus"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Kotogram sentence selection, strict relaxation, privacy-safe generation tickets, immutable corpus snapshots, staging/promotion queue, and holdout wall."
+
+[dependencies]
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"

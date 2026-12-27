@@ -1,0 +1,233 @@
+use crate::types::{DraftId, EditionId, LpId, SentenceConstraints, SentenceId, TicketId};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Abstract, non-PII reason a generation ticket was created.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TicketReason {
+    AnchorPoolEmpty,
+    NoHardConstraintMatch,
+    LowDiversitySupply,
+}
+
+/// Canonical, privacy-safe abstract linguistic need used to key deduplicated tickets.
+///
+/// By construction this type contains ZERO learner identifiers, session IDs,
+/// wall-clock timestamps, raw `novelty_history` sentence IDs, or per-learner due weights.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct CanonicalNeed {
+    pub edition: EditionId,
+    pub anchor_lp: LpId,
+    /// Sorted effective allowed support LPs (with forbidden_untaught and anchor_lp stripped).
+    pub allowed_support: BTreeSet<LpId>,
+    /// Sorted untaught LPs strictly barred from appearing in the generated sentence.
+    pub forbidden_untaught: BTreeSet<LpId>,
+    /// Hard register and structural constraints (never relaxed).
+    pub constraints: SentenceConstraints,
+    pub reason: TicketReason,
+}
+
+impl CanonicalNeed {
+    pub fn new(
+        edition: EditionId,
+        anchor_lp: LpId,
+        allowed_support: &BTreeSet<LpId>,
+        forbidden_untaught: &BTreeSet<LpId>,
+        constraints: SentenceConstraints,
+        reason: TicketReason,
+    ) -> Self {
+        // Sanitize: forbidden_untaught ALWAYS overrides allowed_support, and anchor_lp
+        // is represented explicitly in `anchor_lp`.
+        let sanitized_allowed: BTreeSet<LpId> = allowed_support
+            .iter()
+            .filter(|lp| *lp != &anchor_lp && !forbidden_untaught.contains(*lp))
+            .cloned()
+            .collect();
+
+        Self {
+            edition,
+            anchor_lp,
+            allowed_support: sanitized_allowed,
+            forbidden_untaught: forbidden_untaught.clone(),
+            constraints,
+            reason,
+        }
+    }
+
+    /// Computes a deterministic, collision-resistant ticket ID from the canonical need.
+    pub fn compute_ticket_id(&self) -> TicketId {
+        let mut hasher = Sha256::new();
+        hasher.update(b"kotogram-ticket/v1\0");
+        hash_str(&mut hasher, self.edition.as_str());
+        hash_str(&mut hasher, self.anchor_lp.as_str());
+
+        hasher.update((self.allowed_support.len() as u64).to_be_bytes());
+        for lp in &self.allowed_support {
+            hash_str(&mut hasher, lp.as_str());
+        }
+
+        hasher.update((self.forbidden_untaught.len() as u64).to_be_bytes());
+        for lp in &self.forbidden_untaught {
+            hash_str(&mut hasher, lp.as_str());
+        }
+
+        // Canonical JSON over `SentenceConstraints` whose collections are all `BTreeSet`.
+        let constraints_bytes = serde_json::to_vec(&self.constraints).unwrap_or_default();
+        hasher.update((constraints_bytes.len() as u64).to_be_bytes());
+        hasher.update(&constraints_bytes);
+
+        hash_str(
+            &mut hasher,
+            match self.reason {
+                TicketReason::AnchorPoolEmpty => "anchor_pool_empty",
+                TicketReason::NoHardConstraintMatch => "no_hard_constraint_match",
+                TicketReason::LowDiversitySupply => "low_diversity_supply",
+            },
+        );
+
+        let digest = hex::encode(hasher.finalize());
+        TicketId(format!("tkt_{}", &digest[..24]))
+    }
+}
+
+fn hash_str(hasher: &mut Sha256, s: &str) {
+    hasher.update((s.len() as u64).to_be_bytes());
+    hasher.update(s.as_bytes());
+}
+
+/// Lifecycle state of a deduplicated generation ticket.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum TicketStatus {
+    Open,
+    InStaging {
+        draft_ids: Vec<DraftId>,
+    },
+    Fulfilled {
+        sentence_id: SentenceId,
+        promoted_version: u64,
+    },
+    Closed,
+}
+
+/// A deduplicated, privacy-safe request for asynchronous sentence generation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenerationTicket {
+    pub id: TicketId,
+    pub need: CanonicalNeed,
+    pub status: TicketStatus,
+    /// Aggregate count of deduplicated misses matching this canonical need (no learner identity).
+    pub demand_count: u64,
+    /// Monotonic logical sequence number assigned on creation (zero wall-clock dependency).
+    pub created_seq: u64,
+}
+
+/// Mutable queue storing deduplicated generation tickets.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TicketQueue {
+    next_seq: u64,
+    tickets: BTreeMap<TicketId, GenerationTicket>,
+}
+
+impl TicketQueue {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Enqueues a canonical need or increments demand on an existing active ticket.
+    ///
+    /// Returns `(ticket, newly_created)`. If a prior ticket for the exact same canonical
+    /// need was `Fulfilled` or `Closed`, it is reopened cleanly when a new miss occurs.
+    pub fn enqueue_or_dedup(&mut self, need: CanonicalNeed) -> (GenerationTicket, bool) {
+        let id = need.compute_ticket_id();
+        if let Some(existing) = self.tickets.get_mut(&id) {
+            existing.demand_count = existing.demand_count.saturating_add(1);
+            let reopened = matches!(
+                existing.status,
+                TicketStatus::Fulfilled { .. } | TicketStatus::Closed
+            );
+            if reopened {
+                existing.status = TicketStatus::Open;
+            }
+            return (existing.clone(), reopened);
+        }
+
+        self.next_seq = self.next_seq.saturating_add(1);
+        let ticket = GenerationTicket {
+            id: id.clone(),
+            need,
+            status: TicketStatus::Open,
+            demand_count: 1,
+            created_seq: self.next_seq,
+        };
+        self.tickets.insert(id, ticket.clone());
+        (ticket, true)
+    }
+
+    pub fn get(&self, id: &TicketId) -> Option<&GenerationTicket> {
+        self.tickets.get(id)
+    }
+
+    pub fn len(&self) -> usize {
+        self.tickets.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.tickets.is_empty()
+    }
+
+    pub fn open_tickets(&self) -> Vec<&GenerationTicket> {
+        self.tickets
+            .values()
+            .filter(|t| matches!(t.status, TicketStatus::Open | TicketStatus::InStaging { .. }))
+            .collect()
+    }
+
+    pub(crate) fn attach_draft(&mut self, ticket_id: &TicketId, draft_id: DraftId) {
+        if let Some(ticket) = self.tickets.get_mut(ticket_id) {
+            match &mut ticket.status {
+                TicketStatus::Open => {
+                    ticket.status = TicketStatus::InStaging {
+                        draft_ids: vec![draft_id],
+                    };
+                }
+                TicketStatus::InStaging { draft_ids } => {
+                    if !draft_ids.contains(&draft_id) {
+                        draft_ids.push(draft_id);
+                    }
+                }
+                TicketStatus::Fulfilled { .. } | TicketStatus::Closed => {}
+            }
+        }
+    }
+
+    pub(crate) fn on_draft_rejected(&mut self, ticket_id: &TicketId, draft_id: &DraftId) {
+        if let Some(ticket) = self.tickets.get_mut(ticket_id) {
+            if let TicketStatus::InStaging { draft_ids } = &mut ticket.status {
+                draft_ids.retain(|id| id != draft_id);
+                if draft_ids.is_empty() {
+                    ticket.status = TicketStatus::Open;
+                }
+            }
+        }
+    }
+
+    pub(crate) fn mark_fulfilled(
+        &mut self,
+        ticket_id: &TicketId,
+        sentence_id: SentenceId,
+        promoted_version: u64,
+    ) -> bool {
+        if let Some(ticket) = self.tickets.get_mut(ticket_id) {
+            ticket.status = TicketStatus::Fulfilled {
+                sentence_id,
+                promoted_version,
+            };
+            true
+        } else {
+            false
+        }
+    }
+}
