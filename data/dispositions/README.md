@@ -1,0 +1,71 @@
+# Legacy Dispositions
+
+Repository-tracked `kotogram-legacy-dispositions/v1` manifests that record per-file Row 1
+accounting against the fixed `1,374` legacy YAML grammar denominator, pinned to independent review
+verdicts and SHA-256 digests.
+
+This directory deliberately stores neither legacy YAML prose (examples, writeups, or executable
+matchers) nor self-certified rubric scores. Scorecard credit comes only from `kg audit --evidence`
+evaluating independently signed `kotogram-evidence-bundle/v1` inputs constructed from these
+manifests.
+
+## Contracts
+
+- **`kotogram-legacy-dispositions/v1` (`data/dispositions/<batch>.json`):** Each file entry pins
+  exact `file`, `rel_path`, lowercase 64-hex `sha256`, `jlpt`, `disposition` (`imported`,
+  `split_imported`, `merged_into`, or approved exclusion), `status` (`accepted` or `quarantined`),
+  `descendant_lp_ids`, `author_ids`, `reviewer_id`, `review_verdicts_sha256`,
+  `source_rights_notes`, and `merge_locks`.
+- **Fixed denominator (`1,374`):** Matches `LEGACY_YAML_DENOMINATOR` in `kg-contracts`. Both
+  `summary.denominator` and `summary.required_import_total` remain anchored to this denominator
+  unless an independently approved exclusion reduces `required_import_total`.
+- **`Row1DispositionEvidence` mapping (`kg-contracts`):** `summary` exposes the exact counters
+  consumed by `evaluate_evidence_bundles` (`audited_dispositions`, `quarantined`,
+  `excluded_approved`, `required_import_total`, `strict_imported_complete`, `split_sources_total`,
+  `split_sources_complete`). `reviewer_id` must stay disjoint from `author_ids`.
+- **Companion staged content (`data/staged/<batch>/`):** Holds the strictly accepted subset in two
+  paired files:
+  - `lp-graph.json` (`kotogram-lp/v1`, deserialized by `LpGraph` in `kg-graph`): structural LP
+    nodes and prompt stubs only, with `edition_id: "unratified"`, `edition_digest: null`,
+    `intro_spec.status: "draft"`, and prompt `status: "draft"`.
+  - `content.json` (`kotogram-staged-content/v1`): verbatim, review-filtered Opus-authored
+    introductions, sentences, slots, alternatives, near misses, and metadata (`edition:
+    "unratified"`, `rubric_eligible: false`), pinned by canonical SHA-256 against the reviewed
+    source pack.
+
+## Separation of concerns
+
+- **Legacy source files** stay outside the repository under `kotogram.hold/`; only metadata and
+  SHA-256 digests appear here.
+- **External corpus and dictionary rights** belong in
+  [`docs/data-cards`](../../docs/data-cards/README.md).
+- **Staged structural graphs and learner prose** belong in `data/staged/<batch>/`, never inside a
+  disposition manifest.
+- **Runtime learner state (`.redb`) and signed evidence bundles** never belong in this directory.
+
+## You should know
+
+- **`strict_imported_complete` stays `0` while unratified:** Accepted dispositions count toward
+  `audited_dispositions` (the `3.5`-point Row 1 term), while `strict_imported_complete` and
+  `split_sources_complete` remain `0` until staged LPs clear human native-Japanese review, edition
+  ratification, and zero-gloss reachability.
+- **Quarantined files hold `0` disposition credit:** A file whose disposition rationale passes
+  review still stays `quarantined` (excluded from `audited_dispositions` and from
+  `data/staged/<batch>/`) while any descendant LP carries an open hold (such as
+  `human_native_check`).
+- **`kotogram-lp/v1` omits learner prose by design:** `LpGraph`, `IntroSpec`, and `PromptRecord`
+  carry no learner-facing prose, sentence-level register tags (`kenjougo_i`, `kenjougo_ii`,
+  `sonkeigo`), or `rubric_eligible` field (`rubric_eligible` is computed on `GraphAuditReport` and
+  `LpRef`). Consumers that need prose or sentence-level register resolve `intro_spec.content_ref`
+  into the sibling `content.json`.
+- **Legacy splits use `lineage.origin: "derived_legacy"`:** `kg-graph` rejects
+  `LineageOrigin::SplitFrom` unless every entry in `lineage.parents` is an `LpId` present in
+  `graph.nodes`. Because legacy YAML files are not `LpNode`s, descendants of `split_imported`
+  sources emit `origin: "derived_legacy"` with empty `parents` and record
+  `disposition: "split_imported"` alongside `legacy_sha256` in `source_provenance`.
+- **Match filenames by exact UTF-8 bytes plus SHA-256:** Do not Unicode-normalize legacy filenames;
+  the legacy set includes distinct wave dashes (`U+FF5E` vs `U+301C`) and malformed names lacking a
+  closing parenthesis.
+- **Enforce `merge_locks` across batches:** Entries with a `merge_locks` record bind a duplicate
+  legacy file in a later batch by exact batch number and SHA-256. Deviating from the locked
+  disposition requires sending both files back to review.
