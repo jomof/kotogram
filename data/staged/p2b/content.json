@@ -86,20 +86,20 @@
   "review_lease": "lse_89",
   "review_fence": 89,
   "reviewed_at": "2026-12-27T08:19:39Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 22,
   "sentences_count": 88,
-  "learning_points_canonical_sha256": "3811aa66613edfac03ce684ffce8e5903777c7c345c923e105a1dfc8293bc4a5",
+  "learning_points_canonical_sha256": "7c68165b76a9638959afd93fd26ae721363dd56fecf8511dfec09c5522a32e31",
   "rules_canonical_sha256": "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
   "per_lp_canonical_sha256": {
-   "lp:lex.tsumetai.cold-touch": "c54cb3f7aa039c070f122147b457780a55c7e9aefe1d3c8ef164b1fe0f0009d9",
+   "lp:lex.tsumetai.cold-touch": "b69d4b885fb57938c4ba2c6bd2a5b794cffcbbd07fdfdf7a3e92f21e5e802caa",
    "lp:lex.naku.cry": "8d92a8bb01718ba791699b8f86a743c979fac2c86f84c66af8421c7c54e6b9c2",
-   "lp:gram.datta.plain-copula-past": "d85e4e6c01159437aaf6f6bcfe82a8610ac656959a603b18b58d923e2bfafd59",
+   "lp:gram.datta.plain-copula-past": "78d9702ac1d927b6a0055289da23354dd8b702d88548050c8d8629ebe88697ca",
    "lp:gram.ni.destination": "ef348c63b40f63a57d0c4d24cf9292ae4a2e59a7f078c51193b53da4c2f2f940",
-   "lp:gram.ni.time": "42030e46eb9a190dc6fa039a26f2f20452639abed1edfbdbd03006fd5c6c65f9",
-   "lp:gram.de.action-place": "fcb302a563615bb0f2dc900bdd526df7b58777d1be68d016d670abf4d5b5baed",
+   "lp:gram.ni.time": "7eb432de2633e987557e547894f54f9ca4973db9ba4360817a8064692ffa6b18",
+   "lp:gram.de.action-place": "2978ad697d780650d48e2f67b8bfcb4f78d180f99df96b3ed51cb3afa9c1da87",
    "lp:lex.nomu.take-medicine": "c7ae96a96f2dd937bcd1134e6f1fd1ded9cf455c167ee7d0bc8f6b7e41deb23a",
    "lp:lex.itsumo.always": "844bd1dd25ddd0c5c4af638f2e0294f93b412259c34741049086f9acb40a7f85",
    "lp:lex.nanika.something": "13e160ebdae8a676a4e8efa83f5a4da2fd18fe35894f87ef1726487d4c820a74",
@@ -107,13 +107,13 @@
    "lp:lex.utau.sing": "eb0cd1698e13fffbb41f47f584a25860e0adf6928a025430fc08885ad0536919",
    "lp:lex.kusuri.medicine": "6af1dbc0c03027d31f2ebd4785eea9dcedc4dd51123e905c7ec26eb8a5dfe9e5",
    "lp:lex.matsu.wait": "a885413a3d58accd0e44df2665a435eeee4c80085d2cec5cab75e728fc5f6c77",
-   "lp:lex.kariru.borrow": "0350629dcde32ca2dcdf3ec0d803543387463cda0b03cac8cc8974895f99518d",
+   "lp:lex.kariru.borrow": "077037f487f6f4ae1bba96ed3b663104cbea100eb15cc502b42a73b9b67e11ba",
    "lp:lex.narau.learn-from": "6bcfe9d7894fa398c6ef3a75ccf77f21ebfefb32c986b1134f202478cf0b7023",
    "lp:lex.sasou.invite": "5d542fa81be0c17fdd4aeefb8a78aabd2f4801231b5633488984d3363fc0a9ed",
    "lp:lex.tatsu.stand": "95ef74cbfd77930ff16fe0021fec2c028108a46806db143799d5cafd94963ccb",
    "lp:lex.komaru.be-stuck": "e7d6b97a948c4e4e8228d685afa2078ffde9b131802da448786141330e415675",
    "lp:lex.chichi.my-father": "c02dcddac90caf55633bdafa90f8f66467111f854cad89b1338579ac14189d4f",
-   "lp:gram.de-wa-arimasen.polite-copula-negative": "5baa658df5f76a14ab4c86edd662df8a64a54f357caebb23bbaca7be52bca5ff",
+   "lp:gram.de-wa-arimasen.polite-copula-negative": "5fcdfecd83029f017ba2d3666de47b548fbb9bc16a28843def630adbe6149083",
    "lp:lex.otouto.my-little-brother": "480b525d24034a62bebd0361208e6a7298b5837b854c4a6fbedf2d25706b3cb9",
    "lp:lex.obaachan.grandma": "56eceb35a090c6202f39dc4150538bb60e9ea5e546b65ddea43504a0a20f173f"
   },
@@ -147,7 +147,33 @@
    "owed_support_used",
    "new_support_debt",
    "unresolved_confusables"
-  ]
+  ],
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "b12b430235a569db3746b9c44c70d07630f7502d25a664ecc5b7f8595803f09e",
+   "pre_reconciliation_lp_graph_sha256": "0a77a34533ba687de21184c35038f5e280f2f1ac6153ca6d2e2c9fbb0ac1c445",
+   "pre_reconciliation_learning_points_canonical_sha256": "3811aa66613edfac03ce684ffce8e5903777c7c345c923e105a1dfc8293bc4a5",
+   "counts": {
+    "content_alias_refs_migrated": 9,
+    "graph_alias_refs_migrated": 9,
+    "unique_aliases_migrated": 7,
+    "lps_changed": 6,
+    "lps_unchanged": 16,
+    "dedup_removals": 0,
+    "by_field": {
+     "confusables": 8,
+     "production_contrast.rivals": 1
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -181,14 +207,14 @@
     "axis": "lexical_sense",
     "summary": "Cold when you touch or drink it, as opposed to cold weather.",
     "rivals": [
-     "lp:lex.samui.cold-air"
+     "lp:lex.samui.cold-weather"
     ]
    },
    "prereqs": {
     "any_of": []
    },
    "confusables": [
-    "lp:lex.samui.cold-air",
+    "lp:lex.samui.cold-weather",
     "lp:lex.atsui.hot-touch",
     "lp:lex.suzushii.pleasantly-cool"
    ],
@@ -2649,8 +2675,8 @@
    },
    "confusables": [
     "lp:gram.da.plain-copula",
-    "lp:gram.deshita.polite-copula-past",
-    "lp:morph.i-adjective.past"
+    "lp:morph.copula.desu.past",
+    "lp:morph.i-adj.past"
    ],
    "register_profile": {
     "politeness": [
@@ -5603,7 +5629,7 @@
    "confusables": [
     "lp:gram.ni.destination",
     "lp:gram.wa.topic",
-    "lp:gram.made.until"
+    "lp:gram.made.continuous-endpoint"
    ],
    "register_profile": {
     "politeness": [
@@ -7189,7 +7215,7 @@
    },
    "confusables": [
     "lp:gram.ni.destination",
-    "lp:gram.ni.location",
+    "lp:gram.ni.static-existence",
     "lp:gram.de.material"
    ],
    "register_profile": {
@@ -18630,7 +18656,7 @@
    "confusables": [
     "lp:lex.kasu.lend",
     "lp:lex.morau.receive",
-    "lp:lex.kaesu.give-back"
+    "lp:lex.kaesu.return-something"
    ],
    "register_profile": {
     "politeness": [
@@ -26918,8 +26944,8 @@
    },
    "confusables": [
     "lp:gram.de-wa-nai.copula-negative",
-    "lp:gram.arimasen.not-exist",
-    "lp:gram.deshita.polite-copula-past"
+    "lp:lex.aru.exist",
+    "lp:morph.copula.desu.past"
    ],
    "register_profile": {
     "politeness": [

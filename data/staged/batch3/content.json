@@ -181,12 +181,12 @@
   "review_lease": "lse_98",
   "review_fence": 98,
   "reviewed_at": "2026-12-27T08:34:16Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 24,
   "sentences_count": 96,
-  "learning_points_canonical_sha256": "a7afb727cc56e01fa0d44b3d91b4c7823354f08d815ec3fbb1e814a5dd45a0aa",
+  "learning_points_canonical_sha256": "d5d5a463e2f10824903fbbdbdb723ab16919cfb8d96804899b97bedc0cfa3541",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "564a017de6bb593c9a522e6b7d866b103cfd13924ce50fe77fb401e6ecb5cfab",
   "per_lp_canonical_sha256": {
@@ -210,15 +210,43 @@
    "lp:lex.ten.aspect": "1631554a737a46301612c99487dafd74c421785a45345f0e27715337538850b8",
    "lp:gram.mama-ni.as-one-feels": "d7d4e5a0fb4fdc13e9f613a97085ca229e6a0edffb7ee5d6ea01729b72902695",
    "lp:gram.izen.more-basic-problem": "c621ece537df839b2b50c2ce13dc0fc6bb652c798f6bc58df3a7c38cbe8b6701",
-   "lp:gram.nari-nari.either-suggestion": "806934c60d17c06f4ff0702a624629e5c8e660ed129b1d9821958e58a4d06e47",
-   "lp:gram.juju.ageru-yaru": "59efdac38aaf18b9db6a5906d950e68d0cf8a726039bae113ea834f53e4aa6b5",
+   "lp:gram.nari-nari.either-suggestion": "1432e5deec6a5707505f6241901482ee6f45f8b683e5262719d00d6417d83a1d",
+   "lp:gram.juju.ageru-yaru": "8787fe8ccbe75e2ab35269dd2fdc2da5833180440f8436b850e47b66f1488a48",
    "lp:lex.yaru.do-casual": "e3bde2ab48cedc962a5fe46f5449b799ae5f7d04eeb1b2e5cefdd81859a8762e",
-   "lp:gram.te-yaru.defiant-resolve": "5e670c682b7a3b263bc6b8dfd18975824ae037fad8178fa69964795c26832f30"
+   "lp:gram.te-yaru.defiant-resolve": "f6c7ad883cfba62858d532794ea404bdf101c2759403edd09e59c8072d93300f"
   },
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "author_id_note": "Individual LP intro_spec.author_id remains unchanged verbatim from batch3-content-v2.json ('curator-b4 (opus-5.6-high)') for zero-edit parity, including on the two introductions edited by curator-b3-fix; provenance.author_ids lists both curator-b4 and curator-b3-fix (matching review-b3-fixes section 2 #6).",
   "renyou_stem_note": "Batch 3 v2 already migrated verb stems onto lp:morph.renyou.stem.{godan,ichidan} (and lp:exc.gozaru.defective) before review-b3-fixes, so no post-staging mechanical migration was applied (verbatim_filter_only remains true).",
-  "quarantined_lp_reference_note": "The 9 excluded quarantined-file LP objects (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 24 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch3/lp-graph.json."
+  "quarantined_lp_reference_note": "The 9 excluded quarantined-file LP objects (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 24 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch3/lp-graph.json.",
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "eb51b8b147c15c59ce0028077ea95bdfd0f43694ea61ff52152249f4e9cca6ba",
+   "pre_reconciliation_lp_graph_sha256": "39b17d219c1d4a486ec1cdc4165b93d6642bb4ad37c3908e7ca6a6ea7954d17b",
+   "pre_reconciliation_learning_points_canonical_sha256": "a7afb727cc56e01fa0d44b3d91b4c7823354f08d815ec3fbb1e814a5dd45a0aa",
+   "counts": {
+    "content_alias_refs_migrated": 9,
+    "graph_alias_refs_migrated": 3,
+    "unique_aliases_migrated": 3,
+    "lps_changed": 3,
+    "lps_unchanged": 21,
+    "dedup_removals": 0,
+    "by_field": {
+     "alt.extra_support_lps": 2,
+     "alt.slot.lps": 2,
+     "confusables": 3,
+     "contrast_near_misses.confused_with": 2
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open code-point offsets into the matching japanese string. Slot ids are unique within a string.",
@@ -38283,7 +38311,7 @@
      "axis": "urging_versus_neutral"
     },
     {
-     "lp": "lp:gram.tari.listing",
+     "lp": "lp:morph.tari.representative",
      "relation": "false_friend",
      "axis": "pick_one_versus_do_several"
     },
@@ -40749,7 +40777,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b3.gram.nari-nari.either-suggestion/delayed_1",
-     "confused_with": "lp:gram.tari.listing",
+     "confused_with": "lp:morph.tari.representative",
      "blame_lp_id": "lp:gram.nari-nari.either-suggestion",
      "fails_lps": [
       "lp:gram.nari-nari.either-suggestion"
@@ -40830,7 +40858,7 @@
      "axis": "neutral_versus_humble"
     },
     {
-     "lp": "lp:gram.te-ageru.favour",
+     "lp": "lp:gram.juju.te-ageru-sashiageru",
      "relation": "morphological_syncretism",
      "axis": "giving_a_thing_versus_doing_a_favour"
     }
@@ -43833,7 +43861,7 @@
    },
    "confusables": [
     {
-     "lp": "lp:gram.te-ageru.favour",
+     "lp": "lp:gram.juju.te-ageru-sashiageru",
      "relation": "false_friend",
      "axis": "defiance_versus_kindness"
     },
@@ -44166,12 +44194,12 @@
           12
          ],
          "lps": [
-          "lp:disc.zo.self-urging"
+          "lp:disc.zo.urging"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:disc.zo.self-urging"
+        "lp:disc.zo.urging"
        ]
       },
       {
@@ -45433,12 +45461,12 @@
           10
          ],
          "lps": [
-          "lp:disc.zo.self-urging"
+          "lp:disc.zo.urging"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:disc.zo.self-urging",
+        "lp:disc.zo.urging",
         "lp:morph.dict.ichidan"
        ]
       }
@@ -45452,7 +45480,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b3.gram.te-yaru.defiant-resolve/delayed_1",
-     "confused_with": "lp:gram.te-ageru.favour",
+     "confused_with": "lp:gram.juju.te-ageru-sashiageru",
      "blame_lp_id": "lp:gram.te-yaru.defiant-resolve",
      "fails_lps": [
       "lp:gram.te-yaru.defiant-resolve"

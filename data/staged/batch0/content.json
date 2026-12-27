@@ -36,7 +36,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 34,
   "sentences_count": 136,
-  "learning_points_canonical_sha256": "0f1912efef424208970661f5359fc1ec263503c202fed7741844069dad6457b6",
+  "learning_points_canonical_sha256": "26eb571df8bbe0bd8e0901ec33c70ba9fc2cea5ffd8c7feeefd7381de7d1b616",
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
   "renyou_stem_migration": {
    "applied_by": "migrate-renyou",
@@ -96,6 +96,37 @@
      "next": "申し訳ございません"
     }
    ]
+  },
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "ed474e6c16940818af4b6f60f74ed02c0160ab945437aa4425de73da14717bc5",
+   "pre_reconciliation_lp_graph_sha256": "0fe974f1be0b554d40fdfe41a6c0c56cfdc603a8338d3c758018502e438709ca",
+   "pre_reconciliation_learning_points_canonical_sha256": "0f1912efef424208970661f5359fc1ec263503c202fed7741844069dad6457b6",
+   "counts": {
+    "content_alias_refs_migrated": 105,
+    "graph_alias_refs_migrated": 39,
+    "unique_aliases_migrated": 23,
+    "lps_changed": 20,
+    "lps_unchanged": 14,
+    "dedup_removals": 0,
+    "by_field": {
+     "alt.extra_support_lps": 10,
+     "alt.slot.lps": 44,
+     "confusables": 5,
+     "contrast_near_misses.confused_with": 4,
+     "prereqs": 2,
+     "slot.lps": 20,
+     "support_lps": 20
+    }
+   }
   }
  },
  "rules": {
@@ -1407,7 +1438,7 @@
        ],
        "lps": [
         "lp:lex.taberu.eat",
-        "lp:morph.tai.want"
+        "lp:morph.chain.desiderative-tai"
        ],
        "furigana": [
         [
@@ -1434,7 +1465,7 @@
        "source": "p1_pack"
       },
       {
-       "lp": "lp:morph.tai.want",
+       "lp": "lp:morph.chain.desiderative-tai",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       }
@@ -1616,7 +1647,7 @@
          ],
          "lps": [
           "lp:lex.taberu.eat",
-          "lp:morph.tai.want"
+          "lp:morph.chain.desiderative-tai"
          ],
          "furigana": [
           [
@@ -1656,7 +1687,7 @@
         2
        ],
        "lps": [
-        "lp:lex.nimotsu.parcel"
+        "lp:lex.nimotsu.luggage"
        ]
       },
       {
@@ -1772,7 +1803,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:lex.nimotsu.parcel",
+       "lp": "lp:lex.nimotsu.luggage",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -1811,7 +1842,7 @@
           2
          ],
          "lps": [
-          "lp:lex.nimotsu.parcel"
+          "lp:lex.nimotsu.luggage"
          ]
         },
         {
@@ -4696,7 +4727,7 @@
      "axis": "simultaneous_versus_ordered"
     },
     {
-     "lp": "lp:gram.te.manner-cause",
+     "lp": "lp:gram.te.manner",
      "relation": "morphological_syncretism",
      "axis": "order_versus_manner_or_cause"
     },
@@ -8074,7 +8105,7 @@
           8
          ],
          "lps": [
-          "lp:gram.te-kuru.toward-speaker"
+          "lp:gram.te-kuru-iku.directional"
          ]
         },
         {
@@ -8086,7 +8117,7 @@
           9
          ],
          "lps": [
-          "lp:gram.te-kuru.toward-speaker",
+          "lp:gram.te-kuru-iku.directional",
           "lp:morph.irreg-kuru.core"
          ]
         },
@@ -8105,7 +8136,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.ga.subject",
-        "lp:gram.te-kuru.toward-speaker",
+        "lp:gram.te-kuru-iku.directional",
         "lp:morph.irreg-kuru.core",
         "lp:morph.te-form.ichidan"
        ]
@@ -12467,7 +12498,7 @@
      "role": "contrast_near_miss",
      "error_class": "altered_polarity",
      "against": "st:b0.gram.te.casual-request/intro",
-     "confused_with": "lp:gram.naide.negative-request",
+     "confused_with": "lp:morph.neg-te.naide",
      "why": "Asks them not to open the curtains.",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -13694,7 +13725,7 @@
      "role": "contrast_near_miss",
      "error_class": "altered_polarity",
      "against": "st:b0.gram.te-kure.blunt-request/delayed_1",
-     "confused_with": "lp:gram.naide.negative-request",
+     "confused_with": "lp:morph.neg-te.naide",
      "why": "Asks them not to turn it off.",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -14288,7 +14319,7 @@
         "lp:lex.miru.watch",
         "lp:morph.te-form.ichidan",
         "lp:gram.te-iru.progressive",
-        "lp:gram.naide.without-doing"
+        "lp:morph.neg-te.naide"
        ],
        "furigana": [
         [
@@ -14343,7 +14374,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.naide.without-doing",
+       "lp": "lp:morph.neg-te.naide",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -14405,7 +14436,7 @@
           "lp:lex.miru.watch",
           "lp:morph.te-form.ichidan",
           "lp:gram.te-iru.progressive",
-          "lp:gram.naide.without-doing"
+          "lp:morph.neg-te.naide"
          ],
          "furigana": [
           [
@@ -14498,7 +14529,7 @@
         4
        ],
        "lps": [
-        "lp:gram.made.until"
+        "lp:gram.made.continuous-endpoint"
        ]
       },
       {
@@ -14547,7 +14578,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.made.until",
+       "lp": "lp:gram.made.continuous-endpoint",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -14620,7 +14651,7 @@
           8
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -15341,7 +15372,7 @@
           6
          ],
          "lps": [
-          "lp:lex.yaru.give-plants",
+          "lp:gram.juju.ageru-yaru",
           "lp:morph.te-form.godan-u-tsu-ru"
          ]
         },
@@ -15371,7 +15402,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.yaru.give-plants",
+        "lp:gram.juju.ageru-yaru",
         "lp:morph.te-form.godan-u-tsu-ru"
        ]
       },
@@ -16312,7 +16343,7 @@
         5
        ],
        "lps": [
-        "lp:gram.made.until"
+        "lp:gram.made.continuous-endpoint"
        ]
       },
       {
@@ -16342,7 +16373,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.made.until",
+       "lp": "lp:gram.made.continuous-endpoint",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -16393,7 +16424,7 @@
           5
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -16462,7 +16493,7 @@
           5
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -16707,7 +16738,7 @@
         3
        ],
        "lps": [
-        "lp:gram.made.until"
+        "lp:gram.made.continuous-endpoint"
        ]
       },
       {
@@ -16737,7 +16768,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.made.until",
+       "lp": "lp:gram.made.continuous-endpoint",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -16788,7 +16819,7 @@
           3
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -16867,7 +16898,7 @@
           3
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -17512,12 +17543,12 @@
      "axis": "order_versus_suggestion"
     },
     {
-     "lp": "lp:exc.suru.imperative",
+     "lp": "lp:morph.irreg-suru.core",
      "relation": "morphological_syncretism",
      "axis": "irregular_verb"
     },
     {
-     "lp": "lp:exc.kuru.imperative",
+     "lp": "lp:morph.irreg-kuru.core",
      "relation": "morphological_syncretism",
      "axis": "irregular_verb"
     }
@@ -18952,12 +18983,12 @@
      "axis": "full_versus_contracted"
     },
     {
-     "lp": "lp:gram.te-oku.in-advance",
+     "lp": "lp:gram.te-oku.preparatory",
      "relation": "false_friend",
      "axis": "finality_versus_preparation"
     },
     {
-     "lp": "lp:gram.te-miru.try",
+     "lp": "lp:gram.te-miru.attempt",
      "relation": "false_friend",
      "axis": "finality_versus_trial"
     },
@@ -19789,7 +19820,7 @@
         3
        ],
        "lps": [
-        "lp:gram.de.time-span"
+        "lp:gram.de.scope-limit"
        ]
       },
       {
@@ -19850,7 +19881,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.time-span",
+       "lp": "lp:gram.de.scope-limit",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -19916,7 +19947,7 @@
           3
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ]
         },
         {
@@ -20015,7 +20046,7 @@
           3
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ]
         },
         {
@@ -20415,7 +20446,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b0.gram.te-shimau.completion-regret/intro",
-     "confused_with": "lp:gram.te-oku.in-advance",
+     "confused_with": "lp:gram.te-oku.preparatory",
      "why": "ておく means doing it on purpose, ahead of time.",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -20448,7 +20479,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b0.gram.te-shimau.completion-regret/delayed_1",
-     "confused_with": "lp:gram.te-miru.try",
+     "confused_with": "lp:gram.te-miru.attempt",
      "why": "てみる is trying something out to see how it goes.",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -22841,7 +22872,7 @@
         8
        ],
        "lps": [
-        "lp:lex.yaru.give-to-animal"
+        "lp:gram.juju.ageru-yaru"
        ]
       },
       {
@@ -22926,7 +22957,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:lex.yaru.give-to-animal",
+       "lp": "lp:gram.juju.ageru-yaru",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -23008,7 +23039,7 @@
           8
          ],
          "lps": [
-          "lp:lex.yaru.give-to-animal"
+          "lp:gram.juju.ageru-yaru"
          ]
         },
         {
@@ -23156,7 +23187,7 @@
           8
          ],
          "lps": [
-          "lp:lex.yaru.give-to-animal"
+          "lp:gram.juju.ageru-yaru"
          ]
         },
         {
@@ -24359,7 +24390,7 @@
         7
        ],
        "lps": [
-        "lp:gram.made.until"
+        "lp:gram.made.continuous-endpoint"
        ]
       },
       {
@@ -24409,7 +24440,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.made.until",
+       "lp": "lp:gram.made.continuous-endpoint",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -24514,7 +24545,7 @@
           7
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -24611,7 +24642,7 @@
           7
          ],
          "lps": [
-          "lp:gram.made.until"
+          "lp:gram.made.continuous-endpoint"
          ]
         },
         {
@@ -24669,7 +24700,7 @@
          "lps": [
           "lp:lex.nemuru.sleep-soundly",
           "lp:morph.potential.godan",
-          "lp:morph.nakatta.plain-past-negative"
+          "lp:morph.plain-neg-past.nakatta"
          ],
          "furigana": [
           [
@@ -24681,7 +24712,7 @@
        ],
        "extra_support_lps": [
         "lp:lex.nemuru.sleep-soundly",
-        "lp:morph.nakatta.plain-past-negative",
+        "lp:morph.plain-neg-past.nakatta",
         "lp:morph.potential.godan",
         "lp:morph.te-form.ichidan"
        ]
@@ -27889,7 +27920,7 @@
        ],
        "lps": [
         "lp:lex.ookii.big",
-        "lp:gram.sugiru.too-much"
+        "lp:morph.chain.excess-sugiru"
        ],
        "furigana": [
         [
@@ -27913,7 +27944,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.sugiru.too-much",
+       "lp": "lp:morph.chain.excess-sugiru",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -27982,7 +28013,7 @@
          ],
          "lps": [
           "lp:lex.ookii.big",
-          "lp:gram.sugiru.too-much"
+          "lp:morph.chain.excess-sugiru"
          ],
          "furigana": [
           [
@@ -28068,7 +28099,7 @@
          ],
          "lps": [
           "lp:lex.ookii.big",
-          "lp:gram.sugiru.too-much"
+          "lp:morph.chain.excess-sugiru"
          ],
          "furigana": [
           [
@@ -29626,7 +29657,7 @@
      {
       "all_of": [
        "lp:gram.te-mo.even-if",
-       "lp:morph.nakute.negative-te"
+       "lp:morph.neg-te.nakute"
       ]
      }
     ]
@@ -35273,7 +35304,7 @@
         18
        ],
        "lps": [
-        "lp:gram.de.time-span"
+        "lp:gram.de.scope-limit"
        ]
       },
       {
@@ -35323,7 +35354,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.time-span",
+       "lp": "lp:gram.de.scope-limit",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -35475,7 +35506,7 @@
           16
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ]
         },
         {
@@ -35628,7 +35659,7 @@
           18
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ]
         },
         {
@@ -42605,7 +42636,7 @@
         8
        ],
        "lps": [
-        "lp:gram.de.cause"
+        "lp:gram.de.cause-reason"
        ]
       },
       {
@@ -42660,7 +42691,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.cause",
+       "lp": "lp:gram.de.cause-reason",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -42767,7 +42798,7 @@
           8
          ],
          "lps": [
-          "lp:gram.de.cause"
+          "lp:gram.de.cause-reason"
          ]
         },
         {
@@ -42900,7 +42931,7 @@
           8
          ],
          "lps": [
-          "lp:gram.de.cause"
+          "lp:gram.de.cause-reason"
          ]
         },
         {
@@ -42913,7 +42944,7 @@
          ],
          "lps": [
           "lp:lex.ayamaru.apologise",
-          "lp:morph.nakute.negative-te"
+          "lp:morph.neg-te.nakute"
          ],
          "furigana": [
           [
@@ -42949,7 +42980,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.nakute-mo-ii.no-need",
-        "lp:morph.nakute.negative-te"
+        "lp:morph.neg-te.nakute"
        ]
       }
      ]
@@ -47305,12 +47336,12 @@
          ],
          "lps": [
           "lp:gram.to-ittemo-kagon-de-wa-nai",
-          "lp:gram.mai.surely-not"
+          "lp:morph.neg-vol.mai"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:gram.mai.surely-not"
+        "lp:morph.neg-vol.mai"
        ]
       }
      ]
@@ -47416,7 +47447,7 @@
      {
       "all_of": [
        "lp:gram.wa.topic",
-       "lp:morph.i-adj.sa.degree"
+       "lp:morph.i-adj.nominal-sa-mi"
       ]
      }
     ]
@@ -47554,7 +47585,7 @@
        ],
        "lps": [
         "lp:lex.utsukushii.beautiful",
-        "lp:morph.i-adj.sa.degree"
+        "lp:morph.i-adj.nominal-sa-mi"
        ],
        "furigana": [
         [
@@ -47624,7 +47655,7 @@
         21
        ],
        "lps": [
-        "lp:morph.nakatta.plain-past-negative"
+        "lp:morph.plain-neg-past.nakatta"
        ],
        "group": "REACT"
       }
@@ -47661,12 +47692,12 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.i-adj.sa.degree",
+       "lp": "lp:morph.i-adj.nominal-sa-mi",
        "delivery": "prerequisite",
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.nakatta.plain-past-negative",
+       "lp": "lp:morph.plain-neg-past.nakatta",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -47737,7 +47768,7 @@
          ],
          "lps": [
           "lp:lex.utsukushii.beautiful",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -47807,7 +47838,7 @@
           23
          ],
          "lps": [
-          "lp:morph.nakatta.plain-past-negative"
+          "lp:morph.plain-neg-past.nakatta"
          ],
          "group": "REACT"
         }
@@ -47876,7 +47907,7 @@
          ],
          "lps": [
           "lp:lex.utsukushii.beautiful",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -47946,7 +47977,7 @@
           19
          ],
          "lps": [
-          "lp:morph.nakatta.plain-past-negative"
+          "lp:morph.plain-neg-past.nakatta"
          ],
          "group": "REACT"
         }
@@ -48006,7 +48037,7 @@
        ],
        "lps": [
         "lp:lex.ookii.big",
-        "lp:morph.i-adj.sa.degree"
+        "lp:morph.i-adj.nominal-sa-mi"
        ],
        "furigana": [
         [
@@ -48141,7 +48172,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.i-adj.sa.degree",
+       "lp": "lp:morph.i-adj.nominal-sa-mi",
        "delivery": "prerequisite",
        "source": "new_debt"
       }
@@ -48195,7 +48226,7 @@
          ],
          "lps": [
           "lp:lex.ookii.big",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -48340,7 +48371,7 @@
          ],
          "lps": [
           "lp:lex.ookii.big",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -48428,13 +48459,13 @@
           20
          ],
          "lps": [
-          "lp:gram.deshita.polite-copula-past"
+          "lp:morph.copula.desu.past"
          ],
          "group": "REACT"
         }
        ],
        "extra_support_lps": [
-        "lp:gram.deshita.polite-copula-past"
+        "lp:morph.copula.desu.past"
        ]
       }
      ]
@@ -48518,7 +48549,7 @@
        ],
        "lps": [
         "lp:lex.hayai.fast",
-        "lp:morph.i-adj.sa.degree"
+        "lp:morph.i-adj.nominal-sa-mi"
        ],
        "furigana": [
         [
@@ -48621,7 +48652,7 @@
        "source": "p1_pack"
       },
       {
-       "lp": "lp:morph.i-adj.sa.degree",
+       "lp": "lp:morph.i-adj.nominal-sa-mi",
        "delivery": "prerequisite",
        "source": "new_debt"
       }
@@ -48705,7 +48736,7 @@
          ],
          "lps": [
           "lp:lex.hayai.fast",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -48848,7 +48879,7 @@
          ],
          "lps": [
           "lp:lex.hayai.fast",
-          "lp:morph.i-adj.sa.degree"
+          "lp:morph.i-adj.nominal-sa-mi"
          ],
          "furigana": [
           [
@@ -49039,14 +49070,14 @@
         16
        ],
        "lps": [
-        "lp:gram.deshita.polite-copula-past"
+        "lp:morph.copula.desu.past"
        ],
        "group": "REACT"
       }
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.deshita.polite-copula-past",
+       "lp": "lp:morph.copula.desu.past",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -49179,7 +49210,7 @@
           18
          ],
          "lps": [
-          "lp:gram.deshita.polite-copula-past"
+          "lp:morph.copula.desu.past"
          ],
          "group": "REACT"
         }
@@ -49696,7 +49727,7 @@
           10
          ],
          "lps": [
-          "lp:gram.wa.contrast"
+          "lp:gram.wa.contrastive"
          ]
         },
         {
@@ -49714,7 +49745,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.wa.contrast"
+        "lp:gram.wa.contrastive"
        ]
       },
       {
@@ -50767,12 +50798,12 @@
          "lps": [
           "lp:gram.te-iru.progressive",
           "lp:gram.nanra-nai.not-at-all",
-          "lp:morph.nakatta.plain-past-negative"
+          "lp:morph.plain-neg-past.nakatta"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:morph.nakatta.plain-past-negative"
+        "lp:morph.plain-neg-past.nakatta"
        ]
       },
       {
@@ -51045,7 +51076,7 @@
        ],
        "lps": [
         "lp:gram.nanra-nai.not-at-all",
-        "lp:morph.masen-deshita.polite-past-negative"
+        "lp:morph.polite-neg-past.masendeshita"
        ]
       }
      ],
@@ -51076,7 +51107,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.masen-deshita.polite-past-negative",
+       "lp": "lp:morph.polite-neg-past.masendeshita",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       }
@@ -51171,7 +51202,7 @@
           10
          ],
          "lps": [
-          "lp:gram.wa.contrast"
+          "lp:gram.wa.contrastive"
          ]
         },
         {
@@ -51184,12 +51215,12 @@
          ],
          "lps": [
           "lp:gram.nanra-nai.not-at-all",
-          "lp:morph.masen-deshita.polite-past-negative"
+          "lp:morph.polite-neg-past.masendeshita"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:gram.wa.contrast"
+        "lp:gram.wa.contrastive"
        ]
       },
       {
@@ -51294,12 +51325,12 @@
          ],
          "lps": [
           "lp:gram.nanra-nai.not-at-all",
-          "lp:morph.nakatta.plain-past-negative"
+          "lp:morph.plain-neg-past.nakatta"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:morph.nakatta.plain-past-negative"
+        "lp:morph.plain-neg-past.nakatta"
        ]
       }
      ]
@@ -52075,7 +52106,7 @@
         6
        ],
        "lps": [
-        "lp:gram.de.time-span"
+        "lp:gram.de.scope-limit"
        ],
        "group": "EXPECT"
       },
@@ -52165,7 +52196,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.time-span",
+       "lp": "lp:gram.de.scope-limit",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -52273,7 +52304,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ],
          "group": "EXPECT"
         },
@@ -52422,7 +52453,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.time-span"
+          "lp:gram.de.scope-limit"
          ],
          "group": "EXPECT"
         },
@@ -52655,7 +52686,7 @@
         22
        ],
        "lps": [
-        "lp:gram.deshita.polite-copula-past"
+        "lp:morph.copula.desu.past"
        ],
        "group": "TURN"
       }
@@ -52667,7 +52698,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:gram.deshita.polite-copula-past",
+       "lp": "lp:morph.copula.desu.past",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -52841,7 +52872,7 @@
           22
          ],
          "lps": [
-          "lp:gram.deshita.polite-copula-past"
+          "lp:morph.copula.desu.past"
          ],
          "group": "TURN"
         }

@@ -59,7 +59,7 @@
         "contrast_axis": "syntactic",
         "target_choice_tag": "gram.kudasai.request",
         "default_or_distractor_tags": [
-          "lp:gram.te-kudasai.request-action"
+          "lp:gram.te-kudasai.polite-request"
         ],
         "falsifiable_criterion": "Asking for a thing, as opposed to asking someone to do something."
       },
@@ -76,14 +76,14 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:gram.te-kudasai.request-action",
+          "target": "lp:gram.te-kudasai.polite-request",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.onegai-shimasu.request",
+          "target": "lp:disc.onegai-shimasu.please",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -187,14 +187,14 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.no.pronoun",
+          "target": "lp:gram.no.pronoun-one",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.no.nominaliser",
+          "target": "lp:gram.no.nominalizer",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -834,7 +834,7 @@
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.iu.say",
         "default_or_distractor_tags": [
-          "lp:lex.hanasu.talk"
+          "lp:lex.hanasu.speak"
         ],
         "falsifiable_criterion": "Putting something into words, as opposed to chatting with someone."
       },
@@ -843,7 +843,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:lex.hanasu.talk",
+          "target": "lp:lex.hanasu.speak",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1120,7 +1120,7 @@
         "contrast_axis": "syntactic",
         "target_choice_tag": "lex.kono.this",
         "default_or_distractor_tags": [
-          "lp:lex.kore.this-one"
+          "lp:lex.kore.this-thing"
         ],
         "falsifiable_criterion": "Pointing at a named thing near you, as opposed to standing in for it."
       },
@@ -1137,14 +1137,14 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:lex.kore.this-one",
+          "target": "lp:lex.kore.this-thing",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "lexeme_sense_contrast"
         },
         {
-          "target": "lp:lex.sono.that-near-you",
+          "target": "lp:lex.sono.that",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1320,7 +1320,7 @@
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.neru.sleep",
         "default_or_distractor_tags": [
-          "lp:lex.okiru.wake-up"
+          "lp:lex.okiru.get-up"
         ],
         "falsifiable_criterion": "Going to bed or being asleep, as opposed to waking up."
       },
@@ -1329,7 +1329,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:lex.okiru.wake-up",
+          "target": "lp:lex.okiru.get-up",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1607,7 +1607,7 @@
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.tasukeru.rescue",
         "default_or_distractor_tags": [
-          "lp:lex.tetsudau.help-with-task"
+          "lp:lex.tetsudau.help-out"
         ],
         "falsifiable_criterion": "Getting someone out of trouble, as opposed to lending a hand with a job."
       },
@@ -1616,7 +1616,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:lex.tetsudau.help-with-task",
+          "target": "lp:lex.tetsudau.help-out",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,

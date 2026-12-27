@@ -36,13 +36,16 @@ const HELD_LP_ID: &str = "lp:gram.no-wa-no-koto-da.time-cleft";
 const HELD_ALT_TEXT: &str = "六十歳のことだ";
 
 /// Canonical compact sorted-key UTF-8 JSON SHA-256 of the 34 accepted
-/// `learning_points` entries after the mechanical `renyou.conjunctive` ->
-/// `renyou.stem.{godan,ichidan}` / irregular-drop tag migration (0 prose edits).
+/// `learning_points` entries after the mechanical `renyou` stem-tag migration
+/// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "0f1912efef424208970661f5359fc1ec263503c202fed7741844069dad6457b6";
+    "26eb571df8bbe0bd8e0901ec33c70ba9fc2cea5ffd8c7feeefd7381de7d1b616";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
+
+const PRE_ID_DRIFT_LEARNING_POINTS_CANONICAL_SHA256: &str =
+    "0f1912efef424208970661f5359fc1ec263503c202fed7741844069dad6457b6";
 
 /// Canonical compact sorted-key UTF-8 JSON SHA-256 of `rules` copied verbatim
 /// from `batch0-content-v2.json` (`ffb2d985...`).
@@ -50,11 +53,12 @@ const EXPECTED_RULES_CANONICAL_SHA256: &str =
     "a134d5e3ec3e9937bc50d6c72ed2ccf7cc5249375c6771c798aa0db4d2523f54";
 
 /// Per-LP canonical sorted-key UTF-8 JSON SHA-256 digests after the mechanical
-/// `renyou` stem-tag migration (16 LPs updated, 18 unchanged, 0 prose bytes edited).
+/// `renyou` stem-tag migration and 1-to-1 canonical LP ID drift reconciliation
+/// (0 prose bytes edited).
 const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     (
         "lp:lex.doko.where",
-        "df2aae0c5a9da3683e4f0922fe4f476d211f71d03d9bc4caf7ea9571fe8fca35",
+        "815d3a83e56bafbdaadc039f0eca526f19190088e6110e63ce4de9fbf3e812bd",
     ),
     (
         "lp:morph.i-adj.kunai-negative",
@@ -66,7 +70,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te.sequence",
-        "8e1a39e2f910a0c8c91682cb952d0b21cacaf243fd4a925987257928d8e101f8",
+        "5f8123477280f120f2f3d2aaa88b92cfdb0f65139d4ad2d2a1f341539dcfba80",
     ),
     (
         "lp:gram.no.noun-link",
@@ -74,7 +78,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni.passive-agent",
-        "fad14461b7a278376679fcdefe7c74747e4a02d0420258620c47dd3ad1c8b2be",
+        "2b8c519edd6e4cfa8d1d8b1352ca66fa9d8d7d5fd50456d537474e5b61b14832",
     ),
     (
         "lp:gram.ni.source-giver",
@@ -82,31 +86,31 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te.casual-request",
-        "921ee45b6a2addbe877acff7371b0a667ce06ba800e7f224eb5de5acb5be341e",
+        "141fb7a727661d2127a28755292bd32175e18b100a87a349b2a3e274c32e57af",
     ),
     (
         "lp:gram.te-kure.blunt-request",
-        "20f3b2fafaee6d33a3f323a68fce8c554fc340d652660332b51e3ddfe5e7c1d6",
+        "8474e2a3c38bb99eb6488e398b0201fae46180e0b1c7eefcf3da8bd1948f363f",
     ),
     (
         "lp:gram.te-yo.pressing-request",
-        "75a89ee18116873932fdd51d57ec1e7d40d073deb45d4633a2018d38d126f7cf",
+        "6f75f6950b1cb428cb28d4f84f6cc7c9cc3dd1f2418a346b15ebca1882194484",
     ),
     (
         "lp:gram.te-ne.gentle-reminder",
-        "40f37d6445d6c7a18025cb5f599e5f15cfed9a402c35a3f0b5c13514213f0e72",
+        "ea890a619414a07b7060aa9858f45bb9aedfd77ed0cb86e356d174390c497441",
     ),
     (
         "lp:morph.imperative.godan",
-        "ef68f79a3df135950474b6ae21d98c8c181009fca5c36270b6089cb52b8ec046",
+        "3682bed0dc8d765a9379eeb1764524b320bde43c8be08082e2925f07cb3d4a91",
     ),
     (
         "lp:morph.imperative.ichidan",
-        "8f10294958975ea643fc63c952d91c8393cd1688f026ca728b8bc550ff667dae",
+        "f7794f99b877f4b37d37675f706c5d51db9d6049114fe2e57a038cc5ee306736",
     ),
     (
         "lp:gram.te-shimau.completion-regret",
-        "ef13fed38d043197fde26ccfb0767638f657461d9337f64c95a41fa201648c11",
+        "1fe4772abba56463b161d890ce7675e73539717b9de08032507eac0ed5990ef3",
     ),
     (
         "lp:morph.te-shimau.chau-jau",
@@ -114,11 +118,11 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.no.nominalizer",
-        "996e8ba0b4a67e21880521cd567a5f8ce373735fcb74b23f8b07ae0f6e3715b3",
+        "de80611b5cae5f438eb156a08abcaa62523f0e0dfb14d69c11e8932c1a02a2ea",
     ),
     (
         "lp:gram.passive.adversative-indirect",
-        "bd26f68b89924d911959bf8425b050bc4c40f004e15d6555938ae99b803bb865",
+        "78974f9d8a1b7ad476712b90051590193178130e9756341b2275efac4b563a64",
     ),
     (
         "lp:gram.passive.possessor",
@@ -126,7 +130,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:disc.wa.sentence-final",
-        "5e38d2d4ed17bb9a78edbeffaffb992df07e310d88f87301be7e4572388edc33",
+        "9260a962e63df80f3c897140aa3f88d3911b89e2b9a6035e2994d112fd207cd6",
     ),
     (
         "lp:gram.komi.included",
@@ -134,7 +138,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te-mo-nakute-mo.whether-or-not",
-        "d0d7ff3bdf291465d5cccf8a4683de2dfb278dc342bd079904cf7e2f85431dc3",
+        "6e9938488ddbece8564effc1851a3a3ce54ac94b76f716353f782d64f283c759",
     ),
     (
         "lp:gram.tokoro-wo.caught-mid-scene",
@@ -146,7 +150,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.tokoro-wo.contrary-to-norm",
-        "a41778b3224e7c85ed2b9e884bf4b51c77c691c56e3ed6dd7f1b90fd954b105b",
+        "f6274e4673a2dfaa79553732a4516508c6c9c4ffb983b24960b3dc49f1659a8d",
     ),
     (
         "lp:gram.ka-to-iu-to.not-necessarily",
@@ -162,7 +166,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-need",
-        "c75fa92fc4a42a1ace9e93f86175e9ede5cc55dfb8052a8414f30da779225aef",
+        "7a41bf3ef1ac5e512523876777162685224fc6868e8ff0a0c6914bc1a0a3947f",
     ),
     (
         "lp:gram.ni-saishite.on-occasion",
@@ -170,19 +174,19 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.to-ittemo-kagon-de-wa-nai",
-        "84b0479cbcd961d6dae9d8b1c658eb691b72f9abb37f5c56d7ef5d847ee8c5d3",
+        "c36242fdbf9cbf300adff5b219aa1896d390db0618a1ab89b731e5cf54f8219f",
     ),
     (
         "lp:gram.taru-ya.when-it-comes-to",
-        "f8a1e76ddfd94d5ef2c18f46aeed807d06dfd1d61962cd118d6ebd945b6c2e62",
+        "fb1dc0318641536b2a106770030349696fa555057067d9d4b6e5dc3488c8f56c",
     ),
     (
         "lp:gram.nanra-nai.not-at-all",
-        "530165dd2c52d175a11da888b8d6aca7e71d187499feb27fe4dbd90d091b55ee",
+        "7c90ab45b884f7fbbe5e4718a72366f5fd2a8348f15f8d30f4337816eea3e0f4",
     ),
     (
         "lp:gram.to-omoikiya.contrary-outcome",
-        "452b76f7ce7c773b294ea350f1735ed468f6508b4579f889e7ec460098446dd0",
+        "d575ee077fb4a4029bf36f2b95bda77c1f68ce318d493f9e69ea29d3d884fa58",
     ),
     (
         "lp:gram.hiite-wa.and-by-extension",
@@ -742,6 +746,17 @@ fn batch0_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(mig["counts"]["retag_ichidan"], 33);
     assert_eq!(mig["counts"]["drop_irregular"], 4);
     assert_eq!(mig["counts"]["kept_renyou_conjunctive"], 3);
+    let rec = &prov["id_drift_reconciliation"];
+    assert_eq!(rec["mechanical_lp_id_only"], true);
+    assert_eq!(rec["prose_characters_edited"], 0);
+    assert_eq!(rec["rules_preserved_verbatim"], true);
+    assert_eq!(rec["id_crosswalk_preserved_verbatim"], true);
+    assert_eq!(
+        rec["pre_reconciliation_learning_points_canonical_sha256"],
+        PRE_ID_DRIFT_LEARNING_POINTS_CANONICAL_SHA256
+    );
+    assert_eq!(rec["counts"]["content_alias_refs_migrated"], 105);
+    assert_eq!(rec["counts"]["graph_alias_refs_migrated"], 39);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 34);
     assert_eq!(prov["sentences_count"], 136);

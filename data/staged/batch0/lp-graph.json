@@ -21,27 +21,26 @@
     "ext:lp:gram.de-wa-arimasen.polite-copula-negative",
     "ext:lp:gram.de-wa-nai.copula-negative",
     "ext:lp:gram.de.action-place",
-    "ext:lp:gram.de.cause",
+    "ext:lp:gram.de.cause-reason",
     "ext:lp:gram.de.full-of",
     "ext:lp:gram.de.means-instrument",
-    "ext:lp:gram.de.time-span",
+    "ext:lp:gram.de.scope-limit",
     "ext:lp:gram.de.total",
-    "ext:lp:gram.deshita.polite-copula-past",
     "ext:lp:gram.desu.polite-copula",
     "ext:lp:gram.e.direction",
     "ext:lp:gram.ga.but",
     "ext:lp:gram.ga.subject",
     "ext:lp:gram.go-kudasai.honorific-request",
     "ext:lp:gram.hodo.to-the-extent",
+    "ext:lp:gram.juju.ageru-yaru",
     "ext:lp:gram.ka.embedded-question",
     "ext:lp:gram.ka.question",
     "ext:lp:gram.kara.source",
     "ext:lp:gram.kudasai.request",
-    "ext:lp:gram.made.until",
+    "ext:lp:gram.made.continuous-endpoint",
     "ext:lp:gram.mo.also",
     "ext:lp:gram.mo.as-much-as",
     "ext:lp:gram.mono.emphatic-noun",
-    "ext:lp:gram.naide.without-doing",
     "ext:lp:gram.ni-naru.become",
     "ext:lp:gram.ni-suru.make-into",
     "ext:lp:gram.ni.destination",
@@ -56,7 +55,6 @@
     "ext:lp:gram.nominalizer.koto-propositional",
     "ext:lp:gram.o-itadaku.humble-favour",
     "ext:lp:gram.relative-clause.plain",
-    "ext:lp:gram.sugiru.too-much",
     "ext:lp:gram.tame.for-sake",
     "ext:lp:gram.tara.if-when",
     "ext:lp:gram.te-iru.progressive",
@@ -273,7 +271,7 @@
     "ext:lp:lex.neru.sleep",
     "ext:lp:lex.ni-jikan.two-hours",
     "ext:lp:lex.nigeru.flee",
-    "ext:lp:lex.nimotsu.parcel",
+    "ext:lp:lex.nimotsu.luggage",
     "ext:lp:lex.nomu.drink",
     "ext:lp:lex.noru.board",
     "ext:lp:lex.number-fun.minutes",
@@ -389,7 +387,6 @@
     "ext:lp:lex.yameru.quit-job",
     "ext:lp:lex.yameru.stop-doing",
     "ext:lp:lex.yane.roof",
-    "ext:lp:lex.yaru.give-to-animal",
     "ext:lp:lex.yasumu.rest",
     "ext:lp:lex.yoku.well",
     "ext:lp:lex.yomu.read",
@@ -404,23 +401,27 @@
     "ext:lp:lex.zenzen.not-at-all",
     "ext:lp:lex.zettai.absolutely",
     "ext:lp:lex.zokuhen.sequel",
+    "ext:lp:morph.chain.desiderative-tai",
+    "ext:lp:morph.chain.excess-sugiru",
+    "ext:lp:morph.copula.desu.past",
     "ext:lp:morph.i-adj.adv-ku",
-    "ext:lp:morph.i-adj.sa.degree",
+    "ext:lp:morph.i-adj.nominal-sa-mi",
     "ext:lp:morph.i-adj.te-form",
     "ext:lp:morph.irreg-kuru.core",
     "ext:lp:morph.irreg-suru.core",
     "ext:lp:morph.irreg-suru.voice",
-    "ext:lp:morph.masen-deshita.polite-past-negative",
     "ext:lp:morph.na-adj.attributive",
-    "ext:lp:morph.nakatta.plain-past-negative",
+    "ext:lp:morph.neg-te.naide",
     "ext:lp:morph.passive.godan",
     "ext:lp:morph.passive.ichidan",
+    "ext:lp:morph.plain-neg-past.nakatta",
     "ext:lp:morph.plain-neg.ichidan",
     "ext:lp:morph.plain-negative.godan",
     "ext:lp:morph.plain-past.godan-ku",
     "ext:lp:morph.plain-past.godan-su",
     "ext:lp:morph.plain-past.godan-u-tsu-ru",
     "ext:lp:morph.plain-past.ichidan",
+    "ext:lp:morph.polite-neg-past.masendeshita",
     "ext:lp:morph.polite-neg.masen",
     "ext:lp:morph.polite-nonpast.godan",
     "ext:lp:morph.polite-past.mashita",
@@ -428,7 +429,6 @@
     "ext:lp:morph.renyou.conjunctive",
     "ext:lp:morph.renyou.stem.godan",
     "ext:lp:morph.renyou.stem.ichidan",
-    "ext:lp:morph.tai.want",
     "ext:lp:morph.te-form.godan-ku",
     "ext:lp:morph.te-form.godan-nu-bu-mu",
     "ext:lp:morph.te-form.godan-su",
@@ -2663,7 +2663,7 @@
           "bundle_id": "b0",
           "required": [
             "lp:gram.wa.topic",
-            "lp:morph.i-adj.sa.degree"
+            "lp:morph.i-adj.nominal-sa-mi"
           ],
           "rationale_tag": "batch0_any_of_0"
         }
@@ -2925,7 +2925,7 @@
           "bundle_id": "b0",
           "required": [
             "lp:gram.te-mo.even-if",
-            "lp:morph.nakute.negative-te"
+            "lp:morph.neg-te.nakute"
           ],
           "rationale_tag": "batch0_any_of_0"
         }
@@ -3222,14 +3222,14 @@
           "disambiguation_axis": "full_versus_contracted"
         },
         {
-          "target": "lp:gram.te-oku.in-advance",
+          "target": "lp:gram.te-oku.preparatory",
           "relation": "false_friend",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "finality_versus_preparation"
         },
         {
-          "target": "lp:gram.te-miru.try",
+          "target": "lp:gram.te-miru.attempt",
           "relation": "false_friend",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -3627,7 +3627,7 @@
           "disambiguation_axis": "simultaneous_versus_ordered"
         },
         {
-          "target": "lp:gram.te.manner-cause",
+          "target": "lp:gram.te.manner",
           "relation": "morphological_syncretism",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -4693,14 +4693,14 @@
           "disambiguation_axis": "order_versus_suggestion"
         },
         {
-          "target": "lp:exc.suru.imperative",
+          "target": "lp:morph.irreg-suru.core",
           "relation": "morphological_syncretism",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "irregular_verb"
         },
         {
-          "target": "lp:exc.kuru.imperative",
+          "target": "lp:morph.irreg-kuru.core",
           "relation": "morphological_syncretism",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -5121,10 +5121,10 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.sugiru.too-much",
         "ext:lp:lex.boushi.hat",
         "ext:lp:lex.ookii.big",
-        "ext:lp:lex.sono.that"
+        "ext:lp:lex.sono.that",
+        "ext:lp:morph.chain.excess-sugiru"
       ],
       "scaffolds_target": false
     },
@@ -5497,7 +5497,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.kaisha.company",
         "ext:lp:lex.setsumei.explanation",
-        "ext:lp:morph.masen-deshita.polite-past-negative"
+        "ext:lp:morph.polite-neg-past.masendeshita"
       ],
       "scaffolds_target": false
     },
@@ -5756,7 +5756,7 @@
         "lp:gram.no.noun-link"
       ],
       "external_scaffolds": [
-        "ext:lp:gram.de.cause",
+        "ext:lp:gram.de.cause-reason",
         "ext:lp:lex.ayamaru.apologise",
         "ext:lp:lex.kono.this",
         "ext:lp:lex.koto.matter",
@@ -5916,12 +5916,12 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:gram.juju.ageru-yaru",
         "ext:lp:gram.ni.recipient",
         "ext:lp:gram.wo.direct-object",
         "ext:lp:lex.esa.pet-food",
         "ext:lp:lex.kingyo.goldfish",
         "ext:lp:lex.wasureru.forget",
-        "ext:lp:lex.yaru.give-to-animal",
         "ext:lp:morph.plain-past.ichidan"
       ],
       "scaffolds_target": false
@@ -6130,7 +6130,7 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.made.until",
+        "ext:lp:gram.made.continuous-endpoint",
         "ext:lp:lex.asa.morning",
         "ext:lp:lex.sawagu.make-racket",
         "ext:lp:lex.tonari-no-hito.person-next-door",
@@ -6238,7 +6238,7 @@
         "ext:lp:lex.marude.just-like",
         "ext:lp:lex.soujiki.vacuum-cleaner",
         "ext:lp:lex.taberu.eat",
-        "ext:lp:morph.i-adj.sa.degree"
+        "ext:lp:morph.i-adj.nominal-sa-mi"
       ],
       "scaffolds_target": false
     },
@@ -6255,11 +6255,11 @@
         "lp:gram.no.noun-link"
       ],
       "external_scaffolds": [
-        "ext:lp:gram.deshita.polite-copula-past",
         "ext:lp:gram.mono.emphatic-noun",
         "ext:lp:lex.ryou.amount",
         "ext:lp:lex.shorui.documents",
         "ext:lp:lex.taihen.tremendous",
+        "ext:lp:morph.copula.desu.past",
         "ext:lp:morph.na-adj.attributive"
       ],
       "scaffolds_target": false
@@ -6282,8 +6282,8 @@
         "ext:lp:lex.sono.that",
         "ext:lp:lex.utsukushii.beautiful",
         "ext:lp:lex.yozora.night-sky",
-        "ext:lp:morph.i-adj.sa.degree",
-        "ext:lp:morph.nakatta.plain-past-negative",
+        "ext:lp:morph.i-adj.nominal-sa-mi",
+        "ext:lp:morph.plain-neg-past.nakatta",
         "ext:lp:morph.plain-negative.godan"
       ],
       "scaffolds_target": false
@@ -6308,7 +6308,7 @@
         "ext:lp:lex.kansei.cheers",
         "ext:lp:lex.mado.window",
         "ext:lp:lex.ookii.big",
-        "ext:lp:morph.i-adj.sa.degree"
+        "ext:lp:morph.i-adj.nominal-sa-mi"
       ],
       "scaffolds_target": false
     },
@@ -6554,7 +6554,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.de.time-span",
+        "ext:lp:gram.de.scope-limit",
         "ext:lp:lex.hitoban.one-night",
         "ext:lp:lex.yomu.read",
         "ext:lp:lex.zenbu.all",
@@ -6633,10 +6633,10 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.naide.without-doing",
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:lex.miru.watch",
         "ext:lp:lex.tetsudau.help-out",
+        "ext:lp:morph.neg-te.naide",
         "ext:lp:morph.te-form.godan-u-tsu-ru",
         "ext:lp:morph.te-form.ichidan"
       ],
@@ -6653,7 +6653,7 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.made.until",
+        "ext:lp:gram.made.continuous-endpoint",
         "ext:lp:lex.kiku.listen",
         "ext:lp:lex.saigo.end",
         "ext:lp:morph.te-form.godan-ku"
@@ -6949,12 +6949,12 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.de.full-of",
-        "ext:lp:gram.deshita.polite-copula-past",
         "ext:lp:gram.ka.embedded-question",
         "ext:lp:lex.ippai.full",
         "ext:lp:lex.kankoukyaku.tourist",
         "ext:lp:lex.mura.village",
         "ext:lp:lex.shizuka.quiet",
+        "ext:lp:morph.copula.desu.past",
         "ext:lp:morph.na-adj.attributive"
       ],
       "scaffolds_target": false
@@ -7008,7 +7008,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.de.time-span",
+        "ext:lp:gram.de.scope-limit",
         "ext:lp:gram.mo.as-much-as",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.kaigi.meeting",
@@ -7158,7 +7158,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.de.time-span",
+        "ext:lp:gram.de.scope-limit",
         "ext:lp:gram.te-morau.have-done",
         "ext:lp:lex.futsuu-nara.normally",
         "ext:lp:lex.ichinichi.one-day",
@@ -7203,7 +7203,7 @@
         "ext:lp:gram.de.action-place",
         "ext:lp:lex.ohiru.lunch",
         "ext:lp:lex.taberu.eat",
-        "ext:lp:morph.tai.want"
+        "ext:lp:morph.chain.desiderative-tai"
       ],
       "scaffolds_target": false
     },
@@ -7221,7 +7221,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.aru.exist",
         "ext:lp:lex.ima.now",
-        "ext:lp:lex.nimotsu.parcel",
+        "ext:lp:lex.nimotsu.luggage",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.renyou.stem.godan"
       ],
@@ -7340,7 +7340,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.made.until",
+        "ext:lp:gram.made.continuous-endpoint",
         "ext:lp:lex.asa.morning",
         "ext:lp:lex.matsu.wait"
       ],
@@ -7380,7 +7380,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.made.until",
+        "ext:lp:gram.made.continuous-endpoint",
         "ext:lp:lex.gooru.goal",
         "ext:lp:lex.hashiru.run"
       ],

@@ -82,24 +82,24 @@
   "review_lease": "lse_64",
   "review_fence": 64,
   "reviewed_at": "2026-12-27T07:44:30Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 12,
   "sentences_count": 48,
-  "learning_points_canonical_sha256": "d1c983c64fa0ad70a6e1549f2bd4d38b6c3ae6ed43078faadda1dfa07827d1da",
+  "learning_points_canonical_sha256": "9ce95cfa3af0657e695ada50c1575d7c8f04bacce4a1bdd9089bf6c3f10103e1",
   "rules_canonical_sha256": "5eb9d08d27c02266c167d4757881b3964ddf8234df0aa90dc548746375cfd549",
   "per_lp_canonical_sha256": {
    "lp:lex.sobo.my-grandmother": "ae85af6437f992e97c6ec89d9a93c25014f09090b9f02ac705816501768ee507",
    "lp:lex.o-prefix.polite": "32f10004b8dabbdf7b4d0e2c059c60320b61a682c94428eed16c5ee4468ebcb2",
    "lp:lex.oyasumi-no.time-off": "073010614924b42e053948fa7bc10700c57c97149a393b252ee06945d6febd73",
-   "lp:lex.odoru.dance": "96b4a41f1a61dc9f575e2ce7b94dc619dc250c893514191e0de863f845204313",
+   "lp:lex.odoru.dance": "c306df9fb766aa64198564c1c3fe28adfbb322a1b4a95abb1479ff0408646011",
    "lp:lex.shiranai-hito.stranger": "568cf725a4d636445d4682b130e759cd4f38577f1130fbaadf1d93c9dbdc7462",
    "lp:lex.hi.day": "62ef33822226aa6c9f45202315d96657723812f8b053c728535dcd240187cec9",
-   "lp:gram.de.material": "017c7b128821d2da80d3b991332b66ccc26eb8a5bd0fbc5b9674a1b06517ef41",
+   "lp:gram.de.material": "2052aff0a5892bf1ab65a68a9a8a9f31eaf5d2ad9e0a41671c6da31b74a6d5fb",
    "lp:lex.daidokoro.kitchen": "3ec98dcfcb2c5333387713830ec38720492bf7d782c3bd52ee20770253c5ec05",
    "lp:lex.dekite-iru.be-made-of": "a69869bb7e976f67df7688103ab77f3563354072616bd1d8a6dffa6dc05180db",
-   "lp:lex.ie.house": "fe73830a0833dba7440a9f6fbc27a94d9971c6f70df1049ff207843e3554e417",
+   "lp:lex.ie.house": "5996612157bb7bccb51fba3bf587b3083ae6cab3cdaadcc6eed61e396998fa49",
    "lp:lex.machi.town": "ffc963aeba9d59456cbda2d391e06975f8319ecc9c30de8ad7f3607fd7360f2c",
    "lp:lex.saka.slope": "a72083ac6eb5f6e97e96345d3610dfb66af8fa34b74048a94b19fa86417e5681"
   },
@@ -124,7 +124,32 @@
    "new_support_debt",
    "unresolved_confusables"
   ],
-  "upstream_pin_note": "source_provenance.completes pins P2-A v1 (304e2ea8...) and P2-B v1 (4cf63fa8...) verbatim as authored; preserved untouched for zero-edit parity alongside staged P2-A v2 (80f397df...) and P2-B v2 (4f443458...)."
+  "upstream_pin_note": "source_provenance.completes pins P2-A v1 (304e2ea8...) and P2-B v1 (4cf63fa8...) verbatim as authored; preserved untouched for zero-edit parity alongside staged P2-A v2 (80f397df...) and P2-B v2 (4f443458...).",
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "4b02e795cac874336e6b2546519da4a277ae193ce9894d867b6ea47738b112ac",
+   "pre_reconciliation_lp_graph_sha256": "8ba30410992ccf8f29eedfb5657a60acc43b98277bd288e641bebb05f798cb7e",
+   "pre_reconciliation_learning_points_canonical_sha256": "d1c983c64fa0ad70a6e1549f2bd4d38b6c3ae6ed43078faadda1dfa07827d1da",
+   "counts": {
+    "content_alias_refs_migrated": 3,
+    "graph_alias_refs_migrated": 3,
+    "unique_aliases_migrated": 3,
+    "lps_changed": 3,
+    "lps_unchanged": 9,
+    "dedup_removals": 0,
+    "by_field": {
+     "confusables": 3
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -4536,7 +4561,7 @@
    },
    "confusables": [
     "lp:lex.utau.sing",
-    "lp:lex.ogoru.treat",
+    "lp:lex.ogoru.treat-to-meal",
     "lp:lex.oyogu.swim"
    ],
    "register_profile": {
@@ -8910,7 +8935,7 @@
    "confusables": [
     "lp:gram.de.action-place",
     "lp:gram.kara.raw-material",
-    "lp:gram.de.tool"
+    "lp:gram.de.means-instrument"
    ],
    "register_profile": {
     "politeness": [
@@ -13934,7 +13959,7 @@
    },
    "confusables": [
     "lp:lex.kazoku.family",
-    "lp:lex.uchi.home",
+    "lp:lex.uchi.my-home",
     "lp:lex.otaku.your-house"
    ],
    "register_profile": {

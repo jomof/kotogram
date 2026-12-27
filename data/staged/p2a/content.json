@@ -55,31 +55,31 @@
   "review_lease": "lse_55",
   "review_fence": 55,
   "reviewed_at": "2026-12-27T07:28:37Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 19,
   "sentences_count": 76,
-  "learning_points_canonical_sha256": "878af3f25ae42dbb253bfdf796c7491d34bceade5d95c9ec04f59cce76d6e9cb",
+  "learning_points_canonical_sha256": "7577750f8e997a0c86e106a67f64e863fa26ad82a227ee910bb8d72aaa25b744",
   "rules_canonical_sha256": "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
   "per_lp_canonical_sha256": {
-   "lp:lex.iu.say": "863577ba2f7457d4510161984ce27eeab2c1524099675197955ebb8f882ce0c4",
+   "lp:lex.iu.say": "0671da29d4df7dee721cf2d891d2cdc8df8de4651c8df91689af3e9fe309ec1f",
    "lp:lex.kiku.ask": "29882502b73367f0d627ec9c4ba9544a04bcca3be5aba4ddabd7f1ba925f2edb",
    "lp:lex.sensei": "863b4e60747f2d566a7ba52e72f3948b8b22ce94770bdf91366eea8e15fc2961",
    "lp:lex.ame.rain": "e1205b839f5a96ecbb59316d4c013e2799844740c50fb09ee1b00db735dc18fa",
-   "lp:lex.kono.this": "21e1d183de7b98a123bb1aa65cdb76d407dd9390ff5f294c471aebd138c58007",
+   "lp:lex.kono.this": "f039b9a580be87cfed0a006514ef81a0941d9624bfc5c031c6fea2880c9333f1",
    "lp:lex.hon.book": "79bedfaed4b4c96d23a3fb10bf05275dd38898972f2d80096dfb139c3f7fb4d6",
-   "lp:gram.no.noun-link": "f60525f7b39de92dbf7d8ffda7c6deae3b54c4e7582d1fc24c5c9a9b55f325ff",
+   "lp:gram.no.noun-link": "537a316adab49961a92dcb21ba3e845b88362786919aa430baf5f3299c43ed9e",
    "lp:gram.to.with": "56c1ed4f59892527fa54888afd243780a9fe9a9d04dba3252f24ecec6520e9f8",
    "lp:lex.yomu.read": "add5c8e0dfdc1c3cc9e19f5f774d88ad1d8a69291dcd997de8e645a00b1f7310",
-   "lp:lex.neru.sleep": "6b3bab78883d48bd8d4b779498d53853f00c2dd2cdc76e4a08f167caab8e651b",
+   "lp:lex.neru.sleep": "ae6ea04373952e71f59d50a8727d802ff29cd810ceff83f3f7b0e7f599c16081",
    "lp:lex.miru.watch": "605adef14ae6be7e504ac979778523f37b2caad282ac77e3385cfd1f3f17803b",
    "lp:lex.ashita.tomorrow": "d56638ae90669da6db6a748a6ea84ac5fb5f155be4fa952269b2c6508f9ba460",
    "lp:lex.furu.fall-rain": "0228965b2d89455bf138d2882fb855128eab9c0bb4d8bea48cc2fbceb5a44dc6",
-   "lp:gram.kudasai.request": "939f520576a8425e1145d9e75662f1c5fff017638763adf26ee89c895a366007",
+   "lp:gram.kudasai.request": "6280695803cd0a461fbb4934a9adf696d4aa4cc36169fb0541c4bef83c32b95a",
    "lp:lex.kau.buy": "b8baf27767643f204f64c2e4dff0e1f59ee3877a194d553d19b8518fc79914cb",
    "lp:lex.warau.laugh": "cf8c3f677f0dca9b952c056612d40230c7443df8c61342365927d1bef6bab981",
-   "lp:lex.tasukeru.rescue": "4b544592f19120cee25b57dd7734f09d7c46bda71e0bdd6c7a218d3285f8bb3c",
+   "lp:lex.tasukeru.rescue": "0b4ffc25b326f1b9f4d27c4f906a0abacc05c60564edfff8489eb22f7ab21be4",
    "lp:lex.isogashii.busy": "eed06a43e22d534acfd7f6a825000d13937a95f0e7edb5b46d4a930a72c0d873",
    "lp:lex.ocha.tea": "ba8044570cd6f57885460440f581bcf326e921341fe0316a9ace5619a95de6f5"
   },
@@ -112,7 +112,33 @@
    "unresolved_confusables"
   ],
   "upstream_pin_note": "source_provenance.completes pins starter v0 (42ca0a7e...) and P1 v2 (bb03a638...) verbatim as authored; review-p2a-fixes independently verified identical reach against Starter v2 (090ac375...).",
-  "batch0_overlap_note": "1 accepted LP ID(s) intentionally overlap with data/staged/batch0/lp-graph.json under Batch 0's declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs; 0 prompt ID collisions). See overlaps[] for the exact mapping."
+  "batch0_overlap_note": "1 accepted LP ID(s) intentionally overlap with data/staged/batch0/lp-graph.json under Batch 0's declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs; 0 prompt ID collisions). See overlaps[] for the exact mapping.",
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "b9b0ea47ae69c5b046709c27842960f6d6b022b60cee2200ed63df134b9cd004",
+   "pre_reconciliation_lp_graph_sha256": "ddd159f0911ef6aecca314e46942760de147852f7b0447ba78467753df86f817",
+   "pre_reconciliation_learning_points_canonical_sha256": "878af3f25ae42dbb253bfdf796c7491d34bceade5d95c9ec04f59cce76d6e9cb",
+   "counts": {
+    "content_alias_refs_migrated": 14,
+    "graph_alias_refs_migrated": 14,
+    "unique_aliases_migrated": 9,
+    "lps_changed": 6,
+    "lps_unchanged": 13,
+    "dedup_removals": 0,
+    "by_field": {
+     "confusables": 9,
+     "production_contrast.rivals": 5
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -167,14 +193,14 @@
     "axis": "lexical_sense",
     "summary": "Putting something into words, as opposed to chatting with someone.",
     "rivals": [
-     "lp:lex.hanasu.talk"
+     "lp:lex.hanasu.speak"
     ]
    },
    "prereqs": {
     "any_of": []
    },
    "confusables": [
-    "lp:lex.hanasu.talk",
+    "lp:lex.hanasu.speak",
     "lp:lex.kiku.ask",
     "lp:lex.ossharu.say-honorific"
    ],
@@ -5041,7 +5067,7 @@
     "axis": "syntactic",
     "summary": "Pointing at a named thing near you, as opposed to standing in for it.",
     "rivals": [
-     "lp:lex.kore.this-one"
+     "lp:lex.kore.this-thing"
     ]
    },
    "prereqs": {
@@ -5054,8 +5080,8 @@
     ]
    },
    "confusables": [
-    "lp:lex.kore.this-one",
-    "lp:lex.sono.that-near-you",
+    "lp:lex.kore.this-thing",
+    "lp:lex.sono.that",
     "lp:lex.ano.that-over-there"
    ],
    "register_profile": {
@@ -7277,8 +7303,8 @@
    },
    "confusables": [
     "lp:gram.to.and",
-    "lp:gram.no.pronoun",
-    "lp:gram.no.nominaliser"
+    "lp:gram.no.pronoun-one",
+    "lp:gram.no.nominalizer"
    ],
    "register_profile": {
     "politeness": [
@@ -10828,14 +10854,14 @@
     "axis": "lexical_sense",
     "summary": "Going to bed or being asleep, as opposed to waking up.",
     "rivals": [
-     "lp:lex.okiru.wake-up"
+     "lp:lex.okiru.get-up"
     ]
    },
    "prereqs": {
     "any_of": []
    },
    "confusables": [
-    "lp:lex.okiru.wake-up",
+    "lp:lex.okiru.get-up",
     "lp:lex.nemuru.fall-asleep",
     "lp:lex.yasumu.take-off"
    ],
@@ -14840,7 +14866,7 @@
     "axis": "syntactic",
     "summary": "Asking for a thing, as opposed to asking someone to do something.",
     "rivals": [
-     "lp:gram.te-kudasai.request-action"
+     "lp:gram.te-kudasai.polite-request"
     ]
    },
    "prereqs": {
@@ -14853,8 +14879,8 @@
     ]
    },
    "confusables": [
-    "lp:gram.te-kudasai.request-action",
-    "lp:gram.onegai-shimasu.request",
+    "lp:gram.te-kudasai.polite-request",
+    "lp:disc.onegai-shimasu.please",
     "lp:lex.kureru.give-me"
    ],
    "register_profile": {
@@ -18181,14 +18207,14 @@
     "axis": "lexical_sense",
     "summary": "Getting someone out of trouble, as opposed to lending a hand with a job.",
     "rivals": [
-     "lp:lex.tetsudau.help-with-task"
+     "lp:lex.tetsudau.help-out"
     ]
    },
    "prereqs": {
     "any_of": []
    },
    "confusables": [
-    "lp:lex.tetsudau.help-with-task",
+    "lp:lex.tetsudau.help-out",
     "lp:lex.tasukaru.be-saved",
     "lp:morph.passive.ichidan"
    ],

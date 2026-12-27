@@ -88,12 +88,12 @@
   "review_lease": "lse_50",
   "review_fence": 50,
   "reviewed_at": "2026-12-27T07:18:40Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 20,
   "sentences_count": 80,
-  "learning_points_canonical_sha256": "6284417cb2bf0ff57997e8a3e8e114629d64a1272db48b87be51a441de893f5b",
+  "learning_points_canonical_sha256": "6eed61497d4d6a83f7d405f10d177cd7885c724f0a486a4c888ab9ec5714553a",
   "rules_canonical_sha256": "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
   "per_lp_canonical_sha256": {
    "lp:disc.konnichiwa": "f383f714004cb139d71100a5dc251152c3700dddcb8e9c4721de3b97026ad3bd",
@@ -101,7 +101,7 @@
    "lp:disc.arigatou-gozaimasu": "c4e62e19c009efc6bb436f6830e44f76d8ea4be66f39a8aa186728b2e111ec72",
    "lp:lex.mizu.water": "09560cc8add6218c017373bc82238ea0b3121ed92549df1a06742077df3da6d2",
    "lp:lex.nomu.drink": "c29365525bc6a51be8f4285efbe39fb82dfca929c5eabff3434acb6a207c393e",
-   "lp:gram.desu.polite-copula": "9a62b3a5bd563b3af2081ce5e365c7daaa0e86ebdff91f9aee8835b57214fbe6",
+   "lp:gram.desu.polite-copula": "55db1acb61e34906917f424cf2444a1d8554b5ed56e69be70a70b784cb75205b",
    "lp:morph.polite-nonpast.godan": "19f404398d5b91ae44b47c711f4ea73a58a08aa504482a85604041f309be86d2",
    "lp:morph.polite-past.mashita": "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
    "lp:morph.plain-past.godan-nu-bu-mu": "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
@@ -151,7 +151,32 @@
   ],
   "legacy_lead_note": "Three accepted Starter LPs (lp:gram.ni.passive-agent, lp:gram.ni.source-giver, lp:gram.passive.adversative-indirect) retain their source legacy_lead metadata (use: 'topic lead only') verbatim in learning_points. Their lp-graph.json nodes use lineage.origin 'created' with no source_provenance to mirror data/staged/p1 and avoid double-counting data/dispositions/batch0.json, where their derived_legacy lineage is staged under data/staged/batch0/lp-graph.json.",
   "near_miss_gating_note": "Accepted LP lp:disc.arigatou-gozaimasu carries 4/4 accepted sentences and 1 held contrast_near_miss (lp:disc.arigatou-gozaimasu#nm1) with grading 'abstain_until_adjudicated'. Retained verbatim for zero-edit parity; graders must gate errors on grading == 'target_error' per rules.near_miss_grading.",
-  "batch0_overlap_note": "3 accepted LP ID(s) intentionally overlap with data/staged/batch0/lp-graph.json under Batch 0's declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs; 0 prompt ID collisions). See overlaps[] for the exact mapping."
+  "batch0_overlap_note": "3 accepted LP ID(s) intentionally overlap with data/staged/batch0/lp-graph.json under Batch 0's declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs; 0 prompt ID collisions). See overlaps[] for the exact mapping.",
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "3a7277cc6efc07fc47b3af710b1440541031aed2fa47691fd84e8aec5302d598",
+   "pre_reconciliation_lp_graph_sha256": "1ed7442e0222d4c643b34e448d1a0e15922aaa89a845437114604bf06595f6d0",
+   "pre_reconciliation_learning_points_canonical_sha256": "6284417cb2bf0ff57997e8a3e8e114629d64a1272db48b87be51a441de893f5b",
+   "counts": {
+    "content_alias_refs_migrated": 1,
+    "graph_alias_refs_migrated": 2,
+    "unique_aliases_migrated": 1,
+    "lps_changed": 1,
+    "lps_unchanged": 19,
+    "dedup_removals": 0,
+    "by_field": {
+     "confusables": 1
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object. Slots, never regexes, define evidence.",
@@ -3732,7 +3757,7 @@
    "soft_sequence": [],
    "confusables": [
     "lp:gram.da.plain-copula",
-    "lp:gram.arimasu.exist"
+    "lp:lex.aru.exist"
    ],
    "register_profile": {
     "politeness": [

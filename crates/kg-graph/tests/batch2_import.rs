@@ -60,7 +60,7 @@ const QUARANTINED_FILE_LP_IDS: [&str; 9] = [
 ];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "87adf8553ee881c23652ea37c8e554e144054993603b061708886ef0db3c2c6f";
+    "688f20c23f0f8cf79284d9380e6125c694f0e3cfb054c2e36540ccc21a9c80fe";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -83,7 +83,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:lex.sore.that-thing",
-        "5ba4a16b03f88ce02b40b44ce86abd9f56df6ab48d3b2bae222231192ce6d745",
+        "75d26f98017bfa37059b4182538c924df37cc07e897932d52a4bd2cdc490324f",
     ),
     (
         "lp:lex.sore.that-just-said",
@@ -147,7 +147,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.mo-ba-mo.some-and-others",
-        "eb01e9f0ca3795db9ce200c7a28571e7c4486b9ff81e8932e6bf54565441b3a0",
+        "68020cfaabb38ead13bceb5625baf5d32d8d997aa9634e940415fec5bc7ee4d5",
     ),
     (
         "lp:gram.to-iu.every-single",
@@ -159,7 +159,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.ni-shite.as-luck-has-it",
-        "a82f739ba9d0f2a18229c048359b052eb19e1ca2e8fa940bba0fc3d9230ac9d4",
+        "12c51a96584ff749405a46e18a685381c5e9eed78180b7e5ef85f11147dc84b2",
     ),
     (
         "lp:gram.ni-shite.at-the-stage",
@@ -1127,7 +1127,7 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 17_746);
-    assert_eq!(char_count, 219_472);
+    assert_eq!(char_count, 219_480);
 
     let lps = doc["learning_points"]
         .as_array()

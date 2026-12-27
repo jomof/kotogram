@@ -69,7 +69,7 @@ const EXISTING_STAGED_PACKS: [&str; 8] = [
 ];
 
 const EXPECTED_B3_LEARNING_POINTS_SHA256: &str =
-    "a7afb727cc56e01fa0d44b3d91b4c7823354f08d815ec3fbb1e814a5dd45a0aa";
+    "d5d5a463e2f10824903fbbdbdb723ab16919cfb8d96804899b97bedc0cfa3541";
 const EXPECTED_B3_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B3_ID_CROSSWALK_SHA256: &str =
@@ -205,15 +205,15 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.nari-nari.either-suggestion",
-        sha256: "806934c60d17c06f4ff0702a624629e5c8e660ed129b1d9821958e58a4d06e47",
+        sha256: "1432e5deec6a5707505f6241901482ee6f45f8b683e5262719d00d6417d83a1d",
         strings: 1_066,
-        chars: 13_005,
+        chars: 13_021,
     },
     LpPin {
         id: "lp:gram.juju.ageru-yaru",
-        sha256: "59efdac38aaf18b9db6a5906d950e68d0cf8a726039bae113ea834f53e4aa6b5",
+        sha256: "8787fe8ccbe75e2ab35269dd2fdc2da5833180440f8436b850e47b66f1488a48",
         strings: 646,
-        chars: 8_408,
+        chars: 8_417,
     },
     LpPin {
         id: "lp:lex.yaru.do-casual",
@@ -223,9 +223,9 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.te-yaru.defiant-resolve",
-        sha256: "5e670c682b7a3b263bc6b8dfd18975824ae037fad8178fa69964795c26832f30",
+        sha256: "f6c7ad883cfba62858d532794ea404bdf101c2759403edd09e59c8072d93300f",
         strings: 699,
-        chars: 9_136,
+        chars: 9_134,
     },
 ];
 
@@ -1334,8 +1334,13 @@ fn batch3_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
     );
     assert_eq!(prov["review_verdicts_sha256"], B3_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B3_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
+    let rec = &prov["id_drift_reconciliation"];
+    assert_eq!(rec["mechanical_lp_id_only"], true);
+    assert_eq!(rec["prose_characters_edited"], 0);
+    assert_eq!(rec["counts"]["content_alias_refs_migrated"], 9);
+    assert_eq!(rec["counts"]["graph_alias_refs_migrated"], 3);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 24);
     assert_eq!(prov["sentences_count"], 96);
@@ -1365,7 +1370,7 @@ fn batch3_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 18_233);
-    assert_eq!(char_count, 226_705);
+    assert_eq!(char_count, 226_728);
 
     let lps = doc["learning_points"]
         .as_array()

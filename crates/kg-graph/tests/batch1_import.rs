@@ -61,7 +61,7 @@ const P1_HELD_LP_IDS: [&str; 2] = ["lp:lex.kaeru.go-home", "lp:lex.tomodachi.fri
 const P1_HELD_PROBES: [&str; 2] = ["友達、飲む", "友達、帰る"];
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "d536476473ff3c556344c91aa51c60aee308c1b943daa9eb1f65deafdbb7cf17";
+    "579527e3fc8e19f0b4e80baa22b5217c228b13551f56e425d8092351caea47d9";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -100,11 +100,11 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
     ),
     (
         "lp:gram.da.plain-copula",
-        "59a3398ff20d2477f23ad25a6dfd833a5617dbf58457464a8e4ca1fba72640f7",
+        "905df29b9e69b244130765f77314d48eedbc957816e40f568326fca88b910120",
     ),
     (
         "lp:gram.de-wa-nai.copula-negative",
-        "70924562ab43885df11c1d07071ce828408382f1af9f3165a2f3f6581cadb2bb",
+        "2b49865a960de3f9b21e4fda55423e2d75fe3dbe04d41e6b620b2607c63b5665",
     ),
     (
         "lp:gram.te-iru.progressive",
@@ -121,7 +121,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
-    "2631d67475efa7daef26ab457663c95bc46c06b4b995efe181015e48c02196ac";
+    "4535b467e1069eea3fae5dd904ca93f1b57e98e0561df200b73fd0223aa7d9f2";
 const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
     "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0";
 const EXPECTED_B1_RULES_SHA256: &str =
@@ -158,7 +158,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:gram.te-kurete-arigatou.thanks-for-doing",
-        "f9d81dcb5e0b10840c1ec20e2b474230ec5b3460f58c84ef2523be7882231d64",
+        "3e86ef07a615326fd0bce57ce70c30ff04afb2ae5f46857e70d9b10955f6a6f4",
     ),
     (
         "lp:morph.i-adj.past-negative",
@@ -174,7 +174,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:lex.jibun.oneself",
-        "bad651e0e05bd0ffcf5e3bd9c4e3b6f7577dde7aa536578e439df9be24dab92d",
+        "ea142daffc1666906f6c716d5a75d368b03c30b92a5fbf028498a1720548b4b1",
     ),
     (
         "lp:lex.nikumu.hate",
@@ -905,7 +905,7 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 5124);
-    assert_eq!(char_count, 71352);
+    assert_eq!(char_count, 71345);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
@@ -1197,7 +1197,7 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 18355);
-    assert_eq!(char_count, 237404);
+    assert_eq!(char_count, 237401);
 
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());

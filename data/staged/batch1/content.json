@@ -77,7 +77,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 28,
   "sentences_count": 112,
-  "learning_points_canonical_sha256": "2631d67475efa7daef26ab457663c95bc46c06b4b995efe181015e48c02196ac",
+  "learning_points_canonical_sha256": "4535b467e1069eea3fae5dd904ca93f1b57e98e0561df200b73fd0223aa7d9f2",
   "rules_canonical_sha256": "3b2e85cc625dd2119309669ba52ffab9de6b8912ba7e59a85b1540da1fdc69c7",
   "per_lp_canonical_sha256": {
    "lp:morph.dict.godan": "e2db389bfb3bc4b99d9dbc392699e8b057c0db93b5cc28558aafe0a33816b57a",
@@ -87,11 +87,11 @@
    "lp:lex.soko.that-point": "f5563d56ddb225410ff04053b20382421c7a33b703d755c50a1a5d4e1264cf04",
    "lp:morph.conditional-ba.godan": "2bf8f07601844098901b4fcdf713dabf521978d94515ec0dd0757426e4dd9252",
    "lp:morph.conditional-ba.ichidan": "f175f86b44bb2a2dae4771bd0bf9d99f5122245cf93878385cb2f75de4254a76",
-   "lp:gram.te-kurete-arigatou.thanks-for-doing": "f9d81dcb5e0b10840c1ec20e2b474230ec5b3460f58c84ef2523be7882231d64",
+   "lp:gram.te-kurete-arigatou.thanks-for-doing": "3e86ef07a615326fd0bce57ce70c30ff04afb2ae5f46857e70d9b10955f6a6f4",
    "lp:morph.i-adj.past-negative": "c9c2624c1351007021afbde32712a104069939506ae8445189347c2f453e4376",
    "lp:gram.sou-da.hearsay": "9a779bc5155d2602246c4f6e5eb3f9ba9383664e13d5eef1ff91b28d916a6146",
    "lp:gram.sou-da.appearance": "0d636b36cab0653716d39ab4bb50a3591ef1beacdcb4d2825484b033a10c42ed",
-   "lp:lex.jibun.oneself": "bad651e0e05bd0ffcf5e3bd9c4e3b6f7577dde7aa536578e439df9be24dab92d",
+   "lp:lex.jibun.oneself": "ea142daffc1666906f6c716d5a75d368b03c30b92a5fbf028498a1720548b4b1",
    "lp:lex.nikumu.hate": "2e77d35ff93ddc406494dac7e232dacf159c9a7f827d8c86f9537e8127bc8f97",
    "lp:lex.ari.acceptable-option": "4140793723bf4d1b24668e7e8ea5a7603a233ac56181fec824785c9444fc64ea",
    "lp:gram.ari.listed-available": "03dedeb6aafd2984f98c59f41b0c1c74578cf722b3b7b4c7ce784a8c9c9c9597",
@@ -276,6 +276,34 @@
    "morph_bridge_graph_ref": "data/staged/morph-bridge/lp-graph.json",
    "morph_bridge_graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
    "morph_bridge_review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d"
+  },
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "89e42361a45b9091b5905b270ca307755d70b0e359b66c97bffbfd3d77036127",
+   "pre_reconciliation_lp_graph_sha256": "85ef608802d370badb097727273c2702ae77b6a535f80cae62319c8d3430976c",
+   "pre_reconciliation_learning_points_canonical_sha256": "2631d67475efa7daef26ab457663c95bc46c06b4b995efe181015e48c02196ac",
+   "counts": {
+    "content_alias_refs_migrated": 5,
+    "graph_alias_refs_migrated": 1,
+    "unique_aliases_migrated": 3,
+    "lps_changed": 2,
+    "lps_unchanged": 26,
+    "dedup_removals": 0,
+    "by_field": {
+     "alt.extra_support_lps": 1,
+     "alt.slot.lps": 1,
+     "confusables": 1,
+     "contrast_near_misses.confused_with": 2
+    }
+   }
   }
  },
  "rules": {
@@ -12249,7 +12277,7 @@
           8
          ],
          "lps": [
-          "lp:lex.renraku.message"
+          "lp:lex.renraku.contact"
          ]
         },
         {
@@ -12266,7 +12294,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.renraku.message"
+        "lp:lex.renraku.contact"
        ]
       }
      ]
@@ -12608,7 +12636,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_sense",
      "against": "st:b1.gram.te-kurete-arigatou.thanks-for-doing/intro",
-     "confused_with": "lp:disc.gomen.casual-apology",
+     "confused_with": "lp:disc.gomen.sorry",
      "blame_lp_id": "lp:gram.te-kurete-arigatou.thanks-for-doing",
      "why": "Apologises for the favour instead of thanking them.",
      "expected_target_evidence": "unaided_error",
@@ -17039,7 +17067,7 @@
      "axis": "whose_viewpoint"
     },
     {
-     "lp": "lp:lex.jibun-de.by-oneself",
+     "lp": "lp:lex.jibun-de.by-own-effort",
      "relation": "morphological_syncretism",
      "axis": "reflexive_versus_unaided"
     },
@@ -18571,7 +18599,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b1.lex.jibun.oneself/delayed_1",
-     "confused_with": "lp:lex.jibun-de.by-oneself",
+     "confused_with": "lp:lex.jibun-de.by-own-effort",
      "blame_lp_id": "lp:lex.jibun.oneself",
      "why": "Says the novelist did it unaided, and leaves out who became the main character.",
      "expected_target_evidence": "unaided_error",

@@ -66,12 +66,12 @@
   "review_lease": "lse_35",
   "review_fence": 35,
   "reviewed_at": "2026-12-27T06:56:27Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 13,
   "sentences_count": 52,
-  "learning_points_canonical_sha256": "d536476473ff3c556344c91aa51c60aee308c1b943daa9eb1f65deafdbb7cf17",
+  "learning_points_canonical_sha256": "579527e3fc8e19f0b4e80baa22b5217c228b13551f56e425d8092351caea47d9",
   "rules_canonical_sha256": "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52",
   "per_lp_canonical_sha256": {
    "lp:lex.iku.go": "23e0ee2a5f176edf11f51c64c203bc7ab429a4b776a70103429c789185d04f4f",
@@ -82,14 +82,39 @@
    "lp:morph.plain-past.godan-ku": "17016c71c0a0d986e7b55be866849d06fc05e2041eb9cd852541f8dda22d1427",
    "lp:gram.wa.topic": "e899e23fc13fd4c6c8c1cad4eb47e875dfbacc847b159c84216dd28f5a0a7ea9",
    "lp:gram.ga.subject": "8c0591f7ba0a67a4821871102f7d7b33fa286fc96ea3d7fb7674f2517106f42c",
-   "lp:gram.da.plain-copula": "59a3398ff20d2477f23ad25a6dfd833a5617dbf58457464a8e4ca1fba72640f7",
-   "lp:gram.de-wa-nai.copula-negative": "70924562ab43885df11c1d07071ce828408382f1af9f3165a2f3f6581cadb2bb",
+   "lp:gram.da.plain-copula": "905df29b9e69b244130765f77314d48eedbc957816e40f568326fca88b910120",
+   "lp:gram.de-wa-nai.copula-negative": "2b49865a960de3f9b21e4fda55423e2d75fe3dbe04d41e6b620b2607c63b5665",
    "lp:gram.te-iru.progressive": "d0eb86a73dc15992f58ff81b3bc5cc8c04d77676422de0410b40879d97b9a282",
    "lp:gram.te-mo.even-if": "47f4a3e5467405f458226486fa7ebede33ea3b38aba1709e448d8be7bbe53203",
    "lp:gram.to.quotative": "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c"
   },
   "authorization_scope": "accept_for_dev_preview_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
-  "held_lp_reference_note": "The 2 held LP IDs (lp:lex.kaeru.go-home, lp:lex.tomodachi.friend) are excluded from learning_points and lp-graph.json nodes. Inbound ID references inside the 13 accepted LP objects remain untouched verbatim for zero-edit parity (0 occurrences of the 2 held probes) and map to external scaffolds/prereqs in data/staged/p1/lp-graph.json."
+  "held_lp_reference_note": "The 2 held LP IDs (lp:lex.kaeru.go-home, lp:lex.tomodachi.friend) are excluded from learning_points and lp-graph.json nodes. Inbound ID references inside the 13 accepted LP objects remain untouched verbatim for zero-edit parity (0 occurrences of the 2 held probes) and map to external scaffolds/prereqs in data/staged/p1/lp-graph.json.",
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "a08d7ac08f76b64d53dc6610e4333a8b6bbc07811eae178683a24ec185d43e73",
+   "pre_reconciliation_lp_graph_sha256": "047c1e9204cfedf92cb259d87c780ddc048b8b110dafa132ea952c3d8cc53b28",
+   "pre_reconciliation_learning_points_canonical_sha256": "d536476473ff3c556344c91aa51c60aee308c1b943daa9eb1f65deafdbb7cf17",
+   "counts": {
+    "content_alias_refs_migrated": 2,
+    "graph_alias_refs_migrated": 2,
+    "unique_aliases_migrated": 2,
+    "lps_changed": 2,
+    "lps_unchanged": 11,
+    "dedup_removals": 0,
+    "by_field": {
+     "confusables": 2
+    }
+   }
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -7131,7 +7156,7 @@
    },
    "confusables": [
     "lp:gram.desu.polite-copula",
-    "lp:gram.aru.exist-plain"
+    "lp:lex.aru.exist"
    ],
    "register_profile": {
     "politeness": [
@@ -8214,7 +8239,7 @@
    },
    "confusables": [
     "lp:gram.nai.not-exist",
-    "lp:morph.i-adjective.negative",
+    "lp:morph.i-adj.kunai-negative",
     "lp:gram.de-wa-arimasen.polite-copula-negative"
    ],
    "register_profile": {

@@ -97,14 +97,14 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.deshita.polite-copula-past",
+          "target": "lp:morph.copula.desu.past",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:morph.i-adjective.past",
+          "target": "lp:morph.i-adj.past",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -200,14 +200,14 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.arimasen.not-exist",
+          "target": "lp:lex.aru.exist",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.deshita.polite-copula-past",
+          "target": "lp:morph.copula.desu.past",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -295,7 +295,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.ni.location",
+          "target": "lp:gram.ni.static-existence",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -492,7 +492,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.made.until",
+          "target": "lp:gram.made.continuous-endpoint",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -872,7 +872,7 @@
           "disambiguation_axis": "lexeme_sense_contrast"
         },
         {
-          "target": "lp:lex.kaesu.give-back",
+          "target": "lp:lex.kaesu.return-something",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1997,7 +1997,7 @@
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.tsumetai.cold-touch",
         "default_or_distractor_tags": [
-          "lp:lex.samui.cold-air"
+          "lp:lex.samui.cold-weather"
         ],
         "falsifiable_criterion": "Cold when you touch or drink it, as opposed to cold weather."
       },
@@ -2006,7 +2006,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:lex.samui.cold-air",
+          "target": "lp:lex.samui.cold-weather",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,

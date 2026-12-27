@@ -522,7 +522,7 @@
         "target_choice_tag": "gram.desu.polite-copula",
         "default_or_distractor_tags": [
           "lp:gram.da.plain-copula",
-          "lp:gram.arimasu.exist"
+          "lp:lex.aru.exist"
         ],
         "falsifiable_criterion": "Naming what something is, politely, with no word for \"it\"."
       },
@@ -546,7 +546,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:gram.arimasu.exist",
+          "target": "lp:lex.aru.exist",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,

@@ -167,14 +167,14 @@
   "legacy_prose_copied": false,
   "learning_points_count": 24,
   "sentences_count": 96,
-  "learning_points_canonical_sha256": "87adf8553ee881c23652ea37c8e554e144054993603b061708886ef0db3c2c6f",
+  "learning_points_canonical_sha256": "688f20c23f0f8cf79284d9380e6125c694f0e3cfb054c2e36540ccc21a9c80fe",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "f5f10309f6c98b3c54bb46b96a52093ea2ecd47835280b5c6932aaa47c9a5b80",
   "per_lp_canonical_sha256": {
    "lp:lex.koko.here": "1e9d57a57f7b42b0db8f1eab9fc7b7e0321e9f58f53baa54e8999e8af0cb0855",
    "lp:lex.asoko.over-there": "31b92de8d3433b4d2637d8354804bd961aba796cb063fbf99cb8fa333221debc",
    "lp:lex.kore.this-thing": "7a9a84a3781af3df55d797b8d4fc169847c6e87b50fc4a06e50adbb1e3ca7c2e",
-   "lp:lex.sore.that-thing": "5ba4a16b03f88ce02b40b44ce86abd9f56df6ab48d3b2bae222231192ce6d745",
+   "lp:lex.sore.that-thing": "75d26f98017bfa37059b4182538c924df37cc07e897932d52a4bd2cdc490324f",
    "lp:lex.sore.that-just-said": "9beeeabee94c62b514714d8c3701dc9f062308ed271c2b5283413c23e6dd2146",
    "lp:lex.konna-ni.this-much": "f9bc1491cf1bc264f5c7721d8333115fa103cffa2e2e76c4ee7c9e6846b877eb",
    "lp:gram.te.cause-consequence": "0dbeed945718ee985c764d9267d754566d67a868aed6c50ff45b4762dd4bde22",
@@ -190,10 +190,10 @@
    "lp:gram.to-suru.stipulate": "e5e5ceb47e014450f642f7842de9717aca039bb5cf161f88046f76529c3af3bc",
    "lp:gram.you.way-of-doing": "be71c27f8ce2609f96cf1ff5d4d7e3017d896200bfab2c8118a387d0e4075fcb",
    "lp:lex.seizei-no-tokoro.at-the-very-most": "8443e8d1e7007290cc5d782c556025e74b2b693073cd9a652b70653765dc7b42",
-   "lp:gram.mo-ba-mo.some-and-others": "eb01e9f0ca3795db9ce200c7a28571e7c4486b9ff81e8932e6bf54565441b3a0",
+   "lp:gram.mo-ba-mo.some-and-others": "68020cfaabb38ead13bceb5625baf5d32d8d997aa9634e940415fec5bc7ee4d5",
    "lp:gram.to-iu.every-single": "74bd76b0cb158a043c60e1929f231f1464572e59fba6a0212f23d0895aa2fa14",
    "lp:gram.ni-shite.at-once-both": "879a1ebbdb82bb79b1626a9facc1ab93a72250f5cbbc01b23acccc12233fadd8",
-   "lp:gram.ni-shite.as-luck-has-it": "a82f739ba9d0f2a18229c048359b052eb19e1ca2e8fa940bba0fc3d9230ac9d4",
+   "lp:gram.ni-shite.as-luck-has-it": "12c51a96584ff749405a46e18a685381c5e9eed78180b7e5ef85f11147dc84b2",
    "lp:gram.ni-shite.at-the-stage": "9da319ce7711fda63ea4e23aa827c22e3c0d1f006489bccc713cf3adb21d4dd5"
   },
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
@@ -245,6 +245,33 @@
      "next": "昼"
     }
    ]
+  },
+  "id_drift_reconciliation": {
+   "applied_by": "apply-id-drift-reconcile",
+   "lease": "lse_136",
+   "fence": 136,
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "canonical_id_map_sha256": "4762152741a3933bf7978be64978de03782f9f9bb68752e916747a63b912bf7e",
+   "includes_review_b7_decision_1_te_manner": true,
+   "pre_reconciliation_content_sha256": "d8b3e6ecbd26271e6b8b3bc0ad910117ce8f85c8f5077abf2e355ae4311ef09e",
+   "pre_reconciliation_lp_graph_sha256": "e821a08d98b3133d1ee2e4c14a046bf4ee3e2b142af7efbe6419485e5bb65169",
+   "pre_reconciliation_learning_points_canonical_sha256": "87adf8553ee881c23652ea37c8e554e144054993603b061708886ef0db3c2c6f",
+   "counts": {
+    "content_alias_refs_migrated": 5,
+    "graph_alias_refs_migrated": 1,
+    "unique_aliases_migrated": 3,
+    "lps_changed": 3,
+    "lps_unchanged": 21,
+    "dedup_removals": 0,
+    "by_field": {
+     "alt.extra_support_lps": 2,
+     "alt.slot.lps": 2,
+     "confusables": 1
+    }
+   }
   }
  },
  "rules": {
@@ -5241,7 +5268,7 @@
           4
          ],
          "lps": [
-          "lp:lex.nimotsu.parcel"
+          "lp:lex.nimotsu.luggage"
          ]
         },
         {
@@ -5301,7 +5328,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.nimotsu.parcel",
+        "lp:lex.nimotsu.luggage",
         "lp:lex.sono.that"
        ]
       },
@@ -33494,7 +33521,7 @@
      "axis": "contrast_versus_piling_up"
     },
     {
-     "lp": "lp:gram.tari.listing",
+     "lp": "lp:morph.tari.representative",
      "relation": "near_synonym",
      "axis": "cases_versus_actions"
     },
@@ -41329,7 +41356,7 @@
           10
          ],
          "lps": [
-          "lp:lex.douryou.colleague"
+          "lp:lex.douryou.coworker"
          ]
         },
         {
@@ -41377,7 +41404,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.douryou.colleague"
+        "lp:lex.douryou.coworker"
        ]
       }
      ]
