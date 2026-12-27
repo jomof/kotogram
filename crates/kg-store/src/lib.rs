@@ -2,6 +2,7 @@
 
 pub mod error;
 pub mod model;
+pub mod postgres_contract;
 pub mod redb_store;
 pub mod trait_api;
 
@@ -10,6 +11,15 @@ pub use model::{
     CHECKPOINT_SCHEMA_VERSION, Checkpoint, CommandCommitRecord, CommitInput, CommitOutcome,
     CommitStatus, EvidenceKind, LearnerEventPayload, LpEvidenceRecord, LpEvidenceSummary,
     ProfileExport, ProfileProjection, SessionProjection, StoredEvent, request_fingerprint,
+};
+pub use postgres_contract::{
+    ConformanceReport, DEFAULT_CHECKPOINT_CADENCE, HASH_PARTITIONED_TABLES, LEARNER_RLS_TABLES,
+    POSTGRES_HASH_PARTITIONS, POSTGRES_INIT_SQL, PgBouncerPoolMode, PostgresAdapterConfig,
+    PostgresContractError, PostgresDdlReport, PostgresTlsMode, TENANT_SCOPE_SET_CONFIG_SQL,
+    TENANT_SETTING_NAME, TenantScopeBinding, build_set_local_profile_sql,
+    build_tenant_scope_binding, is_loopback_host, run_event_store_conformance_suite,
+    run_event_store_semantic_conformance_suite, validate_profile_id_for_sql,
+    verify_postgres_init_sql,
 };
 pub use redb_store::{RedbEventStore, StoreConfig, ensure_outside_git_repo};
 pub use trait_api::EventStore;
