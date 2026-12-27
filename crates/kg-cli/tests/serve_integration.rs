@@ -979,6 +979,10 @@ fn kg_serve_defaults_to_core_engine_with_restart_and_zero_leaks() {
         apply1["result"]["placed_fragments"],
         json!(["SYM_COPULA_POLITE"])
     );
+    assert_eq!(
+        apply1["result"]["collapsed_partial"],
+        "___SYM_COPULA_POLITE"
+    );
     assert_pre_close_clean(
         &apply1["result"],
         &["sym_topic_a", "SYM_TOPIC_A"],
@@ -1013,6 +1017,10 @@ fn kg_serve_defaults_to_core_engine_with_restart_and_zero_leaks() {
         json!(["SYM_COPULA_POLITE"])
     );
     assert_eq!(
+        resume1["result"]["active_prompt"]["collapsed_partial"],
+        "___SYM_COPULA_POLITE"
+    );
+    assert_eq!(
         resume1["result"]["active_prompt"]["locked_register"],
         "polite"
     );
@@ -1036,6 +1044,9 @@ fn kg_serve_defaults_to_core_engine_with_restart_and_zero_leaks() {
     );
     assert_eq!(submit["result"]["completed"], true);
     assert_eq!(submit["result"]["prompt_id"], "sym.prompt.n5.copula_01");
+    assert_eq!(submit["result"]["one_shot_complete"], false);
+    assert_eq!(submit["result"]["iterative_partial_credit"], true);
+    assert_eq!(submit["result"]["credit_bps"], 7_000);
     assert_eq!(
         submit["result"]["completed_sentence"],
         "SYM_TOPIC_A SYM_COPULA_POLITE"
@@ -1117,7 +1128,13 @@ fn kg_serve_defaults_to_core_engine_with_restart_and_zero_leaks() {
 
     let summary = rpc_call(addr3, tok, 9, "profile.summary", json!({}));
     assert_eq!(summary["result"]["scheduler"]["arm"], "fsrs7");
-    assert_eq!(summary["result"]["scheduler"]["tracked_lp_count"], 3);
+    // D9 SRS damping: Turn-1 `copula_01` + `polite_past_01` error enter FSRS-7 (2 tracked LPs);
+    // Turn-2 post-partial `topic_01` damps to `assisted_or_hint`.
+    assert_eq!(summary["result"]["scheduler"]["tracked_lp_count"], 2);
+    assert_eq!(
+        summary["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["assisted_or_hint"],
+        1
+    );
     assert_eq!(summary["result"]["total_prompts_completed"], 1);
     assert!(p3.stop_and_read_stderr().is_empty());
 

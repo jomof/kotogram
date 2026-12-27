@@ -390,7 +390,8 @@ zuzu\n\
     assert!(!stdout.contains("bad\x1binput"));
     assert!(stdout.contains("LBL_REG_MISMATCH (polite)"));
     assert!(stdout.contains("LBL_PLACED"));
-    assert!(stdout.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(stdout.contains("LBL_SO_FAR: ___ぽぱ"));
+    assert!(!stdout.contains("[LBL_MORE]"));
     assert!(stdout.contains("LBL_DUPLICATE"));
     assert!(stdout.contains("LBL_HINT: HINT_P01"));
     assert!(stdout.contains("LBL_COMPLETE"));
@@ -431,7 +432,7 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
         String::from_utf8_lossy(&run1.stderr)
     );
     let out1 = String::from_utf8(run1.stdout).unwrap();
-    assert!(out1.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out1.contains("LBL_SO_FAR: ___ぽぱ"));
     assert!(out1.contains("LBL_SAVED"));
 
     // Verify persisted PreviewCommand events exist, store committed kana (not raw romaji),
@@ -471,7 +472,7 @@ fn state_db_refuses_git_repo_and_resumes_mid_attempt_across_invocations() {
     let out2 = String::from_utf8(run2.stdout).unwrap();
     assert!(!out2.contains("[LBL_TEACH]"));
     assert!(out2.contains("[LBL_PRACTICE]"));
-    assert!(out2.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out2.contains("LBL_SO_FAR: ___ぽぱ"));
     assert!(out2.contains("LBL_COMPLETE"));
     assert!(out2.contains("  ぱぴ ぽぱ。"));
     assert!(out2.contains("LBL_SAVED"));

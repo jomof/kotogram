@@ -43,6 +43,8 @@ pub struct SessionState {
     pub prompts_served: u64,
     pub completed_attempts: u64,
     pub first_attempt_clean_count: u64,
+    #[serde(default)]
+    pub one_shot_complete_count: u64,
     pub assisted_completion_count: u64,
     pub unaided_error_count: u64,
     pub abstain_count: u64,
@@ -69,6 +71,7 @@ impl SessionState {
             prompts_served: 0,
             completed_attempts: 0,
             first_attempt_clean_count: 0,
+            one_shot_complete_count: 0,
             assisted_completion_count: 0,
             unaided_error_count: 0,
             abstain_count: 0,
@@ -249,6 +252,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
             score_delta,
             assisted,
             first_attempt_clean,
+            one_shot_complete,
             ..
         } => {
             next.session_rev = *session_rev;
@@ -257,6 +261,9 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
             next.completed_attempts += 1;
             if *first_attempt_clean {
                 next.first_attempt_clean_count += 1;
+            }
+            if *one_shot_complete {
+                next.one_shot_complete_count += 1;
             }
             if *assisted {
                 next.assisted_completion_count += 1;
@@ -384,23 +391,35 @@ pub fn apply_events(state: &SessionState, events: &[Event]) -> SessionState {
 pub fn project_view(state: &SessionState, catalog: &PromptCatalog) -> View {
     let active_prompt = state.active.as_ref().and_then(|active| {
         let spec = catalog.find(&active.prompt_id)?;
-        let placed_fragments: Vec<PlacedFragment> = spec
-            .slots
-            .iter()
-            .filter_map(|slot| {
-                let reg = active.filled_slots.get(&slot.slot_id)?;
-                let display = slot
+        let mut placed_fragments: Vec<PlacedFragment> = Vec::new();
+        let mut collapsed_partial = String::new();
+        let mut in_missing_run = false;
+        for slot in &spec.slots {
+            if let Some(reg) = active.filled_slots.get(&slot.slot_id) {
+                if let Some(display) = slot
                     .variants
                     .iter()
                     .find(|v| v.register == *reg)
                     .or_else(|| slot.variants.first())
-                    .map(|v| v.display_token.clone())?;
-                Some(PlacedFragment {
-                    slot_id: slot.slot_id.clone(),
-                    display,
-                })
-            })
-            .collect();
+                    .map(|v| v.display_token.clone())
+                {
+                    if in_missing_run {
+                        collapsed_partial.push_str("___");
+                        in_missing_run = false;
+                    }
+                    collapsed_partial.push_str(&display);
+                    placed_fragments.push(PlacedFragment {
+                        slot_id: slot.slot_id.clone(),
+                        display,
+                    });
+                }
+            } else {
+                in_missing_run = true;
+            }
+        }
+        if in_missing_run {
+            collapsed_partial.push_str("___");
+        }
         let more_needed = active.filled_slots.len() < spec.slots.len() && !active.completed;
         Some(PromptView {
             attempt_id: active.attempt_id.clone(),
@@ -412,6 +431,7 @@ pub fn project_view(state: &SessionState, catalog: &PromptCatalog) -> View {
             locked_register: active.locked_register,
             placed_fragments,
             more_needed,
+            collapsed_partial,
             hints_used: active.hints_used,
             hint_cues: active.hint_cues.clone(),
             had_error: active.had_error,
@@ -441,6 +461,7 @@ pub fn project_view(state: &SessionState, catalog: &PromptCatalog) -> View {
         score: state.score,
         completed_attempts: state.completed_attempts,
         first_attempt_clean_count: state.first_attempt_clean_count,
+        one_shot_complete_count: state.one_shot_complete_count,
         assisted_completion_count: state.assisted_completion_count,
         pending_tickets: state.pending_tickets.len(),
     }
@@ -454,6 +475,7 @@ pub fn profile_summary(state: &SessionState) -> ProfileSummary {
         score: state.score,
         completed_attempts: state.completed_attempts,
         first_attempt_clean_count: state.first_attempt_clean_count,
+        one_shot_complete_count: state.one_shot_complete_count,
         assisted_completion_count: state.assisted_completion_count,
         unaided_error_count: state.unaided_error_count,
         abstain_count: state.abstain_count,

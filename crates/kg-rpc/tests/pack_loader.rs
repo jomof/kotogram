@@ -503,6 +503,7 @@ fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
         .unwrap();
         assert_eq!(fill1["accepted"], true);
         assert_eq!(fill1["placed_fragments"], json!(["ぱぴ"]));
+        assert_eq!(fill1["collapsed_partial"], "ぱぴ___");
         assert_pre_close_clean(
             &fill1,
             &["EXP_A_SECRET", "EX_A_SECRET", "HINT_A1_SECRET", "ぽぱ"],
@@ -537,6 +538,7 @@ fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
             resume_prac["active_prompt"]["placed_fragments"],
             json!(["ぱぴ"])
         );
+        assert_eq!(resume_prac["active_prompt"]["collapsed_partial"], "ぱぴ___");
         assert_pre_close_clean(
             &resume_prac,
             &["EXP_A_SECRET", "EX_A_SECRET", "HINT_A1_SECRET", "ぽぱ"],
@@ -561,6 +563,10 @@ fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
         assert_eq!(done1["prompt_id"], "st:sym.a/intro");
         assert_eq!(done1["scaffolded"], true);
         assert_eq!(done1["completed_sentence"], "ぱぴ ぽぱ。");
+        assert_eq!(done1["collapsed_partial"], "ぱぴぽぱ。");
+        assert_eq!(done1["one_shot_complete"], false);
+        assert_eq!(done1["iterative_partial_credit"], true);
+        assert_eq!(done1["credit_bps"], 7_000);
         assert_eq!(
             done1["closure_evidence"],
             json!([
@@ -708,6 +714,9 @@ fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
         .unwrap();
         assert_eq!(done3["completed"], true);
         assert_eq!(done3["prompt_id"], "st:sym.a/probe");
+        assert_eq!(done3["one_shot_complete"], true);
+        assert_eq!(done3["iterative_partial_credit"], false);
+        assert_eq!(done3["credit_bps"], 10_000);
         assert_eq!(
             done3["closure_evidence"],
             json!([{ "lp_id": "lp:sym.a", "kind": "unaided_correct" }])

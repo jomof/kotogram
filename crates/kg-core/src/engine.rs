@@ -9,7 +9,8 @@ use kg_contracts::{
 use kg_grade::{
     evidence_map_to_contract_records, GradeSession, LpId as GradeLpId, Realization, RealizationId,
     RealizationLattice, Register, RegisterPolicy, SlotId as GradeSlotId, SlotSpec as GradeSlotSpec,
-    TurnOutcome,
+    TurnOutcome, ASSISTED_PARTIAL_CREDIT_BPS, FULL_ONE_SHOT_CREDIT_BPS,
+    ITERATIVE_PARTIAL_CREDIT_BPS,
 };
 
 use crate::catalog::{PromptCatalog, PromptSpec};
@@ -245,6 +246,7 @@ pub fn project_view_with_lattices(
                 }
                 prompt_view.placed_fragments = placed;
                 prompt_view.more_needed = more_needed && !active.completed;
+                prompt_view.collapsed_partial = session.render_collapsed_partial();
             }
         }
     }
@@ -476,6 +478,14 @@ fn handle_attempt_input(
                 let assisted = active.hints_used > 0;
                 let first_attempt_clean =
                     turn_result.metrics.independent_first_attempt && !assisted;
+                let one_shot_complete = turn_result.metrics.one_shot_complete && !assisted;
+                let credit_bps = if one_shot_complete {
+                    FULL_ONE_SHOT_CREDIT_BPS
+                } else if first_attempt_clean {
+                    ITERATIVE_PARTIAL_CREDIT_BPS
+                } else {
+                    ASSISTED_PARTIAL_CREDIT_BPS
+                };
                 let score_delta = if first_attempt_clean {
                     10
                 } else if assisted {
@@ -492,6 +502,8 @@ fn handle_attempt_input(
                     score_delta,
                     assisted,
                     first_attempt_clean,
+                    one_shot_complete,
+                    credit_bps,
                 });
             }
 

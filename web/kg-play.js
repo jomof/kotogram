@@ -125,7 +125,8 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: .25em .75em;
+  gap: 0;
+  overflow-wrap: anywhere;
 }
 .sofar .more { color: var(--kg-text-2); }
 .hints {
@@ -795,6 +796,33 @@ function extractPlacedFragments(source) {
   return out;
 }
 
+function extractCollapsedPartial(source) {
+  if (!isPlainObject(source)) return null;
+  if (typeof source.collapsed_partial === 'string' && source.collapsed_partial.length > 0) {
+    return source.collapsed_partial;
+  }
+  return null;
+}
+
+function splitCollapsedPartial(text) {
+  if (!text) return [];
+  const parts = [];
+  let idx = 0;
+  while (idx < text.length) {
+    const pos = text.indexOf('___', idx);
+    if (pos === -1) {
+      parts.push({ gap: false, text: text.slice(idx) });
+      break;
+    }
+    if (pos > idx) {
+      parts.push({ gap: false, text: text.slice(idx, pos) });
+    }
+    parts.push({ gap: true, text: '___' });
+    idx = pos + 3;
+  }
+  return parts;
+}
+
 function extractRegister(prompt) {
   if (!isPlainObject(prompt)) return '';
   if (typeof prompt.register === 'string' && prompt.register.trim()) {
@@ -932,7 +960,9 @@ export class KgPlay extends HTMLElement {
   #support = [];
   #promptRef = null;
   #placed = [];
+  #collapsedPartial = '';
   #newlyPlacedIndex = -1;
+  #newlyPlacedText = '';
   #hints = [];
   #results = [];
   #feedbackCode = 'disconnected';
@@ -1542,7 +1572,9 @@ export class KgPlay extends HTMLElement {
     this.#support = [];
     this.#promptRef = null;
     this.#placed = [];
+    this.#collapsedPartial = '';
     this.#newlyPlacedIndex = -1;
+    this.#newlyPlacedText = '';
     this.#hints = [];
     this.#results = [];
     this.#feedbackCode = 'disconnected';
@@ -1672,6 +1704,7 @@ export class KgPlay extends HTMLElement {
     this.#canChallenge = false;
     this.#results = [];
     this.#newlyPlacedIndex = -1;
+    this.#newlyPlacedText = '';
     this.#typed = typeof result.typed === 'string' ? result.typed : '';
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
@@ -1703,6 +1736,8 @@ export class KgPlay extends HTMLElement {
     }
     this.#promptRef = extractOpaquePromptRef(prompt, extractOpaquePromptRef(result, null));
     this.#placed = extractPlacedFragments(prompt) ?? extractPlacedFragments(result) ?? [];
+    this.#collapsedPartial =
+      extractCollapsedPartial(prompt) ?? extractCollapsedPartial(result) ?? '';
     this.#hints = Array.isArray(prompt.hint_cues)
       ? prompt.hint_cues.filter((c) => typeof c === 'string' && c.trim())
       : [];
@@ -1924,15 +1959,30 @@ export class KgPlay extends HTMLElement {
     }
 
     const serverPlaced = extractPlacedFragments(active) ?? extractPlacedFragments(result);
-    const prevLen = this.#placed.length;
+    const prevPlaced = this.#placed;
+    const prevLen = prevPlaced.length;
     if (serverPlaced !== null) {
       this.#placed = serverPlaced;
       this.#newlyPlacedIndex = serverPlaced.length > prevLen ? serverPlaced.length - 1 : -1;
+      if (serverPlaced.length > prevLen) {
+        const added = serverPlaced.find((frag) => !prevPlaced.includes(frag));
+        this.#newlyPlacedText = added ?? serverPlaced[serverPlaced.length - 1];
+      } else {
+        this.#newlyPlacedText = '';
+      }
     } else if (result.accepted === true && result.duplicate_noop !== true) {
       this.#placed = [...this.#placed, submittedInput];
       this.#newlyPlacedIndex = this.#placed.length - 1;
+      this.#newlyPlacedText = submittedInput;
     } else {
       this.#newlyPlacedIndex = -1;
+      this.#newlyPlacedText = '';
+    }
+    const serverCollapsed = extractCollapsedPartial(active) ?? extractCollapsedPartial(result);
+    if (serverCollapsed !== null) {
+      this.#collapsedPartial = serverCollapsed;
+    } else if (serverPlaced !== null || (result.accepted === true && result.duplicate_noop !== true)) {
+      this.#collapsedPartial = '';
     }
 
     const liveRawRomaji =
@@ -2084,6 +2134,12 @@ export class KgPlay extends HTMLElement {
     this.#feedbackTextOverride = '';
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
+    const doneCollapsed = extractCollapsedPartial(result);
+    if (doneCollapsed !== null) {
+      this.#collapsedPartial = doneCollapsed;
+    }
+    this.#newlyPlacedIndex = -1;
+    this.#newlyPlacedText = '';
     this.#results = extractClosureResults(result);
     this.#render();
     this.#n.next.focus();
@@ -2583,20 +2639,33 @@ export class KgPlay extends HTMLElement {
 
     n.sofar.hidden = disconnected || paused || teaching;
     if (!n.sofar.hidden) {
-      const chips = this.#placed.map((text, idx) =>
-        el('span', {
-          lang: 'ja',
-          className: idx === this.#newlyPlacedIndex ? 'placed-new' : '',
-          textContent: text,
-        })
-      );
-      if (working) {
-        chips.push(
-          el('span', {
-            className: 'more',
-            textContent: this.#placed.length > 0 ? 'More needed' : 'Nothing placed yet',
-          })
-        );
+      const display = this.#collapsedPartial
+        ? this.#collapsedPartial
+        : working
+          ? this.#placed.length > 0
+            ? `${this.#placed.join('')}___`
+            : '___'
+          : this.#placed.join('');
+      const segments = splitCollapsedPartial(display);
+      const chips = [];
+      let textSegIdx = 0;
+      for (const seg of segments) {
+        if (seg.gap) {
+          chips.push(el('span', { className: 'more', textContent: '___' }));
+        } else {
+          const isNew =
+            this.#newlyPlacedText !== ''
+              ? seg.text.includes(this.#newlyPlacedText)
+              : textSegIdx === this.#newlyPlacedIndex;
+          chips.push(
+            el('span', {
+              lang: 'ja',
+              className: isNew ? 'placed-new' : '',
+              textContent: seg.text,
+            })
+          );
+          textSegIdx += 1;
+        }
       }
       n.sofar.replaceChildren(...chips);
     } else {

@@ -428,6 +428,7 @@ fn core_engine_full_redb_cycle_with_restart_zero_leaks_and_give_up_parity() {
         assert_eq!(next1["prompt"]["turn_id"], "turn_1");
         assert_eq!(next1["prompt"]["cue_code"], "[SYM:N5:001]");
         assert_eq!(next1["prompt"]["more_needed"], true);
+        assert_eq!(next1["prompt"]["collapsed_partial"], "___");
         assert_eq!(next1["prompt"]["placed_fragments"], json!([]));
 
         // Lone fragment is rejected without tainting open slots.
@@ -457,6 +458,7 @@ fn core_engine_full_redb_cycle_with_restart_zero_leaks_and_give_up_parity() {
         assert_eq!(apply1["accepted"], true);
         assert_eq!(apply1["more_needed"], true);
         assert_eq!(apply1["placed_fragments"], json!(["SYM_COPULA_POLITE"]));
+        assert_eq!(apply1["collapsed_partial"], "___SYM_COPULA_POLITE");
         assert_pre_close_clean(&apply1, &core_secrets_all, "core apply1");
         assert_pre_close_clean(
             &apply1,
@@ -524,6 +526,10 @@ fn core_engine_full_redb_cycle_with_restart_zero_leaks_and_give_up_parity() {
         assert_eq!(
             resume["active_prompt"]["placed_fragments"],
             json!(["SYM_COPULA_POLITE"])
+        );
+        assert_eq!(
+            resume["active_prompt"]["collapsed_partial"],
+            "___SYM_COPULA_POLITE"
         );
         assert_eq!(resume["active_prompt"]["hints_used"], 1);
         assert_eq!(resume["active_prompt"]["locked_register"], "polite");
@@ -911,7 +917,8 @@ fn core_engine_branch_lock_across_restart_discontinuous_lp_and_empty_catalog() {
         .result
         .unwrap();
         assert_eq!(n1["prompt"]["cue_code"], "[SYM:N1:004]");
-        let _ = rpc(&d, &auth, 6, METHOD_ATTEMPT_APPLY, json!({ "request_id": Uuid::new_v4(), "session_rev": 5, "session_id": "s1", "input": "sym_span_mid" })).result.unwrap();
+        let mid_apply = rpc(&d, &auth, 6, METHOD_ATTEMPT_APPLY, json!({ "request_id": Uuid::new_v4(), "session_rev": 5, "session_id": "s1", "input": "sym_span_mid" })).result.unwrap();
+        assert_eq!(mid_apply["collapsed_partial"], "___SYM_SPAN_MID___");
         // Only half of the discontinuous span filled -> LP must NOT yet be credited!
         let mid_summary = rpc(&d, &auth, 7, METHOD_PROFILE_SUMMARY, json!({}))
             .result
@@ -924,11 +931,63 @@ fn core_engine_branch_lock_across_restart_discontinuous_lp_and_empty_catalog() {
 
         let n1_done = rpc(&d, &auth, 8, METHOD_ATTEMPT_SUBMIT, json!({ "request_id": Uuid::new_v4(), "session_rev": 6, "session_id": "s1", "input": "sym_clause_head sym_span_tail" })).result.unwrap();
         assert_eq!(n1_done["completed"], true);
+        // D9: split multi-turn completion after seeing `___SYM_SPAN_MID___` gets iterative partial credit!
+        assert_eq!(n1_done["one_shot_complete"], false);
+        assert_eq!(n1_done["iterative_partial_credit"], true);
+        assert_eq!(n1_done["credit_tier"], "iterative_partial");
+        assert_eq!(n1_done["credit_bps"], 7_000);
+        assert_eq!(n1_done["score_delta"], 21);
         let done_summary = rpc(&d, &auth, 9, METHOD_PROFILE_SUMMARY, json!({}))
             .result
             .unwrap();
         assert_eq!(
-            done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]["unaided_correct"],
+            done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]["assisted_or_hint"],
+            1
+        );
+        assert_eq!(
+            done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]
+                .get("unaided_correct")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
+            0
+        );
+
+        // One-shot full sentence on a fresh N1 session earns full credit (10_000 bps + unaided_correct)!
+        let d_oneshot = RpcDispatcher::new(
+            RedbEventStore::in_memory().unwrap(),
+            CoreSessionEngine::with_seed(3), // starts directly on sym.prompt.n1.discont_clause_01
+            FixedClock::new(3_000),
+        );
+        let n1_os = rpc(
+            &d_oneshot,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "os1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n1_os["prompt"]["collapsed_partial"], "___");
+        let os_done = rpc(
+            &d_oneshot,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "os1", "input": "sym_clause_head sym_span_mid sym_span_tail" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(os_done["completed"], true);
+        assert_eq!(os_done["one_shot_complete"], true);
+        assert_eq!(os_done["iterative_partial_credit"], false);
+        assert_eq!(os_done["credit_tier"], "full_one_shot");
+        assert_eq!(os_done["credit_bps"], 10_000);
+        assert_eq!(os_done["score_delta"], 30);
+        let os_summary = rpc(&d_oneshot, &auth, 3, METHOD_PROFILE_SUMMARY, json!({}))
+            .result
+            .unwrap();
+        assert_eq!(
+            os_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]["unaided_correct"],
             1
         );
     }

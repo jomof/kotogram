@@ -922,3 +922,96 @@ fn invalid_lattice_fails_closed() {
         .unwrap_err();
     assert!(matches!(err, ReduceError::InvalidLattice { .. }));
 }
+
+#[test]
+fn d9_collapsed_partial_and_oneshot_vs_iterative_credit_in_core() {
+    let lattice = three_slot_contrast_lattice();
+    let engine = engine_for_lattice("sym.prompt.d9_01", "sym.lp.a", lattice.clone());
+
+    // 1. One-shot clean completion: full credit (one_shot_complete = true, credit_bps = 10_000).
+    let mut s_one = SessionState::new(EditionRef::unratified());
+    let mut log_one = Vec::new();
+    let (_, v0) = dispatch(&engine, &mut s_one, &mut log_one, 1, Command::SessionNext);
+    assert_eq!(v0.active_prompt.as_ref().unwrap().collapsed_partial, "___");
+    assert_view_has_no_lattice_leak(&v0, &lattice, "sym.prompt.d9_01");
+
+    let (ev_full, v_full) = dispatch(
+        &engine,
+        &mut s_one,
+        &mut log_one,
+        2,
+        Command::AttemptSubmit {
+            input: "tok_a tok_b tok_c_pol".into(),
+        },
+    );
+    assert!(matches!(
+        ev_full.last().unwrap(),
+        Event::AttemptCompleted {
+            first_attempt_clean: true,
+            one_shot_complete: true,
+            credit_bps: 10_000,
+            score_delta: 10,
+            ..
+        }
+    ));
+    assert_eq!(v_full.one_shot_complete_count, 1);
+    assert_eq!(profile_summary(&s_one).one_shot_complete_count, 1);
+    assert_eq!(
+        v_full.active_prompt.as_ref().unwrap().collapsed_partial,
+        "TOK_ATOK_BTOK_C_POL"
+    );
+
+    // 2. Iterative multi-turn completion: collapsed `___` gaps + iterative partial credit (7_000 bps).
+    let mut s_iter = SessionState::new(EditionRef::unratified());
+    let mut log_iter = Vec::new();
+    dispatch(
+        &engine,
+        &mut s_iter,
+        &mut log_iter,
+        10,
+        Command::SessionNext,
+    );
+    // Middle slot first -> `___TOK_B___`
+    let (_, v_mid) = dispatch(
+        &engine,
+        &mut s_iter,
+        &mut log_iter,
+        11,
+        Command::AttemptSubmit {
+            input: "tok_b".into(),
+        },
+    );
+    assert_eq!(
+        v_mid.active_prompt.as_ref().unwrap().collapsed_partial,
+        "___TOK_B___"
+    );
+    assert_view_has_no_lattice_leak(&v_mid, &lattice, "sym.prompt.d9_01");
+
+    // Fill remaining slots on Turn 2 -> `one_shot_complete: false, credit_bps: 7_000`.
+    let (ev_done, v_done) = dispatch(
+        &engine,
+        &mut s_iter,
+        &mut log_iter,
+        12,
+        Command::AttemptSubmit {
+            input: "tok_a tok_b tok_c_pol".into(),
+        },
+    );
+    assert!(matches!(
+        ev_done.last().unwrap(),
+        Event::AttemptCompleted {
+            first_attempt_clean: true,
+            one_shot_complete: false,
+            credit_bps: 7_000,
+            ..
+        }
+    ));
+    assert_eq!(v_done.one_shot_complete_count, 0);
+    assert_eq!(profile_summary(&s_iter).one_shot_complete_count, 0);
+
+    // Pure replay from event log matches live state identically.
+    let replayed_one = apply_events(&SessionState::new(EditionRef::unratified()), &log_one);
+    assert_eq!(replayed_one, s_one);
+    let replayed_iter = apply_events(&SessionState::new(EditionRef::unratified()), &log_iter);
+    assert_eq!(replayed_iter, s_iter);
+}

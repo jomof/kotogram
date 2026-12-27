@@ -127,6 +127,13 @@ pub enum Event {
         score_delta: u32,
         assisted: bool,
         first_attempt_clean: bool,
+        /// D9 full-credit flag: `true` only on a clean single-turn completion.
+        #[serde(default)]
+        one_shot_complete: bool,
+        /// D9 completion credit ratio in basis points (`10_000` full one-shot,
+        /// `7_000` clean iterative partial, `5_000` assisted/post-error partial).
+        #[serde(default)]
+        credit_bps: u16,
     },
     HintIssued {
         session_rev: SessionRev,
@@ -203,10 +210,15 @@ pub struct PlacedFragment {
     pub display: String,
 }
 
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
 /// Learner-safe projection of the active (or just-completed) prompt.
 ///
 /// Uses an opaque `attempt_id` only (omits `prompt_id`, which may name the target
-/// construction) and sends only already-placed fragments plus `more_needed: bool`.
+/// construction) and sends only already-placed fragments plus `more_needed: bool`
+/// and `collapsed_partial` (D9 unspaced `___` gap collapse, zero slot-count leak).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PromptView {
     pub attempt_id: AttemptId,
@@ -220,6 +232,8 @@ pub struct PromptView {
     pub locked_register: Option<RegisterFormality>,
     pub placed_fragments: Vec<PlacedFragment>,
     pub more_needed: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub collapsed_partial: String,
     pub hints_used: u8,
     pub hint_cues: Vec<String>,
     pub had_error: bool,
@@ -242,6 +256,8 @@ pub struct View {
     pub score: u32,
     pub completed_attempts: u64,
     pub first_attempt_clean_count: u64,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub one_shot_complete_count: u64,
     pub assisted_completion_count: u64,
     pub pending_tickets: usize,
 }
@@ -255,6 +271,8 @@ pub struct ProfileSummary {
     pub score: u32,
     pub completed_attempts: u64,
     pub first_attempt_clean_count: u64,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub one_shot_complete_count: u64,
     pub assisted_completion_count: u64,
     pub unaided_error_count: u64,
     pub abstain_count: u64,

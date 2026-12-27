@@ -178,16 +178,46 @@ impl TryFrom<&TurnOutcome> for NoOpReason {
     }
 }
 
-/// Leak-free learner projection (UX #17/#20): exposes ONLY placed fragments in
-/// canonical surface order plus `more_needed: bool`, never unfilled `slot_id`s,
-/// unfilled slot counts, or construction-naming `lattice_id`s.
+/// Leak-free learner projection (UX #17/#20, Principal Ruling D9): exposes ONLY
+/// placed fragments in canonical surface order, `more_needed: bool`, and
+/// `collapsed_partial` (each contiguous run of 1+ unfilled required slots
+/// collapsed to a single unspaced `___`), never unfilled `slot_id`s, unfilled
+/// slot counts, or construction-naming `lattice_id`s.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct LearnerView {
     pub placed_fragments: Vec<String>,
     pub more_needed: bool,
+    /// D9 collapsed partial-fill display (`___`, `[partial]___`, `___[partial]___`,
+    /// `___[partial1]___[partial2]___`; optional unfilled slots never produce `___`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub collapsed_partial: String,
     pub completed_sentence: Option<String>,
     pub status: SessionStatus,
+}
+
+/// Full one-shot credit in basis points (100%).
+pub const FULL_ONE_SHOT_CREDIT_BPS: u16 = 10_000;
+/// Clean multi-turn iterative partial credit in basis points (70%).
+pub const ITERATIVE_PARTIAL_CREDIT_BPS: u16 = 7_000;
+/// Assisted or post-error partial credit in basis points (50%).
+pub const ASSISTED_PARTIAL_CREDIT_BPS: u16 = 5_000;
+
+/// Explicit D9 completion credit tier separating clean one-shot full credit
+/// from iterative multi-turn and assisted/repaired partial credit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum CreditTier {
+    /// Session is in progress, abstained, or given up (no completion credit).
+    #[default]
+    None,
+    /// All required slots completed cleanly in a single submission turn (100% credit).
+    FullOneShot,
+    /// Completed cleanly across >=2 turns after partial-fill display (partial credit).
+    IterativePartial,
+    /// Completed after an error, hint, or unattributed rejection (damped partial credit).
+    AssistedPartial,
 }
 
 /// Structured adjudication ticket emitted when a learner flags a plausible unseen alternative.
@@ -201,14 +231,35 @@ pub struct AdjudicationTicket {
     pub locked_branches: BTreeMap<String, String>,
 }
 
-/// Separate fluency metrics tracked independently of SRS LP mastery (Kotogram plan §7).
+/// Separate fluency metrics tracked independently of SRS LP mastery (Kotogram plan §7, D9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct FluencyMetrics {
     pub independent_first_attempt: bool,
     pub assisted_completion: bool,
     pub one_shot_sentence_fluency: bool,
+    /// D9 full-credit flag: `true` ONLY when all required slots were completed
+    /// cleanly in a single submission turn (no prior partial-fill display, no
+    /// error, no hint, no feedback taint, no give-up).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub one_shot_complete: bool,
+    /// `true` when completed via multi-turn iterative fill or after assistance/error.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub iterative_partial_credit: bool,
+    /// Count of turns that filled >=1 slot while leaving required slots open.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub partial_fill_turns: u32,
+    /// Explicit D9 credit tier (`none`, `full_one_shot`, `iterative_partial`, `assisted_partial`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub credit_tier: CreditTier,
+    /// Completion credit weight in basis points (`0`, `5_000`, `7_000`, or `10_000`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub credit_bps: u16,
+    /// Legacy raw per-slot score sum (`10` per filled slot; preserved for frozen tests).
     pub total_score: u32,
+    /// D9 credit-weighted completion score (`total_score * credit_bps / 10_000`; `0` until completed).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub effective_score: u32,
 }
 
 /// Immutable turn result returned by [`GradeSession::submit`].
@@ -260,6 +311,8 @@ pub struct FilledSlot {
     pub chosen_register: Option<Register>,
     pub is_alternate_meaning: bool,
     pub filled_on_turn: u32,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub after_partial_fill: bool,
     pub had_prior_error: bool,
     pub had_hint: bool,
 }
@@ -279,6 +332,7 @@ pub struct GradeSession {
     lattice: RealizationLattice,
     status: SessionStatus,
     turn_count: u32,
+    partial_fill_turns: u32,
     filled_slots: BTreeMap<SlotId, FilledSlot>,
     locked_branches: BTreeMap<String, String>,
     hinted_slots: BTreeSet<SlotId>,
@@ -310,6 +364,7 @@ impl GradeSession {
             lattice,
             status: SessionStatus::InProgress,
             turn_count: 0,
+            partial_fill_turns: 0,
             filled_slots: BTreeMap::new(),
             locked_branches: BTreeMap::new(),
             hinted_slots: BTreeSet::new(),
@@ -341,6 +396,66 @@ impl GradeSession {
 
     pub fn metrics(&self) -> FluencyMetrics {
         self.metrics
+    }
+
+    /// Returns `true` iff the learner completed all required slots cleanly in a
+    /// single submission turn (Principal Ruling D9 full-credit condition).
+    pub fn one_shot_complete(&self) -> bool {
+        self.metrics.one_shot_complete
+    }
+
+    /// Returns the explicit D9 credit tier for this session.
+    pub fn credit_tier(&self) -> CreditTier {
+        self.metrics.credit_tier
+    }
+
+    /// D9 SRS/evidence-damped view of the authoritative evidence ledger:
+    /// - Clean one-shot completions preserve every `UnaidedCorrect` LP verbatim.
+    /// - Any LP whose slot(s) or discontinuous `LpSpanBinding` were filled on a
+    ///   subsequent turn after a prior partial-fill display (`after_partial_fill`)
+    ///   is damped from `UnaidedCorrect` to `AssistedOrHint`, while initial-turn
+    ///   unaided recalls (produced before seeing any `___` partial-fill display)
+    ///   and sticky `UnaidedError` records are preserved unchanged.
+    pub fn damped_srs_evidence(&self) -> BTreeMap<LpId, EvidenceKind> {
+        if self.partial_fill_turns == 0 {
+            return self.evidence.clone();
+        }
+        let mut post_partial_lps = BTreeSet::new();
+        for (slot_id, filled) in &self.filled_slots {
+            if filled.after_partial_fill {
+                if let Some(slot) = self.lattice.slots.iter().find(|s| &s.id == slot_id) {
+                    if let Some(real) = slot
+                        .realizations
+                        .iter()
+                        .find(|r| r.id == filled.realization_id)
+                    {
+                        for lp in &real.probed_lps {
+                            post_partial_lps.insert(lp.clone());
+                        }
+                    }
+                }
+            }
+        }
+        for binding in &self.lattice.lp_bindings {
+            let any_post_partial = binding.required_slots.iter().any(|sid| {
+                self.filled_slots
+                    .get(sid)
+                    .is_some_and(|f| f.after_partial_fill)
+            });
+            if any_post_partial {
+                post_partial_lps.insert(binding.lp_id.clone());
+            }
+        }
+
+        let mut out = self.evidence.clone();
+        for lp in post_partial_lps {
+            if let Some(kind) = out.get_mut(&lp) {
+                if *kind == EvidenceKind::UnaidedCorrect {
+                    *kind = EvidenceKind::AssistedOrHint;
+                }
+            }
+        }
+        out
     }
 
     pub fn adjudication_ticket(&self) -> Option<&AdjudicationTicket> {
@@ -491,9 +606,47 @@ impl GradeSession {
         LearnerView {
             placed_fragments,
             more_needed,
+            collapsed_partial: self.render_collapsed_partial(),
             completed_sentence,
             status: self.status,
         }
+    }
+
+    /// Render the D9 collapsed partial-fill display: each contiguous run of 1+
+    /// unfilled required slots collapses to a single unspaced `___` (zero
+    /// slot-count leak; optional unfilled slots never produce `___`).
+    ///
+    /// Examples:
+    /// - No filled slots: `___`
+    /// - Leading filled, trailing missing: `[partial]___`
+    /// - Leading missing, middle filled, trailing missing: `___[partial]___`
+    /// - Multiple islands with missing runs: `___[partial1]___[partial2]___`
+    pub fn render_collapsed_partial(&self) -> String {
+        let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
+        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+
+        let mut rendered = String::new();
+        let mut in_missing_run = false;
+
+        for slot in ordered {
+            if let Some(filled) = self.filled_slots.get(&slot.id) {
+                if in_missing_run {
+                    rendered.push_str("___");
+                    in_missing_run = false;
+                }
+                rendered.push_str(&filled.canonical_display);
+            } else if !slot.optional {
+                in_missing_run = true;
+            }
+        }
+        if in_missing_run {
+            rendered.push_str("___");
+        }
+        if self.status == SessionStatus::Completed && !self.lattice.terminal_punctuation.is_empty()
+        {
+            rendered.push_str(&self.lattice.terminal_punctuation);
+        }
+        rendered
     }
 
     /// Render current partial or completed sentence using canonical `display_order`.
@@ -952,6 +1105,7 @@ impl GradeSession {
             }
 
             // Record slot fill.
+            let after_partial_fill = self.partial_fill_turns > 0;
             self.filled_slots.insert(
                 slot_id.clone(),
                 FilledSlot {
@@ -961,6 +1115,7 @@ impl GradeSession {
                     chosen_register: real.register,
                     is_alternate_meaning: is_alt,
                     filled_on_turn: self.turn_count,
+                    after_partial_fill,
                     had_prior_error,
                     had_hint,
                 },
@@ -1107,13 +1262,34 @@ impl GradeSession {
             }
             let clean =
                 !self.had_any_error && !self.had_any_hint && self.feedback_tainted_slots.is_empty();
+            let one_shot = clean && self.partial_fill_turns == 0 && self.turn_count == 1;
+            let (credit_tier, credit_bps) = if one_shot {
+                (CreditTier::FullOneShot, FULL_ONE_SHOT_CREDIT_BPS)
+            } else if clean {
+                (CreditTier::IterativePartial, ITERATIVE_PARTIAL_CREDIT_BPS)
+            } else {
+                (CreditTier::AssistedPartial, ASSISTED_PARTIAL_CREDIT_BPS)
+            };
             self.metrics.independent_first_attempt = clean;
             self.metrics.assisted_completion = !clean;
-            self.metrics.one_shot_sentence_fluency = clean && self.turn_count == 1;
+            self.metrics.one_shot_sentence_fluency = one_shot;
+            self.metrics.one_shot_complete = one_shot;
+            self.metrics.iterative_partial_credit = !one_shot;
+            self.metrics.partial_fill_turns = self.partial_fill_turns;
+            self.metrics.credit_tier = credit_tier;
+            self.metrics.credit_bps = credit_bps;
+            self.metrics.effective_score = self
+                .metrics
+                .total_score
+                .saturating_mul(u32::from(credit_bps))
+                / 10_000;
             feedback.push(FeedbackCode::SentenceCompleted {
                 meaning_ok: true,
                 used_alternate_register: self.used_alternate_register,
             });
+        } else {
+            self.partial_fill_turns = self.partial_fill_turns.saturating_add(1);
+            self.metrics.partial_fill_turns = self.partial_fill_turns;
         }
 
         self.make_result(

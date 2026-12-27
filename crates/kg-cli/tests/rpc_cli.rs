@@ -272,6 +272,10 @@ fn kg_rpc_defaults_to_core_engine_with_restart_and_zero_leaks() {
         json!(["SYM_COPULA_POLITE"])
     );
     assert_eq!(
+        resp2[0]["result"]["active_prompt"]["collapsed_partial"],
+        "___SYM_COPULA_POLITE"
+    );
+    assert_eq!(
         resp2[0]["result"]["active_prompt"]["locked_register"],
         "polite"
     );
@@ -288,11 +292,15 @@ fn kg_rpc_defaults_to_core_engine_with_restart_and_zero_leaks() {
         resp2[1]["result"]["completed_sentence"],
         "SYM_TOPIC_A SYM_COPULA_POLITE"
     );
+    assert_eq!(resp2[1]["result"]["one_shot_complete"], false);
+    assert_eq!(resp2[1]["result"]["iterative_partial_credit"], true);
+    assert_eq!(resp2[1]["result"]["credit_bps"], 7_000);
+    // D9: Turn-1 unaided slot keeps `unaided_correct`; Turn-2 post-partial slot damps to `assisted_or_hint`.
     assert_eq!(
         resp2[1]["result"]["closure_evidence"],
         json!([
             { "lp_id": "sym.lp.n5.copula_01", "kind": "unaided_correct" },
-            { "lp_id": "sym.lp.n5.topic_01", "kind": "unaided_correct" },
+            { "lp_id": "sym.lp.n5.topic_01", "kind": "assisted_or_hint" },
         ])
     );
 
@@ -363,7 +371,13 @@ fn kg_rpc_defaults_to_core_engine_with_restart_and_zero_leaks() {
     assert_eq!(resp3[1]["result"]["profile_id"], "cli-core-user");
     assert_eq!(resp3[1]["result"]["total_prompts_completed"], 1);
     assert_eq!(resp3[1]["result"]["scheduler"]["arm"], "fsrs7");
-    assert_eq!(resp3[1]["result"]["scheduler"]["tracked_lp_count"], 3);
+    // D9 SRS damping: Turn-1 `copula_01` (`unaided_correct`) + `polite_past_01` (`unaided_error`)
+    // enter FSRS-7 (2 tracked LPs), while Turn-2 post-partial `topic_01` damps to `assisted_or_hint`.
+    assert_eq!(resp3[1]["result"]["scheduler"]["tracked_lp_count"], 2);
+    assert_eq!(
+        resp3[1]["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["assisted_or_hint"],
+        1
+    );
     assert_eq!(
         resp3[1]["result"]["lp_evidence"]["sym.lp.n5.polite_past_01"]["unaided_error"],
         1

@@ -414,7 +414,7 @@ fn cli_01_empty_enter_digit_menu_reaches_every_preview_action() {
     assert!(out.contains("  3  /show (LBL_ANSWER)"));
     assert!(out.contains("  4  /valid (LBL_CHALLENGE)"));
     assert!(out.contains("  5  /stop (LBL_STOP)"));
-    assert!(out.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out.contains("LBL_SO_FAR: ___ぽぱ"));
     assert!(out.contains("LBL_HINT: CANARY_HINT_P01"));
     assert!(out.contains("LBL_SAVED"));
     // open_teach, begin_practice, submit(ぽぱ), hint -> menu open/invalid/resume/quit persist 0.
@@ -500,7 +500,7 @@ fn cli_02_composing_letters_and_digits_never_trigger_commands() {
     assert!(!out.contains("CANARY_HINT_P01"));
     assert!(!out.contains("CANARY_ANSWER_P01"));
     assert!(!out.contains("LBL_CHALLENGE"));
-    assert!(out.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out.contains("LBL_SO_FAR: ___ぽぱ"));
     assert!(matches!(
         engine.stage_snapshot(),
         PreviewStageSnapshot::Practice {
@@ -597,7 +597,7 @@ fn cli_03_partial_stop_and_eof_exit_every_state_and_sigint_preserves_db() {
         stdin.write_all(b"\npopa\n").unwrap();
         stdin.flush().unwrap();
         let mut captured = Vec::new();
-        read_until_contains(&mut stdout, &mut captured, "LBL_SO_FAR: ぽぱ".as_bytes());
+        read_until_contains(&mut stdout, &mut captured, "LBL_SO_FAR: ___ぽぱ".as_bytes());
         let pid = child.id().to_string();
         let kill_status = Command::new("kill").args(["-INT", &pid]).status().unwrap();
         assert!(kill_status.success());
@@ -608,7 +608,7 @@ fn cli_03_partial_stop_and_eof_exit_every_state_and_sigint_preserves_db() {
         assert!(resumed.status.success());
         let resumed_out = String::from_utf8(resumed.stdout).unwrap();
         assert!(!resumed_out.contains("[LBL_TEACH]"));
-        assert!(resumed_out.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+        assert!(resumed_out.contains("LBL_SO_FAR: ___ぽぱ"));
     }
 }
 
@@ -757,7 +757,7 @@ fn cli_08_linear_mode_repeats_converted_kana_before_checking() {
             !stdout.contains("LBL_NOT_PLACED"),
             "discarded unconfirmed inputs must not be graded:\n{stdout}"
         );
-        assert!(stdout.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+        assert!(stdout.contains("LBL_SO_FAR: ___ぽぱ"));
 
         let store = RedbEventStore::open(&db).unwrap();
         let submits: Vec<Option<String>> = store
@@ -1157,20 +1157,146 @@ fn cli_20_pre_hint_output_hides_count_order_and_category_of_missing_parts() {
     )
     .unwrap();
 
-    // Pre-fill output must be byte-identical regardless of 1, 2, or 4 slots and slot categories.
+    // Pre-fill output must be byte-identical (`___`) regardless of 1, 2, or 4 slots and categories.
     let o1 = run_engine(&mut e1, &clock, "\n/stop\n", PreviewOptions::default());
     let o2 = run_engine(&mut e2, &clock, "\n/stop\n", PreviewOptions::default());
     let o4 = run_engine(&mut e4, &clock, "\n/stop\n", PreviewOptions::default());
     assert_eq!(o1, o2);
     assert_eq!(o2, o4);
+    assert!(o4.contains("LBL_SO_FAR: ___"));
     assert!(!o4.contains("＿＿"));
+    assert!(!o4.contains("[LBL_MORE]"));
     assert!(!o4.contains("TOPIC_SLOT"));
 
-    // Filling the first slot of 2 vs the last slot of 4 yields byte-identical `so_far` output.
-    let f2 = run_engine(&mut e2, &clock, "ぱぴ\n/stop\n", PreviewOptions::default());
-    let f4 = run_engine(&mut e4, &clock, "ぱぴ\n/stop\n", PreviewOptions::default());
-    assert_eq!(f2, f4);
-    assert!(f4.contains("LBL_SO_FAR: ぱぴ [LBL_MORE]"));
+    // Leading filled with 1 vs 3 trailing missing slots collapses identically to `ぱぴ___`.
+    let mut e4_lead = PreviewEngine::open(
+        load_pack(&make_item(&[
+            ("TOPIC_SLOT", "ぱぴ"),
+            ("LOC_SLOT", "ぴぽ"),
+            ("OBJ_SLOT", "ぷぺ"),
+            ("VERB_SLOT", "ぬね"),
+        ])),
+        None,
+    )
+    .unwrap();
+    let _ = run_engine(&mut e4_lead, &clock, "\n/stop\n", PreviewOptions::default());
+    let f2_lead = run_engine(&mut e2, &clock, "ぱぴ\n/stop\n", PreviewOptions::default());
+    let f4_lead = run_engine(
+        &mut e4_lead,
+        &clock,
+        "ぱぴ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    assert_eq!(f2_lead, f4_lead);
+    assert!(f4_lead.contains("LBL_SO_FAR: ぱぴ___"));
+
+    // Trailing filled with 1 vs 3 leading missing slots collapses identically to `___ぱぴ`.
+    let mut e2_tail = PreviewEngine::open(
+        load_pack(&make_item(&[("OBJ_SLOT", "ぬね"), ("VERB_SLOT", "ぱぴ")])),
+        None,
+    )
+    .unwrap();
+    let _ = run_engine(&mut e2_tail, &clock, "\n/stop\n", PreviewOptions::default());
+    let f2_tail = run_engine(
+        &mut e2_tail,
+        &clock,
+        "ぱぴ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    let f4_tail = run_engine(&mut e4, &clock, "ぱぴ\n/stop\n", PreviewOptions::default());
+    assert_eq!(f2_tail, f4_tail);
+    assert!(f4_tail.contains("LBL_SO_FAR: ___ぱぴ"));
+
+    // Middle filled with 1+1 vs 2+2 missing slots collapses identically to `___ぱぴ___`.
+    let mut e3_mid = PreviewEngine::open(
+        load_pack(&make_item(&[
+            ("S0", "ぬね"),
+            ("S1", "ぱぴ"),
+            ("S2", "ぽぱ"),
+        ])),
+        None,
+    )
+    .unwrap();
+    let mut e5_mid = PreviewEngine::open(
+        load_pack(&make_item(&[
+            ("S0", "ぬね"),
+            ("S1", "ぴぽ"),
+            ("S2", "ぱぴ"),
+            ("S3", "ぷぺ"),
+            ("S4", "ぽぱ"),
+        ])),
+        None,
+    )
+    .unwrap();
+    let _ = run_engine(&mut e3_mid, &clock, "\n/stop\n", PreviewOptions::default());
+    let _ = run_engine(&mut e5_mid, &clock, "\n/stop\n", PreviewOptions::default());
+    let f3_mid = run_engine(
+        &mut e3_mid,
+        &clock,
+        "ぱぴ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    let f5_mid = run_engine(
+        &mut e5_mid,
+        &clock,
+        "ぱぴ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    assert_eq!(f3_mid, f5_mid);
+    assert!(f5_mid.contains("LBL_SO_FAR: ___ぱぴ___"));
+
+    // Multi-island `___ぱぴ___ぽぱ___` collapses adjacent missing runs identically (1 vs 2 missing per run).
+    let mut e5_islands = PreviewEngine::open(
+        load_pack(&make_item(&[
+            ("S0", "ぬね"),
+            ("S1", "ぱぴ"),
+            ("S2", "ぴぽ"),
+            ("S3", "ぽぱ"),
+            ("S4", "まみ"),
+        ])),
+        None,
+    )
+    .unwrap();
+    let mut e8_islands = PreviewEngine::open(
+        load_pack(&make_item(&[
+            ("S0", "ぬね"),
+            ("S1", "にょ"),
+            ("S2", "ぱぴ"),
+            ("S3", "ぴぽ"),
+            ("S4", "ぷぺ"),
+            ("S5", "ぽぱ"),
+            ("S6", "まみ"),
+            ("S7", "むめ"),
+        ])),
+        None,
+    )
+    .unwrap();
+    let _ = run_engine(
+        &mut e5_islands,
+        &clock,
+        "\n/stop\n",
+        PreviewOptions::default(),
+    );
+    let _ = run_engine(
+        &mut e8_islands,
+        &clock,
+        "\n/stop\n",
+        PreviewOptions::default(),
+    );
+    let f5_isl = run_engine(
+        &mut e5_islands,
+        &clock,
+        "ぱぴ\nぽぱ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    let f8_isl = run_engine(
+        &mut e8_islands,
+        &clock,
+        "ぱぴ\nぽぱ\n/stop\n",
+        PreviewOptions::default(),
+    );
+    assert_eq!(f5_isl, f8_isl);
+    assert!(f8_isl.contains("LBL_SO_FAR: ___ぱぴ___ぽぱ___"));
 }
 
 #[test]
@@ -1428,7 +1554,7 @@ fn cli_24_resume_after_sigkill_preserves_item_placed_text_and_hint() {
     );
     let out = String::from_utf8(resumed.stdout).unwrap();
     assert!(!out.contains("[LBL_TEACH]"));
-    assert!(out.contains("LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(out.contains("LBL_SO_FAR: ___ぽぱ"));
     assert!(out.contains("LBL_HINT: CANARY_HINT_P01"));
     assert!(out.contains("LBL_COMPLETE"));
     assert!(out.contains("  ぱぴ ぽぱ。"));
@@ -2139,7 +2265,7 @@ fn cli_07_every_linear_line_starts_with_its_role() {
         assert!(stdout.contains("Prompt: PROMPT_P01"));
         assert!(stdout.contains("Register: polite, required."));
         assert!(stdout.contains("Register: your choice."));
-        assert!(stdout.contains("So far: LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+        assert!(stdout.contains("So far: LBL_SO_FAR: ___ぽぱ"));
         assert!(stdout.contains("Result: LBL_PLACED"));
         assert!(stdout.contains("Result: LBL_HINT: CANARY_HINT_P01"));
         assert!(stdout.contains("Result: LBL_ANSWER: CANARY_ANSWER_P01"));
@@ -2161,7 +2287,7 @@ fn cli_07_every_linear_line_starts_with_its_role() {
         },
     );
     assert_every_linear_line_starts_with_role(&opus_out, "opus so_far dedup");
-    assert!(opus_out.contains("So far: ぽぱ [LBL_MORE]"));
+    assert!(opus_out.contains("So far: ___ぽぱ"));
     assert!(!opus_out.contains("So far: So far:"));
 
     // PreferredAllowAlternate emits `Register: your choice.` and never leaks target LP IDs.
@@ -2397,7 +2523,7 @@ fn cli_23_safe_rust_panic_restore_guard_and_linear_escape_free_recovery() {
     let partial_text = String::from_utf8(captured_out).unwrap();
     assert_no_control_or_spinner_chars(&partial_text);
     assert_every_linear_line_starts_with_role(&partial_text, "linear mid-session panic");
-    assert!(partial_text.contains("So far: LBL_SO_FAR: ぽぱ [LBL_MORE]"));
+    assert!(partial_text.contains("So far: LBL_SO_FAR: ___ぽぱ"));
 
     // Persisted store survived the panic cleanly and resumes at item 0 with `ぽぱ` placed.
     let reopened_store = RedbEventStore::open(&db_path).unwrap();

@@ -2,9 +2,11 @@
 //!
 //! Compiled under `#[cfg(any(feature = "wasm", target_arch = "wasm32"))]`.
 
+use std::collections::BTreeMap;
+
 use crate::{
-    AdjudicationTicket, FeedbackCode, GradeSession, LatticeValidationError, RealizationLattice,
-    SlotId, TurnResult,
+    AdjudicationTicket, CreditTier, EvidenceKind, FeedbackCode, GradeSession,
+    LatticeValidationError, LpId, RealizationLattice, SlotId, TurnResult,
 };
 
 /// Thin WASM-ready handle wrapping [`GradeSession`].
@@ -34,6 +36,22 @@ impl WasmGradeSession {
 
     pub fn partial_display(&self) -> String {
         self.session.render_partial_display()
+    }
+
+    pub fn collapsed_partial(&self) -> String {
+        self.session.render_collapsed_partial()
+    }
+
+    pub fn one_shot_complete(&self) -> bool {
+        self.session.one_shot_complete()
+    }
+
+    pub fn credit_tier(&self) -> CreditTier {
+        self.session.credit_tier()
+    }
+
+    pub fn damped_srs_evidence(&self) -> BTreeMap<LpId, EvidenceKind> {
+        self.session.damped_srs_evidence()
     }
 }
 
@@ -75,8 +93,19 @@ mod tests {
         };
         let mut session = WasmGradeSession::new(lattice).expect("valid symbolic lattice");
         assert_eq!(session.partial_display(), "＿＿");
+        assert_eq!(session.collapsed_partial(), "___");
+        assert!(!session.one_shot_complete());
         let res = session.submit("きのう");
         assert_eq!(res.status, SessionStatus::Completed);
         assert_eq!(session.partial_display(), "きのう。");
+        assert_eq!(session.collapsed_partial(), "きのう。");
+        assert!(session.one_shot_complete());
+        assert_eq!(session.credit_tier(), CreditTier::FullOneShot);
+        assert_eq!(
+            session
+                .damped_srs_evidence()
+                .get(&LpId::new("lp:lex:kinou")),
+            Some(&EvidenceKind::UnaidedCorrect)
+        );
     }
 }

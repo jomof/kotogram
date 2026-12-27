@@ -279,3 +279,69 @@ fn scorecard_synthetic_worked_example_and_boundaries() {
     assert_eq!(snap.rows[9].earned_points, 0.0);
     assert_eq!(snap.raw_total, 94.0);
 }
+
+#[test]
+fn d9_collapsed_partial_and_oneshot_contract_roundtrip_and_legacy_compat() {
+    use kg_contracts::{AttemptId, PromptId};
+
+    // Legacy AttemptCompleted JSON without one_shot_complete / credit_bps deserializes cleanly.
+    let legacy_completed = json!({
+        "type": "attempt_completed",
+        "session_rev": 3,
+        "request_id": "11111111-2222-4333-8444-555555555555",
+        "tick_ms": 1700000000000i64,
+        "attempt_id": "att_0_1",
+        "prompt_id": "sym.prompt.n5.copula_01",
+        "score_delta": 10,
+        "assisted": false,
+        "first_attempt_clean": true
+    });
+    let parsed_legacy: Event =
+        serde_json::from_value(legacy_completed).expect("legacy AttemptCompleted parses");
+    assert!(matches!(
+        parsed_legacy,
+        Event::AttemptCompleted {
+            one_shot_complete: false,
+            credit_bps: 0,
+            ..
+        }
+    ));
+
+    // Full D9 AttemptCompleted round-trips one_shot_complete & credit_bps.
+    let d9_ev = Event::AttemptCompleted {
+        session_rev: SessionRev(2),
+        request_id: RequestId::new("11111111-2222-4333-8444-555555555555").unwrap(),
+        tick_ms: 1_700_000_000_000,
+        attempt_id: AttemptId::new("att_0_1").unwrap(),
+        prompt_id: PromptId::new("sym.prompt.n5.copula_01").unwrap(),
+        score_delta: 10,
+        assisted: false,
+        first_attempt_clean: true,
+        one_shot_complete: true,
+        credit_bps: 10_000,
+    };
+    let encoded = serde_json::to_value(&d9_ev).unwrap();
+    assert_eq!(encoded["one_shot_complete"], true);
+    assert_eq!(encoded["credit_bps"], 10_000);
+    let decoded: Event = serde_json::from_value(encoded).unwrap();
+    assert_eq!(decoded, d9_ev);
+
+    // PromptView collapsed_partial round-trips when populated and omits when empty.
+    let ok: JsonRpcResponse<RpcResult<View>> = assert_json_roundtrip("rpc-response-ok.json");
+    if let JsonRpcOutcome::Result(mut res) = ok.outcome {
+        let pv = res.data.active_prompt.as_mut().unwrap();
+        assert_eq!(pv.collapsed_partial, "");
+        pv.collapsed_partial = "___SYM_TIME_PAST___".to_string();
+        res.data.one_shot_complete_count = 1;
+        let val = serde_json::to_value(&res.data).unwrap();
+        assert_eq!(
+            val["active_prompt"]["collapsed_partial"],
+            "___SYM_TIME_PAST___"
+        );
+        assert_eq!(val["one_shot_complete_count"], 1);
+        let round: View = serde_json::from_value(val).unwrap();
+        assert_eq!(round, res.data);
+    } else {
+        panic!("expected ok result");
+    }
+}

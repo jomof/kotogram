@@ -8,8 +8,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
 use kg_grade::{
-    EvidenceKind as GradeEvidenceKind, GradeSession, LearnerView, RealizationLattice,
-    RegisterPolicy, SessionStatus, SlotId, TurnOutcome,
+    EvidenceKind as GradeEvidenceKind, FluencyMetrics, GradeSession, LearnerView,
+    RealizationLattice, RegisterPolicy, SessionStatus, SlotId, TurnOutcome,
 };
 use kg_input::InputEngine;
 use kg_schedule::{
@@ -421,6 +421,7 @@ pub struct PreviewEngine {
     last_served_item: Option<String>,
     last_finalized_mode: Option<DealMode>,
     last_finalized_evidence: Vec<(String, ScheduleEvidenceKind)>,
+    last_finalized_metrics: Option<FluencyMetrics>,
     optional_cursor: usize,
     next_attempt_seq: u64,
     last_timestamp_ms: i64,
@@ -750,6 +751,7 @@ impl PreviewEngine {
             last_served_item: None,
             last_finalized_mode: None,
             last_finalized_evidence: Vec::new(),
+            last_finalized_metrics: None,
             optional_cursor: 0,
             next_attempt_seq: 1,
             last_timestamp_ms: 0,
@@ -795,6 +797,11 @@ impl PreviewEngine {
     #[allow(dead_code)]
     pub fn last_finalized_evidence(&self) -> &[(String, ScheduleEvidenceKind)] {
         &self.last_finalized_evidence
+    }
+
+    #[allow(dead_code)]
+    pub fn last_finalized_metrics(&self) -> Option<FluencyMetrics> {
+        self.last_finalized_metrics
     }
 
     #[allow(dead_code)]
@@ -1249,6 +1256,7 @@ impl PreviewEngine {
 
         let view = attempt.session.learner_view();
         self.last_finalized_mode = Some(attempt.mode);
+        self.last_finalized_metrics = Some(attempt.session.metrics());
         self.last_finalized_evidence.clear();
         if attempt.mode != DealMode::Optional && !attempt.evidence_ingested {
             let tick = ClockTick::from_millis_floor(server_ms);
@@ -2162,18 +2170,14 @@ fn render_so_far(
     view: &LearnerView,
     out: &mut LineEmitter<'_>,
 ) -> Result<()> {
-    let body = if view.placed_fragments.is_empty() {
-        format!("{}: {}", labels.so_far, labels.more_needed)
+    let partial = if !view.collapsed_partial.is_empty() {
+        view.collapsed_partial.as_str()
     } else if view.more_needed {
-        format!(
-            "{}: {} {}",
-            labels.so_far,
-            view.placed_fragments.join(" "),
-            labels.more_needed
-        )
+        "___"
     } else {
-        format!("{}: {}", labels.so_far, view.placed_fragments.join(" "))
+        ""
     };
+    let body = format!("{}: {}", labels.so_far, partial);
     out.emit_role(LinearRole::SoFar, &body)
 }
 
@@ -3331,10 +3335,10 @@ mod tests {
         {
             let mut emitter = LineEmitter::new(&mut buf, None, true, true);
             emitter
-                .emit_role(LinearRole::SoFar, "So far: ぱぴ [more needed]")
+                .emit_role(LinearRole::SoFar, "So far: ぱぴ___")
                 .unwrap();
             emitter
-                .emit_role(LinearRole::SoFar, "SYM_SO_FAR: ぱぴ [SYM_MORE]")
+                .emit_role(LinearRole::SoFar, "SYM_SO_FAR: ___ぱぴ___")
                 .unwrap();
             emitter.write_prompt().unwrap();
             emitter.finish_prompt_input(true).unwrap();
@@ -3345,8 +3349,8 @@ mod tests {
         assert_eq!(
             lines,
             vec![
-                "So far: ぱぴ [more needed]",
-                "So far: SYM_SO_FAR: ぱぴ [SYM_MORE]",
+                "So far: ぱぴ___",
+                "So far: SYM_SO_FAR: ___ぱぴ___",
                 "Answer: ",
             ]
         );

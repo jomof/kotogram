@@ -1736,6 +1736,7 @@ fn web_serve_idempotency_conflict_and_pre_close_no_leak() {
     assert_eq!(apply["result"]["accepted"], true);
     assert_eq!(apply["result"]["session_rev"], 2);
     assert_eq!(apply["result"]["idempotent_replay"], false);
+    assert_eq!(apply["result"]["collapsed_partial"], "___SYM_COPULA_POLITE");
     assert_no_forbidden_keys(&apply["result"], "attempt.apply pre-close");
 
     let replay = rpc_post(
@@ -1795,6 +1796,9 @@ fn web_serve_idempotency_conflict_and_pre_close_no_leak() {
         }),
     );
     assert_eq!(submit["result"]["completed"], true);
+    assert_eq!(submit["result"]["one_shot_complete"], false);
+    assert_eq!(submit["result"]["iterative_partial_credit"], true);
+    assert_eq!(submit["result"]["credit_bps"], 7_000);
 
     let unknown = rpc_post(addr, tok, 8, "admin.dump_answers", json!({}));
     assert_eq!(unknown["error"]["code"], ERR_METHOD_NOT_FOUND);
@@ -2180,6 +2184,22 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
             && render_block
                 .contains("n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;"),
         "Teach polish static: #render must avoid duplicating 'New' across .meta and <h2>"
+    );
+
+    // D9 collapsed `___` partial display contract: unspaced `___` replaces legacy
+    // `[more needed]` / `More needed` / `Nothing placed yet`, with `gap: 0;` on `.sofar`.
+    let sofar_block = extract_css_block(css, ".sofar");
+    assert!(
+        sofar_block.contains("gap: 0;"),
+        "D9/WEB-19 static: .sofar must set `gap: 0;` so `___` sits unspaced against placed fragments"
+    );
+    assert!(
+        raw.contains("extractCollapsedPartial") && raw.contains("splitCollapsedPartial"),
+        "D9/WEB-19 static: web/kg-play.js must render server collapsed_partial runs"
+    );
+    assert!(
+        !raw.contains("More needed") && !raw.contains("Nothing placed yet"),
+        "D9/WEB-19 static: legacy 'More needed' / 'Nothing placed yet' copy must be replaced by ___"
     );
 
     // Public events carry empty `detail: {}` only (WEB-20).

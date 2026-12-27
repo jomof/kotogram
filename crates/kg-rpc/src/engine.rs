@@ -296,6 +296,26 @@ impl SymbolicFixtureEngine {
             .collect()
     }
 
+    fn collapsed_partial(prompt: &SymbolicPrompt, filled_slots: &[String]) -> String {
+        let mut out = String::new();
+        let mut in_missing = false;
+        for (slot_id, _, expected_tok) in prompt.slots {
+            if filled_slots.iter().any(|s| s == slot_id) {
+                if in_missing {
+                    out.push_str("___");
+                    in_missing = false;
+                }
+                out.push_str(expected_tok);
+            } else {
+                in_missing = true;
+            }
+        }
+        if in_missing {
+            out.push_str("___");
+        }
+        out
+    }
+
     fn unique_prompt_lps(prompt: &SymbolicPrompt) -> Vec<&'static str> {
         let mut seen = BTreeSet::new();
         let mut out = Vec::new();
@@ -357,6 +377,7 @@ impl SymbolicFixtureEngine {
                         "cue_code": prompt.cue_code,
                         "status": "in_progress",
                         "placed_fragments": [],
+                        "collapsed_partial": Self::collapsed_partial(prompt, &[]),
                         "more_needed": more_needed,
                         "ready_to_submit": !more_needed,
                         "hints_used": 0,
@@ -428,6 +449,7 @@ impl SymbolicFixtureEngine {
 
                 let all_slots_filled = filled.len() == prompt.slots.len();
                 let placed = Self::placed_fragments(prompt, &filled);
+                let collapsed = Self::collapsed_partial(prompt, &filled);
                 let status = if all_slots_filled {
                     "ready_to_submit"
                 } else {
@@ -459,6 +481,7 @@ impl SymbolicFixtureEngine {
                     "status": status,
                     "feedback_code": feedback_code,
                     "placed_fragments": placed,
+                    "collapsed_partial": collapsed,
                     "more_needed": !all_slots_filled,
                     "ready_to_submit": all_slots_filled,
                     "symbolic_fixture": true,
@@ -516,6 +539,7 @@ impl SymbolicFixtureEngine {
                 }
 
                 let placed = Self::placed_fragments(prompt, &filled);
+                let collapsed = Self::collapsed_partial(prompt, &filled);
                 let out_events = vec![LearnerEventPayload::AttemptSubmitted {
                     session_id: session_id.clone(),
                     prompt_id: prompt.prompt_id.to_owned(),
@@ -536,6 +560,7 @@ impl SymbolicFixtureEngine {
                         "status": "completed",
                         "feedback_code": "ATTEMPT_COMPLETED",
                         "placed_fragments": placed,
+                        "collapsed_partial": collapsed,
                         "completed_sentence": placed.join(" "),
                         "more_needed": false,
                         "recorded_evidence": evidence,
@@ -552,6 +577,7 @@ impl SymbolicFixtureEngine {
                         "status": "in_progress",
                         "feedback_code": "INCOMPLETE_ATTEMPT",
                         "placed_fragments": placed,
+                        "collapsed_partial": collapsed,
                         "more_needed": true,
                         "ready_to_submit": false,
                         "symbolic_fixture": true,
@@ -827,12 +853,14 @@ impl SymbolicFixtureEngine {
                 let active_prompt = sess.active_prompt_id.as_deref().and_then(|pid| {
                     Self::prompt_by_id(pid).map(|prompt| {
                         let placed = Self::placed_fragments(prompt, &sess.applied_slots);
+                        let collapsed = Self::collapsed_partial(prompt, &sess.applied_slots);
                         let all_slots_filled = sess.applied_slots.len() == prompt.slots.len();
                         json!({
                             "turn_id": hist.active_turn_or_fallback(sess),
                             "cue_code": prompt.cue_code,
                             "status": if all_slots_filled { "ready_to_submit" } else { "in_progress" },
                             "placed_fragments": placed,
+                            "collapsed_partial": collapsed,
                             "more_needed": !all_slots_filled,
                             "ready_to_submit": all_slots_filled,
                             "hints_used": sess.hints_used_on_active,

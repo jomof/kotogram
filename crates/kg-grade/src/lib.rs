@@ -13,8 +13,9 @@ pub mod types;
 pub mod wasm;
 
 pub use grader::{
-    normalize_surface, AdjudicationTicket, AuditEntry, FeedbackCode, FilledSlot, FluencyMetrics,
-    GradeSession, LearnerView, SessionStatus, TurnOutcome, TurnResult,
+    normalize_surface, AdjudicationTicket, AuditEntry, CreditTier, FeedbackCode, FilledSlot,
+    FluencyMetrics, GradeSession, LearnerView, SessionStatus, TurnOutcome, TurnResult,
+    ASSISTED_PARTIAL_CREDIT_BPS, FULL_ONE_SHOT_CREDIT_BPS, ITERATIVE_PARTIAL_CREDIT_BPS,
 };
 pub use types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,

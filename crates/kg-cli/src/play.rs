@@ -331,14 +331,21 @@ fn print_view(view: &View, as_json: bool) -> Result<()> {
         return Ok(());
     }
     if let Some(p) = &view.active_prompt {
-        let mut parts: Vec<String> = p
-            .placed_fragments
-            .iter()
-            .map(|f| format!("[{}]", f.display))
-            .collect();
-        if p.more_needed {
-            parts.push("[more needed]".to_string());
-        }
+        let partial = if !p.collapsed_partial.is_empty() {
+            p.collapsed_partial.clone()
+        } else if p.placed_fragments.is_empty() && p.more_needed {
+            "___".to_string()
+        } else {
+            let mut out: String = p
+                .placed_fragments
+                .iter()
+                .map(|f| f.display.as_str())
+                .collect();
+            if p.more_needed {
+                out.push_str("___");
+            }
+            out
+        };
         println!(
             "[rev={}] [{}] [{:?}] {} (fixture={:?}, rubric_eligible={})",
             view.session_rev.value(),
@@ -354,7 +361,7 @@ fn print_view(view: &View, as_json: bool) -> Result<()> {
         if let Some(locked) = p.locked_register {
             println!("  locked_register={locked:?}");
         }
-        println!("  placed: {}", parts.join(" "));
+        println!("  placed: {partial}");
         if !p.hint_cues.is_empty() {
             println!("  hints: {}", p.hint_cues.join(" | "));
         }

@@ -1367,6 +1367,7 @@ impl CoreSessionEngine {
                     .as_ref()
                     .map(|p| p.more_needed)
                     .unwrap_or(!spec.slots.is_empty());
+                let initial_collapsed_partial = if more_needed { "___" } else { "" };
                 let in_teach_card = pack_meta.is_some() && deal_mode == DealMode::Teach;
                 let required_register = self.required_register_str(&prompt_id);
                 let pack_ctx = pack_meta.map(|meta| PackPromptContext {
@@ -1381,6 +1382,7 @@ impl CoreSessionEngine {
                     spec,
                     &[],
                     more_needed,
+                    initial_collapsed_partial,
                     0,
                     required_register,
                     None,
@@ -1482,11 +1484,12 @@ impl CoreSessionEngine {
                             converted_from_romaji,
                         } => {
                             active.in_teach_card = false;
-                            let before = active.session.evidence().clone();
+                            let before = active.session.damped_srs_evidence();
                             let turn = active.session.submit(&normalized_input);
+                            let after = active.session.damped_srs_evidence();
                             let delta = map_evidence_for_mode(
                                 active.origin_mode,
-                                evidence_delta(&before, &turn.cumulative_evidence),
+                                evidence_delta(&before, &after),
                             );
                             let (acc, dup, slots) = match &turn.outcome {
                                 TurnOutcome::Filled { filled_slots, .. } => (
@@ -1567,6 +1570,7 @@ impl CoreSessionEngine {
                     "status": status,
                     "feedback_code": feedback_code,
                     "placed_fragments": lv.placed_fragments,
+                    "collapsed_partial": lv.collapsed_partial,
                     "more_needed": !ready,
                     "ready_to_submit": ready,
                     "symbolic_fixture": is_symbolic,
@@ -1632,6 +1636,7 @@ impl CoreSessionEngine {
                         spec,
                         &lv.placed_fragments,
                         !ready,
+                        &lv.collapsed_partial,
                         active.hints_used,
                         required_register,
                         active.locked_register(),
@@ -1648,6 +1653,7 @@ impl CoreSessionEngine {
                         "status": if ready { "ready_to_submit" } else { "in_progress" },
                         "feedback_code": "BEGIN_PRACTICE",
                         "placed_fragments": lv.placed_fragments,
+                        "collapsed_partial": lv.collapsed_partial,
                         "more_needed": !ready,
                         "ready_to_submit": ready,
                         "prompt": prompt_obj,
@@ -1664,7 +1670,7 @@ impl CoreSessionEngine {
 
                 let mut out_events = Vec::new();
                 let mut typed_echo: Option<String> = None;
-                let (feedback_code, delta, score_delta) = if active.ready_to_submit() {
+                let (feedback_code, delta) = if active.ready_to_submit() {
                     out_events.push(LearnerEventPayload::AttemptSubmitted {
                         session_id: session_id.clone(),
                         prompt_id: active.prompt_id.clone(),
@@ -1672,7 +1678,7 @@ impl CoreSessionEngine {
                         display_mask: String::new(),
                         evidence: Vec::new(),
                     });
-                    ("ATTEMPT_COMPLETED", Vec::new(), 0)
+                    ("ATTEMPT_COMPLETED", Vec::new())
                 } else if let Some(raw) = input
                     && !raw.trim().is_empty()
                 {
@@ -1684,7 +1690,7 @@ impl CoreSessionEngine {
                             display_mask: CoreJournalEntry::LoneFragment.encode(),
                             evidence: Vec::new(),
                         });
-                        ("REJECT_LONE_FRAGMENT", Vec::new(), 0)
+                        ("REJECT_LONE_FRAGMENT", Vec::new())
                     } else {
                         match self.convert_pack_input(is_pack, raw) {
                             ConvertedInput::Unfinished { text } => {
@@ -1696,18 +1702,19 @@ impl CoreSessionEngine {
                                     display_mask: CoreJournalEntry::UnfinishedInput.encode(),
                                     evidence: Vec::new(),
                                 });
-                                ("unfinished", Vec::new(), 0)
+                                ("unfinished", Vec::new())
                             }
                             ConvertedInput::Ready {
                                 text: normalized_input,
                                 converted_from_romaji,
                             } => {
                                 active.in_teach_card = false;
-                                let before = active.session.evidence().clone();
+                                let before = active.session.damped_srs_evidence();
                                 let turn = active.session.submit(&normalized_input);
+                                let after = active.session.damped_srs_evidence();
                                 let delta = map_evidence_for_mode(
                                     active.origin_mode,
-                                    evidence_delta(&before, &turn.cumulative_evidence),
+                                    evidence_delta(&before, &after),
                                 );
                                 let completed = active.ready_to_submit();
                                 let journal = CoreJournalEntry::Input {
@@ -1755,7 +1762,7 @@ impl CoreSessionEngine {
                                 } else {
                                     outcome_feedback_code(&turn.outcome)
                                 };
-                                (code, delta, turn.score_delta)
+                                (code, delta)
                             }
                         }
                     }
@@ -1767,15 +1774,16 @@ impl CoreSessionEngine {
                         display_mask: CoreJournalEntry::NoOp.encode(),
                         evidence: Vec::new(),
                     });
-                    ("INCOMPLETE_ATTEMPT", Vec::new(), 0)
+                    ("INCOMPLETE_ATTEMPT", Vec::new())
                 };
 
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
+                let metrics = active.session.metrics();
                 let view = if completed {
                     let closure_evidence = map_evidence_for_mode(
                         active.origin_mode,
-                        evidence_map_to_records(active.session.evidence()),
+                        evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
                     let mut v = json!({
                         "session_id": session_id,
@@ -1786,9 +1794,15 @@ impl CoreSessionEngine {
                         "status": "completed",
                         "feedback_code": feedback_code,
                         "placed_fragments": lv.placed_fragments,
+                        "collapsed_partial": lv.collapsed_partial,
                         "completed_sentence": lv.completed_sentence.unwrap_or_else(|| active.session.render_partial_display()),
                         "more_needed": false,
-                        "score_delta": score_delta,
+                        "one_shot_complete": metrics.one_shot_complete,
+                        "iterative_partial_credit": metrics.iterative_partial_credit,
+                        "credit_tier": metrics.credit_tier,
+                        "credit_bps": metrics.credit_bps,
+                        "score_delta": metrics.effective_score,
+                        "effective_score": metrics.effective_score,
                         "recorded_evidence": delta,
                         "closure_evidence": closure_evidence,
                         "symbolic_fixture": is_symbolic,
@@ -1808,6 +1822,7 @@ impl CoreSessionEngine {
                         "status": if active.in_teach_card { "teaching" } else { "in_progress" },
                         "feedback_code": feedback_code,
                         "placed_fragments": lv.placed_fragments,
+                        "collapsed_partial": lv.collapsed_partial,
                         "more_needed": true,
                         "ready_to_submit": false,
                         "symbolic_fixture": is_symbolic,
@@ -1890,6 +1905,7 @@ impl CoreSessionEngine {
                     "hint_applied": applied,
                     "cue_code": cue_code,
                     "status": if ready { "ready_to_submit" } else { "in_progress" },
+                    "collapsed_partial": active.session.render_collapsed_partial(),
                     "more_needed": !ready,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
@@ -1930,8 +1946,9 @@ impl CoreSessionEngine {
                     .prompt_spec(&active.prompt_id)
                     .is_some_and(|s| s.fixture_kind == FixtureKind::SymbolicFixture);
 
-                let before = active.session.evidence().clone();
-                let after = active.session.give_up();
+                let before = active.session.damped_srs_evidence();
+                let _ = active.session.give_up();
+                let after = active.session.damped_srs_evidence();
                 let delta =
                     map_evidence_for_mode(active.origin_mode, evidence_delta(&before, &after));
                 let closure_evidence =
@@ -1992,9 +2009,10 @@ impl CoreSessionEngine {
                             && let Some(active) = replayed.active.as_mut()
                             && active.turn_id == *tid
                         {
-                            let before = active.session.evidence().clone();
+                            let before = active.session.damped_srs_evidence();
                             let _ = active.session.challenge_unseen_alt(note.as_deref());
-                            let delta = evidence_delta(&before, active.session.evidence());
+                            let after = active.session.damped_srs_evidence();
+                            let delta = evidence_delta(&before, &after);
                             (delta, true)
                         } else if let Some((lat, _)) = self.lattices.get(&resolved_prompt_id) {
                             let ev = lat
@@ -2127,6 +2145,7 @@ impl CoreSessionEngine {
                         spec,
                         &lv.placed_fragments,
                         !ready,
+                        &lv.collapsed_partial,
                         active.hints_used,
                         required_register,
                         active.locked_register(),
@@ -2304,6 +2323,7 @@ fn build_pre_close_prompt_json(
     spec: &PromptSpec,
     placed_fragments: &[String],
     more_needed: bool,
+    collapsed_partial: &str,
     hints_used: u32,
     required_register: Option<&str>,
     locked_register: Option<&str>,
@@ -2324,6 +2344,7 @@ fn build_pre_close_prompt_json(
                     "support": ctx.meta.support,
                 },
                 "placed_fragments": [],
+                "collapsed_partial": collapsed_partial,
                 "more_needed": true,
                 "ready_to_submit": false,
                 "hints_used": 0,
@@ -2341,6 +2362,7 @@ fn build_pre_close_prompt_json(
             "stage": "practice",
             "scaffolded": ctx.scaffolded,
             "placed_fragments": placed_fragments,
+            "collapsed_partial": collapsed_partial,
             "more_needed": more_needed,
             "ready_to_submit": !more_needed,
             "hints_used": hints_used,
@@ -2366,6 +2388,7 @@ fn build_pre_close_prompt_json(
         "cue_code": spec.prompt_token,
         "status": if more_needed { "in_progress" } else { "ready_to_submit" },
         "placed_fragments": placed_fragments,
+        "collapsed_partial": collapsed_partial,
         "more_needed": more_needed,
         "ready_to_submit": !more_needed,
         "hints_used": hints_used,
