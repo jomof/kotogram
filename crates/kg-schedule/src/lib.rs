@@ -134,10 +134,15 @@ pub use types::{
     LpMacroKind, MemoryStateDto, Rating, SECONDS_PER_DAY, ScheduleOutcome, SchedulerState,
 };
 pub use vocab::{
-    ChannelReviewObservation, CombinedDebtProjection, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
-    DEFAULT_DEDUP_MIN_SUPPRESSION_SECS, DEFAULT_REINFORCEMENT_BONUS_WEIGHT,
+    ChannelReviewObservation, CombinedDebtProjection, DEFAULT_CONFUSABLE_SPACING_SECS,
+    DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS, DEFAULT_DEDUP_MIN_SUPPRESSION_SECS,
+    DEFAULT_MIN_CONTRAST_DELAYED_RECALLS, DEFAULT_MIN_INTERVENING_TURNS_SAME_LP,
+    DEFAULT_MIN_SENTENCES_BETWEEN_VOCAB, DEFAULT_REINFORCEMENT_BONUS_WEIGHT,
     DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DualTrackIngestor,
-    VocabDualMemoryState, VocabEvidenceEvent, VocabIngestionOutcome, VocabSelectionInput,
-    VocabSelectionResult, partition_datasets_by_channel, partition_observations_by_channel,
-    select_vocab_action, vocab_evidence_to_rating,
+    InterleaveConfig, InterleaveSkipReason, InterleaveVocabDecision, InterleaveVocabInput,
+    VocabCadenceMeta, VocabConfusableGuard, VocabDualMemoryState, VocabEvidenceEvent,
+    VocabIngestionOutcome, VocabSelectionInput, VocabSelectionResult,
+    is_blocked_by_confusable_spacing, partition_datasets_by_channel,
+    partition_observations_by_channel, select_interleaved_vocab_action, select_vocab_action,
+    vocab_evidence_to_rating,
 };

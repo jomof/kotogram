@@ -6,8 +6,8 @@ use kg_rpc::{
     AuthContext, CoreSessionEngine, DealMode, ERR_INVALID_PARAMS, FixedClock, JSONRPC_VERSION,
     JsonRpcRequest, JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
     METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_RESUME, PREVIEW_PACK_SCHEMA, PackLoadError, RpcDispatcher, SessionEngine,
-    parse_preview_pack_bytes,
+    METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, PREVIEW_PACK_SCHEMA, PackLoadError,
+    RpcDispatcher, SessionEngine, parse_preview_pack_bytes,
 };
 use kg_store::RedbEventStore;
 use serde_json::{Value, json};
@@ -1241,4 +1241,532 @@ fn pack_preserves_full_lattice_ordering_near_miss_and_register_mismatch() {
             { "lp_id": "lp:sym.a_lead", "kind": "assisted_or_hint" },
         ])
     );
+}
+
+fn synthetic_vocab_pack_json() -> Value {
+    let mut pack = synthetic_pack_json();
+    pack["vocab_items"] = json!([
+        {
+            "vocab_item_id": "vocab:sym.a",
+            "lp_id": "lp:sym.a",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "SYNTH_VOCAB_CUE_ALPHA",
+            "required_register": null,
+            "accepted_surfaces": ["ぱぴ", "まみ"],
+            "canonical_display": "ぱぴ",
+            "accepted_readings": ["ぱぴ"],
+            "hint_cues": ["SYNTH_VOCAB_HINT_ALPHA"],
+            "confusables": [
+                {
+                    "sibling_lp_id": "lp:sym.b",
+                    "relation": "near_synonym",
+                    "accepted_surfaces": ["ぬね"]
+                }
+            ],
+            "is_holdout": false,
+            "is_root": true
+        }
+    ]);
+    pack
+}
+
+#[test]
+fn pack_vocab_items_validation_rejects_ineligible_scoring_duplicate_and_leaks() {
+    // Legacy pack without `vocab_items` stays valid with an empty VocabCatalog.
+    let legacy = CoreSessionEngine::from_preview_pack_bytes(&synthetic_pack_bytes()).unwrap();
+    assert!(legacy.vocab_catalog().is_empty());
+
+    let base = synthetic_vocab_pack_json();
+    let loaded =
+        CoreSessionEngine::from_preview_pack_bytes(&serde_json::to_vec(&base).unwrap()).unwrap();
+    assert_eq!(loaded.vocab_catalog().len(), 1);
+
+    let mut grammar = base.clone();
+    grammar["vocab_items"][0]["lp_kind"] = json!("grammar");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&grammar).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut holdout = base.clone();
+    holdout["vocab_items"][0]["is_holdout"] = json!(true);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&holdout).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut scoring = base.clone();
+    scoring["vocab_items"][0]["rubric_points_eligible"] = json!(true);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&scoring).unwrap()).unwrap_err(),
+        PackLoadError::NonZeroRubricPoints
+    );
+
+    let mut leak_prompt = base.clone();
+    leak_prompt["vocab_items"][0]["prompt_token"] = json!("Cue leaking ぱぴ here");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&leak_prompt).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut leak_hint = base.clone();
+    leak_hint["vocab_items"][0]["hint_cues"] = json!(["Hint leaking lp:sym.a"]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&leak_hint).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut leak_confusable = base.clone();
+    leak_confusable["vocab_items"][0]["prompt_token"] = json!("Do not type ぬね");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&leak_confusable).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut dup = base.clone();
+    let second = dup["vocab_items"][0].clone();
+    dup["vocab_items"].as_array_mut().unwrap().push(second);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&dup).unwrap()).unwrap_err(),
+        PackLoadError::DuplicateItemId
+    );
+}
+
+#[test]
+fn pack_auto_interleave_respects_no_untaught_surprise_overrides_suppression_and_isolation() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("auto_interleave.redb");
+    let auth = AuthContext::new("auto-learner");
+    let bytes = serde_json::to_vec(&synthetic_vocab_pack_json()).unwrap();
+    let t0 = 1_700_000_000_000i64;
+    let day = 86_400_000i64;
+
+    // 1. Fresh pack-backed session reports mixed_interleaved, NEVER deals untaught vocab on Turn 1,
+    //    and introduces lp:sym.a via Teach (scaffolded -> AssistedOrHint only).
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(mock_romaji_converter);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            FixedClock::new(t0),
+        );
+        let res0 = rpc(
+            &d,
+            &auth,
+            0,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(res0["activity_mode"], "mixed_interleaved");
+
+        let n1 = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n1["activity_channel"], "sentence_production");
+        assert_eq!(n1["deal_mode"], "teach");
+
+        let _ = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let _ = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 2,
+                "session_id": "s1",
+                "input": "ぱぴ ぽぱ"
+            }),
+        )
+        .result
+        .unwrap();
+    }
+
+    // 2. Advance 130s (> 120s cooldown): lp:sym.a is introduced (no UnaidedCorrect yet), so
+    //    Turn 2 auto-interleaves the standalone vocab drill for lp:sym.a with zero pre-close leaks!
+    //    Unfinished romaji is non-punitive; clean recall updates Track L ONLY (Track P stays 0!).
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(mock_romaji_converter);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            FixedClock::new(t0 + 130_000),
+        );
+        // 1-turn sentence_production override suppresses vocab without changing persisted mode.
+        let n_ovr = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "s1",
+                "activity_override": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n_ovr["activity_channel"], "sentence_production");
+
+        let n_v = rpc(
+            &d,
+            &auth,
+            5,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n_v["activity_mode"], "mixed_interleaved");
+        assert_eq!(n_v["activity_channel"], "vocab_standalone");
+        assert_eq!(n_v["prompt"]["cue_code"], "SYNTH_VOCAB_CUE_ALPHA");
+        assert_eq!(n_v["prompt"]["collapsed_partial"], "___");
+        assert_pre_close_clean(
+            &n_v,
+            &[
+                "ぱぴ",
+                "まみ",
+                "ぬね",
+                "vocab:sym.a",
+                "lp:sym.a",
+                "SYNTH_VOCAB_HINT_ALPHA",
+            ],
+            "auto-interleaved vocab pre-close",
+        );
+
+        // Unfinished ASCII does not penalize Track L.
+        let unf = rpc(
+            &d,
+            &auth,
+            6,
+            METHOD_ATTEMPT_APPLY,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 5,
+                "session_id": "s1",
+                "input": "p"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(unf["accepted"], false);
+        assert_eq!(unf["feedback_code"], "unfinished");
+        assert_eq!(unf["typed"], "p");
+    }
+
+    // 3. Restart mid-vocab-turn, rebuild derived tables, resume, and complete via romaji `papi`.
+    {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        store.rebuild_derived_tables_from_logs().unwrap();
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(mock_romaji_converter);
+        let d = RpcDispatcher::new(store, engine, FixedClock::new(t0 + 135_000));
+
+        let resumed = rpc(
+            &d,
+            &auth,
+            7,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(
+            resumed["active_prompt"]["activity_channel"],
+            "vocab_standalone"
+        );
+        assert_eq!(resumed["activity_mode"], "mixed_interleaved");
+
+        let ok = rpc(
+            &d,
+            &auth,
+            8,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 6,
+                "session_id": "s1",
+                "input": "papi"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(ok["completed"], true);
+        assert_eq!(ok["first_attempt_clean"], true);
+        assert_eq!(ok["feedback_code"], "VOCAB_RECALL_CORRECT");
+
+        // Track L updated; Track P remains strictly untouched (0 tracked, 1 contextual completed).
+        let sum = rpc(&d, &auth, 9, METHOD_PROFILE_SUMMARY, json!({}))
+            .result
+            .unwrap();
+        assert_eq!(sum["total_prompts_completed"], 1);
+        assert_eq!(sum["vocab_standalone_completed_count"], 1);
+        assert_eq!(sum["vocab_standalone_unaided_count"], 1);
+        assert_eq!(sum["scheduler"]["tracked_lp_count"], 0);
+        assert_eq!(sum["scheduler"]["vocab_tracked_lp_count"], 1);
+
+        // Immediately after a vocab turn, next deal MUST be a contextual sentence (no back-to-back storm).
+        let after_v = rpc(
+            &d,
+            &auth,
+            10,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 7, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(after_v["activity_channel"], "sentence_production");
+    }
+
+    // 4. Advance 30 days: lp:sym.a is due on Track L. Explicitly setting `sentence_production`
+    //    suppresses auto-interleaving; switching back to `mixed_interleaved` deals the due review.
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap();
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            FixedClock::new(t0 + 30 * day),
+        );
+        let _ = rpc(
+            &d,
+            &auth,
+            11,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 8,
+                "session_id": "s1",
+                "activity_mode": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+
+        for i in 0..3u64 {
+            let r = rpc(
+                &d,
+                &auth,
+                12 + i,
+                METHOD_SESSION_NEXT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 9 + i,
+                    "session_id": "s1"
+                }),
+            )
+            .result
+            .unwrap();
+            assert_eq!(r["activity_channel"], "sentence_production");
+        }
+
+        // Complete the contextual sentence (`st:sym.a/probe`) cleanly with UnaidedCorrect so
+        // contextual-to-standalone suppression kicks in for 24h!
+        let _ = rpc(
+            &d,
+            &auth,
+            15,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 12,
+                "session_id": "s1",
+                "activity_mode": "mixed_interleaved"
+            }),
+        )
+        .result
+        .unwrap();
+        let done_ctx = rpc(
+            &d,
+            &auth,
+            16,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 13,
+                "session_id": "s1",
+                "input": "まみ"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(done_ctx["completed"], true);
+
+        // Next turn right after contextual UnaidedCorrect: lp:sym.a vocab is suppressed!
+        let suppressed = rpc(
+            &d,
+            &auth,
+            17,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 14, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(suppressed["activity_channel"], "sentence_production");
+    }
+
+    // 5. Advance another 10 days (past max(24h, 0.5 * interval)): lp:sym.a vocab DueReview fires!
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap();
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            FixedClock::new(t0 + 40 * day),
+        );
+        let due_v = rpc(
+            &d,
+            &auth,
+            18,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 15, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(due_v["activity_channel"], "vocab_standalone");
+        assert_eq!(due_v["deal_mode"], "review");
+        assert_eq!(due_v["prompt"]["cue_code"], "SYNTH_VOCAB_CUE_ALPHA");
+    }
+}
+
+#[test]
+fn pack_track_l_consecutive_lapses_boost_contextual_priority_without_mutating_track_p() {
+    let mut pack = synthetic_pack_json();
+    pack["vocab_items"] = json!([
+        {
+            "vocab_item_id": "vocab:sym.b",
+            "lp_id": "lp:sym.b",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "SYNTH_VOCAB_CUE_BETA",
+            "required_register": null,
+            "accepted_surfaces": ["ぬね"],
+            "canonical_display": "ぬね",
+            "accepted_readings": ["ぬね"],
+            "hint_cues": [],
+            "confusables": [],
+            "is_holdout": false,
+            "is_root": true
+        }
+    ]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("boost.redb");
+    let auth = AuthContext::new("boost-learner");
+    let t0 = 1_700_000_000_000i64;
+    let day = 86_400_000i64;
+
+    // Seed identical Track P states for lp:sym.a (first in catalog) and lp:sym.b at t0 via
+    // Teach -> Practice -> UnaidedCorrect, using explicit sentence_production mode.
+    let mut rev = 0u64;
+    let mut id = 1u64;
+    let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        if method != METHOD_PROFILE_SUMMARY {
+            params["request_id"] = json!(Uuid::new_v4());
+            params["session_rev"] = json!(rev);
+            params["session_id"] = json!("s1");
+        }
+        let res = rpc(&d, &auth, id, method, params).result.unwrap();
+        id += 1;
+        if method != METHOD_PROFILE_SUMMARY {
+            rev += 1;
+        }
+        res
+    };
+
+    call_at(
+        t0,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "sentence_production" }),
+    );
+    // Teach & complete lp:sym.a
+    call_at(t0, METHOD_SESSION_NEXT, json!({}));
+    call_at(t0, METHOD_ATTEMPT_SUBMIT, json!({}));
+    call_at(t0, METHOD_ATTEMPT_SUBMIT, json!({ "input": "ぱぴ ぽぱ" }));
+    // Teach & complete lp:sym.b
+    call_at(t0, METHOD_SESSION_NEXT, json!({}));
+    call_at(t0, METHOD_ATTEMPT_SUBMIT, json!({}));
+    call_at(t0, METHOD_ATTEMPT_SUBMIT, json!({ "input": "ぬね ぴぽ" }));
+    // Unscaffolded UnaidedCorrect on lp:sym.a at t0 + 200s, then lp:sym.b at t0 + 200s.
+    call_at(t0 + 200_000, METHOD_SESSION_NEXT, json!({}));
+    call_at(
+        t0 + 200_000,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "input": "まみ" }),
+    );
+    call_at(t0 + 200_000, METHOD_SESSION_NEXT, json!({}));
+    call_at(
+        t0 + 200_000,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "input": "ぬね ぴぽ" }),
+    );
+
+    let sum_before = call_at(t0 + 200_000, METHOD_PROFILE_SUMMARY, json!({}));
+    let tracked_before = sum_before["scheduler"]["tracked_lp_count"]
+        .as_u64()
+        .unwrap();
+    assert!(tracked_before >= 2);
+    let lp_ev_before = sum_before["lp_evidence"].clone();
+
+    // Trigger 2 consecutive Track L lapses on lp:sym.b in standalone vocab mode.
+    for i in 0..2i64 {
+        let ts = t0 + 500_000 + i * 200_000;
+        let v = call_at(
+            ts,
+            METHOD_SESSION_NEXT,
+            json!({ "activity_override": "vocab_standalone" }),
+        );
+        assert_eq!(v["activity_channel"], "vocab_standalone");
+        let err = call_at(
+            ts + 1_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": "ばびぶ" }),
+        );
+        assert_eq!(err["feedback_code"], "VOCAB_RECALL_ERROR");
+        call_at(ts + 2_000, METHOD_SESSION_GIVE_UP, json!({}));
+    }
+
+    let sum_after = call_at(t0 + 900_000, METHOD_PROFILE_SUMMARY, json!({}));
+    assert_eq!(sum_after["lp_evidence"], lp_ev_before);
+    assert_eq!(sum_after["scheduler"]["tracked_lp_count"], tracked_before);
+    assert_eq!(sum_after["scheduler"]["vocab_tracked_lp_count"], 1);
+
+    // Advance 30 days: both lp:sym.a and lp:sym.b are equally overdue on Track P, yet lp:sym.b
+    // wins contextual sentence selection thanks to its +0.15 Track L lapse reinforcement bonus!
+    let next = call_at(t0 + 30 * day, METHOD_SESSION_NEXT, json!({}));
+    assert_eq!(next["activity_channel"], "sentence_production");
+    assert_eq!(next["deal_mode"], "review");
+    assert_eq!(next["prompt"]["prompt"], "PROMPT_B1");
 }

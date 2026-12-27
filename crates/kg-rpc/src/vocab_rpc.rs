@@ -14,7 +14,8 @@ use kg_contracts::{
 };
 use kg_core::{VocabCatalog, VocabGradeOutcome, VocabItemSpec, grade_vocab_input};
 use kg_schedule::{
-    ClockTick as ScheduleClockTick, DualTrackIngestor, Scheduler, VocabEvidenceEvent,
+    ClockTick as ScheduleClockTick, DualTrackIngestor, Rating, Scheduler, VocabEvidenceEvent,
+    VocabIngestionOutcome,
 };
 use kg_store::{LearnerEventPayload, StoredEvent};
 use serde::{Deserialize, Serialize};
@@ -37,6 +38,10 @@ struct DealRecord {
     turn_id: String,
     vocab_item_id: String,
     quiz_kind: VocabQuizKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    lp_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    deal_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,6 +71,7 @@ pub struct ActiveRpcVocabTurn {
     pub turn_id: String,
     pub vocab_item_id: String,
     pub quiz_kind: VocabQuizKind,
+    pub deal_mode: Option<String>,
     pub hints_used: u32,
     pub hint_cues: Vec<String>,
     pub had_error: bool,
@@ -75,11 +81,18 @@ pub struct ActiveRpcVocabTurn {
 #[derive(Debug, Default)]
 pub struct ReplayedVocabState {
     pub activity_mode: StudyActivityMode,
+    pub activity_mode_explicit: bool,
     pub sentence_served_in_session: u64,
     pub vocab_served_in_session: u64,
+    pub total_deals_in_session: u64,
+    pub sentences_since_last_vocab: u64,
     pub active: Option<ActiveRpcVocabTurn>,
     pub last_deal_was_vocab: bool,
     pub turns: BTreeMap<String, (String, bool)>,
+    pub last_vocab_turn_by_lp: BTreeMap<String, u64>,
+    pub last_vocab_turn_by_item: BTreeMap<String, u64>,
+    pub last_vocab_dealt_ms_by_lp: BTreeMap<String, i64>,
+    pub last_vocab_dealt_ms_by_item: BTreeMap<String, i64>,
     pub profile_completed_count: u64,
     pub profile_unaided_count: u64,
 }
@@ -94,12 +107,22 @@ fn parse_activity_mode(raw: &str) -> Option<StudyActivityMode> {
 }
 
 pub fn replay_vocab_state(events: &[StoredEvent], session_id: &str) -> ReplayedVocabState {
+    replay_vocab_state_with_catalog(events, session_id, None)
+}
+
+pub fn replay_vocab_state_with_catalog(
+    events: &[StoredEvent],
+    session_id: &str,
+    catalog: Option<&VocabCatalog>,
+) -> ReplayedVocabState {
     let mut state = ReplayedVocabState::default();
     for ev in events_since_last_reset(events) {
         let same_session = ev.session_id == session_id;
         match &ev.payload {
             LearnerEventPayload::PromptAssigned { .. } if same_session => {
                 state.sentence_served_in_session += 1;
+                state.total_deals_in_session += 1;
+                state.sentences_since_last_vocab += 1;
                 state.last_deal_was_vocab = false;
                 if let Some(active) = state.active.take()
                     && let Some(entry) = state.turns.get_mut(&active.turn_id)
@@ -113,27 +136,69 @@ pub fn replay_vocab_state(events: &[StoredEvent], session_id: &str) -> ReplayedV
                 ACTION_ACTIVITY_MODE if same_session => {
                     if let Some(mode) = argument.as_deref().and_then(parse_activity_mode) {
                         state.activity_mode = mode;
+                        state.activity_mode_explicit = true;
                     }
                 }
-                ACTION_VOCAB_DEAL if same_session => {
+                ACTION_VOCAB_DEAL => {
                     if let Some(rec) = argument
                         .as_deref()
                         .and_then(|s| serde_json::from_str::<DealRecord>(s).ok())
                     {
-                        state.vocab_served_in_session += 1;
-                        state.last_deal_was_vocab = true;
-                        state
-                            .turns
-                            .insert(rec.turn_id.clone(), (rec.vocab_item_id.clone(), false));
-                        state.active = Some(ActiveRpcVocabTurn {
-                            turn_id: rec.turn_id,
-                            vocab_item_id: rec.vocab_item_id,
-                            quiz_kind: rec.quiz_kind,
-                            hints_used: 0,
-                            hint_cues: Vec::new(),
-                            had_error: false,
-                            primary_recorded: false,
+                        let resolved_lp_id = rec.lp_id.clone().or_else(|| {
+                            catalog.and_then(|cat| {
+                                VocabItemId::new(&rec.vocab_item_id)
+                                    .ok()
+                                    .and_then(|id| cat.find(&id))
+                                    .map(|spec| spec.lp_id.as_str().to_owned())
+                            })
                         });
+                        state
+                            .last_vocab_dealt_ms_by_item
+                            .entry(rec.vocab_item_id.clone())
+                            .and_modify(|prev| {
+                                if ev.server_timestamp_ms > *prev {
+                                    *prev = ev.server_timestamp_ms;
+                                }
+                            })
+                            .or_insert(ev.server_timestamp_ms);
+                        if let Some(ref lp_id) = resolved_lp_id {
+                            state
+                                .last_vocab_dealt_ms_by_lp
+                                .entry(lp_id.clone())
+                                .and_modify(|prev| {
+                                    if ev.server_timestamp_ms > *prev {
+                                        *prev = ev.server_timestamp_ms;
+                                    }
+                                })
+                                .or_insert(ev.server_timestamp_ms);
+                        }
+                        if same_session {
+                            state.vocab_served_in_session += 1;
+                            state.total_deals_in_session += 1;
+                            state.sentences_since_last_vocab = 0;
+                            state.last_deal_was_vocab = true;
+                            state
+                                .last_vocab_turn_by_item
+                                .insert(rec.vocab_item_id.clone(), state.total_deals_in_session);
+                            if let Some(lp_id) = resolved_lp_id {
+                                state
+                                    .last_vocab_turn_by_lp
+                                    .insert(lp_id, state.total_deals_in_session);
+                            }
+                            state
+                                .turns
+                                .insert(rec.turn_id.clone(), (rec.vocab_item_id.clone(), false));
+                            state.active = Some(ActiveRpcVocabTurn {
+                                turn_id: rec.turn_id,
+                                vocab_item_id: rec.vocab_item_id,
+                                quiz_kind: rec.quiz_kind,
+                                deal_mode: rec.deal_mode,
+                                hints_used: 0,
+                                hint_cues: Vec::new(),
+                                had_error: false,
+                                primary_recorded: false,
+                            });
+                        }
                     }
                 }
                 ACTION_VOCAB_HINT if same_session => {
@@ -205,6 +270,24 @@ pub fn replay_vocab_into_dual_ingestor<S: Scheduler + ?Sized>(
     scheduler: &S,
     dual: &mut DualTrackIngestor,
 ) {
+    let mut first_seen = BTreeMap::new();
+    let mut delayed = BTreeMap::new();
+    replay_vocab_into_dual_ingestor_with_meta(
+        events,
+        scheduler,
+        dual,
+        &mut first_seen,
+        &mut delayed,
+    );
+}
+
+pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
+    events: &[StoredEvent],
+    scheduler: &S,
+    dual: &mut DualTrackIngestor,
+    vocab_first_seen_ms: &mut BTreeMap<String, i64>,
+    delayed_recalls_by_lp: &mut BTreeMap<String, u32>,
+) {
     for ev in events_since_last_reset(events) {
         if let LearnerEventPayload::PreviewCommand {
             action, argument, ..
@@ -216,11 +299,24 @@ pub fn replay_vocab_into_dual_ingestor<S: Scheduler + ?Sized>(
         {
             let sched_ev = VocabEvidenceEvent {
                 opportunity_id: format!("{}:{}", ev.session_id, rec.turn_id),
-                lp_id: rec.lp_id,
+                lp_id: rec.lp_id.clone(),
                 kind: rec.evidence,
                 tick: ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms),
             };
-            let _ = dual.ingest_vocab(scheduler, &sched_ev);
+            if let Ok(VocabIngestionOutcome::Updated {
+                rating,
+                elapsed_days,
+                ..
+            }) = dual.ingest_vocab(scheduler, &sched_ev)
+            {
+                vocab_first_seen_ms
+                    .entry(rec.lp_id.clone())
+                    .or_insert(ev.server_timestamp_ms);
+                if rating == Rating::Good && elapsed_days >= 1.0 {
+                    let count = delayed_recalls_by_lp.entry(rec.lp_id).or_insert(0);
+                    *count = count.saturating_add(1);
+                }
+            }
         }
     }
 }
@@ -235,14 +331,11 @@ pub fn should_deal_vocab(
         StudyActivityMode::SentenceProduction => false,
         StudyActivityMode::VocabStandalone => true,
         StudyActivityMode::MixedInterleaved => {
-            let total = state
-                .sentence_served_in_session
-                .saturating_add(state.vocab_served_in_session);
             let has_vocab = !vocab_catalog.eligible_items().is_empty();
-            if !total.is_multiple_of(2) {
-                has_vocab || sentence_catalog_empty
+            if sentence_catalog_empty {
+                has_vocab
             } else {
-                sentence_catalog_empty && has_vocab
+                has_vocab && !state.last_deal_was_vocab && state.sentences_since_last_vocab >= 1
             }
         }
     }
@@ -353,6 +446,42 @@ pub fn handle_vocab_next(
     is_symbolic: bool,
 ) -> EngineOutput {
     let eligible = catalog.eligible_items();
+    if eligible.is_empty() {
+        return handle_vocab_next_empty(
+            edition,
+            session_id,
+            session_exists,
+            session_mode,
+            activity_mode,
+            next_session_rev,
+            is_symbolic,
+        );
+    }
+
+    let idx = (seed.wrapping_add(state.vocab_served_in_session) % (eligible.len() as u64)) as usize;
+    handle_vocab_next_spec(
+        eligible[idx],
+        edition,
+        session_id,
+        session_exists,
+        session_mode,
+        activity_mode,
+        state,
+        next_session_rev,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn handle_vocab_next_empty(
+    edition: &str,
+    session_id: &str,
+    session_exists: bool,
+    session_mode: SessionMode,
+    activity_mode: StudyActivityMode,
+    next_session_rev: u64,
+    is_symbolic: bool,
+) -> EngineOutput {
     let mut events = Vec::new();
     if !session_exists {
         events.push(LearnerEventPayload::SessionStarted {
@@ -360,35 +489,53 @@ pub fn handle_vocab_next(
             content_edition: edition.to_owned(),
         });
     }
-    if eligible.is_empty() {
-        events.push(preview_ev(session_id, ACTION_VOCAB_NOOP, None));
-        let view = json!({
-            "session_id": session_id,
-            "session_rev": next_session_rev,
-            "mode": session_mode,
-            "activity_mode": activity_mode,
-            "activity_channel": EvidenceChannel::VocabStandalone,
-            "status": "no_approved_content",
-            "feedback_code": FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS,
-            "content_edition": edition,
-            "symbolic_fixture": is_symbolic,
-            "rubric_points": 0,
-            "prompt": null,
-        });
-        return EngineOutput {
-            content_edition: edition.to_owned(),
-            events,
-            view,
-        };
+    events.push(preview_ev(session_id, ACTION_VOCAB_NOOP, None));
+    let view = json!({
+        "session_id": session_id,
+        "session_rev": next_session_rev,
+        "mode": session_mode,
+        "activity_mode": activity_mode,
+        "activity_channel": EvidenceChannel::VocabStandalone,
+        "status": "no_approved_content",
+        "feedback_code": FEEDBACK_VOCAB_NO_ELIGIBLE_ITEMS,
+        "content_edition": edition,
+        "symbolic_fixture": is_symbolic,
+        "rubric_points": 0,
+        "prompt": null,
+    });
+    EngineOutput {
+        content_edition: edition.to_owned(),
+        events,
+        view,
     }
+}
 
-    let idx = (seed.wrapping_add(state.vocab_served_in_session) % (eligible.len() as u64)) as usize;
-    let spec = eligible[idx];
+#[allow(clippy::too_many_arguments)]
+pub fn handle_vocab_next_spec(
+    spec: &VocabItemSpec,
+    edition: &str,
+    session_id: &str,
+    session_exists: bool,
+    session_mode: SessionMode,
+    activity_mode: StudyActivityMode,
+    state: &ReplayedVocabState,
+    next_session_rev: u64,
+    deal_mode: Option<&str>,
+) -> EngineOutput {
+    let mut events = Vec::new();
+    if !session_exists {
+        events.push(LearnerEventPayload::SessionStarted {
+            session_id: session_id.to_owned(),
+            content_edition: edition.to_owned(),
+        });
+    }
     let turn_id = format!("vturn_{}", state.vocab_served_in_session + 1);
     let rec = DealRecord {
         turn_id: turn_id.clone(),
         vocab_item_id: spec.vocab_item_id.as_str().to_owned(),
         quiz_kind: spec.quiz_kind,
+        lp_id: Some(spec.lp_id.as_str().to_owned()),
+        deal_mode: deal_mode.map(ToOwned::to_owned),
     };
     events.push(preview_ev(
         session_id,
@@ -397,7 +544,7 @@ pub fn handle_vocab_next(
     ));
     let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
     let prompt_obj = build_pre_close_vocab_prompt_json(&turn_id, spec, 0, &[]);
-    let view = json!({
+    let mut view = json!({
         "session_id": session_id,
         "session_rev": next_session_rev,
         "mode": session_mode,
@@ -409,6 +556,11 @@ pub fn handle_vocab_next(
         "rubric_points": 0,
         "prompt": prompt_obj,
     });
+    if let Some(dm) = deal_mode
+        && let Some(map) = view.as_object_mut()
+    {
+        map.insert("deal_mode".to_owned(), json!(dm));
+    }
     EngineOutput {
         content_edition: edition.to_owned(),
         events,
@@ -449,6 +601,34 @@ pub fn handle_vocab_input(
             "completed": false,
             "status": "in_progress",
             "feedback_code": "NOOP_EMPTY_INPUT",
+            "placed_fragments": [],
+            "collapsed_partial": "___",
+            "more_needed": true,
+            "ready_to_submit": false,
+            "symbolic_fixture": is_symbolic,
+            "rubric_points": 0,
+        });
+        return Ok(EngineOutput {
+            content_edition: edition.to_owned(),
+            events,
+            view,
+        });
+    }
+
+    if !is_symbolic && converter.is_some() && candidate.chars().any(|c| c.is_ascii_alphabetic()) {
+        let events = vec![preview_ev(session_id, ACTION_VOCAB_NOOP, None)];
+        let view = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "turn_id": active.turn_id,
+            "activity_mode": activity_mode,
+            "activity_channel": EvidenceChannel::VocabStandalone,
+            "vocab_quiz_kind": active.quiz_kind,
+            "accepted": false,
+            "completed": false,
+            "status": "in_progress",
+            "feedback_code": "unfinished",
+            "typed": candidate,
             "placed_fragments": [],
             "collapsed_partial": "___",
             "more_needed": true,

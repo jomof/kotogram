@@ -16,7 +16,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Context, Result};
-use kg_contracts::{sha256_hex, EditionId};
+use kg_contracts::{
+    sha256_hex, EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId,
+    VocabQuizKind,
+};
+use kg_core::{
+    grade_vocab_input, normalize_vocab_surface, VocabConfusable, VocabGradeOutcome, VocabItemSpec,
+};
 use kg_corpus::obligations::is_unratified_edition_id;
 use kg_grade::{
     is_bare_particle, EvidenceKind, GradeSession, LpId, LpSpanBinding, OrderingConstraint,
@@ -176,6 +182,8 @@ pub struct CompiledPack {
     pub rubric_points: u64,
     pub labels: CompiledPackLabels,
     pub items: Vec<CompiledPackItem>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vocab_items: Vec<VocabItemSpec>,
 }
 
 /// Deterministic JSON summary emitted to stdout by `kg corpus build-pack`.
@@ -187,6 +195,7 @@ pub struct BuildPackSummary {
     pub pack_count: usize,
     pub unique_lp_count: usize,
     pub item_count: usize,
+    pub vocab_item_count: usize,
     pub slot_count: usize,
     pub verified_canonical_count: usize,
     pub false_nm_completions: usize,
@@ -263,9 +272,15 @@ struct OverlapDecl {
 struct StagedLp {
     id: String,
     #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
+    domain: Option<String>,
+    #[serde(default)]
     band: Option<String>,
     #[serde(default)]
     root: Option<bool>,
+    #[serde(default)]
+    is_holdout: Option<bool>,
     #[serde(default)]
     status: Option<String>,
     #[serde(default)]
@@ -275,12 +290,30 @@ struct StagedLp {
     #[serde(default)]
     production_contrast: Option<StagedProductionContrast>,
     #[serde(default)]
+    confusables: Vec<StagedConfusable>,
+    #[serde(default)]
     prereqs: Option<StagedPrereqs>,
     #[serde(default)]
     evidence_rules: Option<StagedEvidenceRules>,
     #[serde(default)]
     contrast_near_misses: Vec<StagedNearMiss>,
     sentences: Vec<StagedSentence>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StagedConfusable {
+    Id(String),
+    Detailed {
+        #[serde(default)]
+        lp: Option<String>,
+        #[serde(default)]
+        lp_id: Option<String>,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        relation: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -369,6 +402,8 @@ struct StagedNearMiss {
 struct StagedSentence {
     id: String,
     role: String,
+    #[serde(default)]
+    is_holdout: Option<bool>,
     japanese: String,
     reading: String,
     prompt_en: String,
@@ -476,9 +511,14 @@ struct MergedLpRecord {
     batches: Vec<String>,
     b_idx: usize,
     o_idx: usize,
+    vocab_kind: Option<LpKind>,
+    domain: Option<String>,
     band: String,
     root: bool,
+    is_holdout: bool,
     explanation: String,
+    production_contrast_summary: String,
+    confusables: Vec<(String, String)>,
     prereqs_list: Vec<StagedPrereqs>,
     sent_entries: Vec<SentenceEntry>,
     nms_by_sid: BTreeMap<String, Vec<NormalizedNearMiss>>,
@@ -673,6 +713,11 @@ pub fn compile_staged_dir(
             }
 
             let explanation = get_explanation(&lp)?;
+            let vocab_kind = lp.kind.as_deref().and_then(parse_vocab_lp_kind);
+            let domain = lp.domain.clone();
+            let is_holdout = lp.is_holdout == Some(true);
+            let pc_summary = get_pc_summary(&lp).to_owned();
+            let confusables = extract_staged_confusables(&lp.confusables);
             let nms_map = extract_near_misses_for_lp(&lp);
             let sent_entries: Vec<SentenceEntry> = lp
                 .sentences
@@ -690,6 +735,22 @@ pub fn compile_staged_dir(
 
             if let Some(rec) = merged_by_id.get_mut(&lid) {
                 rec.batches.push(pack.name.clone());
+                if rec.vocab_kind.is_none() {
+                    rec.vocab_kind = vocab_kind;
+                }
+                if rec.domain.is_none() {
+                    rec.domain = domain;
+                }
+                rec.root |= lp.root == Some(true);
+                rec.is_holdout |= is_holdout;
+                if rec.production_contrast_summary.is_empty() && !pc_summary.is_empty() {
+                    rec.production_contrast_summary = pc_summary;
+                }
+                for conf in confusables {
+                    if !rec.confusables.iter().any(|(sid, _)| sid == &conf.0) {
+                        rec.confusables.push(conf);
+                    }
+                }
                 rec.prereqs_list.push(prereqs);
                 rec.sent_entries.extend(sent_entries);
                 for (sid, nms) in nms_map {
@@ -703,9 +764,14 @@ pub fn compile_staged_dir(
                         batches: vec![pack.name.clone()],
                         b_idx,
                         o_idx,
+                        vocab_kind,
+                        domain,
                         band: lp.band.unwrap_or_else(|| "N5".to_owned()),
                         root: lp.root == Some(true),
+                        is_holdout,
                         explanation,
+                        production_contrast_summary: pc_summary,
+                        confusables,
                         prereqs_list: vec![prereqs],
                         sent_entries,
                         nms_by_sid: nms_map,
@@ -848,6 +914,20 @@ pub fn compile_staged_dir(
         );
     }
 
+    let (vocab_items, vocab_prose_hashes) = compile_vocab_items(&ordered)?;
+    for spec in &vocab_items {
+        let expected_hash = vocab_prose_hashes
+            .get(spec.vocab_item_id.as_str())
+            .ok_or_else(|| anyhow!("missing vocab prose hash for {}", spec.vocab_item_id))?;
+        if sha256_hex(spec.prompt_token.as_bytes()) != *expected_hash {
+            bail!(
+                "prose mutation detected on vocab item {}",
+                spec.vocab_item_id
+            );
+        }
+    }
+
+    let vocab_item_count = vocab_items.len();
     let pack = CompiledPack {
         schema: COMPILED_PACK_SCHEMA.to_owned(),
         edition_id: resolved_edition_id.clone(),
@@ -856,6 +936,7 @@ pub fn compile_staged_dir(
         rubric_points: 0,
         labels: CompiledPackLabels::existing_preview_labels(),
         items,
+        vocab_items,
     };
 
     let mut encoded_json = serde_json::to_string_pretty(&pack).map_err(|e| {
@@ -883,6 +964,7 @@ pub fn compile_staged_dir(
         pack_count,
         unique_lp_count,
         item_count: pack.items.len(),
+        vocab_item_count,
         slot_count,
         verified_canonical_count,
         false_nm_completions,
@@ -2138,6 +2220,317 @@ fn topological_band_order(by_id: &BTreeMap<String, MergedLpRecord>) -> Result<Ve
         .into_iter()
         .map(|lid| by_id[&lid].clone())
         .collect())
+}
+
+fn parse_vocab_lp_kind(raw: &str) -> Option<LpKind> {
+    match raw.trim() {
+        "lexeme_sense" => Some(LpKind::LexemeSense),
+        "collocation" => Some(LpKind::Collocation),
+        "orthography" => Some(LpKind::Orthography),
+        _ => None,
+    }
+}
+
+fn parse_jlpt_band(raw: &str) -> JlptBand {
+    match raw.trim() {
+        "N5" => JlptBand::N5,
+        "N4" => JlptBand::N4,
+        "N3" => JlptBand::N3,
+        "N2" => JlptBand::N2,
+        "N1" => JlptBand::N1,
+        "cross" => JlptBand::Cross,
+        _ => JlptBand::Unbanded,
+    }
+}
+
+fn extract_staged_confusables(raw: &[StagedConfusable]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for entry in raw {
+        let (sib, rel) = match entry {
+            StagedConfusable::Id(id) => (id.trim(), "confusable"),
+            StagedConfusable::Detailed {
+                lp,
+                lp_id,
+                id,
+                relation,
+            } => {
+                let target = lp
+                    .as_deref()
+                    .or(lp_id.as_deref())
+                    .or(id.as_deref())
+                    .unwrap_or("")
+                    .trim();
+                let rel_str = relation
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && !s.chars().any(char::is_control))
+                    .unwrap_or("confusable");
+                (target, rel_str)
+            }
+        };
+        if !sib.is_empty() && !sib.chars().any(char::is_control) && seen.insert(sib.to_owned()) {
+            out.push((sib.to_owned(), rel.to_owned()));
+        }
+    }
+    out
+}
+
+fn is_japanese_script_char(ch: char) -> bool {
+    is_cjk(ch)
+        || ('\u{3040}'..='\u{309F}').contains(&ch)
+        || ('\u{30A0}'..='\u{30FF}').contains(&ch)
+        || ('\u{FF66}'..='\u{FF9F}').contains(&ch)
+}
+
+fn contains_japanese_script(text: &str) -> bool {
+    text.chars().any(is_japanese_script_char)
+}
+
+fn contains_ascii_word_ci(haystack: &str, needle: &str) -> bool {
+    if needle.len() < 2 {
+        return false;
+    }
+    let h = haystack.to_ascii_lowercase();
+    let n = needle.to_ascii_lowercase();
+    let bytes = h.as_bytes();
+    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let mut start = 0usize;
+    while let Some(rel) = h[start..].find(&n) {
+        let pos = start + rel;
+        let end = pos + n.len();
+        let left_ok = pos == 0 || !is_word(bytes[pos - 1]);
+        let right_ok = end == bytes.len() || !is_word(bytes[end]);
+        if left_ok && right_ok {
+            return true;
+        }
+        start = pos + 1;
+    }
+    false
+}
+
+fn sentence_role_rank(role: &str) -> u8 {
+    match role {
+        "intro" => 0,
+        "probe" => 1,
+        "delayed_1" => 2,
+        "delayed_2" => 3,
+        _ => 4,
+    }
+}
+
+struct VocabDraft {
+    lp_kind: LpKind,
+    canonical_display: String,
+    accepted_surfaces: Vec<String>,
+    accepted_readings: Vec<String>,
+    normalized_surfaces: BTreeSet<String>,
+}
+
+/// Deterministically compile standalone vocabulary items for eligible staged `V` LPs
+/// (`lexeme_sense`, `collocation`, `orthography`; non-holdout, non-quarantined) using strictly
+/// existing staged LP metadata with zero invented learner prose and zero pre-close leakage.
+fn compile_vocab_items(
+    ordered: &[MergedLpRecord],
+) -> Result<(Vec<VocabItemSpec>, BTreeMap<String, String>)> {
+    let mut drafts: BTreeMap<&str, VocabDraft> = BTreeMap::new();
+
+    for rec in ordered {
+        let Some(lp_kind) = rec.vocab_kind else {
+            continue;
+        };
+        if rec.is_holdout
+            || rec
+                .domain
+                .as_deref()
+                .is_some_and(|dom| dom.trim() != "vocab")
+        {
+            continue;
+        }
+        let mut surfaces = BTreeSet::new();
+        let mut readings = BTreeSet::new();
+        let mut best_canonical: Option<(u8, usize, String)> = None;
+
+        for (idx, entry) in rec.sent_entries.iter().enumerate() {
+            let sent = &entry.sentence;
+            if sent.is_holdout == Some(true) || sent.role == "holdout" {
+                continue;
+            }
+            let (surf, read) = target_surface_and_reading(&rec.id, sent);
+            let surf = surf.trim();
+            let read = read.trim();
+            if surf.is_empty()
+                || surf.contains('〜')
+                || surf.chars().any(char::is_control)
+                || read.chars().any(char::is_control)
+            {
+                continue;
+            }
+            surfaces.insert(surf.to_owned());
+            if !read.is_empty() && !read.contains('〜') {
+                surfaces.insert(read.to_owned());
+                readings.insert(read.to_owned());
+            }
+            let rank = sentence_role_rank(&sent.role);
+            if best_canonical
+                .as_ref()
+                .is_none_or(|(best_r, best_i, _)| (rank, idx) < (*best_r, *best_i))
+            {
+                best_canonical = Some((rank, idx, surf.to_owned()));
+            }
+        }
+
+        let Some((_, _, canonical_display)) = best_canonical else {
+            continue;
+        };
+        let accepted_surfaces: Vec<String> = surfaces.into_iter().collect();
+        let accepted_readings: Vec<String> = readings.into_iter().collect();
+        let normalized_surfaces: BTreeSet<String> = accepted_surfaces
+            .iter()
+            .map(|s| normalize_vocab_surface(s))
+            .collect();
+        drafts.insert(
+            rec.id.as_str(),
+            VocabDraft {
+                lp_kind,
+                canonical_display,
+                accepted_surfaces,
+                accepted_readings,
+                normalized_surfaces,
+            },
+        );
+    }
+
+    let mut compiled = Vec::new();
+    let mut prose_hashes = BTreeMap::new();
+
+    for rec in ordered {
+        let Some(draft) = drafts.get(rec.id.as_str()) else {
+            continue;
+        };
+        let prompt_token = rec.production_contrast_summary.trim();
+        if prompt_token.is_empty()
+            || prompt_token.chars().any(char::is_control)
+            || contains_japanese_script(prompt_token)
+        {
+            continue;
+        }
+        // Guard against leaking the LP's romaji slug segment (e.g. `mizu` in `lp:lex.mizu.water`).
+        if let Some(romaji_slug) = rec.id.split('.').nth(1) {
+            if romaji_slug
+                .bytes()
+                .all(|b| b.is_ascii_alphabetic() || b == b'-')
+                && contains_ascii_word_ci(prompt_token, romaji_slug)
+            {
+                continue;
+            }
+        }
+        // Guard against leaking any raw contrast near-miss form into the pre-close cue.
+        let prompt_lower = prompt_token.to_ascii_lowercase();
+        let leaks_nm = rec.nms_by_sid.values().flatten().any(|nm| {
+            [norm_no_punct(&nm.japanese), norm_no_punct(&nm.reading)]
+                .into_iter()
+                .filter(|t| !t.is_empty())
+                .any(|t| prompt_lower.contains(&t.to_ascii_lowercase()))
+        });
+        if leaks_nm {
+            continue;
+        }
+
+        let mut confusables = Vec::new();
+        for (sib_id, rel) in &rec.confusables {
+            if sib_id == &rec.id {
+                continue;
+            }
+            let Some(sib_draft) = drafts.get(sib_id.as_str()) else {
+                continue;
+            };
+            let sib_surfaces: Vec<String> = sib_draft
+                .accepted_surfaces
+                .iter()
+                .filter(|s| {
+                    !draft
+                        .normalized_surfaces
+                        .contains(&normalize_vocab_surface(s))
+                })
+                .cloned()
+                .collect();
+            if sib_surfaces.is_empty() {
+                continue;
+            }
+            if let Ok(sibling_lp_id) = ContractLpId::new(sib_id) {
+                confusables.push(VocabConfusable {
+                    sibling_lp_id,
+                    relation: rel.clone(),
+                    accepted_surfaces: sib_surfaces,
+                });
+            }
+        }
+
+        let raw_vid = format!("vocab:{}", rec.id.strip_prefix("lp:").unwrap_or(&rec.id));
+        let vocab_item_id = VocabItemId::new(raw_vid)
+            .map_err(|err| anyhow!("invalid compiled vocab_item_id for {}: {err}", rec.id))?;
+        let lp_id = ContractLpId::new(&rec.id)
+            .map_err(|err| anyhow!("invalid compiled vocab lp_id {}: {err}", rec.id))?;
+
+        let spec = VocabItemSpec {
+            vocab_item_id,
+            lp_id,
+            lp_kind: draft.lp_kind,
+            fixture_kind: FixtureKind::Production,
+            rubric_points_eligible: false,
+            band: parse_jlpt_band(&rec.band),
+            quiz_kind: VocabQuizKind::MeaningToSurface,
+            prompt_token: prompt_token.to_owned(),
+            required_register: None,
+            accepted_surfaces: draft.accepted_surfaces.clone(),
+            canonical_display: draft.canonical_display.clone(),
+            accepted_readings: draft.accepted_readings.clone(),
+            hint_cues: Vec::new(),
+            confusables,
+            is_holdout: false,
+            is_root: rec.root,
+        };
+
+        if !spec.is_eligible() || spec.has_pre_close_leak() {
+            continue;
+        }
+        if grade_vocab_input(&spec, &spec.canonical_display) != VocabGradeOutcome::Matched {
+            bail!(
+                "compiled vocab item {} failed canonical surface grade check",
+                spec.vocab_item_id
+            );
+        }
+        for reading in &spec.accepted_readings {
+            if grade_vocab_input(&spec, reading) != VocabGradeOutcome::Matched {
+                bail!(
+                    "compiled vocab item {} failed canonical reading grade check",
+                    spec.vocab_item_id
+                );
+            }
+        }
+        for conf in &spec.confusables {
+            for surf in &conf.accepted_surfaces {
+                if !matches!(
+                    grade_vocab_input(&spec, surf),
+                    VocabGradeOutcome::ConfusableNearMiss { .. }
+                ) {
+                    bail!(
+                        "compiled vocab item {} confusable surface did not classify as near-miss",
+                        spec.vocab_item_id
+                    );
+                }
+            }
+        }
+
+        prose_hashes.insert(
+            spec.vocab_item_id.as_str().to_owned(),
+            sha256_hex(prompt_token.as_bytes()),
+        );
+        compiled.push(spec);
+    }
+
+    Ok((compiled, prose_hashes))
 }
 
 fn is_redb_path(path: &Path) -> bool {

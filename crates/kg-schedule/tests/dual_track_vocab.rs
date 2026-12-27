@@ -376,3 +376,365 @@ fn bounded_coupling_combined_debt_tail_cursor_and_eval_partition() {
     assert!(!ds_p.metadata[0].recalled);
     assert!(ds_l.metadata[0].recalled);
 }
+
+#[test]
+fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cursor() {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    use kg_schedule::{
+        ConfusableSiblingState, ConfusableStatus, DEFAULT_CONFUSABLE_SPACING_SECS,
+        InterleaveConfig, InterleaveSkipReason, InterleaveVocabInput, VocabCadenceMeta,
+        VocabConfusableGuard, select_interleaved_vocab_action,
+    };
+
+    let fsrs = Fsrs7::new(DEFAULT_DESIRED_RETENTION).unwrap();
+    let scfg = SelectorConfig::default();
+    let icfg = InterleaveConfig::default();
+    let mut dual = DualTrackIngestor::new();
+    let t0 = ClockTick::from_secs(1_700_000_000);
+    let lp_a = "sym.lp.v.n5.a";
+    let lp_b = "sym.lp.v.n5.b";
+    let lp_sib = "sym.lp.v.n5.sib";
+
+    let cursor = TailFairnessCursor {
+        deficit: 0.65,
+        last_kind: Some(LpMacroKind::Vocabulary),
+    };
+    let budget_ok = DebtBudget {
+        projected_7d_debt_min: 1.0,
+        daily_budget_min: 15.0,
+        recent_lapse_rate: 0.05,
+        new_base_override: None,
+    };
+
+    let cands = [CandidateNewLp {
+        lp_id: lp_a.to_string(),
+        macro_kind: LpMacroKind::Vocabulary,
+        utility: 1.0,
+        is_tail: false,
+        unlocked_at: ClockTick::from_secs(0),
+    }];
+    let empty_cadence = BTreeMap::new();
+    let empty_sibs = BTreeMap::new();
+
+    // Turn 1 (0 sentences since last vocab) defers to contextual sentences.
+    let turn1 = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0,
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 0,
+            total_turns_in_session: 0,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &empty_cadence,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!turn1.deal_vocab);
+    assert_eq!(turn1.skip_reason, Some(InterleaveSkipReason::CadenceRatio));
+
+    // Back-to-back vocab blocked when last_deal_was_vocab is true.
+    let b2b = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0,
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 2,
+            total_turns_in_session: 3,
+            last_deal_was_vocab: true,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &empty_cadence,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!b2b.deal_vocab);
+    assert_eq!(b2b.skip_reason, Some(InterleaveSkipReason::CadenceRatio));
+
+    // >= 2 intervening turns required between standalone drills of the same LP.
+    let mut cadence_turns = BTreeMap::new();
+    cadence_turns.insert(
+        lp_a.to_string(),
+        VocabCadenceMeta {
+            last_standalone_turn: Some(2),
+            last_touched_at: Some(t0),
+            confusable: VocabConfusableGuard::default(),
+        },
+    );
+    let too_soon_turn = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(600),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 1,
+            total_turns_in_session: 3, // only 1 intervening turn (turn 3)
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_turns,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!too_soon_turn.deal_vocab);
+    assert!(too_soon_turn.blocked_by_cadence.contains(lp_a));
+
+    // Still blocked inside 120s cooldown even after 2 intervening turns.
+    let too_soon_time = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(60),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 2,
+            total_turns_in_session: 4, // 2 intervening turns (3 and 4)
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_turns,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!too_soon_time.deal_vocab);
+    assert!(too_soon_time.blocked_by_cadence.contains(lp_a));
+
+    // Recent contextual UnaidedCorrect suppresses even newly eligible Track L candidates.
+    dual.ingest_production(
+        &fsrs,
+        &EvidenceEvent {
+            opportunity_id: "p_a_1".to_string(),
+            lp_id: lp_a.to_string(),
+            kind: EvidenceKind::UnaidedCorrect,
+            tick: t0,
+        },
+    )
+    .unwrap();
+    let suppressed_new = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(12 * 3_600),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 2,
+            total_turns_in_session: 4,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &empty_cadence,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!suppressed_new.deal_vocab);
+    assert!(
+        suppressed_new
+            .selection
+            .as_ref()
+            .unwrap()
+            .suppressed_by_recent_production
+            .contains(lp_a)
+    );
+    assert_eq!(
+        suppressed_new
+            .selection
+            .as_ref()
+            .unwrap()
+            .contextual_tail_cursor,
+        cursor
+    );
+
+    // 48h ConfusableLink spacing blocks fragile sibling within 48h and allows after 48h.
+    let mut cadence_conf = BTreeMap::new();
+    cadence_conf.insert(
+        lp_b.to_string(),
+        VocabCadenceMeta {
+            last_standalone_turn: None,
+            last_touched_at: None,
+            confusable: VocabConfusableGuard {
+                sibling_lp_ids: BTreeSet::from([lp_sib.to_string()]),
+                is_contrast_disambiguation: false,
+                self_delayed_recalls: 0,
+            },
+        },
+    );
+    let mut sib_states = BTreeMap::new();
+    sib_states.insert(
+        lp_sib.to_string(),
+        ConfusableSiblingState {
+            status: ConfusableStatus::Lapsed,
+            last_seen_at: Some(t0),
+            delayed_unaided_correct: 0,
+        },
+    );
+    let cands_b = [CandidateNewLp {
+        lp_id: lp_b.to_string(),
+        macro_kind: LpMacroKind::Vocabulary,
+        utility: 1.0,
+        is_tail: false,
+        unlocked_at: ClockTick::from_secs(0),
+    }];
+    let conf_blocked = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(DEFAULT_CONFUSABLE_SPACING_SECS - 1),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands_b,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 1,
+            total_turns_in_session: 1,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_conf,
+            sibling_states: &sib_states,
+        },
+    )
+    .unwrap();
+    assert!(!conf_blocked.deal_vocab);
+    assert!(conf_blocked.blocked_by_confusable.contains(lp_b));
+
+    let conf_clear = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(DEFAULT_CONFUSABLE_SPACING_SECS),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands_b,
+                combined_debt_budget: budget_ok,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 1,
+            total_turns_in_session: 1,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_conf,
+            sibling_states: &sib_states,
+        },
+    )
+    .unwrap();
+    assert!(conf_clear.deal_vocab);
+    assert_eq!(
+        conf_clear.selection.as_ref().unwrap().action,
+        ScheduledAction::IntroduceNew {
+            lp_id: lp_b.to_string(),
+            macro_kind: LpMacroKind::Vocabulary,
+            is_tail: false,
+            tail_reserved: false,
+            stop_cue: false,
+        }
+    );
+
+    // High debt (`n_new_cap == 0`) blocks new Track L introduction and defers EarlyConsolidation.
+    let high_debt = DebtBudget {
+        projected_7d_debt_min: 1_000.0,
+        daily_budget_min: 15.0,
+        recent_lapse_rate: 0.35,
+        new_base_override: None,
+    };
+    let debt_blocked = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: t0.add_secs(DEFAULT_CONFUSABLE_SPACING_SECS),
+                approved_vocab_count: 1,
+                active_vocab_lps: &[],
+                eligible_new_vocab_lps: &cands_b,
+                combined_debt_budget: high_debt,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 3,
+            total_turns_in_session: 5,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &empty_cadence,
+            sibling_states: &empty_sibs,
+        },
+    )
+    .unwrap();
+    assert!(!debt_blocked.deal_vocab);
+    assert_eq!(
+        debt_blocked.skip_reason,
+        Some(InterleaveSkipReason::EarlyConsolidationDeferred)
+    );
+    assert_eq!(debt_blocked.selection.as_ref().unwrap().damping.new_cap, 0);
+}

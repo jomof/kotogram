@@ -398,13 +398,14 @@ fn handle_session_next(
         StudyActivityMode::SentenceProduction => false,
         StudyActivityMode::VocabStandalone => true,
         StudyActivityMode::MixedInterleaved => {
-            let total = state
-                .prompts_served
-                .saturating_add(state.vocab_items_served);
-            if total % 2 == 1 {
-                !vocab_catalog.eligible_items().is_empty() || catalog.is_empty()
+            // Pure reducer fallback (no `kg-schedule` link here; `kg-rpc::CoreSessionEngine`
+            // runs full D10 dual-track FSRS-7 scheduling). Never deal vocab on Turn 1 or
+            // back-to-back while contextual prompts remain available.
+            let has_vocab = !vocab_catalog.eligible_items().is_empty();
+            if catalog.is_empty() {
+                has_vocab
             } else {
-                catalog.is_empty() && !vocab_catalog.eligible_items().is_empty()
+                has_vocab && state.prompts_served > 0 && state.active_vocab.is_none()
             }
         }
     };

@@ -5,6 +5,7 @@ use std::io::Read;
 use std::path::Path;
 
 use kg_contracts::{LpId, PromptId};
+use kg_core::VocabItemSpec;
 use kg_grade::{RealizationLattice, RegisterPolicy};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -150,6 +151,8 @@ pub struct PreviewPack {
     pub rubric_points: u64,
     pub labels: PreviewPackLabels,
     pub items: Vec<PreviewPackItem>,
+    #[serde(default)]
+    pub vocab_items: Vec<VocabItemSpec>,
 }
 
 /// Validated `kotogram-dev-preview/v1` pack paired with its raw-byte lowercase SHA-256 digest.
@@ -222,6 +225,57 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         validate_lattice(&item.lattice)?;
     }
 
+    validate_vocab_items(&pack.vocab_items)?;
+
+    Ok(())
+}
+
+/// Strictly validates standalone vocabulary items embedded in a `kotogram-dev-preview/v1` pack.
+///
+/// Enforces unique IDs, non-scoring (`rubric_points_eligible == false`), `VocabItemSpec::is_eligible()`,
+/// clean non-empty fields, valid confusables, and zero pre-close secret-token leakage into
+/// `prompt_token` or `hint_cues`.
+pub(crate) fn validate_vocab_items(items: &[VocabItemSpec]) -> Result<(), PackLoadError> {
+    let mut seen_ids = BTreeSet::new();
+    for item in items {
+        validate_non_empty_clean(item.vocab_item_id.as_str())?;
+        if !seen_ids.insert(item.vocab_item_id.as_str()) {
+            return Err(PackLoadError::DuplicateItemId);
+        }
+        validate_non_empty_clean(item.lp_id.as_str())?;
+        LpId::new(item.lp_id.as_str()).map_err(|_| PackLoadError::InvalidField)?;
+        if item.rubric_points_eligible {
+            return Err(PackLoadError::NonZeroRubricPoints);
+        }
+        if !item.is_eligible() {
+            return Err(PackLoadError::InvalidField);
+        }
+        validate_non_empty_clean(&item.prompt_token)?;
+        validate_non_empty_clean(&item.canonical_display)?;
+        for surf in &item.accepted_surfaces {
+            validate_non_empty_clean(surf)?;
+        }
+        for reading in &item.accepted_readings {
+            validate_non_empty_clean(reading)?;
+        }
+        for cue in &item.hint_cues {
+            validate_non_empty_clean(cue)?;
+        }
+        for conf in &item.confusables {
+            validate_non_empty_clean(conf.sibling_lp_id.as_str())?;
+            LpId::new(conf.sibling_lp_id.as_str()).map_err(|_| PackLoadError::InvalidField)?;
+            if conf.sibling_lp_id == item.lp_id || conf.accepted_surfaces.is_empty() {
+                return Err(PackLoadError::InvalidField);
+            }
+            validate_non_empty_clean(&conf.relation)?;
+            for surf in &conf.accepted_surfaces {
+                validate_non_empty_clean(surf)?;
+            }
+        }
+        if item.has_pre_close_leak() {
+            return Err(PackLoadError::InvalidField);
+        }
+    }
     Ok(())
 }
 

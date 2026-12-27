@@ -550,3 +550,90 @@ fn particle_homophone_vocab_targets_and_confusables_precede_lone_fragment_guard(
         VocabGradeOutcome::LoneFragment
     );
 }
+
+#[test]
+fn vocab_leak_detector_and_no_back_to_back_vocab_after_mode_switch() {
+    let vocab = symbolic_vocab_catalog();
+    for item in &vocab.items {
+        assert!(!item.has_pre_close_leak());
+    }
+    let mut leaky = vocab.items[0].clone();
+    leaky.prompt_token = "Cue with SYM_WORD_A_ALT inside".to_string();
+    assert!(leaky.has_pre_close_leak());
+
+    let mut leaky_hint = vocab.items[0].clone();
+    leaky_hint.hint_cues = vec!["Contains sym.lp.v.n5.lex_01".to_string()];
+    assert!(leaky_hint.has_pre_close_leak());
+
+    // Switching from VocabStandalone to MixedInterleaved immediately after a vocab deal
+    // must deal a contextual sentence rather than a second back-to-back vocab turn.
+    let engine = CoreEngine::new(symbolic_smoke_catalog()).with_vocab_catalog(vocab);
+    let edition = EditionRef::unratified();
+    let mut state = SessionState::new(edition.clone());
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(
+                1,
+                0,
+                Command::SessionSetActivityMode {
+                    mode: StudyActivityMode::VocabStandalone,
+                },
+            ),
+            ClockTick(10),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(2, 1, Command::SessionNext),
+            ClockTick(20),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(3, 2, Command::SessionNext),
+            ClockTick(30),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    // total == 2 -> even; switching to MixedInterleaved must still deal sentence first.
+    let (ev, _) = engine
+        .reduce(
+            &state,
+            &env(
+                4,
+                3,
+                Command::SessionSetActivityMode {
+                    mode: StudyActivityMode::MixedInterleaved,
+                },
+            ),
+            ClockTick(40),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    state = apply_events(&state, &ev);
+    let (_, v_after) = engine
+        .reduce(
+            &state,
+            &env(5, 4, Command::SessionNext),
+            ClockTick(50),
+            Seed(0),
+            &edition,
+        )
+        .unwrap();
+    assert_eq!(
+        v_after.active_prompt.as_ref().unwrap().activity_channel,
+        EvidenceChannel::SentenceProduction
+    );
+}

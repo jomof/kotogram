@@ -6,11 +6,11 @@ use std::sync::Arc;
 use kg_contracts::{
     ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
     EvidenceChannel, FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId,
-    Seed, SessionRev, StudyActivityMode, VocabItemId,
+    Seed, SessionRev, StudyActivityMode, VocabItemId, VocabQuizKind,
 };
 use kg_core::{
-    CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, symbolic_smoke_catalog,
-    symbolic_vocab_catalog,
+    CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, VocabItemSpec,
+    symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
     EvidenceKind as GradeEvidenceKind, GradeSession, LpId as GradeLpId, LpSpanBinding, Realization,
@@ -18,10 +18,14 @@ use kg_grade::{
     TurnOutcome,
 };
 use kg_schedule::{
-    ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION,
-    DEFAULT_T_MIN_SAME_DAY_SECS, DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent,
-    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, LpMacroKind, ScheduledAction,
-    Scheduler, SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+    ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
+    ConfusableStatus, DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS,
+    DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DebtBudget, DualTrackIngestor, EvidenceEvent,
+    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
+    InterleaveConfig, InterleaveVocabInput, LpMacroKind, Rating, ScheduledAction, Scheduler,
+    SelectorConfig, TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard,
+    VocabSelectionInput, is_blocked_by_confusable_spacing, select_action,
+    select_interleaved_vocab_action, select_vocab_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -37,13 +41,14 @@ use crate::engine::{
 };
 use crate::pack::{
     LoadedPreviewPack, PackLoadError, PreviewPackLabels, TeachExampleParts, load_preview_pack,
-    parse_preview_pack_bytes,
+    parse_preview_pack_bytes, validate_vocab_items,
 };
 use crate::protocol::{FeedbackKind, SessionMode};
 use crate::vocab_rpc::{
-    ACTION_VOCAB_DEAL, build_pre_close_vocab_prompt_json, handle_set_activity_mode,
-    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
-    handle_vocab_next, replay_vocab_into_dual_ingestor, replay_vocab_state, should_deal_vocab,
+    ACTION_VOCAB_DEAL, ReplayedVocabState, build_pre_close_vocab_prompt_json,
+    handle_set_activity_mode, handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint,
+    handle_vocab_input, handle_vocab_next_empty, handle_vocab_next_spec,
+    replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
@@ -419,6 +424,21 @@ impl ReplayedSession {
 /// Reconstructs per-attempt grading state and FSRS-7 scheduling state purely from the
 /// append-only `kg-store` event log so crash/restart replay is deterministic with zero
 /// client trust and zero pre-close answer-structure leaks.
+#[derive(Default)]
+struct ReplayedDualState {
+    dual: DualTrackIngestor,
+    prod_first_seen_ms: BTreeMap<String, i64>,
+    vocab_first_seen_ms: BTreeMap<String, i64>,
+    delayed_recalls_by_lp: BTreeMap<String, u32>,
+    last_prod_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+}
+
+enum VocabDealChoice<'a> {
+    Sentence,
+    Vocab(&'a VocabItemSpec, Option<&'static str>),
+    NoApprovedVocab,
+}
+
 #[derive(Debug, Clone)]
 pub struct CoreSessionEngine {
     core: CoreEngine,
@@ -427,6 +447,7 @@ pub struct CoreSessionEngine {
     seed: Seed,
     scheduler: Fsrs7,
     selector_config: SelectorConfig,
+    interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
     pack_meta: BTreeMap<String, PackItemMeta>,
     pack_labels: Option<PreviewPackLabels>,
@@ -492,6 +513,7 @@ impl CoreSessionEngine {
             seed,
             scheduler,
             selector_config: SelectorConfig::default(),
+            interleave_config: InterleaveConfig::default(),
             lattices,
             pack_meta: BTreeMap::new(),
             pack_labels: None,
@@ -567,6 +589,8 @@ impl CoreSessionEngine {
             prompts.push(spec);
         }
 
+        validate_vocab_items(&pack.vocab_items)?;
+
         let catalog = PromptCatalog { prompts };
         let core = CoreEngine::with_lattices(catalog, core_lattices)
             .map_err(|_| PackLoadError::InvalidLattice)?;
@@ -575,11 +599,14 @@ impl CoreSessionEngine {
 
         Ok(Self {
             core,
-            vocab_catalog: VocabCatalog::empty(),
+            vocab_catalog: VocabCatalog {
+                items: pack.vocab_items,
+            },
             edition,
             seed: Seed(seed),
             scheduler,
             selector_config: SelectorConfig::default(),
+            interleave_config: InterleaveConfig::default(),
             lattices,
             pack_meta,
             pack_labels: Some(pack.labels),
@@ -619,6 +646,18 @@ impl CoreSessionEngine {
 
     pub fn vocab_catalog(&self) -> &VocabCatalog {
         &self.vocab_catalog
+    }
+
+    fn auto_interleave_enabled(&self) -> bool {
+        self.is_pack_backed() && !self.vocab_catalog.eligible_items().is_empty()
+    }
+
+    fn effective_activity_mode(&self, vocab_state: &ReplayedVocabState) -> StudyActivityMode {
+        if !vocab_state.activity_mode_explicit && self.auto_interleave_enabled() {
+            StudyActivityMode::MixedInterleaved
+        } else {
+            vocab_state.activity_mode
+        }
     }
 
     /// Attach an opt-in live [`LiveCorpusSelector`] (e.g. backed by `CorpusService::select_or_request`).
@@ -825,8 +864,15 @@ impl CoreSessionEngine {
         &self,
         events: &[StoredEvent],
     ) -> (EvidenceIngestor, BTreeMap<String, i64>) {
-        let mut ingestor = EvidenceIngestor::new();
-        let mut first_seen_ms: BTreeMap<String, i64> = BTreeMap::new();
+        let replayed = self.replay_dual_scheduler(events);
+        (
+            replayed.dual.production().clone(),
+            replayed.prod_first_seen_ms,
+        )
+    }
+
+    fn replay_dual_scheduler(&self, events: &[StoredEvent]) -> ReplayedDualState {
+        let mut out = ReplayedDualState::default();
         let mut session_turn_counts: BTreeMap<&str, u64> = BTreeMap::new();
         let mut session_opportunity: BTreeMap<&str, String> = BTreeMap::new();
 
@@ -854,12 +900,30 @@ impl CoreSessionEngine {
                             kind: store_to_schedule_evidence(rec.kind),
                             tick,
                         };
-                        if ingestor.ingest(&self.scheduler, &sched_ev).is_ok()
-                            && sched_ev.kind.updates_memory()
+                        if let Ok(IngestionOutcome::Updated {
+                            rating,
+                            elapsed_days,
+                            ..
+                        }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
                         {
-                            first_seen_ms
+                            out.prod_first_seen_ms
                                 .entry(rec.lp_id.clone())
                                 .or_insert(ev.server_timestamp_ms);
+                            out.last_prod_tick_by_lp
+                                .entry(rec.lp_id.clone())
+                                .and_modify(|prev| {
+                                    if tick > *prev {
+                                        *prev = tick;
+                                    }
+                                })
+                                .or_insert(tick);
+                            if rating == Rating::Good && elapsed_days >= 1.0 {
+                                let count = out
+                                    .delayed_recalls_by_lp
+                                    .entry(rec.lp_id.clone())
+                                    .or_insert(0);
+                                *count = count.saturating_add(1);
+                            }
                         }
                     }
                 }
@@ -870,13 +934,77 @@ impl CoreSessionEngine {
             }
         }
 
-        (ingestor, first_seen_ms)
+        replay_vocab_into_dual_ingestor_with_meta(
+            events,
+            &self.scheduler,
+            &mut out.dual,
+            &mut out.vocab_first_seen_ms,
+            &mut out.delayed_recalls_by_lp,
+        );
+        out
     }
 
-    fn replay_dual_scheduler(&self, events: &[StoredEvent]) -> DualTrackIngestor {
-        let mut dual = DualTrackIngestor::new();
-        replay_vocab_into_dual_ingestor(events, &self.scheduler, &mut dual);
-        dual
+    fn combined_debt_budget(
+        &self,
+        dual: &DualTrackIngestor,
+        now: ScheduleClockTick,
+        mode: SessionMode,
+    ) -> DebtBudget {
+        let projected_7d_debt_min = dual
+            .project_combined_7d_debt_minutes(
+                &self.scheduler,
+                now,
+                DEFAULT_LAPSE_COST_MULTIPLIER,
+                DEFAULT_EXPECTED_ACTIVE_SECS,
+                DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
+            )
+            .map(|proj| proj.total_minutes)
+            .unwrap_or(0.0);
+        let mut total_reviews = 0u64;
+        let mut total_errors = 0u64;
+        for rec in dual
+            .production()
+            .records()
+            .values()
+            .chain(dual.standalone_records().values())
+        {
+            total_reviews = total_reviews.saturating_add(rec.review_count);
+            total_errors = total_errors.saturating_add(rec.unaided_error_count);
+        }
+        // `srs-scheduler.md` §4.1: smooth lapse rate with a 10-probe prior at lambda_0 = 0.10
+        // so a single early miss does not immediately freeze new-LP introduction.
+        let recent_lapse_rate = (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT
+            + (total_errors as f64))
+            / (LAPSE_PRIOR_PSEUDOCOUNT + (total_reviews as f64));
+        let new_base_override = match mode {
+            SessionMode::Practice => None,
+            SessionMode::Review | SessionMode::Consolidation => Some(0),
+        };
+        DebtBudget {
+            projected_7d_debt_min,
+            daily_budget_min: DEFAULT_DAILY_BUDGET_MIN,
+            recent_lapse_rate,
+            new_base_override,
+        }
+    }
+
+    fn combined_new_introduced_today(
+        replayed: &ReplayedDualState,
+        catalog_anchors: &BTreeSet<&str>,
+        today: i64,
+    ) -> u32 {
+        let mut introduced: BTreeSet<&str> = BTreeSet::new();
+        for (lp_id, ts) in &replayed.prod_first_seen_ms {
+            if catalog_anchors.contains(lp_id.as_str()) && ts.div_euclid(MS_PER_DAY) == today {
+                introduced.insert(lp_id.as_str());
+            }
+        }
+        for (lp_id, ts) in &replayed.vocab_first_seen_ms {
+            if ts.div_euclid(MS_PER_DAY) == today {
+                introduced.insert(lp_id.as_str());
+            }
+        }
+        introduced.len() as u32
     }
 
     fn replay_profile_pedagogy(&self, events: &[StoredEvent]) -> ProfilePedagogy {
@@ -995,7 +1123,9 @@ impl CoreSessionEngine {
     ) -> Result<(usize, DealMode), EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
-        let (ingestor, first_seen_ms) = self.replay_scheduler(events);
+        let replayed_dual = self.replay_dual_scheduler(events);
+        let dual = &replayed_dual.dual;
+        let ingestor = dual.production();
         let pedagogy = self.replay_profile_pedagogy(events);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
@@ -1011,31 +1141,21 @@ impl CoreSessionEngine {
         }
 
         let mut active_lps = Vec::new();
-        let mut due_items = Vec::new();
-        let mut total_reviews = 0u64;
-        let mut total_errors = 0u64;
         for (lp_id, rec) in ingestor.records() {
-            total_reviews = total_reviews.saturating_add(rec.review_count);
-            total_errors = total_errors.saturating_add(rec.unaided_error_count);
             if !catalog_anchors.contains(lp_id.as_str()) {
                 continue;
             }
             let next_eligible_at = pedagogy
                 .cooldown_ready_tick(lp_id)
                 .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
+            let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
             active_lps.push(ActiveLp {
                 lp_id: lp_id.clone(),
                 state: rec.state,
                 last_review_at: rec.last_review_at,
                 raw_due_at: rec.raw_due_at,
                 next_eligible_at,
-                utility: 1.0,
-            });
-            due_items.push(DueDebtItem {
-                state: &rec.state,
-                last_review_at: rec.last_review_at,
-                due_at: rec.raw_due_at,
-                expected_active_secs: DEFAULT_EXPECTED_ACTIVE_SECS,
+                utility,
             });
         }
 
@@ -1061,7 +1181,12 @@ impl CoreSessionEngine {
                 }
             }
             let base_utility = if is_introduced { 0.25 } else { 1.0 };
-            let utility = base_utility / (1.0 + (last_served as f64));
+            let raw_utility = base_utility / (1.0 + (last_served as f64));
+            let utility = if is_introduced {
+                raw_utility + dual.contextual_reinforcement_bonus(lp_id, raw_utility)
+            } else {
+                raw_utility
+            };
             eligible_new_lps.push(CandidateNewLp {
                 lp_id: lp_id.to_owned(),
                 macro_kind: LpMacroKind::Grammar,
@@ -1071,26 +1196,9 @@ impl CoreSessionEngine {
             });
         }
 
-        let projected_7d_debt_min = project_7d_debt_minutes(
-            &self.scheduler,
-            &due_items,
-            now,
-            DEFAULT_LAPSE_COST_MULTIPLIER,
-        )
-        .unwrap_or(0.0);
-        let recent_lapse_rate = (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT
-            + (total_errors as f64))
-            / (LAPSE_PRIOR_PSEUDOCOUNT + (total_reviews as f64));
-        let new_introduced_today = first_seen_ms
-            .iter()
-            .filter(|(lp_id, ts)| {
-                catalog_anchors.contains(lp_id.as_str()) && ts.div_euclid(MS_PER_DAY) == today
-            })
-            .count() as u32;
-        let new_base_override = match mode {
-            SessionMode::Practice => None,
-            SessionMode::Review | SessionMode::Consolidation => Some(0),
-        };
+        let debt_budget = self.combined_debt_budget(dual, now, mode);
+        let new_introduced_today =
+            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1100,12 +1208,7 @@ impl CoreSessionEngine {
                 approved_content_count: len,
                 active_lps: &active_lps,
                 eligible_new_lps: &eligible_new_lps,
-                debt_budget: DebtBudget {
-                    projected_7d_debt_min,
-                    daily_budget_min: DEFAULT_DAILY_BUDGET_MIN,
-                    recent_lapse_rate,
-                    new_base_override,
-                },
+                debt_budget,
                 new_introduced_today,
                 tail_cursor: TailFairnessCursor::new(),
             },
@@ -1180,7 +1283,9 @@ impl CoreSessionEngine {
     ) -> Result<usize, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
-        let (ingestor, first_seen_ms) = self.replay_scheduler(events);
+        let replayed_dual = self.replay_dual_scheduler(events);
+        let dual = &replayed_dual.dual;
+        let ingestor = dual.production();
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
 
@@ -1191,28 +1296,18 @@ impl CoreSessionEngine {
             .collect();
 
         let mut active_lps = Vec::new();
-        let mut due_items = Vec::new();
-        let mut total_reviews = 0u64;
-        let mut total_errors = 0u64;
         for (lp_id, rec) in ingestor.records() {
-            total_reviews = total_reviews.saturating_add(rec.review_count);
-            total_errors = total_errors.saturating_add(rec.unaided_error_count);
             if !catalog_anchors.contains(lp_id.as_str()) {
                 continue;
             }
+            let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
             active_lps.push(ActiveLp {
                 lp_id: lp_id.clone(),
                 state: rec.state,
                 last_review_at: rec.last_review_at,
                 raw_due_at: rec.raw_due_at,
                 next_eligible_at: rec.next_eligible_at,
-                utility: 1.0,
-            });
-            due_items.push(DueDebtItem {
-                state: &rec.state,
-                last_review_at: rec.last_review_at,
-                due_at: rec.raw_due_at,
-                expected_active_secs: DEFAULT_EXPECTED_ACTIVE_SECS,
+                utility,
             });
         }
 
@@ -1242,28 +1337,9 @@ impl CoreSessionEngine {
             });
         }
 
-        let projected_7d_debt_min = project_7d_debt_minutes(
-            &self.scheduler,
-            &due_items,
-            now,
-            DEFAULT_LAPSE_COST_MULTIPLIER,
-        )
-        .unwrap_or(0.0);
-        // `srs-scheduler.md` §4.1: smooth lapse rate with a 10-probe prior at lambda_0 = 0.10
-        // so a single early miss does not immediately freeze new-LP introduction.
-        let recent_lapse_rate = (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT
-            + (total_errors as f64))
-            / (LAPSE_PRIOR_PSEUDOCOUNT + (total_reviews as f64));
-        let new_introduced_today = first_seen_ms
-            .iter()
-            .filter(|(lp_id, ts)| {
-                catalog_anchors.contains(lp_id.as_str()) && ts.div_euclid(MS_PER_DAY) == today
-            })
-            .count() as u32;
-        let new_base_override = match mode {
-            SessionMode::Practice => None,
-            SessionMode::Review | SessionMode::Consolidation => Some(0),
-        };
+        let debt_budget = self.combined_debt_budget(dual, now, mode);
+        let new_introduced_today =
+            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1273,12 +1349,7 @@ impl CoreSessionEngine {
                 approved_content_count: len,
                 active_lps: &active_lps,
                 eligible_new_lps: &eligible_new_lps,
-                debt_budget: DebtBudget {
-                    projected_7d_debt_min,
-                    daily_budget_min: DEFAULT_DAILY_BUDGET_MIN,
-                    recent_lapse_rate,
-                    new_base_override,
-                },
+                debt_budget,
                 new_introduced_today,
                 tail_cursor: TailFairnessCursor::new(),
             },
@@ -1497,6 +1568,343 @@ impl CoreSessionEngine {
         }
     }
 
+    fn select_vocab_for_session_next(
+        &self,
+        events: &[StoredEvent],
+        mode: SessionMode,
+        effective_mode: StudyActivityMode,
+        vocab_state: &ReplayedVocabState,
+        server_timestamp_ms: i64,
+    ) -> Result<VocabDealChoice<'_>, EngineError> {
+        if effective_mode == StudyActivityMode::SentenceProduction {
+            return Ok(VocabDealChoice::Sentence);
+        }
+
+        let eligible = self.vocab_catalog.eligible_items();
+        let sentence_available = !self.catalog().is_empty();
+        if eligible.is_empty() {
+            return Ok(
+                if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
+                    VocabDealChoice::NoApprovedVocab
+                } else {
+                    VocabDealChoice::Sentence
+                },
+            );
+        }
+
+        let replayed_dual = self.replay_dual_scheduler(events);
+        let dual = &replayed_dual.dual;
+        let pedagogy = if self.is_pack_backed() {
+            Some(self.replay_profile_pedagogy(events))
+        } else {
+            None
+        };
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let len = eligible.len();
+        let shift = (self.seed.value() % (len as u64)) as usize;
+
+        let catalog_anchors: BTreeSet<&str> = self
+            .catalog()
+            .prompts
+            .iter()
+            .map(|p| p.anchor_lp.as_str())
+            .collect();
+        let combined_debt_budget = self.combined_debt_budget(dual, now, mode);
+        let combined_new_introduced_today =
+            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+
+        let is_introduced = |lp_id: &str| -> bool {
+            dual.standalone_record(lp_id).is_some()
+                || dual.production_record(lp_id).is_some()
+                || pedagogy
+                    .as_ref()
+                    .is_some_and(|p| p.introduced_lps.contains(lp_id))
+        };
+
+        let require_introduced =
+            effective_mode == StudyActivityMode::MixedInterleaved && sentence_available;
+
+        let mut specs_by_lp: BTreeMap<&str, Vec<(usize, &VocabItemSpec)>> = BTreeMap::new();
+        for (idx, spec) in eligible.iter().copied().enumerate() {
+            let lp_id = spec.lp_id.as_str();
+            if require_introduced && !is_introduced(lp_id) {
+                continue;
+            }
+            let rot_idx = (idx + len - shift) % len;
+            specs_by_lp.entry(lp_id).or_default().push((rot_idx, spec));
+        }
+
+        if specs_by_lp.is_empty() {
+            return Ok(
+                if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
+                    VocabDealChoice::NoApprovedVocab
+                } else {
+                    VocabDealChoice::Sentence
+                },
+            );
+        }
+
+        let mut active_vocab_lps = Vec::new();
+        let mut eligible_new_vocab_lps = Vec::new();
+        let mut cadence_by_lp: BTreeMap<String, VocabCadenceMeta> = BTreeMap::new();
+        let mut referenced_siblings: BTreeSet<String> = BTreeSet::new();
+
+        for (lp_id, group) in &specs_by_lp {
+            let min_rot = group.iter().map(|(r, _)| *r).min().unwrap_or(0);
+            let last_turn = vocab_state.last_vocab_turn_by_lp.get(*lp_id).copied();
+            let last_dealt_tick = vocab_state
+                .last_vocab_dealt_ms_by_lp
+                .get(*lp_id)
+                .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
+            let last_ctx_tick = pedagogy
+                .as_ref()
+                .and_then(|p| p.last_graded_tick_by_lp.get(*lp_id).copied());
+            let last_prod_tick = replayed_dual.last_prod_tick_by_lp.get(*lp_id).copied();
+            let last_touched_at = [last_dealt_tick, last_ctx_tick, last_prod_tick]
+                .into_iter()
+                .flatten()
+                .max();
+
+            let mut sibling_lp_ids = BTreeSet::new();
+            let mut is_contrast_disambiguation = false;
+            for (_, spec) in group {
+                if spec.quiz_kind == VocabQuizKind::ConfusableDisambiguation {
+                    is_contrast_disambiguation = true;
+                }
+                for conf in &spec.confusables {
+                    let sib = conf.sibling_lp_id.as_str().to_owned();
+                    referenced_siblings.insert(sib.clone());
+                    sibling_lp_ids.insert(sib);
+                }
+            }
+            let self_delayed_recalls = replayed_dual
+                .delayed_recalls_by_lp
+                .get(*lp_id)
+                .copied()
+                .unwrap_or(0);
+            cadence_by_lp.insert(
+                (*lp_id).to_owned(),
+                VocabCadenceMeta {
+                    last_standalone_turn: last_turn,
+                    last_touched_at,
+                    confusable: VocabConfusableGuard {
+                        sibling_lp_ids,
+                        is_contrast_disambiguation,
+                        self_delayed_recalls,
+                    },
+                },
+            );
+
+            if let Some(rec) = dual.standalone_record(lp_id) {
+                let mut next_eligible_at = rec.next_eligible_at;
+                if let Some(touched) = last_touched_at {
+                    next_eligible_at = next_eligible_at
+                        .max(touched.add_secs(self.selector_config.t_min_same_day_secs));
+                }
+                active_vocab_lps.push(ActiveLp {
+                    lp_id: (*lp_id).to_owned(),
+                    state: rec.state,
+                    last_review_at: rec.last_review_at,
+                    raw_due_at: rec.raw_due_at,
+                    next_eligible_at,
+                    utility: 1.0,
+                });
+            } else {
+                let last_served = last_turn.unwrap_or(0);
+                let utility = 1.0 / (1.0 + (last_served as f64));
+                eligible_new_vocab_lps.push(CandidateNewLp {
+                    lp_id: (*lp_id).to_owned(),
+                    macro_kind: LpMacroKind::Vocabulary,
+                    utility,
+                    is_tail: false,
+                    unlocked_at: ScheduleClockTick::from_secs(min_rot as i64),
+                });
+            }
+        }
+
+        let mut sibling_states: BTreeMap<String, ConfusableSiblingState> = BTreeMap::new();
+        for sib in &referenced_siblings {
+            let last_seen_at = [
+                vocab_state
+                    .last_vocab_dealt_ms_by_lp
+                    .get(sib)
+                    .map(|ms| ScheduleClockTick::from_millis_floor(*ms)),
+                dual.standalone_record(sib).map(|r| r.last_review_at),
+                dual.production_record(sib).map(|r| r.last_review_at),
+                pedagogy
+                    .as_ref()
+                    .and_then(|p| p.last_graded_tick_by_lp.get(sib).copied()),
+            ]
+            .into_iter()
+            .flatten()
+            .max();
+            let delayed = replayed_dual
+                .delayed_recalls_by_lp
+                .get(sib)
+                .copied()
+                .unwrap_or(0);
+            let is_lapsed = dual.dual_state(sib).consecutive_vocab_lapses > 0
+                || pedagogy
+                    .as_ref()
+                    .and_then(|p| p.lapse_state.get(sib))
+                    .is_some_and(|s| s.consecutive_failures > 0)
+                || dual
+                    .standalone_record(sib)
+                    .is_some_and(|r| r.unaided_error_count > 0 && r.last_interval_days < 1.0);
+            let status = if is_lapsed {
+                ConfusableStatus::Lapsed
+            } else if delayed >= self.interleave_config.min_contrast_delayed_recalls {
+                ConfusableStatus::Stable
+            } else {
+                ConfusableStatus::New
+            };
+            sibling_states.insert(
+                sib.clone(),
+                ConfusableSiblingState {
+                    status,
+                    last_seen_at,
+                    delayed_unaided_correct: delayed,
+                },
+            );
+        }
+
+        let pick_spec = |lp_id: &str| -> Option<&VocabItemSpec> {
+            specs_by_lp.get(lp_id).and_then(|group| {
+                group
+                    .iter()
+                    .min_by_key(|(rot_idx, spec)| {
+                        (
+                            vocab_state
+                                .last_vocab_turn_by_item
+                                .get(spec.vocab_item_id.as_str())
+                                .copied()
+                                .unwrap_or(0),
+                            *rot_idx,
+                        )
+                    })
+                    .map(|(_, spec)| *spec)
+            })
+        };
+
+        let is_pack = self.is_pack_backed();
+        match effective_mode {
+            StudyActivityMode::VocabStandalone => {
+                let not_confusable_blocked = |lp_id: &str| -> bool {
+                    cadence_by_lp.get(lp_id).is_none_or(|meta| {
+                        !is_blocked_by_confusable_spacing(
+                            &self.interleave_config,
+                            &meta.confusable,
+                            &sibling_states,
+                            now,
+                        )
+                    })
+                };
+                let mut filtered_active: Vec<ActiveLp> = active_vocab_lps
+                    .iter()
+                    .filter(|lp| not_confusable_blocked(&lp.lp_id))
+                    .cloned()
+                    .collect();
+                let mut filtered_new: Vec<CandidateNewLp> = eligible_new_vocab_lps
+                    .iter()
+                    .filter(|c| not_confusable_blocked(&c.lp_id))
+                    .cloned()
+                    .collect();
+                if filtered_active.is_empty() && filtered_new.is_empty() {
+                    filtered_active = active_vocab_lps;
+                    filtered_new = eligible_new_vocab_lps;
+                }
+                let result = select_vocab_action(
+                    &self.scheduler,
+                    &self.selector_config,
+                    dual,
+                    &VocabSelectionInput {
+                        now,
+                        approved_vocab_count: len,
+                        active_vocab_lps: &filtered_active,
+                        eligible_new_vocab_lps: &filtered_new,
+                        combined_debt_budget,
+                        combined_new_introduced_today,
+                        suppress_recent_production: false,
+                        contextual_tail_cursor: TailFairnessCursor::new(),
+                    },
+                )
+                .map_err(|_| {
+                    EngineError::InvalidInput("vocab scheduler selection failed".to_owned())
+                })?;
+                match result.action {
+                    ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id)
+                        .map_or(VocabDealChoice::NoApprovedVocab, |spec| {
+                            VocabDealChoice::Vocab(spec, is_pack.then_some("review"))
+                        })),
+                    ScheduledAction::IntroduceNew { lp_id, .. }
+                    | ScheduledAction::EarlyConsolidation { lp_id, .. } => Ok(pick_spec(&lp_id)
+                        .map_or(VocabDealChoice::NoApprovedVocab, |spec| {
+                            VocabDealChoice::Vocab(spec, None)
+                        })),
+                    ScheduledAction::DeploymentMisconfigured { .. } => {
+                        Ok(VocabDealChoice::NoApprovedVocab)
+                    }
+                }
+            }
+            StudyActivityMode::MixedInterleaved => {
+                let decision = select_interleaved_vocab_action(
+                    &self.scheduler,
+                    &self.selector_config,
+                    &self.interleave_config,
+                    dual,
+                    &InterleaveVocabInput {
+                        selection: VocabSelectionInput {
+                            now,
+                            approved_vocab_count: len,
+                            active_vocab_lps: &active_vocab_lps,
+                            eligible_new_vocab_lps: &eligible_new_vocab_lps,
+                            combined_debt_budget,
+                            combined_new_introduced_today,
+                            suppress_recent_production: true,
+                            contextual_tail_cursor: TailFairnessCursor::new(),
+                        },
+                        sentences_since_last_vocab: vocab_state.sentences_since_last_vocab,
+                        total_turns_in_session: vocab_state.total_deals_in_session,
+                        last_deal_was_vocab: vocab_state.last_deal_was_vocab,
+                        sentence_content_available: sentence_available,
+                        defer_early_consolidation_to_sentences: true,
+                        cadence_by_lp: &cadence_by_lp,
+                        sibling_states: &sibling_states,
+                    },
+                )
+                .map_err(|_| {
+                    EngineError::InvalidInput("vocab interleave selection failed".to_owned())
+                })?;
+                if !decision.deal_vocab {
+                    return Ok(if sentence_available {
+                        VocabDealChoice::Sentence
+                    } else {
+                        VocabDealChoice::NoApprovedVocab
+                    });
+                }
+                let Some(sel) = decision.selection else {
+                    return Ok(VocabDealChoice::Sentence);
+                };
+                match sel.action {
+                    ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id)
+                        .map_or(VocabDealChoice::Sentence, |spec| {
+                            VocabDealChoice::Vocab(spec, is_pack.then_some("review"))
+                        })),
+                    ScheduledAction::IntroduceNew { lp_id, .. }
+                    | ScheduledAction::EarlyConsolidation { lp_id, .. } => Ok(pick_spec(&lp_id)
+                        .map_or(VocabDealChoice::Sentence, |spec| {
+                            VocabDealChoice::Vocab(spec, None)
+                        })),
+                    ScheduledAction::DeploymentMisconfigured { .. } => {
+                        Ok(VocabDealChoice::Sentence)
+                    }
+                }
+            }
+            StudyActivityMode::SentenceProduction => Ok(VocabDealChoice::Sentence),
+        }
+    }
+
     fn require_event_history(
         projection: &ProfileProjection,
         events: &[StoredEvent],
@@ -1542,26 +1950,42 @@ impl CoreSessionEngine {
                 mode,
                 activity_override,
             } => {
-                let vocab_state = replay_vocab_state(events, session_id);
-                let effective_mode = activity_override.unwrap_or(vocab_state.activity_mode);
-                if should_deal_vocab(
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+                let effective_mode =
+                    activity_override.unwrap_or_else(|| self.effective_activity_mode(&vocab_state));
+                match self.select_vocab_for_session_next(
+                    events,
+                    *mode,
                     effective_mode,
                     &vocab_state,
-                    &self.vocab_catalog,
-                    self.catalog().is_empty(),
-                ) {
-                    return Ok(handle_vocab_next(
-                        &self.vocab_catalog,
-                        &edition_str,
-                        self.seed.value(),
-                        session_id,
-                        projection.sessions.contains_key(session_id),
-                        *mode,
-                        effective_mode,
-                        &vocab_state,
-                        next_session_rev,
-                        self.is_all_symbolic(),
-                    ));
+                    server_timestamp_ms,
+                )? {
+                    VocabDealChoice::Vocab(spec, deal_mode) => {
+                        return Ok(handle_vocab_next_spec(
+                            spec,
+                            &edition_str,
+                            session_id,
+                            projection.sessions.contains_key(session_id),
+                            *mode,
+                            effective_mode,
+                            &vocab_state,
+                            next_session_rev,
+                            deal_mode,
+                        ));
+                    }
+                    VocabDealChoice::NoApprovedVocab => {
+                        return Ok(handle_vocab_next_empty(
+                            &edition_str,
+                            session_id,
+                            projection.sessions.contains_key(session_id),
+                            *mode,
+                            effective_mode,
+                            next_session_rev,
+                            self.is_all_symbolic(),
+                        ));
+                    }
+                    VocabDealChoice::Sentence => {}
                 }
                 let mut replayed = self.replay_session(events, session_id);
                 let existing = projection.sessions.get(session_id);
@@ -1955,13 +2379,14 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
                     return handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        vocab_state.activity_mode,
+                        self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         input,
                         next_session_rev,
@@ -2144,13 +2569,14 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptSubmit { session_id, input } => {
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
                     return handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        vocab_state.activity_mode,
+                        self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
@@ -2416,13 +2842,14 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
                     return handle_vocab_hint(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        vocab_state.activity_mode,
+                        self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         next_session_rev,
                     );
@@ -2517,13 +2944,14 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionGiveUp { session_id } => {
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
                     return handle_vocab_give_up(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        vocab_state.activity_mode,
+                        self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         next_session_rev,
                     );
@@ -2595,7 +3023,8 @@ impl CoreSessionEngine {
                 note,
             } => {
                 let mut replayed = self.replay_session(events, session_id);
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(tid) = turn_id
                     && let Some(ref active_vocab) = vocab_state.active
                     && active_vocab.turn_id == *tid
@@ -2604,7 +3033,7 @@ impl CoreSessionEngine {
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        vocab_state.activity_mode,
+                        self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         tid,
                         *kind,
@@ -2737,8 +3166,13 @@ impl CoreSessionEngine {
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let replayed = self.replay_session(events, session_id);
-                let vocab_state = replay_vocab_state(events, session_id);
+                let vocab_state =
+                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 let mut active_pack_meta: Option<(DealMode, &'static str, &'static str)> = None;
+                let active_vocab_deal_mode = vocab_state
+                    .active
+                    .as_ref()
+                    .and_then(|av| av.deal_mode.clone());
                 let active_prompt = if let Some(ref av) = vocab_state.active {
                     VocabItemId::new(&av.vocab_item_id)
                         .ok()
@@ -2790,7 +3224,7 @@ impl CoreSessionEngine {
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
-                    "activity_mode": vocab_state.activity_mode,
+                    "activity_mode": self.effective_activity_mode(&vocab_state),
                     "content_edition": sess.content_edition,
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
@@ -2804,6 +3238,10 @@ impl CoreSessionEngine {
                     map.insert("deal_mode".to_owned(), json!(deal_mode));
                     map.insert("stage".to_owned(), json!(stage));
                     map.insert("kind".to_owned(), json!(kind));
+                } else if let Some(deal_mode) = active_vocab_deal_mode
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert("deal_mode".to_owned(), json!(deal_mode));
                 }
                 view
             }
@@ -2811,7 +3249,11 @@ impl CoreSessionEngine {
                 "session_id": session_id,
                 "session_rev": current_session_rev,
                 "exists": false,
-                "activity_mode": StudyActivityMode::SentenceProduction,
+                "activity_mode": if self.auto_interleave_enabled() {
+                    StudyActivityMode::MixedInterleaved
+                } else {
+                    StudyActivityMode::SentenceProduction
+                },
                 "content_edition": self.content_edition(),
                 "active_prompt": null,
                 "prompts_completed": 0,
@@ -2833,9 +3275,10 @@ impl CoreSessionEngine {
             .values()
             .map(|s| s.prompts_completed)
             .sum();
-        let (ingestor, _) = self.replay_scheduler(events);
-        let dual = self.replay_dual_scheduler(events);
-        let vocab_state = replay_vocab_state(events, "");
+        let replayed_dual = self.replay_dual_scheduler(events);
+        let dual = &replayed_dual.dual;
+        let ingestor = dual.production();
+        let vocab_state = replay_vocab_state_with_catalog(events, "", Some(&self.vocab_catalog));
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let vocab_due_count = dual.due_vocab_count(now);
         let due_lp_count = ingestor

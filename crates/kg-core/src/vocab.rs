@@ -62,6 +62,35 @@ impl VocabItemSpec {
         }
         out
     }
+
+    /// Returns `true` if `prompt_token` or any pre-close `hint_cues` entry discloses a
+    /// hidden answer surface, reading, canonical display, confusable surface, `lp_id`,
+    /// or `vocab_item_id` (case-insensitive and surface-normalized).
+    pub fn has_pre_close_leak(&self) -> bool {
+        let secrets: Vec<(String, String)> = self
+            .all_secret_tokens()
+            .into_iter()
+            .chain([self.lp_id.as_str(), self.vocab_item_id.as_str()])
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| (s.to_ascii_lowercase(), normalize_vocab_surface(s)))
+            .collect();
+
+        for exposed in std::iter::once(self.prompt_token.as_str())
+            .chain(self.hint_cues.iter().map(String::as_str))
+        {
+            let exposed_lower = exposed.to_ascii_lowercase();
+            let exposed_norm = normalize_vocab_surface(exposed);
+            for (sec_lower, sec_norm) in &secrets {
+                if (!sec_lower.is_empty() && exposed_lower.contains(sec_lower))
+                    || (!sec_norm.is_empty() && exposed_norm.contains(sec_norm))
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
 }
 
 /// Read-only catalog of standalone vocabulary items consumed by `CoreEngine`.

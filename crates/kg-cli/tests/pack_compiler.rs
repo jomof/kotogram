@@ -329,6 +329,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["pack_count"], 19);
     assert_eq!(summary["unique_lp_count"], 377);
     assert_eq!(summary["item_count"], 1538);
+    assert_eq!(summary["vocab_item_count"], 113);
     assert_eq!(summary["slot_count"], 6231);
     assert_eq!(summary["verified_canonical_count"], 1538);
     assert_eq!(summary["false_nm_completions"], 0);
@@ -342,6 +343,62 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
 
     let items = pack_doc["items"].as_array().expect("items array");
     assert_eq!(items.len(), 1538);
+
+    let vocab_items = pack_doc["vocab_items"]
+        .as_array()
+        .expect("vocab_items array");
+    assert_eq!(vocab_items.len(), 113);
+    let mut seen_vocab_lps = BTreeSet::new();
+    for vi in vocab_items {
+        let vid = vi["vocab_item_id"].as_str().unwrap();
+        let lid = vi["lp_id"].as_str().unwrap();
+        assert!(
+            seen_vocab_lps.insert(lid.to_owned()),
+            "duplicate vocab LP {lid}"
+        );
+        assert!(matches!(
+            vi["lp_kind"].as_str().unwrap(),
+            "lexeme_sense" | "collocation" | "orthography"
+        ));
+        assert_eq!(vi["fixture_kind"], "production");
+        assert_eq!(vi["rubric_points_eligible"], false);
+        assert_eq!(vi["is_holdout"], false);
+        let prompt = vi["prompt_token"].as_str().unwrap();
+        assert!(!prompt.trim().is_empty(), "empty prompt_token on {vid}");
+        assert!(
+            !prompt.contains(lid) && !prompt.contains(vid),
+            "vocab prompt_token leaked ID on {vid}"
+        );
+        assert!(
+            !prompt.chars().any(|c| {
+                ('\u{3040}'..='\u{309F}').contains(&c)
+                    || ('\u{30A0}'..='\u{30FF}').contains(&c)
+                    || ('\u{3400}'..='\u{4DBF}').contains(&c)
+                    || ('\u{4E00}'..='\u{9FFF}').contains(&c)
+            }),
+            "vocab prompt_token leaked Japanese script on {vid}: {prompt}"
+        );
+        for field in ["accepted_surfaces", "accepted_readings"] {
+            for tok in vi[field].as_array().unwrap() {
+                let s = tok.as_str().unwrap();
+                assert!(
+                    !prompt
+                        .to_ascii_lowercase()
+                        .contains(&s.to_ascii_lowercase()),
+                    "vocab prompt_token leaked {s:?} on {vid}"
+                );
+            }
+        }
+        assert!(!vi["accepted_surfaces"].as_array().unwrap().is_empty());
+        assert!(!vi["canonical_display"].as_str().unwrap().is_empty());
+    }
+    assert!(
+        !seen_vocab_lps.contains("lp:lex.itasu.do-humble"),
+        "lp:lex.itasu.do-humble cue mentions Japanese confusable and must be skipped"
+    );
+    let loaded_engine =
+        kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
+    assert_eq!(loaded_engine.vocab_catalog().len(), 113);
 
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',

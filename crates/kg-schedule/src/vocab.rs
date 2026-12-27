@@ -15,11 +15,11 @@ use kg_contracts::{EvidenceChannel, VocabEvidenceKind};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ActiveLp, CandidateNewLp, ChronologicalDataset, ClockTick, DebtBudget, DebtDamping,
-    DueDebtItem, EvidenceEvent, EvidenceIngestor, EvidenceKind, IngestionOutcome, LpMacroKind,
-    LpRecord, Rating, ReviewObservation, SECONDS_PER_DAY, ScheduleError, ScheduleOutcome,
-    ScheduledAction, Scheduler, SelectionInput, SelectorConfig, TailFairnessCursor,
-    project_7d_debt_minutes, select_action,
+    ActiveLp, CandidateNewLp, ChronologicalDataset, ClockTick, ConfusableSiblingState,
+    ConfusableStatus, DebtBudget, DebtDamping, DueDebtItem, EvidenceEvent, EvidenceIngestor,
+    EvidenceKind, IngestionOutcome, LpMacroKind, LpRecord, Rating, ReviewObservation,
+    SECONDS_PER_DAY, ScheduleError, ScheduleOutcome, ScheduledAction, Scheduler, SelectionInput,
+    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
 };
 
 /// Empirical expected active seconds per standalone vocabulary turn (`5.0 s [prov]`).
@@ -36,6 +36,19 @@ pub const DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD: u32 = 2;
 
 /// Bounded additive utility weight for contextual reinforcement after Track L lapses (`[prov]`).
 pub const DEFAULT_REINFORCEMENT_BONUS_WEIGHT: f64 = 0.15;
+
+/// Minimum intervening session turns between standalone drills of the same LP (`[prov]`).
+pub const DEFAULT_MIN_INTERVENING_TURNS_SAME_LP: u64 = 2;
+
+/// Minimum contextual sentence turns between auto-interleaved standalone vocab turns (`[prov]`).
+pub const DEFAULT_MIN_SENTENCES_BETWEEN_VOCAB: u64 = 1;
+
+/// Interference spacing window for fragile confusable siblings on Track L (`48 h [prov]`).
+pub const DEFAULT_CONFUSABLE_SPACING_SECS: i64 = 48 * 3_600;
+
+/// Minimum delayed unaided recalls required on at least one sibling to relax confusable spacing
+/// inside an explicit `ConfusableDisambiguation` drill (§4.3 #3).
+pub const DEFAULT_MIN_CONTRAST_DELAYED_RECALLS: u32 = 2;
 
 /// Strict binary rating mapping for standalone vocabulary evidence (Track L).
 ///
@@ -456,7 +469,19 @@ pub fn select_vocab_action<S: Scheduler + ?Sized>(
     let vocab_only_new: Vec<CandidateNewLp> = input
         .eligible_new_vocab_lps
         .iter()
-        .filter(|c| c.macro_kind == LpMacroKind::Vocabulary)
+        .filter(|c| {
+            if c.macro_kind != LpMacroKind::Vocabulary {
+                return false;
+            }
+            if input.suppress_recent_production
+                && ingestor.is_suppressed_by_recent_production(&c.lp_id, input.now)
+            {
+                suppressed.insert(c.lp_id.clone());
+                false
+            } else {
+                true
+            }
+        })
         .cloned()
         .collect();
 
@@ -482,5 +507,253 @@ pub fn select_vocab_action<S: Scheduler + ?Sized>(
         optional_practice,
         contextual_tail_cursor: input.contextual_tail_cursor,
         damping: result.damping,
+    })
+}
+
+/// Bounded cadence and interference-spacing policy for automatic vocab interleaving (§4.1–§4.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InterleaveConfig {
+    /// Minimum intervening turns between standalone drills of the same LP (`>= 2`).
+    pub min_intervening_turns_same_lp: u64,
+    /// Minimum contextual sentence turns between auto-interleaved standalone vocab turns.
+    pub min_sentences_between_vocab: u64,
+    /// Spacing window (seconds) keeping fragile confusable siblings apart on Track L (`48 h`).
+    pub confusable_spacing_secs: i64,
+    /// Minimum delayed recalls on at least one sibling to allow `ConfusableDisambiguation`.
+    pub min_contrast_delayed_recalls: u32,
+}
+
+impl Default for InterleaveConfig {
+    fn default() -> Self {
+        Self {
+            min_intervening_turns_same_lp: DEFAULT_MIN_INTERVENING_TURNS_SAME_LP,
+            min_sentences_between_vocab: DEFAULT_MIN_SENTENCES_BETWEEN_VOCAB,
+            confusable_spacing_secs: DEFAULT_CONFUSABLE_SPACING_SECS,
+            min_contrast_delayed_recalls: DEFAULT_MIN_CONTRAST_DELAYED_RECALLS,
+        }
+    }
+}
+
+impl InterleaveConfig {
+    pub fn validate(&self) -> Result<(), ScheduleError> {
+        if self.confusable_spacing_secs < 0 {
+            return Err(ScheduleError::InvalidConfig {
+                reason: "confusable_spacing_secs must be >= 0".to_string(),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// Confusable-sibling spacing metadata for a candidate standalone vocabulary LP (§4.3 #3).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VocabConfusableGuard {
+    pub sibling_lp_ids: BTreeSet<String>,
+    pub is_contrast_disambiguation: bool,
+    pub self_delayed_recalls: u32,
+}
+
+/// Per-LP cadence metadata consulted by [`select_interleaved_vocab_action`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VocabCadenceMeta {
+    /// 1-based session turn index of the most recent standalone vocab deal for this LP.
+    pub last_standalone_turn: Option<u64>,
+    /// Most recent timestamp this LP was dealt as standalone vocab or graded contextually.
+    pub last_touched_at: Option<ClockTick>,
+    pub confusable: VocabConfusableGuard,
+}
+
+/// Returns `true` when `guard` violates the fragile-confusable 48 h spacing window (§4.3 #3).
+pub fn is_blocked_by_confusable_spacing(
+    config: &InterleaveConfig,
+    guard: &VocabConfusableGuard,
+    sibling_states: &BTreeMap<String, ConfusableSiblingState>,
+    now: ClockTick,
+) -> bool {
+    if config.confusable_spacing_secs <= 0 || guard.sibling_lp_ids.is_empty() {
+        return false;
+    }
+    for sib_id in &guard.sibling_lp_ids {
+        let Some(st) = sibling_states.get(sib_id) else {
+            continue;
+        };
+        if guard.is_contrast_disambiguation
+            && (guard.self_delayed_recalls >= config.min_contrast_delayed_recalls
+                || st.delayed_unaided_correct >= config.min_contrast_delayed_recalls)
+        {
+            continue;
+        }
+        if matches!(st.status, ConfusableStatus::New | ConfusableStatus::Lapsed)
+            && let Some(last) = st.last_seen_at
+            && now.elapsed_secs_since(last) < config.confusable_spacing_secs
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Input snapshot for deterministic automatic vocab interleaving (§4.1–§4.4).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InterleaveVocabInput<'a> {
+    pub selection: VocabSelectionInput<'a>,
+    /// Contextual sentence turns served since the last standalone vocab turn in this session.
+    pub sentences_since_last_vocab: u64,
+    /// Total turns (sentence + standalone vocab) served so far in this session.
+    pub total_turns_in_session: u64,
+    /// True when the immediately preceding turn in this session was a standalone vocab turn.
+    pub last_deal_was_vocab: bool,
+    /// True when at least one contextual sentence prompt is available to deal instead.
+    pub sentence_content_available: bool,
+    /// When `true` and contextual sentences are available, `EarlyConsolidation` defers back
+    /// to contextual sentences so only genuinely due or newly eligible Track L LPs interleave.
+    pub defer_early_consolidation_to_sentences: bool,
+    pub cadence_by_lp: &'a BTreeMap<String, VocabCadenceMeta>,
+    pub sibling_states: &'a BTreeMap<String, ConfusableSiblingState>,
+}
+
+/// Reason [`select_interleaved_vocab_action`] deferred back to contextual sentence production.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InterleaveSkipReason {
+    CadenceRatio,
+    NoEligibleVocab,
+    EarlyConsolidationDeferred,
+}
+
+/// Deterministic decision emitted by [`select_interleaved_vocab_action`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct InterleaveVocabDecision {
+    pub deal_vocab: bool,
+    pub skip_reason: Option<InterleaveSkipReason>,
+    pub selection: Option<VocabSelectionResult>,
+    pub blocked_by_cadence: BTreeSet<String>,
+    pub blocked_by_confusable: BTreeSet<String>,
+}
+
+/// Deterministically decide whether the next turn should be an auto-interleaved standalone
+/// vocabulary drill and, if so, which Track L LP to serve via [`select_vocab_action`].
+///
+/// Enforces bounded vocab-to-sentence cadence (no back-to-back vocab storms), `t_min_same_day`
+/// cooldown, `>= 2` intervening turns between standalone drills of the same LP, `ConfusableLink`
+/// 48 h spacing, contextual-pass suppression, combined `D_7,total` / `n_new_cap`, and strict
+/// `TailFairnessCursor` preservation.
+pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    selector_config: &SelectorConfig,
+    interleave_config: &InterleaveConfig,
+    ingestor: &DualTrackIngestor,
+    input: &InterleaveVocabInput<'_>,
+) -> Result<InterleaveVocabDecision, ScheduleError> {
+    selector_config.validate()?;
+    interleave_config.validate()?;
+
+    if input.sentence_content_available
+        && (input.last_deal_was_vocab
+            || input.sentences_since_last_vocab < interleave_config.min_sentences_between_vocab)
+    {
+        return Ok(InterleaveVocabDecision {
+            deal_vocab: false,
+            skip_reason: Some(InterleaveSkipReason::CadenceRatio),
+            selection: None,
+            blocked_by_cadence: BTreeSet::new(),
+            blocked_by_confusable: BTreeSet::new(),
+        });
+    }
+
+    let mut blocked_by_cadence = BTreeSet::new();
+    let mut blocked_by_confusable = BTreeSet::new();
+
+    let mut allow_lp = |lp_id: &str| -> bool {
+        let Some(meta) = input.cadence_by_lp.get(lp_id) else {
+            return true;
+        };
+        if let Some(last_turn) = meta.last_standalone_turn
+            && input.total_turns_in_session.saturating_sub(last_turn)
+                < interleave_config.min_intervening_turns_same_lp
+        {
+            blocked_by_cadence.insert(lp_id.to_owned());
+            return false;
+        }
+        if let Some(touched) = meta.last_touched_at
+            && input.selection.now.elapsed_secs_since(touched) < selector_config.t_min_same_day_secs
+        {
+            blocked_by_cadence.insert(lp_id.to_owned());
+            return false;
+        }
+        if is_blocked_by_confusable_spacing(
+            interleave_config,
+            &meta.confusable,
+            input.sibling_states,
+            input.selection.now,
+        ) {
+            blocked_by_confusable.insert(lp_id.to_owned());
+            return false;
+        }
+        true
+    };
+
+    let mut filtered_active: Vec<ActiveLp> = input
+        .selection
+        .active_vocab_lps
+        .iter()
+        .filter(|lp| allow_lp(&lp.lp_id))
+        .cloned()
+        .collect();
+    let mut filtered_new: Vec<CandidateNewLp> = input
+        .selection
+        .eligible_new_vocab_lps
+        .iter()
+        .filter(|c| allow_lp(&c.lp_id))
+        .cloned()
+        .collect();
+
+    if filtered_active.is_empty() && filtered_new.is_empty() {
+        if input.sentence_content_available
+            || (input.selection.active_vocab_lps.is_empty()
+                && input.selection.eligible_new_vocab_lps.is_empty())
+        {
+            return Ok(InterleaveVocabDecision {
+                deal_vocab: false,
+                skip_reason: Some(InterleaveSkipReason::NoEligibleVocab),
+                selection: None,
+                blocked_by_cadence,
+                blocked_by_confusable,
+            });
+        }
+        // Sentence catalog is empty and all vocab items are inside cooldown/spacing:
+        // allow `select_vocab_action` to fall back to `EarlyConsolidation` instead of idling.
+        filtered_active = input.selection.active_vocab_lps.to_vec();
+        filtered_new = input.selection.eligible_new_vocab_lps.to_vec();
+    }
+
+    let mut filtered_selection = input.selection.clone();
+    filtered_selection.active_vocab_lps = &filtered_active;
+    filtered_selection.eligible_new_vocab_lps = &filtered_new;
+
+    let result = select_vocab_action(scheduler, selector_config, ingestor, &filtered_selection)?;
+    let (deal_vocab, skip_reason) = match result.action {
+        ScheduledAction::DueReview { .. } | ScheduledAction::IntroduceNew { .. } => (true, None),
+        ScheduledAction::EarlyConsolidation { .. } => {
+            if input.sentence_content_available && input.defer_early_consolidation_to_sentences {
+                (
+                    false,
+                    Some(InterleaveSkipReason::EarlyConsolidationDeferred),
+                )
+            } else {
+                (true, None)
+            }
+        }
+        ScheduledAction::DeploymentMisconfigured { .. } => {
+            (false, Some(InterleaveSkipReason::NoEligibleVocab))
+        }
+    };
+
+    Ok(InterleaveVocabDecision {
+        deal_vocab,
+        skip_reason,
+        selection: Some(result),
+        blocked_by_cadence,
+        blocked_by_confusable,
     })
 }
