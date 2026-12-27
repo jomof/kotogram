@@ -383,9 +383,11 @@ name = "kg-corpus"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "kg-contracts",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "thiserror",
 ]
 
@@ -443,6 +445,18 @@ dependencies = [
 [[package]]
 name = "kg-sim"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "kg-cli",
+ "kg-grade",
+ "kg-input",
+ "kg-schedule",
+ "kg-store",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+]
 
 [[package]]
 name = "kg-store"
