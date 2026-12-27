@@ -1,0 +1,19 @@
+[package]
+name = "kg-grade"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pure-Rust constrained realization lattice partial-credit grader (CLI & WASM ready, zero JS deps)"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+wasm = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+kg-input = { path = "../kg-input" }
+serde_json = "1"

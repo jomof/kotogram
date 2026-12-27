@@ -1,0 +1,483 @@
+//! Shared contract-aligned types for the constrained realization lattice grader.
+//!
+//! All feedback is emitted as structured machine-readable codes (zero
+//! learner-facing prose; human-facing copy is owned exclusively by Claude
+//! Opus/Fable UX/Writer layers).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
+
+/// Immutable Learning Point identifier (aligned with `kg-contracts`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
+pub struct LpId(pub String);
+
+impl LpId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for LpId {
+    fn from(s: &str) -> Self {
+        Self(s.to_string())
+    }
+}
+
+impl From<String> for LpId {
+    fn from(s: String) -> Self {
+        Self(s)
+    }
+}
+
+impl fmt::Display for LpId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Identifier for a morphological/constituent slot in a realization lattice.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
+pub struct SlotId(pub String);
+
+impl SlotId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for SlotId {
+    fn from(s: &str) -> Self {
+        Self(s.to_string())
+    }
+}
+
+impl fmt::Display for SlotId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Identifier for one concrete realization option of a slot.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
+pub struct RealizationId(pub String);
+
+impl RealizationId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+}
+
+impl From<&str> for RealizationId {
+    fn from(s: &str) -> Self {
+        Self(s.to_string())
+    }
+}
+
+/// Register classification for Japanese realizations (no hardcoded gender stereotypes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum Register {
+    Casual,
+    Plain,
+    Polite,
+    Formal,
+    Written,
+    Kenjougo,
+    Sonkeigo,
+}
+
+impl Register {
+    pub fn as_branch_value(self) -> &'static str {
+        match self {
+            Register::Casual => "casual",
+            Register::Plain => "plain",
+            Register::Polite => "polite",
+            Register::Formal => "formal",
+            Register::Written => "written",
+            Register::Kenjougo => "kenjougo",
+            Register::Sonkeigo => "sonkeigo",
+        }
+    }
+}
+
+/// Prompt-level register requirement policy.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "kind", rename_all = "snake_case"))]
+pub enum RegisterPolicy {
+    /// Any register allowed; first register-tagged fill still locks cross-slot consistency.
+    #[default]
+    Any,
+    /// Preferred register earns target LP credit; listed alternates are accepted as valid
+    /// meaning (`meaning_ok`) with ZERO credit for preferred-only target LPs.
+    PreferredAllowAlternate {
+        preferred: Register,
+        allowed_alternates: Vec<Register>,
+        preferred_target_lps: Vec<LpId>,
+    },
+    /// Strict register requirement: mismatched registers are rejected and record
+    /// `UnaidedError` on `required_target_lps`.
+    Required {
+        required: Register,
+        required_target_lps: Vec<LpId>,
+    },
+}
+
+/// Typed per-LP evidence classification (exact 6 variants from Kotogram plan §6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum EvidenceKind {
+    /// First-attempt independent production in valid target span.
+    UnaidedCorrect,
+    /// Genuine failed recall — NEVER erased by a later retry in the same prompt.
+    UnaidedError,
+    /// Completed only after hint/partial reveal/scaffold.
+    AssistedOrHint,
+    /// Seen in intro or alternate accepted path, not required.
+    ExposedOnly,
+    /// Omitted or not tested (e.g. skipped optional slot or allowed alternate register) — no SRS update.
+    Unobserved,
+    /// Flagged valid unseen alternative pending Curator adjudication — neutral, no penalty.
+    AbstainUnseenAlt,
+}
+
+/// Directed ordering edge: in a single-turn multi-slot utterance, `before` must precede `after`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct OrderingConstraint {
+    pub before: SlotId,
+    pub after: SlotId,
+}
+
+/// One candidate realization of a lattice slot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct Realization {
+    pub id: RealizationId,
+    /// Accepted NFC surface realizations (e.g. `["きのう", "昨日"]`).
+    pub accepted_surfaces: Vec<String>,
+    /// Canonical surface rendered in the partial-fill display once filled.
+    pub canonical_display: String,
+    /// Optional register tag; locks branch key `"register"` when chosen.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub register: Option<Register>,
+    /// Additional branch constraints locked when this realization is chosen.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub branch_constraints: BTreeMap<String, String>,
+    /// Explicitly marks this realization as a non-target alternate meaning.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub is_alternate_only: bool,
+    /// LPs directly probed when this realization is produced.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub probed_lps: Vec<LpId>,
+    /// LPs exposed (not required) when this realization is chosen.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub exposed_lps: Vec<LpId>,
+    /// When `true`, matching this realization never fills the slot; instead it is
+    /// rejected as a known contrast near-miss attributing `UnaidedError` to `contrast_failed_lps`.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub is_contrast_near_miss: bool,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub contrast_failed_lps: Vec<LpId>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub contrast_code: Option<String>,
+}
+
+/// One morphological or syntactic slot in a realization lattice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct SlotSpec {
+    pub id: SlotId,
+    /// Canonical left-to-right display order for partial-fill rendering (`きのう ＿＿ のみました`).
+    pub display_order: usize,
+    /// Optional slots may remain unfilled when all required slots complete.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub optional: bool,
+    /// Blank placeholder displayed while unfilled (defaults to `"＿＿"`).
+    pub placeholder: String,
+    /// Lone-fragment guard: when `true`, `validate()` forbids bare particles/detached
+    /// auxiliaries as accepted realizations of this slot.
+    #[cfg_attr(feature = "serde", serde(default = "default_true"))]
+    pub requires_bound_host: bool,
+    /// Candidate realizations (primary, alternate, or contrast near-miss).
+    pub realizations: Vec<Realization>,
+}
+
+#[cfg(feature = "serde")]
+fn default_true() -> bool {
+    true
+}
+
+/// Multi-slot (including discontinuous) LP span binding.
+///
+/// For discontinuous constructions such as `[Clause]と言っても過言ではない`,
+/// `lp_id` only resolves to `UnaidedCorrect` once ALL `required_slots` have
+/// been filled unaided on a branch compatible with `required_branch`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct LpSpanBinding {
+    pub lp_id: LpId,
+    pub required_slots: Vec<SlotId>,
+    /// Optional branch key/value requirements (e.g. `register = polite`).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub required_branch: BTreeMap<String, String>,
+}
+
+/// Constrained realization lattice representing one target sentence prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct RealizationLattice {
+    pub lattice_id: String,
+    /// Explicitly marks technical fixtures (`true` -> 0 rubric pts).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub is_symbolic_fixture: bool,
+    pub register_policy: RegisterPolicy,
+    /// Punctuation appended to rendered sentence once complete (e.g. `"。"`).
+    pub terminal_punctuation: String,
+    pub slots: Vec<SlotSpec>,
+    /// Directed DAG edges governing valid single-turn multi-slot linear ordering.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub ordering: Vec<OrderingConstraint>,
+    /// Single-slot or discontinuous multi-slot LP span bindings.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub lp_bindings: Vec<LpSpanBinding>,
+}
+
+/// Validation errors returned by [`RealizationLattice::validate`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub enum LatticeValidationError {
+    NoSlots,
+    DuplicateSlotId(SlotId),
+    DuplicateRealizationId(RealizationId),
+    SlotHasNoFillableRealization(SlotId),
+    EmptyAcceptedSurface {
+        slot_id: SlotId,
+        realization_id: RealizationId,
+    },
+    UnknownSlotInOrdering(SlotId),
+    OrderingCycleDetected,
+    UnknownSlotInLpBinding {
+        lp_id: LpId,
+        slot_id: SlotId,
+    },
+    EmptyLpBinding(LpId),
+    /// Structural lone-fragment guard violation: a bound slot accepts a bare particle alone.
+    BareParticleAcceptedInBoundSlot {
+        slot_id: SlotId,
+        realization_id: RealizationId,
+        surface: String,
+    },
+}
+
+/// Built-in bare Japanese particle/detached-auxiliary token class guarded by the
+/// prompt-independent lone-fragment filter (same reply for every bare particle/auxiliary
+/// so the grader never acts as a per-prompt answer oracle).
+pub const BARE_PARTICLES: &[&str] = &[
+    "を", "が", "は", "に", "で", "へ", "と", "も", "の", "よ", "ね", "か", "から", "まで", "より",
+    "けど", "けれど", "ので", "のに", "でも", "ば", "て", "た", "だ", "です", "ます", "ました",
+    "ません", "ない", "なかった", "れる", "られる", "せる", "させる",
+];
+
+/// Returns `true` if `s` belongs to the prompt-independent bare particle / detached
+/// auxiliary token class.
+pub fn is_bare_particle(s: &str) -> bool {
+    BARE_PARTICLES.contains(&s)
+}
+
+impl RealizationLattice {
+    /// Validate lattice structural invariants:
+    /// - Unique slot & realization IDs
+    /// - Valid DAG ordering edges with zero cycles
+    /// - Valid LP span bindings
+    /// - Structural lone-fragment guard (no bound slot may accept a bare particle alone)
+    pub fn validate(&self) -> Result<(), LatticeValidationError> {
+        if self.slots.is_empty() {
+            return Err(LatticeValidationError::NoSlots);
+        }
+
+        let mut slot_ids = BTreeSet::new();
+        let mut real_ids = BTreeSet::new();
+
+        for slot in &self.slots {
+            if !slot_ids.insert(slot.id.clone()) {
+                return Err(LatticeValidationError::DuplicateSlotId(slot.id.clone()));
+            }
+            let mut fillable_count = 0usize;
+            for real in &slot.realizations {
+                if !real_ids.insert(real.id.clone()) {
+                    return Err(LatticeValidationError::DuplicateRealizationId(
+                        real.id.clone(),
+                    ));
+                }
+                if !real.is_contrast_near_miss {
+                    fillable_count += 1;
+                }
+                if real.accepted_surfaces.is_empty() {
+                    return Err(LatticeValidationError::EmptyAcceptedSurface {
+                        slot_id: slot.id.clone(),
+                        realization_id: real.id.clone(),
+                    });
+                }
+                for surf in &real.accepted_surfaces {
+                    if surf.trim().is_empty() {
+                        return Err(LatticeValidationError::EmptyAcceptedSurface {
+                            slot_id: slot.id.clone(),
+                            realization_id: real.id.clone(),
+                        });
+                    }
+                    if slot.requires_bound_host
+                        && !real.is_contrast_near_miss
+                        && is_bare_particle(surf.trim())
+                    {
+                        return Err(LatticeValidationError::BareParticleAcceptedInBoundSlot {
+                            slot_id: slot.id.clone(),
+                            realization_id: real.id.clone(),
+                            surface: surf.clone(),
+                        });
+                    }
+                }
+            }
+            if fillable_count == 0 {
+                return Err(LatticeValidationError::SlotHasNoFillableRealization(
+                    slot.id.clone(),
+                ));
+            }
+        }
+
+        // Validate ordering edges and run Kahn's algorithm to reject cycles.
+        let mut indegree: BTreeMap<&SlotId, usize> =
+            slot_ids.iter().map(|id| (id, 0usize)).collect();
+        let mut adj: BTreeMap<&SlotId, Vec<&SlotId>> = BTreeMap::new();
+
+        for edge in &self.ordering {
+            if !slot_ids.contains(&edge.before) {
+                return Err(LatticeValidationError::UnknownSlotInOrdering(
+                    edge.before.clone(),
+                ));
+            }
+            if !slot_ids.contains(&edge.after) {
+                return Err(LatticeValidationError::UnknownSlotInOrdering(
+                    edge.after.clone(),
+                ));
+            }
+            if edge.before == edge.after {
+                return Err(LatticeValidationError::OrderingCycleDetected);
+            }
+            adj.entry(&edge.before).or_default().push(&edge.after);
+            *indegree.entry(&edge.after).or_insert(0) += 1;
+        }
+
+        let mut queue: Vec<&SlotId> = indegree
+            .iter()
+            .filter_map(|(&id, &deg)| if deg == 0 { Some(id) } else { None })
+            .collect();
+        let mut visited = 0usize;
+        while let Some(u) = queue.pop() {
+            visited += 1;
+            if let Some(neighbors) = adj.get(u) {
+                for &v in neighbors {
+                    if let Some(deg) = indegree.get_mut(v) {
+                        *deg -= 1;
+                        if *deg == 0 {
+                            queue.push(v);
+                        }
+                    }
+                }
+            }
+        }
+        if visited != slot_ids.len() {
+            return Err(LatticeValidationError::OrderingCycleDetected);
+        }
+
+        for binding in &self.lp_bindings {
+            if binding.required_slots.is_empty() {
+                return Err(LatticeValidationError::EmptyLpBinding(
+                    binding.lp_id.clone(),
+                ));
+            }
+            for sid in &binding.required_slots {
+                if !slot_ids.contains(sid) {
+                    return Err(LatticeValidationError::UnknownSlotInLpBinding {
+                        lp_id: binding.lp_id.clone(),
+                        slot_id: sid.clone(),
+                    });
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Collect all target LPs declared across required slots, register policy, and LP bindings.
+    pub fn all_target_lps(&self) -> BTreeSet<LpId> {
+        let mut out = BTreeSet::new();
+        for binding in &self.lp_bindings {
+            out.insert(binding.lp_id.clone());
+        }
+        match &self.register_policy {
+            RegisterPolicy::Any => {}
+            RegisterPolicy::PreferredAllowAlternate {
+                preferred_target_lps,
+                ..
+            } => {
+                for lp in preferred_target_lps {
+                    out.insert(lp.clone());
+                }
+            }
+            RegisterPolicy::Required {
+                required_target_lps,
+                ..
+            } => {
+                for lp in required_target_lps {
+                    out.insert(lp.clone());
+                }
+            }
+        }
+        for slot in &self.slots {
+            if slot.optional {
+                continue;
+            }
+            for real in &slot.realizations {
+                if real.is_contrast_near_miss || real.is_alternate_only {
+                    continue;
+                }
+                let matches_primary_register = match &self.register_policy {
+                    RegisterPolicy::Any => true,
+                    RegisterPolicy::PreferredAllowAlternate { preferred, .. } => {
+                        real.register.is_none() || real.register == Some(*preferred)
+                    }
+                    RegisterPolicy::Required { required, .. } => {
+                        real.register.is_none() || real.register == Some(*required)
+                    }
+                };
+                if !matches_primary_register {
+                    continue;
+                }
+                for lp in &real.probed_lps {
+                    out.insert(lp.clone());
+                }
+            }
+        }
+        out
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "kg-input"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pure-Rust WanaKana-compatible romaji-to-kana input state machine (CLI & WASM ready, zero JS deps)"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+wasm = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+
+[dev-dependencies]
+serde_json = "1"
