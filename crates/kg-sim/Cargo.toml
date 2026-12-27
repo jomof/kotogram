@@ -1,0 +1,18 @@
+[package]
+name = "kg-sim"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Virtual-clock self-play harness (symbolic_fixture only; ready to plug into kg-rpc)"
+
+[lib]
+name = "kg_sim"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kg-sim"
+path = "src/main.rs"
+
+# Zero external dependencies: pure Rust std, offline-friendly, deterministic.
+# Ready to replace protocol/mock modules with `kg-contracts` / `kg-rpc` once merged.
+[dependencies]
