@@ -340,6 +340,23 @@ impl RealPreviewBackend {
         set.into_iter().collect()
     }
 
+    /// Returns strictly bounded review progress across all target LPs:
+    /// `sum_{lp in target_lps} min(unaided_correct_count(lp), required_unaided_correct_for_durable)`.
+    ///
+    /// Bounded above by `target_lps.len() * required_unaided_correct_for_durable`, so already-durable
+    /// re-reviews or non-target auxiliary LPs cannot mask a stuck target LP.
+    pub fn bounded_review_progress(&self) -> usize {
+        let req = self.config.required_unaided_correct_for_durable.max(1);
+        self.target_lps
+            .iter()
+            .map(|lp| {
+                self.engine.ingestor().record(&lp.0).map_or(0, |rec| {
+                    usize::try_from(rec.unaided_correct_count.min(req)).unwrap_or(usize::MAX)
+                })
+            })
+            .fold(0usize, usize::saturating_add)
+    }
+
     fn durable_lps(&self) -> Vec<LpId> {
         let req = self.config.required_unaided_correct_for_durable.max(1);
         self.target_lps
@@ -1152,6 +1169,10 @@ impl PrivilegedOracle for RealPreviewBackend {
         }
         out
     }
+
+    fn bounded_review_progress(&self) -> usize {
+        RealPreviewBackend::bounded_review_progress(self)
+    }
 }
 
 fn item_can_credit_lp(item: &PreviewItem, target_lp: &str) -> bool {
@@ -1656,6 +1677,20 @@ pub fn run_real_preview_suite_loaded(
         AttendanceRegime::MixedRealistic,
     ];
 
+    let total_lps: usize = loaded
+        .pack
+        .items
+        .iter()
+        .map(|item| item.target_lp.as_str())
+        .collect::<BTreeSet<_>>()
+        .len();
+    let total_pack_slots: usize = loaded
+        .pack
+        .items
+        .iter()
+        .map(|item| item.lattice.slots.len())
+        .sum();
+
     let mut privileged_runs = Vec::with_capacity(seeds.len());
     let mut blind_runs = Vec::with_capacity(seeds.len());
 
@@ -1667,10 +1702,12 @@ pub fn run_real_preview_suite_loaded(
             priv_store,
             RealPreviewConfig::privileged(seed),
         )?;
-        let priv_cfg = PrivilegedConfig::new(
+        let priv_cfg = PrivilegedConfig::for_pack(
             format!("preview:{}", &loaded.sha256[..12]),
             SimMode::FrozenOffline,
             seed,
+            total_lps,
+            total_pack_slots,
         );
         let tel = run_privileged_coverage(&mut priv_backend, &priv_cfg);
         let priv_metrics = priv_backend.real_metrics()?;

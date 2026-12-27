@@ -12,6 +12,22 @@ use crate::protocol::{
 };
 use crate::telemetry::{DeadlockReproducer, RunTelemetry};
 
+/// Baseline minimum step ceiling for small fixtures and unit tests.
+pub const DEFAULT_MIN_MAX_STEPS: usize = 2_000;
+/// Default consecutive zero-progress cycles before declaring a stall deadlock.
+pub const DEFAULT_MAX_STALLED_CYCLES: usize = 24;
+
+/// Computes a dynamic `max_steps` ceiling scaled to pack LP and slot complexity,
+/// keeping the `2_000` floor for small fixtures while giving comfortable headroom
+/// from `242`-LP preview packs through `1,500+`-LP full editions.
+pub fn scaled_max_steps(total_lps: usize, total_pack_slots: usize) -> usize {
+    DEFAULT_MIN_MAX_STEPS.max(
+        total_lps
+            .saturating_mul(24)
+            .saturating_add(total_pack_slots.saturating_mul(4)),
+    )
+}
+
 /// Configuration for a privileged coverage run.
 #[derive(Debug, Clone)]
 pub struct PrivilegedConfig {
@@ -28,8 +44,22 @@ impl PrivilegedConfig {
             seed,
             mode,
             fixture_name: fixture_name.into(),
-            max_steps: 2_000,
-            max_stalled_cycles: 24,
+            max_steps: DEFAULT_MIN_MAX_STEPS,
+            max_stalled_cycles: DEFAULT_MAX_STALLED_CYCLES,
+        }
+    }
+
+    /// Creates a configuration whose `max_steps` ceiling scales dynamically with pack LP and slot counts.
+    pub fn for_pack(
+        fixture_name: impl Into<String>,
+        mode: SimMode,
+        seed: u64,
+        total_lps: usize,
+        total_pack_slots: usize,
+    ) -> Self {
+        Self {
+            max_steps: scaled_max_steps(total_lps, total_pack_slots),
+            ..Self::new(fixture_name, mode, seed)
         }
     }
 }
@@ -45,9 +75,22 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
     let mut trace: Vec<CommandRecord> = Vec::new();
     let mut step = 0usize;
     let mut stalled_cycles = 0usize;
-    let mut prev_progress = (0usize, 0usize);
 
-    while step < cfg.max_steps {
+    let initial_oracle = backend.oracle_snapshot();
+    let effective_max_steps = if cfg.max_steps == DEFAULT_MIN_MAX_STEPS {
+        // Scale unmodified `PrivilegedConfig::new` defaults with LP count while honoring
+        // explicit caller overrides (both smaller timeout ceilings and `for_pack` budgets).
+        DEFAULT_MIN_MAX_STEPS.max(initial_oracle.total_lps.saturating_mul(64))
+    } else {
+        cfg.max_steps
+    };
+    let mut prev_progress = (
+        initial_oracle.introduced_lps.len(),
+        backend.bounded_review_progress(),
+        initial_oracle.durable_lps.len(),
+    );
+
+    while step < effective_max_steps {
         step += 1;
         let req = ids.next_id();
         let next_res = backend.session_next(&req, rev);
@@ -266,9 +309,20 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                 // Advance virtual clock realistically to the next pending ticket or review window
                 // (never force-skipping into invalid future states).
                 let oracle = backend.oracle_snapshot();
-                let cur_progress = (oracle.introduced_lps.len(), oracle.durable_lps.len());
-                if cur_progress > prev_progress {
-                    prev_progress = cur_progress;
+                let cur_progress = (
+                    oracle.introduced_lps.len(),
+                    backend.bounded_review_progress(),
+                    oracle.durable_lps.len(),
+                );
+                let made_progress = cur_progress.0 > prev_progress.0
+                    || cur_progress.1 > prev_progress.1
+                    || cur_progress.2 > prev_progress.2;
+                if made_progress {
+                    prev_progress = (
+                        prev_progress.0.max(cur_progress.0),
+                        prev_progress.1.max(cur_progress.1),
+                        prev_progress.2.max(cur_progress.2),
+                    );
                     stalled_cycles = 0;
                     // Small realistic pause between items.
                     clock.advance(60);
@@ -354,7 +408,7 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
         deadlock: Some(build_minimal_repro(
             cfg,
             clock.now_secs(),
-            format!("max_steps_exceeded_{}", cfg.max_steps),
+            format!("max_steps_exceeded_{effective_max_steps}"),
             &oracle.introduced_lps,
             &blocked,
             diagnoses,

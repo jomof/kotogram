@@ -435,6 +435,10 @@ pub trait PrivilegedOracle {
     fn oracle_snapshot(&self) -> OracleSnapshot;
     /// Optional minimal reproducer helper: returns a reduced fixture description for deadlocks.
     fn diagnose_blockers(&self) -> Vec<BlockerDiagnosis>;
+    /// Strictly bounded review-progress counter (bounded above by `total_lps * required_durable`).
+    fn bounded_review_progress(&self) -> usize {
+        0
+    }
 }
 
 /// Exact structural diagnosis emitted on a forced deadlock.
