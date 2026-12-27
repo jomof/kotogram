@@ -1,5 +1,7 @@
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::collections::{BTreeMap, VecDeque};
+use std::ffi::OsString;
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
 
 use redb::backends::InMemoryBackend;
 use redb::{ConcurrencyMode, Database, ReadableDatabase, ReadableTable, TableDefinition};
@@ -258,17 +260,6 @@ impl RedbEventStore {
         write_txn.commit()?;
         Ok(())
     }
-
-    fn read_commands(&self, profile_id: &str) -> Result<Vec<CommandCommitRecord>, StoreError> {
-        let read_txn = self.db.begin_read()?;
-        let tbl = read_txn.open_table(COMMANDS_TABLE)?;
-        let mut out = Vec::new();
-        for item in tbl.range((profile_id, 0u64)..=(profile_id, u64::MAX))? {
-            let (_, v) = item?;
-            out.push(serde_json::from_slice(v.value())?);
-        }
-        Ok(out)
-    }
 }
 
 impl EventStore for RedbEventStore {
@@ -314,7 +305,7 @@ impl EventStore for RedbEventStore {
             let mut rev_tbl = write_txn.open_table(SESSION_REV_TABLE)?;
             let mut cp_tbl = write_txn.open_table(CHECKPOINTS_TABLE)?;
 
-            // Step 1: Check request_id idempotency BEFORE session_rev so retries of an
+            // Check request_id idempotency BEFORE session_rev so retries of an
             // already-committed command replay the original response instead of falsely
             // failing with SessionRevConflict.
             let idemp_key = (input.profile_id.as_str(), input.request_id.as_bytes());
@@ -333,7 +324,7 @@ impl EventStore for RedbEventStore {
                 });
             }
 
-            // Step 2: Optimistic concurrency check on session_rev.
+            // Verify optimistic concurrency precondition on session_rev.
             let current_rev = rev_tbl
                 .get((input.profile_id.as_str(), input.session_id.as_str()))?
                 .map(|g| g.value())
@@ -345,7 +336,7 @@ impl EventStore for RedbEventStore {
                 });
             }
 
-            // Step 3: Allocate strictly monotonic per-profile event_seq and commit_seq.
+            // Allocate strictly monotonic per-profile event_seq and commit_seq.
             let last_event_seq = events_tbl
                 .range((input.profile_id.as_str(), 0u64)..=(input.profile_id.as_str(), u64::MAX))?
                 .next_back()
@@ -418,7 +409,7 @@ impl EventStore for RedbEventStore {
                 new_session_rev,
             )?;
 
-            // Step 4: Automatic periodic checkpointing to bound cold replay work.
+            // Persist a periodic checkpoint to bound cold replay work.
             if self.config.auto_checkpoint_every > 0 {
                 let existing_cp = cp_tbl
                     .get(input.profile_id.as_str())?
@@ -493,35 +484,7 @@ impl EventStore for RedbEventStore {
         let read_txn = self.db.begin_read()?;
         let cp_tbl = read_txn.open_table(CHECKPOINTS_TABLE)?;
         let events_tbl = read_txn.open_table(EVENTS_TABLE)?;
-
-        let (mut projection, after_seq) = match cp_tbl.get(profile_id)? {
-            Some(bytes) => {
-                let cp: Checkpoint = serde_json::from_slice(bytes.value())?;
-                if cp.schema_version == CHECKPOINT_SCHEMA_VERSION {
-                    let seq = cp.checkpoint_event_seq;
-                    (cp.projection, seq)
-                } else {
-                    (ProfileProjection::empty(profile_id), 0)
-                }
-            }
-            None => (ProfileProjection::empty(profile_id), 0),
-        };
-
-        let start = after_seq.saturating_add(1);
-        for item in events_tbl.range((profile_id, start)..=(profile_id, u64::MAX))? {
-            let (_, v) = item?;
-            let ev: StoredEvent = serde_json::from_slice(v.value())?;
-            if ev.seq != projection.last_event_seq + 1 {
-                return Err(StoreError::CorruptLog(format!(
-                    "expected event seq {}, found {}",
-                    projection.last_event_seq + 1,
-                    ev.seq
-                )));
-            }
-            projection.apply_event(&ev);
-        }
-
-        Ok(projection)
+        fold_projection(profile_id, &cp_tbl, &events_tbl)
     }
 
     fn rebuild_projection_from_scratch(
@@ -545,19 +508,21 @@ impl EventStore for RedbEventStore {
 
     fn save_checkpoint(&self, profile_id: &str) -> Result<Checkpoint, StoreError> {
         validate_id("profile_id", profile_id)?;
-        let projection = self.load_projection(profile_id)?;
-        let checkpoint = Checkpoint {
-            schema_version: CHECKPOINT_SCHEMA_VERSION,
-            profile_id: profile_id.to_owned(),
-            checkpoint_event_seq: projection.last_event_seq,
-            projection,
-        };
-        let bytes = serde_json::to_vec(&checkpoint)?;
         let write_txn = self.db.begin_write()?;
-        {
+        let checkpoint = {
             let mut cp_tbl = write_txn.open_table(CHECKPOINTS_TABLE)?;
+            let events_tbl = write_txn.open_table(EVENTS_TABLE)?;
+            let projection = fold_projection(profile_id, &cp_tbl, &events_tbl)?;
+            let checkpoint = Checkpoint {
+                schema_version: CHECKPOINT_SCHEMA_VERSION,
+                profile_id: profile_id.to_owned(),
+                checkpoint_event_seq: projection.last_event_seq,
+                projection,
+            };
+            let bytes = serde_json::to_vec(&checkpoint)?;
             cp_tbl.insert(profile_id, bytes.as_slice())?;
-        }
+            checkpoint
+        };
         write_txn.commit()?;
         Ok(checkpoint)
     }
@@ -572,9 +537,25 @@ impl EventStore for RedbEventStore {
     }
 
     fn export_profile(&self, profile_id: &str) -> Result<ProfileExport, StoreError> {
-        let projection = self.load_projection(profile_id)?;
-        let events = self.read_events(profile_id, 0)?;
-        let command_commits = self.read_commands(profile_id)?;
+        let read_txn = self.db.begin_read()?;
+        let cp_tbl = read_txn.open_table(CHECKPOINTS_TABLE)?;
+        let events_tbl = read_txn.open_table(EVENTS_TABLE)?;
+        let commands_tbl = read_txn.open_table(COMMANDS_TABLE)?;
+
+        let projection = fold_projection(profile_id, &cp_tbl, &events_tbl)?;
+
+        let mut events = Vec::new();
+        for item in events_tbl.range((profile_id, 1u64)..=(profile_id, u64::MAX))? {
+            let (_, v) = item?;
+            events.push(serde_json::from_slice(v.value())?);
+        }
+
+        let mut command_commits = Vec::new();
+        for item in commands_tbl.range((profile_id, 0u64)..=(profile_id, u64::MAX))? {
+            let (_, v) = item?;
+            command_commits.push(serde_json::from_slice(v.value())?);
+        }
+
         Ok(ProfileExport {
             schema: "kotogram-profile-export/v1".to_owned(),
             profile_id: profile_id.to_owned(),
@@ -659,8 +640,144 @@ fn validate_id(field: &str, value: &str) -> Result<(), StoreError> {
     Ok(())
 }
 
+fn fold_projection<C, E>(
+    profile_id: &str,
+    cp_tbl: &C,
+    events_tbl: &E,
+) -> Result<ProfileProjection, StoreError>
+where
+    C: ReadableTable<&'static str, &'static [u8]>,
+    E: ReadableTable<(&'static str, u64), &'static [u8]>,
+{
+    let (mut projection, after_seq) = match cp_tbl.get(profile_id)? {
+        Some(bytes) => {
+            let cp: Checkpoint = serde_json::from_slice(bytes.value())?;
+            if cp.schema_version == CHECKPOINT_SCHEMA_VERSION {
+                let seq = cp.checkpoint_event_seq;
+                (cp.projection, seq)
+            } else {
+                (ProfileProjection::empty(profile_id), 0)
+            }
+        }
+        None => (ProfileProjection::empty(profile_id), 0),
+    };
+
+    let start = after_seq.saturating_add(1);
+    for item in events_tbl.range((profile_id, start)..=(profile_id, u64::MAX))? {
+        let (_, v) = item?;
+        let ev: StoredEvent = serde_json::from_slice(v.value())?;
+        if ev.seq != projection.last_event_seq + 1 {
+            return Err(StoreError::CorruptLog(format!(
+                "expected event seq {}, found {}",
+                projection.last_event_seq + 1,
+                ev.seq
+            )));
+        }
+        projection.apply_event(&ev);
+    }
+
+    Ok(projection)
+}
+
+const MAX_SYMLINK_DEPTH: usize = 40;
+
+enum PathStep {
+    Prefix(OsString),
+    Root,
+    Parent,
+    Normal(OsString),
+}
+
+fn push_components_front(queue: &mut VecDeque<PathStep>, path: &Path) {
+    let steps: Vec<PathStep> = path
+        .components()
+        .filter_map(|comp| match comp {
+            Component::Prefix(p) => Some(PathStep::Prefix(p.as_os_str().to_owned())),
+            Component::RootDir => Some(PathStep::Root),
+            Component::CurDir => None,
+            Component::ParentDir => Some(PathStep::Parent),
+            Component::Normal(seg) => Some(PathStep::Normal(seg.to_owned())),
+        })
+        .collect();
+    for step in steps.into_iter().rev() {
+        queue.push_front(step);
+    }
+}
+
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => out.push(p.as_os_str()),
+            Component::RootDir => out.push(comp.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(seg) => out.push(seg),
+        }
+    }
+    out
+}
+
+fn resolve_with_symlinks(abs: &Path) -> Result<PathBuf, StoreError> {
+    let mut current = PathBuf::new();
+    let mut queue = VecDeque::new();
+    push_components_front(&mut queue, abs);
+    let mut symlink_hops = 0usize;
+
+    while let Some(step) = queue.pop_front() {
+        match step {
+            PathStep::Prefix(p) => current.push(p),
+            PathStep::Root => current.push(Component::RootDir.as_os_str()),
+            PathStep::Parent => {
+                current.pop();
+            }
+            PathStep::Normal(seg) => {
+                let candidate = current.join(seg);
+                match std::fs::symlink_metadata(&candidate) {
+                    Ok(meta) if meta.file_type().is_symlink() => {
+                        symlink_hops += 1;
+                        if symlink_hops > MAX_SYMLINK_DEPTH {
+                            return Err(StoreError::Io(std::io::Error::new(
+                                ErrorKind::InvalidInput,
+                                format!("too many levels of symbolic links: {}", abs.display()),
+                            )));
+                        }
+                        let target = std::fs::read_link(&candidate)?;
+                        if target.is_absolute() {
+                            current.clear();
+                        }
+                        push_components_front(&mut queue, &target);
+                    }
+                    Ok(_) => current = candidate,
+                    Err(err) if err.kind() == ErrorKind::NotFound => current = candidate,
+                    Err(err) => return Err(err.into()),
+                }
+            }
+        }
+    }
+
+    Ok(current)
+}
+
+fn has_git_ancestor(path: &Path) -> Result<bool, StoreError> {
+    for ancestor in path.ancestors() {
+        if ancestor.as_os_str().is_empty() {
+            continue;
+        }
+        match std::fs::symlink_metadata(ancestor.join(".git")) {
+            Ok(_) => return Ok(true),
+            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(err) => return Err(err.into()),
+        }
+    }
+    Ok(false)
+}
+
 /// Verify that `path` does not reside inside any Git repository worktree (neither a normal
-/// clone with `.git/` nor a worktree with a `.git` file).
+/// clone with `.git/` nor a worktree with a `.git` file), including through existing or
+/// dangling symlinks (files or directories) and `..` segments over missing directories.
 pub fn ensure_outside_git_repo(path: &Path) -> Result<(), StoreError> {
     let abs = if path.is_absolute() {
         path.to_path_buf()
@@ -668,29 +785,13 @@ pub fn ensure_outside_git_repo(path: &Path) -> Result<(), StoreError> {
         std::env::current_dir()?.join(path)
     };
 
-    // Walk ancestors from the parent directory (or path itself if it's already an existing dir).
-    let start: PathBuf = if abs.is_dir() {
-        abs.clone()
-    } else {
-        abs.parent().unwrap_or_else(|| Path::new("/")).to_path_buf()
-    };
+    if has_git_ancestor(&normalize_lexical(&abs))? {
+        return Err(StoreError::PrivateStateInsideGitRepo { path: abs });
+    }
 
-    // Canonicalize the deepest existing ancestor to catch symlinks pointing into a repo.
-    let mut probe = start.as_path();
-    let canonical_anchor = loop {
-        if probe.exists() {
-            break probe.canonicalize()?;
-        }
-        match probe.parent() {
-            Some(parent) => probe = parent,
-            None => break PathBuf::from("/"),
-        }
-    };
-
-    for ancestor in canonical_anchor.ancestors() {
-        if ancestor.join(".git").exists() {
-            return Err(StoreError::PrivateStateInsideGitRepo { path: abs });
-        }
+    let resolved = resolve_with_symlinks(&abs)?;
+    if has_git_ancestor(&resolved)? {
+        return Err(StoreError::PrivateStateInsideGitRepo { path: abs });
     }
 
     Ok(())

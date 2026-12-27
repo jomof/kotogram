@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod error;
 pub mod model;
 pub mod redb_store;
@@ -470,7 +472,7 @@ mod tests {
 
         let store = Arc::new(RedbEventStore::in_memory().unwrap());
 
-        // Phase 1: 8 threads race with the SAME request_id -> 1 Committed, 7 IdempotentReplay.
+        // Eight threads race with the same request_id: expect 1 Committed and 7 IdempotentReplay.
         let shared_req = Uuid::new_v4();
         let barrier1 = Arc::new(Barrier::new(8));
         let mut handles = Vec::new();
@@ -509,8 +511,8 @@ mod tests {
         assert_eq!(replayed, 7);
         assert_eq!(store.read_events("race-learner", 0).unwrap().len(), 1);
 
-        // Phase 2: 8 threads race with DISTINCT request_ids at expected_session_rev=1
-        // -> exactly 1 Committed, 7 SessionRevConflict.
+        // Eight threads race with distinct request_ids at expected_session_rev=1:
+        // expect 1 Committed and 7 SessionRevConflict.
         let barrier2 = Arc::new(Barrier::new(8));
         let mut race_handles = Vec::new();
         for idx in 0..8 {
