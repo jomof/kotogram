@@ -1,0 +1,1244 @@
+/**
+ * @fileoverview Live Node v24 sidecar stdio & HTTP round-trip tests (pure built-in `node:test`).
+ *
+ * Covers SC-02 (partial slot fill -> live `kg rpc` SIGKILL -> clean restart, exact resume,
+ * idempotent `request_id` replay, zero duplicate credit), SC-04 (fail-closed token auth on
+ * startup & `POST /api/rpc`), SC-05 (live `GET /kg-play.js` byte-identical to `web/kg-play.js`
+ * and `sidecar/sidecars/kotogram/kg-play.js`), and zero pre-close canary/key leaks across HTTP
+ * responses, stdout, and stderr.
+ *
+ * Honesty boundary: Live sandboxed Jetski host checks (SC-01, SC-03, SC-06, SC-07, SC-08)
+ * remain UNVERIFIED outside a live Jetski host runtime (`rubric_points: 0`).
+ */
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { KgRpcBridge } from './rpc_bridge.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(__dirname, '..', '..', '..');
+const MAIN_MJS = join(__dirname, 'main.mjs');
+const WEB_KG_PLAY_JS = join(REPO_ROOT, 'web', 'kg-play.js');
+const SIDECAR_KG_PLAY_JS = join(__dirname, 'kg-play.js');
+const SIDECAR_INDEX_HTML = join(__dirname, 'index.html');
+const SIDECAR_STYLES_CSS = join(__dirname, 'styles.css');
+
+const FORBIDDEN_PRE_CLOSE_KEYS = new Set([
+  'prompt_id',
+  'slot_count',
+  'display_mask',
+  'target_lp_ids',
+  'lp_id',
+  'lp_ids',
+  'matched_slot',
+  'slot_id',
+  'slot_ids',
+  'hint_target_slot',
+  'hint_target_lp',
+  'recorded_evidence',
+  'recorded_evidence_count',
+  'closure_evidence',
+  'answer_key',
+  'expected_token',
+  'expected_tokens',
+  'lattice_id',
+]);
+
+const ITEM1_PRE_CLOSE_CANARIES = [
+  'CANARY_SC_ITEM_01',
+  'lp:CANARY_SC_TARGET_01',
+  'CANARY_SC_HINT_01',
+  'CANARY_SC_ANSWER_01',
+  'sym:CANARY_SC_LAT_01',
+  'lp:CANARY_SC_REG_01',
+  'CANARY_SC_SLOT_A',
+  'CANARY_SC_SLOT_B',
+  'CANARY_SC_REAL_A1',
+  'CANARY_SC_REAL_B1',
+  'lp:CANARY_SC_PROBED_A',
+  'lp:CANARY_SC_BIND_01',
+  'ぽぱ',
+];
+
+const ITEM2_PRE_CLOSE_CANARIES = [
+  'CANARY_SC_ITEM_02',
+  'lp:CANARY_SC_TARGET_02',
+  'CANARY_SC_ANSWER_02',
+  'sym:CANARY_SC_LAT_02',
+  'CANARY_SC_SLOT_C',
+  'CANARY_SC_REAL_C1',
+  'ぬね',
+];
+
+const ALL_PRE_CLOSE_LOG_CANARIES = [
+  ...ITEM1_PRE_CLOSE_CANARIES,
+  'ぱぴ',
+  ...ITEM2_PRE_CLOSE_CANARIES,
+  'CANARY_SC_HINT_02',
+];
+
+function syntheticCanaryPack() {
+  return {
+    schema: 'kotogram-dev-preview/v1',
+    author: 'symbolic_fixture',
+    rubric_points: 0,
+    labels: {
+      preview: 'LBL_PREVIEW',
+      teach: 'LBL_TEACH',
+      example: 'LBL_EXAMPLE',
+      practice: 'LBL_PRACTICE',
+      so_far: 'LBL_SO_FAR',
+      more_needed: '[LBL_MORE]',
+      placed: 'LBL_PLACED',
+      not_placed: 'LBL_NOT_PLACED',
+      duplicate: 'LBL_DUPLICATE',
+      bind: 'LBL_BIND',
+      register_mismatch: 'LBL_REG_MISMATCH',
+      order: 'LBL_ORDER',
+      complete: 'LBL_COMPLETE',
+      hint: 'LBL_HINT',
+      answer: 'LBL_ANSWER',
+      challenge: 'LBL_CHALLENGE',
+      actions: 'LBL_ACTIONS :hint :giveup :challenge :next :quit',
+      continue: 'LBL_CONTINUE',
+      stop: 'LBL_STOP',
+      again: 'LBL_AGAIN',
+      saved: 'LBL_SAVED',
+      review: 'LBL_REVIEW',
+    },
+    items: [
+      {
+        id: 'CANARY_SC_ITEM_01',
+        target_lp: 'lp:CANARY_SC_TARGET_01',
+        explanation: 'CANARY_SC_EXP_01',
+        example: 'CANARY_SC_EX_01',
+        prompt: 'PROMPT_SC_01',
+        support: ['SUP_SC_01'],
+        hint: 'CANARY_SC_HINT_01',
+        answer: 'CANARY_SC_ANSWER_01',
+        lattice: {
+          lattice_id: 'sym:CANARY_SC_LAT_01',
+          is_symbolic_fixture: true,
+          register_policy: {
+            kind: 'required',
+            required: 'polite',
+            required_target_lps: ['lp:CANARY_SC_REG_01'],
+          },
+          terminal_punctuation: '。',
+          slots: [
+            {
+              id: 'CANARY_SC_SLOT_A',
+              display_order: 0,
+              optional: false,
+              placeholder: '',
+              requires_bound_host: true,
+              realizations: [
+                {
+                  id: 'CANARY_SC_REAL_A1',
+                  accepted_surfaces: ['ぱぴ'],
+                  canonical_display: 'ぱぴ',
+                  probed_lps: ['lp:CANARY_SC_PROBED_A'],
+                },
+              ],
+            },
+            {
+              id: 'CANARY_SC_SLOT_B',
+              display_order: 1,
+              optional: false,
+              placeholder: '',
+              requires_bound_host: true,
+              realizations: [
+                {
+                  id: 'CANARY_SC_REAL_B1',
+                  accepted_surfaces: ['ぽぱ'],
+                  canonical_display: 'ぽぱ',
+                  register: 'polite',
+                  probed_lps: ['lp:CANARY_SC_TARGET_01'],
+                },
+              ],
+            },
+          ],
+          ordering: [{ before: 'CANARY_SC_SLOT_A', after: 'CANARY_SC_SLOT_B' }],
+          lp_bindings: [
+            {
+              lp_id: 'lp:CANARY_SC_BIND_01',
+              required_slots: ['CANARY_SC_SLOT_A', 'CANARY_SC_SLOT_B'],
+            },
+          ],
+        },
+      },
+      {
+        id: 'CANARY_SC_ITEM_02',
+        target_lp: 'lp:CANARY_SC_TARGET_02',
+        explanation: 'CANARY_SC_EXP_02',
+        example: 'CANARY_SC_EX_02',
+        prompt: 'PROMPT_SC_02',
+        support: [],
+        hint: 'CANARY_SC_HINT_02',
+        answer: 'CANARY_SC_ANSWER_02',
+        lattice: {
+          lattice_id: 'sym:CANARY_SC_LAT_02',
+          is_symbolic_fixture: true,
+          register_policy: { kind: 'any' },
+          terminal_punctuation: '',
+          slots: [
+            {
+              id: 'CANARY_SC_SLOT_C',
+              display_order: 0,
+              optional: false,
+              placeholder: '',
+              requires_bound_host: true,
+              realizations: [
+                {
+                  id: 'CANARY_SC_REAL_C1',
+                  accepted_surfaces: ['ぬね'],
+                  canonical_display: 'ぬね',
+                  probed_lps: ['lp:CANARY_SC_TARGET_02'],
+                },
+              ],
+            },
+          ],
+          ordering: [],
+          lp_bindings: [],
+        },
+      },
+    ],
+  };
+}
+
+function resolveKgBinary() {
+  const candidates = [
+    process.env.KOTOGRAM_BIN,
+    process.env.CARGO_BIN_EXE_kg,
+    process.env.CARGO_TARGET_DIR ? join(process.env.CARGO_TARGET_DIR, 'debug', 'kg') : null,
+    join(REPO_ROOT, 'target', 'debug', 'kg'),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return resolve(candidate);
+    }
+  }
+  throw new Error(
+    `Could not locate compiled kg binary (checked KOTOGRAM_BIN, CARGO_TARGET_DIR, target/debug/kg)`
+  );
+}
+
+const tempDirsToCleanup = new Set();
+const liveProcsToCleanup = new Set();
+
+function makeScratchDir(prefix) {
+  const base =
+    process.env.KOTOGRAM_TEST_TMPDIR && existsSync(process.env.KOTOGRAM_TEST_TMPDIR)
+      ? resolve(process.env.KOTOGRAM_TEST_TMPDIR)
+      : tmpdir();
+  const dir = mkdtempSync(join(base, prefix));
+  tempDirsToCleanup.add(dir);
+  return dir;
+}
+
+/**
+ * Resolves the Jetski `sidecar_sdk` ESM loader (`register_loader.js`) so `main.mjs`
+ * runs against the real installed `sidecar_sdk` whenever present. Only when running
+ * in a clean container without Jetski installed (and when KOTOGRAM_REQUIRE_REAL_SIDECAR_SDK
+ * is not '1') does it create an ephemeral pure-Node fallback loader under `/tmp`.
+ */
+function resolveSidecarSdkLoader() {
+  const candidates = [
+    process.env.KOTOGRAM_SIDECAR_SDK_LOADER,
+    process.env.ANTIGRAVITY_APP_DATA_DIR
+      ? join(
+          process.env.ANTIGRAVITY_APP_DATA_DIR,
+          'lib',
+          'node_modules',
+          'sidecar_sdk',
+          'register_loader.js'
+        )
+      : null,
+    join(homedir(), '.gemini', 'jetski', 'lib', 'node_modules', 'sidecar_sdk', 'register_loader.js'),
+    join(
+      homedir(),
+      '.gemini',
+      'antigravity',
+      'lib',
+      'node_modules',
+      'sidecar_sdk',
+      'register_loader.js'
+    ),
+  ].filter(Boolean);
+
+  for (const loaderPath of candidates) {
+    const indexPath = join(dirname(loaderPath), 'index.mjs');
+    if (existsSync(loaderPath) && existsSync(indexPath)) {
+      return {
+        loaderUrl: pathToFileURL(resolve(loaderPath)).href,
+        source: 'real-jetski-sidecar-sdk',
+      };
+    }
+  }
+
+  if (process.env.KOTOGRAM_REQUIRE_REAL_SIDECAR_SDK === '1') {
+    throw new Error('Real Jetski sidecar_sdk register_loader.js not found');
+  }
+
+  const shimDir = makeScratchDir('kg-sidecar-sdk-shim-');
+  const indexFile = join(shimDir, 'index.mjs');
+  const resolverFile = join(shimDir, 'esm_resolver.js');
+  const registerFile = join(shimDir, 'register_loader.js');
+
+  writeFileSync(
+    indexFile,
+    `import { createServer } from 'node:http';
+const BIND_HOST = '127.0.0.1';
+export class Response {
+  constructor(body, { contentType = 'text/plain', status = 200, headers } = {}) {
+    this.body = body;
+    this.contentType = contentType;
+    this.status = status;
+    this.headers = headers;
+  }
+}
+export class SidecarApp {
+  #token;
+  #port;
+  #server;
+  #pages = new Map();
+  #apis = new Map();
+  constructor() {
+    const lsAddr = process.env.ANTIGRAVITY_LS_ADDRESS;
+    const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
+    const portStr = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
+    if (!lsAddr || !csrf || !portStr) {
+      throw new Error('Missing required sidecar environment variables');
+    }
+    this.#token = process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN;
+    this.#port = parseInt(portStr, 10);
+  }
+  page(path, handler) { this.#pages.set(path, handler); }
+  api(path, handler, method = 'POST') {
+    if (!this.#apis.has(path)) this.#apis.set(path, new Map());
+    this.#apis.get(path).set(method.toUpperCase(), handler);
+  }
+  run() {
+    this.#pages.set('/preload.js', () => '// test preload shim\\n');
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url, \`http://localhost:\${this.#port}\`);
+      if (req.method !== 'GET' && !this.#validateToken(req, url)) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'unauthorized' }));
+        return;
+      }
+      if (req.method === 'GET' && this.#pages.has(url.pathname)) {
+        const content = await this.#pages.get(url.pathname)();
+        if (content instanceof Response) {
+          res.writeHead(content.status || 200, { 'Content-Type': content.contentType, ...content.headers });
+          res.end(content.body);
+          return;
+        }
+        const isJS = url.pathname.endsWith('.js');
+        res.writeHead(200, { 'Content-Type': isJS ? 'application/javascript' : 'text/html' });
+        res.end(content);
+        return;
+      }
+      if (this.#apis.has(url.pathname)) {
+        const methodMap = this.#apis.get(url.pathname);
+        if (methodMap.has(req.method)) {
+          const handler = methodMap.get(req.method);
+          let body = '';
+          req.on('data', (chunk) => { body += chunk; });
+          req.on('end', async () => {
+            try {
+              const data = {};
+              if (req.method === 'GET' || url.searchParams.size > 0) {
+                for (const [key, value] of url.searchParams.entries()) {
+                  if (key.toLowerCase() !== 'token') data[key] = value;
+                }
+              }
+              if (body) Object.assign(data, JSON.parse(body));
+              const result = await handler(data);
+              if (result instanceof Response || (result && typeof result === 'object' && result.contentType && result.body !== undefined)) {
+                const status = result.status || 200;
+                const respBody = typeof result.body === 'string' ? result.body : Buffer.from(result.body);
+                res.writeHead(status, { 'Content-Type': result.contentType, ...result.headers });
+                res.end(respBody);
+                return;
+              }
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify(result));
+            } catch (err) {
+              res.writeHead(500, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: err.message }));
+            }
+          });
+          return;
+        }
+        res.writeHead(405, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+        return;
+      }
+      res.writeHead(404);
+      res.end('Not found');
+    });
+    return new Promise((resolveRun) => {
+      this.#server = server.listen(this.#port, BIND_HOST, () => {
+        console.log(\`[sidecar] listening on \${BIND_HOST}:\${server.address().port}\`);
+        resolveRun(server);
+      });
+    });
+  }
+  close() {
+    return new Promise((resolveClose) => this.#server ? this.#server.close(() => resolveClose()) : resolveClose());
+  }
+  #validateToken(req, url) {
+    if (url.pathname === '/preload.js') return true;
+    if (!this.#token) return true;
+    const provided = req.headers['x-sidecar-token'] || url.searchParams.get('token');
+    return provided === this.#token;
+  }
+}
+`,
+    'utf-8'
+  );
+  writeFileSync(
+    resolverFile,
+    `export async function resolve(specifier, context, nextResolve) {
+  if (specifier === 'sidecar_sdk') {
+    return { shortCircuit: true, url: new URL('./index.mjs', import.meta.url).href };
+  }
+  return nextResolve(specifier, context);
+}
+`,
+    'utf-8'
+  );
+  writeFileSync(
+    registerFile,
+    `import { register } from 'node:module';
+register(new URL('./esm_resolver.js', import.meta.url));
+`,
+    'utf-8'
+  );
+
+  return {
+    loaderUrl: pathToFileURL(registerFile).href,
+    source: 'fallback-node-http-shim',
+  };
+}
+
+function findDirectChildPids(ppid, expectedArgSubstring = null) {
+  if (process.platform === 'linux') {
+    const pids = [];
+    for (const entry of readdirSync('/proc')) {
+      if (!/^\d+$/.test(entry)) continue;
+      try {
+        const statusText = readFileSync(`/proc/${entry}/status`, 'utf-8');
+        const match = statusText.match(/^PPid:\s+(\d+)/m);
+        if (!match || Number(match[1]) !== ppid) continue;
+        // Skip zombies that are already dead awaiting waitpid.
+        if (/^State:\s+Z/m.test(statusText)) continue;
+        if (expectedArgSubstring) {
+          const cmdline = readFileSync(`/proc/${entry}/cmdline`, 'utf-8');
+          if (!cmdline.includes(expectedArgSubstring)) continue;
+        }
+        pids.push(Number(entry));
+      } catch {
+        // Process exited between readdir and readFile.
+      }
+    }
+    return pids;
+  }
+
+  try {
+    const out = execFileSync('pgrep', ['-P', String(ppid)], { encoding: 'utf-8' }).trim();
+    if (!out) return [];
+    return out
+      .split(/\s+/)
+      .map((s) => Number(s))
+      .filter((n) => Number.isInteger(n) && n > 0);
+  } catch {
+    return [];
+  }
+}
+
+function readProcessEnviron(pid) {
+  if (process.platform !== 'linux') return null;
+  try {
+    return readFileSync(`/proc/${pid}/environ`, 'utf-8');
+  } catch {
+    return null;
+  }
+}
+
+function assertNoForbiddenKeys(value, label) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      assertNoForbiddenKeys(item, label);
+    }
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      assert.ok(
+        !FORBIDDEN_PRE_CLOSE_KEYS.has(key),
+        `${label}: forbidden pre-close key '${key}' in ${JSON.stringify(value)}`
+      );
+      assertNoForbiddenKeys(child, label);
+    }
+  }
+}
+
+function assertNoCanaryStrings(text, canaries, label) {
+  for (const needle of canaries) {
+    assert.ok(!text.includes(needle), `${label}: leaked forbidden token '${needle}' in ${text}`);
+  }
+}
+
+function assertPreCloseClean(resultObj, canaries, label) {
+  assertNoForbiddenKeys(resultObj, label);
+  assertNoCanaryStrings(JSON.stringify(resultObj), canaries, label);
+}
+
+async function waitUntil(predicate, timeoutMs = 5_000, intervalMs = 15) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const val = await predicate();
+    if (val) return val;
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+  return null;
+}
+
+const KG_BIN = resolveKgBinary();
+const SDK = resolveSidecarSdkLoader();
+
+async function spawnSidecar({
+  token = `sc-tok-${randomUUID()}`,
+  dataDir,
+  profileId = 'sidecar-node-user',
+  packPath = null,
+}) {
+  const env = {
+    PATH: process.env.PATH || '',
+    LANG: process.env.LANG || 'C.UTF-8',
+    ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:1',
+    ANTIGRAVITY_CSRF_TOKEN: `csrf-${randomUUID()}`,
+    ANTIGRAVITY_SIDECAR_WEB_PORT: '0',
+    ANTIGRAVITY_SIDECAR_UI_TOKEN: token,
+    ANTIGRAVITY_EXECUTABLE_DATA_DIR: dataDir,
+    KOTOGRAM_BIN: KG_BIN,
+    KOTOGRAM_PROFILE_ID: profileId,
+  };
+  if (packPath) {
+    env.KOTOGRAM_PACK = packPath;
+  }
+
+  const proc = spawn(process.execPath, [`--import=${SDK.loaderUrl}`, MAIN_MJS], {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  liveProcsToCleanup.add(proc);
+
+  const logs = { stdout: '', stderr: '' };
+  proc.stderr.on('data', (chunk) => {
+    logs.stderr += chunk.toString('utf-8');
+  });
+
+  const port = await new Promise((resolvePort, rejectPort) => {
+    const timer = setTimeout(() => {
+      rejectPort(
+        new Error(
+          `Timed out waiting for main.mjs startup (stdout=${JSON.stringify(logs.stdout)}, stderr=${JSON.stringify(logs.stderr)})`
+        )
+      );
+    }, 8_000);
+
+    proc.stdout.on('data', (chunk) => {
+      logs.stdout += chunk.toString('utf-8');
+      const match = logs.stdout.match(/listening on 127\.0\.0\.1:(\d+)/);
+      if (match) {
+        clearTimeout(timer);
+        resolvePort(Number(match[1]));
+      }
+    });
+
+    proc.once('exit', (code, signal) => {
+      clearTimeout(timer);
+      rejectPort(
+        new Error(
+          `main.mjs exited before listening (code=${code}, signal=${signal}, stdout=${JSON.stringify(logs.stdout)}, stderr=${JSON.stringify(logs.stderr)})`
+        )
+      );
+    });
+  });
+
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const dbPath = join(resolve(dataDir), 'learner.redb');
+
+  async function rpc(method, params = {}, { id = 1, authToken = token } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (authToken !== null && authToken !== undefined) {
+      headers['X-Sidecar-Token'] = authToken;
+    }
+    const res = await fetch(`${baseUrl}/api/rpc`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+    });
+    const text = await res.text();
+    const json = text ? JSON.parse(text) : null;
+    return { status: res.status, json, text, headers: res.headers };
+  }
+
+  async function bridgeStatus({ authToken = token } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (authToken !== null && authToken !== undefined) {
+      headers['X-Sidecar-Token'] = authToken;
+    }
+    const res = await fetch(`${baseUrl}/api/bridge-status`, {
+      method: 'POST',
+      headers,
+      body: '{}',
+    });
+    const text = await res.text();
+    const json = text ? JSON.parse(text) : null;
+    return { status: res.status, json, text };
+  }
+
+  function kgChildPids() {
+    return findDirectChildPids(proc.pid, dbPath);
+  }
+
+  async function stop() {
+    if (proc.exitCode === null && proc.signalCode === null) {
+      const exitPromise = new Promise((resolveExit) => {
+        proc.once('exit', (code, signal) => resolveExit({ code, signal }));
+      });
+      try {
+        proc.kill('SIGTERM');
+      } catch {
+        // Already exited.
+      }
+      let killTimer = null;
+      const exitInfo = await Promise.race([
+        exitPromise,
+        new Promise((resolveTimeout) => {
+          killTimer = setTimeout(() => resolveTimeout(null), 4_000);
+          killTimer.unref?.();
+        }),
+      ]);
+      if (killTimer) clearTimeout(killTimer);
+      if (!exitInfo) {
+        for (const cpid of findDirectChildPids(proc.pid)) {
+          try {
+            process.kill(cpid, 'SIGKILL');
+          } catch {}
+        }
+        try {
+          proc.kill('SIGKILL');
+        } catch {}
+        await exitPromise;
+      }
+      liveProcsToCleanup.delete(proc);
+      return exitInfo;
+    }
+    liveProcsToCleanup.delete(proc);
+    return { code: proc.exitCode, signal: proc.signalCode };
+  }
+
+  return { proc, port, baseUrl, token, dataDir, dbPath, logs, rpc, bridgeStatus, kgChildPids, stop };
+}
+
+function runMainExpectFailure(envOverrides) {
+  return new Promise((resolveExit, rejectExit) => {
+    const proc = spawn(process.execPath, [`--import=${SDK.loaderUrl}`, MAIN_MJS], {
+      env: {
+        PATH: process.env.PATH || '',
+        LANG: process.env.LANG || 'C.UTF-8',
+        ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:1',
+        ANTIGRAVITY_CSRF_TOKEN: 'fail-closed-csrf',
+        ANTIGRAVITY_SIDECAR_WEB_PORT: '0',
+        KOTOGRAM_BIN: KG_BIN,
+        ...envOverrides,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    liveProcsToCleanup.add(proc);
+    let stdout = '';
+    let stderr = '';
+    proc.stdout.on('data', (c) => {
+      stdout += c.toString('utf-8');
+    });
+    proc.stderr.on('data', (c) => {
+      stderr += c.toString('utf-8');
+    });
+    const timer = setTimeout(() => {
+      try {
+        proc.kill('SIGKILL');
+      } catch {}
+      liveProcsToCleanup.delete(proc);
+      rejectExit(new Error(`main.mjs did not fail closed within 5s (stdout=${stdout})`));
+    }, 5_000);
+    proc.once('exit', (code, signal) => {
+      clearTimeout(timer);
+      liveProcsToCleanup.delete(proc);
+      resolveExit({ code, signal, stdout, stderr });
+    });
+  });
+}
+
+after(() => {
+  for (const proc of liveProcsToCleanup) {
+    for (const cpid of findDirectChildPids(proc.pid)) {
+      try {
+        process.kill(cpid, 'SIGKILL');
+      } catch {}
+    }
+    try {
+      proc.kill('SIGKILL');
+    } catch {}
+  }
+  liveProcsToCleanup.clear();
+
+  for (const dir of tempDirsToCleanup) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  tempDirsToCleanup.clear();
+});
+
+describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => {
+  test('SC-04: fail-closed startup and POST /api/rpc token enforcement', async () => {
+    const scratch = makeScratchDir('kg-sc04-');
+    const dataDir = join(scratch, 'data');
+    const packPath = join(scratch, 'canary-pack.json');
+    writeFileSync(packPath, JSON.stringify(syntheticCanaryPack()), 'utf-8');
+
+    // 1. Refuse startup when ANTIGRAVITY_SIDECAR_UI_TOKEN is unset, empty, or whitespace.
+    for (const badToken of [undefined, '', '   \t\n']) {
+      const env = { ANTIGRAVITY_EXECUTABLE_DATA_DIR: dataDir };
+      if (badToken !== undefined) {
+        env.ANTIGRAVITY_SIDECAR_UI_TOKEN = badToken;
+      }
+      const res = await runMainExpectFailure(env);
+      assert.equal(res.code, 1, `expected exit 1 for token=${JSON.stringify(badToken)}`);
+      assert.match(res.stderr, /ANTIGRAVITY_SIDECAR_UI_TOKEN/);
+      assert.equal(res.stdout, '');
+    }
+
+    // 2. Refuse startup when ANTIGRAVITY_EXECUTABLE_DATA_DIR is unset or whitespace.
+    for (const badDir of [undefined, '   ']) {
+      const env = { ANTIGRAVITY_SIDECAR_UI_TOKEN: 'valid-token-check' };
+      if (badDir !== undefined) {
+        env.ANTIGRAVITY_EXECUTABLE_DATA_DIR = badDir;
+      }
+      const res = await runMainExpectFailure(env);
+      assert.equal(res.code, 1, `expected exit 1 for dataDir=${JSON.stringify(badDir)}`);
+      assert.match(res.stderr, /ANTIGRAVITY_EXECUTABLE_DATA_DIR/);
+      assert.equal(res.stdout, '');
+    }
+
+    // 3. Launch live main.mjs against real `kg rpc --engine core --db ... --pack <canary>`.
+    const secretToken = `sc04-secret-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token: secretToken,
+      dataDir,
+      profileId: 'sc04-learner',
+      packPath,
+    });
+
+    try {
+      // Missing token -> 401 fail-closed.
+      const noTok = await sidecar.rpc('profile.summary', {}, { id: 1, authToken: null });
+      assert.equal(noTok.status, 401);
+      assert.equal(noTok.json?.error, 'unauthorized');
+
+      // Wrong token -> 401 fail-closed.
+      const wrongTok = await sidecar.rpc(
+        'profile.summary',
+        {},
+        { id: 2, authToken: 'wrong-sidecar-token' }
+      );
+      assert.equal(wrongTok.status, 401);
+      assert.equal(wrongTok.json?.error, 'unauthorized');
+
+      // POST /api/bridge-status also requires valid X-Sidecar-Token.
+      const statusNoTok = await sidecar.bridgeStatus({ authToken: null });
+      assert.equal(statusNoTok.status, 401);
+      const statusWrongTok = await sidecar.bridgeStatus({ authToken: 'wrong' });
+      assert.equal(statusWrongTok.status, 401);
+
+      // GET /api/rpc and GET /api/bridge-status are rejected (POST-only).
+      const getRpc = await fetch(`${sidecar.baseUrl}/api/rpc`);
+      assert.equal(getRpc.status, 405);
+      const getStatus = await fetch(`${sidecar.baseUrl}/api/bridge-status`);
+      assert.equal(getStatus.status, 405);
+
+      // Valid X-Sidecar-Token succeeds against real kg rpc.
+      const ok = await sidecar.rpc('profile.summary', {}, { id: 3 });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.json.jsonrpc, '2.0');
+      assert.equal(ok.json.id, 3);
+      assert.equal(ok.json.result.profile_id, 'sc04-learner');
+      assert.equal(ok.json.result.rubric_points, 0);
+      assert.equal(ok.json.result.total_prompts_completed, 0);
+
+      // Non-allowlisted method and malformed JSON-RPC envelopes fail closed with 400.
+      const blockedMethod = await sidecar.rpc('admin.dump_answers', {}, { id: 4 });
+      assert.equal(blockedMethod.status, 400);
+      assert.equal(blockedMethod.json.error.code, -32601);
+
+      const badVersionRes = await fetch(`${sidecar.baseUrl}/api/rpc`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sidecar-Token': secretToken,
+        },
+        body: JSON.stringify({ jsonrpc: '1.0', id: 5, method: 'profile.summary', params: {} }),
+      });
+      assert.equal(badVersionRes.status, 400);
+      assert.equal((await badVersionRes.json()).error.code, -32600);
+
+      const badParamsRes = await fetch(`${sidecar.baseUrl}/api/rpc`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sidecar-Token': secretToken,
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'profile.summary', params: [] }),
+      });
+      assert.equal(badParamsRes.status, 400);
+      assert.equal((await badParamsRes.json()).error.code, -32602);
+
+      // Verify bridge-status exposes strictly the 6 sanitized keys and UNVERIFIED host marker.
+      const st = await sidecar.bridgeStatus();
+      assert.equal(st.status, 200);
+      assert.deepEqual(
+        Object.keys(st.json).sort(),
+        [
+          'binaryPresent',
+          'childRunning',
+          'hostSpawnRoundTrip',
+          'lastError',
+          'pendingRequests',
+          'spawnCount',
+        ]
+      );
+      assert.equal(st.json.childRunning, true);
+      assert.equal(st.json.binaryPresent, true);
+      assert.equal(st.json.spawnCount, 1);
+      assert.equal(st.json.hostSpawnRoundTrip, 'UNVERIFIED');
+      assert.ok(!st.text.includes(dataDir), 'bridge-status must not leak dataDir');
+      assert.ok(!st.text.includes(packPath), 'bridge-status must not leak packPath');
+      assert.ok(!st.text.includes(secretToken), 'bridge-status must not leak UI token');
+
+      // Verify kg rpc child does NOT inherit ANTIGRAVITY_SIDECAR_UI_TOKEN.
+      const childPids = sidecar.kgChildPids();
+      assert.equal(childPids.length, 1);
+      const childEnviron = readProcessEnviron(childPids[0]);
+      if (childEnviron !== null) {
+        assert.ok(
+          !childEnviron.includes('ANTIGRAVITY_SIDECAR_UI_TOKEN') &&
+            !childEnviron.includes(secretToken),
+          'kg rpc child process must not receive ANTIGRAVITY_SIDECAR_UI_TOKEN'
+        );
+      }
+
+      // Stdout/stderr must never leak the secret token or pack/DB secrets.
+      assert.ok(!sidecar.logs.stdout.includes(secretToken));
+      assert.ok(!sidecar.logs.stderr.includes(secretToken));
+      assert.equal(sidecar.logs.stderr, '');
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0, 'main.mjs must exit cleanly with code 0 on SIGTERM');
+      assert.deepEqual(sidecar.kgChildPids(), [], 'no kg rpc child may linger after shutdown');
+    }
+  });
+
+  test('SC-02 & zero pre-close leaks: partial fill, SIGKILL restart, exact resume, idempotent replay, zero duplicate credit', async () => {
+    const scratch = makeScratchDir('kg-sc02-');
+    const dataDir = join(scratch, 'data');
+    const packPath = join(scratch, 'canary-pack.json');
+    writeFileSync(packPath, JSON.stringify(syntheticCanaryPack()), 'utf-8');
+
+    const secretToken = `sc02-secret-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token: secretToken,
+      dataDir,
+      profileId: 'sc02-learner',
+      packPath,
+    });
+
+    try {
+      const sessionId = 'sc02-session-1';
+
+      // 1. session.next -> Teach card (rubric_points: 0, zero forbidden pre-close keys or answer tokens).
+      const next1 = await sidecar.rpc(
+        'session.next',
+        { request_id: randomUUID(), session_rev: 0, session_id: sessionId },
+        { id: 10 }
+      );
+      assert.equal(next1.status, 200);
+      assert.equal(next1.json.result.session_rev, 1);
+      assert.equal(next1.json.result.deal_mode, 'teach');
+      assert.equal(next1.json.result.rubric_points, 0);
+      assert.equal(next1.json.result.prompt.rubric_points_eligible, false);
+      assert.equal(next1.json.result.prompt.teaching.explanation, 'CANARY_SC_EXP_01');
+      assertPreCloseClean(
+        next1.json.result,
+        [...ITEM1_PRE_CLOSE_CANARIES, 'ぱぴ', ...ITEM2_PRE_CLOSE_CANARIES],
+        'SC-02 session.next teach'
+      );
+
+      // 2. attempt.submit -> BEGIN_PRACTICE (teaching card stripped, zero canary leaks).
+      const beginPractice = await sidecar.rpc(
+        'attempt.submit',
+        { request_id: randomUUID(), session_rev: 1, session_id: sessionId },
+        { id: 11 }
+      );
+      assert.equal(beginPractice.status, 200);
+      assert.equal(beginPractice.json.result.session_rev, 2);
+      assert.equal(beginPractice.json.result.feedback_code, 'BEGIN_PRACTICE');
+      assert.equal(beginPractice.json.result.deal_mode, 'practice');
+      assert.equal(beginPractice.json.result.prompt.prompt, 'PROMPT_SC_01');
+      const turnIdBeforeKill = beginPractice.json.result.prompt.turn_id;
+      assert.equal(typeof turnIdBeforeKill, 'string');
+      assert.ok(turnIdBeforeKill.length > 0);
+      assertPreCloseClean(
+        beginPractice.json.result,
+        [
+          ...ITEM1_PRE_CLOSE_CANARIES,
+          'CANARY_SC_EXP_01',
+          'CANARY_SC_EX_01',
+          'ぱぴ',
+          ...ITEM2_PRE_CLOSE_CANARIES,
+        ],
+        'SC-02 BEGIN_PRACTICE'
+      );
+
+      // 3. Partial slot fill via attempt.apply ("papi" -> "ぱぴ", slot B still open).
+      const applyReqId = randomUUID();
+      const apply1 = await sidecar.rpc(
+        'attempt.apply',
+        {
+          request_id: applyReqId,
+          session_rev: 2,
+          session_id: sessionId,
+          input: 'papi',
+        },
+        { id: 12 }
+      );
+      assert.equal(apply1.status, 200);
+      assert.equal(apply1.json.result.accepted, true);
+      assert.equal(apply1.json.result.more_needed, true);
+      assert.equal(apply1.json.result.idempotent_replay, false);
+      assert.equal(apply1.json.result.session_rev, 3);
+      assert.deepEqual(apply1.json.result.placed_fragments, ['ぱぴ']);
+      assertPreCloseClean(
+        apply1.json.result,
+        [...ITEM1_PRE_CLOSE_CANARIES, ...ITEM2_PRE_CLOSE_CANARIES],
+        'SC-02 partial attempt.apply'
+      );
+
+      // Pre-close log check before SIGKILL.
+      assertNoCanaryStrings(
+        sidecar.logs.stdout + sidecar.logs.stderr,
+        [...ALL_PRE_CLOSE_LOG_CANARIES, secretToken, packPath, dataDir],
+        'pre-close logs before SIGKILL'
+      );
+
+      // 4. Identify live kg rpc child PID #1 and SIGKILL it!
+      const pidsBefore = sidecar.kgChildPids();
+      assert.equal(pidsBefore.length, 1, `expected 1 kg rpc child, got ${pidsBefore}`);
+      const pid1 = pidsBefore[0];
+      const statusBeforeKill = await sidecar.bridgeStatus();
+      assert.equal(statusBeforeKill.json.spawnCount, 1);
+
+      process.kill(pid1, 'SIGKILL');
+
+      // 5. Immediately call session.resume (exercising EPIPE restart race recovery!).
+      let resumed = await sidecar.rpc('session.resume', { session_id: sessionId }, { id: 13 });
+      if (resumed.status === 502) {
+        // Only if the kernel hadn't torn down pid1's pipe before write(); retry must succeed.
+        resumed = await sidecar.rpc('session.resume', { session_id: sessionId }, { id: 13 });
+      }
+      assert.equal(resumed.status, 200, `post-SIGKILL session.resume failed: ${resumed.text}`);
+      assert.equal(resumed.json.result.session_rev, 3);
+      assert.equal(resumed.json.result.prompts_completed, 0);
+      assert.equal(resumed.json.result.active_prompt.turn_id, turnIdBeforeKill);
+      assert.deepEqual(resumed.json.result.active_prompt.placed_fragments, ['ぱぴ']);
+      assertPreCloseClean(
+        resumed.json.result,
+        [...ITEM1_PRE_CLOSE_CANARIES, ...ITEM2_PRE_CLOSE_CANARIES],
+        'SC-02 post-SIGKILL session.resume'
+      );
+
+      // Verify a NEW kg rpc child PID was spawned (pid2 !== pid1, spawnCount === 2).
+      const pidsAfter1 = sidecar.kgChildPids();
+      assert.equal(pidsAfter1.length, 1);
+      const pid2 = pidsAfter1[0];
+      assert.notEqual(pid2, pid1, 'expected freshly restarted kg rpc child PID');
+      const statusAfter1 = await sidecar.bridgeStatus();
+      assert.equal(statusAfter1.json.childRunning, true);
+      assert.equal(statusAfter1.json.spawnCount, 2);
+
+      // 6. Replay exact partial attempt.apply request_id after restart -> idempotent, zero duplicate!
+      const applyReplay = await sidecar.rpc(
+        'attempt.apply',
+        {
+          request_id: applyReqId,
+          session_rev: 2,
+          session_id: sessionId,
+          input: 'papi',
+        },
+        { id: 14 }
+      );
+      assert.equal(applyReplay.status, 200);
+      assert.equal(applyReplay.json.result.accepted, true);
+      assert.equal(applyReplay.json.result.idempotent_replay, true);
+      assert.equal(applyReplay.json.result.session_rev, 3);
+      assert.deepEqual(applyReplay.json.result.placed_fragments, ['ぱぴ']);
+      assertPreCloseClean(
+        applyReplay.json.result,
+        [...ITEM1_PRE_CLOSE_CANARIES, ...ITEM2_PRE_CLOSE_CANARIES],
+        'SC-02 post-SIGKILL idempotent apply replay'
+      );
+
+      // Mutated payload with same request_id must fail with -32002 (payload mismatch).
+      const applyTamper = await sidecar.rpc(
+        'attempt.apply',
+        {
+          request_id: applyReqId,
+          session_rev: 2,
+          session_id: sessionId,
+          input: 'popa',
+        },
+        { id: 15 }
+      );
+      assert.equal(applyTamper.status, 200);
+      assert.equal(applyTamper.json.error.code, -32002);
+
+      // Still zero leaks in stdout/stderr before item close!
+      assertNoCanaryStrings(
+        sidecar.logs.stdout + sidecar.logs.stderr,
+        [...ALL_PRE_CLOSE_LOG_CANARIES, secretToken, packPath, dataDir],
+        'pre-close logs after SIGKILL + resume + replay'
+      );
+      assert.equal(sidecar.logs.stderr, '');
+
+      // 7. Complete Item 1 via attempt.submit ("popa" -> "ぱぴ ぽぱ。").
+      const submitReqId = randomUUID();
+      const submit1 = await sidecar.rpc(
+        'attempt.submit',
+        {
+          request_id: submitReqId,
+          session_rev: 3,
+          session_id: sessionId,
+          input: 'popa',
+        },
+        { id: 16 }
+      );
+      assert.equal(submit1.status, 200);
+      assert.equal(submit1.json.result.completed, true);
+      assert.equal(submit1.json.result.idempotent_replay, false);
+      assert.equal(submit1.json.result.session_rev, 4);
+      assert.equal(submit1.json.result.completed_sentence, 'ぱぴ ぽぱ。');
+
+      // 8. Second SIGKILL (wait for exit notification first -> clean post-exit respawn path)
+      //    then replay attempt.submit with the EXACT submitReqId -> ZERO duplicate credit!
+      process.kill(pid2, 'SIGKILL');
+      const sawExited = await waitUntil(async () => {
+        const st = await sidecar.bridgeStatus();
+        return st.status === 200 && st.json.childRunning === false;
+      });
+      assert.ok(sawExited, 'expected bridge-status to observe childRunning=false after SIGKILL');
+
+      const submitReplay = await sidecar.rpc(
+        'attempt.submit',
+        {
+          request_id: submitReqId,
+          session_rev: 3,
+          session_id: sessionId,
+          input: 'popa',
+        },
+        { id: 17 }
+      );
+      assert.equal(submitReplay.status, 200);
+      assert.equal(submitReplay.json.result.completed, true);
+      assert.equal(submitReplay.json.result.idempotent_replay, true);
+      assert.equal(submitReplay.json.result.session_rev, 4);
+
+      const pidsAfter2 = sidecar.kgChildPids();
+      assert.equal(pidsAfter2.length, 1);
+      assert.notEqual(pidsAfter2[0], pid2);
+      const statusAfter2 = await sidecar.bridgeStatus();
+      assert.equal(statusAfter2.json.spawnCount, 3);
+
+      // Verify strictly 1 completed prompt (zero duplicate credit) and rubric_points: 0.
+      const summary = await sidecar.rpc('profile.summary', {}, { id: 18 });
+      assert.equal(summary.status, 200);
+      assert.equal(summary.json.result.total_prompts_completed, 1);
+      assert.equal(summary.json.result.rubric_points, 0);
+
+      // 9. Advance to Item 2 and verify session.hint has zero forbidden pre-close keys/answers.
+      const next2 = await sidecar.rpc(
+        'session.next',
+        { request_id: randomUUID(), session_rev: 4, session_id: sessionId },
+        { id: 19 }
+      );
+      assert.equal(next2.status, 200);
+      assert.equal(next2.json.result.deal_mode, 'teach');
+      assertPreCloseClean(
+        next2.json.result,
+        [...ITEM2_PRE_CLOSE_CANARIES, 'CANARY_SC_HINT_02'],
+        'SC-02 item2 session.next'
+      );
+
+      const begin2 = await sidecar.rpc(
+        'attempt.submit',
+        { request_id: randomUUID(), session_rev: 5, session_id: sessionId },
+        { id: 20 }
+      );
+      assert.equal(begin2.status, 200);
+      assert.equal(begin2.json.result.deal_mode, 'practice');
+      assertPreCloseClean(
+        begin2.json.result,
+        [...ITEM2_PRE_CLOSE_CANARIES, 'CANARY_SC_HINT_02'],
+        'SC-02 item2 BEGIN_PRACTICE'
+      );
+
+      const hint2 = await sidecar.rpc(
+        'session.hint',
+        { request_id: randomUUID(), session_rev: 6, session_id: sessionId },
+        { id: 21 }
+      );
+      assert.equal(hint2.status, 200);
+      assertPreCloseClean(hint2.json.result, ITEM2_PRE_CLOSE_CANARIES, 'SC-02 item2 session.hint');
+
+      // Verify stdout and stderr remained completely leak-free across the whole session.
+      assertNoCanaryStrings(
+        sidecar.logs.stdout + sidecar.logs.stderr,
+        [...ALL_PRE_CLOSE_LOG_CANARIES, secretToken, packPath, dataDir],
+        'full-session sidecar logs'
+      );
+      assert.equal(sidecar.logs.stderr, '');
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0, 'main.mjs must exit cleanly with code 0 on SIGTERM');
+      assert.deepEqual(sidecar.kgChildPids(), [], 'no kg rpc child may linger after shutdown');
+    }
+  });
+
+  test('SC-02 direct KgRpcBridge: immediate post-SIGKILL EPIPE restart race and default no-pack spawn', async () => {
+    const scratch = makeScratchDir('kg-bridge-direct-');
+    const dataDir = join(scratch, 'data');
+    const bridge = new KgRpcBridge({
+      binaryPath: KG_BIN,
+      dataDir,
+      profileId: 'direct-bridge-user',
+    });
+
+    try {
+      const dbPath = join(resolve(dataDir), 'learner.redb');
+      const r1 = await bridge.call('profile.summary', {});
+      assert.equal(r1.result.profile_id, 'direct-bridge-user');
+      assert.equal(r1.result.rubric_points, 0);
+      assert.equal(bridge.status().spawnCount, 1);
+
+      const pids1 = findDirectChildPids(process.pid, dbPath);
+      assert.equal(pids1.length, 1);
+      const pid1 = pids1[0];
+
+      // SIGKILL and immediately call without awaiting exit; bridge must reap & respawn cleanly.
+      process.kill(pid1, 'SIGKILL');
+      let r2;
+      try {
+        r2 = await bridge.call('profile.summary', {});
+      } catch {
+        // Fallback only if SIGKILL hadn't closed the pipe fd before write().
+        r2 = await bridge.call('profile.summary', {});
+      }
+      assert.equal(r2.result.profile_id, 'direct-bridge-user');
+      assert.equal(bridge.status().spawnCount, 2);
+
+      const pids2 = findDirectChildPids(process.pid, dbPath);
+      assert.equal(pids2.length, 1);
+      assert.notEqual(pids2[0], pid1);
+    } finally {
+      await bridge.close();
+      const dbPath = join(resolve(dataDir), 'learner.redb');
+      assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
+    }
+  });
+
+  test('SC-05: live HTTP GET /kg-play.js is byte-identical to web/kg-play.js and sidecar copy', async () => {
+    const scratch = makeScratchDir('kg-sc05-');
+    const dataDir = join(scratch, 'data');
+    const secretToken = `sc05-secret-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token: secretToken,
+      dataDir,
+      profileId: 'sc05-learner',
+    });
+
+    try {
+      const webBuf = readFileSync(WEB_KG_PLAY_JS);
+      const sidecarBuf = readFileSync(SIDECAR_KG_PLAY_JS);
+      assert.ok(webBuf.length > 0, 'web/kg-play.js must be non-empty');
+      assert.equal(
+        Buffer.compare(webBuf, sidecarBuf),
+        0,
+        'SC-05: sidecar/sidecars/kotogram/kg-play.js must be byte-identical to web/kg-play.js'
+      );
+
+      const jsRes = await fetch(`${sidecar.baseUrl}/kg-play.js`);
+      assert.equal(jsRes.status, 200);
+      assert.match(
+        jsRes.headers.get('content-type') || '',
+        /^application\/javascript\b/i,
+        'GET /kg-play.js must return application/javascript'
+      );
+      const servedBuf = Buffer.from(await jsRes.arrayBuffer());
+      assert.equal(
+        Buffer.compare(servedBuf, webBuf),
+        0,
+        'SC-05: live HTTP GET /kg-play.js must be byte-identical to web/kg-play.js'
+      );
+      assert.equal(
+        Buffer.compare(servedBuf, sidecarBuf),
+        0,
+        'SC-05: live HTTP GET /kg-play.js must be byte-identical to sidecar/sidecars/kotogram/kg-play.js'
+      );
+
+      // Also verify static shell and stylesheet routes and zero token reflection.
+      const indexRes = await fetch(`${sidecar.baseUrl}/`);
+      assert.equal(indexRes.status, 200);
+      const indexBuf = Buffer.from(await indexRes.arrayBuffer());
+      assert.equal(Buffer.compare(indexBuf, readFileSync(SIDECAR_INDEX_HTML)), 0);
+      assert.ok(!indexBuf.toString('utf-8').includes(secretToken));
+
+      const cssRes = await fetch(`${sidecar.baseUrl}/styles.css`);
+      assert.equal(cssRes.status, 200);
+      assert.match(cssRes.headers.get('content-type') || '', /^text\/css\b/i);
+      const cssBuf = Buffer.from(await cssRes.arrayBuffer());
+      assert.equal(Buffer.compare(cssBuf, readFileSync(SIDECAR_STYLES_CSS)), 0);
+      assert.ok(!cssBuf.toString('utf-8').includes(secretToken));
+      assert.equal(sidecar.logs.stderr, '');
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0, 'main.mjs must exit cleanly with code 0 on SIGTERM');
+      assert.deepEqual(sidecar.kgChildPids(), [], 'no kg rpc child may linger after shutdown');
+    }
+  });
+});

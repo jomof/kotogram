@@ -48,6 +48,7 @@ const bridge = new KgRpcBridge({
   binaryPath: process.env.KOTOGRAM_BIN || undefined,
   dataDir,
   profileId: process.env.KOTOGRAM_PROFILE_ID || 'local',
+  packPath: (process.env.KOTOGRAM_PACK || '').trim() || undefined,
 });
 
 const app = new SidecarApp();

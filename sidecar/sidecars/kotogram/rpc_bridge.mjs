@@ -33,6 +33,12 @@ const MAX_PENDING_REQUESTS = 32;
 /** Maximum single NDJSON stdout line accepted from `kg rpc` (1 MiB, matches `kg-rpc`). */
 export const MAX_STDIO_LINE_BYTES = 1_048_576;
 
+const BROKEN_PIPE_CODES = new Set([
+  'EPIPE',
+  'ERR_STREAM_DESTROYED',
+  'ERR_STREAM_WRITE_AFTER_END',
+]);
+
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return false;
@@ -45,9 +51,11 @@ export class KgRpcBridge {
   #binaryPath;
   #dbPath;
   #profileId;
+  #packPath;
   #timeoutMs;
   #shutdownGraceMs;
   #child = null;
+  #reapingChild = null;
   #nextId = 1;
   #pending = new Map();
   #closing = false;
@@ -59,6 +67,7 @@ export class KgRpcBridge {
     binaryPath,
     dataDir,
     profileId = 'local',
+    packPath,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     shutdownGraceMs = DEFAULT_SHUTDOWN_GRACE_MS,
   }) {
@@ -72,13 +81,20 @@ export class KgRpcBridge {
     this.#binaryPath = binaryPath || join(pluginRoot, 'bin', 'kg');
     this.#dbPath = join(resolve(dataDir), 'learner.redb');
     this.#profileId = String(profileId);
+    this.#packPath = packPath ? String(packPath).trim() || null : null;
     this.#timeoutMs = timeoutMs;
     this.#shutdownGraceMs = shutdownGraceMs;
   }
 
   status() {
+    const isRunning = Boolean(
+      this.#child &&
+        this.#child.exitCode === null &&
+        this.#child.signalCode === null &&
+        !this.#child.killed
+    );
     return {
-      childRunning: Boolean(this.#child && this.#child.exitCode === null && !this.#child.killed),
+      childRunning: isRunning,
       binaryPresent: existsSync(this.#binaryPath),
       pendingRequests: this.#pending.size,
       spawnCount: this.#spawnCount,
@@ -107,17 +123,40 @@ export class KgRpcBridge {
       return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
     }
 
-    try {
-      this.#ensureStarted();
-    } catch (err) {
-      return Promise.reject(err);
+    return this.#callWithRestart(method, params, true);
+  }
+
+  async #callWithRestart(method, params, allowRestart) {
+    if (this.#reapingChild) {
+      await this.#reapingChild;
     }
+    if (this.#closing) {
+      throw new Error('kg rpc bridge shutting down');
+    }
+
+    this.#ensureStarted();
 
     const child = this.#child;
     if (!child || !child.stdin || child.stdin.destroyed || !child.stdin.writable) {
-      return Promise.reject(new Error('kg rpc stdin is not writable'));
+      if (allowRestart && child && !this.#closing) {
+        await this.#waitForChildExit(child);
+        return this.#callWithRestart(method, params, false);
+      }
+      throw new Error('kg rpc stdin is not writable');
     }
 
+    try {
+      return await this.#sendOnChild(child, method, params);
+    } catch (err) {
+      if (allowRestart && err?.isBrokenPipe === true && !this.#closing) {
+        await this.#waitForChildExit(child);
+        return this.#callWithRestart(method, params, false);
+      }
+      throw err;
+    }
+  }
+
+  #sendOnChild(child, method, params) {
     const id = this.#nextId++;
     const envelope = {
       jsonrpc: '2.0',
@@ -136,6 +175,7 @@ export class KgRpcBridge {
         resolve: resolvePromise,
         reject: rejectPromise,
         timer,
+        written: false,
       });
 
       const rejectPending = (writeErr) => {
@@ -143,7 +183,11 @@ export class KgRpcBridge {
         if (entry) {
           clearTimeout(entry.timer);
           this.#pending.delete(id);
-          entry.reject(new Error(`Failed writing to kg rpc stdin (${writeErr?.code || 'error'})`));
+          const err = new Error(`Failed writing to kg rpc stdin (${writeErr?.code || 'error'})`);
+          if (!entry.written && BROKEN_PIPE_CODES.has(writeErr?.code)) {
+            err.isBrokenPipe = true;
+          }
+          entry.reject(err);
         }
       };
 
@@ -152,12 +196,67 @@ export class KgRpcBridge {
         child.stdin.write(line, 'utf-8', (writeErr) => {
           if (writeErr) {
             rejectPending(writeErr);
+          } else {
+            const entry = this.#pending.get(id);
+            if (entry) {
+              entry.written = true;
+            }
           }
         });
       } catch (writeErr) {
         rejectPending(writeErr);
       }
     });
+  }
+
+  #waitForChildExit(child) {
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      if (this.#child === child) {
+        this.#child = null;
+      }
+      return Promise.resolve();
+    }
+    if (this.#reapingChild) {
+      return this.#reapingChild;
+    }
+
+    const waitPromise = new Promise((resolveWait) => {
+      let settled = false;
+      let timer = null;
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        child.off('exit', finish);
+        child.off('error', finish);
+        if (this.#child === child) {
+          this.#child = null;
+        }
+        if (this.#reapingChild === waitPromise) {
+          this.#reapingChild = null;
+        }
+        resolveWait();
+      };
+
+      child.once('exit', finish);
+      child.once('error', finish);
+
+      timer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // Child already exited before timeout escalation.
+          }
+        }
+        finish();
+      }, SIGTERM_WAIT_MS);
+      timer.unref?.();
+    });
+
+    this.#reapingChild = waitPromise;
+    return waitPromise;
   }
 
   close() {
@@ -211,7 +310,16 @@ export class KgRpcBridge {
           } catch {
             // Child already exited between check and kill.
           }
-          termTimer = setTimeout(finish, SIGTERM_WAIT_MS);
+          termTimer = setTimeout(() => {
+            if (child.exitCode === null && child.signalCode === null) {
+              try {
+                child.kill('SIGKILL');
+              } catch {
+                // Child already exited before SIGKILL escalation.
+              }
+            }
+            finish();
+          }, SIGTERM_WAIT_MS);
           termTimer.unref?.();
         } else {
           finish();
@@ -227,7 +335,12 @@ export class KgRpcBridge {
     if (this.#closing) {
       throw new Error('kg rpc bridge shutting down');
     }
-    if (this.#child && this.#child.exitCode === null && !this.#child.killed) {
+    if (
+      this.#child &&
+      this.#child.exitCode === null &&
+      this.#child.signalCode === null &&
+      !this.#child.killed
+    ) {
       return;
     }
     if (!existsSync(this.#binaryPath)) {
@@ -243,15 +356,16 @@ export class KgRpcBridge {
       KOTOGRAM_PROFILE_ID: this.#profileId,
     };
 
-    const child = spawn(
-      this.#binaryPath,
-      ['rpc', '--db', this.#dbPath, '--profile', this.#profileId],
-      {
-        stdio: ['pipe', 'pipe', 'pipe'],
-        shell: false,
-        env: childEnv,
-      }
-    );
+    const args = ['rpc', '--db', this.#dbPath, '--profile', this.#profileId];
+    if (this.#packPath) {
+      args.push('--engine', 'core', '--pack', this.#packPath);
+    }
+
+    const child = spawn(this.#binaryPath, args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: false,
+      env: childEnv,
+    });
 
     this.#child = child;
     this.#spawnCount += 1;
@@ -260,7 +374,16 @@ export class KgRpcBridge {
     child.stdin.on('error', (err) => {
       if (this.#child !== child || this.#closing) return;
       this.#lastError = `kg rpc stdin error (${err?.code || 'error'})`;
-      this.#failAllPending(new Error(this.#lastError));
+      const isPipe = BROKEN_PIPE_CODES.has(err?.code);
+      for (const [pendingId, entry] of this.#pending.entries()) {
+        clearTimeout(entry.timer);
+        this.#pending.delete(pendingId);
+        const pipeErr = new Error(this.#lastError);
+        if (!entry.written && isPipe) {
+          pipeErr.isBrokenPipe = true;
+        }
+        entry.reject(pipeErr);
+      }
     });
 
     this.#attachStdoutReader(child);
