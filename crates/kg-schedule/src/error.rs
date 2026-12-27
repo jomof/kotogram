@@ -27,6 +27,15 @@ pub enum ScheduleError {
     #[error("invalid scheduler configuration: {reason}")]
     InvalidConfig { reason: String },
 
+    #[error("insufficient data: {reason}")]
+    InsufficientData { reason: String },
+
+    #[error("challenge reclassification rejected: {reason}")]
+    InvalidReclassification { reason: String },
+
+    #[error("contract validation error: {0}")]
+    Contract(#[from] kg_contracts::ContractError),
+
     #[error("underlying fsrs engine error: {detail}")]
     FsrsEngine { detail: String },
 }

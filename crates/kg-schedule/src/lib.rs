@@ -67,18 +67,62 @@ compile_error!(
      server/native-only; do not link it into wasm32 targets"
 );
 
+pub mod ablation;
 pub mod error;
+pub mod eval;
 pub mod ingestion;
+pub mod mastery;
 pub mod policy;
+pub mod ranking;
+pub mod replay;
 pub mod scheduler;
 pub mod types;
 
+pub use ablation::{
+    CostAdrAblationConfig, CostAdrAblationReport, CostAdrArmComparison, CostAdrPointSummary,
+    DebtDampingAblationConfig, DebtDampingAblationReport, DebtDampingRunSummary,
+    DiversityAblationConfig, DiversityAblationReport, DiversityArmSummary, GradedAttemptSignals,
+    HardEasyAblationReport, HardEasyGateConfig, SignaledReviewObservation,
+    map_rating_with_hard_easy_gate, run_cost_adr_ablation, run_debt_damping_ablation,
+    run_hard_easy_ablation, run_k_diversity_ablation,
+};
 pub use error::ScheduleError;
+pub use eval::{
+    CalibrationMetrics, ChronologicalDataset, ChronologicalFold, ControlBoxDecayModel,
+    DEFAULT_ECE_BINS, DEFAULT_FIRST_REVIEW_PRIOR_P, DEFAULT_TIME_SERIES_FOLDS, DeltaTRegime,
+    DualCalibrationMetrics, FoldBenchmarkReport, LOG_LOSS_EPS, NativeFsrsEval,
+    PersonalizationConfig, PersonalizationDecision, PersonalizationTier, PrefixMetadata,
+    ReviewObservation, ReviewStage, ScoredPrediction, StratifiedCalibration,
+    ThreeArmBenchmarkReport, TimeSeriesSplit, UniversalMetricsPair, blend_parameters,
+    check_fsrs_no_outlier_unset, compute_calibration_metrics, compute_dual_metrics,
+    compute_stratified_calibration, cross_calibration_rmse, evaluate_personalization_decision,
+    evaluate_three_arms, fit_personalization_eb, fsrs_upstream_universal_metrics,
+    personalization_tier, predict_fsrs_indices, r_matrix_bin, recency_weight, shrinkage_alpha,
+};
 pub use ingestion::{EvidenceIngestor, IngestionOutcome, LpRecord};
+pub use kg_contracts::{
+    ClockTick as ContractClockTick, ContractError, EvidenceKind as ContractEvidenceKind,
+    EvidenceRecord, FixtureKind, JlptBand, LpId, LpKind,
+};
+pub use mastery::{
+    MasteryConfig, MasteryObservation, MasteryState, MasteryStatus, StabilitySnapshot,
+};
 pub use policy::{
     ActiveLp, CandidateNewLp, ConsolidationReason, DebtBudget, DebtDamping, DebtDampingConfig,
     DueDebtItem, MisconfigurationReason, ScheduledAction, SelectionInput, SelectionResult,
     SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+};
+pub use ranking::{
+    ConfusableEdge, ConfusableSiblingState, ConfusableStatus, DependentBundle,
+    FairSentenceSelection, ProbedLpInput, RankedSentence, RankingConfig, SentenceCandidate,
+    SentenceComponents, compute_delta_u_and_cost, compute_interference_penalty,
+    compute_unlock_bonus, contrast_drill_eligible, estimate_active_seconds,
+    rank_sentence_components, rank_sentences, score_sentence_components,
+    select_intro_sentence_with_tail_fairness,
+};
+pub use replay::{
+    AppliedReclassification, ChallengeReclassification, CuratorResolution, LoggedEvidenceEvent,
+    ReclassificationReport, replay_with_reclassifications,
 };
 pub use scheduler::{
     CONTROL_EXPANDING_INTERVALS_DAYS, CONTROL_LAPSE_COOLDOWN_SECS, ControlExpanding,

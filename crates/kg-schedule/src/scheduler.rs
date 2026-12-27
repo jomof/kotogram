@@ -1,5 +1,6 @@
 use fsrs::{
     DEFAULT_PARAMETERS, FSRS, FSRS6_DEFAULT_PARAMETERS, FSRSError, ItemState, ModelVersion,
+    check_and_fill_parameters,
 };
 
 use crate::{
@@ -248,6 +249,15 @@ impl Fsrs6 {
     pub const fn desired_retention(&self) -> f32 {
         self.inner.desired_retention
     }
+
+    pub(crate) fn inner_fsrs(&self) -> &FSRS {
+        &self.inner.engine
+    }
+
+    /// Return the filled FSRS parameter vector used to construct this adapter.
+    pub fn parameters(&self) -> &[f32] {
+        &self.inner.parameters
+    }
 }
 
 impl Scheduler for Fsrs6 {
@@ -342,6 +352,15 @@ impl Fsrs7 {
     pub const fn desired_retention(&self) -> f32 {
         self.inner.desired_retention
     }
+
+    pub(crate) fn inner_fsrs(&self) -> &FSRS {
+        &self.inner.engine
+    }
+
+    /// Return the filled FSRS parameter vector used to construct this adapter.
+    pub fn parameters(&self) -> &[f32] {
+        &self.inner.parameters
+    }
 }
 
 impl Scheduler for Fsrs7 {
@@ -399,9 +418,11 @@ impl FsrsScheduler {
         validate_desired_retention(desired_retention)?;
         validate_cooldown(t_min_same_day_secs)?;
         let engine = build_fsrs(parameters)?;
+        let filled = check_and_fill_parameters(parameters).map_err(map_fsrs_error)?;
         let version = engine.version();
         let inner = FsrsEngine {
             engine,
+            parameters: filled,
             version,
             desired_retention,
             t_min_same_day_secs,
@@ -474,6 +495,7 @@ impl Scheduler for FsrsScheduler {
 #[derive(Debug, Clone)]
 struct FsrsEngine {
     engine: FSRS,
+    parameters: Vec<f32>,
     version: ModelVersion,
     desired_retention: f32,
     t_min_same_day_secs: i64,
@@ -489,6 +511,7 @@ impl FsrsEngine {
         validate_desired_retention(desired_retention)?;
         validate_cooldown(t_min_same_day_secs)?;
         let engine = build_fsrs(parameters)?;
+        let filled = check_and_fill_parameters(parameters).map_err(map_fsrs_error)?;
         let actual = engine.version();
         if actual != expected_version {
             return Err(ScheduleError::VersionMismatch {
@@ -498,6 +521,7 @@ impl FsrsEngine {
         }
         Ok(Self {
             engine,
+            parameters: filled,
             version: actual,
             desired_retention,
             t_min_same_day_secs,

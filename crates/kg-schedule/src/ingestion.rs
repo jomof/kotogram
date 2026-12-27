@@ -123,9 +123,25 @@ impl EvidenceIngestor {
         })
     }
 
+    /// Ingest a shared [`kg_contracts::EvidenceRecord`] under `opportunity_id`.
+    pub fn ingest_contract_record<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        opportunity_id: impl Into<String>,
+        record: &kg_contracts::EvidenceRecord,
+    ) -> Result<IngestionOutcome, ScheduleError> {
+        let event = EvidenceEvent::from_contract_record(opportunity_id, record);
+        self.ingest(scheduler, &event)
+    }
+
     /// Look up the materialized scheduling record for `lp_id`.
     pub fn record(&self, lp_id: &str) -> Option<&LpRecord> {
         self.records.get(lp_id)
+    }
+
+    /// Look up the materialized scheduling record for a typed [`kg_contracts::LpId`].
+    pub fn record_by_lp(&self, lp_id: &kg_contracts::LpId) -> Option<&LpRecord> {
+        self.records.get(lp_id.as_str())
     }
 
     /// All materialized LP records in deterministic `lp_id` order.

@@ -40,6 +40,23 @@ impl ClockTick {
         self.0
     }
 
+    /// Convert to UTC epoch milliseconds using saturating arithmetic.
+    pub const fn as_millis_saturating(self) -> i64 {
+        self.0.saturating_mul(1_000)
+    }
+
+    /// Convert explicitly from a millisecond-resolution [`kg_contracts::ClockTick`]
+    /// by flooring toward negative infinity.
+    pub const fn from_contract(tick: kg_contracts::ClockTick) -> Self {
+        Self::from_millis_floor(tick.0)
+    }
+
+    /// Convert to a millisecond-resolution [`kg_contracts::ClockTick`] with
+    /// saturating arithmetic.
+    pub const fn to_contract(self) -> kg_contracts::ClockTick {
+        kg_contracts::ClockTick(self.as_millis_saturating())
+    }
+
     /// Add `delta_secs` seconds with saturating arithmetic.
     pub const fn add_secs(self, delta_secs: i64) -> Self {
         Self(self.0.saturating_add(delta_secs))
@@ -56,6 +73,18 @@ impl ClockTick {
     /// `((now_sec - last_review_sec).max(0) as f64 / 86_400.0) as f32`.
     pub fn elapsed_days_since(self, earlier: Self) -> f32 {
         (self.elapsed_secs_since(earlier) as f64 / SECONDS_PER_DAY) as f32
+    }
+}
+
+impl From<kg_contracts::ClockTick> for ClockTick {
+    fn from(tick: kg_contracts::ClockTick) -> Self {
+        Self::from_contract(tick)
+    }
+}
+
+impl From<ClockTick> for kg_contracts::ClockTick {
+    fn from(tick: ClockTick) -> Self {
+        tick.to_contract()
     }
 }
 
@@ -91,10 +120,13 @@ impl Rating {
 
 /// Canonical 6-kind per-LP evidence classification (`srs-scheduler.md` §3.1).
 ///
-/// Wire-compatible (`snake_case`) with `kg-contracts::EvidenceKind`. Note that
-/// `kg-contracts::EvidenceKind::updates_srs` currently returns `true` for
-/// `AssistedOrHint`; this crate intentionally enforces `srs-scheduler.md` §3.1
-/// where only `UnaidedCorrect` and `UnaidedError` mutate memory state.
+/// Losslessly bijective and wire-compatible (`snake_case`) with
+/// [`kg_contracts::EvidenceKind`]. Both enforce `srs-scheduler.md` §3.1 where
+/// only `UnaidedCorrect` and `UnaidedError` mutate SRS memory state.
+///
+/// Retained as a distinct local type rather than a bare `pub use` solely to
+/// preserve inherent `to_rating`/`updates_memory` compatibility for existing
+/// callers without altering `kg-contracts` or the frozen `acceptance.rs` suite.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceKind {
@@ -133,6 +165,59 @@ impl EvidenceKind {
     pub const fn updates_memory(self) -> bool {
         self.to_rating().is_some()
     }
+
+    /// Alias matching [`kg_contracts::EvidenceKind::updates_srs`].
+    pub const fn updates_srs(self) -> bool {
+        self.updates_memory()
+    }
+
+    /// Convert to the canonical shared [`kg_contracts::EvidenceKind`].
+    pub const fn to_contract(self) -> kg_contracts::EvidenceKind {
+        match self {
+            Self::UnaidedCorrect => kg_contracts::EvidenceKind::UnaidedCorrect,
+            Self::UnaidedError => kg_contracts::EvidenceKind::UnaidedError,
+            Self::AssistedOrHint => kg_contracts::EvidenceKind::AssistedOrHint,
+            Self::ExposedOnly => kg_contracts::EvidenceKind::ExposedOnly,
+            Self::Unobserved => kg_contracts::EvidenceKind::Unobserved,
+            Self::AbstainUnseenAlt => kg_contracts::EvidenceKind::AbstainUnseenAlt,
+        }
+    }
+
+    /// Convert from the canonical shared [`kg_contracts::EvidenceKind`].
+    pub const fn from_contract(kind: kg_contracts::EvidenceKind) -> Self {
+        match kind {
+            kg_contracts::EvidenceKind::UnaidedCorrect => Self::UnaidedCorrect,
+            kg_contracts::EvidenceKind::UnaidedError => Self::UnaidedError,
+            kg_contracts::EvidenceKind::AssistedOrHint => Self::AssistedOrHint,
+            kg_contracts::EvidenceKind::ExposedOnly => Self::ExposedOnly,
+            kg_contracts::EvidenceKind::Unobserved => Self::Unobserved,
+            kg_contracts::EvidenceKind::AbstainUnseenAlt => Self::AbstainUnseenAlt,
+        }
+    }
+}
+
+impl From<kg_contracts::EvidenceKind> for EvidenceKind {
+    fn from(kind: kg_contracts::EvidenceKind) -> Self {
+        Self::from_contract(kind)
+    }
+}
+
+impl From<EvidenceKind> for kg_contracts::EvidenceKind {
+    fn from(kind: EvidenceKind) -> Self {
+        kind.to_contract()
+    }
+}
+
+impl PartialEq<kg_contracts::EvidenceKind> for EvidenceKind {
+    fn eq(&self, other: &kg_contracts::EvidenceKind) -> bool {
+        self.to_contract() == *other
+    }
+}
+
+impl PartialEq<EvidenceKind> for kg_contracts::EvidenceKind {
+    fn eq(&self, other: &EvidenceKind) -> bool {
+        *self == other.to_contract()
+    }
 }
 
 /// Single evidence observation keyed for deduplication by `(opportunity_id, lp_id)`.
@@ -144,6 +229,44 @@ pub struct EvidenceEvent {
     pub lp_id: String,
     pub kind: EvidenceKind,
     pub tick: ClockTick,
+}
+
+impl EvidenceEvent {
+    /// Construct from a shared [`kg_contracts::EvidenceRecord`] and `opportunity_id`.
+    ///
+    /// Floors `record.tick_ms` toward negative infinity to match second-resolution
+    /// scheduling timestamps (`srs-scheduler.md` §1.4).
+    pub fn from_contract_record(
+        opportunity_id: impl Into<String>,
+        record: &kg_contracts::EvidenceRecord,
+    ) -> Self {
+        Self {
+            opportunity_id: opportunity_id.into(),
+            lp_id: record.lp_id.as_str().to_owned(),
+            kind: record.kind.into(),
+            tick: ClockTick::from_millis_floor(record.tick_ms),
+        }
+    }
+
+    /// Convert into a validated shared [`kg_contracts::EvidenceRecord`] without a slot ID.
+    pub fn to_contract_record(
+        &self,
+    ) -> Result<kg_contracts::EvidenceRecord, kg_contracts::ContractError> {
+        self.to_contract_record_with_slot(None)
+    }
+
+    /// Convert into a validated shared [`kg_contracts::EvidenceRecord`] with an optional slot ID.
+    pub fn to_contract_record_with_slot(
+        &self,
+        slot_id: Option<String>,
+    ) -> Result<kg_contracts::EvidenceRecord, kg_contracts::ContractError> {
+        Ok(kg_contracts::EvidenceRecord {
+            lp_id: kg_contracts::LpId::new(self.lp_id.clone())?,
+            kind: self.kind.into(),
+            slot_id,
+            tick_ms: self.tick.as_millis_saturating(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -362,6 +485,27 @@ impl LpMacroKind {
             Self::Grammar => Self::Vocabulary,
             Self::Vocabulary => Self::Grammar,
         }
+    }
+
+    /// Map a fine-grained [`kg_contracts::LpKind`] to its fairness macro-kind
+    /// partition (`srs-scheduler.md` §6.1).
+    pub const fn from_lp_kind(kind: kg_contracts::LpKind) -> Self {
+        match kind {
+            kg_contracts::LpKind::Grammar
+            | kg_contracts::LpKind::MorphologyRule
+            | kg_contracts::LpKind::LexicalException
+            | kg_contracts::LpKind::RegisterChoice
+            | kg_contracts::LpKind::Discourse => Self::Grammar,
+            kg_contracts::LpKind::LexemeSense
+            | kg_contracts::LpKind::Collocation
+            | kg_contracts::LpKind::Orthography => Self::Vocabulary,
+        }
+    }
+}
+
+impl From<kg_contracts::LpKind> for LpMacroKind {
+    fn from(kind: kg_contracts::LpKind) -> Self {
+        Self::from_lp_kind(kind)
     }
 }
 
