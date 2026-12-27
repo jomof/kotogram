@@ -7,10 +7,7 @@ rust-version = "1.95"
 license = "MIT"
 description = "Server/native-only SRS scheduler adapter pinned to fsrs =7.0.0 (BSD-3-Clause), strict evidence ingestion, debt damping, and deterministic action selection for Kotogram."
 
-# Standalone boundary so `cargo test --manifest-path crates/kg-schedule/Cargo.toml`
-# runs without editing the root workspace `Cargo.toml`. Remove this empty table
-# if/when `crates/kg-schedule` is added to the root `[workspace].members`.
-[workspace]
+# Joined into the root workspace `Cargo.toml` members.
 
 [dependencies]
 # Pinned strictly for deterministic replay; `fsrs` 7.0.0 is BSD-3-Clause and

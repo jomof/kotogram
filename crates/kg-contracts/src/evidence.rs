@@ -34,11 +34,10 @@ impl EvidenceKind {
     ];
 
     /// Whether this observation should trigger an SRS state update.
+    /// Per `docs/spec/srs-scheduler.md`, only unaided recall (`UnaidedCorrect`,
+    /// `UnaidedError`) updates memory state; `AssistedOrHint` never does.
     pub fn updates_srs(self) -> bool {
-        matches!(
-            self,
-            Self::UnaidedCorrect | Self::UnaidedError | Self::AssistedOrHint
-        )
+        matches!(self, Self::UnaidedCorrect | Self::UnaidedError)
     }
 
     /// Whether this observation counts as unaided recall (correct or error).

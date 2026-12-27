@@ -68,7 +68,7 @@ fn golden_evidence_kinds() {
     assert_eq!(fix.all_kinds, EvidenceKind::ALL.to_vec());
     assert!(EvidenceKind::UnaidedCorrect.updates_srs());
     assert!(EvidenceKind::UnaidedError.updates_srs());
-    assert!(EvidenceKind::AssistedOrHint.updates_srs());
+    assert!(!EvidenceKind::AssistedOrHint.updates_srs());
     assert!(!EvidenceKind::ExposedOnly.updates_srs());
     assert!(!EvidenceKind::Unobserved.updates_srs());
     assert!(!EvidenceKind::AbstainUnseenAlt.updates_srs());
