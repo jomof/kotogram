@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,6 +12,12 @@ use kg_corpus::freq::{
     validate_utility_artifact_no_raw_text, AuditTier, FreqEngineConfig, LpFrequencyInput,
     LpUtilityArtifact, SensitivityGridReport, LP_UTILITY_SCHEMA,
 };
+use kg_corpus::grammar_obligations::{
+    is_valid_morph_cell_id, parse_and_validate_grammar_obligations_json,
+    scan_grammar_json_for_embedded_payloads, verify_disjoint_strata, GrammarKindCounts,
+    GrammarObligationViolation, GrammarObligationsManifest, GrammarStagingInventorySnapshot,
+    GrammarStratumCounts, LegacyCrosswalkAccountability,
+};
 use kg_corpus::obligations::{
     is_vocab_kind, parse_and_validate_vocab_obligations_json, scan_json_for_embedded_payloads,
     verify_disjoint_buckets, EditionStatus, ObligationViolation, TierPartitionRule,
@@ -24,6 +30,8 @@ use kg_corpus::{
 };
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
+
+use crate::pack_compiler::{build_pack_to_file, BuildPackOptions};
 
 #[derive(Debug, Args)]
 pub struct CorpusArgs {
@@ -135,6 +143,49 @@ pub enum CorpusCommand {
         #[arg(long, value_name = "PATH")]
         utility: Option<PathBuf>,
     },
+
+    /// Compile staged `content.json` packs into a deterministic, `kg-grade`-verified
+    /// `kotogram-dev-preview/v1` runtime pack JSON (refuses unratified drafts without
+    /// `--allow-unratified` and refuses `.redb` output paths).
+    BuildPack {
+        /// Directory containing `<pack>/content.json` staged content packs.
+        #[arg(long, value_name = "DIR")]
+        staged_dir: PathBuf,
+
+        /// Destination path for the compiled JSON pack (refuses `.redb`).
+        #[arg(long, value_name = "PATH")]
+        out: PathBuf,
+
+        /// Explicitly allow compiling unratified drafts (always stamps `rubric_eligible: false`
+        /// and `edition_id: "unratified"`).
+        #[arg(long)]
+        allow_unratified: bool,
+
+        /// Optional edition identifier (must be omitted or `"unratified"` for unratified drafts).
+        #[arg(long, value_name = "ID")]
+        edition_id: Option<String>,
+    },
+
+    /// Validate a Row 2 `GrammarObligationsManifest` fail-closed against duplicate keys,
+    /// `cap 59` raw-payload firewall, disjoint strata cover, and optional live staged-pack,
+    /// disposition, and Row 3 vocab-manifest cross-checks.
+    AuditGrammar {
+        /// Path to a `kotogram-grammar-obligations/v1` JSON manifest.
+        #[arg(long, value_name = "PATH")]
+        manifest: PathBuf,
+
+        /// Optional staged directory (`<DIR>/*/lp-graph.json`) for live digest and inventory checks.
+        #[arg(long, value_name = "DIR")]
+        staged_dir: Option<PathBuf>,
+
+        /// Optional dispositions directory (`<DIR>/*.json`) for live legacy-crosswalk checks.
+        #[arg(long, value_name = "DIR")]
+        dispositions_dir: Option<PathBuf>,
+
+        /// Optional Row 3 `kotogram-vocab-obligations/v1` manifest for cross-row boundary checks.
+        #[arg(long, value_name = "PATH")]
+        vocab_manifest: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -211,6 +262,23 @@ pub fn run(args: CorpusArgs) -> Result<()> {
         CorpusCommand::AuditVocab { manifest, utility } => {
             run_audit_vocab(&manifest, utility.as_deref())
         }
+        CorpusCommand::BuildPack {
+            staged_dir,
+            out,
+            allow_unratified,
+            edition_id,
+        } => run_build_pack(&staged_dir, &out, allow_unratified, edition_id),
+        CorpusCommand::AuditGrammar {
+            manifest,
+            staged_dir,
+            dispositions_dir,
+            vocab_manifest,
+        } => run_audit_grammar(
+            &manifest,
+            staged_dir.as_deref(),
+            dispositions_dir.as_deref(),
+            vocab_manifest.as_deref(),
+        ),
     }
 }
 
@@ -989,4 +1057,742 @@ fn validate_utility_file_against_manifest(
         }
         None => Ok(false),
     }
+}
+
+#[derive(Debug, Serialize)]
+struct AuditGrammarOutput {
+    passed: bool,
+    edition_status: EditionStatus,
+    rubric_eligible: bool,
+    manifest_sha256: String,
+    obligation_count: usize,
+    stratum_counts: GrammarStratumCounts,
+    kind_counts: GrammarKindCounts,
+    staged_dir_verified: bool,
+    staged_pack_count: usize,
+    dispositions_dir_verified: bool,
+    disposition_batch_count: usize,
+    vocab_boundary_verified: bool,
+}
+
+fn format_grammar_violations(violations: &[GrammarObligationViolation]) -> String {
+    const MAX_SHOWN: usize = 5;
+    let shown: Vec<String> = violations
+        .iter()
+        .take(MAX_SHOWN)
+        .map(|v| serde_json::to_string(v).unwrap_or_else(|_| format!("{v:?}")))
+        .collect();
+    let joined = if violations.len() > MAX_SHOWN {
+        format!(
+            "{} (+{} more)",
+            shown.join("; "),
+            violations.len() - MAX_SHOWN
+        )
+    } else {
+        shown.join("; ")
+    };
+    sanitize_single_line(&joined)
+}
+
+fn scan_raw_grammar_json_for_payloads(raw: &str, label: &str) -> Result<serde_json::Value> {
+    let value: serde_json::Value = serde_json::from_str(raw).map_err(|e| {
+        anyhow!(
+            "invalid {label} JSON: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    let payload_violations = scan_grammar_json_for_embedded_payloads(&value);
+    if !payload_violations.is_empty() {
+        bail!(
+            "{label} failed raw-text payload firewall (cap 59; {} violation(s)): {}",
+            payload_violations.len(),
+            format_grammar_violations(&payload_violations)
+        );
+    }
+    Ok(value)
+}
+
+fn run_build_pack(
+    staged_dir: &Path,
+    out_path: &Path,
+    allow_unratified: bool,
+    edition_id: Option<String>,
+) -> Result<()> {
+    let summary = build_pack_to_file(
+        staged_dir,
+        out_path,
+        &BuildPackOptions {
+            allow_unratified,
+            edition_id,
+        },
+    )?;
+    print_json(&summary)
+}
+
+fn run_audit_grammar(
+    manifest_path: &Path,
+    staged_dir: Option<&Path>,
+    dispositions_dir: Option<&Path>,
+    vocab_manifest_path: Option<&Path>,
+) -> Result<()> {
+    let manifest_bytes = fs::read(manifest_path).with_context(|| {
+        format!(
+            "failed to read grammar obligations manifest {}",
+            manifest_path.display()
+        )
+    })?;
+    let manifest_sha256 = sha256_hex(&manifest_bytes);
+    let raw = std::str::from_utf8(&manifest_bytes).map_err(|e| {
+        anyhow!(
+            "grammar obligations manifest is not valid UTF-8: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+
+    reject_duplicate_json_keys(raw, "grammar obligations manifest")?;
+    let _ = scan_raw_grammar_json_for_payloads(raw, "grammar obligations manifest")?;
+
+    let (manifest, report) = match parse_and_validate_grammar_obligations_json(raw) {
+        Ok(ok) => ok,
+        Err(err) => {
+            let clean_err = sanitize_single_line(&err.to_string());
+            if let Ok(parsed) = serde_json::from_str::<GrammarObligationsManifest>(raw) {
+                let diag = parsed.validate();
+                if diag
+                    .violations
+                    .iter()
+                    .any(GrammarObligationViolation::is_rights_or_payload_violation)
+                {
+                    bail!(
+                        "grammar obligations rights/payload firewall violation (cap 59): {clean_err}"
+                    );
+                }
+            }
+            bail!("grammar obligations audit failed: {clean_err}");
+        }
+    };
+
+    if !report.valid {
+        bail!(
+            "grammar obligations audit failed ({} violation(s)): {}",
+            report.violations.len(),
+            format_grammar_violations(&report.violations)
+        );
+    }
+
+    let universe: BTreeSet<String> = manifest
+        .obligations
+        .iter()
+        .map(|entry| entry.lp_id.clone())
+        .collect();
+    let strata_violations = verify_disjoint_strata(&universe, &manifest.stratum_buckets());
+    if !strata_violations.is_empty() {
+        bail!(
+            "grammar obligations disjoint-strata verification failed ({} violation(s)): {}",
+            strata_violations.len(),
+            format_grammar_violations(&strata_violations)
+        );
+    }
+
+    let (staged_dir_verified, staged_pack_count) = match staged_dir {
+        Some(dir) => {
+            let snap = manifest.staging_inventory_snapshot.as_ref().ok_or_else(|| {
+                anyhow!("grammar manifest has no staging_inventory_snapshot to verify against --staged-dir")
+            })?;
+            let count = verify_grammar_snapshot_against_staged_dir(snap, dir)?;
+            (true, count)
+        }
+        None => (false, 0),
+    };
+
+    let (dispositions_dir_verified, disposition_batch_count) = match dispositions_dir {
+        Some(dir) => {
+            let count =
+                verify_grammar_crosswalk_against_dispositions_dir(&manifest.legacy_crosswalk, dir)?;
+            (true, count)
+        }
+        None => (false, 0),
+    };
+
+    let vocab_boundary_verified = match vocab_manifest_path {
+        Some(path) => {
+            verify_grammar_against_vocab_manifest(&manifest, path)?;
+            true
+        }
+        None => false,
+    };
+
+    print_json(&AuditGrammarOutput {
+        passed: true,
+        edition_status: report.edition_status,
+        rubric_eligible: report.rubric_eligible,
+        manifest_sha256,
+        obligation_count: manifest.obligations.len(),
+        stratum_counts: report.stratum_counts,
+        kind_counts: report.kind_counts,
+        staged_dir_verified,
+        staged_pack_count,
+        dispositions_dir_verified,
+        disposition_batch_count,
+        vocab_boundary_verified,
+    })
+}
+
+fn verify_grammar_snapshot_against_staged_dir(
+    snap: &GrammarStagingInventorySnapshot,
+    staged_dir: &Path,
+) -> Result<usize> {
+    if snap.rubric_points != 0 {
+        bail!(
+            "staging_inventory_snapshot.rubric_points must be 0, got {}",
+            snap.rubric_points
+        );
+    }
+
+    let entries = fs::read_dir(staged_dir)
+        .with_context(|| format!("failed to read staged directory {}", staged_dir.display()))?;
+    let mut staged_packs: Vec<String> = Vec::new();
+    for entry in entries {
+        let entry = entry.with_context(|| {
+            format!(
+                "failed to inspect entry in staged directory {}",
+                staged_dir.display()
+            )
+        })?;
+        let path = entry.path();
+        if !path.is_dir() || !path.join("lp-graph.json").is_file() {
+            continue;
+        }
+        let os_name = entry.file_name();
+        let Some(name) = os_name.to_str() else {
+            bail!(
+                "staged pack directory name {:?} in {} is not valid UTF-8",
+                os_name,
+                staged_dir.display()
+            );
+        };
+        staged_packs.push(name.to_owned());
+    }
+    staged_packs.sort();
+    if staged_packs.is_empty() {
+        bail!(
+            "no staged packs containing lp-graph.json found in {}",
+            staged_dir.display()
+        );
+    }
+
+    let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
+    let live_pack_ids: Vec<&str> = staged_packs.iter().map(String::as_str).collect();
+    if snap_pack_ids != live_pack_ids {
+        bail!(
+            "staged pack list mismatch: manifest declares [{}], live --staged-dir has [{}]",
+            snap_pack_ids.join(", "),
+            live_pack_ids.join(", ")
+        );
+    }
+
+    let mut unique_nodes: BTreeMap<String, (String, String, String)> = BTreeMap::new();
+    let mut raw_total = 0u64;
+    let mut nodes_with_morph: BTreeSet<String> = BTreeSet::new();
+    let mut unique_cells: BTreeSet<String> = BTreeSet::new();
+    let mut unique_legacy_shas: BTreeSet<String> = BTreeSet::new();
+
+    for pack in &staged_packs {
+        let graph_path = staged_dir.join(pack).join("lp-graph.json");
+        let bytes = fs::read(&graph_path)
+            .with_context(|| format!("failed to read staged lp-graph {}", graph_path.display()))?;
+        let sha = sha256_hex(&bytes);
+        let raw = std::str::from_utf8(&bytes).map_err(|e| {
+            anyhow!(
+                "staged pack {:?} lp-graph.json is not valid UTF-8: {}",
+                pack,
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        reject_duplicate_json_keys(raw, &format!("staged pack {pack} lp-graph"))?;
+        let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|e| {
+            anyhow!(
+                "failed to parse staged pack {:?} lp-graph.json: {}",
+                pack,
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        let nodes = parsed
+            .get("nodes")
+            .and_then(|v| v.as_object())
+            .ok_or_else(|| {
+                anyhow!(
+                    "staged pack {:?} lp-graph.json missing `nodes` object",
+                    pack
+                )
+            })?;
+
+        let mut p_gram = 0u64;
+        let mut p_vocab = 0u64;
+        for (id, node) in nodes {
+            raw_total += 1;
+            let dom = node
+                .get("domain")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow!("staged node `{id}` in pack {pack:?} missing `domain`"))?;
+            let kind_str = node
+                .get("kind")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow!("staged node `{id}` in pack {pack:?} missing `kind`"))?;
+            let band_str = node
+                .get("band")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow!("staged node `{id}` in pack {pack:?} missing `band`"))?;
+            let meta = (dom.to_owned(), kind_str.to_owned(), band_str.to_owned());
+            if let Some(prev) = unique_nodes.insert(id.clone(), meta.clone()) {
+                if prev != meta {
+                    bail!(
+                        "conflicting cross-pack metadata for staged LP `{id}`: {prev:?} != {meta:?}"
+                    );
+                }
+            }
+            match dom {
+                "grammar" => {
+                    p_gram += 1;
+                    if let Some(arr) = node.get("morphology_refs").and_then(|v| v.as_array()) {
+                        if !arr.is_empty() {
+                            nodes_with_morph.insert(id.clone());
+                            for c in arr {
+                                let cs = c.as_str().ok_or_else(|| {
+                                    anyhow!("non-string morphology_ref on staged node `{id}`")
+                                })?;
+                                if !is_valid_morph_cell_id(cs) {
+                                    bail!("invalid staged morphology cell `{cs}` on `{id}`");
+                                }
+                                unique_cells.insert(cs.to_owned());
+                            }
+                        }
+                    }
+                    if let Some(lsha) = node
+                        .get("source_provenance")
+                        .and_then(|v| v.get("legacy_sha256"))
+                        .and_then(|v| v.as_str())
+                    {
+                        unique_legacy_shas.insert(lsha.to_owned());
+                    }
+                }
+                "vocab" => {
+                    p_vocab += 1;
+                }
+                other => {
+                    bail!("unexpected staged domain `{other}` for LP `{id}` in pack {pack:?}");
+                }
+            }
+        }
+
+        let pack_ref = snap
+            .packs
+            .iter()
+            .find(|p| p.pack_id == *pack)
+            .ok_or_else(|| anyhow!("pack {pack:?} missing from staging_inventory_snapshot"))?;
+        let expected_sha = normalize_sha256(&pack_ref.lp_graph_sha256).map_err(|detail| {
+            anyhow!(
+                "invalid manifest lp_graph_sha256 for pack {pack:?}: {}",
+                sanitize_single_line(&detail)
+            )
+        })?;
+        if expected_sha != sha {
+            bail!(
+                "staged pack {pack:?} lp-graph.json SHA-256 mismatch: manifest expects {expected_sha}, live file is {sha}"
+            );
+        }
+        if pack_ref.total_nodes != nodes.len() as u64 {
+            bail!(
+                "staged pack {pack:?} total_nodes mismatch: manifest expects {}, live file has {}",
+                pack_ref.total_nodes,
+                nodes.len()
+            );
+        }
+        if pack_ref.grammar_domain_nodes != p_gram {
+            bail!(
+                "staged pack {pack:?} grammar_domain_nodes mismatch: manifest expects {}, live file has {p_gram}",
+                pack_ref.grammar_domain_nodes
+            );
+        }
+        if pack_ref.vocab_domain_nodes != p_vocab {
+            bail!(
+                "staged pack {pack:?} vocab_domain_nodes mismatch: manifest expects {}, live file has {p_vocab}",
+                pack_ref.vocab_domain_nodes
+            );
+        }
+    }
+
+    let mut grammar_total = 0u64;
+    let mut vocab_total = 0u64;
+    let mut actual_kinds = GrammarKindCounts::default();
+    let mut actual_strata = GrammarStratumCounts::default();
+    let mut pending_reconciliation = 0u64;
+
+    for (id, (dom, kind_str, band_str)) in &unique_nodes {
+        if dom == "grammar" {
+            grammar_total += 1;
+            match kind_str.as_str() {
+                "grammar" => actual_kinds.grammar += 1,
+                "morphology_rule" => actual_kinds.morphology_rule += 1,
+                "lexical_exception" => actual_kinds.lexical_exception += 1,
+                "register_choice" => actual_kinds.register_choice += 1,
+                "discourse" => actual_kinds.discourse += 1,
+                other => bail!("unexpected staged grammar kind `{other}` for `{id}`"),
+            }
+            match band_str.as_str() {
+                "n5" => actual_strata.n5 += 1,
+                "n4" => actual_strata.n4 += 1,
+                "n3" => actual_strata.n3 += 1,
+                "n2" => actual_strata.n2 += 1,
+                "n1" => actual_strata.n1 += 1,
+                "cross" | "unbanded" | "unestimated" => actual_strata.cross_extra += 1,
+                other => bail!("unexpected staged grammar band `{other}` for `{id}`"),
+            }
+            actual_strata.total_g += 1;
+
+            let segs: Vec<&str> = id.split('.').collect();
+            let expected_pref = match kind_str.as_str() {
+                "grammar" => "lp:gram",
+                "morphology_rule" => "lp:morph",
+                "lexical_exception" => "lp:exc",
+                "register_choice" => "lp:reg",
+                "discourse" => "lp:disc",
+                other => bail!("unexpected staged grammar kind `{other}` for `{id}`"),
+            };
+            if segs.len() != 3 || segs[0] != expected_pref {
+                pending_reconciliation += 1;
+            }
+        } else {
+            if !matches!(
+                kind_str.as_str(),
+                "lexeme_sense" | "collocation" | "orthography"
+            ) {
+                bail!("unexpected staged vocab kind `{kind_str}` for `{id}`");
+            }
+            vocab_total += 1;
+        }
+    }
+
+    let unique_count = unique_nodes.len() as u64;
+    let overlap_count = raw_total.saturating_sub(unique_count);
+    if snap.unique_total_nodes != unique_count {
+        bail!(
+            "staging_inventory_snapshot.unique_total_nodes mismatch: manifest expects {}, live staged has {unique_count}",
+            snap.unique_total_nodes
+        );
+    }
+    if snap.cross_pack_overlap_nodes != overlap_count {
+        bail!(
+            "staging_inventory_snapshot.cross_pack_overlap_nodes mismatch: manifest expects {}, live staged has {overlap_count}",
+            snap.cross_pack_overlap_nodes
+        );
+    }
+    if snap.grammar_domain_total != grammar_total {
+        bail!(
+            "staging_inventory_snapshot.grammar_domain_total mismatch: manifest expects {}, live staged has {grammar_total}",
+            snap.grammar_domain_total
+        );
+    }
+    if snap.excluded_vocab_row3_total != vocab_total {
+        bail!(
+            "staging_inventory_snapshot.excluded_vocab_row3_total mismatch: manifest expects {}, live staged has {vocab_total}",
+            snap.excluded_vocab_row3_total
+        );
+    }
+    if snap.grammar_by_kind != actual_kinds {
+        bail!(
+            "staging_inventory_snapshot.grammar_by_kind mismatch: manifest expects {:?}, live staged has {:?}",
+            snap.grammar_by_kind,
+            actual_kinds
+        );
+    }
+    if snap.grammar_by_stratum != actual_strata {
+        bail!(
+            "staging_inventory_snapshot.grammar_by_stratum mismatch: manifest expects {:?}, live staged has {:?}",
+            snap.grammar_by_stratum,
+            actual_strata
+        );
+    }
+    if snap.staged_nodes_with_morph_refs != nodes_with_morph.len() as u64 {
+        bail!(
+            "staging_inventory_snapshot.staged_nodes_with_morph_refs mismatch: manifest expects {}, live staged has {}",
+            snap.staged_nodes_with_morph_refs,
+            nodes_with_morph.len()
+        );
+    }
+    if snap.staged_unique_morph_cells != unique_cells.len() as u64 {
+        bail!(
+            "staging_inventory_snapshot.staged_unique_morph_cells mismatch: manifest expects {}, live staged has {}",
+            snap.staged_unique_morph_cells,
+            unique_cells.len()
+        );
+    }
+    if snap.staged_unique_legacy_sha256s != unique_legacy_shas.len() as u64 {
+        bail!(
+            "staging_inventory_snapshot.staged_unique_legacy_sha256s mismatch: manifest expects {}, live staged has {}",
+            snap.staged_unique_legacy_sha256s,
+            unique_legacy_shas.len()
+        );
+    }
+    if snap.id_reconciliation_pending_count != pending_reconciliation {
+        bail!(
+            "staging_inventory_snapshot.id_reconciliation_pending_count mismatch: manifest expects {}, live staged has {pending_reconciliation}",
+            snap.id_reconciliation_pending_count
+        );
+    }
+
+    Ok(staged_packs.len())
+}
+
+fn verify_grammar_crosswalk_against_dispositions_dir(
+    crosswalk: &LegacyCrosswalkAccountability,
+    dispositions_dir: &Path,
+) -> Result<usize> {
+    let entries = fs::read_dir(dispositions_dir).with_context(|| {
+        format!(
+            "failed to read dispositions directory {}",
+            dispositions_dir.display()
+        )
+    })?;
+    let mut batch_files: Vec<(String, PathBuf)> = Vec::new();
+    for entry in entries {
+        let entry = entry.with_context(|| {
+            format!(
+                "failed to inspect entry in dispositions directory {}",
+                dispositions_dir.display()
+            )
+        })?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let os_name = entry.file_name();
+        let Some(name) = os_name.to_str() else {
+            bail!(
+                "disposition filename {:?} in {} is not valid UTF-8",
+                os_name,
+                dispositions_dir.display()
+            );
+        };
+        if name.ends_with(".json") {
+            batch_files.push((format!("data/dispositions/{name}"), path));
+        }
+    }
+    batch_files.sort_by(|a, b| a.0.cmp(&b.0));
+    if batch_files.is_empty() {
+        bail!(
+            "no disposition batch JSON files found in {}",
+            dispositions_dir.display()
+        );
+    }
+
+    let live_refs: Vec<String> = batch_files.iter().map(|(r, _)| r.clone()).collect();
+    if crosswalk.committed_disposition_batches != live_refs {
+        bail!(
+            "legacy_crosswalk.committed_disposition_batches mismatch: manifest declares [{}], live --dispositions-dir has [{}]",
+            crosswalk.committed_disposition_batches.join(", "),
+            live_refs.join(", ")
+        );
+    }
+
+    let mut disp_accepted = 0u64;
+    let mut disp_quarantined = 0u64;
+    let mut disp_excluded = 0u64;
+    let mut disp_strict = 0u64;
+
+    for (batch_ref, path) in &batch_files {
+        let bytes = fs::read(path)
+            .with_context(|| format!("failed to read disposition batch {}", path.display()))?;
+        let raw = std::str::from_utf8(&bytes).map_err(|e| {
+            anyhow!(
+                "disposition batch {batch_ref:?} is not valid UTF-8: {}",
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        reject_duplicate_json_keys(raw, &format!("disposition batch {batch_ref}"))?;
+        let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|e| {
+            anyhow!(
+                "failed to parse disposition batch {batch_ref:?}: {}",
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        let summary = parsed
+            .get("summary")
+            .ok_or_else(|| anyhow!("disposition batch {batch_ref:?} missing `summary` object"))?;
+        let audited = summary
+            .get("audited_dispositions")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| {
+                anyhow!(
+                    "disposition batch {batch_ref:?} missing u64 `summary.audited_dispositions`"
+                )
+            })?;
+        let quarantined = summary
+            .get("quarantined")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| {
+                anyhow!("disposition batch {batch_ref:?} missing u64 `summary.quarantined`")
+            })?;
+        let excluded = summary
+            .get("excluded_approved")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| {
+                anyhow!("disposition batch {batch_ref:?} missing u64 `summary.excluded_approved`")
+            })?;
+        let strict = summary
+            .get("strict_imported_complete")
+            .and_then(|v| v.as_u64())
+            .ok_or_else(|| {
+                anyhow!(
+                    "disposition batch {batch_ref:?} missing u64 `summary.strict_imported_complete`"
+                )
+            })?;
+        disp_accepted = disp_accepted
+            .checked_add(audited)
+            .ok_or_else(|| anyhow!("disposition accepted count overflow"))?;
+        disp_quarantined = disp_quarantined
+            .checked_add(quarantined)
+            .ok_or_else(|| anyhow!("disposition quarantined count overflow"))?;
+        disp_excluded = disp_excluded
+            .checked_add(excluded)
+            .ok_or_else(|| anyhow!("disposition excluded count overflow"))?;
+        disp_strict = disp_strict
+            .checked_add(strict)
+            .ok_or_else(|| anyhow!("disposition strict count overflow"))?;
+    }
+
+    if crosswalk.dispositioned_files_accepted != disp_accepted {
+        bail!(
+            "legacy_crosswalk.dispositioned_files_accepted mismatch: manifest expects {}, live dispositions sum to {disp_accepted}",
+            crosswalk.dispositioned_files_accepted
+        );
+    }
+    if crosswalk.dispositioned_files_quarantined != disp_quarantined {
+        bail!(
+            "legacy_crosswalk.dispositioned_files_quarantined mismatch: manifest expects {}, live dispositions sum to {disp_quarantined}",
+            crosswalk.dispositioned_files_quarantined
+        );
+    }
+    if crosswalk.dispositioned_files_excluded_approved != disp_excluded {
+        bail!(
+            "legacy_crosswalk.dispositioned_files_excluded_approved mismatch: manifest expects {}, live dispositions sum to {disp_excluded}",
+            crosswalk.dispositioned_files_excluded_approved
+        );
+    }
+    let expected_required = crosswalk
+        .total_legacy_yaml_files
+        .checked_sub(disp_excluded)
+        .ok_or_else(|| {
+            anyhow!(
+                "disposition excluded count ({disp_excluded}) exceeds total_legacy_yaml_files ({})",
+                crosswalk.total_legacy_yaml_files
+            )
+        })?;
+    if crosswalk.required_import_total != expected_required {
+        bail!(
+            "legacy_crosswalk.required_import_total mismatch: manifest expects {}, expected {expected_required}",
+            crosswalk.required_import_total
+        );
+    }
+    if crosswalk.strict_imported_complete != disp_strict {
+        bail!(
+            "legacy_crosswalk.strict_imported_complete mismatch: manifest expects {}, live dispositions sum to {disp_strict}",
+            crosswalk.strict_imported_complete
+        );
+    }
+
+    Ok(batch_files.len())
+}
+
+fn verify_grammar_against_vocab_manifest(
+    grammar: &GrammarObligationsManifest,
+    vocab_manifest_path: &Path,
+) -> Result<()> {
+    let vocab_bytes = fs::read(vocab_manifest_path).with_context(|| {
+        format!(
+            "failed to read vocab obligations manifest {}",
+            vocab_manifest_path.display()
+        )
+    })?;
+    let raw = std::str::from_utf8(&vocab_bytes).map_err(|e| {
+        anyhow!(
+            "vocab obligations manifest is not valid UTF-8: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+
+    reject_duplicate_json_keys(raw, "vocab obligations manifest")?;
+    let _ = scan_raw_json_for_payloads(raw, "vocab obligations manifest")?;
+
+    let (vocab, vocab_report) = parse_and_validate_vocab_obligations_json(raw).map_err(|e| {
+        anyhow!(
+            "vocab obligations manifest failed validation: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    if !vocab_report.valid {
+        bail!(
+            "vocab obligations manifest failed validation ({} violation(s)): {}",
+            vocab_report.violations.len(),
+            format_violations(&vocab_report.violations)
+        );
+    }
+
+    let grammar_lps: BTreeSet<&str> = grammar
+        .obligations
+        .iter()
+        .map(|entry| entry.lp_id.as_str())
+        .collect();
+    for v_entry in &vocab.obligations {
+        if grammar_lps.contains(v_entry.lp_id.as_str()) {
+            bail!(
+                "cross-row LP overlap detected: `{}` appears in both grammar and vocab obligations",
+                sanitize_single_line(&v_entry.lp_id)
+            );
+        }
+    }
+
+    if let Some(snap) = &grammar.staging_inventory_snapshot {
+        let vsnap = vocab.staging_inventory_snapshot.as_ref().ok_or_else(|| {
+            anyhow!(
+                "vocab manifest missing staging_inventory_snapshot required for cross-row audit"
+            )
+        })?;
+        if vsnap.rubric_points != 0 {
+            bail!(
+                "vocab staging_inventory_snapshot.rubric_points must be 0, got {}",
+                vsnap.rubric_points
+            );
+        }
+        if vsnap.repo_staged_vocab_count != snap.excluded_vocab_row3_total {
+            bail!(
+                "cross-row vocab count mismatch: vocab.repo_staged_vocab_count={} != grammar.excluded_vocab_row3_total={}",
+                vsnap.repo_staged_vocab_count,
+                snap.excluded_vocab_row3_total
+            );
+        }
+        if vsnap.vocab_authored != snap.excluded_vocab_row3_total {
+            bail!(
+                "cross-row vocab authored mismatch: vocab.vocab_authored={} != grammar.excluded_vocab_row3_total={}",
+                vsnap.vocab_authored,
+                snap.excluded_vocab_row3_total
+            );
+        }
+        if vsnap.repo_staged_discourse_count != snap.grammar_by_kind.discourse {
+            bail!(
+                "cross-row discourse count mismatch: vocab.repo_staged_discourse_count={} != grammar.grammar_by_kind.discourse={}",
+                vsnap.repo_staged_discourse_count,
+                snap.grammar_by_kind.discourse
+            );
+        }
+        if vsnap.excluded_discourse_authored != snap.grammar_by_kind.discourse {
+            bail!(
+                "cross-row discourse authored mismatch: vocab.excluded_discourse_authored={} != grammar.grammar_by_kind.discourse={}",
+                vsnap.excluded_discourse_authored,
+                snap.grammar_by_kind.discourse
+            );
+        }
+    }
+
+    Ok(())
 }

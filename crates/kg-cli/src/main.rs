@@ -2,6 +2,7 @@
 
 mod audit;
 mod corpus;
+mod pack_compiler;
 mod play;
 mod rpc_cmd;
 mod staged;

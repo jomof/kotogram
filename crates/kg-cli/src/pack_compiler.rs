@@ -1,0 +1,2225 @@
+//! Native pure-Rust staged content pack compiler (`kg corpus build-pack`).
+//!
+//! Compiles `data/staged/*/content.json` (`kotogram-staged-content/v1`) packs into a
+//! deterministic, validated `kotogram-dev-preview/v1` runtime pack JSON with zero prose
+//! mutations, zero punctuation/quote surface hacks (relying on `kg-grade`'s
+//! `compact_for_match`), zero optional slots in `lp_bindings[*].required_slots`, and
+//! full real `kg_grade::GradeSession::submit` verification of every canonical `answer`,
+//! canonical `reading`, and contrast near-miss before writing `--out`.
+
+#![forbid(unsafe_code)]
+
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::fmt;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{anyhow, bail, Context, Result};
+use kg_contracts::{sha256_hex, EditionId};
+use kg_corpus::obligations::is_unratified_edition_id;
+use kg_grade::{
+    is_bare_particle, EvidenceKind, GradeSession, LpId, LpSpanBinding, OrderingConstraint,
+    Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus,
+    SlotId, SlotSpec, TurnOutcome,
+};
+use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Serialize};
+
+/// Canonical schema identifier emitted for compiled runtime/preview packs.
+pub const COMPILED_PACK_SCHEMA: &str = "kotogram-dev-preview/v1";
+
+/// Expected input schema identifier for staged content files.
+pub const STAGED_CONTENT_SCHEMA: &str = "kotogram-staged-content/v1";
+
+/// Canonical pack author marker reused verbatim from `build_preview_v6.py`.
+const PACK_AUTHOR: &str = "opus-5.6-high";
+
+/// Canonical foundational pack discovery order matching `build_preview_v6.py`.
+const CANONICAL_FOUNDATIONAL_PACKS: &[&str] = &[
+    "starter",
+    "p1",
+    "p2a",
+    "p2b",
+    "p3",
+    "bridge-b",
+    "morph-bridge",
+];
+
+const BOUND_SUFFIX_ROLES: &[&str] = &[
+    "PRED.POL",
+    "PRED.PASS",
+    "PRED.IRU",
+    "PRED.PAST",
+    "PRED.TE",
+    "PRED.GIVE",
+    "COND.MO",
+    "COND.COP",
+    "COND.IRU",
+    "QUOTE.P",
+    "QUOTE.COP",
+    "QUOTE.TO",
+    "COP",
+    "NEG.COP",
+    "SCENE.WO",
+    "WO",
+    "ASK.Q",
+    "Q",
+    "SFP",
+];
+
+const REGISTER_ROLES: &[&str] = &[
+    "PRED",
+    "PRED.STEM",
+    "PRED.POL",
+    "PRED.PASS",
+    "PRED.IRU",
+    "PRED.PAST",
+    "PRED.TE",
+    "PRED.GIVE",
+    "ASK.PRED",
+    "COP",
+    "NEG.COP",
+    "DENY",
+    "CLOSE",
+];
+
+/// Configuration options for [`compile_staged_dir`] and [`build_pack_to_file`].
+#[derive(Debug, Clone, Default)]
+pub struct BuildPackOptions {
+    pub allow_unratified: bool,
+    pub edition_id: Option<String>,
+}
+
+/// Authored `kotogram-dev-preview/v1` UI chrome labels reused verbatim from
+/// `build_preview_v6.py` / `curator-preview/pack.json` (zero new prose).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompiledPackLabels {
+    pub preview: String,
+    pub teach: String,
+    pub example: String,
+    pub practice: String,
+    pub so_far: String,
+    pub more_needed: String,
+    pub placed: String,
+    pub not_placed: String,
+    pub duplicate: String,
+    pub bind: String,
+    pub register_mismatch: String,
+    pub order: String,
+    pub complete: String,
+    pub hint: String,
+    pub answer: String,
+    pub challenge: String,
+    pub actions: String,
+    #[serde(rename = "continue")]
+    pub continue_label: String,
+    pub stop: String,
+    pub again: String,
+    pub saved: String,
+    pub review: String,
+}
+
+impl CompiledPackLabels {
+    fn existing_preview_labels() -> Self {
+        Self {
+            preview: "Development preview. These lessons are still being checked, and there is no score.".to_owned(),
+            teach: "New".to_owned(),
+            example: "Example".to_owned(),
+            practice: "Your turn".to_owned(),
+            so_far: "So far".to_owned(),
+            more_needed: "[more needed]".to_owned(),
+            placed: "Placed.".to_owned(),
+            not_placed: "Not placed. Try again, or use :challenge if you think it's valid.".to_owned(),
+            duplicate: "That part is already in your sentence.".to_owned(),
+            bind: "Type this together with the word it attaches to.".to_owned(),
+            register_mismatch: "The meaning fits, but the prompt asks for a different level of politeness.".to_owned(),
+            order: "Not placed. Those parts need a different order.".to_owned(),
+            complete: "Complete.".to_owned(),
+            hint: "Hint (the rest of this item counts as done with help)".to_owned(),
+            answer: "One accepted answer".to_owned(),
+            challenge: "Set aside. That answer doesn't count for or against you.".to_owned(),
+            actions: "Type all or part of the sentence, then press Enter. Commands: :hint :giveup :challenge :next :quit".to_owned(),
+            continue_label: "Press Enter to continue.".to_owned(),
+            stop: "This is a good place to stop. Type :quit to leave.".to_owned(),
+            again: "Optional practice. It doesn't change your reviews.".to_owned(),
+            saved: "Saved.".to_owned(),
+            review: "Review".to_owned(),
+        }
+    }
+}
+
+/// Single compiled item matching `kotogram-dev-preview/v1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompiledPackItem {
+    pub id: String,
+    pub target_lp: String,
+    pub explanation: String,
+    pub example: String,
+    pub prompt: String,
+    pub support: Vec<String>,
+    pub hint: String,
+    pub answer: String,
+    pub lattice: RealizationLattice,
+}
+
+/// Compiled `kotogram-dev-preview/v1` runtime/preview pack document.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompiledPack {
+    pub schema: String,
+    pub edition_id: String,
+    pub rubric_eligible: bool,
+    pub author: String,
+    pub rubric_points: u64,
+    pub labels: CompiledPackLabels,
+    pub items: Vec<CompiledPackItem>,
+}
+
+/// Deterministic JSON summary emitted to stdout by `kg corpus build-pack`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BuildPackSummary {
+    pub schema: String,
+    pub edition_id: String,
+    pub pack_sha256: String,
+    pub pack_count: usize,
+    pub unique_lp_count: usize,
+    pub item_count: usize,
+    pub slot_count: usize,
+    pub verified_canonical_count: usize,
+    pub false_nm_completions: usize,
+    pub rubric_eligible: bool,
+}
+
+/// In-memory output of [`compile_staged_dir`].
+#[allow(dead_code)] // `pack` and `encoded_json` are inspected by library callers/tests.
+#[derive(Debug, Clone)]
+pub struct CompiledPackArtifact {
+    pub pack: CompiledPack,
+    pub encoded_json: String,
+    pub summary: BuildPackSummary,
+}
+
+#[derive(Debug, Deserialize)]
+struct StagedContentFile {
+    schema: String,
+    #[serde(default)]
+    edition: Option<String>,
+    #[serde(default)]
+    rubric_eligible: bool,
+    #[serde(default)]
+    staging_status: Option<String>,
+    #[serde(default)]
+    excluded_held_lp_ids: Vec<String>,
+    #[serde(default)]
+    quarantined_lps: Vec<QuarantinedLpEntry>,
+    #[serde(default)]
+    excluded_quarantined_file_lp_ids: Vec<String>,
+    #[serde(default)]
+    quarantined_file_lps: Vec<QuarantinedFileLpEntry>,
+    #[serde(default)]
+    excluded_defect_lp_ids: Vec<String>,
+    #[serde(default)]
+    overlaps: Vec<OverlapDecl>,
+    learning_points: Vec<StagedLp>,
+}
+
+#[derive(Debug, Deserialize)]
+struct QuarantinedLpEntry {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    held_sentence_ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct QuarantinedFileLpEntry {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    lp_id: Option<String>,
+    #[serde(default)]
+    held_sentence_ids: Vec<String>,
+    #[serde(default)]
+    sentences: Vec<MinimalSentenceRef>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MinimalSentenceRef {
+    #[serde(default)]
+    id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OverlapDecl {
+    lp: String,
+    #[serde(default)]
+    sentences_here: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedLp {
+    id: String,
+    #[serde(default)]
+    band: Option<String>,
+    #[serde(default)]
+    root: Option<bool>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
+    explanation: Option<String>,
+    #[serde(default)]
+    intro_spec: Option<StagedIntroSpec>,
+    #[serde(default)]
+    production_contrast: Option<StagedProductionContrast>,
+    #[serde(default)]
+    prereqs: Option<StagedPrereqs>,
+    #[serde(default)]
+    evidence_rules: Option<StagedEvidenceRules>,
+    #[serde(default)]
+    contrast_near_misses: Vec<StagedNearMiss>,
+    sentences: Vec<StagedSentence>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedIntroSpec {
+    #[serde(default)]
+    text: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StagedProductionContrast {
+    Text(String),
+    Object {
+        #[serde(default)]
+        summary: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedPrereqs {
+    #[serde(default)]
+    any_of: Vec<StagedPrereqEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StagedPrereqEntry {
+    Bundle { all_of: Vec<String> },
+    Single(String),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedEvidenceRules {
+    #[serde(default)]
+    optional_roles: Vec<String>,
+    #[serde(default)]
+    required_spans: Vec<StagedRequiredSpan>,
+    #[serde(default)]
+    discontinuous_groups: Vec<StagedDiscontinuousGroup>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedRequiredSpan {
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedDiscontinuousGroup {
+    #[serde(default)]
+    member_roles: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StringOrVec {
+    One(String),
+    Many(Vec<String>),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedNearMiss {
+    japanese: String,
+    reading: String,
+    #[serde(default)]
+    against: Option<String>,
+    #[serde(default)]
+    applies_to: Option<StringOrVec>,
+    #[serde(default)]
+    grading: Option<String>,
+    #[serde(default)]
+    expected_target_evidence: Option<String>,
+    #[serde(default)]
+    expected_blamed_evidence: Option<String>,
+    #[serde(default)]
+    blame_lp_id: Option<String>,
+    #[serde(default)]
+    fails_lps: Vec<String>,
+    #[serde(default)]
+    error_class: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedSentence {
+    id: String,
+    role: String,
+    japanese: String,
+    reading: String,
+    prompt_en: String,
+    #[serde(default)]
+    idiomatic: Option<String>,
+    #[serde(default)]
+    idiomatic_en: Option<String>,
+    #[serde(default)]
+    literal: Option<String>,
+    #[serde(default)]
+    literal_en: Option<String>,
+    register: StagedRegister,
+    #[serde(default)]
+    register_gating: Option<String>,
+    #[serde(default)]
+    evidence: Option<StagedSentenceEvidence>,
+    #[serde(default)]
+    target_spans: Vec<StagedTargetSpan>,
+    slots: Vec<StagedSlot>,
+    #[serde(default)]
+    valid_alternatives: Vec<StagedAlternative>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedRegister {
+    #[serde(default)]
+    honorific: Option<String>,
+    #[serde(default)]
+    channel: Option<String>,
+    #[serde(default)]
+    formality: Option<String>,
+    #[serde(default)]
+    politeness: Option<String>,
+    #[serde(default)]
+    policy: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedSentenceEvidence {
+    #[serde(default)]
+    optional_slots: Vec<String>,
+    #[serde(default)]
+    target_slots: Vec<String>,
+    #[serde(default)]
+    host_slots: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedTargetSpan {
+    #[serde(default)]
+    slots: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedSlotPart {
+    text: String,
+    reading: String,
+    #[serde(default)]
+    lps: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedSlot {
+    slot: String,
+    text: String,
+    reading: String,
+    #[serde(default)]
+    span: Option<[usize; 2]>,
+    #[serde(default)]
+    group: Option<String>,
+    #[serde(default)]
+    lps: Vec<String>,
+    #[serde(default)]
+    form_lps: Vec<String>,
+    #[serde(default)]
+    parts: Vec<StagedSlotPart>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedAlternative {
+    #[serde(default)]
+    japanese: String,
+    register: StagedRegister,
+    verdict: String,
+    slots: Vec<StagedSlot>,
+}
+
+#[derive(Debug, Clone)]
+struct NormalizedNearMiss {
+    japanese: String,
+    reading: String,
+    fails_lps: Vec<String>,
+    role: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct SentenceEntry {
+    source_lp: StagedLp,
+    sentence: StagedSentence,
+}
+
+#[derive(Debug, Clone)]
+struct MergedLpRecord {
+    id: String,
+    batches: Vec<String>,
+    b_idx: usize,
+    o_idx: usize,
+    band: String,
+    root: bool,
+    explanation: String,
+    prereqs_list: Vec<StagedPrereqs>,
+    sent_entries: Vec<SentenceEntry>,
+    nms_by_sid: BTreeMap<String, Vec<NormalizedNearMiss>>,
+}
+
+struct DiscoveredContentPack {
+    name: String,
+    content_path: PathBuf,
+}
+
+struct ProseHashes {
+    target_lp: String,
+    explanation: String,
+    prompt: String,
+    answer: String,
+}
+
+struct CompiledItemCheckInput {
+    reading: String,
+    raw_near_misses: Vec<NormalizedNearMiss>,
+}
+
+/// Compile all `<staged_dir>/*/content.json` packs into a validated runtime/preview
+/// pack JSON and write it to `out_path`, returning the deterministic summary.
+pub fn build_pack_to_file(
+    staged_dir: &Path,
+    out_path: &Path,
+    options: &BuildPackOptions,
+) -> Result<BuildPackSummary> {
+    ensure_safe_pack_output_path(out_path)?;
+    let artifact = compile_staged_dir(staged_dir, options)?;
+
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).with_context(|| {
+                format!("failed to create output directory {}", parent.display())
+            })?;
+        }
+    }
+    fs::write(out_path, artifact.encoded_json.as_bytes())
+        .with_context(|| format!("failed to write compiled pack {}", out_path.display()))?;
+
+    Ok(artifact.summary)
+}
+
+/// Compile, lattice-validate, and `kg-grade`-verify all `<staged_dir>/*/content.json`
+/// packs in memory without touching `--out`.
+pub fn compile_staged_dir(
+    staged_dir: &Path,
+    options: &BuildPackOptions,
+) -> Result<CompiledPackArtifact> {
+    let discovered = discover_staged_content_packs(staged_dir)?;
+    let pack_count = discovered.len();
+
+    let mut merged_by_id: BTreeMap<String, MergedLpRecord> = BTreeMap::new();
+    let mut all_held_lp_ids: BTreeSet<String> = BTreeSet::new();
+    let mut all_held_sentence_ids: BTreeSet<String> = BTreeSet::new();
+    let mut all_quarantined_file_lp_ids: BTreeSet<String> = BTreeSet::new();
+    let mut all_quarantined_file_sentence_ids: BTreeSet<String> = BTreeSet::new();
+    let mut all_defect_lp_ids: BTreeSet<String> = BTreeSet::new();
+    let mut declared_overlaps_by_batch: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> =
+        BTreeMap::new();
+
+    let mut any_unratified = false;
+    let mut observed_editions: BTreeSet<String> = BTreeSet::new();
+
+    for (b_idx, pack) in discovered.iter().enumerate() {
+        let raw_bytes = fs::read(&pack.content_path).with_context(|| {
+            format!(
+                "failed to read staged content pack {}",
+                pack.content_path.display()
+            )
+        })?;
+        let raw = std::str::from_utf8(&raw_bytes).map_err(|e| {
+            anyhow!(
+                "staged pack {:?} content.json is not valid UTF-8: {}",
+                pack.name,
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        reject_duplicate_json_keys(raw, &format!("staged pack {:?} content.json", pack.name))?;
+        let doc: StagedContentFile = serde_json::from_str(raw).map_err(|e| {
+            anyhow!(
+                "failed to parse staged pack {:?} content.json: {}",
+                pack.name,
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+
+        if doc.schema != STAGED_CONTENT_SCHEMA {
+            bail!(
+                "staged pack {:?} has unsupported schema {:?}, expected {:?}",
+                pack.name,
+                doc.schema,
+                STAGED_CONTENT_SCHEMA
+            );
+        }
+
+        let pack_edition = doc
+            .edition
+            .as_deref()
+            .unwrap_or(EditionId::UNRATIFIED)
+            .trim();
+        let validated_edition = EditionId::new(pack_edition).map_err(|e| {
+            anyhow!(
+                "staged pack {:?} has invalid edition {:?}: {}",
+                pack.name,
+                pack_edition,
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+        observed_editions.insert(validated_edition.as_str().to_owned());
+
+        let pack_is_unratified = !validated_edition.is_ratified()
+            || is_unratified_edition_id(validated_edition.as_str())
+            || !doc.rubric_eligible
+            || doc
+                .staging_status
+                .as_deref()
+                .is_some_and(|st| st != "ratified")
+            || doc
+                .learning_points
+                .iter()
+                .any(|lp| lp.status.as_deref() != Some("approved"));
+        if pack_is_unratified {
+            any_unratified = true;
+        }
+
+        let mut batch_held: BTreeSet<String> = doc.excluded_held_lp_ids.iter().cloned().collect();
+        all_held_lp_ids.extend(batch_held.iter().cloned());
+
+        for q in &doc.quarantined_lps {
+            all_held_sentence_ids.extend(q.held_sentence_ids.iter().cloned());
+            if let Some(qid) = q.id.as_deref().filter(|s| !s.is_empty()) {
+                batch_held.insert(qid.to_owned());
+                all_held_lp_ids.insert(qid.to_owned());
+            }
+        }
+
+        let mut batch_qfile: BTreeSet<String> = doc
+            .excluded_quarantined_file_lp_ids
+            .iter()
+            .cloned()
+            .collect();
+        for q in &doc.quarantined_file_lps {
+            if let Some(qid) =
+                q.id.as_deref()
+                    .or(q.lp_id.as_deref())
+                    .filter(|s| !s.is_empty())
+            {
+                batch_qfile.insert(qid.to_owned());
+            }
+            for s in &q.sentences {
+                if let Some(sid) = s.id.as_deref().filter(|s| !s.is_empty()) {
+                    all_quarantined_file_sentence_ids.insert(sid.to_owned());
+                }
+            }
+            all_quarantined_file_sentence_ids.extend(q.held_sentence_ids.iter().cloned());
+        }
+        all_quarantined_file_lp_ids.extend(batch_qfile.iter().cloned());
+
+        let batch_defect: BTreeSet<String> = doc.excluded_defect_lp_ids.iter().cloned().collect();
+        all_defect_lp_ids.extend(batch_defect.iter().cloned());
+
+        let batch_overlaps = declared_overlaps_by_batch
+            .entry(pack.name.clone())
+            .or_default();
+        for ov in &doc.overlaps {
+            let entry = batch_overlaps.entry(ov.lp.clone()).or_default();
+            entry.extend(ov.sentences_here.iter().cloned());
+        }
+
+        for (o_idx, lp) in doc.learning_points.into_iter().enumerate() {
+            let lid = lp.id.clone();
+            if batch_held.contains(&lid) {
+                bail!("staged pack {:?} leaked its own held LP {lid}", pack.name);
+            }
+            if batch_qfile.contains(&lid) {
+                bail!(
+                    "staged pack {:?} leaked its own quarantined-file LP {lid}",
+                    pack.name
+                );
+            }
+            if batch_defect.contains(&lid) {
+                bail!("staged pack {:?} leaked its own defect LP {lid}", pack.name);
+            }
+            if lp.sentences.is_empty() {
+                bail!(
+                    "staged pack {:?} LP {lid} contains zero sentences",
+                    pack.name
+                );
+            }
+
+            let explanation = get_explanation(&lp)?;
+            let nms_map = extract_near_misses_for_lp(&lp);
+            let sent_entries: Vec<SentenceEntry> = lp
+                .sentences
+                .iter()
+                .cloned()
+                .map(|sentence| SentenceEntry {
+                    source_lp: lp.clone(),
+                    sentence,
+                })
+                .collect();
+            let prereqs = lp
+                .prereqs
+                .clone()
+                .unwrap_or(StagedPrereqs { any_of: Vec::new() });
+
+            if let Some(rec) = merged_by_id.get_mut(&lid) {
+                rec.batches.push(pack.name.clone());
+                rec.prereqs_list.push(prereqs);
+                rec.sent_entries.extend(sent_entries);
+                for (sid, nms) in nms_map {
+                    rec.nms_by_sid.entry(sid).or_default().extend(nms);
+                }
+            } else {
+                merged_by_id.insert(
+                    lid.clone(),
+                    MergedLpRecord {
+                        id: lid,
+                        batches: vec![pack.name.clone()],
+                        b_idx,
+                        o_idx,
+                        band: lp.band.unwrap_or_else(|| "N5".to_owned()),
+                        root: lp.root == Some(true),
+                        explanation,
+                        prereqs_list: vec![prereqs],
+                        sent_entries,
+                        nms_by_sid: nms_map,
+                    },
+                );
+            }
+        }
+    }
+
+    let resolved_edition_id = resolve_edition_posture(
+        any_unratified,
+        &observed_editions,
+        options.allow_unratified,
+        options.edition_id.as_deref(),
+    )?;
+
+    if merged_by_id.is_empty() {
+        bail!(
+            "staged directory {} yielded zero learning points",
+            staged_dir.display()
+        );
+    }
+
+    verify_exclusion_integrity(
+        &merged_by_id,
+        &all_held_lp_ids,
+        &all_held_sentence_ids,
+        &all_quarantined_file_lp_ids,
+        &all_quarantined_file_sentence_ids,
+        &all_defect_lp_ids,
+        &declared_overlaps_by_batch,
+    )?;
+
+    let ordered = topological_band_order(&merged_by_id)?;
+    let unique_lp_count = ordered.len();
+
+    let mut items = Vec::new();
+    let mut check_inputs = Vec::new();
+    let mut source_prose_hashes: BTreeMap<String, ProseHashes> = BTreeMap::new();
+    let mut seen_item_ids: BTreeSet<String> = BTreeSet::new();
+
+    for rec in &ordered {
+        let lid = &rec.id;
+        let primary_explanation = &rec.explanation;
+        let accepted_sents: Vec<&StagedSentence> =
+            rec.sent_entries.iter().map(|e| &e.sentence).collect();
+
+        for entry in &rec.sent_entries {
+            let sent = &entry.sentence;
+            let sid = &sent.id;
+            if !seen_item_ids.insert(sid.clone()) {
+                bail!("duplicate compiled item id {sid:?}");
+            }
+
+            source_prose_hashes.insert(
+                sid.clone(),
+                ProseHashes {
+                    target_lp: sha256_hex(lid.as_bytes()),
+                    explanation: sha256_hex(primary_explanation.as_bytes()),
+                    prompt: sha256_hex(sent.prompt_en.as_bytes()),
+                    answer: sha256_hex(sent.japanese.as_bytes()),
+                },
+            );
+
+            let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
+            let lattice = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+
+            let item = CompiledPackItem {
+                id: sid.clone(),
+                target_lp: lid.clone(),
+                explanation: primary_explanation.clone(),
+                example: make_example(sent, &accepted_sents)?,
+                prompt: sent.prompt_en.clone(),
+                support: extract_support_glosses(sent),
+                hint: make_hint(&entry.source_lp, sent)?,
+                answer: sent.japanese.clone(),
+                lattice,
+            };
+            items.push(item);
+            check_inputs.push(CompiledItemCheckInput {
+                reading: sent.reading.clone(),
+                raw_near_misses: nms_for_sent.to_vec(),
+            });
+        }
+    }
+
+    let mut slot_count = 0usize;
+    let mut verified_canonical_count = 0usize;
+    let mut false_nm_completions = 0usize;
+
+    for (item, check) in items.iter().zip(check_inputs.iter()) {
+        let expected = source_prose_hashes
+            .get(&item.id)
+            .ok_or_else(|| anyhow!("missing prose hash record for {}", item.id))?;
+        if sha256_hex(item.target_lp.as_bytes()) != expected.target_lp
+            || sha256_hex(item.explanation.as_bytes()) != expected.explanation
+            || sha256_hex(item.prompt.as_bytes()) != expected.prompt
+            || sha256_hex(item.answer.as_bytes()) != expected.answer
+        {
+            bail!("prose mutation detected on item {}", item.id);
+        }
+
+        item.lattice
+            .validate()
+            .map_err(|err| anyhow!("compiled lattice invalid for {}: {err:?}", item.id))?;
+
+        let opt_ids: BTreeSet<&SlotId> = item
+            .lattice
+            .slots
+            .iter()
+            .filter(|s| s.optional)
+            .map(|s| &s.id)
+            .collect();
+        for binding in &item.lattice.lp_bindings {
+            for sid in &binding.required_slots {
+                if opt_ids.contains(sid) {
+                    bail!(
+                        "optional slot {} appeared in lp_bindings.required_slots for {}",
+                        sid,
+                        item.id
+                    );
+                }
+            }
+        }
+
+        slot_count += item.lattice.slots.len();
+
+        verify_canonical_submission(item, &item.answer, "answer")?;
+        verify_canonical_submission(item, &check.reading, "reading")?;
+        verified_canonical_count += 1;
+
+        false_nm_completions += count_false_near_miss_completions(item, &check.raw_near_misses)?;
+    }
+
+    if false_nm_completions > 0 {
+        bail!(
+            "compiled pack failed near-miss safety gate: {false_nm_completions} false near-miss completion(s)"
+        );
+    }
+
+    let pack = CompiledPack {
+        schema: COMPILED_PACK_SCHEMA.to_owned(),
+        edition_id: resolved_edition_id.clone(),
+        rubric_eligible: false,
+        author: PACK_AUTHOR.to_owned(),
+        rubric_points: 0,
+        labels: CompiledPackLabels::existing_preview_labels(),
+        items,
+    };
+
+    let mut encoded_json = serde_json::to_string_pretty(&pack).map_err(|e| {
+        anyhow!(
+            "failed to serialize compiled pack JSON: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    encoded_json.push('\n');
+
+    crate::preview::parse_and_validate_pack_bytes(encoded_json.as_bytes())
+        .context("compiled pack failed preview validator")?;
+    kg_rpc::parse_preview_pack_bytes(encoded_json.as_bytes()).map_err(|err| {
+        anyhow!(
+            "compiled pack failed kg-rpc pack loader: {}",
+            err.static_message()
+        )
+    })?;
+
+    let pack_sha256 = sha256_hex(encoded_json.as_bytes());
+    let summary = BuildPackSummary {
+        schema: COMPILED_PACK_SCHEMA.to_owned(),
+        edition_id: resolved_edition_id,
+        pack_sha256,
+        pack_count,
+        unique_lp_count,
+        item_count: pack.items.len(),
+        slot_count,
+        verified_canonical_count,
+        false_nm_completions,
+        rubric_eligible: false,
+    };
+
+    Ok(CompiledPackArtifact {
+        pack,
+        encoded_json,
+        summary,
+    })
+}
+
+fn resolve_edition_posture(
+    any_unratified: bool,
+    observed_editions: &BTreeSet<String>,
+    allow_unratified: bool,
+    requested_edition_id: Option<&str>,
+) -> Result<String> {
+    if let Some(requested) = requested_edition_id {
+        EditionId::new(requested).map_err(|e| {
+            anyhow!(
+                "invalid --edition-id: {}",
+                sanitize_single_line(&e.to_string())
+            )
+        })?;
+    }
+
+    let requested_is_unratified = requested_edition_id
+        .is_some_and(|ed| ed == EditionId::UNRATIFIED || is_unratified_edition_id(ed));
+
+    if any_unratified || requested_is_unratified {
+        if !allow_unratified {
+            bail!("refusing to compile unratified staged drafts without --allow-unratified");
+        }
+        if let Some(requested) = requested_edition_id {
+            if requested != EditionId::UNRATIFIED {
+                bail!(
+                    "unratified staged drafts must carry edition_id {:?}; refusing --edition-id {:?}",
+                    EditionId::UNRATIFIED,
+                    sanitize_single_line(requested)
+                );
+            }
+        }
+        return Ok(EditionId::UNRATIFIED.to_owned());
+    }
+
+    if let Some(requested) = requested_edition_id {
+        return Ok(requested.to_owned());
+    }
+    if observed_editions.len() == 1 {
+        if let Some(only) = observed_editions.iter().next() {
+            return Ok(only.clone());
+        }
+    }
+    bail!("ratified staged packs disagree on edition identifier; pass an explicit --edition-id");
+}
+
+fn verify_exclusion_integrity(
+    merged_by_id: &BTreeMap<String, MergedLpRecord>,
+    all_held_lp_ids: &BTreeSet<String>,
+    all_held_sentence_ids: &BTreeSet<String>,
+    all_quarantined_file_lp_ids: &BTreeSet<String>,
+    all_quarantined_file_sentence_ids: &BTreeSet<String>,
+    all_defect_lp_ids: &BTreeSet<String>,
+    declared_overlaps_by_batch: &BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
+) -> Result<()> {
+    let included_lps: BTreeSet<&str> = merged_by_id.keys().map(String::as_str).collect();
+    let included_sents: BTreeSet<&str> = merged_by_id
+        .values()
+        .flat_map(|rec| rec.sent_entries.iter().map(|e| e.sentence.id.as_str()))
+        .collect();
+
+    if let Some(leaked) = all_quarantined_file_lp_ids
+        .iter()
+        .find(|lid| included_lps.contains(lid.as_str()))
+    {
+        bail!("quarantined-file LP leaked into compiled pack: {leaked}");
+    }
+    if let Some(leaked) = all_quarantined_file_sentence_ids
+        .iter()
+        .find(|sid| included_sents.contains(sid.as_str()))
+    {
+        bail!("quarantined-file sentence leaked into compiled pack: {leaked}");
+    }
+    if let Some(leaked) = all_defect_lp_ids
+        .iter()
+        .find(|lid| included_lps.contains(lid.as_str()))
+    {
+        bail!("defect-excluded LP leaked into compiled pack: {leaked}");
+    }
+    if let Some(leaked) = all_held_sentence_ids
+        .iter()
+        .find(|sid| included_sents.contains(sid.as_str()))
+    {
+        bail!("held sentence leaked into compiled pack: {leaked}");
+    }
+
+    for lid in all_held_lp_ids {
+        let Some(rec) = merged_by_id.get(lid) else {
+            continue;
+        };
+        for batch in &rec.batches {
+            let declared_for_lp = declared_overlaps_by_batch
+                .get(batch)
+                .and_then(|map| map.get(lid));
+            let Some(declared_sids) = declared_for_lp else {
+                bail!(
+                    "held LP {lid} appeared in batch {batch:?} without an explicit overlap declaration"
+                );
+            };
+            if !declared_sids.is_empty() {
+                for entry in &rec.sent_entries {
+                    if !declared_sids.contains(&entry.sentence.id) {
+                        bail!(
+                            "re-authored held LP {lid} sentence {} is not listed in {batch:?} overlaps",
+                            entry.sentence.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn verify_canonical_submission(item: &CompiledPackItem, input: &str, label: &str) -> Result<()> {
+    let mut session = GradeSession::new(item.lattice.clone())
+        .map_err(|err| anyhow!("failed to initialize GradeSession for {}: {err:?}", item.id))?;
+    let turn = session.submit(input);
+    if turn.status != SessionStatus::Completed {
+        bail!(
+            "canonical {label} failed to complete for {}: status={:?} outcome={:?}",
+            item.id,
+            turn.status,
+            turn.outcome
+        );
+    }
+    match &turn.outcome {
+        TurnOutcome::Filled {
+            completed_sentence: true,
+            is_alternate_meaning: false,
+            ..
+        } => {}
+        other => {
+            bail!(
+                "canonical {label} produced non-canonical outcome for {}: {other:?}",
+                item.id
+            );
+        }
+    }
+    if !turn.metrics.independent_first_attempt || !turn.metrics.one_shot_sentence_fluency {
+        bail!(
+            "canonical {label} did not achieve one-shot independent fluency for {}",
+            item.id
+        );
+    }
+    let target_lp = LpId::from(item.target_lp.as_str());
+    if turn.cumulative_evidence.get(&target_lp) != Some(&EvidenceKind::UnaidedCorrect) {
+        bail!(
+            "canonical {label} did not record UnaidedCorrect on target LP {} for {}: got {:?}",
+            item.target_lp,
+            item.id,
+            turn.cumulative_evidence.get(&target_lp)
+        );
+    }
+    Ok(())
+}
+
+fn count_false_near_miss_completions(
+    item: &CompiledPackItem,
+    raw_near_misses: &[NormalizedNearMiss],
+) -> Result<usize> {
+    let mut false_completions = 0usize;
+
+    let mut ordered_slots: Vec<&SlotSpec> = item.lattice.slots.iter().collect();
+    ordered_slots.sort_by_key(|s| s.display_order);
+
+    let canon_displays: Vec<&str> = ordered_slots
+        .iter()
+        .map(|slot| {
+            slot.realizations
+                .iter()
+                .find(|r| !r.is_contrast_near_miss)
+                .map(|r| r.canonical_display.as_str())
+                .unwrap_or("")
+        })
+        .collect();
+
+    for (slot_pos, slot) in ordered_slots.iter().enumerate() {
+        for real in &slot.realizations {
+            if !real.is_contrast_near_miss {
+                continue;
+            }
+            for surf in &real.accepted_surfaces {
+                let mut single_session =
+                    GradeSession::new(item.lattice.clone()).map_err(|err| {
+                        anyhow!("GradeSession init failed for {} NM check: {err:?}", item.id)
+                    })?;
+                let single_turn = single_session.submit(surf);
+                if single_turn.status == SessionStatus::Completed
+                    || matches!(single_turn.outcome, TurnOutcome::Filled { .. })
+                {
+                    false_completions += 1;
+                }
+
+                let mut full_nm = String::new();
+                for (i, disp) in canon_displays.iter().enumerate() {
+                    if i == slot_pos {
+                        full_nm.push_str(surf);
+                    } else {
+                        full_nm.push_str(disp);
+                    }
+                }
+                full_nm.push_str(&item.lattice.terminal_punctuation);
+                let mut full_session = GradeSession::new(item.lattice.clone()).map_err(|err| {
+                    anyhow!(
+                        "GradeSession init failed for {} full-NM check: {err:?}",
+                        item.id
+                    )
+                })?;
+                let full_turn = full_session.submit(&full_nm);
+                if full_turn.status == SessionStatus::Completed {
+                    false_completions += 1;
+                }
+            }
+        }
+    }
+
+    for nm in raw_near_misses {
+        for candidate in [&nm.japanese, &nm.reading] {
+            let mut session = GradeSession::new(item.lattice.clone()).map_err(|err| {
+                anyhow!(
+                    "GradeSession init failed for {} raw-NM check: {err:?}",
+                    item.id
+                )
+            })?;
+            let turn = session.submit(candidate);
+            if turn.status == SessionStatus::Completed {
+                false_completions += 1;
+            }
+        }
+    }
+
+    Ok(false_completions)
+}
+
+fn discover_staged_content_packs(dir: &Path) -> Result<Vec<DiscoveredContentPack>> {
+    let entries = fs::read_dir(dir)
+        .with_context(|| format!("failed to read staged directory {}", dir.display()))?;
+    let mut packs = Vec::new();
+
+    for entry in entries {
+        let entry = entry.with_context(|| {
+            format!(
+                "failed to inspect entry in staged directory {}",
+                dir.display()
+            )
+        })?;
+        let path = entry.path();
+        let meta = fs::metadata(&path)
+            .with_context(|| format!("failed to stat staged entry {}", path.display()))?;
+        if !meta.is_dir() {
+            continue;
+        }
+        let os_name = entry.file_name();
+        let Some(name) = os_name.to_str() else {
+            bail!(
+                "staged pack directory name {:?} in {} is not valid UTF-8",
+                os_name,
+                dir.display()
+            );
+        };
+        let content_path = path.join("content.json");
+        match fs::metadata(&content_path) {
+            Ok(content_meta) => {
+                if !content_meta.is_file() {
+                    bail!(
+                        "staged pack {:?} has content.json that is not a regular file",
+                        name
+                    );
+                }
+                packs.push(DiscoveredContentPack {
+                    name: name.to_owned(),
+                    content_path,
+                });
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(err) => {
+                return Err(err).with_context(|| {
+                    format!(
+                        "failed to stat staged content file {}",
+                        content_path.display()
+                    )
+                });
+            }
+        }
+    }
+
+    if packs.is_empty() {
+        bail!(
+            "no staged packs containing content.json found in {}",
+            dir.display()
+        );
+    }
+
+    packs.sort_by(|a, b| pack_sort_key(&a.name).cmp(&pack_sort_key(&b.name)));
+    Ok(packs)
+}
+
+fn pack_sort_key(name: &str) -> (u8, u64, &str) {
+    if let Some(pos) = CANONICAL_FOUNDATIONAL_PACKS
+        .iter()
+        .position(|&known| known == name)
+    {
+        return (0, pos as u64, name);
+    }
+    if let Some(rest) = name.strip_prefix("batch") {
+        if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+            if let Ok(num) = rest.parse::<u64>() {
+                return (1, num, name);
+            }
+        }
+    }
+    (2, 0, name)
+}
+
+fn is_cjk(ch: char) -> bool {
+    ('\u{3400}'..='\u{4DBF}').contains(&ch) || ('\u{4E00}'..='\u{9FFF}').contains(&ch) || ch == '々'
+}
+
+fn is_bound_suffix(sl: &StagedSlot) -> bool {
+    if is_bare_particle(&sl.text) {
+        return true;
+    }
+    BOUND_SUFFIX_ROLES.contains(&sl.slot.as_str()) || sl.slot.ends_with(".P")
+}
+
+fn merge_slots<'a>(slots: &'a [StagedSlot], sent_jp: &str) -> Vec<Vec<&'a StagedSlot>> {
+    let jp_chars: Vec<char> = sent_jp.chars().collect();
+    let mut groups: Vec<Vec<&'a StagedSlot>> = Vec::new();
+
+    for sl in slots {
+        let mut crosses_clause_punct = false;
+        if let Some(last_group) = groups.last() {
+            if let Some(prev_slot) = last_group.last() {
+                if let (Some(prev_span), Some(cur_span)) = (prev_slot.span, sl.span) {
+                    let end = prev_span[1];
+                    let start = cur_span[0];
+                    if end <= start && start <= jp_chars.len() {
+                        crosses_clause_punct = jp_chars[end..start]
+                            .iter()
+                            .any(|&ch| matches!(ch, '、' | '。' | '？' | '！'));
+                    }
+                }
+            }
+        }
+        if !groups.is_empty() && !crosses_clause_punct && is_bound_suffix(sl) {
+            if let Some(last) = groups.last_mut() {
+                last.push(sl);
+            }
+        } else {
+            groups.push(vec![sl]);
+        }
+    }
+
+    let mut merged: Vec<Vec<&'a StagedSlot>> = Vec::new();
+    let mut i = 0usize;
+    while i < groups.len() {
+        let mut g = groups[i].clone();
+        while (is_bare_particle(&concat_readings(&g)) || is_bare_particle(&concat_texts(&g)))
+            && i + 1 < groups.len()
+        {
+            i += 1;
+            g.extend(groups[i].iter().copied());
+        }
+        merged.push(g);
+        i += 1;
+    }
+    merged
+}
+
+fn concat_readings(group: &[&StagedSlot]) -> String {
+    let mut out = String::new();
+    for sl in group {
+        out.push_str(&sl.reading);
+    }
+    out
+}
+
+fn concat_texts(group: &[&StagedSlot]) -> String {
+    let mut out = String::new();
+    for sl in group {
+        out.push_str(&sl.text);
+    }
+    out
+}
+
+fn map_register(reg: &StagedRegister) -> Register {
+    match reg.honorific.as_deref().unwrap_or("none") {
+        "sonkeigo" => return Register::Sonkeigo,
+        "kenjougo" | "kenjougo_i" | "kenjougo_ii" => return Register::Kenjougo,
+        _ => {}
+    }
+    if reg.channel.as_deref() == Some("written") {
+        return Register::Written;
+    }
+    if reg.formality.as_deref() == Some("formal") {
+        return Register::Formal;
+    }
+    if matches!(
+        reg.politeness.as_deref(),
+        Some("polite_desu_masu" | "polite")
+    ) {
+        return Register::Polite;
+    }
+    if reg.formality.as_deref() == Some("casual") {
+        return Register::Casual;
+    }
+    Register::Plain
+}
+
+fn norm_no_punct(s: &str) -> String {
+    s.trim_end_matches(['。', '？', '！', '?', '!', '.'])
+        .chars()
+        .filter(|&c| !matches!(c, '、' | '。' | '？' | '！'))
+        .collect()
+}
+
+fn get_explanation(lp: &StagedLp) -> Result<String> {
+    if let Some(expl) = lp.explanation.as_deref().filter(|s| !s.is_empty()) {
+        return Ok(expl.to_owned());
+    }
+    if let Some(text) = lp
+        .intro_spec
+        .as_ref()
+        .and_then(|i| i.text.as_deref())
+        .filter(|s| !s.is_empty())
+    {
+        return Ok(text.to_owned());
+    }
+    bail!("LP {} has neither explanation nor intro_spec.text", lp.id)
+}
+
+fn get_idiomatic(sent: &StagedSentence) -> Result<&str> {
+    if let Some(s) = sent.idiomatic.as_deref().filter(|s| !s.is_empty()) {
+        return Ok(s);
+    }
+    if let Some(s) = sent.idiomatic_en.as_deref().filter(|s| !s.is_empty()) {
+        return Ok(s);
+    }
+    bail!(
+        "sentence {} has neither idiomatic nor idiomatic_en",
+        sent.id
+    )
+}
+
+fn get_literal_or_idiomatic(sent: &StagedSentence) -> Result<&str> {
+    if let Some(s) = sent.literal.as_deref().filter(|s| !s.is_empty()) {
+        return Ok(s);
+    }
+    if let Some(s) = sent.literal_en.as_deref().filter(|s| !s.is_empty()) {
+        return Ok(s);
+    }
+    get_idiomatic(sent)
+}
+
+fn get_pc_summary(lp: &StagedLp) -> &str {
+    match lp.production_contrast.as_ref() {
+        Some(StagedProductionContrast::Text(s)) => s.trim(),
+        Some(StagedProductionContrast::Object { summary }) => {
+            summary.as_deref().unwrap_or("").trim()
+        }
+        None => "",
+    }
+}
+
+fn extract_support_glosses(sent: &StagedSentence) -> Vec<String> {
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut out = Vec::new();
+    for sl in &sent.slots {
+        if sl.parts.is_empty() {
+            if sl.text.chars().any(is_cjk) && sl.text != sl.reading {
+                let entry = format!("{} ({})", sl.text, sl.reading);
+                if seen.insert(entry.clone()) {
+                    out.push(entry);
+                }
+            }
+        } else {
+            for pt in &sl.parts {
+                if pt.text.chars().any(is_cjk) && pt.text != pt.reading {
+                    let entry = format!("{} ({})", pt.text, pt.reading);
+                    if seen.insert(entry.clone()) {
+                        out.push(entry);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn make_example(sent: &StagedSentence, accepted_sents: &[&StagedSentence]) -> Result<String> {
+    let others: Vec<&StagedSentence> = accepted_sents
+        .iter()
+        .copied()
+        .filter(|s| s.id != sent.id)
+        .collect();
+    let ex = others
+        .iter()
+        .copied()
+        .find(|s| s.role == "intro")
+        .or_else(|| others.first().copied())
+        .unwrap_or(sent);
+    Ok(format!(
+        "{} ({}) \"{}\"",
+        ex.japanese,
+        ex.reading,
+        get_idiomatic(ex)?
+    ))
+}
+
+fn make_hint(source_lp: &StagedLp, sent: &StagedSentence) -> Result<String> {
+    let summary = get_pc_summary(source_lp);
+    let lit = get_literal_or_idiomatic(sent)?.trim();
+    if !summary.is_empty() {
+        Ok(format!("{lit} — {summary}"))
+    } else {
+        Ok(lit.to_owned())
+    }
+}
+
+fn group_lps(group: &[&StagedSlot]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for sl in group {
+        for lp in &sl.lps {
+            out.insert(lp.clone());
+        }
+        for lp in &sl.form_lps {
+            out.insert(lp.clone());
+        }
+        for pt in &sl.parts {
+            for lp in &pt.lps {
+                out.insert(lp.clone());
+            }
+        }
+    }
+    out
+}
+
+fn extract_near_misses_for_lp(lp: &StagedLp) -> BTreeMap<String, Vec<NormalizedNearMiss>> {
+    let lp_id = &lp.id;
+    let mut nms_by_sid: BTreeMap<String, Vec<NormalizedNearMiss>> = BTreeMap::new();
+
+    for nm in &lp.contrast_near_misses {
+        if let Some(sid) = nm.against.as_deref() {
+            let target_ev = nm.expected_target_evidence.as_deref();
+            let blamed_ev = nm.expected_blamed_evidence.as_deref();
+            if target_ev != Some("unaided_error") && blamed_ev != Some("unaided_error") {
+                continue;
+            }
+            let mut failed = Vec::new();
+            if !nm.fails_lps.is_empty() {
+                for lid in &nm.fails_lps {
+                    if !lid.trim().is_empty() && !failed.contains(lid) {
+                        failed.push(lid.clone());
+                    }
+                }
+            } else {
+                if target_ev == Some("unaided_error") {
+                    failed.push(lp_id.clone());
+                }
+                if blamed_ev == Some("unaided_error") {
+                    if let Some(blame_lp) = nm.blame_lp_id.as_deref() {
+                        if !blame_lp.trim().is_empty() && !failed.iter().any(|x| x == blame_lp) {
+                            failed.push(blame_lp.to_owned());
+                        }
+                    }
+                }
+            }
+            let role = nm
+                .error_class
+                .as_deref()
+                .filter(|s| !s.is_empty())
+                .or_else(|| nm.role.as_deref().filter(|s| !s.is_empty()))
+                .map(ToOwned::to_owned);
+            if !sid.is_empty() {
+                nms_by_sid
+                    .entry(sid.to_owned())
+                    .or_default()
+                    .push(NormalizedNearMiss {
+                        japanese: nm.japanese.clone(),
+                        reading: nm.reading.clone(),
+                        fails_lps: failed,
+                        role,
+                    });
+            }
+        } else {
+            if nm.grading.as_deref().unwrap_or("target_error") != "target_error" {
+                continue;
+            }
+            let applies: Vec<&str> = match nm.applies_to.as_ref() {
+                Some(StringOrVec::One(s)) => vec![s.as_str()],
+                Some(StringOrVec::Many(list)) => list.iter().map(String::as_str).collect(),
+                None => Vec::new(),
+            };
+            let failed: Vec<String> = nm
+                .fails_lps
+                .iter()
+                .filter(|x| !x.trim().is_empty())
+                .cloned()
+                .collect();
+            let norm_nm = NormalizedNearMiss {
+                japanese: nm.japanese.clone(),
+                reading: nm.reading.clone(),
+                fails_lps: failed,
+                role: nm.role.clone(),
+            };
+            for sid in applies {
+                nms_by_sid
+                    .entry(sid.to_owned())
+                    .or_default()
+                    .push(norm_nm.clone());
+            }
+        }
+    }
+
+    nms_by_sid
+}
+
+fn slugify_roles(roles: &[&str]) -> String {
+    let joined = roles.join("_").to_ascii_lowercase();
+    let mut out = String::with_capacity(joined.len());
+    let mut in_invalid_run = false;
+    for ch in joined.chars() {
+        if ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_' {
+            if in_invalid_run {
+                out.push('_');
+                in_invalid_run = false;
+            }
+            out.push(ch);
+        } else {
+            in_invalid_run = true;
+        }
+    }
+    if in_invalid_run {
+        out.push('_');
+    }
+    let trimmed = out.trim_matches('_');
+    if trimmed.is_empty() {
+        "slot".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn build_lattice(
+    lp_id: &str,
+    source_lp: &StagedLp,
+    sent: &StagedSentence,
+    nms_for_sent: &[NormalizedNearMiss],
+) -> Result<RealizationLattice> {
+    let jp = &sent.japanese;
+    let term_punct = match jp.chars().last() {
+        Some(ch @ ('。' | '？' | '！')) => ch.to_string(),
+        _ => "。".to_owned(),
+    };
+    let groups = merge_slots(&sent.slots, jp);
+    if groups.is_empty() {
+        bail!("sentence {} produced zero slot groups", sent.id);
+    }
+
+    let canon_reg = map_register(&sent.register);
+    let (policy_kind, is_min_politeness) = if let Some(reg_gating) = sent.register_gating.as_deref()
+    {
+        let kind = if matches!(reg_gating, "required_min_politeness" | "required_exact") {
+            "required"
+        } else {
+            "open"
+        };
+        (kind, reg_gating == "required_min_politeness")
+    } else {
+        (sent.register.policy.as_deref().unwrap_or("open"), false)
+    };
+
+    let register_policy = if policy_kind == "required" {
+        RegisterPolicy::Required {
+            required: canon_reg,
+            required_target_lps: vec![LpId::from(lp_id)],
+        }
+    } else {
+        RegisterPolicy::Any
+    };
+
+    let mut opt_raw_roles: BTreeSet<String> = BTreeSet::new();
+    let mut target_or_host_roles: BTreeSet<String> = BTreeSet::new();
+
+    if let Some(ev) = &sent.evidence {
+        opt_raw_roles.extend(ev.optional_slots.iter().cloned());
+        target_or_host_roles.extend(ev.target_slots.iter().cloned());
+        target_or_host_roles.extend(ev.host_slots.iter().cloned());
+    } else {
+        if let Some(er) = &source_lp.evidence_rules {
+            opt_raw_roles.extend(er.optional_roles.iter().cloned());
+            for rs in &er.required_spans {
+                if let Some(role) = &rs.role {
+                    target_or_host_roles.insert(role.clone());
+                }
+            }
+            for dg in &er.discontinuous_groups {
+                target_or_host_roles.extend(dg.member_roles.iter().cloned());
+            }
+        }
+        for ts in &sent.target_spans {
+            target_or_host_roles.extend(ts.slots.iter().cloned());
+        }
+    }
+
+    let mut group_ids: Vec<String> = Vec::with_capacity(groups.len());
+    let mut group_is_req_for_target: Vec<bool> = Vec::with_capacity(groups.len());
+    let mut group_is_optional: Vec<bool> = Vec::with_capacity(groups.len());
+    let mut group_has_register: Vec<bool> = Vec::with_capacity(groups.len());
+
+    for (idx, g) in groups.iter().enumerate() {
+        let roles: Vec<&str> = g.iter().map(|sl| sl.slot.as_str()).collect();
+        let mut role_tags: BTreeSet<&str> = roles.iter().copied().collect();
+        for sl in g {
+            if let Some(grp) = sl.group.as_deref().filter(|s| !s.is_empty()) {
+                role_tags.insert(grp);
+            }
+        }
+        let slug = slugify_roles(&roles);
+        group_ids.push(format!("s{idx}_{slug}"));
+
+        let glps = group_lps(g);
+        let is_target_or_host = glps.contains(lp_id)
+            || role_tags
+                .iter()
+                .any(|tag| target_or_host_roles.contains(*tag));
+        let is_opt = roles.iter().all(|r| opt_raw_roles.contains(*r)) && !is_target_or_host;
+        group_is_optional.push(is_opt);
+        group_is_req_for_target.push(is_target_or_host);
+        group_has_register.push(roles.iter().any(|r| REGISTER_ROLES.contains(r)));
+    }
+
+    if !group_has_register.iter().any(|&flag| flag) {
+        if let Some(last) = group_has_register.last_mut() {
+            *last = true;
+        }
+    }
+
+    let binding_indices: Vec<usize> = group_is_req_for_target
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &flag)| flag.then_some(i))
+        .collect();
+    if binding_indices.is_empty() {
+        bail!("no slot bound for target LP {lp_id} on {}", sent.id);
+    }
+    if binding_indices.iter().any(|&i| group_is_optional[i]) {
+        bail!(
+            "optional slot in binding_indices for {lp_id} on {}",
+            sent.id
+        );
+    }
+    let use_binding = binding_indices.len() > 1;
+
+    let mut slots_out: Vec<SlotSpec> = Vec::with_capacity(groups.len());
+    let mut all_valid_surfaces: BTreeSet<String> = BTreeSet::new();
+    let mut canon_reads: Vec<String> = Vec::with_capacity(groups.len());
+    let mut canon_texts: Vec<String> = Vec::with_capacity(groups.len());
+
+    for (idx, g) in groups.iter().enumerate() {
+        let gid = &group_ids[idx];
+        let raw_read = concat_readings(g);
+        let raw_text = concat_texts(g);
+        canon_reads.push(raw_read.clone());
+        canon_texts.push(raw_text.clone());
+
+        let mut surfaces = Vec::new();
+        for s in [&raw_read, &raw_text] {
+            if !surfaces.iter().any(|existing| existing == s) {
+                surfaces.push(s.clone());
+            }
+        }
+
+        if g.len() > 1 && g.iter().any(|sl| opt_raw_roles.contains(&sl.slot)) {
+            let trimmed_r: String = g
+                .iter()
+                .filter(|sl| !opt_raw_roles.contains(&sl.slot))
+                .map(|sl| sl.reading.as_str())
+                .collect();
+            let trimmed_t: String = g
+                .iter()
+                .filter(|sl| !opt_raw_roles.contains(&sl.slot))
+                .map(|sl| sl.text.as_str())
+                .collect();
+            for s in [trimmed_r, trimmed_t] {
+                if !s.is_empty() && !is_bare_particle(&s) && !surfaces.contains(&s) {
+                    surfaces.push(s);
+                }
+            }
+        }
+
+        let glps = group_lps(g);
+        let exposed: Vec<LpId> = glps
+            .iter()
+            .filter(|id| id.as_str() != lp_id)
+            .map(|id| LpId::from(id.as_str()))
+            .collect();
+        let probed: Vec<LpId> = if use_binding {
+            Vec::new()
+        } else if glps.contains(lp_id) {
+            vec![LpId::from(lp_id)]
+        } else {
+            Vec::new()
+        };
+        let mut branch = BTreeMap::new();
+        if use_binding && binding_indices.contains(&idx) {
+            branch.insert("target_credit".to_owned(), "yes".to_owned());
+        }
+
+        let canon_real = Realization {
+            id: RealizationId::new(format!("{gid}_canon")),
+            accepted_surfaces: surfaces.clone(),
+            canonical_display: raw_read,
+            register: group_has_register[idx].then_some(canon_reg),
+            branch_constraints: branch,
+            is_alternate_only: false,
+            probed_lps: probed,
+            exposed_lps: exposed,
+            is_contrast_near_miss: false,
+            contrast_failed_lps: Vec::new(),
+            contrast_code: None,
+        };
+
+        all_valid_surfaces.extend(surfaces);
+        slots_out.push(SlotSpec {
+            id: SlotId::new(gid.clone()),
+            display_order: idx,
+            optional: group_is_optional[idx],
+            placeholder: String::new(),
+            requires_bound_host: true,
+            realizations: vec![canon_real],
+        });
+    }
+
+    let mut seen_slot_surfaces: Vec<BTreeSet<String>> = slots_out
+        .iter()
+        .map(|s| {
+            s.realizations[0]
+                .accepted_surfaces
+                .iter()
+                .cloned()
+                .collect()
+        })
+        .collect();
+
+    for (alt_idx, alt) in sent.valid_alternatives.iter().enumerate() {
+        let agroups = merge_slots(&alt.slots, &alt.japanese);
+        if agroups.len() != groups.len() {
+            continue;
+        }
+        let atext: Vec<String> = agroups.iter().map(|g| concat_texts(g)).collect();
+        let aread: Vec<String> = agroups.iter().map(|g| concat_readings(g)).collect();
+        let diffs: Vec<usize> = (0..groups.len())
+            .filter(|&i| atext[i] != canon_texts[i] || aread[i] != canon_reads[i])
+            .collect();
+        if diffs.len() != 1 {
+            continue;
+        }
+        let k = diffs[0];
+        let ar = &aread[k];
+        let at = &atext[k];
+        if ar.is_empty() || at.is_empty() || is_bare_particle(ar) || is_bare_particle(at) {
+            continue;
+        }
+        let alt_reg = map_register(&alt.register);
+        let verdict = alt.verdict.as_str();
+        if verdict == "meaning_ok_no_target_credit"
+            && policy_kind == "required"
+            && alt_reg != canon_reg
+        {
+            continue;
+        }
+        let mut cand_surfs = Vec::new();
+        for s in [ar, at] {
+            if !cand_surfs.iter().any(|existing| existing == s) && !all_valid_surfaces.contains(s) {
+                cand_surfs.push(s.clone());
+            }
+        }
+        if cand_surfs.is_empty() {
+            continue;
+        }
+        if seen_slot_surfaces
+            .iter()
+            .any(|slot_set| cand_surfs.iter().any(|s| slot_set.contains(s)))
+        {
+            continue;
+        }
+
+        let is_alt_only = verdict != "full_credit";
+        let mut alt_probed = Vec::new();
+        let mut alt_branch = BTreeMap::new();
+        if matches!(
+            verdict,
+            "full_credit" | "target_credit_only" | "target_credit_register_missed"
+        ) {
+            if use_binding && binding_indices.contains(&k) {
+                alt_branch.insert("target_credit".to_owned(), "yes".to_owned());
+            } else if !use_binding && group_lps(&groups[k]).contains(lp_id) {
+                alt_probed.push(LpId::from(lp_id));
+            }
+        } else if use_binding && binding_indices.contains(&k) {
+            alt_branch.insert("target_credit".to_owned(), "no".to_owned());
+        }
+
+        let register = if is_min_politeness && verdict == "full_credit" && alt_reg != canon_reg {
+            group_has_register[k].then_some(canon_reg)
+        } else if group_has_register[k] || (policy_kind == "required" && alt_reg != canon_reg) {
+            Some(alt_reg)
+        } else {
+            None
+        };
+
+        let alt_real = Realization {
+            id: RealizationId::new(format!("{}_alt_{alt_idx}", group_ids[k])),
+            accepted_surfaces: cand_surfs.clone(),
+            canonical_display: ar.clone(),
+            register,
+            branch_constraints: alt_branch,
+            is_alternate_only: is_alt_only,
+            probed_lps: alt_probed,
+            exposed_lps: Vec::new(),
+            is_contrast_near_miss: false,
+            contrast_failed_lps: Vec::new(),
+            contrast_code: None,
+        };
+        slots_out[k].realizations.push(alt_real);
+        seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
+        all_valid_surfaces.extend(cand_surfs);
+    }
+
+    let mut seen_nm_surfaces: BTreeSet<String> = BTreeSet::new();
+    for (nm_idx, nm) in nms_for_sent.iter().enumerate() {
+        let nm_jp = norm_no_punct(&nm.japanese);
+        let nm_rd = norm_no_punct(&nm.reading);
+        let mut matched_slot: Option<(usize, String, String)> = None;
+        for i in 0..groups.len() {
+            let pre_t: String = canon_texts[..i].concat();
+            let suf_t: String = canon_texts[i + 1..].concat();
+            let pre_r: String = canon_reads[..i].concat();
+            let suf_r: String = canon_reads[i + 1..].concat();
+            let mid_t = nm_jp
+                .strip_prefix(pre_t.as_str())
+                .and_then(|rest| rest.strip_suffix(suf_t.as_str()));
+            let mid_r = nm_rd
+                .strip_prefix(pre_r.as_str())
+                .and_then(|rest| rest.strip_suffix(suf_r.as_str()));
+            if let (Some(mt), Some(mr)) = (mid_t, mid_r) {
+                if !mt.is_empty() && !mr.is_empty() {
+                    matched_slot = Some((i, mr.to_owned(), mt.to_owned()));
+                    break;
+                }
+            }
+        }
+        let Some((k, mr, mt)) = matched_slot else {
+            continue;
+        };
+        let mut nm_surfs = Vec::new();
+        for s in [&mr, &mt] {
+            if !s.is_empty()
+                && !all_valid_surfaces.contains(s)
+                && !seen_nm_surfaces.contains(s)
+                && !nm_surfs.iter().any(|existing| existing == s)
+            {
+                nm_surfs.push(s.clone());
+            }
+        }
+        if nm_surfs.is_empty() {
+            continue;
+        }
+        seen_nm_surfaces.extend(nm_surfs.iter().cloned());
+        slots_out[k].realizations.push(Realization {
+            id: RealizationId::new(format!("{}_nm_{nm_idx}", group_ids[k])),
+            accepted_surfaces: nm_surfs,
+            canonical_display: mr,
+            register: None,
+            branch_constraints: BTreeMap::new(),
+            is_alternate_only: false,
+            probed_lps: Vec::new(),
+            exposed_lps: Vec::new(),
+            is_contrast_near_miss: true,
+            contrast_failed_lps: nm
+                .fails_lps
+                .iter()
+                .map(|s| LpId::from(s.as_str()))
+                .collect(),
+            contrast_code: nm.role.clone(),
+        });
+    }
+
+    let ordering: Vec<OrderingConstraint> = (0..group_ids.len().saturating_sub(1))
+        .map(|i| OrderingConstraint {
+            before: SlotId::new(group_ids[i].clone()),
+            after: SlotId::new(group_ids[i + 1].clone()),
+        })
+        .collect();
+
+    let mut lp_bindings = Vec::new();
+    if use_binding {
+        let mut required_branch = BTreeMap::new();
+        required_branch.insert("target_credit".to_owned(), "yes".to_owned());
+        lp_bindings.push(LpSpanBinding {
+            lp_id: LpId::from(lp_id),
+            required_slots: binding_indices
+                .iter()
+                .map(|&i| SlotId::new(group_ids[i].clone()))
+                .collect(),
+            required_branch,
+        });
+    }
+
+    Ok(RealizationLattice {
+        lattice_id: format!("preview:{}", sent.id),
+        is_symbolic_fixture: false,
+        register_policy,
+        terminal_punctuation: term_punct,
+        slots: slots_out,
+        ordering,
+        lp_bindings,
+    })
+}
+
+fn extract_inpack_dnf_bundles(
+    prereqs_list: &[StagedPrereqs],
+    in_pack_ids: &BTreeSet<&str>,
+) -> Vec<Vec<String>> {
+    let mut bundles: Vec<Vec<String>> = Vec::new();
+    let mut seen: BTreeSet<Vec<String>> = BTreeSet::new();
+    let mut any_raw = false;
+    let mut has_purely_external_branch = false;
+
+    for prereqs in prereqs_list {
+        if prereqs.any_of.is_empty() {
+            continue;
+        }
+        any_raw = true;
+        for entry in &prereqs.any_of {
+            let raw_deps: Vec<&str> = match entry {
+                StagedPrereqEntry::Bundle { all_of } => all_of.iter().map(String::as_str).collect(),
+                StagedPrereqEntry::Single(s) => vec![s.as_str()],
+            };
+            let deps: Vec<String> = raw_deps
+                .into_iter()
+                .filter(|d| in_pack_ids.contains(d))
+                .map(ToOwned::to_owned)
+                .collect();
+            if deps.is_empty() {
+                has_purely_external_branch = true;
+                continue;
+            }
+            let key: Vec<String> = deps
+                .iter()
+                .cloned()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            if seen.insert(key) {
+                bundles.push(deps);
+            }
+        }
+    }
+
+    if !any_raw || has_purely_external_branch {
+        return Vec::new();
+    }
+    bundles
+}
+
+fn band_rank(band: &str) -> u8 {
+    match band {
+        "N5" => 0,
+        "N4" => 1,
+        "N3" => 2,
+        "N2" => 3,
+        "N1" => 4,
+        _ => 99,
+    }
+}
+
+type TopoSortKey = (u8, u8, usize, usize, String);
+
+fn topological_band_order(by_id: &BTreeMap<String, MergedLpRecord>) -> Result<Vec<MergedLpRecord>> {
+    let in_pack_ids: BTreeSet<&str> = by_id.keys().map(String::as_str).collect();
+    let mut bundles_by_lp: BTreeMap<&str, Vec<Vec<String>>> = BTreeMap::new();
+    let mut dependents: BTreeMap<&str, Vec<&str>> =
+        by_id.keys().map(|lid| (lid.as_str(), Vec::new())).collect();
+
+    for (lid, rec) in by_id {
+        let bundles = extract_inpack_dnf_bundles(&rec.prereqs_list, &in_pack_ids);
+        for b in &bundles {
+            for dep in b {
+                if let Some(list) = dependents.get_mut(dep.as_str()) {
+                    list.push(lid.as_str());
+                }
+            }
+        }
+        bundles_by_lp.insert(lid.as_str(), bundles);
+    }
+
+    let sort_key = |lid: &str| -> TopoSortKey {
+        let rec = &by_id[lid];
+        let is_non_root = u8::from(!rec.root);
+        (
+            is_non_root,
+            band_rank(&rec.band),
+            rec.b_idx,
+            rec.o_idx,
+            lid.to_owned(),
+        )
+    };
+
+    let is_ready = |lid: &str, emitted: &BTreeSet<String>| -> bool {
+        let bundles = &bundles_by_lp[lid];
+        if bundles.is_empty() {
+            return true;
+        }
+        bundles
+            .iter()
+            .any(|b| b.iter().all(|dep| emitted.contains(dep)))
+    };
+
+    let mut heap: BinaryHeap<Reverse<TopoSortKey>> = BinaryHeap::new();
+    let mut queued: BTreeSet<String> = BTreeSet::new();
+    let mut emitted: BTreeSet<String> = BTreeSet::new();
+    let mut ordered_ids: Vec<String> = Vec::with_capacity(by_id.len());
+
+    for lid in by_id.keys() {
+        if is_ready(lid.as_str(), &emitted) {
+            heap.push(Reverse(sort_key(lid.as_str())));
+            queued.insert(lid.clone());
+        }
+    }
+
+    while let Some(Reverse((_, _, _, _, lid))) = heap.pop() {
+        if emitted.contains(&lid) {
+            continue;
+        }
+        emitted.insert(lid.clone());
+        ordered_ids.push(lid.clone());
+        if let Some(deps_of) = dependents.get(lid.as_str()) {
+            for &dep_lid in deps_of {
+                if !emitted.contains(dep_lid)
+                    && !queued.contains(dep_lid)
+                    && is_ready(dep_lid, &emitted)
+                {
+                    heap.push(Reverse(sort_key(dep_lid)));
+                    queued.insert(dep_lid.to_owned());
+                }
+            }
+        }
+    }
+
+    if ordered_ids.len() != by_id.len() {
+        let remaining: Vec<&str> = by_id
+            .keys()
+            .filter(|lid| !emitted.contains(*lid))
+            .map(String::as_str)
+            .collect();
+        bail!(
+            "topological prerequisite cycle detected: emitted {}/{}; stuck={}",
+            ordered_ids.len(),
+            by_id.len(),
+            remaining.join(", ")
+        );
+    }
+
+    let pos: BTreeMap<&str, usize> = ordered_ids
+        .iter()
+        .enumerate()
+        .map(|(idx, lid)| (lid.as_str(), idx))
+        .collect();
+    for lid in &ordered_ids {
+        let bundles = &bundles_by_lp[lid.as_str()];
+        if !bundles.is_empty()
+            && !bundles
+                .iter()
+                .any(|b| b.iter().all(|d| pos[d.as_str()] < pos[lid.as_str()]))
+        {
+            bail!("DNF prerequisite order violated for {lid}");
+        }
+    }
+
+    Ok(ordered_ids
+        .into_iter()
+        .map(|lid| by_id[&lid].clone())
+        .collect())
+}
+
+fn is_redb_path(path: &Path) -> bool {
+    if path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("redb"))
+    {
+        return true;
+    }
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.to_ascii_lowercase().ends_with(".redb"))
+}
+
+fn ensure_safe_pack_output_path(out_path: &Path) -> Result<()> {
+    if is_redb_path(out_path) {
+        bail!("refusing to create or overwrite .redb path");
+    }
+    if let Ok(target) = fs::read_link(out_path) {
+        if is_redb_path(&target) {
+            bail!("refusing to write through symlink targeting .redb path");
+        }
+    }
+    if let Ok(canon) = fs::canonicalize(out_path) {
+        if is_redb_path(&canon) {
+            bail!("refusing to overwrite canonical .redb target");
+        }
+    }
+    if out_path.is_dir() {
+        bail!("--out path must be a file, not a directory");
+    }
+    Ok(())
+}
+
+fn sanitize_single_line(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut prev_space = false;
+    for ch in raw.chars() {
+        if ch.is_control() || ch == '\n' || ch == '\r' || ch == '\t' {
+            if !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else {
+            out.push(ch);
+            prev_space = false;
+        }
+    }
+    out.trim().to_owned()
+}
+
+struct DuplicateKeyGuard;
+
+impl<'de> DeserializeSeed<'de> for DuplicateKeyGuard {
+    type Value = ();
+
+    fn deserialize<D>(self, deserializer: D) -> std::result::Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_any(DuplicateKeyVisitor)
+    }
+}
+
+struct DuplicateKeyVisitor;
+
+impl<'de> Visitor<'de> for DuplicateKeyVisitor {
+    type Value = ();
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("any valid JSON value without duplicate object keys")
+    }
+
+    fn visit_bool<E>(self, _: bool) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_i64<E>(self, _: i64) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_u64<E>(self, _: u64) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_f64<E>(self, _: f64) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_str<E>(self, _: &str) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_string<E>(self, _: String) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_unit<E>(self) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_none<E>(self) -> std::result::Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_some<D>(self, deserializer: D) -> std::result::Result<(), D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        DuplicateKeyGuard.deserialize(deserializer)
+    }
+
+    fn visit_seq<A>(self, mut seq: A) -> std::result::Result<(), A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        while seq.next_element_seed(DuplicateKeyGuard)?.is_some() {}
+        Ok(())
+    }
+
+    fn visit_map<A>(self, mut map: A) -> std::result::Result<(), A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let mut seen = BTreeSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if !seen.insert(key.clone()) {
+                return Err(serde::de::Error::custom(format!(
+                    "duplicate JSON key `{key}`"
+                )));
+            }
+            map.next_value_seed(DuplicateKeyGuard)?;
+        }
+        Ok(())
+    }
+}
+
+fn reject_duplicate_json_keys(raw: &str, label: &str) -> Result<()> {
+    let mut de = serde_json::Deserializer::from_str(raw);
+    DuplicateKeyGuard
+        .deserialize(&mut de)
+        .map_err(|e| anyhow!("invalid {label}: {}", sanitize_single_line(&e.to_string())))?;
+    de.end()
+        .map_err(|e| anyhow!("invalid {label}: {}", sanitize_single_line(&e.to_string())))?;
+    Ok(())
+}

@@ -1,0 +1,1216 @@
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use kg_contracts::sha256_hex;
+use serde_json::{json, Value};
+use tempfile::TempDir;
+use uuid::Uuid;
+
+fn kg_bin() -> &'static str {
+    env!("CARGO_BIN_EXE_kg")
+}
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("crates dir")
+        .parent()
+        .expect("repo root")
+        .to_path_buf()
+}
+
+fn run_kg(args: &[&str], env_vars: &[(&str, &str)]) -> Output {
+    let mut cmd = Command::new(kg_bin());
+    cmd.args(args)
+        .env_remove("NO_COLOR")
+        .env_remove("CLICOLOR")
+        .env_remove("CLICOLOR_FORCE")
+        .env_remove("FORCE_COLOR")
+        .env_remove("RUST_BACKTRACE")
+        .env_remove("RUST_LIB_BACKTRACE");
+    for (k, v) in env_vars {
+        cmd.env(k, v);
+    }
+    cmd.output().expect("execute kg binary")
+}
+
+fn send_rpc_ndjson(args: &[&str], lines: &[Value]) -> Vec<Value> {
+    let mut child = Command::new(kg_bin())
+        .arg("rpc")
+        .args(args)
+        .env_remove("KOTOGRAM_PROFILE_ID")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn kg rpc");
+    {
+        let stdin = child.stdin.as_mut().expect("rpc stdin");
+        for line in lines {
+            writeln!(stdin, "{line}").expect("write NDJSON request");
+        }
+    }
+    let out = child.wait_with_output().expect("wait kg rpc");
+    assert!(
+        out.status.success(),
+        "kg rpc failed: stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        out.stderr.is_empty(),
+        "unexpected kg rpc stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .expect("rpc stdout UTF-8")
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("parse NDJSON response"))
+        .collect()
+}
+
+fn assert_escape_and_spinner_free(bytes: &[u8], label: &str) {
+    assert!(
+        !bytes.contains(&0x1b),
+        "{label}: found raw ESC (0x1b) byte in output"
+    );
+    let text = std::str::from_utf8(bytes)
+        .unwrap_or_else(|e| panic!("{label}: output must be valid UTF-8: {e}"));
+    for ch in text.chars() {
+        let code = ch as u32;
+        assert!(ch != '\r', "{label}: found carriage return '\\r'");
+        if ch.is_control() {
+            assert!(
+                ch == '\n' || ch == '\t',
+                "{label}: found disallowed control character U+{code:04X}"
+            );
+        }
+        assert!(
+            !(0x2800..=0x28FF).contains(&code),
+            "{label}: found Braille spinner character U+{code:04X}"
+        );
+    }
+}
+
+fn assert_fail_closed_single_line(out: &Output, label: &str) -> String {
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "{label}: expected exit code 1, got {:?}; stdout={:?}; stderr={:?}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        out.stdout.is_empty(),
+        "{label}: failing CLI command must not write stdout, got: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    assert_escape_and_spinner_free(&out.stderr, label);
+    let stderr = String::from_utf8(out.stderr.clone()).expect("stderr UTF-8");
+    assert_eq!(
+        stderr.lines().count(),
+        1,
+        "{label}: expected single-line stderr, got: {stderr:?}"
+    );
+    assert!(
+        stderr.starts_with("Error: "),
+        "{label}: expected `Error: ` prefix, got: {stderr:?}"
+    );
+    for forbidden in [
+        "Stack backtrace:",
+        "stack backtrace",
+        "Caused by:",
+        "thread '",
+        "panicked at",
+        "crates/kg-",
+    ] {
+        assert!(
+            !stderr.contains(forbidden),
+            "{label}: leaked '{forbidden}' in stderr: {stderr:?}"
+        );
+    }
+    stderr
+}
+
+fn write_minimal_staged_pack(staged_dir: &Path, pack_name: &str, content_json: &Value) -> PathBuf {
+    let dir = staged_dir.join(pack_name);
+    fs::create_dir_all(&dir).expect("create synthetic staged pack dir");
+    let path = dir.join("content.json");
+    fs::write(&path, serde_json::to_vec_pretty(content_json).unwrap()).expect("write content.json");
+    path
+}
+
+fn minimal_unratified_content_pack() -> Value {
+    json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "synth",
+        "edition": "unratified",
+        "rubric_eligible": false,
+        "staging_status": "draft_staged_ai_triaged_not_ratified",
+        "learning_points": [
+            {
+                "id": "lp:lex.synth.alpha",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": "SYNTH_EXPLANATION_ALPHA",
+                "production_contrast": "SYNTH_CONTRAST",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [
+                    {
+                        "japanese": "ぬね。",
+                        "reading": "ぬね。",
+                        "applies_to": "st:synth.alpha/intro",
+                        "grading": "target_error",
+                        "fails_lps": ["lp:lex.synth.alpha"],
+                        "role": "wrong_form"
+                    }
+                ],
+                "sentences": [
+                    {
+                        "id": "st:synth.alpha/intro",
+                        "role": "intro",
+                        "japanese": "ぱぴぽ。",
+                        "reading": "ぱぴぽ。",
+                        "prompt_en": "SYNTH_PROMPT_ALPHA",
+                        "idiomatic": "SYNTH_IDIOM_ALPHA",
+                        "literal": "SYNTH_LIT_ALPHA",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "plain",
+                            "policy": "open"
+                        },
+                        "evidence": {
+                            "optional_slots": [],
+                            "target_slots": ["SUBJ"],
+                            "host_slots": []
+                        },
+                        "slots": [
+                            {
+                                "slot": "SUBJ",
+                                "text": "ぱぴぽ",
+                                "reading": "ぱぴぽ",
+                                "span": [0, 3],
+                                "lps": ["lp:lex.synth.alpha"],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            }
+        ]
+    })
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) {
+    fs::create_dir_all(dst).expect("create copy dest dir");
+    for entry in fs::read_dir(src).expect("read src dir") {
+        let entry = entry.expect("dir entry");
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+        if src_path.is_dir() {
+            copy_dir_recursive(&src_path, &dst_path);
+        } else {
+            fs::copy(&src_path, &dst_path).expect("copy file");
+        }
+    }
+}
+
+#[test]
+fn corpus_help_lists_build_pack_and_audit_grammar_deterministically() {
+    let cases: &[(&[&str], &[&str])] = &[
+        (&["corpus", "--help"], &["build-pack", "audit-grammar"]),
+        (
+            &["corpus", "build-pack", "--help"],
+            &[
+                "--staged-dir",
+                "--out",
+                "--allow-unratified",
+                "--edition-id",
+            ],
+        ),
+        (
+            &["corpus", "audit-grammar", "--help"],
+            &[
+                "--manifest",
+                "--staged-dir",
+                "--dispositions-dir",
+                "--vocab-manifest",
+            ],
+        ),
+    ];
+
+    for (args, expected_needles) in cases {
+        let out_a = run_kg(args, &[("NO_COLOR", "1"), ("TERM", "dumb")]);
+        let out_b = run_kg(args, &[("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "1")]);
+        assert!(out_a.status.success(), "{args:?} failed");
+        assert!(out_b.status.success(), "{args:?} (color env) failed");
+        assert!(out_a.stderr.is_empty());
+        assert!(out_b.stderr.is_empty());
+        assert_eq!(out_a.stdout, out_b.stdout);
+        assert_escape_and_spinner_free(&out_a.stdout, &format!("kg {}", args.join(" ")));
+        let text = String::from_utf8(out_a.stdout).expect("help UTF-8");
+        for needle in *expected_needles {
+            assert!(
+                text.contains(needle),
+                "expected '{needle}' in help for {args:?}, got:\n{text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn build_pack_compiles_all_17_staged_packs_2x_byte_identical_verbatim_and_passes_play_and_rpc() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let out_a = tmp.path().join("run_a/pack.json");
+    let out_b = tmp.path().join("run_b/pack.json");
+
+    let res_a = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_a.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1"), ("TERM", "dumb")],
+    );
+    let res_b = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_b.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "1")],
+    );
+
+    for (label, res) in [("run_a", &res_a), ("run_b", &res_b)] {
+        assert!(
+            res.status.success(),
+            "{label} failed: {}",
+            String::from_utf8_lossy(&res.stderr)
+        );
+        assert!(res.stderr.is_empty(), "{label} wrote stderr");
+        assert_escape_and_spinner_free(&res.stdout, label);
+    }
+
+    assert_eq!(
+        res_a.stdout, res_b.stdout,
+        "build-pack stdout summary must be 2x byte-identical"
+    );
+    let bytes_a = fs::read(&out_a).expect("read pack_a");
+    let bytes_b = fs::read(&out_b).expect("read pack_b");
+    assert_eq!(
+        bytes_a, bytes_b,
+        "compiled pack JSON must be 2x byte-identical"
+    );
+    assert!(bytes_a.ends_with(b"\n"));
+
+    let expected_sha = sha256_hex(&bytes_a);
+    let summary: Value = serde_json::from_slice(&res_a.stdout).expect("parse summary JSON");
+    assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
+    assert_eq!(summary["edition_id"], "unratified");
+    assert_eq!(summary["pack_sha256"], expected_sha);
+    assert_eq!(summary["pack_count"], 17);
+    assert_eq!(summary["unique_lp_count"], 347);
+    assert_eq!(summary["item_count"], 1404);
+    assert_eq!(summary["slot_count"], 5636);
+    assert_eq!(summary["verified_canonical_count"], 1404);
+    assert_eq!(summary["false_nm_completions"], 0);
+    assert_eq!(summary["rubric_eligible"], false);
+
+    let pack_doc: Value = serde_json::from_slice(&bytes_a).expect("parse compiled pack JSON");
+    assert_eq!(pack_doc["schema"], "kotogram-dev-preview/v1");
+    assert_eq!(pack_doc["edition_id"], "unratified");
+    assert_eq!(pack_doc["rubric_eligible"], false);
+    assert_eq!(pack_doc["rubric_points"], 0);
+
+    let items = pack_doc["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 1404);
+
+    let soft_punct = [
+        '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
+    ];
+    let mut unique_lps = BTreeSet::new();
+    let mut optional_in_bindings = 0usize;
+    let mut soft_punct_surfaces = 0usize;
+    for item in items {
+        unique_lps.insert(item["target_lp"].as_str().unwrap().to_owned());
+        let lat = &item["lattice"];
+        let slots = lat["slots"].as_array().unwrap();
+        let opt_ids: BTreeSet<&str> = slots
+            .iter()
+            .filter(|s| s["optional"].as_bool().unwrap_or(false))
+            .map(|s| s["id"].as_str().unwrap())
+            .collect();
+        for binding in lat["lp_bindings"].as_array().unwrap() {
+            for sid in binding["required_slots"].as_array().unwrap() {
+                if opt_ids.contains(sid.as_str().unwrap()) {
+                    optional_in_bindings += 1;
+                }
+            }
+        }
+        for slot in slots {
+            for real in slot["realizations"].as_array().unwrap() {
+                for surf in real["accepted_surfaces"].as_array().unwrap() {
+                    if surf
+                        .as_str()
+                        .unwrap()
+                        .chars()
+                        .any(|c| soft_punct.contains(&c))
+                    {
+                        soft_punct_surfaces += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(unique_lps.len(), 347);
+    assert_eq!(optional_in_bindings, 0);
+    assert_eq!(soft_punct_surfaces, 0);
+
+    // Independently verify 100% verbatim prose preservation against committed data/staged/*/content.json.
+    let canonical_batches = [
+        "starter",
+        "p1",
+        "p2a",
+        "p2b",
+        "p3",
+        "bridge-b",
+        "morph-bridge",
+        "batch0",
+        "batch1",
+        "batch2",
+        "batch3",
+        "batch4",
+        "batch5",
+        "batch6",
+        "batch7",
+        "batch8",
+        "batch9",
+    ];
+    let mut primary_explanation_by_lp: BTreeMap<String, String> = BTreeMap::new();
+    let mut expected_prose_by_sid: BTreeMap<String, (String, String, String, String)> =
+        BTreeMap::new();
+    for batch in canonical_batches {
+        let content_path = staged_dir.join(batch).join("content.json");
+        let content: Value =
+            serde_json::from_slice(&fs::read(&content_path).expect("read staged content"))
+                .expect("parse staged content");
+        for lp in content["learning_points"].as_array().unwrap() {
+            let lid = lp["id"].as_str().unwrap().to_owned();
+            let expl = lp
+                .get("explanation")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    lp.get("intro_spec")
+                        .and_then(|v| v.get("text"))
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                })
+                .expect("LP explanation")
+                .to_owned();
+            let primary_expl = primary_explanation_by_lp
+                .entry(lid.clone())
+                .or_insert(expl)
+                .clone();
+            for sent in lp["sentences"].as_array().unwrap() {
+                let sid = sent["id"].as_str().unwrap().to_owned();
+                let prompt = sent["prompt_en"].as_str().unwrap().to_owned();
+                let answer = sent["japanese"].as_str().unwrap().to_owned();
+                let prev = expected_prose_by_sid.insert(
+                    sid.clone(),
+                    (lid.clone(), primary_expl.clone(), prompt, answer),
+                );
+                assert!(prev.is_none(), "unexpected duplicate staged sentence {sid}");
+            }
+        }
+    }
+    assert_eq!(expected_prose_by_sid.len(), 1404);
+    for item in items {
+        let sid = item["id"].as_str().unwrap();
+        let (exp_lp, exp_expl, exp_prompt, exp_answer) = expected_prose_by_sid
+            .get(sid)
+            .unwrap_or_else(|| panic!("compiled item {sid} missing from staged corpus"));
+        assert_eq!(item["target_lp"].as_str().unwrap(), exp_lp.as_str());
+        assert_eq!(item["explanation"].as_str().unwrap(), exp_expl.as_str());
+        assert_eq!(item["prompt"].as_str().unwrap(), exp_prompt.as_str());
+        assert_eq!(item["answer"].as_str().unwrap(), exp_answer.as_str());
+    }
+
+    // Verify `kg play --check-preview <pack> --json` passes with identical SHA-256.
+    let check_out = run_kg(
+        &["play", "--check-preview", out_a.to_str().unwrap(), "--json"],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        check_out.status.success(),
+        "kg play --check-preview failed: {}",
+        String::from_utf8_lossy(&check_out.stderr)
+    );
+    assert!(check_out.stderr.is_empty());
+    let check_json: Value =
+        serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
+    assert_eq!(check_json["ok"], true);
+    assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
+    assert_eq!(check_json["items"], 1404);
+    assert_eq!(check_json["rubric_points"], 0);
+    assert_eq!(check_json["sha256"], expected_sha);
+
+    // Verify `kg rpc --pack` end-to-end roundtrip with zero pre-close leaks.
+    let db_path = tmp.path().join("rpc-smoke.redb");
+    let first_item = &items[0];
+    let first_answer = first_item["answer"].as_str().unwrap();
+    let first_hint = first_item["hint"].as_str().unwrap();
+    let first_explanation = first_item["explanation"].as_str().unwrap();
+    let first_example = first_item["example"].as_str().unwrap();
+    let first_lattice_id = first_item["lattice"]["lattice_id"].as_str().unwrap();
+    let first_slot_ids: Vec<&str> = first_item["lattice"]["slots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+
+    let rpc_res = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_path.to_str().unwrap(),
+            "--profile",
+            "pack-compiler-smoke",
+            "--engine",
+            "core",
+            "--pack",
+            out_a.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.apply",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 2,
+                    "session_id": "s1",
+                    "input": "ぱぴぷぺぽ"
+                }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "attempt.submit",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 3,
+                    "session_id": "s1",
+                    "input": first_answer
+                }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }
+            }),
+        ],
+    );
+    assert_eq!(rpc_res.len(), 5);
+    assert_eq!(
+        rpc_res[0]["result"]["content_edition"],
+        format!("dev-preview:{expected_sha}")
+    );
+    assert_eq!(rpc_res[0]["result"]["deal_mode"], "teach");
+    assert_eq!(rpc_res[0]["result"]["rubric_points"], 0);
+    assert_eq!(
+        rpc_res[0]["result"]["prompt"]["teaching"]["explanation"],
+        first_explanation
+    );
+
+    assert_eq!(rpc_res[1]["result"]["feedback_code"], "BEGIN_PRACTICE");
+    assert_eq!(rpc_res[1]["result"]["deal_mode"], "practice");
+    assert_eq!(rpc_res[2]["result"]["accepted"], false);
+
+    // Pre-close responses must never leak answer, hint, explanation, example, lattice_id, or slot IDs.
+    for (idx, resp) in [(1usize, &rpc_res[1]), (2usize, &rpc_res[2])] {
+        let serialized = serde_json::to_string(&resp["result"]).unwrap();
+        for secret in [
+            first_answer,
+            first_hint,
+            first_explanation,
+            first_example,
+            first_lattice_id,
+        ] {
+            assert!(
+                !serialized.contains(secret),
+                "pre-close RPC response[{idx}] leaked secret {secret:?}"
+            );
+        }
+        for slot_id in &first_slot_ids {
+            assert!(
+                !serialized.contains(slot_id),
+                "pre-close RPC response[{idx}] leaked slot_id {slot_id:?}"
+            );
+        }
+    }
+
+    assert_eq!(rpc_res[3]["result"]["completed"], true);
+    assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
+}
+
+#[test]
+fn build_pack_refuses_without_allow_unratified_and_refuses_redb_and_unsafe_inputs() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let bt_env = [
+        ("RUST_BACKTRACE", "full"),
+        ("RUST_LIB_BACKTRACE", "1"),
+        ("NO_COLOR", "1"),
+    ];
+
+    // Refuses unratified staged drafts when --allow-unratified is omitted.
+    let refused_out = tmp.path().join("should-not-exist.json");
+    let res_no_flag = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            refused_out.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res_no_flag, "missing_allow_unratified");
+    assert!(
+        stderr.contains("--allow-unratified"),
+        "expected --allow-unratified hint in {stderr:?}"
+    );
+    assert!(!refused_out.exists());
+
+    // Refuses ratified --edition-id override on unratified drafts.
+    let synth_dir = tmp.path().join("synth-staged");
+    write_minimal_staged_pack(&synth_dir, "synth", &minimal_unratified_content_pack());
+    let spoof_out = tmp.path().join("spoof.json");
+    let res_spoof = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            synth_dir.to_str().unwrap(),
+            "--out",
+            spoof_out.to_str().unwrap(),
+            "--allow-unratified",
+            "--edition-id",
+            "v1.0.0",
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res_spoof, "ratified_edition_spoof");
+    assert!(!spoof_out.exists());
+
+    // Accepts explicit `--allow-unratified --edition-id unratified` and stamps rubric_eligible: false.
+    let synth_ok_out = tmp.path().join("synth-ok.json");
+    let res_ok = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            synth_dir.to_str().unwrap(),
+            "--out",
+            synth_ok_out.to_str().unwrap(),
+            "--allow-unratified",
+            "--edition-id",
+            "unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res_ok.status.success(),
+        "synthetic build-pack failed: {}",
+        String::from_utf8_lossy(&res_ok.stderr)
+    );
+    let synth_summary: Value = serde_json::from_slice(&res_ok.stdout).unwrap();
+    assert_eq!(synth_summary["edition_id"], "unratified");
+    assert_eq!(synth_summary["rubric_eligible"], false);
+    assert_eq!(synth_summary["false_nm_completions"], 0);
+    assert_eq!(synth_summary["verified_canonical_count"], 1);
+
+    // Refuses .redb output paths (new, uppercase, bare .redb, and existing sentinel file).
+    for redb_name in ["new-learner.redb", "UPPER.REDB", ".redb"] {
+        let target = tmp.path().join("nested_redb").join(redb_name);
+        let res = run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                synth_dir.to_str().unwrap(),
+                "--out",
+                target.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &bt_env,
+        );
+        let stderr = assert_fail_closed_single_line(&res, redb_name);
+        assert!(stderr.contains(".redb"), "expected .redb in {stderr:?}");
+        assert!(!target.exists());
+    }
+
+    let existing_redb = tmp.path().join("existing.redb");
+    let sentinel = b"DO_NOT_OVERWRITE_PACK_REDB";
+    fs::write(&existing_redb, sentinel).unwrap();
+    let res_overwrite = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            synth_dir.to_str().unwrap(),
+            "--out",
+            existing_redb.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res_overwrite, "existing_redb");
+    assert!(stderr.contains(".redb"));
+    assert_eq!(fs::read(&existing_redb).unwrap(), sentinel);
+
+    #[cfg(unix)]
+    {
+        let symlink_out = tmp.path().join("sneaky.json");
+        std::os::unix::fs::symlink(&existing_redb, &symlink_out).unwrap();
+        let res_sym = run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                synth_dir.to_str().unwrap(),
+                "--out",
+                symlink_out.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &bt_env,
+        );
+        let stderr = assert_fail_closed_single_line(&res_sym, "symlink_to_redb");
+        assert!(stderr.contains(".redb"));
+        assert_eq!(fs::read(&existing_redb).unwrap(), sentinel);
+    }
+
+    // Refuses duplicate JSON key in staged content.json before writing --out.
+    let dup_dir = tmp.path().join("dup-key-staged/synth");
+    fs::create_dir_all(&dup_dir).unwrap();
+    let dup_raw = serde_json::to_string_pretty(&minimal_unratified_content_pack())
+        .unwrap()
+        .replacen(
+            "\"edition\": \"unratified\",",
+            "\"edition\": \"unratified\", \"edition\": \"unratified\",",
+            1,
+        );
+    fs::write(dup_dir.join("content.json"), dup_raw).unwrap();
+    let dup_out = tmp.path().join("dup-out.json");
+    let res_dup = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            tmp.path().join("dup-key-staged").to_str().unwrap(),
+            "--out",
+            dup_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res_dup, "dup_key_staged_content");
+    assert!(stderr.contains("duplicate JSON key"));
+    assert!(!dup_out.exists());
+
+    // Refuses prerequisite cycle before writing --out.
+    let mut cyclic = minimal_unratified_content_pack();
+    cyclic["learning_points"][0]["prereqs"] = json!({
+        "any_of": [{ "all_of": ["lp:lex.synth.alpha"] }]
+    });
+    let cyclic_dir = tmp.path().join("cyclic-staged");
+    write_minimal_staged_pack(&cyclic_dir, "synth", &cyclic);
+    let cyclic_out = tmp.path().join("cyclic-out.json");
+    let res_cyclic = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            cyclic_dir.to_str().unwrap(),
+            "--out",
+            cyclic_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res_cyclic, "prereq_cycle");
+    assert!(stderr.contains("cycle"));
+    assert!(!cyclic_out.exists());
+
+    // Refuses false near-miss completion before writing --out.
+    let mut bad_nm = minimal_unratified_content_pack();
+    bad_nm["learning_points"][0]["contrast_near_misses"][0]["japanese"] = json!("ぱぴぽ。");
+    bad_nm["learning_points"][0]["contrast_near_misses"][0]["reading"] = json!("ぱぴぽ。");
+    let bad_nm_dir = tmp.path().join("bad-nm-staged");
+    write_minimal_staged_pack(&bad_nm_dir, "synth", &bad_nm);
+    let bad_nm_out = tmp.path().join("bad-nm-out.json");
+    let res_bad_nm = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            bad_nm_dir.to_str().unwrap(),
+            "--out",
+            bad_nm_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res_bad_nm, "false_nm_completion");
+    assert!(
+        stderr.contains("near-miss"),
+        "expected near-miss failure in {stderr:?}"
+    );
+    assert!(!bad_nm_out.exists());
+
+    // Refuses held LP leak before writing --out.
+    let mut leaked_held = minimal_unratified_content_pack();
+    leaked_held["excluded_held_lp_ids"] = json!(["lp:lex.synth.alpha"]);
+    let leaked_dir = tmp.path().join("leaked-held-staged");
+    write_minimal_staged_pack(&leaked_dir, "synth", &leaked_held);
+    let leaked_out = tmp.path().join("leaked-out.json");
+    let res_leaked = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            leaked_dir.to_str().unwrap(),
+            "--out",
+            leaked_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res_leaked, "held_lp_leak");
+    assert!(!leaked_out.exists());
+}
+
+#[test]
+fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
+    let root = repo_root();
+    let manifest_path = root.join("data/obligations/grammar-v1.json");
+    let staged_dir = root.join("data/staged");
+    let dispositions_dir = root.join("data/dispositions");
+    let vocab_manifest_path = root.join("data/obligations/vocab-v1.json");
+    let expected_sha = sha256_hex(&fs::read(&manifest_path).expect("read grammar-v1.json"));
+
+    let manifest_only = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        manifest_only.status.success(),
+        "audit-grammar manifest-only failed: {}",
+        String::from_utf8_lossy(&manifest_only.stderr)
+    );
+    assert!(manifest_only.stderr.is_empty());
+    let summary_only: Value = serde_json::from_slice(&manifest_only.stdout).unwrap();
+    assert_eq!(summary_only["passed"], true);
+    assert_eq!(summary_only["edition_status"], "unratified");
+    assert_eq!(summary_only["rubric_eligible"], false);
+    assert_eq!(summary_only["manifest_sha256"], expected_sha);
+    assert_eq!(summary_only["staged_dir_verified"], false);
+    assert_eq!(summary_only["dispositions_dir_verified"], false);
+    assert_eq!(summary_only["vocab_boundary_verified"], false);
+
+    let full_args = [
+        "corpus",
+        "audit-grammar",
+        "--manifest",
+        manifest_path.to_str().unwrap(),
+        "--staged-dir",
+        staged_dir.to_str().unwrap(),
+        "--dispositions-dir",
+        dispositions_dir.to_str().unwrap(),
+        "--vocab-manifest",
+        vocab_manifest_path.to_str().unwrap(),
+    ];
+    let out_a = run_kg(&full_args, &[("NO_COLOR", "1"), ("TERM", "dumb")]);
+    let out_b = run_kg(&full_args, &[("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "1")]);
+
+    assert!(
+        out_a.status.success(),
+        "audit-grammar full failed: {}",
+        String::from_utf8_lossy(&out_a.stderr)
+    );
+    assert!(out_b.status.success());
+    assert!(out_a.stderr.is_empty());
+    assert!(out_b.stderr.is_empty());
+    assert_eq!(out_a.stdout, out_b.stdout);
+    assert_escape_and_spinner_free(&out_a.stdout, "audit-grammar full");
+
+    let summary: Value = serde_json::from_slice(&out_a.stdout).unwrap();
+    assert_eq!(summary["passed"], true);
+    assert_eq!(summary["edition_status"], "unratified");
+    assert_eq!(summary["rubric_eligible"], false);
+    assert_eq!(summary["manifest_sha256"], expected_sha);
+    assert_eq!(summary["obligation_count"], 0);
+    assert_eq!(summary["staged_dir_verified"], true);
+    assert_eq!(summary["staged_pack_count"], 17);
+    assert_eq!(summary["dispositions_dir_verified"], true);
+    assert_eq!(summary["disposition_batch_count"], 10);
+    assert_eq!(summary["vocab_boundary_verified"], true);
+}
+
+#[test]
+fn audit_grammar_fails_closed_on_tampered_counts_digests_cap59_and_cross_row_drift() {
+    let tmp = TempDir::new().expect("tempdir");
+    let root = repo_root();
+    let manifest_path = root.join("data/obligations/grammar-v1.json");
+    let staged_dir = root.join("data/staged");
+    let dispositions_dir = root.join("data/dispositions");
+    let vocab_manifest_path = root.join("data/obligations/vocab-v1.json");
+
+    let committed_raw = fs::read_to_string(&manifest_path).expect("read grammar-v1.json");
+    let committed_val: Value = serde_json::from_str(&committed_raw).unwrap();
+    let vocab_val: Value =
+        serde_json::from_str(&fs::read_to_string(&vocab_manifest_path).unwrap()).unwrap();
+
+    let bt_env = [
+        ("RUST_BACKTRACE", "full"),
+        ("RUST_LIB_BACKTRACE", "1"),
+        ("NO_COLOR", "1"),
+    ];
+
+    // Duplicate JSON key in grammar manifest fails closed.
+    let dup_raw = committed_raw.replacen(
+        "\"edition_status\": \"unratified\",",
+        "\"edition_status\": \"unratified\", \"edition_status\": \"unratified\",",
+        1,
+    );
+    let dup_path = tmp.path().join("dup-grammar.json");
+    fs::write(&dup_path, dup_raw).unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            dup_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "dup_key_grammar");
+    assert!(stderr.contains("duplicate JSON key"));
+
+    // Forbidden payload key (`bunpro_text`) triggers cap 59 firewall.
+    let mut bunpro_payload = committed_val.clone();
+    bunpro_payload["bunpro_text"] = json!("forbidden legacy writeup");
+    let bunpro_path = tmp.path().join("bunpro-payload.json");
+    fs::write(
+        &bunpro_path,
+        serde_json::to_vec_pretty(&bunpro_payload).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            bunpro_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "bunpro_payload");
+    assert!(stderr.contains("cap 59"), "expected cap 59 in {stderr:?}");
+
+    // Embedded JMdict XML dump marker in note triggers cap 59 firewall.
+    let mut xml_payload = committed_val.clone();
+    xml_payload["staging_inventory_snapshot"]["note"] =
+        json!("<entry><gloss>leaked dump</gloss></entry>");
+    let xml_path = tmp.path().join("xml-payload.json");
+    fs::write(&xml_path, serde_json::to_vec_pretty(&xml_payload).unwrap()).unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            xml_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "xml_payload");
+    assert!(stderr.contains("cap 59"), "expected cap 59 in {stderr:?}");
+
+    // Restricted Irodori source falsely marked MIT-distributable triggers cap 59.
+    let mut restricted_mit = committed_val.clone();
+    restricted_mit["source_data_cards"][0]["distribution_mode"] = json!("mit_distributable");
+    restricted_mit["source_data_cards"][0]["mit_repo_redistributable"] = json!(true);
+    let restricted_path = tmp.path().join("restricted-mit.json");
+    fs::write(
+        &restricted_path,
+        serde_json::to_vec_pretty(&restricted_mit).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            restricted_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "restricted_mit_grammar");
+    assert!(stderr.contains("cap 59"), "expected cap 59 in {stderr:?}");
+
+    // Unratified manifest claiming rubric_eligible: true fails closed.
+    let mut false_rubric = committed_val.clone();
+    false_rubric["rubric_eligible"] = json!(true);
+    let false_rubric_path = tmp.path().join("false-rubric-grammar.json");
+    fs::write(
+        &false_rubric_path,
+        serde_json::to_vec_pretty(&false_rubric).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            false_rubric_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res, "false_rubric_grammar");
+
+    // Row 3 vocab LP (`lp:lex.*`) inside Row 2 grammar obligations fails closed.
+    let mut row3_leak = committed_val.clone();
+    row3_leak["stratum_counts"] = json!({
+        "n5": 1,
+        "n4": 0,
+        "n3": 0,
+        "n2": 0,
+        "n1": 0,
+        "cross_extra": 0,
+        "total_g": 1
+    });
+    row3_leak["kind_counts"] = json!({
+        "grammar": 1,
+        "morphology_rule": 0,
+        "lexical_exception": 0,
+        "register_choice": 0,
+        "discourse": 0
+    });
+    row3_leak["obligations"] = json!([{
+        "lp_id": "lp:lex.synth.leak",
+        "slug": "synth-lex-leak",
+        "domain": "grammar",
+        "kind": "lexeme_sense",
+        "fixture_kind": "production",
+        "estimated_jlpt_band": "n5",
+        "band_status": "verified",
+        "stratum": "n5",
+        "register_tags": ["unmarked"]
+    }]);
+    let row3_leak_path = tmp.path().join("row3-in-grammar.json");
+    fs::write(
+        &row3_leak_path,
+        serde_json::to_vec_pretty(&row3_leak).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            row3_leak_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res, "row3_in_grammar_manifest");
+
+    // Tampered staged lp-graph SHA-256 in manifest fails closed against live --staged-dir.
+    let mut bad_sha = committed_val.clone();
+    bad_sha["staging_inventory_snapshot"]["packs"][0]["lp_graph_sha256"] = json!("0".repeat(64));
+    let bad_sha_path = tmp.path().join("bad-staged-sha.json");
+    fs::write(&bad_sha_path, serde_json::to_vec_pretty(&bad_sha).unwrap()).unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            bad_sha_path.to_str().unwrap(),
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "tampered_manifest_staged_sha");
+    assert!(
+        stderr.contains("SHA-256 mismatch"),
+        "expected SHA-256 mismatch in {stderr:?}"
+    );
+
+    // Tampered 1-byte live staged lp-graph.json fails closed against committed grammar-v1.json.
+    let tmp_staged = tmp.path().join("tampered-staged");
+    copy_dir_recursive(&staged_dir, &tmp_staged);
+    let tampered_graph = tmp_staged.join("starter/lp-graph.json");
+    let mut graph_bytes = fs::read(&tampered_graph).unwrap();
+    graph_bytes.push(b'\n');
+    fs::write(&tampered_graph, &graph_bytes).unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--staged-dir",
+            tmp_staged.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "tampered_live_staged_file");
+    assert!(
+        stderr.contains("SHA-256 mismatch"),
+        "expected SHA-256 mismatch in {stderr:?}"
+    );
+
+    // Tampered staged counts in manifest fail closed against live --staged-dir.
+    let mut bad_count = committed_val.clone();
+    bad_count["staging_inventory_snapshot"]["grammar_domain_total"] = json!(239);
+    bad_count["staging_inventory_snapshot"]["grammar_by_kind"]["grammar"] = json!(185);
+    bad_count["staging_inventory_snapshot"]["grammar_by_stratum"]["n5"] = json!(61);
+    bad_count["staging_inventory_snapshot"]["grammar_by_stratum"]["total_g"] = json!(239);
+    bad_count["staging_inventory_snapshot"]["unique_total_nodes"] = json!(348);
+    let bad_count_path = tmp.path().join("bad-staged-counts.json");
+    fs::write(
+        &bad_count_path,
+        serde_json::to_vec_pretty(&bad_count).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            bad_count_path.to_str().unwrap(),
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let _ = assert_fail_closed_single_line(&res, "tampered_staged_counts");
+
+    // Tampered disposition accepted count in manifest fails closed against live --dispositions-dir.
+    let mut bad_disp_manifest = committed_val.clone();
+    bad_disp_manifest["legacy_crosswalk"]["dispositioned_files_accepted"] = json!(211);
+    let bad_disp_manifest_path = tmp.path().join("bad-disp-manifest.json");
+    fs::write(
+        &bad_disp_manifest_path,
+        serde_json::to_vec_pretty(&bad_disp_manifest).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            bad_disp_manifest_path.to_str().unwrap(),
+            "--dispositions-dir",
+            dispositions_dir.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "tampered_manifest_disp_count");
+    assert!(
+        stderr.contains("dispositioned_files_accepted"),
+        "expected dispositioned_files_accepted in {stderr:?}"
+    );
+
+    // Tampered live disposition batch summary fails closed against committed grammar-v1.json.
+    let tmp_disps = tmp.path().join("tampered-dispositions");
+    copy_dir_recursive(&dispositions_dir, &tmp_disps);
+    let batch0_path = tmp_disps.join("batch0.json");
+    let mut batch0_val: Value = serde_json::from_slice(&fs::read(&batch0_path).unwrap()).unwrap();
+    batch0_val["summary"]["audited_dispositions"] = json!(999);
+    fs::write(
+        &batch0_path,
+        serde_json::to_vec_pretty(&batch0_val).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--dispositions-dir",
+            tmp_disps.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "tampered_live_disp_file");
+    assert!(
+        stderr.contains("dispositioned_files_accepted"),
+        "expected dispositioned_files_accepted in {stderr:?}"
+    );
+
+    // Tampered Row 3 vocab-v1.json cross-row counts fail closed against --vocab-manifest.
+    let mut bad_vocab = vocab_val;
+    bad_vocab["staging_inventory_snapshot"]["repo_staged_discourse_count"] = json!(18);
+    let bad_vocab_path = tmp.path().join("bad-vocab.json");
+    fs::write(
+        &bad_vocab_path,
+        serde_json::to_vec_pretty(&bad_vocab).unwrap(),
+    )
+    .unwrap();
+    let res = run_kg(
+        &[
+            "corpus",
+            "audit-grammar",
+            "--manifest",
+            manifest_path.to_str().unwrap(),
+            "--vocab-manifest",
+            bad_vocab_path.to_str().unwrap(),
+        ],
+        &bt_env,
+    );
+    let stderr = assert_fail_closed_single_line(&res, "tampered_vocab_cross_row");
+    assert!(
+        stderr.contains("cross-row discourse count mismatch"),
+        "expected cross-row discourse count mismatch in {stderr:?}"
+    );
+}
