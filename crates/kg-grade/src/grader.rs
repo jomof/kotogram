@@ -16,13 +16,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use kg_contracts::{NoOpReason, RejectReason};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::types::{
-    is_bare_particle, EvidenceKind, LatticeValidationError, LpId, Realization, RealizationId,
-    RealizationLattice, Register, RegisterPolicy, SlotId, SlotSpec,
+    evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
+    EvidenceRecord, LatticeValidationError, LpId, Realization, RealizationId, RealizationLattice,
+    Register, RegisterPolicy, SlotId, SlotSpec,
 };
 
 /// Current lifecycle status of a grading session.
@@ -137,6 +139,45 @@ pub enum TurnOutcome {
     },
 }
 
+impl TryFrom<&TurnOutcome> for RejectReason {
+    type Error = ContractError;
+
+    fn try_from(outcome: &TurnOutcome) -> Result<Self, Self::Error> {
+        match outcome {
+            TurnOutcome::RejectedRegisterMismatch { .. } => Ok(Self::RegisterMismatch),
+            TurnOutcome::RejectedBranchConflict { branch_key, .. } if branch_key == "register" => {
+                Ok(Self::RegisterMismatch)
+            }
+            TurnOutcome::RejectedLoneFragment { .. } => Ok(Self::LoneFragment),
+            TurnOutcome::Unrecognized { .. } => Ok(Self::UnmatchedToken),
+            other => Err(ContractError::InvalidFormat {
+                field: "turn_outcome",
+                reason: format!(
+                    "TurnOutcome variant {other:?} has no lossless kg_contracts::RejectReason mapping"
+                ),
+            }),
+        }
+    }
+}
+
+impl TryFrom<&TurnOutcome> for NoOpReason {
+    type Error = ContractError;
+
+    fn try_from(outcome: &TurnOutcome) -> Result<Self, Self::Error> {
+        match outcome {
+            TurnOutcome::AlreadyFilledNoOp { .. } => Ok(Self::AlreadyFilled),
+            TurnOutcome::EmptyInputNoOp => Ok(Self::EmptyInput),
+            TurnOutcome::SessionAlreadyFinalized { .. } => Ok(Self::AlreadyCompleted),
+            other => Err(ContractError::InvalidFormat {
+                field: "turn_outcome",
+                reason: format!(
+                    "TurnOutcome variant {other:?} has no lossless kg_contracts::NoOpReason mapping"
+                ),
+            }),
+        }
+    }
+}
+
 /// Leak-free learner projection (UX #17/#20): exposes ONLY placed fragments in
 /// canonical surface order plus `more_needed: bool`, never unfilled `slot_id`s,
 /// unfilled slot counts, or construction-naming `lattice_id`s.
@@ -189,6 +230,24 @@ pub struct TurnResult {
     pub status: SessionStatus,
     pub locked_branches: BTreeMap<String, String>,
     pub metrics: FluencyMetrics,
+}
+
+impl TurnResult {
+    /// Convert [`Self::turn_evidence`] into validated shared [`EvidenceRecord`]s.
+    pub fn turn_evidence_records(
+        &self,
+        tick_ms: i64,
+    ) -> Result<Vec<EvidenceRecord>, ContractError> {
+        evidence_map_to_contract_records(&self.turn_evidence, None, tick_ms)
+    }
+
+    /// Convert [`Self::cumulative_evidence`] into validated shared [`EvidenceRecord`]s.
+    pub fn cumulative_evidence_records(
+        &self,
+        tick_ms: i64,
+    ) -> Result<Vec<EvidenceRecord>, ContractError> {
+        evidence_map_to_contract_records(&self.cumulative_evidence, None, tick_ms)
+    }
 }
 
 /// Recorded state for a single filled slot.
@@ -294,6 +353,119 @@ impl GradeSession {
 
     pub fn filled_slots(&self) -> &BTreeMap<SlotId, FilledSlot> {
         &self.filled_slots
+    }
+
+    pub fn lattice(&self) -> &RealizationLattice {
+        &self.lattice
+    }
+
+    /// Convert the full authoritative monotone evidence ledger into validated shared
+    /// [`EvidenceRecord`]s.
+    pub fn evidence_records(&self, tick_ms: i64) -> Result<Vec<EvidenceRecord>, ContractError> {
+        evidence_map_to_contract_records(&self.evidence, None, tick_ms)
+    }
+
+    /// Deterministically replay one or more previously accepted slot fills by exact
+    /// `(slot_id, realization_id)` as a single turn, failing closed on unknown IDs,
+    /// already-filled or duplicate slots, contrast near-misses, finalized sessions,
+    /// or policy/branch conflicts.
+    pub fn replay_slot_fills(
+        &mut self,
+        fills: &[(SlotId, RealizationId)],
+    ) -> Result<TurnResult, ContractError> {
+        if self.status != SessionStatus::InProgress {
+            return Err(ContractError::InvalidFormat {
+                field: "fills",
+                reason: format!("cannot replay fills on finalized session {:?}", self.status),
+            });
+        }
+        if fills.is_empty() {
+            return Err(ContractError::EmptyField { field: "fills" });
+        }
+        let mut seen_slots = BTreeSet::new();
+        let mut resolved = Vec::with_capacity(fills.len());
+        for (slot_id, realization_id) in fills {
+            if !seen_slots.insert(slot_id.clone()) {
+                return Err(ContractError::InvalidFormat {
+                    field: "slot_id",
+                    reason: format!("duplicate slot_id in replay_slot_fills: {slot_id}"),
+                });
+            }
+            if self.filled_slots.contains_key(slot_id) {
+                return Err(ContractError::InvalidFormat {
+                    field: "slot_id",
+                    reason: format!("slot already filled during replay: {slot_id}"),
+                });
+            }
+            let slot = self
+                .lattice
+                .slots
+                .iter()
+                .find(|s| &s.id == slot_id)
+                .ok_or_else(|| ContractError::InvalidFormat {
+                    field: "slot_id",
+                    reason: format!("unknown slot_id during replay: {slot_id}"),
+                })?;
+            let real = slot
+                .realizations
+                .iter()
+                .find(|r| &r.id == realization_id)
+                .ok_or_else(|| ContractError::InvalidFormat {
+                    field: "realization_id",
+                    reason: format!(
+                        "unknown realization_id {} for slot {}",
+                        realization_id.0, slot_id
+                    ),
+                })?;
+            if real.is_contrast_near_miss {
+                return Err(ContractError::InvalidFormat {
+                    field: "realization_id",
+                    reason: format!(
+                        "cannot replay contrast near-miss realization {}",
+                        realization_id.0
+                    ),
+                });
+            }
+            resolved.push((slot_id.clone(), real.clone()));
+        }
+        if let Err(rej) = self.check_sequence_policy_and_branches(&resolved) {
+            let reason = match rej {
+                PolicyOrBranchRejection::RegisterMismatch {
+                    slot_id,
+                    required,
+                    actual,
+                    ..
+                } => format!(
+                    "replay register mismatch on slot {slot_id}: required {required:?}, got {actual:?}"
+                ),
+                PolicyOrBranchRejection::BranchConflict {
+                    slot_id,
+                    branch_key,
+                    locked_value,
+                    attempted_value,
+                } => format!(
+                    "replay branch conflict on slot {slot_id} ({branch_key}): locked {locked_value}, got {attempted_value}"
+                ),
+            };
+            return Err(ContractError::InvalidFormat {
+                field: "fills",
+                reason,
+            });
+        }
+
+        let summary_input = resolved
+            .iter()
+            .map(|(_, r)| r.canonical_display.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        self.turn_count += 1;
+        let res = self.commit_fills(resolved);
+        self.audit_log.push(AuditEntry {
+            turn: self.turn_count,
+            normalized_input: summary_input,
+            outcome: res.outcome.clone(),
+        });
+        Ok(res)
     }
 
     /// Leak-free learner view exposing only placed fragments in canonical order

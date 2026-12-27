@@ -1,4 +1,10 @@
-use kg_contracts::{FixtureKind, JlptBand, LpId, PromptId, RegisterFormality};
+use std::collections::{BTreeMap, BTreeSet};
+
+use kg_contracts::{ContractError, FixtureKind, JlptBand, LpId, PromptId, RegisterFormality};
+use kg_grade::{
+    LpId as GradeLpId, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
+    SlotId as GradeSlotId, SlotSpec as GradeSlotSpec,
+};
 use serde::{Deserialize, Serialize};
 
 /// One accepted realization variant for a single slot inside a minimal prompt spec.
@@ -41,6 +47,149 @@ impl PromptSpec {
             .iter()
             .flat_map(|s| s.variants.iter().map(|v| v.accepted_token.as_str()))
             .collect()
+    }
+
+    /// Lower this minimal `PromptSpec` into a [`RealizationLattice`] executed by `kg-grade`.
+    pub fn to_lattice(&self) -> RealizationLattice {
+        let register_policy = match self.required_register {
+            None => RegisterPolicy::Any,
+            Some(required) => {
+                let mut required_lps: BTreeSet<LpId> = BTreeSet::new();
+                for slot in &self.slots {
+                    let mut target_lps = BTreeSet::new();
+                    let mut other_lps = BTreeSet::new();
+                    for variant in &slot.variants {
+                        if variant.register == Some(required) {
+                            target_lps.extend(variant.probed_lps.iter().cloned());
+                        } else {
+                            other_lps.extend(variant.probed_lps.iter().cloned());
+                        }
+                    }
+                    if target_lps.is_empty() {
+                        continue;
+                    }
+                    let contrast: Vec<LpId> = target_lps.difference(&other_lps).cloned().collect();
+                    if contrast.is_empty() {
+                        required_lps.extend(target_lps);
+                    } else {
+                        required_lps.extend(contrast);
+                    }
+                }
+                RegisterPolicy::Required {
+                    required: Register::from(required),
+                    required_target_lps: required_lps.into_iter().map(GradeLpId::from).collect(),
+                }
+            }
+        };
+
+        let slots = self
+            .slots
+            .iter()
+            .enumerate()
+            .map(|(display_order, slot)| {
+                let realizations = slot
+                    .variants
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, variant)| Realization {
+                        id: RealizationId::new(format!("{}::v{idx}", slot.slot_id)),
+                        accepted_surfaces: vec![variant.accepted_token.clone()],
+                        canonical_display: variant.display_token.clone(),
+                        register: variant.register.map(Register::from),
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: variant.probed_lps.iter().map(GradeLpId::from).collect(),
+                        exposed_lps: Vec::new(),
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: Vec::new(),
+                        contrast_code: None,
+                    })
+                    .collect();
+                GradeSlotSpec {
+                    id: GradeSlotId::new(slot.slot_id.clone()),
+                    display_order,
+                    optional: false,
+                    placeholder: "＿＿".to_string(),
+                    requires_bound_host: false,
+                    realizations,
+                }
+            })
+            .collect();
+
+        RealizationLattice {
+            lattice_id: self.prompt_id.as_str().to_string(),
+            is_symbolic_fixture: self.fixture_kind == FixtureKind::SymbolicFixture,
+            register_policy,
+            terminal_punctuation: String::new(),
+            slots,
+            ordering: Vec::new(),
+            lp_bindings: Vec::new(),
+        }
+    }
+
+    /// Build a `PromptSpec` metadata entry from a [`RealizationLattice`].
+    ///
+    /// Register the full lattice on [`crate::CoreEngine`] (via
+    /// [`crate::CoreEngine::with_lattices`] or [`crate::CoreEngine::register_lattice`])
+    /// to retain alternate surfaces, optional slots, ordering DAG edges, contrast
+    /// near-misses, `Register::Plain`, and discontinuous `LpSpanBinding`s during grading.
+    pub fn from_lattice(
+        prompt_id: PromptId,
+        band: JlptBand,
+        anchor_lp: LpId,
+        prompt_token: impl Into<String>,
+        lattice: &RealizationLattice,
+    ) -> Result<Self, ContractError> {
+        let fixture_kind = lattice.fixture_kind();
+        let required_register = match &lattice.register_policy {
+            RegisterPolicy::Required { required, .. } => {
+                RegisterFormality::try_from(*required).ok()
+            }
+            RegisterPolicy::Any | RegisterPolicy::PreferredAllowAlternate { .. } => None,
+        };
+
+        let mut ordered: Vec<&GradeSlotSpec> = lattice.slots.iter().collect();
+        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+
+        let mut slots = Vec::with_capacity(ordered.len());
+        for slot in ordered {
+            let mut variants = Vec::new();
+            for real in &slot.realizations {
+                if real.is_contrast_near_miss {
+                    continue;
+                }
+                let probed_lps = real
+                    .probed_lps
+                    .iter()
+                    .map(LpId::try_from)
+                    .collect::<Result<Vec<_>, _>>()?;
+                variants.push(SlotVariant {
+                    accepted_token: real.accepted_surfaces.first().cloned().unwrap_or_default(),
+                    display_token: real.canonical_display.clone(),
+                    register: real
+                        .register
+                        .and_then(|reg| RegisterFormality::try_from(reg).ok()),
+                    probed_lps,
+                });
+            }
+            slots.push(SlotSpec {
+                slot_id: slot.id.as_str().to_string(),
+                label: slot.id.as_str().to_ascii_uppercase(),
+                hint_cues: vec![format!("HINT:SLOT={}", slot.id.as_str())],
+                variants,
+            });
+        }
+
+        Ok(Self {
+            prompt_id,
+            fixture_kind,
+            rubric_points_eligible: fixture_kind.rubric_points_eligible(),
+            band,
+            anchor_lp,
+            prompt_token: prompt_token.into(),
+            required_register,
+            slots,
+        })
     }
 }
 

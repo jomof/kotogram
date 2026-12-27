@@ -3,10 +3,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use kg_contracts::{
     AttemptId, ClockTick, Command, CommandEnvelope, ContractError, CorpusNeed, CorpusTicket,
     EditionRef, Event, EvidenceKind, EvidenceRecord, FeedbackCategory, FixtureKind, LpId,
-    NoOpReason, PromptId, Reducer, RejectReason, RequestId, Seed, SessionRev, View,
+    NoOpReason, PlacedFragment, PromptId, Reducer, RegisterFormality, RejectReason, RequestId,
+    Seed, SessionRev, View,
+};
+use kg_grade::{
+    evidence_map_to_contract_records, GradeSession, LpId as GradeLpId, Realization, RealizationId,
+    RealizationLattice, Register, RegisterPolicy, SlotId as GradeSlotId, SlotSpec as GradeSlotSpec,
+    TurnOutcome,
 };
 
-use crate::catalog::{PromptCatalog, PromptSpec, SlotSpec};
+use crate::catalog::{PromptCatalog, PromptSpec};
 use crate::state::{apply_events, project_view, ActiveAttemptState, SessionState};
 
 /// Error returned by the pure reducer on concurrency conflict or inconsistent state.
@@ -21,11 +27,18 @@ pub enum ReduceError {
     #[error("active prompt {prompt_id} not found in catalog")]
     MissingCatalogPrompt { prompt_id: PromptId },
 
+    #[error("invalid realization lattice for prompt {prompt_id}: {reason}")]
+    InvalidLattice { prompt_id: PromptId, reason: String },
+
     #[error("contract error: {0}")]
     Contract(#[from] ContractError),
 }
 
 /// Pure deterministic engine implementing `kg_contracts::Reducer`.
+///
+/// Delegates attempt grading, partial-credit slot locking, full-sentence retype,
+/// contrast near-miss attribution, give-up, and unseen-alt abstention to
+/// `kg_grade::GradeSession`.
 ///
 /// Note on idempotency: `kg-core` deduplicates repeated `request_id`s purely from
 /// the event-sourced `SessionState::seen_request_ids` set (returning zero new events
@@ -35,21 +48,67 @@ pub enum ReduceError {
 #[derive(Debug, Clone)]
 pub struct CoreEngine {
     catalog: PromptCatalog,
+    lattices: BTreeMap<PromptId, RealizationLattice>,
 }
 
 impl CoreEngine {
     pub fn new(catalog: PromptCatalog) -> Self {
-        Self { catalog }
+        Self {
+            catalog,
+            lattices: BTreeMap::new(),
+        }
     }
 
     pub fn with_empty_catalog() -> Self {
         Self {
             catalog: PromptCatalog::empty(),
+            lattices: BTreeMap::new(),
         }
+    }
+
+    /// Construct a `CoreEngine` with validated full [`RealizationLattice`] overrides
+    /// keyed by [`PromptId`]. Prompts without an explicit entry lower from `PromptSpec`.
+    pub fn with_lattices(
+        catalog: PromptCatalog,
+        lattices: BTreeMap<PromptId, RealizationLattice>,
+    ) -> Result<Self, ReduceError> {
+        for (prompt_id, lattice) in &lattices {
+            validate_lattice(prompt_id, lattice)?;
+        }
+        Ok(Self { catalog, lattices })
+    }
+
+    /// Validate and register a full [`RealizationLattice`] for `prompt_id`.
+    pub fn register_lattice(
+        &mut self,
+        prompt_id: PromptId,
+        lattice: RealizationLattice,
+    ) -> Result<(), ReduceError> {
+        validate_lattice(&prompt_id, &lattice)?;
+        self.lattices.insert(prompt_id, lattice);
+        Ok(())
     }
 
     pub fn catalog(&self) -> &PromptCatalog {
         &self.catalog
+    }
+
+    pub fn lattice_for(&self, prompt_id: &PromptId) -> Option<&RealizationLattice> {
+        self.lattices.get(prompt_id)
+    }
+
+    /// Project the learner-safe `View`, using registered lattices for canonical display
+    /// ordering and optional-slot `more_needed` accuracy.
+    pub fn project_view(&self, state: &SessionState) -> View {
+        project_view_with_lattices(state, &self.catalog, &self.lattices)
+    }
+
+    /// Reconstruct the current attempt's [`GradeSession`] from event-sourced state.
+    pub fn active_grade_session(
+        &self,
+        state: &SessionState,
+    ) -> Result<Option<GradeSession>, ReduceError> {
+        active_grade_session(&self.catalog, &self.lattices, state)
     }
 }
 
@@ -65,7 +124,15 @@ impl Reducer for CoreEngine {
         seed: Seed,
         edition: &EditionRef,
     ) -> Result<(Vec<Event>, View), Self::Error> {
-        reduce(&self.catalog, state, cmd, clock, seed, edition)
+        reduce_with_lattices(
+            &self.catalog,
+            &self.lattices,
+            state,
+            cmd,
+            clock,
+            seed,
+            edition,
+        )
     }
 }
 
@@ -79,13 +146,31 @@ pub fn reduce(
     seed: Seed,
     edition: &EditionRef,
 ) -> Result<(Vec<Event>, View), ReduceError> {
-    // 1. Idempotency check BEFORE session_rev check so retried requests carrying the
-    //    pre-mutation session_rev succeed safely without duplicating events or score.
+    let empty = BTreeMap::new();
+    reduce_with_lattices(catalog, &empty, state, cmd, clock, seed, edition)
+}
+
+/// Pure deterministic reducer parameterized by `catalog` and optional full
+/// [`RealizationLattice`] overrides keyed by [`PromptId`].
+pub fn reduce_with_lattices(
+    catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+    state: &SessionState,
+    cmd: &CommandEnvelope,
+    clock: ClockTick,
+    seed: Seed,
+    edition: &EditionRef,
+) -> Result<(Vec<Event>, View), ReduceError> {
+    // Idempotency check BEFORE session_rev check so retried requests carrying the
+    // pre-mutation session_rev succeed safely without duplicating events or score.
     if state.seen_request_ids.contains(&cmd.request_id) {
-        return Ok((Vec::new(), project_view(state, catalog)));
+        return Ok((
+            Vec::new(),
+            project_view_with_lattices(state, catalog, lattices),
+        ));
     }
 
-    // 2. Optimistic concurrency check on session_rev.
+    // Optimistic concurrency check on session_rev.
     if cmd.session_rev != state.session_rev {
         return Err(ReduceError::SessionRevConflict {
             expected: state.session_rev,
@@ -107,15 +192,18 @@ pub fn reduce(
             tick_ms,
             active_attempt_id: state.active.as_ref().map(|a| a.attempt_id.clone()),
         }],
-        // Minimal reducer evaluates trimmed tokens for both; incremental romaji/prefix
-        // buffering (`kg-input`) and lattice partial grading (`kg-grade`) wire in here later.
+        // Incremental romaji/prefix buffering lives in `kg-input`; both commands
+        // delegate trimmed surface evaluation directly to `kg_grade::GradeSession`.
         Command::AttemptApply { input } | Command::AttemptSubmit { input } => {
-            handle_attempt_input(catalog, state, next_rev, req_id, tick_ms, input)?
+            handle_attempt_input(catalog, lattices, state, next_rev, req_id, tick_ms, input)?
         }
         Command::SessionHint => handle_hint(catalog, state, next_rev, req_id, tick_ms)?,
-        Command::SessionGiveUp => handle_give_up(catalog, state, next_rev, req_id, tick_ms)?,
+        Command::SessionGiveUp => {
+            handle_give_up(catalog, lattices, state, next_rev, req_id, tick_ms)?
+        }
         Command::FeedbackSubmit { category, note } => handle_feedback(
             catalog,
+            lattices,
             state,
             next_rev,
             req_id,
@@ -126,8 +214,64 @@ pub fn reduce(
     };
 
     let next_state = apply_events(state, &events);
-    let view = project_view(&next_state, catalog);
+    let view = project_view_with_lattices(&next_state, catalog, lattices);
     Ok((events, view))
+}
+
+/// Project the learner-safe `View`, using registered [`RealizationLattice`] entries
+/// for canonical display ordering and optional-slot `more_needed` accuracy.
+pub fn project_view_with_lattices(
+    state: &SessionState,
+    catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+) -> View {
+    let mut view = project_view(state, catalog);
+    if let (Some(active), Some(prompt_view)) = (&state.active, &mut view.active_prompt) {
+        if let Some(lattice) = lattices.get(&active.prompt_id) {
+            if let Ok(session) = replay_grade_session(&active.prompt_id, lattice, active) {
+                let mut ordered: Vec<&GradeSlotSpec> = lattice.slots.iter().collect();
+                ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+                let mut placed = Vec::new();
+                let mut more_needed = false;
+                for slot in ordered {
+                    if let Some(filled) = session.filled_slots().get(&slot.id) {
+                        placed.push(PlacedFragment {
+                            slot_id: slot.id.as_str().to_string(),
+                            display: filled.canonical_display.clone(),
+                        });
+                    } else if !slot.optional {
+                        more_needed = true;
+                    }
+                }
+                prompt_view.placed_fragments = placed;
+                prompt_view.more_needed = more_needed && !active.completed;
+            }
+        }
+    }
+    view
+}
+
+/// Reconstruct the active attempt's [`GradeSession`] from event-sourced `SessionState`.
+pub fn active_grade_session(
+    catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+    state: &SessionState,
+) -> Result<Option<GradeSession>, ReduceError> {
+    let Some(active) = &state.active else {
+        return Ok(None);
+    };
+    let spec =
+        catalog
+            .find(&active.prompt_id)
+            .ok_or_else(|| ReduceError::MissingCatalogPrompt {
+                prompt_id: active.prompt_id.clone(),
+            })?;
+    let lattice = resolve_lattice(spec, lattices);
+    Ok(Some(replay_grade_session(
+        &active.prompt_id,
+        &lattice,
+        active,
+    )?))
 }
 
 fn handle_session_next(
@@ -180,6 +324,7 @@ fn handle_session_next(
 
 fn handle_attempt_input(
     catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
     state: &SessionState,
     next_rev: SessionRev,
     request_id: RequestId,
@@ -224,9 +369,9 @@ fn handle_attempt_input(
                 prompt_id: active.prompt_id.clone(),
             })?;
 
-    // 1. Prompt-independent lone-fragment guard: decided strictly by token class so
-    //    `LoneFragment` vs `UnmatchedToken` never acts as an oracle for which particle
-    //    belongs to the current prompt. Full Japanese token-class logic lives in `kg-grade`.
+    // Prompt-independent lone-fragment guard for symbolic smoke tokens (decided
+    // strictly by prefix before invoking `GradeSession` so open slots stay untainted).
+    // Bare Japanese particles/auxiliaries are guarded inside `GradeSession::submit`.
     if is_lone_fragment_token(token) {
         return Ok(vec![Event::AttemptRejected {
             session_rev: next_rev,
@@ -239,156 +384,170 @@ fn handle_attempt_input(
         }]);
     }
 
-    // 2. Check whether this token matches any slot variant in the prompt (out-of-order fill).
-    let mut matched = None;
-    for slot in &spec.slots {
-        for variant in &slot.variants {
-            if variant.accepted_token == token {
-                matched = Some((slot, variant));
-                break;
+    let lattice = resolve_lattice(spec, lattices);
+    let mut session = replay_grade_session(&active.prompt_id, &lattice, active)?;
+    let turn_result = session.submit(token);
+
+    match &turn_result.outcome {
+        TurnOutcome::Filled {
+            filled_slots,
+            completed_sentence,
+            ..
+        } => {
+            let mut events =
+                Vec::with_capacity(filled_slots.len() + usize::from(*completed_sentence));
+            let mut emitted_lps: BTreeSet<GradeLpId> = BTreeSet::new();
+            let last_idx = filled_slots.len().saturating_sub(1);
+
+            for (idx, grade_slot_id) in filled_slots.iter().enumerate() {
+                let filled = session.filled_slots().get(grade_slot_id);
+                let real = filled
+                    .and_then(|f| find_realization(&lattice, grade_slot_id, &f.realization_id));
+                let branch_locked = filled
+                    .and_then(|f| f.chosen_register)
+                    .and_then(|reg| RegisterFormality::try_from(reg).ok());
+                let mut slot_evidence = Vec::new();
+
+                if let Some(real) = real {
+                    for lp in &real.probed_lps {
+                        if let Some(&kind) = turn_result.turn_evidence.get(lp) {
+                            if emitted_lps.insert(lp.clone()) {
+                                slot_evidence.push(EvidenceRecord {
+                                    lp_id: LpId::try_from(lp)?,
+                                    kind,
+                                    slot_id: Some(grade_slot_id.as_str().to_string()),
+                                    tick_ms,
+                                });
+                            }
+                        } else if turn_result.cumulative_evidence.get(lp)
+                            == Some(&EvidenceKind::UnaidedError)
+                            && emitted_lps.insert(lp.clone())
+                        {
+                            // Preserve `kg-core`'s append-only event record of the assisted retry
+                            // without erasing the prior `UnaidedError` (authoritative monotone
+                            // evidence in `GradeSession` keeps `UnaidedError`).
+                            slot_evidence.push(EvidenceRecord {
+                                lp_id: LpId::try_from(lp)?,
+                                kind: EvidenceKind::AssistedOrHint,
+                                slot_id: Some(grade_slot_id.as_str().to_string()),
+                                tick_ms,
+                            });
+                        }
+                    }
+                    for lp in &real.exposed_lps {
+                        if let Some(&kind) = turn_result.turn_evidence.get(lp) {
+                            if emitted_lps.insert(lp.clone()) {
+                                slot_evidence.push(EvidenceRecord {
+                                    lp_id: LpId::try_from(lp)?,
+                                    kind,
+                                    slot_id: Some(grade_slot_id.as_str().to_string()),
+                                    tick_ms,
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if idx == last_idx {
+                    for (lp, &kind) in &turn_result.turn_evidence {
+                        if emitted_lps.insert(lp.clone()) {
+                            slot_evidence.push(EvidenceRecord {
+                                lp_id: LpId::try_from(lp)?,
+                                kind,
+                                slot_id: None,
+                                tick_ms,
+                            });
+                        }
+                    }
+                }
+
+                events.push(Event::SlotFilled {
+                    session_rev: next_rev,
+                    request_id: request_id.clone(),
+                    tick_ms,
+                    attempt_id: active.attempt_id.clone(),
+                    slot_id: grade_slot_id.as_str().to_string(),
+                    branch_locked,
+                    evidence: slot_evidence,
+                });
             }
+
+            if *completed_sentence {
+                let assisted = active.hints_used > 0;
+                let first_attempt_clean =
+                    turn_result.metrics.independent_first_attempt && !assisted;
+                let score_delta = if first_attempt_clean {
+                    10
+                } else if assisted {
+                    5
+                } else {
+                    7
+                };
+                events.push(Event::AttemptCompleted {
+                    session_rev: next_rev,
+                    request_id,
+                    tick_ms,
+                    attempt_id: active.attempt_id.clone(),
+                    prompt_id: spec.prompt_id.clone(),
+                    score_delta,
+                    assisted,
+                    first_attempt_clean,
+                });
+            }
+
+            Ok(events)
         }
-        if matched.is_some() {
-            break;
+        TurnOutcome::AlreadyFilledNoOp { .. }
+        | TurnOutcome::EmptyInputNoOp
+        | TurnOutcome::SessionAlreadyFinalized { .. } => {
+            let reason = NoOpReason::try_from(&turn_result.outcome)?;
+            Ok(vec![Event::AttemptNoOp {
+                session_rev: next_rev,
+                request_id,
+                tick_ms,
+                attempt_id: Some(active.attempt_id.clone()),
+                reason,
+            }])
         }
-    }
-
-    let Some((slot, variant)) = matched else {
-        // An unrecognized token or typo is NOT a confidently diagnosed failure on the
-        // anchor LP (avoid false SRS penalties). Retain the private `submitted_input`
-        // for replay/challenge review, and `apply_event` sets `had_unattributed_error`
-        // so subsequent feedback-dependent fills downgrade to `AssistedOrHint` instead
-        // of laundering into `UnaidedCorrect`.
-        return Ok(vec![Event::AttemptRejected {
-            session_rev: next_rev,
-            request_id,
-            tick_ms,
-            attempt_id: active.attempt_id.clone(),
-            submitted_input: token.to_string(),
-            reason: RejectReason::UnmatchedToken,
-            evidence: Vec::new(),
-        }]);
-    };
-
-    // 3. Re-entering an already filled slot is a strict no-op (no duplicate SRS credit).
-    if active.filled_slots.contains_key(&slot.slot_id) {
-        return Ok(vec![Event::AttemptNoOp {
-            session_rev: next_rev,
-            request_id,
-            tick_ms,
-            attempt_id: Some(active.attempt_id.clone()),
-            reason: NoOpReason::AlreadyFilled,
-        }]);
-    }
-
-    // 4. Register gating (required register OR previously locked register branch).
-    let expected_register = spec.required_register.or(active.locked_register);
-    if let (Some(req_reg), Some(got_reg)) = (expected_register, variant.register) {
-        if req_reg != got_reg {
-            let evidence = register_mismatch_evidence(slot, req_reg, active, tick_ms);
-            return Ok(vec![Event::AttemptRejected {
+        TurnOutcome::RejectedRegisterMismatch { slot_id, .. }
+        | TurnOutcome::RejectedBranchConflict { slot_id, .. }
+        | TurnOutcome::RejectedContrastNearMiss { slot_id, .. } => {
+            // `kg_contracts::RejectReason` has only 3 variants; contrast near-misses and
+            // non-register branch conflicts carry `UnmatchedToken` while preserving exact
+            // `submitted_input` and attributed `UnaidedError` evidence for lossless replay.
+            let reason = RejectReason::try_from(&turn_result.outcome)
+                .unwrap_or(RejectReason::UnmatchedToken);
+            let evidence = evidence_map_to_contract_records(
+                &turn_result.turn_evidence,
+                Some(slot_id),
+                tick_ms,
+            )?;
+            Ok(vec![Event::AttemptRejected {
                 session_rev: next_rev,
                 request_id,
                 tick_ms,
                 attempt_id: active.attempt_id.clone(),
                 submitted_input: token.to_string(),
-                reason: RejectReason::RegisterMismatch,
+                reason,
                 evidence,
-            }]);
+            }])
         }
-    }
-
-    // 5. Accepted fill: classify evidence per actually probed LP without erasing prior UnaidedError.
-    let evidence: Vec<EvidenceRecord> = variant
-        .probed_lps
-        .iter()
-        .map(|lp_id| {
-            let kind = if active.hints_used > 0
-                || active.had_unattributed_error
-                || active.erred_lps.contains(lp_id)
-            {
-                EvidenceKind::AssistedOrHint
-            } else {
-                EvidenceKind::UnaidedCorrect
-            };
-            EvidenceRecord {
-                lp_id: lp_id.clone(),
-                kind,
-                slot_id: Some(slot.slot_id.clone()),
+        TurnOutcome::RejectedOrderingViolation { .. }
+        | TurnOutcome::RejectedLoneFragment { .. }
+        | TurnOutcome::Unrecognized { .. } => {
+            let reason = RejectReason::try_from(&turn_result.outcome)
+                .unwrap_or(RejectReason::UnmatchedToken);
+            Ok(vec![Event::AttemptRejected {
+                session_rev: next_rev,
+                request_id,
                 tick_ms,
-            }
-        })
-        .collect();
-
-    let mut events = vec![Event::SlotFilled {
-        session_rev: next_rev,
-        request_id: request_id.clone(),
-        tick_ms,
-        attempt_id: active.attempt_id.clone(),
-        slot_id: slot.slot_id.clone(),
-        branch_locked: variant.register,
-        evidence,
-    }];
-
-    let newly_filled_count = active.filled_slots.len() + 1;
-    if newly_filled_count == spec.slots.len() {
-        let assisted = active.hints_used > 0;
-        let first_attempt_clean = !active.had_error && !assisted;
-        let score_delta = if first_attempt_clean {
-            10
-        } else if assisted {
-            5
-        } else {
-            7
-        };
-        events.push(Event::AttemptCompleted {
-            session_rev: next_rev,
-            request_id,
-            tick_ms,
-            attempt_id: active.attempt_id.clone(),
-            prompt_id: spec.prompt_id.clone(),
-            score_delta,
-            assisted,
-            first_attempt_clean,
-        });
-    }
-
-    Ok(events)
-}
-
-fn register_mismatch_evidence(
-    slot: &SlotSpec,
-    required: kg_contracts::RegisterFormality,
-    active: &ActiveAttemptState,
-    tick_ms: i64,
-) -> Vec<EvidenceRecord> {
-    // Attribute UnaidedError specifically to the required-register LP(s) that differ from
-    // other register variants in this slot (e.g. `polite_past_01`, not the shared verb stem).
-    let mut target_lps = BTreeSet::new();
-    let mut other_lps = BTreeSet::new();
-    for v in &slot.variants {
-        if v.register == Some(required) {
-            target_lps.extend(v.probed_lps.iter().cloned());
-        } else {
-            other_lps.extend(v.probed_lps.iter().cloned());
+                attempt_id: active.attempt_id.clone(),
+                submitted_input: token.to_string(),
+                reason,
+                evidence: Vec::new(),
+            }])
         }
     }
-    let contrast_lps: Vec<LpId> = target_lps.difference(&other_lps).cloned().collect();
-    let blamed = if contrast_lps.is_empty() {
-        target_lps.into_iter().collect()
-    } else {
-        contrast_lps
-    };
-    blamed
-        .into_iter()
-        .filter(|lp_id| !active.erred_lps.contains(lp_id))
-        .map(|lp_id| EvidenceRecord {
-            lp_id,
-            kind: EvidenceKind::UnaidedError,
-            slot_id: Some(slot.slot_id.clone()),
-            tick_ms,
-        })
-        .collect()
 }
 
 fn handle_hint(
@@ -492,43 +651,9 @@ fn handle_hint(
     }])
 }
 
-fn unfilled_target_evidence(
-    spec: &PromptSpec,
-    active: &ActiveAttemptState,
-    kind: EvidenceKind,
-    tick_ms: i64,
-) -> Vec<EvidenceRecord> {
-    let mut out = Vec::new();
-    let mut seen_lps = BTreeSet::new();
-    let expected_reg = spec.required_register.or(active.locked_register);
-    for slot in &spec.slots {
-        if active.filled_slots.contains_key(&slot.slot_id) {
-            continue;
-        }
-        let variant = slot
-            .variants
-            .iter()
-            .find(|v| expected_reg.is_none() || v.register == expected_reg)
-            .or_else(|| slot.variants.first());
-        if let Some(v) = variant {
-            for lp_id in &v.probed_lps {
-                if !seen_lps.insert(lp_id.clone()) {
-                    continue;
-                }
-                out.push(EvidenceRecord {
-                    lp_id: lp_id.clone(),
-                    kind,
-                    slot_id: Some(slot.slot_id.clone()),
-                    tick_ms,
-                });
-            }
-        }
-    }
-    out
-}
-
 fn handle_give_up(
     catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
     state: &SessionState,
     next_rev: SessionRev,
     request_id: RequestId,
@@ -558,20 +683,32 @@ fn handle_give_up(
             .ok_or_else(|| ReduceError::MissingCatalogPrompt {
                 prompt_id: active.prompt_id.clone(),
             })?;
-    // `Command::SessionGiveUp` and `Event::AttemptGivenUp` do not reveal answers in `View`,
-    // so untouched target LPs settle as `Unobserved` (not `ExposedOnly` or `UnaidedError`),
-    // matching `kg-grade::GradeSession::give_up()`. Preserve any LP already recorded on this
-    // attempt (e.g. prior `UnaidedError`, `AssistedOrHint`, or `UnaidedCorrect` on a shared
-    // discontinuous LP) without downgrading or double-recording.
+    // Delegate to `GradeSession::give_up()` so untouched target LPs settle as
+    // `Unobserved` (no answer reveal in `View`), preserving any LP already recorded on
+    // this attempt (including structural-hint `AssistedOrHint` records).
+    let lattice = resolve_lattice(spec, lattices);
+    let mut session = replay_grade_session(&active.prompt_id, &lattice, active)?;
+    let before = session.evidence().clone();
+    let after = session.give_up();
     let recorded_lps: BTreeSet<&LpId> = active
         .erred_lps
         .iter()
         .chain(active.evidence.iter().map(|rec| &rec.lp_id))
         .collect();
-    let evidence = unfilled_target_evidence(spec, active, EvidenceKind::Unobserved, tick_ms)
-        .into_iter()
-        .filter(|rec| !recorded_lps.contains(&rec.lp_id))
-        .collect();
+    let mut evidence = Vec::new();
+    for (lp, kind) in after {
+        if before.get(&lp) != Some(&kind) {
+            let contract_lp = LpId::try_from(lp)?;
+            if !recorded_lps.contains(&contract_lp) {
+                evidence.push(EvidenceRecord {
+                    lp_id: contract_lp,
+                    kind,
+                    slot_id: None,
+                    tick_ms,
+                });
+            }
+        }
+    }
     Ok(vec![Event::AttemptGivenUp {
         session_rev: next_rev,
         request_id,
@@ -581,8 +718,10 @@ fn handle_give_up(
     }])
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_feedback(
     catalog: &PromptCatalog,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
     state: &SessionState,
     next_rev: SessionRev,
     request_id: RequestId,
@@ -597,8 +736,21 @@ fn handle_feedback(
                     prompt_id: active.prompt_id.clone(),
                 }
             })?;
-            let ev =
-                unfilled_target_evidence(spec, active, EvidenceKind::AbstainUnseenAlt, tick_ms);
+            let lattice = resolve_lattice(spec, lattices);
+            let mut session = replay_grade_session(&active.prompt_id, &lattice, active)?;
+            let before = session.evidence().clone();
+            let _ticket = session.challenge_unseen_alt(note.as_deref());
+            let mut ev = Vec::new();
+            for (lp, &kind) in session.evidence() {
+                if before.get(lp) != Some(&kind) {
+                    ev.push(EvidenceRecord {
+                        lp_id: LpId::try_from(lp)?,
+                        kind,
+                        slot_id: None,
+                        tick_ms,
+                    });
+                }
+            }
             (Some(active.attempt_id.clone()), ev)
         }
         Some(active) => (Some(active.attempt_id.clone()), Vec::new()),
@@ -614,6 +766,342 @@ fn handle_feedback(
         note,
         abstained_evidence,
     }])
+}
+
+fn validate_lattice(prompt_id: &PromptId, lattice: &RealizationLattice) -> Result<(), ReduceError> {
+    lattice
+        .validate()
+        .map_err(|err| ReduceError::InvalidLattice {
+            prompt_id: prompt_id.clone(),
+            reason: format!("{err:?}"),
+        })
+}
+
+fn resolve_lattice(
+    spec: &PromptSpec,
+    lattices: &BTreeMap<PromptId, RealizationLattice>,
+) -> RealizationLattice {
+    lattices
+        .get(&spec.prompt_id)
+        .cloned()
+        .unwrap_or_else(|| spec.to_lattice())
+}
+
+fn find_realization<'a>(
+    lattice: &'a RealizationLattice,
+    slot_id: &GradeSlotId,
+    realization_id: &RealizationId,
+) -> Option<&'a Realization> {
+    lattice
+        .slots
+        .iter()
+        .find(|s| &s.id == slot_id)?
+        .realizations
+        .iter()
+        .find(|r| &r.id == realization_id)
+}
+
+fn preferred_target_lp_set(lattice: &RealizationLattice) -> BTreeSet<&str> {
+    match &lattice.register_policy {
+        RegisterPolicy::PreferredAllowAlternate {
+            preferred_target_lps,
+            ..
+        } => preferred_target_lps.iter().map(GradeLpId::as_str).collect(),
+        RegisterPolicy::Any | RegisterPolicy::Required { .. } => BTreeSet::new(),
+    }
+}
+
+fn realization_compatible_with_branches(
+    real: &Realization,
+    locked_branches: &BTreeMap<String, String>,
+) -> bool {
+    if let Some(reg) = real.register {
+        if let Some(locked) = locked_branches.get("register") {
+            if locked != reg.as_branch_value() {
+                return false;
+            }
+        }
+    }
+    real.branch_constraints
+        .iter()
+        .all(|(k, v)| locked_branches.get(k).is_none_or(|locked| locked == v))
+}
+
+fn record_simulated_branches(real: &Realization, locked_branches: &mut BTreeMap<String, String>) {
+    if let Some(reg) = real.register {
+        locked_branches.insert("register".to_string(), reg.as_branch_value().to_string());
+    }
+    for (k, v) in &real.branch_constraints {
+        locked_branches.insert(k.clone(), v.clone());
+    }
+}
+
+fn select_realization<'a>(
+    slot: &'a GradeSlotSpec,
+    branch_locked: Option<RegisterFormality>,
+    slot_evidence: &[EvidenceRecord],
+    turn_evidence: &[&EvidenceRecord],
+    locked_branches: &BTreeMap<String, String>,
+    preferred_target_lps: &BTreeSet<&str>,
+) -> Option<&'a Realization> {
+    let fillable: Vec<&Realization> = slot
+        .realizations
+        .iter()
+        .filter(|r| !r.is_contrast_near_miss)
+        .collect();
+    if fillable.is_empty() {
+        return None;
+    }
+
+    let reg_matched: Vec<&Realization> = fillable
+        .iter()
+        .copied()
+        .filter(|r| match branch_locked {
+            Some(reg) => r.register == Some(Register::from(reg)),
+            None => r.register.is_none() || r.register == Some(Register::Plain),
+        })
+        .collect();
+    let pool = if reg_matched.is_empty() {
+        fillable
+    } else {
+        reg_matched
+    };
+
+    let branch_matched: Vec<&Realization> = pool
+        .iter()
+        .copied()
+        .filter(|r| realization_compatible_with_branches(r, locked_branches))
+        .collect();
+    let pool = if branch_matched.is_empty() {
+        pool
+    } else {
+        branch_matched
+    };
+    if pool.len() == 1 {
+        return Some(pool[0]);
+    }
+
+    let observed_lps: BTreeSet<&str> = slot_evidence
+        .iter()
+        .filter(|r| !matches!(r.kind, EvidenceKind::Unobserved | EvidenceKind::ExposedOnly))
+        .map(|r| r.lp_id.as_str())
+        .collect();
+    let exposed_lps: BTreeSet<&str> = slot_evidence
+        .iter()
+        .filter(|r| r.kind == EvidenceKind::ExposedOnly)
+        .map(|r| r.lp_id.as_str())
+        .collect();
+    let unobserved_turn_lps: BTreeSet<&str> = turn_evidence
+        .iter()
+        .filter(|r| r.kind == EvidenceKind::Unobserved)
+        .map(|r| r.lp_id.as_str())
+        .collect();
+    let has_unobserved_preferred = !unobserved_turn_lps.is_disjoint(preferred_target_lps);
+
+    pool.into_iter().max_by_key(|r| {
+        let probed_match = r
+            .probed_lps
+            .iter()
+            .filter(|lp| observed_lps.contains(lp.as_str()))
+            .count() as isize;
+        let probed_miss = r
+            .probed_lps
+            .iter()
+            .filter(|lp| !observed_lps.contains(lp.as_str()))
+            .count() as isize;
+        let exposed_match = r
+            .exposed_lps
+            .iter()
+            .filter(|lp| exposed_lps.contains(lp.as_str()))
+            .count() as isize;
+        let reg_bonus = if branch_locked.is_none()
+            && r.register == Some(Register::Plain)
+            && has_unobserved_preferred
+        {
+            10isize
+        } else if r.register.is_none() {
+            1isize
+        } else {
+            0isize
+        };
+        let primary_bonus = isize::from(!r.is_alternate_only);
+        (
+            probed_match,
+            -probed_miss,
+            exposed_match,
+            reg_bonus,
+            primary_bonus,
+        )
+    })
+}
+
+fn replay_grade_session(
+    prompt_id: &PromptId,
+    lattice: &RealizationLattice,
+    active: &ActiveAttemptState,
+) -> Result<GradeSession, ReduceError> {
+    let mut session =
+        GradeSession::new(lattice.clone()).map_err(|err| ReduceError::InvalidLattice {
+            prompt_id: prompt_id.clone(),
+            reason: format!("{err:?}"),
+        })?;
+    let preferred_target_lps = preferred_target_lp_set(lattice);
+
+    // Fallback for legacy deserialized snapshots created before `attempt_events` existed.
+    if active.attempt_events.is_empty()
+        && (!active.filled_slots.is_empty() || active.hints_used > 0)
+    {
+        let mut simulated_locked = session.locked_branches().clone();
+        let all_evidence: Vec<&EvidenceRecord> = active.evidence.iter().collect();
+        let mut fills = Vec::new();
+        for (slot_id, branch_locked) in &active.filled_slots {
+            if let Some(slot) = lattice.slots.iter().find(|s| s.id.as_str() == slot_id) {
+                let slot_ev: Vec<EvidenceRecord> = active
+                    .evidence
+                    .iter()
+                    .filter(|r| r.slot_id.as_deref() == Some(slot_id.as_str()))
+                    .cloned()
+                    .collect();
+                if let Some(real) = select_realization(
+                    slot,
+                    *branch_locked,
+                    &slot_ev,
+                    &all_evidence,
+                    &simulated_locked,
+                    &preferred_target_lps,
+                ) {
+                    record_simulated_branches(real, &mut simulated_locked);
+                    fills.push((slot.id.clone(), real.id.clone()));
+                }
+            }
+        }
+        if !fills.is_empty() {
+            session
+                .replay_slot_fills(&fills)
+                .map_err(|err| ReduceError::InvalidLattice {
+                    prompt_id: prompt_id.clone(),
+                    reason: format!("failed to replay legacy slot fills: {err}"),
+                })?;
+        }
+        if active.hints_used > 0 {
+            for slot in &lattice.slots {
+                let _ = session.apply_hint(&slot.id);
+            }
+        }
+        return Ok(session);
+    }
+
+    let mut idx = 0usize;
+    while idx < active.attempt_events.len() {
+        match &active.attempt_events[idx] {
+            Event::SlotFilled { request_id, .. } => {
+                let group_req = request_id;
+                let start = idx;
+                while idx < active.attempt_events.len() {
+                    match &active.attempt_events[idx] {
+                        Event::SlotFilled { request_id, .. } if request_id == group_req => idx += 1,
+                        _ => break,
+                    }
+                }
+                let group = &active.attempt_events[start..idx];
+                let mut turn_evidence = Vec::new();
+                for ev in group {
+                    if let Event::SlotFilled { evidence, .. } = ev {
+                        turn_evidence.extend(evidence.iter());
+                    }
+                }
+                let mut simulated_locked = session.locked_branches().clone();
+                let mut fills = Vec::with_capacity(group.len());
+                for ev in group {
+                    if let Event::SlotFilled {
+                        slot_id,
+                        branch_locked,
+                        evidence,
+                        ..
+                    } = ev
+                    {
+                        let slot = lattice
+                            .slots
+                            .iter()
+                            .find(|s| s.id.as_str() == slot_id)
+                            .ok_or_else(|| ReduceError::InvalidLattice {
+                                prompt_id: prompt_id.clone(),
+                                reason: format!("unknown slot_id in attempt event: {slot_id}"),
+                            })?;
+                        let real = select_realization(
+                            slot,
+                            *branch_locked,
+                            evidence,
+                            &turn_evidence,
+                            &simulated_locked,
+                            &preferred_target_lps,
+                        )
+                        .ok_or_else(|| ReduceError::InvalidLattice {
+                            prompt_id: prompt_id.clone(),
+                            reason: format!("no fillable realization for slot_id: {slot_id}"),
+                        })?;
+                        record_simulated_branches(real, &mut simulated_locked);
+                        fills.push((slot.id.clone(), real.id.clone()));
+                    }
+                }
+                session
+                    .replay_slot_fills(&fills)
+                    .map_err(|err| ReduceError::InvalidLattice {
+                        prompt_id: prompt_id.clone(),
+                        reason: format!("failed to replay slot fills: {err}"),
+                    })?;
+            }
+            Event::AttemptRejected {
+                submitted_input, ..
+            } => {
+                if !is_lone_fragment_token(submitted_input) {
+                    let _ = session.submit(submitted_input);
+                }
+                idx += 1;
+            }
+            Event::HintIssued {
+                cue_code, evidence, ..
+            } => {
+                if cue_code.starts_with("HINT:STRUCTURE:") {
+                    for slot in &lattice.slots {
+                        let _ = session.apply_hint(&slot.id);
+                    }
+                } else {
+                    let hinted: BTreeSet<&str> = evidence
+                        .iter()
+                        .filter_map(|r| r.slot_id.as_deref())
+                        .collect();
+                    if hinted.is_empty() {
+                        for slot in &lattice.slots {
+                            let _ = session.apply_hint(&slot.id);
+                        }
+                    } else {
+                        for sid in hinted {
+                            let _ = session.apply_hint(&GradeSlotId::new(sid));
+                        }
+                    }
+                }
+                idx += 1;
+            }
+            Event::AttemptGivenUp { .. } => {
+                let _ = session.give_up();
+                idx += 1;
+            }
+            Event::FeedbackRecorded {
+                category: FeedbackCategory::UnseenValidAlt,
+                note,
+                ..
+            } => {
+                let _ = session.challenge_unseen_alt(note.as_deref());
+                idx += 1;
+            }
+            _ => {
+                idx += 1;
+            }
+        }
+    }
+
+    Ok(session)
 }
 
 /// Prompt-independent token-class check for bare lone fragments.

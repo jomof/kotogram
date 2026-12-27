@@ -7,6 +7,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+pub use kg_contracts::{
+    ContractError, EvidenceKind, EvidenceRecord, FixtureKind, RegisterFormality,
+};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +26,62 @@ impl LpId {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// Construct from a validated shared [`kg_contracts::LpId`].
+    pub fn from_contract(id: &kg_contracts::LpId) -> Self {
+        Self(id.as_str().to_string())
+    }
+
+    /// Validate and convert into a shared [`kg_contracts::LpId`] (fail-closed on
+    /// empty strings or leading/trailing whitespace).
+    pub fn to_contract(&self) -> Result<kg_contracts::LpId, ContractError> {
+        kg_contracts::LpId::new(self.0.clone())
+    }
+
+    /// Returns `true` if this identifier uses the canonical `sym.` symbolic fixture prefix.
+    pub fn is_symbolic_prefix(&self) -> bool {
+        self.0.starts_with("sym.")
+    }
+}
+
+impl From<kg_contracts::LpId> for LpId {
+    fn from(id: kg_contracts::LpId) -> Self {
+        Self::from_contract(&id)
+    }
+}
+
+impl From<&kg_contracts::LpId> for LpId {
+    fn from(id: &kg_contracts::LpId) -> Self {
+        Self::from_contract(id)
+    }
+}
+
+impl TryFrom<LpId> for kg_contracts::LpId {
+    type Error = ContractError;
+
+    fn try_from(id: LpId) -> Result<Self, Self::Error> {
+        kg_contracts::LpId::new(id.0)
+    }
+}
+
+impl TryFrom<&LpId> for kg_contracts::LpId {
+    type Error = ContractError;
+
+    fn try_from(id: &LpId) -> Result<Self, Self::Error> {
+        id.to_contract()
+    }
+}
+
+impl PartialEq<kg_contracts::LpId> for LpId {
+    fn eq(&self, other: &kg_contracts::LpId) -> bool {
+        self.0 == other.as_str()
+    }
+}
+
+impl PartialEq<LpId> for kg_contracts::LpId {
+    fn eq(&self, other: &LpId) -> bool {
+        self.as_str() == other.0
     }
 }
 
@@ -116,6 +175,62 @@ impl Register {
             Register::Sonkeigo => "sonkeigo",
         }
     }
+
+    /// Losslessly convert from the shared [`RegisterFormality`] axis.
+    pub const fn from_contract(register: RegisterFormality) -> Self {
+        match register {
+            RegisterFormality::Casual => Self::Casual,
+            RegisterFormality::Polite => Self::Polite,
+            RegisterFormality::Formal => Self::Formal,
+            RegisterFormality::Written => Self::Written,
+            RegisterFormality::Kenjougo => Self::Kenjougo,
+            RegisterFormality::Sonkeigo => Self::Sonkeigo,
+        }
+    }
+
+    /// Convert to the shared [`RegisterFormality`] axis, failing closed on
+    /// [`Register::Plain`] (which has no distinct variant in `kg-contracts`).
+    pub fn to_contract(self) -> Result<RegisterFormality, ContractError> {
+        match self {
+            Self::Casual => Ok(RegisterFormality::Casual),
+            Self::Polite => Ok(RegisterFormality::Polite),
+            Self::Formal => Ok(RegisterFormality::Formal),
+            Self::Written => Ok(RegisterFormality::Written),
+            Self::Kenjougo => Ok(RegisterFormality::Kenjougo),
+            Self::Sonkeigo => Ok(RegisterFormality::Sonkeigo),
+            Self::Plain => Err(ContractError::InvalidFormat {
+                field: "register",
+                reason: "Register::Plain has no distinct kg_contracts::RegisterFormality variant"
+                    .to_string(),
+            }),
+        }
+    }
+}
+
+impl From<RegisterFormality> for Register {
+    fn from(register: RegisterFormality) -> Self {
+        Self::from_contract(register)
+    }
+}
+
+impl TryFrom<Register> for RegisterFormality {
+    type Error = ContractError;
+
+    fn try_from(register: Register) -> Result<Self, Self::Error> {
+        register.to_contract()
+    }
+}
+
+impl PartialEq<RegisterFormality> for Register {
+    fn eq(&self, other: &RegisterFormality) -> bool {
+        *self == Self::from_contract(*other)
+    }
+}
+
+impl PartialEq<Register> for RegisterFormality {
+    fn eq(&self, other: &Register) -> bool {
+        Register::from_contract(*self) == *other
+    }
 }
 
 /// Prompt-level register requirement policy.
@@ -141,23 +256,26 @@ pub enum RegisterPolicy {
     },
 }
 
-/// Typed per-LP evidence classification (exact 6 variants from Kotogram plan §6).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
-pub enum EvidenceKind {
-    /// First-attempt independent production in valid target span.
-    UnaidedCorrect,
-    /// Genuine failed recall — NEVER erased by a later retry in the same prompt.
-    UnaidedError,
-    /// Completed only after hint, partial reveal, scaffold, or corrective feedback.
-    AssistedOrHint,
-    /// Seen in intro or alternate accepted path, not required.
-    ExposedOnly,
-    /// Omitted or not tested (e.g. skipped optional slot or allowed alternate register) — no SRS update.
-    Unobserved,
-    /// Flagged valid unseen alternative pending Curator adjudication — neutral, no penalty.
-    AbstainUnseenAlt,
+/// Convert a deterministic per-LP evidence map into validated shared [`EvidenceRecord`]s.
+///
+/// Fails closed if any [`LpId`] is empty or contains leading/trailing whitespace.
+pub fn evidence_map_to_contract_records(
+    evidence: &BTreeMap<LpId, EvidenceKind>,
+    slot_id: Option<&SlotId>,
+    tick_ms: i64,
+) -> Result<Vec<EvidenceRecord>, ContractError> {
+    let slot = slot_id.map(|s| s.as_str().to_string());
+    evidence
+        .iter()
+        .map(|(lp_id, &kind)| {
+            Ok(EvidenceRecord {
+                lp_id: lp_id.to_contract()?,
+                kind,
+                slot_id: slot.clone(),
+                tick_ms,
+            })
+        })
+        .collect()
 }
 
 /// Directed ordering edge: in a single-turn multi-slot utterance, `before` must precede `after`.
@@ -336,6 +454,15 @@ pub fn is_bare_particle(s: &str) -> bool {
 }
 
 impl RealizationLattice {
+    /// Map [`Self::is_symbolic_fixture`] to the canonical shared [`FixtureKind`].
+    pub const fn fixture_kind(&self) -> FixtureKind {
+        if self.is_symbolic_fixture {
+            FixtureKind::SymbolicFixture
+        } else {
+            FixtureKind::Production
+        }
+    }
+
     /// Validate lattice structural invariants:
     /// - Unique slot & realization IDs
     /// - Valid DAG ordering edges with zero cycles

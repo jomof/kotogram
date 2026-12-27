@@ -17,7 +17,8 @@ pub use grader::{
     GradeSession, LearnerView, SessionStatus, TurnOutcome, TurnResult,
 };
 pub use types::{
-    is_bare_particle, EvidenceKind, LatticeValidationError, LpId, LpSpanBinding,
-    OrderingConstraint, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
+    evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
+    EvidenceRecord, FixtureKind, LatticeValidationError, LpId, LpSpanBinding, OrderingConstraint,
+    Realization, RealizationId, RealizationLattice, Register, RegisterFormality, RegisterPolicy,
     SlotId, SlotSpec, BARE_PARTICLES,
 };

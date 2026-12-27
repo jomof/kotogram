@@ -27,6 +27,10 @@ pub struct ActiveAttemptState {
     pub abstained: bool,
     pub given_up: bool,
     pub evidence: Vec<EvidenceRecord>,
+    /// Ordered grading-relevant events for the active attempt only (cleared on
+    /// `SessionAdvanced`), enabling deterministic `kg_grade::GradeSession` replay.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attempt_events: Vec<Event>,
 }
 
 /// Pure, event-sourced learner session state (zero wall-clock fields, deterministic ordering).
@@ -121,6 +125,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                 abstained: false,
                 given_up: false,
                 evidence: Vec::new(),
+                attempt_events: Vec::new(),
             });
             next.last_feedback = Some(ViewFeedback {
                 tone: FeedbackTone::Info,
@@ -157,7 +162,14 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                         active.locked_register = Some(*reg);
                     }
                 }
+                for rec in evidence {
+                    if rec.kind == EvidenceKind::UnaidedError {
+                        active.had_error = true;
+                        active.erred_lps.insert(rec.lp_id.clone());
+                    }
+                }
                 active.evidence.extend(evidence.iter().cloned());
+                active.attempt_events.push(event.clone());
             }
             next.last_feedback = Some(ViewFeedback {
                 tone: FeedbackTone::Success,
@@ -185,7 +197,9 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                     }
                     RejectReason::UnmatchedToken => {
                         active.had_error = true;
-                        active.had_unattributed_error = true;
+                        if evidence.is_empty() {
+                            active.had_unattributed_error = true;
+                        }
                     }
                 }
                 for rec in evidence {
@@ -194,6 +208,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                     }
                 }
                 active.evidence.extend(evidence.iter().cloned());
+                active.attempt_events.push(event.clone());
             }
             let (tone, code) = match reason {
                 RejectReason::RegisterMismatch => {
@@ -269,6 +284,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                 active.hints_used = *hint_level;
                 active.hint_cues.push(cue_code.clone());
                 active.evidence.extend(evidence.iter().cloned());
+                active.attempt_events.push(event.clone());
             }
             next.last_feedback = Some(ViewFeedback {
                 tone: FeedbackTone::Info,
@@ -294,6 +310,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                     }
                 }
                 active.evidence.extend(evidence.iter().cloned());
+                active.attempt_events.push(event.clone());
             }
             next.last_feedback = Some(ViewFeedback {
                 tone: FeedbackTone::Warning,
@@ -316,6 +333,7 @@ pub fn apply_event(state: &SessionState, event: &Event) -> SessionState {
                         active.abstained = true;
                         active.completed = true;
                         active.evidence.extend(abstained_evidence.iter().cloned());
+                        active.attempt_events.push(event.clone());
                     }
                 }
                 next.last_feedback = Some(ViewFeedback {
@@ -374,7 +392,7 @@ pub fn project_view(state: &SessionState, catalog: &PromptCatalog) -> View {
                 let display = slot
                     .variants
                     .iter()
-                    .find(|v| v.register == *reg || reg.is_none())
+                    .find(|v| v.register == *reg)
                     .or_else(|| slot.variants.first())
                     .map(|v| v.display_token.clone())?;
                 Some(PlacedFragment {
