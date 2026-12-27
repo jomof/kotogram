@@ -206,7 +206,11 @@ const FEEDBACK = Object.freeze({
   ],
   REJECT_REGISTER_MIX: ['differs', 'This mixes registers with what you placed.'],
   REJECT_LONE_FRAGMENT: ['', 'Type this together with the word it attaches to.'],
+  NOOP_EMPTY_INPUT: ['', ''],
+  NOOP_ALREADY_COMPLETED: ['', 'That part is already in your sentence.'],
   NOOP_NO_MORE_HINTS: ['', 'No more hints.'],
+  ATTEMPT_COMPLETED: ['placed', 'Complete.'],
+  ATTEMPT_GIVEN_UP: ['', 'Shown.'],
   FEEDBACK_ABSTAIN_UNSEEN_ALT: ['', 'Set aside for review. It does not count for or against you.'],
   SESSION_REV_CONFLICT: ['', 'This session continued in another window. Your text is still here.'],
   NO_APPROVED_CONTENT_TICKET_QUEUED: ['', 'This installation has no approved lessons yet.'],
@@ -354,11 +358,40 @@ function extractOpaquePromptRef(prompt, fallback) {
   return fallback;
 }
 
+function extractServerFeedbackCode(result) {
+  if (!isPlainObject(result)) return null;
+  if (typeof result.last_feedback?.code === 'string' && result.last_feedback.code) {
+    return result.last_feedback.code;
+  }
+  if (typeof result.view?.last_feedback?.code === 'string' && result.view.last_feedback.code) {
+    return result.view.last_feedback.code;
+  }
+  if (typeof result.feedback_code === 'string' && result.feedback_code) {
+    return result.feedback_code;
+  }
+  if (typeof result.view?.feedback_code === 'string' && result.view.feedback_code) {
+    return result.view.feedback_code;
+  }
+  if (isPlainObject(result.feedback) && typeof result.feedback.code === 'string' && result.feedback.code) {
+    return result.feedback.code;
+  }
+  if (typeof result.feedback === 'string' && result.feedback) {
+    return result.feedback;
+  }
+  return null;
+}
+
 function extractClosureResults(result) {
   const rows = [];
   if (!isPlainObject(result)) return rows;
-  if (typeof result.accepted_answer === 'string' && result.accepted_answer.trim()) {
-    rows.push({ label: 'One way to say it', value: result.accepted_answer.trim(), ja: true });
+  const answer =
+    typeof result.accepted_answer === 'string' && result.accepted_answer.trim()
+      ? result.accepted_answer.trim()
+      : typeof result.completed_sentence === 'string' && result.completed_sentence.trim()
+        ? result.completed_sentence.trim()
+        : '';
+  if (answer) {
+    rows.push({ label: 'One way to say it', value: answer, ja: true });
   }
   if (Array.isArray(result.results)) {
     for (const pair of result.results) {
@@ -433,6 +466,7 @@ export class KgPlay extends HTMLElement {
   #typed = '';
   #missCount = 0;
   #hintsConfirmed = false;
+  #hintsExhausted = false;
   #lastRejectedInput = '';
   #canChallenge = false;
   #inFlight = false;
@@ -741,6 +775,7 @@ export class KgPlay extends HTMLElement {
     this.#feedbackTextOverride = '';
     this.#typed = '';
     this.#missCount = 0;
+    this.#hintsExhausted = false;
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
     this.#openPanel = null;
@@ -852,6 +887,7 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
+    this.#hintsExhausted = false;
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
     this.#results = [];
@@ -1020,11 +1056,13 @@ export class KgPlay extends HTMLElement {
       this.#typed = result.typed;
     }
 
+    const rawServerCode = extractServerFeedbackCode(result);
     const serverCode =
-      result.last_feedback?.code ??
-      result.view?.last_feedback?.code ??
-      (isPlainObject(result.feedback) ? result.feedback.code : null) ??
-      (typeof result.feedback === 'string' ? result.feedback : null);
+      rawServerCode === 'REJECT_BRANCH_CONFLICT'
+        ? typeof result.locked_register === 'string' && result.locked_register.trim()
+          ? 'REJECT_REGISTER_MIX'
+          : 'not_matched'
+        : rawServerCode;
 
     let code = serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode) ? serverCode : '';
     if (!code) {
@@ -1116,7 +1154,11 @@ export class KgPlay extends HTMLElement {
       if (result.completed === true || result.phase === 'complete') {
         this.#enterComplete(result, 'complete');
       } else {
-        this.#feedbackCode = 'not_matched';
+        const serverCode = extractServerFeedbackCode(result);
+        this.#feedbackCode =
+          serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode)
+            ? serverCode
+            : 'not_matched';
         this.#feedbackTextOverride = '';
         this.#render();
       }
@@ -1149,7 +1191,9 @@ export class KgPlay extends HTMLElement {
   }
 
   async #handleHintRequest() {
-    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    if (this.#inFlight || !this.#transport || this.#phase !== 'working' || this.#hintsExhausted) {
+      return;
+    }
     if (!this.#hintsConfirmed) {
       this.#openPanel = 'hint-confirm';
       this.#renderPanel(true);
@@ -1186,12 +1230,25 @@ export class KgPlay extends HTMLElement {
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      const hintCode = extractServerFeedbackCode(result);
+      const noMoreHints =
+        hintCode === 'NOOP_NO_MORE_HINTS' ||
+        hintCode === 'NO_MORE_HINTS' ||
+        result.cue_code === 'NO_MORE_HINTS' ||
+        result.hint_applied === false;
       const cues = Array.isArray(result.hint_cues)
         ? result.hint_cues
         : Array.isArray(result.active_prompt?.hint_cues)
           ? result.active_prompt.hint_cues
           : null;
-      if (cues) {
+      if (noMoreHints) {
+        if (cues) {
+          this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
+        }
+        this.#hintsExhausted = true;
+        this.#feedbackCode = 'no_more_hints';
+        this.#feedbackTextOverride = '';
+      } else if (cues) {
         this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = this.#hints[this.#hints.length - 1] || '';
@@ -1199,9 +1256,6 @@ export class KgPlay extends HTMLElement {
         this.#hints = [...this.#hints, result.hint_text.trim()];
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = result.hint_text.trim();
-      } else if (result.last_feedback?.code === 'NOOP_NO_MORE_HINTS') {
-        this.#feedbackCode = 'no_more_hints';
-        this.#feedbackTextOverride = '';
       } else if (Number.isFinite(result.hint_level)) {
         const label = `Hint ${Number(result.hint_level)}`;
         this.#hints = [...this.#hints, label];
@@ -1303,13 +1357,19 @@ export class KgPlay extends HTMLElement {
       }
       this.#canChallenge = false;
       this.#lastRejectedInput = '';
-      this.#feedbackCode = 'challenged';
-      this.#feedbackTextOverride = '';
-      this.#render();
-      if (this.#phase === 'complete') {
-        this.#n.next.focus();
+      if (result.abstained === true) {
+        this.#n.input.value = '';
+        this.#typed = '';
+        this.#enterComplete(result, 'challenged');
       } else {
-        this.#n.input.focus();
+        this.#feedbackCode = 'challenged';
+        this.#feedbackTextOverride = '';
+        this.#render();
+        if (this.#phase === 'complete') {
+          this.#n.next.focus();
+        } else {
+          this.#n.input.focus();
+        }
       }
     } catch {
       if (gen !== this.#connectionGen) return;
@@ -1351,6 +1411,7 @@ export class KgPlay extends HTMLElement {
     if (error.code === ERR_SESSION_REV_CONFLICT) {
       // Reload server state without discarding the learner's input buffer or auto-resending.
       this.#retryState = null;
+      this.#hintsExhausted = false;
       const preservedBuffer = this.#n.input.value;
       this.#feedbackCode = 'conflict';
       this.#feedbackTextOverride = '';
@@ -1413,7 +1474,7 @@ export class KgPlay extends HTMLElement {
     this.#n.place.disabled = busy;
     this.#n.next.disabled = busy;
     this.#n.resume.disabled = busy;
-    this.#n.hint.disabled = busy;
+    this.#n.hint.disabled = busy || this.#hintsExhausted;
     this.#n.show.disabled = busy;
     this.#n.challenge.disabled = busy;
     this.#n.stop.disabled = busy;
@@ -1431,7 +1492,7 @@ export class KgPlay extends HTMLElement {
 
     if (this.#openPanel === 'menu') {
       const hasText = this.#n.input.value.trim().length > 0;
-      const canHint = this.#phase === 'working';
+      const canHint = this.#phase === 'working' && !this.#hintsExhausted;
       const canShow = this.#phase === 'working';
       const canChallenge = this.#canChallenge && Boolean(this.#lastRejectedInput) && Boolean(this.#promptRef);
       const bPlace = el('button', { type: 'button', textContent: 'Place', disabled: !hasText });

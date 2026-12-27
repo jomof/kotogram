@@ -2,13 +2,15 @@
 
 Kotogram's first-party source code and documentation are licensed under the MIT
 License (see [`LICENSE`](LICENSE)). This file records the verified Rust
-workspace dependency license inventory for `x86_64-unknown-linux-gnu`, the
-verbatim `BSD-3-Clause` license notice required for `fsrs`, and the boundary
-between this MIT repository and external, non-bundled Japanese language
-resources.
+workspace dependency license inventory (all 84 locked packages and the
+`x86_64-unknown-linux-gnu` breakdown), the verbatim `BSD-3-Clause` license
+notice required for `fsrs`, and the boundary between this MIT repository and
+external, non-bundled Japanese language resources.
 
 No third-party crate source is vendored into this repository; Cargo resolves
-dependencies from `crates.io` using `Cargo.lock`. No licensed external corpus,
+all external dependencies from `crates.io` using `Cargo.lock` (the single path
+dependency outside `[workspace].members`, `tools/kg-tempdir`, is a first-party
+MIT helper). No licensed external corpus,
 dictionary, coursebook, or legacy grammar prose payload is committed to this
 repository.
 
@@ -20,19 +22,27 @@ official publisher pages; it is not formal legal advice.
 The Rust dependency inventory below is derived from:
 
 ```bash
+cargo metadata --offline --locked --format-version 1
 cargo metadata --offline --locked --filter-platform x86_64-unknown-linux-gnu --format-version 1
 ```
 
-- **Resolved workspace total (`x86_64-unknown-linux-gnu`):** 94 packages — 11
-  first-party workspace crates (all declared `license = "MIT"`) and 83 external
-  crates (64 runtime, 12 build or proc-macro only, 7 dev-only). Running the same
-  command with `--all-features` yields the identical 94-package set.
-- **Full `Cargo.lock` total:** 108 `[[package]]` entries. The other 14 entries
-  are target-gated outside `x86_64-unknown-linux-gnu` (listed below). Re-run
-  `cargo metadata --locked --filter-platform <triple>` on each target platform
-  before distributing non-Linux binaries.
-- **Apache-2.0 `NOTICE` files:** None of the 83 Linux-resolved external crates
-  contain a `NOTICE` file in their published crate archives.
+- **Full `Cargo.lock` / unfiltered metadata total:** 84 packages (84
+  `[[package]]` entries; exits 0 offline with zero unverified crates) — 11
+  first-party workspace member crates (all declared `license = "MIT"`), 1
+  first-party excluded path crate (`kg-tempdir 0.1.0` at `tools/kg-tempdir`,
+  `license = "MIT"`, `publish = false`, pure `std`, dev-only), and 72 external
+  `crates.io` crates (69 resolved on `x86_64-unknown-linux-gnu` plus 3
+  target-gated non-Linux crates listed below). Contains **0** `*-sys` crates.
+  Running with `--all-features` yields the identical 84-package set.
+- **Resolved Linux total (`x86_64-unknown-linux-gnu`):** 81 packages — 11
+  first-party workspace crates, 1 first-party `kg-tempdir` dev-only path crate,
+  and 69 external crates (57 runtime, 12 build or proc-macro only, 0 external
+  dev-only). Running with `--all-features` yields the identical 81-package set.
+  Re-run `cargo metadata --locked --filter-platform <triple>` on each target
+  platform before distributing non-Linux binaries.
+- **Apache-2.0 `NOTICE` files:** None of the 72 locked external crates (69
+  Linux-resolved and 3 non-Linux) contain a `NOTICE` file in their cached
+  published crate archives.
 - **Node sidecar (`sidecar/sidecars/kotogram/package.json`):** Declares zero
   `dependencies` or `devDependencies`. `main.mjs` and `rpc_bridge.mjs` import
   only Node built-in `node:*` modules and the host-injected `sidecar_sdk`,
@@ -109,27 +119,34 @@ vendored dependency tree or compiled proc-macro artifacts.
 
 ## Rust workspace dependency license breakdown
 
-Summary of all 83 external crates resolved for `x86_64-unknown-linux-gnu`,
-grouped by the exact `package.license` expression declared in each crate's
-`Cargo.toml`. Every external crate except `fsrs 7.0.0` offers `MIT` as an `OR`
-option (with `unicode-ident 1.0.27` adding `Unicode-3.0` via `AND` as noted
-above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
-`0.3.2`; `syn` `2.0.119` and `3.0.10`); both versions are counted separately.
+Summary of all 69 external `crates.io` crates resolved for
+`x86_64-unknown-linux-gnu`, grouped by the exact `package.license` expression
+declared in each crate's `Cargo.toml` (excluding the first-party dev-only path
+crate `kg-tempdir 0.1.0` at `tools/kg-tempdir`, declared `MIT`). Every external
+crate except `fsrs 7.0.0` offers `MIT` as an `OR` option (with `unicode-ident
+1.0.27` adding `Unicode-3.0` via `AND` as noted above). Two crates appear at
+two resolved versions (`cpufeatures` `0.2.17` and `0.3.2`; `syn` `2.0.119` and
+`3.0.10`); both versions are counted separately.
 
 | Declared SPDX expression | Total | Runtime | Build / proc-macro | Dev-only | Crates |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| `MIT OR Apache-2.0` | 62 | 49 | 9 | 4 | See [complete inventory](#complete-linux-dependency-inventory-83) below |
-| `Apache-2.0 OR MIT` | 5 | 3 | 1 | 1 | `ascii 1.1.0`, `autocfg 1.5.2`, `fastrand 2.5.0`, `utf8parse 0.2.2`, `uuid 1.30.0` |
-| `MIT` | 4 | 4 | 0 | 0 | `generic-array 0.14.7`, `libm 0.2.16`, `strsim 0.11.1`, `zmij 1.0.23` |
+| `MIT OR Apache-2.0` | 53 | 44 | 9 | 0 | See [complete inventory](#complete-linux-dependency-inventory-69) below |
+| `Apache-2.0 OR MIT` | 3 | 2 | 1 | 0 | `ascii 1.1.0`, `autocfg 1.5.2`, `uuid 1.30.0` |
+| `MIT` | 3 | 3 | 0 | 0 | `generic-array 0.14.7`, `libm 0.2.16`, `zmij 1.0.23` |
 | `MIT/Apache-2.0` | 3 | 2 | 1 | 0 | `matrixmultiply 0.3.11`, `rawpointer 0.2.1`, `version_check 0.9.5` |
 | `Zlib OR Apache-2.0 OR MIT` | 3 | 3 | 0 | 0 | `bytemuck 1.25.2`, `tinyvec 1.11.0`, `wide 1.8.0` |
-| `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 2 | 0 | 0 | 2 | `linux-raw-sys 0.12.1`, `rustix 1.1.7` |
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 | 0 | 1 | 0 | `unicode-ident 1.0.27` |
 | `BSD-3-Clause` | 1 | 1 | 0 | 0 | `fsrs 7.0.0` |
 | `MIT OR Apache-2.0 OR Zlib` | 1 | 1 | 0 | 0 | `tinyvec_macros 0.1.1` |
 | `Unlicense OR MIT` | 1 | 1 | 0 | 0 | `memchr 2.8.3` |
 
-### Direct external dependencies (14)
+### Direct external dependencies (13)
+
+`kg-cli`, `kg-corpus`, `kg-rpc`, `kg-sim`, and `kg-store` also depend in
+`[dev-dependencies]` on the first-party helper `kg-tempdir 0.1.0`
+(`tools/kg-tempdir`, `MIT`, `publish = false`, pure `std`, excluded from
+`[workspace].members`), aliased as `tempfile` in place of the removed external
+`tempfile` crate.
 
 | Crate | Version | Declared SPDX expression | Workspace dependents |
 | :--- | :--- | :--- | :--- |
@@ -141,25 +158,24 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `serde` | `1.0.230` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-core`, `kg-corpus`, `kg-grade`, `kg-graph`, `kg-input`, `kg-rpc`, `kg-schedule`, `kg-sim`, `kg-store` |
 | `serde_json` | `1.0.157` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-core (dev)`, `kg-corpus`, `kg-grade (dev)`, `kg-graph`, `kg-input (dev)`, `kg-rpc`, `kg-schedule`, `kg-sim`, `kg-store` |
 | `sha2` | `0.10.9` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-corpus`, `kg-store` |
-| `tempfile` | `3.27.0` | `MIT OR Apache-2.0` | `kg-cli (dev)`, `kg-corpus (dev)`, `kg-rpc (dev)`, `kg-sim (dev)`, `kg-store (dev)` |
 | `thiserror` | `2.0.21` | `MIT OR Apache-2.0` | `kg-contracts`, `kg-core`, `kg-corpus`, `kg-rpc`, `kg-schedule`, `kg-store` |
-| `tiny_http` | `0.12.0` | `MIT OR Apache-2.0` | `kg-rpc` |
+| `tiny_http` | `0.12.0` | `MIT OR Apache-2.0` | `kg-cli`, `kg-rpc` |
 | `unicode-normalization` | `0.1.25` | `MIT OR Apache-2.0` | `kg-grade`, `kg-input` |
 | `unicode-segmentation` | `1.13.3` | `MIT OR Apache-2.0` | `kg-input` |
 | `uuid` | `1.30.0` | `Apache-2.0 OR MIT` | `kg-cli`, `kg-rpc`, `kg-sim`, `kg-store` |
 
-### Complete Linux dependency inventory (83)
+### Complete Linux dependency inventory (69)
+
+External `crates.io` crates resolved for `x86_64-unknown-linux-gnu` (excludes
+the 11 first-party workspace members and the first-party `kg-tempdir 0.1.0`
+path helper).
 
 | Crate | Version | Role | Declared SPDX expression |
 | :--- | :--- | :--- | :--- |
-| `anstream` | `1.0.0` | runtime | `MIT OR Apache-2.0` |
 | `anstyle` | `1.0.14` | runtime | `MIT OR Apache-2.0` |
-| `anstyle-parse` | `1.0.0` | runtime | `MIT OR Apache-2.0` |
-| `anstyle-query` | `1.1.5` | runtime | `MIT OR Apache-2.0` |
 | `anyhow` | `1.0.104` | runtime | `MIT OR Apache-2.0` |
 | `ascii` | `1.1.0` | runtime | `Apache-2.0 OR MIT` |
 | `autocfg` | `1.5.2` | build | `Apache-2.0 OR MIT` |
-| `bitflags` | `2.13.2` | dev | `MIT OR Apache-2.0` |
 | `block-buffer` | `0.10.4` | runtime | `MIT OR Apache-2.0` |
 | `bytemuck` | `1.25.2` | runtime | `Zlib OR Apache-2.0 OR MIT` |
 | `cfg-if` | `1.0.5` | runtime | `MIT OR Apache-2.0` |
@@ -169,7 +185,6 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `clap_builder` | `4.6.7` | runtime | `MIT OR Apache-2.0` |
 | `clap_derive` | `4.6.9` | proc-macro | `MIT OR Apache-2.0` |
 | `clap_lex` | `1.1.2` | runtime | `MIT OR Apache-2.0` |
-| `colorchoice` | `1.0.5` | runtime | `MIT OR Apache-2.0` |
 | `cpufeatures` | `0.2.17` | runtime | `MIT OR Apache-2.0` |
 | `cpufeatures` | `0.3.2` | runtime | `MIT OR Apache-2.0` |
 | `crossbeam-deque` | `0.8.8` | runtime | `MIT OR Apache-2.0` |
@@ -178,20 +193,16 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `crypto-common` | `0.1.7` | runtime | `MIT OR Apache-2.0` |
 | `digest` | `0.10.7` | runtime | `MIT OR Apache-2.0` |
 | `either` | `1.19.0` | runtime | `MIT OR Apache-2.0` |
-| `errno` | `0.3.15` | dev | `MIT OR Apache-2.0` |
-| `fastrand` | `2.5.0` | dev | `Apache-2.0 OR MIT` |
 | `fsrs` | `7.0.0` | runtime | `BSD-3-Clause` |
 | `generic-array` | `0.14.7` | runtime | `MIT` |
 | `getrandom` | `0.4.4` | runtime | `MIT OR Apache-2.0` |
 | `heck` | `0.5.0` | proc-macro | `MIT OR Apache-2.0` |
 | `hex` | `0.4.3` | runtime | `MIT OR Apache-2.0` |
 | `httpdate` | `1.0.4` | runtime | `MIT OR Apache-2.0` |
-| `is_terminal_polyfill` | `1.70.2` | runtime | `MIT OR Apache-2.0` |
 | `itertools` | `0.15.0` | runtime | `MIT OR Apache-2.0` |
 | `itoa` | `1.0.19` | runtime | `MIT OR Apache-2.0` |
 | `libc` | `0.2.192` | runtime | `MIT OR Apache-2.0` |
 | `libm` | `0.2.16` | runtime | `MIT` |
-| `linux-raw-sys` | `0.12.1` | dev | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
 | `log` | `0.4.35` | runtime | `MIT OR Apache-2.0` |
 | `matrixmultiply` | `0.3.11` | runtime | `MIT/Apache-2.0` |
 | `memchr` | `2.8.3` | runtime | `Unlicense OR MIT` |
@@ -199,7 +210,6 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `num-complex` | `0.4.6` | runtime | `MIT OR Apache-2.0` |
 | `num-integer` | `0.1.47` | runtime | `MIT OR Apache-2.0` |
 | `num-traits` | `0.2.19` | runtime | `MIT OR Apache-2.0` |
-| `once_cell` | `1.21.4` | dev | `MIT OR Apache-2.0` |
 | `proc-macro2` | `1.0.112` | proc-macro | `MIT OR Apache-2.0` |
 | `quote` | `1.0.47` | proc-macro | `MIT OR Apache-2.0` |
 | `rand` | `0.10.5` | runtime | `MIT OR Apache-2.0` |
@@ -209,7 +219,6 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `rayon` | `1.12.0` | runtime | `MIT OR Apache-2.0` |
 | `rayon-core` | `1.13.0` | runtime | `MIT OR Apache-2.0` |
 | `redb` | `5.0.1` | runtime | `MIT OR Apache-2.0` |
-| `rustix` | `1.1.7` | dev | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` |
 | `serde` | `1.0.230` | runtime | `MIT OR Apache-2.0` |
 | `serde_core` | `1.0.230` | runtime | `MIT OR Apache-2.0` |
 | `serde_derive` | `1.0.230` | proc-macro | `MIT OR Apache-2.0` |
@@ -217,10 +226,8 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `sha2` | `0.10.9` | runtime | `MIT OR Apache-2.0` |
 | `snafu` | `0.9.2` | runtime | `MIT OR Apache-2.0` |
 | `snafu-derive` | `0.9.2` | proc-macro | `MIT OR Apache-2.0` |
-| `strsim` | `0.11.1` | runtime | `MIT` |
 | `syn` | `2.0.119` | proc-macro | `MIT OR Apache-2.0` |
 | `syn` | `3.0.10` | proc-macro | `MIT OR Apache-2.0` |
-| `tempfile` | `3.27.0` | dev | `MIT OR Apache-2.0` |
 | `thiserror` | `2.0.21` | runtime | `MIT OR Apache-2.0` |
 | `thiserror-impl` | `2.0.21` | proc-macro | `MIT OR Apache-2.0` |
 | `tiny_http` | `0.12.0` | runtime | `MIT OR Apache-2.0` |
@@ -230,36 +237,24 @@ above). Two crates appear at two resolved versions (`cpufeatures` `0.2.17` and
 | `unicode-ident` | `1.0.27` | proc-macro | `(MIT OR Apache-2.0) AND Unicode-3.0` |
 | `unicode-normalization` | `0.1.25` | runtime | `MIT OR Apache-2.0` |
 | `unicode-segmentation` | `1.13.3` | runtime | `MIT OR Apache-2.0` |
-| `utf8parse` | `0.2.2` | runtime | `Apache-2.0 OR MIT` |
 | `uuid` | `1.30.0` | runtime | `Apache-2.0 OR MIT` |
 | `version_check` | `0.9.5` | build | `MIT/Apache-2.0` |
 | `wide` | `1.8.0` | runtime | `Zlib OR Apache-2.0 OR MIT` |
 | `zmij` | `1.0.23` | runtime | `MIT` |
 
-### Non-Linux entries in `Cargo.lock` (14)
+### Non-Linux entries in `Cargo.lock` (3)
 
-These 14 crates appear in `Cargo.lock` for non-Linux targets and are excluded
-by `--filter-platform x86_64-unknown-linux-gnu`. Only crates present in the
-local offline Cargo registry cache have verified SPDX expressions; the other 11
-are left unverified rather than guessed. For `r-efi 7.2.0` (UEFI only), `MIT`
-or `Apache-2.0` can be elected instead of `LGPL-2.1-or-later`.
+These 3 external crates appear in `Cargo.lock` for non-Linux targets and are
+excluded by `--filter-platform x86_64-unknown-linux-gnu`. All 3 are cached in
+the local offline Cargo registry and have verified SPDX expressions (zero
+unverified crates remain). For `r-efi 7.2.0` (UEFI only), `MIT` or `Apache-2.0`
+can be elected instead of `LGPL-2.1-or-later`.
 
 | Crate | Version | Target gate | Declared SPDX expression | Verification status | Referenced by (`Cargo.lock`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `anstyle-wincon` | `3.0.12` | Windows | unverified offline | not in local Cargo cache | `anstream 1.0.0` |
-| `bumpalo` | `3.20.4` | WASM | unverified offline | not in local Cargo cache | `wasm-bindgen-macro-support 0.2.118` |
-| `js-sys` | `0.3.95` | WASM | unverified offline | not in local Cargo cache | `uuid 1.30.0` |
-| `once_cell_polyfill` | `1.70.2` | Windows | unverified offline | not in local Cargo cache | `anstyle-wincon 3.0.12` |
 | `portable-atomic` | `1.15.0` | targets without native pointer-width atomics | `Apache-2.0 OR MIT` | cached locally (verified) | `ndarray 0.17.2`, `portable-atomic-util 0.2.8` |
 | `portable-atomic-util` | `0.2.8` | targets without native pointer-width atomics | `Apache-2.0 OR MIT` | cached locally (verified) | `ndarray 0.17.2` |
 | `r-efi` | `7.2.0` | UEFI | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | cached locally (verified) | `getrandom 0.4.4` |
-| `rustversion` | `1.0.23` | WASM | unverified offline | not in local Cargo cache | `wasm-bindgen 0.2.118` |
-| `wasm-bindgen` | `0.2.118` | WASM | unverified offline | not in local Cargo cache | `js-sys 0.3.95`, `uuid 1.30.0` |
-| `wasm-bindgen-macro` | `0.2.118` | WASM | unverified offline | not in local Cargo cache | `wasm-bindgen 0.2.118` |
-| `wasm-bindgen-macro-support` | `0.2.118` | WASM | unverified offline | not in local Cargo cache | `wasm-bindgen-macro 0.2.118` |
-| `wasm-bindgen-shared` | `0.2.118` | WASM | unverified offline | not in local Cargo cache | `wasm-bindgen 0.2.118`, `wasm-bindgen-macro-support 0.2.118` |
-| `windows-link` | `0.2.1` | Windows | unverified offline | not in local Cargo cache | `windows-sys 0.61.2` |
-| `windows-sys` | `0.61.2` | Windows | unverified offline | not in local Cargo cache | `anstyle-query 1.1.5`, `anstyle-wincon 3.0.12`, `errno 0.3.15`, `rustix 1.1.7`, `tempfile 3.27.0` |
 
 ## External data and rights boundary
 
