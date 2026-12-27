@@ -162,6 +162,22 @@ input {
   min-height: 1.5em;
   overflow-wrap: anywhere;
 }
+.draft {
+  display: grid;
+  gap: .25em;
+  overflow-wrap: anywhere;
+}
+.draft-label { color: var(--kg-text-2); font-size: .875em; }
+.draft-value {
+  padding: .25em .5em;
+  color: var(--kg-fg);
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-edge);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.draft .typed { min-height: 0; }
 button {
   font: inherit;
   min-height: max(44px, 2.75em);
@@ -922,6 +938,8 @@ export class KgPlay extends HTMLElement {
   #feedbackCode = 'disconnected';
   #feedbackTextOverride = '';
   #typed = '';
+  #preservedDraft = '';
+  #preservedDraftTyped = '';
   #missCount = 0;
   #hintsConfirmed = false;
   #hintsExhausted = false;
@@ -979,6 +997,7 @@ export class KgPlay extends HTMLElement {
   attributeChangedCallback(name, _oldValue, newValue) {
     if (name === 'echo') {
       this.#renderTyped();
+      this.#renderDraft();
     } else if (name === 'session-id') {
       const trimmed = typeof newValue === 'string' ? newValue.trim() : '';
       if (trimmed && trimmed !== this.#sessionId) {
@@ -987,6 +1006,7 @@ export class KgPlay extends HTMLElement {
         this.#retryState = null;
         if (this.#transport && this.isConnected) {
           this.#connectionGen += 1;
+          this.#inFlight = false;
           void this.#bootstrap(this.#connectionGen);
         }
       }
@@ -1162,6 +1182,7 @@ export class KgPlay extends HTMLElement {
       n.place,
       n.typed
     );
+    n.draft = el('div', { className: 'draft', hidden: true });
     n.results = el('dl', { className: 'results' });
     n.next = el('button', { type: 'button', className: 'main', textContent: 'Next' });
     n.resume = el('button', { type: 'button', className: 'main', textContent: 'Keep going' });
@@ -1198,6 +1219,7 @@ export class KgPlay extends HTMLElement {
       n.hints,
       n.fb,
       n.entry,
+      n.draft,
       n.results,
       n.actions,
       n.panel
@@ -1526,6 +1548,8 @@ export class KgPlay extends HTMLElement {
     this.#feedbackCode = 'disconnected';
     this.#feedbackTextOverride = '';
     this.#typed = '';
+    this.#preservedDraft = '';
+    this.#preservedDraftTyped = '';
     this.#missCount = 0;
     this.#hintsExhausted = false;
     this.#lastRejectedInput = '';
@@ -1649,6 +1673,8 @@ export class KgPlay extends HTMLElement {
     this.#results = [];
     this.#newlyPlacedIndex = -1;
     this.#typed = typeof result.typed === 'string' ? result.typed : '';
+    this.#preservedDraft = '';
+    this.#preservedDraftTyped = '';
     const dealMode = prompt.deal_mode || result.deal_mode || '';
     if (isTeaching || result.kind === 'new' || dealMode === 'teach') {
       this.#kind = 'new';
@@ -1687,6 +1713,9 @@ export class KgPlay extends HTMLElement {
 
   async #handleBeginPractice() {
     if (this.#inFlight || !this.#transport || this.#phase !== 'teaching') return;
+    this.#preservedDraft = '';
+    this.#preservedDraftTyped = '';
+    this.#renderDraft();
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('attempt.submit', 'begin');
     this.#setBusy(true);
@@ -1742,6 +1771,14 @@ export class KgPlay extends HTMLElement {
 
   async #handleNext(focusInput) {
     if (this.#inFlight || !this.#transport) return;
+    if (this.#preservedDraft || this.#preservedDraftTyped) {
+      this.#preservedDraft = '';
+      this.#preservedDraftTyped = '';
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+      this.#typed = '';
+      this.#renderDraft();
+    }
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('session.next', '');
     this.#setBusy(true);
@@ -2045,6 +2082,8 @@ export class KgPlay extends HTMLElement {
     this.#support = [];
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
+    this.#preservedDraft = '';
+    this.#preservedDraftTyped = '';
     this.#results = extractClosureResults(result);
     this.#render();
     this.#n.next.focus();
@@ -2253,6 +2292,8 @@ export class KgPlay extends HTMLElement {
     if (!this.#transport) return;
     this.#openPanel = null;
     this.#phase = 'paused';
+    this.#preservedDraft = '';
+    this.#preservedDraftTyped = '';
     this.#feedbackCode = 'paused';
     this.#feedbackTextOverride = '';
     this.#render();
@@ -2309,9 +2350,18 @@ export class KgPlay extends HTMLElement {
       }
       this.#n.input.value = preservedBuffer;
       this.#typed = preservedTyped;
+      const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;
+      this.#preservedDraft = hasPreservedDraft ? preservedBuffer : '';
+      this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
+      this.#inFlight = false;
+      this.#n.section.setAttribute('aria-busy', 'false');
       this.#render();
       if (this.#phase === 'working') {
         this.#n.input.focus();
+      } else if (this.#phase === 'complete') {
+        this.#n.next.focus();
+      } else if (this.#phase === 'teaching') {
+        this.#n.resume.focus();
       }
       return;
     }
@@ -2345,6 +2395,45 @@ export class KgPlay extends HTMLElement {
     } else {
       this.#n.typed.replaceChildren(`Typed: ${this.#typed}`);
     }
+  }
+
+  #renderDraft() {
+    const showDraft =
+      this.#phase !== 'working' &&
+      this.#phase !== 'disconnected' &&
+      this.#phase !== 'paused' &&
+      Boolean(this.#preservedDraft);
+    this.#n.draft.hidden = !showDraft;
+    if (!showDraft) {
+      this.#n.draft.replaceChildren();
+      return;
+    }
+    const el = this.#el.bind(this);
+    const valueProps = { className: 'draft-value', textContent: this.#preservedDraft };
+    if (JP_TEXT_RE.test(this.#preservedDraft)) {
+      valueProps.lang = 'ja';
+    }
+    const kids = [
+      el('p', { className: 'draft-label', textContent: 'Your answer: ' }),
+      el('p', valueProps),
+    ];
+    const hideEcho = this.getAttribute('echo') === 'kana';
+    if (
+      !hideEcho &&
+      this.#preservedDraftTyped &&
+      this.#preservedDraftTyped !== this.#preservedDraft
+    ) {
+      const typedNode = JP_TEXT_RE.test(this.#preservedDraftTyped)
+        ? el(
+            'p',
+            { className: 'typed' },
+            'Typed: ',
+            el('span', { lang: 'ja', textContent: this.#preservedDraftTyped })
+          )
+        : el('p', { className: 'typed', textContent: `Typed: ${this.#preservedDraftTyped}` });
+      kids.push(typedNode);
+    }
+    this.#n.draft.replaceChildren(...kids);
   }
 
   #renderActionStates() {
@@ -2447,15 +2536,21 @@ export class KgPlay extends HTMLElement {
     const working = this.#phase === 'working';
     const complete = this.#phase === 'complete';
 
-    n.meta.hidden = disconnected || paused;
-    n.kind.textContent =
+    const kindLabel =
       this.#kind === 'new' ? 'New' : this.#kind === 'review' ? 'Review' : 'Practice';
-    n.count.textContent =
+    const countLabel =
       this.#index !== null && this.#about !== null
         ? `${Number(this.#index)} of about ${Number(this.#about)}`
         : '';
+    const promptHeading = disconnected || paused ? 'Kotogram' : this.#promptText || 'Kotogram';
+    const duplicateTeachHeading =
+      teaching && promptHeading.trim().toLowerCase() === kindLabel.trim().toLowerCase();
 
-    n.prompt.textContent = disconnected || paused ? 'Kotogram' : this.#promptText || 'Kotogram';
+    n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
+    n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
+    n.count.textContent = countLabel;
+
+    n.prompt.textContent = promptHeading;
     n.scene.hidden = disconnected || paused || !this.#sceneText;
     n.scene.textContent = this.#sceneText;
 
@@ -2523,6 +2618,7 @@ export class KgPlay extends HTMLElement {
 
     n.entry.hidden = !working;
     this.#renderTyped();
+    this.#renderDraft();
 
     n.results.hidden = !complete || this.#results.length === 0;
     if (!n.results.hidden) {

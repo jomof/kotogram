@@ -281,11 +281,16 @@ fn kg_play_js_is_byte_identical_across_web_sidecar_and_embedded_serve_asset() {
     }
 
     assert!(STANDALONE_INDEX_HTML.contains("<title>Kotogram</title>"));
+    assert!(STANDALONE_INDEX_HTML
+        .contains("window.addEventListener('hashchange', consumeTokenFromHash);"));
+    assert!(STANDALONE_INDEX_HTML.contains("history.replaceState("));
+    assert!(STANDALONE_INDEX_HTML.contains("hashParams.delete('token');"));
     for forbidden in [
         "window.sidecar",
         "preload.js",
         "--muted-foreground",
         "--border",
+        "console.",
     ] {
         assert!(
             !STANDALONE_INDEX_HTML.contains(forbidden),

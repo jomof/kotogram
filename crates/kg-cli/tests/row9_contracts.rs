@@ -1479,7 +1479,10 @@ fn web_serve_bearer_auth_and_security_headers_all_routes() {
     assert!(html.contains("<kg-play"));
     assert!(html.contains("src=\"/kg-play.js\""));
     assert!(html.contains("history.replaceState"));
+    assert!(html.contains("window.addEventListener('hashchange', consumeTokenFromHash)"));
+    assert!(html.contains("hashParams.delete('token')"));
     assert!(html.contains("X-Sidecar-Token"));
+    assert!(!html.contains("console."), "GET / must not log to console");
     assert!(!html.contains(token), "GET / must never echo auth token");
     assert!(!html.contains("window.sidecar"));
     assert!(!html.contains("preload.js"));
@@ -2132,8 +2135,51 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
     assert!(capture_pos < resync_pos && resync_pos < restore_pos);
     assert!(conflict_block.contains("this.#retryState = null;"));
     assert!(
+        conflict_block.contains(
+            "const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;"
+        ),
+        "WEB-18 polish static: remote-close conflict must surface non-empty draft read-only"
+    );
+    assert!(
+        conflict_block.contains("this.#n.next.focus();"),
+        "WEB-18 polish static: remote-close conflict must move focus to Next"
+    );
+    assert!(
         !conflict_block.contains("attempt.apply") && !conflict_block.contains("attempt.submit"),
         "WEB-18 static: -32001 handler must never auto-resend mutations"
+    );
+
+    // WEB-18 remote-close preserved-draft box uses only existing Opus labels and clears on Next.
+    let render_draft = extract_js_brace_block(&raw, "#renderDraft() {");
+    assert!(
+        render_draft.contains("textContent: 'Your answer: '"),
+        "WEB-18 polish static: #renderDraft must reuse existing Opus 'Your answer: ' label"
+    );
+    assert!(
+        render_draft.contains("valueProps.lang = 'ja';"),
+        "WEB-18 polish static: #renderDraft must tag Japanese preserved drafts with lang='ja'"
+    );
+    let handle_next = extract_js_brace_block(&raw, "async #handleNext(focusInput) {");
+    assert!(
+        handle_next.contains("this.#preservedDraft = '';")
+            && handle_next.contains("this.#renderDraft();"),
+        "WEB-18 polish static: #handleNext must clear the preserved draft on Next"
+    );
+
+    // Teach card duplicate-heading polish: preserve visible <h2> for aria-labelledby while
+    // suppressing duplicate .meta kind label when cue_code matches the kind badge.
+    let render_start = raw
+        .find("#render({ updateFeedback = true } = {}) {")
+        .expect("Teach polish static: missing #render method");
+    let render_block = extract_js_brace_block(&raw[render_start..], ") {");
+    assert!(
+        render_block.contains("const duplicateTeachHeading =")
+            && render_block.contains(
+                "n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);"
+            )
+            && render_block
+                .contains("n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;"),
+        "Teach polish static: #render must avoid duplicating 'New' across .meta and <h2>"
     );
 
     // Public events carry empty `detail: {}` only (WEB-20).

@@ -30,10 +30,10 @@ const CSP_INDEX: &str = "default-src 'none'; script-src 'self' 'unsafe-inline'; 
 /// Standalone HTML shell served on `GET /`.
 ///
 /// The server never echoes the configured auth token into unauthenticated HTML responses.
-/// Callers supply the token either via `#token=...` (scrubbed immediately from the URL via
-/// `history.replaceState` and never sent to the server in an HTTP request line) or via the
-/// inline token input; the shell stores it only in closure memory and forwards it in the
-/// `X-Sidecar-Token` header on `POST /rpc`.
+/// Callers supply the token either via `#token=...` (handled on initial load and `hashchange`,
+/// scrubbed immediately from the URL via `history.replaceState`, and never sent to the server
+/// in an HTTP request line) or via the inline token input; the shell stores it only in closure
+/// memory and forwards it in the `X-Sidecar-Token` header on `POST /rpc`.
 pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -138,14 +138,26 @@ pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
       };
     }
 
-    const hashParams = new URLSearchParams(
-      window.location.hash.startsWith('#') ? window.location.hash.slice(1) : ''
-    );
-    const initialToken = (hashParams.get('token') || '').trim();
-    if (initialToken) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      connect(initialToken);
+    function consumeTokenFromHash() {
+      const hash = window.location.hash;
+      if (!hash || hash === '#') return;
+      const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+      if (!hashParams.has('token')) return;
+      const hashToken = (hashParams.get('token') || '').trim();
+      hashParams.delete('token');
+      const remaining = hashParams.toString();
+      const cleanUrl =
+        window.location.pathname +
+        window.location.search +
+        (remaining ? `#${remaining}` : '');
+      history.replaceState(null, '', cleanUrl);
+      if (hashToken) {
+        connect(hashToken);
+      }
     }
+
+    consumeTokenFromHash();
+    window.addEventListener('hashchange', consumeTokenFromHash);
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
