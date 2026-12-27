@@ -1,0 +1,842 @@
+//! Integration tests verifying the staged `morph-bridge` (`morph-bridge-pack-v2`)
+//! `kotogram-lp/v1` graph and verbatim companion `content.json` import.
+//!
+//! Kept in `kg-graph` (mirroring `bridge_b_import.rs`, `support_packs_import.rs`,
+//! and `batch0_import.rs`..`batch3_import.rs`) so zero `Cargo.toml` or `Cargo.lock`
+//! edits are required and all checks run cleanly offline without referencing
+//! local scratch paths.
+
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use kg_contracts::sha256_hex;
+use kg_graph::{
+    ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker, FixtureOrigin, IntroStatus,
+    LineageOrigin, LineageStatus, LpGraph, LpId, PromptId, RegisterGating, SCHEMA_VERSION,
+    audit_graph_file,
+};
+use serde_json::{Value, json};
+
+struct LpPin {
+    id: &'static str,
+    sha256: &'static str,
+    strings: usize,
+    chars: usize,
+}
+
+const EXPECTED_CONTENT_TOP_KEYS: [&str; 15] = [
+    "batch",
+    "dispositions_ref",
+    "edition",
+    "excluded_held_lp_ids",
+    "graph_ref",
+    "id_crosswalk",
+    "learning_points",
+    "overlaps",
+    "provenance",
+    "quarantined_lps",
+    "rubric_eligible",
+    "rules",
+    "schema",
+    "source_schema",
+    "staging_status",
+];
+
+const SOURCE_CONTENT_SHA256: &str =
+    "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19";
+const REVIEW_VERDICTS_SHA256: &str =
+    "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d";
+const REVIEW_REPORT_SHA256: &str =
+    "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
+const EXPECTED_RULES_SHA256: &str =
+    "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
+const EXPECTED_LPS_SHA256: &str =
+    "f087f37a1d970356543fc6a61d26c359ea6c228e401820a8a9d888bc91614ae4";
+
+const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
+
+const HELD_VERDICT_SENTENCE_TEXTS: [&str; 2] =
+    ["弟はいつも先生の家に行っています。", "薬は飲みません。"];
+
+const HELD_LP_SIBLING_SENTENCE_TEXTS: [&str; 6] = [
+    "行っても寝るよ。",
+    "行っても踊りません。",
+    "おばあちゃんは町に行っても本を読む。",
+    "明日は行きません。",
+    "父は家で食べません。",
+    "祖母は冷たいお茶を飲みません。",
+];
+
+const EXPECTED_MASEN_SUPPORT_PROMPTS: [&str; 6] = [
+    "st:lex.hanasu.speak/delayed_1",
+    "st:morph.i-adj.te-form/delayed_2",
+    "st:morph.te-form.godan-ku/delayed_1",
+    "st:morph.te-form.godan-su/delayed_1",
+    "st:morph.te-form.godan-u-tsu-ru/delayed_2",
+    "st:morph.te-form.ichidan/probe",
+];
+
+const MORPH_BRIDGE_PINS: [LpPin; 13] = [
+    LpPin {
+        id: "lp:morph.te-form.ichidan",
+        sha256: "5cfc8a720d0eb74a81253959f0def93e3bb07ee0ccbe4c275da82851005ecff1",
+        strings: 965,
+        chars: 12704,
+    },
+    LpPin {
+        id: "lp:morph.te-form.godan-u-tsu-ru",
+        sha256: "eb1f1bb0a1b3eb0de4354c478b021d1193ce2066b7c187dc939317e42f33743b",
+        strings: 947,
+        chars: 12562,
+    },
+    LpPin {
+        id: "lp:morph.te-form.godan-nu-bu-mu",
+        sha256: "5b07911aca88d25aa5ea31130e557fe47385bf8379ae000f07d525a833db72c0",
+        strings: 762,
+        chars: 10635,
+    },
+    LpPin {
+        id: "lp:morph.te-form.godan-ku",
+        sha256: "63e4d58613a263dac5ef36754added819c3c549914432298f331e494d2c453bf",
+        strings: 789,
+        chars: 10627,
+    },
+    LpPin {
+        id: "lp:lex.hanasu.speak",
+        sha256: "b19033015318f6445c4464404d9e8e09170b59aac7ce671763fafdad2592146f",
+        strings: 697,
+        chars: 8925,
+    },
+    LpPin {
+        id: "lp:morph.te-form.godan-su",
+        sha256: "7d9f983b81bc15e875bdd27ed9b8db480cb8d1dbf9a685d64dd14238887ac84d",
+        strings: 965,
+        chars: 12591,
+    },
+    LpPin {
+        id: "lp:morph.irreg-suru.core",
+        sha256: "34f24a684ad8cb9e12518cd5a0c3a8be0701ad84a20b353e1d8f55fe5ec0e664",
+        strings: 720,
+        chars: 10018,
+    },
+    LpPin {
+        id: "lp:morph.irreg-kuru.core",
+        sha256: "d36572619f5d1628d123236f9ec6e7504ab776512505c85ca16579361ee715f3",
+        strings: 756,
+        chars: 10053,
+    },
+    LpPin {
+        id: "lp:morph.i-adj.te-form",
+        sha256: "9a44d52b60836f7c83a6c9f25634d9121367b37f3ff7cfe1c07ad0aa8b25d6c0",
+        strings: 827,
+        chars: 10982,
+    },
+    LpPin {
+        id: "lp:exc.aru.negative",
+        sha256: "3de1d59c65277749bd13f1920e56d2052059c8028f45cf4534bb6f13537e86e5",
+        strings: 905,
+        chars: 11141,
+    },
+    LpPin {
+        id: "lp:disc.yo.informing",
+        sha256: "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
+        strings: 683,
+        chars: 9018,
+    },
+    LpPin {
+        id: "lp:gram.ka.question",
+        sha256: "8d7893ddba9ed82a439c86030c20efb0d21a14ead9e2b57875e537b2545cc4ed",
+        strings: 701,
+        chars: 9377,
+    },
+    LpPin {
+        id: "lp:gram.ni.recipient",
+        sha256: "4b7476133a08197f27d56fc4f7af6a22c654aec05c3e73e600b4884f1681f9e0",
+        strings: 712,
+        chars: 9346,
+    },
+];
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("resolve workspace root")
+}
+
+fn assert_no_local_paths(raw: &str, label: &str) {
+    assert!(!raw.contains("/usr/local"), "{label}: local absolute path");
+    assert!(!raw.contains("jomof"), "{label}: local username leak");
+    assert!(
+        !raw.contains("kotogram.hold"),
+        "{label}: kotogram.hold path"
+    );
+}
+
+fn assert_no_held_sentences(raw: &str, label: &str) {
+    for text in HELD_VERDICT_SENTENCE_TEXTS
+        .iter()
+        .chain(HELD_LP_SIBLING_SENTENCE_TEXTS.iter())
+    {
+        assert!(
+            !raw.contains(text),
+            "{label}: held LP sentence text leaked: {text}"
+        );
+    }
+}
+
+fn count_strings_and_chars(value: &Value) -> (usize, usize) {
+    match value {
+        Value::String(s) => (1, s.chars().count()),
+        Value::Array(items) => items.iter().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Object(map) => map.values().fold((0, 0), |(sc, cc), item| {
+            let (s, c) = count_strings_and_chars(item);
+            (sc + s, cc + c)
+        }),
+        Value::Null | Value::Bool(_) | Value::Number(_) => (0, 0),
+    }
+}
+
+fn assert_no_structural_or_cycle_blockers(blockers: &[Blocker], label: &str) {
+    for blocker in blockers {
+        match blocker {
+            Blocker::UnsatisfiableAndOrCycle { .. }
+            | Blocker::LineageCycle { .. }
+            | Blocker::InvalidLineage { .. }
+            | Blocker::InvalidSchemaVersion { .. }
+            | Blocker::EmptyGraph
+            | Blocker::KeyMismatch { .. }
+            | Blocker::EditionMismatch { .. }
+            | Blocker::DuplicateSlug { .. }
+            | Blocker::InvalidIdentifier { .. }
+            | Blocker::SelfReferenceLink { .. }
+            | Blocker::InvalidLinkWeight { .. }
+            | Blocker::InvalidConfusable { .. }
+            | Blocker::AsymmetricConfusable { .. }
+            | Blocker::EmptyPrereqBundle { .. }
+            | Blocker::InvalidRootHasPrereqs { .. }
+            | Blocker::InvalidUtilityInterval { .. }
+            | Blocker::TargetInRequiredSupport { .. }
+            | Blocker::ScaffoldNotInRequiredSupport { .. }
+            | Blocker::DisallowedScaffold { .. } => {
+                panic!("{label}: unexpected structural/cycle blocker: {blocker:?}");
+            }
+            Blocker::MissingRoot { .. }
+            | Blocker::MissingReference { .. }
+            | Blocker::InvalidIntro { .. }
+            | Blocker::MissingSupportPrompt { .. }
+            | Blocker::UndeclaredRoot { .. }
+            | Blocker::InvalidAtomicRootNeedsSupport { .. }
+            | Blocker::ProvidedScaffoldNeverProduced { .. }
+            | Blocker::ScaffoldOnlyTrap { .. }
+            | Blocker::BlockedByUpstream { .. } => {}
+        }
+    }
+}
+
+fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
+    let raw = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    assert_no_local_paths(&raw, &path.display().to_string());
+
+    let graph: LpGraph =
+        serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+
+    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let top = raw_val.as_object_mut().expect("top-level object");
+    assert_eq!(
+        top.get("edition_digest"),
+        Some(&Value::Null),
+        "{}: edition_digest must be explicit null while unratified",
+        path.display()
+    );
+    top.remove("edition_digest");
+    let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
+    assert_eq!(
+        raw_val,
+        roundtrip_val,
+        "{}: must strictly match canonical LpGraph fields",
+        path.display()
+    );
+    (raw, graph)
+}
+
+#[test]
+fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
+    let root = repo_root();
+    let graph_path = root.join("data/staged/morph-bridge/lp-graph.json");
+    let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
+
+    assert_eq!(graph.schema_version, SCHEMA_VERSION);
+    assert_eq!(graph.edition_id.as_str(), "unratified");
+    assert!(graph.edition_digest.is_none());
+    assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
+    assert_eq!(graph.nodes.len(), 13);
+    assert_eq!(graph.prompts.len(), 52);
+    assert_eq!(graph.external_scaffolds.len(), 64);
+    assert_no_held_sentences(&graph_raw, "morph-bridge lp-graph.json");
+
+    for held in EXPECTED_HELD_IDS {
+        let slug = held.strip_prefix("lp:").expect("lp prefix");
+        assert!(!graph.nodes.contains_key(&LpId::from(held)), "{held}");
+        for role in ["intro", "probe", "delayed_1", "delayed_2"] {
+            let sid = format!("st:{slug}/{role}");
+            assert!(
+                !graph.prompts.contains_key(&PromptId::from(sid.as_str())),
+                "held prompt {sid} leaked"
+            );
+            assert!(!graph_raw.contains(&sid), "held prompt id {sid} in graph");
+        }
+    }
+
+    let ext_scaffolds: BTreeSet<&str> = graph
+        .external_scaffolds
+        .iter()
+        .map(|s| s.as_str())
+        .collect();
+    assert!(ext_scaffolds.contains("ext:lp:morph.polite-neg.masen"));
+    assert!(!ext_scaffolds.contains("ext:lp:exc.iku.te-form"));
+
+    let masen_prompts: Vec<&str> = graph
+        .prompts
+        .values()
+        .filter(|p| {
+            p.external_scaffolds
+                .iter()
+                .any(|e| e.as_str() == "ext:lp:morph.polite-neg.masen")
+        })
+        .map(|p| p.id.as_str())
+        .collect();
+    assert_eq!(masen_prompts, EXPECTED_MASEN_SUPPORT_PROMPTS);
+
+    let aru_node = graph
+        .nodes
+        .get(&LpId::from("lp:exc.aru.negative"))
+        .expect("exc.aru.negative node");
+    assert_eq!(aru_node.prereqs.len(), 1);
+    assert_eq!(
+        aru_node.prereqs[0]
+            .required
+            .iter()
+            .map(|id| id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["lp:morph.polite-neg.masen"]
+    );
+
+    let godan_ku = graph
+        .nodes
+        .get(&LpId::from("lp:morph.te-form.godan-ku"))
+        .expect("te-form.godan-ku node");
+    assert!(
+        godan_ku
+            .production_contrast
+            .default_or_distractor_tags
+            .iter()
+            .any(|t| t == "lp:exc.iku.te-form")
+    );
+    assert!(
+        godan_ku
+            .confusables
+            .iter()
+            .any(|c| c.target.as_str() == "lp:exc.iku.te-form")
+    );
+
+    for (target_id, slug, ba_ref) in [
+        (
+            "lp:morph.irreg-suru.core",
+            "morph.irreg-suru.core",
+            "morph:irreg_suru:ba",
+        ),
+        (
+            "lp:morph.irreg-kuru.core",
+            "morph.irreg-kuru.core",
+            "morph:irreg_kuru:ba",
+        ),
+    ] {
+        let lp_id = LpId::from(target_id);
+        let node = graph
+            .nodes
+            .get(&lp_id)
+            .unwrap_or_else(|| panic!("missing owed irregular target {target_id}"));
+        assert!(
+            node.morphology_refs.iter().any(|r| r.as_str() == ba_ref),
+            "{target_id} missing {ba_ref}"
+        );
+        let matching_prompts: Vec<&PromptId> = graph
+            .prompts
+            .values()
+            .filter(|p| p.target_lp == lp_id && p.status == ApprovalStatus::Draft)
+            .map(|p| &p.id)
+            .collect();
+        assert_eq!(matching_prompts.len(), 4, "{target_id} draft prompt count");
+        for role in ["intro", "probe", "delayed_1", "delayed_2"] {
+            let pid = PromptId::from(format!("st:{slug}/{role}").as_str());
+            assert!(graph.prompts.contains_key(&pid), "missing prompt {pid}");
+        }
+    }
+
+    let expected_morph_refs: BTreeMap<&str, Vec<&str>> = BTreeMap::from([
+        (
+            "lp:exc.aru.negative",
+            vec![
+                "morph:exc_aru:nai",
+                "morph:exc_aru:neg_past",
+                "morph:exc_aru:neg_ba",
+                "morph:exc_aru:zu",
+            ],
+        ),
+        ("lp:gram.ni.recipient", vec!["morph:particles:ni_recipient"]),
+        ("lp:morph.i-adj.te-form", vec!["morph:i_adj:te"]),
+        (
+            "lp:morph.irreg-kuru.core",
+            vec![
+                "morph:irreg_kuru:dict",
+                "morph:irreg_kuru:nai",
+                "morph:irreg_kuru:renyou",
+                "morph:irreg_kuru:te",
+                "morph:irreg_kuru:ta",
+                "morph:irreg_kuru:ba",
+                "morph:irreg_kuru:imp",
+                "morph:irreg_kuru:vol",
+                "morph:irreg_kuru:zu",
+            ],
+        ),
+        (
+            "lp:morph.irreg-suru.core",
+            vec![
+                "morph:irreg_suru:dict",
+                "morph:irreg_suru:nai",
+                "morph:irreg_suru:renyou",
+                "morph:irreg_suru:te",
+                "morph:irreg_suru:ta",
+                "morph:irreg_suru:ba",
+                "morph:irreg_suru:imp",
+                "morph:irreg_suru:vol",
+            ],
+        ),
+        ("lp:morph.te-form.godan-ku", vec!["morph:godan_k:te"]),
+        (
+            "lp:morph.te-form.godan-nu-bu-mu",
+            vec!["morph:godan_n:te", "morph:godan_b:te", "morph:godan_m:te"],
+        ),
+        ("lp:morph.te-form.godan-su", vec!["morph:godan_s:te"]),
+        (
+            "lp:morph.te-form.godan-u-tsu-ru",
+            vec!["morph:godan_w:te", "morph:godan_t:te", "morph:godan_r:te"],
+        ),
+        (
+            "lp:morph.te-form.ichidan",
+            vec!["morph:ichidan_kami:te", "morph:ichidan_shimo:te"],
+        ),
+    ]);
+
+    let mut actual_morph_refs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (lid, node) in &graph.nodes {
+        assert_eq!(&node.id, lid);
+        assert_eq!(node.edition.as_str(), "unratified");
+        assert!(node.root.is_none(), "unexpected root on {lid}");
+        assert!(node.utility.is_valid(), "{lid}");
+        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{lid}");
+        assert!(node.intro_spec.reviewer_id.is_none(), "{lid}");
+        assert_eq!(
+            node.intro_spec.author_model_family,
+            Some(AuthorModelFamily::ClaudeOpus),
+            "{lid}"
+        );
+        assert_eq!(
+            node.intro_spec.author_id.as_deref(),
+            Some("curator-morph-a-fix (opus-5.6-high)"),
+            "{lid}"
+        );
+        assert_eq!(
+            node.intro_spec.content_ref.as_deref(),
+            Some(format!("data/staged/morph-bridge/content.json#{lid}#explanation").as_str()),
+            "{lid}"
+        );
+        let intro_pid = node
+            .intro_spec
+            .distinct_intro_prompt_id
+            .as_ref()
+            .expect("distinct_intro_prompt_id");
+        assert!(graph.prompts.contains_key(intro_pid), "{intro_pid}");
+        assert_eq!(node.lineage.origin, LineageOrigin::Created, "{lid}");
+        assert!(node.lineage.parents.is_empty(), "{lid}");
+        assert_eq!(node.lineage.status, LineageStatus::Active, "{lid}");
+        assert_eq!(
+            node.lineage.review_ticket.as_deref(),
+            Some("review-morph-a-fixes:lse_105"),
+            "{lid}"
+        );
+        assert!(node.source_provenance.is_none(), "{lid}");
+        assert_eq!(
+            node.register_profile.register_gating,
+            RegisterGating::RequiredExact,
+            "{lid}"
+        );
+        if lid.as_str() != "lp:exc.aru.negative" {
+            for bundle in &node.prereqs {
+                assert!(
+                    !bundle
+                        .required
+                        .iter()
+                        .any(|r| EXPECTED_HELD_IDS.contains(&r.as_str())),
+                    "unexpected held prereq on {lid}"
+                );
+            }
+        }
+        if lid.as_str() != "lp:morph.te-form.godan-ku" {
+            assert!(
+                !node
+                    .confusables
+                    .iter()
+                    .any(|c| c.target.as_str() == "lp:exc.iku.te-form"),
+                "unexpected held confusable on {lid}"
+            );
+        }
+        if !node.morphology_refs.is_empty() {
+            actual_morph_refs.insert(
+                lid.as_str(),
+                node.morphology_refs.iter().map(|r| r.as_str()).collect(),
+            );
+        }
+        let contract_ref = node
+            .to_contract_ref(graph.fixture_origin, None)
+            .expect("valid contract ref");
+        assert!(!contract_ref.rubric_points_eligible, "{lid}");
+    }
+    assert_eq!(actual_morph_refs, expected_morph_refs);
+
+    for (pid, prompt) in &graph.prompts {
+        assert_eq!(&prompt.id, pid);
+        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pid}");
+        assert!(!prompt.is_holdout, "{pid}");
+        assert!(!prompt.scaffolds_target, "{pid}");
+        assert!(graph.nodes.contains_key(&prompt.target_lp), "{pid}");
+        for ext in &prompt.external_scaffolds {
+            assert!(
+                graph.external_scaffolds.contains(ext),
+                "{pid} missing ext {ext}"
+            );
+        }
+    }
+
+    let report = audit_graph_file(&graph_path, &AuditConfig::default())
+        .expect("audit_graph_file failed for morph-bridge");
+    assert!(!report.rubric_eligible);
+    assert!(!report.passed);
+    assert!(report.fires_cap_89());
+    assert_eq!(report.report.summary.total_lps, 13);
+    assert_eq!(report.report.summary.unscaffolded_lps, 0);
+    assert_no_structural_or_cycle_blockers(&report.report.blockers, "morph-bridge");
+
+    let content_raw = fs::read_to_string(root.join("data/staged/morph-bridge/content.json"))
+        .expect("read morph-bridge content.json");
+    assert_no_local_paths(&content_raw, "morph-bridge content.json");
+    assert_no_held_sentences(&content_raw, "morph-bridge content.json");
+
+    let doc: Value = serde_json::from_str(&content_raw).expect("parse content.json");
+    let top_keys: Vec<&str> = doc
+        .as_object()
+        .expect("object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(top_keys, EXPECTED_CONTENT_TOP_KEYS);
+    assert_eq!(doc["schema"], "kotogram-staged-content/v1");
+    assert_eq!(doc["source_schema"], "kotogram-curator-support-pack/v1");
+    assert_eq!(doc["batch"], "morph-bridge");
+    assert_eq!(doc["edition"], "unratified");
+    assert_eq!(doc["rubric_eligible"], false);
+    assert_eq!(
+        doc["staging_status"],
+        "draft_staged_ai_triaged_not_ratified"
+    );
+    assert_eq!(doc["graph_ref"], "data/staged/morph-bridge/lp-graph.json");
+    assert_eq!(doc["dispositions_ref"], Value::Null);
+    assert_eq!(doc["overlaps"], json!([]));
+    assert_eq!(doc["id_crosswalk"], json!({}));
+    assert_eq!(doc["excluded_held_lp_ids"], json!(EXPECTED_HELD_IDS));
+
+    let quar = doc["quarantined_lps"]
+        .as_array()
+        .expect("quarantined_lps array");
+    assert_eq!(quar.len(), 2);
+    let expected_quar = [
+        ("lp:exc.iku.te-form", "st:exc.iku.te-form/probe"),
+        (
+            "lp:morph.polite-neg.masen",
+            "st:morph.polite-neg.masen/intro",
+        ),
+    ];
+    for (q, (expected_id, expected_sid)) in quar.iter().zip(expected_quar) {
+        assert_eq!(q["id"], expected_id);
+        assert_eq!(q["verdict"], "hold");
+        assert_eq!(q["disposition"], "hold_for_human_jp_review");
+        assert_eq!(q["held_sentence_ids"], json!([expected_sid]));
+        assert_eq!(
+            q["sentence_verdict_counts"],
+            json!({"accept": 3, "hold": 1, "defect": 0})
+        );
+    }
+
+    let prov = &doc["provenance"];
+    assert_eq!(prov["source_content_sha256"], SOURCE_CONTENT_SHA256);
+    assert_eq!(prov["review_verdicts_sha256"], REVIEW_VERDICTS_SHA256);
+    assert_eq!(prov["review_report_sha256"], REVIEW_REPORT_SHA256);
+    assert_eq!(
+        prov["author_ids"],
+        json!(["curator-morph-a", "curator-morph-a-fix"])
+    );
+    assert_eq!(prov["reviewer_id"], "review-morph-a-fixes");
+    assert_eq!(prov["reviewer_worker_role"], "review-morph-a-v2");
+    assert_eq!(prov["review_lease"], "lse_105");
+    assert_eq!(prov["review_fence"], 105);
+    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(prov["legacy_prose_copied"], false);
+    assert_eq!(prov["learning_points_count"], 13);
+    assert_eq!(prov["sentences_count"], 52);
+
+    let staged_upstream_shas: Vec<String> = ["starter", "p1", "p2a", "p2b", "p3"]
+        .iter()
+        .map(|up| {
+            let v: Value = serde_json::from_str(
+                &fs::read_to_string(root.join(format!("data/staged/{up}/content.json")))
+                    .expect("read upstream content"),
+            )
+            .expect("parse upstream content");
+            v["provenance"]["source_content_sha256"]
+                .as_str()
+                .expect("upstream sha")
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        prov["source_provenance"]["completes_sha256"],
+        json!(staged_upstream_shas)
+    );
+
+    let held_note = prov["held_lp_reference_note"]
+        .as_str()
+        .expect("held_lp_reference_note");
+    assert!(held_note.contains("lp:exc.iku.te-form"));
+    assert!(held_note.contains("lp:morph.polite-neg.masen"));
+    assert!(held_note.contains("ext:lp:morph.polite-neg.masen"));
+
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["rules"]).expect("ser rules")),
+        EXPECTED_RULES_SHA256
+    );
+    assert_eq!(count_strings_and_chars(&doc["rules"]), (15, 1922));
+    assert_eq!(
+        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("ser lps")),
+        EXPECTED_LPS_SHA256
+    );
+
+    let rules_str = serde_json::to_string(&doc["rules"]).expect("ser rules str");
+    for held in EXPECTED_HELD_IDS {
+        let slug = held.strip_prefix("lp:").expect("lp prefix");
+        assert!(!rules_str.contains(held), "held LP id {held} in rules");
+        assert!(!rules_str.contains(slug), "held LP slug {slug} in rules");
+    }
+
+    let lps = doc["learning_points"]
+        .as_array()
+        .expect("learning_points array");
+    assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
+    assert_eq!(
+        count_strings_and_chars(&doc["learning_points"]),
+        (10429, 137979)
+    );
+
+    let mut content_lp_ids = BTreeSet::new();
+    let mut content_sent_ids = BTreeSet::new();
+    for (lp, pin) in lps.iter().zip(MORPH_BRIDGE_PINS) {
+        let lid = lp["id"].as_str().expect("lp id");
+        assert_eq!(lid, pin.id, "LP order drift");
+        assert!(content_lp_ids.insert(LpId::from(lid)));
+
+        let actual_sha = sha256_hex(&serde_json::to_vec(lp).expect("ser lp"));
+        assert_eq!(actual_sha, pin.sha256, "canonical sha drift on {lid}");
+        assert_eq!(
+            prov["per_lp_canonical_sha256"][lid].as_str(),
+            Some(pin.sha256),
+            "provenance sha mismatch on {lid}"
+        );
+
+        let (sc, cc) = count_strings_and_chars(lp);
+        assert_eq!(sc, pin.strings, "string count drift on {lid}");
+        assert_eq!(cc, pin.chars, "char count drift on {lid}");
+        assert_eq!(
+            prov["per_lp_string_counts"][lid].as_u64(),
+            Some(pin.strings as u64),
+            "provenance string count mismatch on {lid}"
+        );
+
+        for sent in lp["sentences"].as_array().expect("sentences array") {
+            let sid = sent["id"].as_str().expect("sentence id");
+            assert!(content_sent_ids.insert(PromptId::from(sid)));
+        }
+    }
+
+    let suru_lp = lps
+        .iter()
+        .find(|lp| lp["id"] == "lp:morph.irreg-suru.core")
+        .expect("irreg-suru.core content");
+    assert!(
+        suru_lp["sentences"]
+            .as_array()
+            .expect("suru sents")
+            .iter()
+            .any(|s| s["id"] == "st:morph.irreg-suru.core/delayed_2"
+                && s["japanese"] == "明日すれば？")
+    );
+    let kuru_lp = lps
+        .iter()
+        .find(|lp| lp["id"] == "lp:morph.irreg-kuru.core")
+        .expect("irreg-kuru.core content");
+    assert!(
+        kuru_lp["sentences"]
+            .as_array()
+            .expect("kuru sents")
+            .iter()
+            .any(|s| s["id"] == "st:morph.irreg-kuru.core/delayed_1"
+                && s["japanese"] == "友達が来れば、行く。")
+    );
+
+    let graph_lp_ids: BTreeSet<LpId> = graph.nodes.keys().cloned().collect();
+    let graph_prompt_ids: BTreeSet<PromptId> = graph.prompts.keys().cloned().collect();
+    assert_eq!(content_lp_ids, graph_lp_ids);
+    assert_eq!(content_sent_ids, graph_prompt_ids);
+}
+
+#[test]
+fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
+    let root = repo_root();
+    let existing_packs = [
+        "starter", "p1", "p2a", "p2b", "p3", "bridge-b", "batch0", "batch1", "batch2", "batch3",
+    ];
+    let support_packs = [
+        "starter",
+        "p1",
+        "p2a",
+        "p2b",
+        "p3",
+        "bridge-b",
+        "morph-bridge",
+    ];
+    let all_packs = [
+        "starter",
+        "p1",
+        "p2a",
+        "p2b",
+        "p3",
+        "bridge-b",
+        "morph-bridge",
+        "batch0",
+        "batch1",
+        "batch2",
+        "batch3",
+    ];
+
+    let (_, morph_bridge) =
+        load_and_roundtrip_graph(&root.join("data/staged/morph-bridge/lp-graph.json"));
+    let mb_lps: BTreeSet<&LpId> = morph_bridge.nodes.keys().collect();
+    let mb_prompts: BTreeSet<&PromptId> = morph_bridge.prompts.keys().collect();
+
+    for pack in existing_packs {
+        let (_, g) =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        let lp_hits: Vec<&LpId> = g.nodes.keys().filter(|id| mb_lps.contains(id)).collect();
+        let prompt_hits: Vec<&PromptId> = g
+            .prompts
+            .keys()
+            .filter(|id| mb_prompts.contains(id))
+            .collect();
+        assert!(lp_hits.is_empty(), "LP collision with {pack}: {lp_hits:?}");
+        assert!(
+            prompt_hits.is_empty(),
+            "prompt collision with {pack}: {prompt_hits:?}"
+        );
+    }
+
+    let mut support_lps = BTreeSet::new();
+    let mut support_prompts = 0_usize;
+    let mut support_held = 0_usize;
+    for pack in support_packs {
+        let (_, g) =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        for lid in g.nodes.keys() {
+            assert!(
+                support_lps.insert(lid.as_str().to_owned()),
+                "support LP collision: {lid} in {pack}"
+            );
+        }
+        support_prompts += g.prompts.len();
+        let c: Value = serde_json::from_str(
+            &fs::read_to_string(root.join(format!("data/staged/{pack}/content.json")))
+                .expect("read support content"),
+        )
+        .expect("parse support content");
+        support_held += c["excluded_held_lp_ids"].as_array().expect("held").len();
+    }
+    assert_eq!(support_lps.len(), 110);
+    assert_eq!(support_prompts, 440);
+    assert_eq!(support_held, 18);
+
+    let mut lp_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut prompt_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut raw_lp_records = 0_usize;
+    for pack in all_packs {
+        let (_, g) =
+            load_and_roundtrip_graph(&root.join(format!("data/staged/{pack}/lp-graph.json")));
+        raw_lp_records += g.nodes.len();
+        for lid in g.nodes.keys() {
+            lp_owners
+                .entry(lid.as_str().to_owned())
+                .or_default()
+                .push(pack);
+        }
+        for pid in g.prompts.keys() {
+            prompt_owners
+                .entry(pid.as_str().to_owned())
+                .or_default()
+                .push(pack);
+        }
+    }
+
+    let prompt_collisions: BTreeMap<&str, &Vec<&str>> = prompt_owners
+        .iter()
+        .filter(|(_, owners)| owners.len() > 1)
+        .map(|(k, v)| (k.as_str(), v))
+        .collect();
+    assert!(
+        prompt_collisions.is_empty(),
+        "prompt collisions across 11 graphs: {prompt_collisions:?}"
+    );
+    assert_eq!(prompt_owners.len(), 872);
+
+    // Only the 4 pre-existing declared Batch 0 sentence-pooling overlaps remain.
+    let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
+        .iter()
+        .filter(|(_, owners)| owners.len() > 1)
+        .map(|(k, v)| (k.as_str(), v.clone()))
+        .collect();
+    let expected_overlaps = BTreeMap::from([
+        ("lp:gram.ni.passive-agent", vec!["starter", "batch0"]),
+        ("lp:gram.ni.source-giver", vec!["starter", "batch0"]),
+        ("lp:gram.no.noun-link", vec!["p2a", "batch0"]),
+        (
+            "lp:gram.passive.adversative-indirect",
+            vec!["starter", "batch0"],
+        ),
+    ]);
+    assert_eq!(lp_collisions, expected_overlaps);
+    assert_eq!(raw_lp_records, 218);
+    assert_eq!(lp_owners.len(), 214);
+}
