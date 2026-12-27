@@ -17,7 +17,9 @@
 
 use crate::error::CorpusError;
 use crate::selector::RelaxationApplied;
-use crate::ticket::{CanonicalNeed, GenerationTicket, TicketReason, TicketStatus};
+use crate::ticket::{
+    CanonicalNeed, GenerationTicket, TicketReason, TicketStatus, MAX_CO_TARGET_LPS,
+};
 use crate::types::{ContentOrigin, EditionId, Formality, LpId, SentenceConstraints};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,6 +30,7 @@ const KEY_MIN_CHAR_LEN: &str = "kg.min_char_len";
 const KEY_MAX_CHAR_LEN: &str = "kg.max_char_len";
 const KEY_REQUIRE_DISCONTINUOUS_ANCHOR: &str = "kg.require_discontinuous_anchor";
 const KEY_TICKET_REASON: &str = "kg.ticket_reason";
+const KEY_CO_TARGET_LPS: &str = "kg.co_target_lps";
 
 fn map_err(field: &'static str, detail: impl ToString) -> CorpusError {
     CorpusError::ContractMappingFailed {
@@ -140,6 +143,7 @@ impl TicketStatus {
 fn encode_constraints(
     constraints: &SentenceConstraints,
     reason: TicketReason,
+    co_target_lps: &BTreeSet<LpId>,
 ) -> Result<BTreeMap<String, String>, CorpusError> {
     let mut map = BTreeMap::new();
     if !constraints.allowed_formalities.is_empty() {
@@ -175,18 +179,29 @@ fn encode_constraints(
         TicketReason::LowDiversitySupply => "low_diversity_supply",
     };
     map.insert(KEY_TICKET_REASON.to_string(), reason_str.to_string());
+    if !co_target_lps.is_empty() {
+        let mut validated = BTreeSet::new();
+        for lp in co_target_lps {
+            let cid = kg_contracts::LpId::try_from(lp)
+                .map_err(|_| map_err("co_target_lps", format!("invalid LP `{lp}`")))?;
+            validated.insert(cid.as_str().to_string());
+        }
+        let json = serde_json::to_string(&validated).map_err(|e| map_err(KEY_CO_TARGET_LPS, e))?;
+        map.insert(KEY_CO_TARGET_LPS.to_string(), json);
+    }
     Ok(map)
 }
 
 fn decode_constraints(
     required_register: Option<kg_contracts::RegisterFormality>,
     raw: &BTreeMap<String, String>,
-) -> Result<(SentenceConstraints, TicketReason), CorpusError> {
+) -> Result<(SentenceConstraints, TicketReason, BTreeSet<LpId>), CorpusError> {
     let mut constraints = SentenceConstraints {
         required_formality: required_register.map(Formality::from),
         ..SentenceConstraints::default()
     };
     let mut reason = TicketReason::NoHardConstraintMatch;
+    let mut co_target_lps = BTreeSet::new();
 
     for (key, value) in raw {
         match key.as_str() {
@@ -239,6 +254,28 @@ fn decode_constraints(
                     }
                 };
             }
+            KEY_CO_TARGET_LPS => {
+                let raw_lps: Vec<String> =
+                    serde_json::from_str(value).map_err(|e| map_err(KEY_CO_TARGET_LPS, e))?;
+                let mut parsed = BTreeSet::new();
+                for raw_lp in raw_lps {
+                    let cid = kg_contracts::LpId::new(&raw_lp).map_err(|_| {
+                        map_err(KEY_CO_TARGET_LPS, format!("invalid LP `{raw_lp}`"))
+                    })?;
+                    parsed.insert(LpId::from(&cid));
+                }
+                if parsed.len() > MAX_CO_TARGET_LPS {
+                    return Err(map_err(
+                        KEY_CO_TARGET_LPS,
+                        format!(
+                            "co_target_lps length {} exceeds maximum {}",
+                            parsed.len(),
+                            MAX_CO_TARGET_LPS
+                        ),
+                    ));
+                }
+                co_target_lps = parsed;
+            }
             unknown => {
                 return Err(map_err(
                     "constraints",
@@ -248,7 +285,7 @@ fn decode_constraints(
         }
     }
 
-    Ok((constraints, reason))
+    Ok((constraints, reason, co_target_lps))
 }
 
 impl CanonicalNeed {
@@ -261,14 +298,7 @@ impl CanonicalNeed {
         edition_digest: Option<&str>,
         relaxation_level: kg_contracts::RelaxationLevel,
     ) -> Result<kg_contracts::CorpusNeed, CorpusError> {
-        let sanitized = CanonicalNeed::new(
-            self.edition.clone(),
-            self.anchor_lp.clone(),
-            &self.allowed_support,
-            &self.forbidden_untaught,
-            self.constraints.clone(),
-            self.reason,
-        );
+        let sanitized = self.sanitized();
 
         let edition_id = kg_contracts::EditionId::try_from(&sanitized.edition)?;
         let digest = match edition_digest {
@@ -295,7 +325,11 @@ impl CanonicalNeed {
             );
         }
 
-        let constraints = encode_constraints(&sanitized.constraints, sanitized.reason)?;
+        let constraints = encode_constraints(
+            &sanitized.constraints,
+            sanitized.reason,
+            &sanitized.co_target_lps,
+        )?;
 
         Ok(kg_contracts::CorpusNeed {
             edition: kg_contracts::EditionRef {
@@ -324,11 +358,13 @@ impl CanonicalNeed {
         let allowed_support: BTreeSet<LpId> = need.allowed_support.iter().map(LpId::from).collect();
         let forbidden_untaught: BTreeSet<LpId> =
             need.forbidden_untaught.iter().map(LpId::from).collect();
-        let (constraints, reason) = decode_constraints(need.required_register, &need.constraints)?;
+        let (constraints, reason, co_target_lps) =
+            decode_constraints(need.required_register, &need.constraints)?;
 
-        Ok(CanonicalNeed::new(
+        Ok(CanonicalNeed::new_with_co_targets(
             edition,
             anchor_lp,
+            &co_target_lps,
             &allowed_support,
             &forbidden_untaught,
             constraints,

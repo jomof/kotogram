@@ -68,14 +68,17 @@ pub use obligations::{
     TIER_PARTITION_RULE_VERSION, VOCAB_OBLIGATIONS_SCHEMA,
 };
 pub use selector::{
-    ApprovedMatch, CorpusHealth, CorpusService, DeploymentMode, FallbackMatch, FallbackReason,
-    RelaxationApplied, SelectionOutcome,
+    pick_bounded_co_targets, ApprovedMatch, CorpusHealth, CorpusService, DeploymentMode,
+    FallbackMatch, FallbackReason, RelaxationApplied, SelectionOutcome,
 };
 pub use snapshot::{ApprovedSentence, CorpusSnapshot, HoldoutEntry, HoldoutWall, SnapshotPolicy};
 pub use staging::{
     DraftCandidate, DraftState, PromotionReport, RejectionReason, StagedRecord, StagingQueue,
 };
-pub use ticket::{CanonicalNeed, GenerationTicket, TicketQueue, TicketReason, TicketStatus};
+pub use ticket::{
+    sanitize_co_target_lps, CanonicalNeed, GenerationTicket, TicketQueue, TicketReason,
+    TicketStatus, MAX_CO_TARGET_LPS,
+};
 pub use types::{
     canonical_content_hash, validate_span_bindings, AuthorModelClass, ContentHash, ContentOrigin,
     DataRightsTag, DraftId, EditionId, Formality, LinguisticValidity, LpId, LpSpanBinding,

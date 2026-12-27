@@ -1077,6 +1077,7 @@ fn r4_lc_14_contracts_need_ticket_and_relaxation_parity() {
         let mut need = CanonicalNeed {
             edition: edition(),
             anchor_lp: lp("sym.anchor"),
+            co_target_lps: BTreeSet::new(),
             allowed_support: set_lps(&["sym.anchor", "sym.sup", "sym.forbid"]),
             forbidden_untaught: set_lps(&["sym.forbid"]),
             constraints: full_constraints.clone(),

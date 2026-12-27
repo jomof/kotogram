@@ -27,9 +27,16 @@ use kg_corpus::obligations::{
     VocabObligationsManifest, VocabTier, VocabTierCounts,
 };
 use kg_corpus::{
-    CorpusHealth, CorpusService, DeploymentMode, EditionId, GenerationTicket, HoldoutEntry,
-    HoldoutWall, NoveltyHistory, PromotionReport, SnapshotDigest, SnapshotPolicy,
-    StarterPackReview, StarterPackTarget,
+    BootstrapIngestReport, CanonicalNeed, CorpusHealth, CorpusService, DeploymentMode,
+    DraftCandidate, DraftId, EditionId, GenerationTicket, HoldoutEntry, HoldoutWall, LpId,
+    NoveltyHistory, PromotionReport, ReviewChecklist, SentenceConstraints, SentenceId,
+    SnapshotDigest, SnapshotPolicy, StarterPackReview, StarterPackTarget, TicketId, TicketReason,
+    TicketStatus,
+};
+use kg_grade::{
+    EvidenceKind as GradeEvidenceKind, GradeSession, LpId as GradeLpId, Realization, RealizationId,
+    RealizationLattice, Register as GradeRegister, RegisterPolicy, SessionStatus, SlotId, SlotSpec,
+    TurnOutcome,
 };
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
@@ -117,6 +124,76 @@ pub enum CorpusCommand {
         /// Deployment mode used when loading the persisted snapshot.
         #[arg(long, value_enum, default_value_t = CliDeploymentMode::ProductionServe)]
         mode: CliDeploymentMode,
+    },
+
+    /// Export open `GenerationTicket`s as structured author-prompt JSON with LP constraints (zero PII).
+    Tickets {
+        /// Existing corpus state directory (read-only).
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+
+        /// Optional destination path for the exported JSON document (refuses `.redb`).
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+
+        /// Optional maximum number of open tickets to export (ordered by demand desc, seq asc, id asc).
+        #[arg(long, value_name = "N")]
+        limit: Option<usize>,
+
+        /// Include tickets currently `in_staging` alongside strictly `open` tickets.
+        #[arg(long)]
+        include_in_staging: bool,
+    },
+
+    /// Fulfill an open `GenerationTicket` from a candidate draft + independent review JSON:
+    /// enforces author != reviewer, ticket LP/constraint satisfaction, and `kg-grade` canonical
+    /// verification, then runs `ingest` -> `promote` and emits a JSON report.
+    Fulfill {
+        /// Existing corpus state directory.
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+
+        /// Target ticket ID to fulfill (mutually exclusive with `--ticket-file`).
+        #[arg(
+            long,
+            value_name = "ID",
+            required_unless_present = "ticket_file",
+            conflicts_with = "ticket_file"
+        )]
+        ticket: Option<String>,
+
+        /// JSON file containing a `GenerationTicket`, exported author prompt, or `{"ticket_id": "..."}`.
+        #[arg(
+            long,
+            value_name = "PATH",
+            required_unless_present = "ticket",
+            conflicts_with = "ticket"
+        )]
+        ticket_file: Option<PathBuf>,
+
+        /// JSON file containing a `DraftCandidate` (or `{"candidate": ..., "lattice": ..., "canonical_input": ...}`).
+        #[arg(long, value_name = "PATH")]
+        draft: PathBuf,
+
+        /// JSON file containing `{"reviewer_id": "...", "checklist": {...}}`.
+        #[arg(long, value_name = "PATH")]
+        review: PathBuf,
+
+        /// Optional JSON file containing a `kg-grade` `RealizationLattice` for canonical verification.
+        #[arg(long, value_name = "PATH")]
+        lattice: Option<PathBuf>,
+
+        /// Optional canonical input string fed to `kg-grade` (defaults to `draft.surface`).
+        #[arg(long, value_name = "TEXT")]
+        canonical_input: Option<String>,
+
+        /// Transition to `production_serve` after promoting the fulfilled sentence.
+        #[arg(long)]
+        enter_production: bool,
+
+        /// Optional destination path for the JSON report (refuses `.redb`).
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
     },
 
     /// Rank Row 3 vocabulary LPs, run the 7-point sensitivity grid, partition into 5 disjoint tiers,
@@ -276,6 +353,33 @@ pub fn run(args: CorpusArgs) -> Result<()> {
             enter_production,
         } => run_promote(&dir, enter_production),
         CorpusCommand::Select { dir, target, mode } => run_select(&dir, &target, mode.into()),
+        CorpusCommand::Tickets {
+            dir,
+            out,
+            limit,
+            include_in_staging,
+        } => run_tickets(&dir, out.as_deref(), limit, include_in_staging),
+        CorpusCommand::Fulfill {
+            dir,
+            ticket,
+            ticket_file,
+            draft,
+            review,
+            lattice,
+            canonical_input,
+            enter_production,
+            out,
+        } => run_fulfill(FulfillOptions {
+            dir: &dir,
+            ticket_id: ticket.as_deref(),
+            ticket_file: ticket_file.as_deref(),
+            draft_path: &draft,
+            review_path: &review,
+            lattice_path: lattice.as_deref(),
+            canonical_input: canonical_input.as_deref(),
+            enter_production,
+            out_path: out.as_deref(),
+        }),
         CorpusCommand::RankVocab {
             input,
             out,
@@ -1941,4 +2045,627 @@ fn verify_grammar_against_vocab_manifest(
     }
 
     Ok(())
+}
+
+const AUTHOR_TICKETS_SCHEMA: &str = "kotogram-author-tickets/v1";
+const FULFILL_REPORT_SCHEMA: &str = "kotogram-fulfill-report/v1";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct AuthorTicketPrompt {
+    ticket_id: TicketId,
+    status: TicketStatus,
+    demand_count: u64,
+    created_seq: u64,
+    edition: EditionId,
+    anchor_lp: LpId,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    co_target_lps: BTreeSet<LpId>,
+    target_lps: BTreeSet<LpId>,
+    allowed_support: BTreeSet<LpId>,
+    forbidden_untaught: BTreeSet<LpId>,
+    constraints: SentenceConstraints,
+    reason: TicketReason,
+    required_pool: String,
+    allow_symbolic_fixtures: bool,
+    required_review_checks: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    contract_dedup_key: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct AuthorTicketsExport {
+    schema: &'static str,
+    edition: EditionId,
+    policy: SnapshotPolicy,
+    snapshot_version: u64,
+    snapshot_digest: SnapshotDigest,
+    total_open_tickets: usize,
+    exported_count: usize,
+    tickets: Vec<AuthorTicketPrompt>,
+}
+
+fn read_strict_json<T: DeserializeOwned>(path: &Path, label: &str) -> Result<T> {
+    let bytes = fs::read(path)
+        .with_context(|| format!("failed to read {label} from {}", path.display()))?;
+    let raw = std::str::from_utf8(&bytes).map_err(|e| {
+        anyhow!(
+            "{label} is not valid UTF-8: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    reject_duplicate_json_keys(raw, label)?;
+    serde_json::from_str(raw).map_err(|e| {
+        anyhow!(
+            "failed to parse {label} JSON: {}",
+            sanitize_single_line(&e.to_string())
+        )
+    })
+}
+
+fn write_pretty_json_if_requested<T: Serialize>(out_path: Option<&Path>, value: &T) -> Result<()> {
+    let Some(path) = out_path else {
+        return Ok(());
+    };
+    ensure_safe_json_output_path(path)?;
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).with_context(|| {
+                format!("failed to create output directory {}", parent.display())
+            })?;
+        }
+    }
+    let mut encoded = serde_json::to_string_pretty(value)?;
+    encoded.push('\n');
+    fs::write(path, encoded.as_bytes())
+        .with_context(|| format!("failed to write JSON output to {}", path.display()))?;
+    Ok(())
+}
+
+fn run_tickets(
+    dir: &Path,
+    out_path: Option<&Path>,
+    limit: Option<usize>,
+    include_in_staging: bool,
+) -> Result<()> {
+    if let Some(path) = out_path {
+        ensure_safe_json_output_path(path)?;
+    }
+    let service = CorpusService::load_from_dir(dir, DeploymentMode::BootstrapGrowth)
+        .with_context(|| format!("failed to load corpus directory {}", dir.display()))?;
+    let snapshot = service.snapshot();
+    let allow_symbolic = snapshot.policy().allows_symbolic_fixtures();
+
+    let mut open: Vec<&GenerationTicket> = service
+        .ticket_queue()
+        .open_tickets()
+        .into_iter()
+        .filter(|ticket| include_in_staging || matches!(ticket.status, TicketStatus::Open))
+        .collect();
+    open.sort_by(|a, b| {
+        b.demand_count
+            .cmp(&a.demand_count)
+            .then_with(|| a.created_seq.cmp(&b.created_seq))
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    let total_open_tickets = open.len();
+    if let Some(max) = limit {
+        open.truncate(max);
+    }
+
+    let required_checks = vec![
+        "naturalness_ok".to_owned(),
+        "backtranslation_ok".to_owned(),
+        "spans_verified".to_owned(),
+        "dedup_checked".to_owned(),
+        "rights_cleared".to_owned(),
+    ];
+
+    let prompts: Vec<AuthorTicketPrompt> = open
+        .into_iter()
+        .map(|ticket| AuthorTicketPrompt {
+            ticket_id: ticket.id.clone(),
+            status: ticket.status.clone(),
+            demand_count: ticket.demand_count,
+            created_seq: ticket.created_seq,
+            edition: ticket.need.edition.clone(),
+            anchor_lp: ticket.need.anchor_lp.clone(),
+            co_target_lps: ticket.need.co_target_lps.clone(),
+            target_lps: ticket.need.target_lps(),
+            allowed_support: ticket.need.allowed_support.clone(),
+            forbidden_untaught: ticket.need.forbidden_untaught.clone(),
+            constraints: ticket.need.constraints.clone(),
+            reason: ticket.need.reason,
+            required_pool: "live_training".to_owned(),
+            allow_symbolic_fixtures: allow_symbolic,
+            required_review_checks: required_checks.clone(),
+            contract_dedup_key: ticket
+                .need
+                .contract_dedup_key(None, kg_contracts::RelaxationLevel::Strict)
+                .ok(),
+        })
+        .collect();
+
+    let export = AuthorTicketsExport {
+        schema: AUTHOR_TICKETS_SCHEMA,
+        edition: snapshot.edition().clone(),
+        policy: snapshot.policy(),
+        snapshot_version: snapshot.version(),
+        snapshot_digest: snapshot.digest().clone(),
+        total_open_tickets,
+        exported_count: prompts.len(),
+        tickets: prompts,
+    };
+    write_pretty_json_if_requested(out_path, &export)?;
+    print_json(&export)
+}
+
+struct FulfillOptions<'a> {
+    dir: &'a Path,
+    ticket_id: Option<&'a str>,
+    ticket_file: Option<&'a Path>,
+    draft_path: &'a Path,
+    review_path: &'a Path,
+    lattice_path: Option<&'a Path>,
+    canonical_input: Option<&'a str>,
+    enter_production: bool,
+    out_path: Option<&'a Path>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TicketIdOnly {
+    ticket_id: TicketId,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum FulfillTicketFile {
+    Generation(Box<GenerationTicket>),
+    AuthorPrompt(Box<AuthorTicketPrompt>),
+    IdOnly(TicketIdOnly),
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WrappedDraftInput {
+    candidate: Box<DraftCandidate>,
+    #[serde(default)]
+    lattice: Option<RealizationLattice>,
+    #[serde(default)]
+    canonical_input: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum FulfillDraftInput {
+    Wrapped(Box<WrappedDraftInput>),
+    Direct(Box<DraftCandidate>),
+}
+
+fn default_approve_true() -> bool {
+    true
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FulfillReviewInput {
+    reviewer_id: String,
+    checklist: ReviewChecklist,
+    #[serde(default = "default_approve_true")]
+    approve: bool,
+    #[serde(default)]
+    #[allow(dead_code)]
+    note: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct FulfillGradeVerification {
+    verified: bool,
+    lattice_id: String,
+    lattice_source: &'static str,
+    canonical_input_sha256: String,
+    one_shot_complete: bool,
+    credit_bps: u16,
+    credited_lps: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct FulfillOutput {
+    schema: &'static str,
+    fulfilled: bool,
+    ticket_id: TicketId,
+    draft_id: DraftId,
+    sentence_id: SentenceId,
+    author_id: String,
+    reviewer_id: String,
+    anchor_lp: LpId,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    co_target_lps: BTreeSet<LpId>,
+    grade_verification: FulfillGradeVerification,
+    ingest: BootstrapIngestReport,
+    promotion: PromotionReport,
+    deployment_mode: DeploymentMode,
+    health: CorpusHealth,
+    snapshot_version: u64,
+    snapshot_digest: SnapshotDigest,
+    approved_count: usize,
+}
+
+fn draft_to_verification_lattice(
+    draft: &DraftCandidate,
+    need: &CanonicalNeed,
+) -> RealizationLattice {
+    let reg = GradeRegister::from(kg_contracts::RegisterFormality::from(draft.formality));
+    let mut probed: BTreeSet<GradeLpId> = need
+        .target_lps()
+        .into_iter()
+        .map(|lp| GradeLpId::new(lp.as_str().to_owned()))
+        .collect();
+    for anchor in &draft.anchor_lps {
+        probed.insert(GradeLpId::new(anchor.as_str().to_owned()));
+    }
+    let required_target_lps: Vec<GradeLpId> = probed.iter().cloned().collect();
+    RealizationLattice {
+        lattice_id: draft.sentence_id.as_str().to_owned(),
+        is_symbolic_fixture: draft.origin.is_symbolic_fixture(),
+        register_policy: RegisterPolicy::Required {
+            required: reg,
+            required_target_lps,
+        },
+        terminal_punctuation: String::new(),
+        slots: vec![SlotSpec {
+            id: SlotId::new("canonical_surface".to_owned()),
+            display_order: 0,
+            optional: false,
+            placeholder: "[___]".to_owned(),
+            requires_bound_host: false,
+            realizations: vec![Realization {
+                id: RealizationId::new("canonical_0".to_owned()),
+                accepted_surfaces: vec![draft.surface.clone()],
+                canonical_display: draft.surface.clone(),
+                register: Some(reg),
+                branch_constraints: BTreeMap::new(),
+                is_alternate_only: false,
+                probed_lps: probed.into_iter().collect(),
+                exposed_lps: Vec::new(),
+                is_contrast_near_miss: false,
+                contrast_failed_lps: Vec::new(),
+                contrast_code: None,
+            }],
+        }],
+        ordering: Vec::new(),
+        lp_bindings: Vec::new(),
+    }
+}
+
+fn verify_draft_matches_need(draft: &DraftCandidate, need: &CanonicalNeed) -> Result<()> {
+    if !draft.anchor_lps.contains(&need.anchor_lp) {
+        bail!(
+            "draft `{}` does not declare ticket anchor_lp `{}`",
+            sanitize_single_line(draft.draft_id.as_str()),
+            sanitize_single_line(need.anchor_lp.as_str())
+        );
+    }
+    let bound_lps: BTreeSet<&LpId> = draft.lp_bindings.iter().map(|b| &b.lp_id).collect();
+    for co_lp in &need.co_target_lps {
+        if !draft.anchor_lps.contains(co_lp) && !bound_lps.contains(co_lp) {
+            bail!(
+                "draft `{}` missing required co_target_lp `{}`",
+                sanitize_single_line(draft.draft_id.as_str()),
+                sanitize_single_line(co_lp.as_str())
+            );
+        }
+    }
+    for lp in draft.anchor_lps.iter().chain(bound_lps.iter().copied()) {
+        if need.forbidden_untaught.contains(lp) {
+            bail!(
+                "draft `{}` uses forbidden_untaught LP `{}`",
+                sanitize_single_line(draft.draft_id.as_str()),
+                sanitize_single_line(lp.as_str())
+            );
+        }
+    }
+    let mut allowed: BTreeSet<&LpId> = need.allowed_support.iter().collect();
+    allowed.insert(&need.anchor_lp);
+    allowed.extend(need.co_target_lps.iter());
+    for binding in &draft.lp_bindings {
+        if binding.required && !allowed.contains(&binding.lp_id) {
+            bail!(
+                "draft `{}` requires unlisted LP `{}` outside ticket allowed_support",
+                sanitize_single_line(draft.draft_id.as_str()),
+                sanitize_single_line(binding.lp_id.as_str())
+            );
+        }
+    }
+    let anchor_span_count = draft
+        .lp_bindings
+        .iter()
+        .find(|b| b.lp_id == need.anchor_lp)
+        .map(|b| b.spans.len())
+        .unwrap_or(0);
+    if !need.constraints.matches_attributes(
+        &draft.surface,
+        draft.formality,
+        &draft.stance_tags,
+        anchor_span_count,
+    ) {
+        bail!(
+            "draft `{}` violates ticket hard constraints",
+            sanitize_single_line(draft.draft_id.as_str())
+        );
+    }
+    Ok(())
+}
+
+fn verify_fulfill_with_kg_grade(
+    lattice: &RealizationLattice,
+    lattice_source: &'static str,
+    canonical_input: &str,
+    need: &CanonicalNeed,
+) -> Result<FulfillGradeVerification> {
+    lattice.validate().map_err(|err| {
+        anyhow!(
+            "kg-grade lattice validation failed: {}",
+            sanitize_single_line(&format!("{err:?}"))
+        )
+    })?;
+    let mut session = GradeSession::new(lattice.clone()).map_err(|err| {
+        anyhow!(
+            "kg-grade session init failed: {}",
+            sanitize_single_line(&format!("{err:?}"))
+        )
+    })?;
+    let turn = session.submit(canonical_input);
+    if turn.status != SessionStatus::Completed {
+        bail!(
+            "kg-grade canonical verification failed to complete: status={:?} outcome={:?}",
+            turn.status,
+            turn.outcome
+        );
+    }
+    match &turn.outcome {
+        TurnOutcome::Filled {
+            completed_sentence: true,
+            is_alternate_meaning: false,
+            ..
+        } => {}
+        other => {
+            bail!("kg-grade canonical verification returned non-canonical outcome: {other:?}");
+        }
+    }
+    if !turn.metrics.one_shot_sentence_fluency || !turn.metrics.independent_first_attempt {
+        bail!("kg-grade canonical verification did not achieve one-shot independent fluency");
+    }
+    let anchor_grade_lp = GradeLpId::new(need.anchor_lp.as_str().to_owned());
+    if turn.cumulative_evidence.get(&anchor_grade_lp) != Some(&GradeEvidenceKind::UnaidedCorrect) {
+        bail!(
+            "kg-grade canonical verification did not credit anchor_lp `{}` as unaided_correct",
+            sanitize_single_line(need.anchor_lp.as_str())
+        );
+    }
+    let lattice_targets = lattice.all_target_lps();
+    for co_lp in &need.co_target_lps {
+        let grade_lp = GradeLpId::new(co_lp.as_str().to_owned());
+        if lattice_targets.contains(&grade_lp)
+            && turn.cumulative_evidence.get(&grade_lp) != Some(&GradeEvidenceKind::UnaidedCorrect)
+        {
+            bail!(
+                "kg-grade canonical verification did not credit co_target_lp `{}` as unaided_correct",
+                sanitize_single_line(co_lp.as_str())
+            );
+        }
+    }
+    let credited_lps: Vec<String> = turn
+        .cumulative_evidence
+        .iter()
+        .filter(|(_, kind)| **kind == GradeEvidenceKind::UnaidedCorrect)
+        .map(|(lp, _)| lp.0.clone())
+        .collect();
+
+    Ok(FulfillGradeVerification {
+        verified: true,
+        lattice_id: lattice.lattice_id.clone(),
+        lattice_source,
+        canonical_input_sha256: sha256_hex(canonical_input.as_bytes()),
+        one_shot_complete: turn.metrics.one_shot_complete,
+        credit_bps: turn.metrics.credit_bps,
+        credited_lps,
+    })
+}
+
+fn run_fulfill(opts: FulfillOptions<'_>) -> Result<()> {
+    if let Some(path) = opts.out_path {
+        ensure_safe_json_output_path(path)?;
+    }
+
+    let (ticket_id, file_need_anchor): (TicketId, Option<LpId>) =
+        match (opts.ticket_id, opts.ticket_file) {
+            (Some(raw_id), None) => {
+                if raw_id.trim().is_empty() {
+                    bail!("--ticket must not be empty");
+                }
+                (TicketId(raw_id.to_owned()), None)
+            }
+            (None, Some(path)) => {
+                let parsed: FulfillTicketFile = read_strict_json(path, "ticket file")?;
+                match parsed {
+                    FulfillTicketFile::Generation(t) => (t.id, Some(t.need.anchor_lp)),
+                    FulfillTicketFile::AuthorPrompt(p) => (p.ticket_id, Some(p.anchor_lp)),
+                    FulfillTicketFile::IdOnly(id) => (id.ticket_id, None),
+                }
+            }
+            _ => bail!("specify exactly one of --ticket or --ticket-file"),
+        };
+
+    let draft_input: FulfillDraftInput = read_strict_json(opts.draft_path, "draft candidate")?;
+    let (mut draft, embedded_lattice, embedded_canonical) = match draft_input {
+        FulfillDraftInput::Wrapped(w) => (*w.candidate, w.lattice, w.canonical_input),
+        FulfillDraftInput::Direct(d) => (*d, None, None),
+    };
+    let review: FulfillReviewInput = read_strict_json(opts.review_path, "independent review")?;
+    let cli_lattice: Option<RealizationLattice> = match opts.lattice_path {
+        Some(path) => Some(read_strict_json(path, "realization lattice")?),
+        None => None,
+    };
+
+    if !review.approve {
+        bail!("review JSON specifies approve=false; refusing to promote candidate");
+    }
+    if review.reviewer_id.trim().is_empty() {
+        bail!("reviewer_id must not be empty");
+    }
+    let author_id = draft.origin.author_id().to_owned();
+    if review.reviewer_id.trim() == author_id.trim() {
+        bail!(
+            "self-approval forbidden: reviewer_id `{}` matches author_id",
+            sanitize_single_line(&review.reviewer_id)
+        );
+    }
+    let missing_checks = review.checklist.missing_checks();
+    if !missing_checks.is_empty() {
+        bail!(
+            "incomplete review checklist; missing: {}",
+            missing_checks.join(", ")
+        );
+    }
+
+    let mut service = CorpusService::load_from_dir(opts.dir, DeploymentMode::BootstrapGrowth)
+        .with_context(|| format!("failed to load corpus directory {}", opts.dir.display()))?;
+    let ticket = service
+        .ticket_queue()
+        .get(&ticket_id)
+        .cloned()
+        .ok_or_else(|| {
+            anyhow!(
+                "ticket `{}` not found in corpus ticket queue",
+                sanitize_single_line(ticket_id.as_str())
+            )
+        })?;
+    if let Some(expected_anchor) = file_need_anchor {
+        if expected_anchor != ticket.need.anchor_lp {
+            bail!(
+                "ticket file anchor_lp `{}` does not match queued ticket anchor_lp `{}`",
+                sanitize_single_line(expected_anchor.as_str()),
+                sanitize_single_line(ticket.need.anchor_lp.as_str())
+            );
+        }
+    }
+    if !matches!(
+        ticket.status,
+        TicketStatus::Open | TicketStatus::InStaging { .. }
+    ) {
+        bail!(
+            "ticket `{}` is not open (status: {:?})",
+            sanitize_single_line(ticket_id.as_str()),
+            ticket.status
+        );
+    }
+
+    match &draft.ticket_id {
+        Some(existing) if existing != &ticket_id => {
+            bail!(
+                "draft ticket_id `{}` does not match target ticket `{}`",
+                sanitize_single_line(existing.as_str()),
+                sanitize_single_line(ticket_id.as_str())
+            );
+        }
+        Some(_) => {}
+        None => {
+            draft.ticket_id = Some(ticket_id.clone());
+        }
+    }
+
+    verify_draft_matches_need(&draft, &ticket.need)?;
+
+    let (lattice, lattice_source) = match cli_lattice.or(embedded_lattice) {
+        Some(explicit) => (explicit, "explicit"),
+        None => (
+            draft_to_verification_lattice(&draft, &ticket.need),
+            "derived_from_draft",
+        ),
+    };
+    let canonical_input_owned = opts
+        .canonical_input
+        .map(str::to_owned)
+        .or(embedded_canonical)
+        .unwrap_or_else(|| draft.surface.clone());
+    let grade_verification = verify_fulfill_with_kg_grade(
+        &lattice,
+        lattice_source,
+        &canonical_input_owned,
+        &ticket.need,
+    )?;
+
+    let draft_id = draft.draft_id.clone();
+    let sentence_id = draft.sentence_id.clone();
+    let reviewer_id = review.reviewer_id.clone();
+
+    let ingest = service
+        .ingest_starter_pack_drafts(vec![StarterPackReview {
+            candidate: draft,
+            reviewer_id: review.reviewer_id,
+            checklist: review.checklist,
+        }])
+        .context("failed to ingest candidate draft")?;
+    if !ingest.quarantined.is_empty() || !ingest.approved.contains(&draft_id) {
+        let reasons = ingest
+            .quarantined
+            .iter()
+            .map(|(id, rs)| format!("{id}: {rs:?}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        bail!(
+            "candidate draft `{}` failed approval gates and was quarantined: {}",
+            sanitize_single_line(draft_id.as_str()),
+            sanitize_single_line(&reasons)
+        );
+    }
+
+    let (promotion, health) = if opts.enter_production {
+        service
+            .finalize_bootstrap_to_production()
+            .context("failed to promote fulfilled draft and enter production_serve")?
+    } else {
+        let report = service
+            .promote_staged()
+            .context("failed to promote fulfilled draft")?;
+        let health = service.diagnose_health();
+        (report, health)
+    };
+    if !promotion.promoted_sentence_ids.contains(&sentence_id)
+        || !promotion.fulfilled_ticket_ids.contains(&ticket_id)
+    {
+        bail!(
+            "promotion did not publish sentence `{}` for ticket `{}`",
+            sanitize_single_line(sentence_id.as_str()),
+            sanitize_single_line(ticket_id.as_str())
+        );
+    }
+
+    service
+        .save_to_dir(opts.dir)
+        .with_context(|| format!("failed to save corpus directory {}", opts.dir.display()))?;
+
+    let snapshot = service.snapshot();
+    let report = FulfillOutput {
+        schema: FULFILL_REPORT_SCHEMA,
+        fulfilled: true,
+        ticket_id,
+        draft_id,
+        sentence_id,
+        author_id,
+        reviewer_id,
+        anchor_lp: ticket.need.anchor_lp,
+        co_target_lps: ticket.need.co_target_lps,
+        grade_verification,
+        ingest,
+        promotion,
+        deployment_mode: service.deployment_mode(),
+        health,
+        snapshot_version: snapshot.version(),
+        snapshot_digest: snapshot.digest().clone(),
+        approved_count: snapshot.len(),
+    };
+    write_pretty_json_if_requested(opts.out_path, &report)?;
+    print_json(&report)
 }

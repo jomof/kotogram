@@ -1,7 +1,10 @@
 use crate::error::CorpusError;
 use crate::snapshot::{ApprovedSentence, CorpusSnapshot, HoldoutEntry, HoldoutWall};
 use crate::staging::{DraftCandidate, PromotionReport, RejectionReason, StagingQueue};
-use crate::ticket::{CanonicalNeed, GenerationTicket, TicketQueue, TicketReason};
+use crate::ticket::{
+    sanitize_co_target_lps, CanonicalNeed, GenerationTicket, TicketQueue, TicketReason,
+    MAX_CO_TARGET_LPS,
+};
 use crate::types::{
     validate_span_bindings, DraftId, EditionId, LinguisticValidity, LpId, NoveltyHistory, PoolKind,
     ReviewChecklist, SentenceConstraints, SnapshotDigest, SpanProof, WeightedDueLp,
@@ -245,6 +248,34 @@ impl CorpusService {
         constraints: &SentenceConstraints,
         novelty_history: &NoveltyHistory,
     ) -> Result<SelectionOutcome, CorpusError> {
+        self.select_or_request_with_co_targets(
+            anchor_lp,
+            &BTreeSet::new(),
+            optional_weighted_due,
+            allowed_support,
+            forbidden_untaught,
+            constraints,
+            novelty_history,
+        )
+    }
+
+    /// Selects an approved sentence covering `anchor_lp` AND every sanitized LP in
+    /// `co_target_lps` (bounded to [`MAX_CO_TARGET_LPS`]), or enqueues/deduplicates a
+    /// privacy-safe multi-LP generation ticket with optional non-blocking fallback.
+    ///
+    /// When `co_target_lps` is empty (after stripping `anchor_lp` and `forbidden_untaught`),
+    /// behavior is identical to [`Self::select_or_request`].
+    #[allow(clippy::too_many_arguments)]
+    pub fn select_or_request_with_co_targets(
+        &mut self,
+        anchor_lp: &LpId,
+        co_target_lps: &BTreeSet<LpId>,
+        optional_weighted_due: &[WeightedDueLp],
+        allowed_support: &BTreeSet<LpId>,
+        forbidden_untaught: &BTreeSet<LpId>,
+        constraints: &SentenceConstraints,
+        novelty_history: &NoveltyHistory,
+    ) -> Result<SelectionOutcome, CorpusError> {
         if forbidden_untaught.contains(anchor_lp) {
             return Err(CorpusError::AnchorInForbiddenSet {
                 anchor_lp: anchor_lp.clone(),
@@ -267,13 +298,16 @@ impl CorpusService {
             });
         }
 
-        // Fail-closed sanitization: forbidden_untaught always wins over allowed_support and due.
+        let sanitized_co = sanitize_co_target_lps(anchor_lp, co_target_lps, forbidden_untaught);
+
+        // Fail-closed sanitization: forbidden_untaught always wins over allowed_support, due, and co-targets.
         let mut effective_allowed: BTreeSet<LpId> = allowed_support
             .iter()
             .filter(|lp| !forbidden_untaught.contains(*lp))
             .cloned()
             .collect();
         effective_allowed.insert(anchor_lp.clone());
+        effective_allowed.extend(sanitized_co.iter().cloned());
 
         let effective_due = sanitize_due_weights(
             optional_weighted_due,
@@ -285,11 +319,21 @@ impl CorpusService {
         let anchor_candidates = self.snapshot.candidates_for_anchor(anchor_lp);
         let anchor_pool_empty = anchor_candidates.is_empty();
 
+        let filtered_candidates: Vec<&ApprovedSentence> = if sanitized_co.is_empty() {
+            anchor_candidates.clone()
+        } else {
+            anchor_candidates
+                .iter()
+                .copied()
+                .filter(|sentence| sentence_covers_all(sentence, &sanitized_co))
+                .collect()
+        };
+
         if let Some(matched) = select_best_from_candidates(
             &self.snapshot,
             &self.holdout_wall,
             anchor_lp,
-            &anchor_candidates,
+            &filtered_candidates,
             &effective_allowed,
             forbidden_untaught,
             &effective_due,
@@ -308,9 +352,10 @@ impl CorpusService {
         } else {
             TicketReason::NoHardConstraintMatch
         };
-        let need = CanonicalNeed::new(
+        let need = CanonicalNeed::new_with_co_targets(
             self.snapshot.edition().clone(),
             anchor_lp.clone(),
+            &sanitized_co,
             allowed_support,
             forbidden_untaught,
             constraints.clone(),
@@ -320,7 +365,7 @@ impl CorpusService {
 
         // Non-blocking fallback: serve another admissible approved lesson immediately while
         // generation runs asynchronously. Still enforces ALL hard constraints & holdout wall.
-        let fallback = select_non_blocking_fallback(
+        let mut fallback = select_non_blocking_fallback(
             &self.snapshot,
             &self.holdout_wall,
             anchor_lp,
@@ -329,8 +374,27 @@ impl CorpusService {
             &effective_due,
             constraints,
             novelty_history,
-        )
-        .map(Box::new);
+        );
+        // On a multi-LP miss, if no other due/consolidation anchor is available, allow an
+        // anchor-only approved sentence as a non-blocking consolidation fallback.
+        if fallback.is_none() && !sanitized_co.is_empty() {
+            fallback = select_best_from_candidates(
+                &self.snapshot,
+                &self.holdout_wall,
+                anchor_lp,
+                &anchor_candidates,
+                &effective_allowed,
+                forbidden_untaught,
+                &effective_due,
+                constraints,
+                novelty_history,
+            )
+            .map(|approved| FallbackMatch {
+                approved,
+                reason: FallbackReason::ConsolidationWhileGenerating,
+            });
+        }
+        let fallback = fallback.map(Box::new);
 
         Ok(SelectionOutcome::Miss {
             ticket: Box::new(ticket),
@@ -385,6 +449,47 @@ impl CorpusService {
         self.snapshot = Arc::new(new_snapshot);
         Ok(report)
     }
+}
+
+/// Deterministically selects up to `max_co_targets.min(MAX_CO_TARGET_LPS)` admissible due LPs
+/// as an unweighted, privacy-safe `BTreeSet<LpId>` (dropping exact learner due weights).
+///
+/// Ranks by highest finite positive weight first, tie-breaking lexicographically by `LpId`,
+/// and strips `anchor_lp`, `forbidden_untaught`, and LPs absent from `allowed_support`.
+pub fn pick_bounded_co_targets(
+    anchor_lp: &LpId,
+    optional_weighted_due: &[WeightedDueLp],
+    allowed_support: &BTreeSet<LpId>,
+    forbidden_untaught: &BTreeSet<LpId>,
+    max_co_targets: usize,
+) -> BTreeSet<LpId> {
+    let cap = max_co_targets.min(MAX_CO_TARGET_LPS);
+    if cap == 0 {
+        return BTreeSet::new();
+    }
+    let effective_due = sanitize_due_weights(
+        optional_weighted_due,
+        allowed_support,
+        forbidden_untaught,
+        anchor_lp,
+    );
+    let mut ranked: Vec<(&LpId, f64)> = effective_due.iter().map(|(lp, &w)| (lp, w)).collect();
+    ranked.sort_by(|(lp_a, wa), (lp_b, wb)| {
+        wb.partial_cmp(wa)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| lp_a.cmp(lp_b))
+    });
+    ranked
+        .into_iter()
+        .take(cap)
+        .map(|(lp, _)| lp.clone())
+        .collect()
+}
+
+fn sentence_covers_all(sentence: &ApprovedSentence, co_target_lps: &BTreeSet<LpId>) -> bool {
+    co_target_lps
+        .iter()
+        .all(|lp| sentence.anchor_lps.contains(lp) || sentence.binding_for(lp).is_some())
 }
 
 fn sanitize_due_weights(

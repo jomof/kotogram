@@ -10,7 +10,9 @@ pub mod stdio;
 pub mod trust;
 pub(crate) mod vocab_rpc;
 
-pub use core_engine::{CoreSessionEngine, DealMode};
+pub use core_engine::{
+    CoreSessionEngine, DealMode, LiveCorpusOutcome, LiveCorpusRequest, LiveCorpusSelector,
+};
 pub use dispatcher::RpcDispatcher;
 pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, SymbolicFixtureEngine};
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};

@@ -15,6 +15,7 @@
 pub mod blind_learner;
 pub mod blind_preview;
 pub mod clock;
+pub mod corpus_backend;
 pub mod driver;
 pub mod fixtures;
 pub mod json;
@@ -29,6 +30,7 @@ pub mod telemetry;
 pub use blind_learner::{run_blind_learner, BlindLearnerParams, BlindRunOutcome};
 pub use blind_preview::run_blind_preview_learner;
 pub use clock::{plan_sessions, AttendanceRegime, StudySessionPlan, VirtualClock};
+pub use corpus_backend::{CorpusSimBackend, CorpusSimConfig};
 pub use driver::{run_forced_deadlock_repro, run_multi_seed_suite, DEFAULT_SEEDS};
 pub use fixtures::SymbolFixture;
 pub use json::JsonValue;

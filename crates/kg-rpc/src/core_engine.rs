@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::path::Path;
+use std::sync::Arc;
 
 use kg_contracts::{
     ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
@@ -46,6 +48,9 @@ use crate::vocab_rpc::{
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
 const CORE_DEAL_ACTION: &str = "core_deal";
+const CORE_CORPUS_WAIT_ACTION: &str = "corpus_wait";
+const CORE_CORPUS_MISCONFIG_ACTION: &str = "corpus_misconfigured";
+const MAX_LIVE_CORPUS_CO_TARGETS: usize = 2;
 const LEECH_RETEACH_THRESHOLD: u32 = 2;
 const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
 const DEFAULT_DAILY_BUDGET_MIN: f64 = 15.0;
@@ -54,6 +59,54 @@ const DEFAULT_EXPECTED_ACTIVE_SECS: f64 = 12.0;
 const LAPSE_PRIOR_RATE: f64 = 0.10;
 const LAPSE_PRIOR_PSEUDOCOUNT: f64 = 10.0;
 const MS_PER_DAY: i64 = 86_400_000;
+
+/// Privacy-safe selection request passed from [`CoreSessionEngine`] into an opt-in
+/// [`LiveCorpusSelector`] (such as a `kg-corpus::CorpusService` adapter).
+///
+/// Contains zero learner identity (`profile_id`, `user_id`, or `session_id`).
+/// `novelty_exposures` and `optional_weighted_due` are strictly learner-local ranking
+/// inputs and MUST NOT be exported into emitted generation tickets.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LiveCorpusRequest {
+    pub anchor_lp: String,
+    pub co_target_lps: BTreeSet<String>,
+    pub optional_weighted_due: Vec<(String, f64)>,
+    pub allowed_support: BTreeSet<String>,
+    pub forbidden_untaught: BTreeSet<String>,
+    pub required_formality: Option<RegisterFormality>,
+    /// Learner-local exposure summary: `sentence_id -> (exposure_count, last_seen_turn)`.
+    pub novelty_exposures: BTreeMap<String, (u32, u64)>,
+}
+
+/// Outcome returned by an opt-in [`LiveCorpusSelector`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LiveCorpusOutcome {
+    Hit {
+        sentence_id: String,
+    },
+    Miss {
+        ticket_id: String,
+        ticket_created: bool,
+        demand_count: u64,
+        fallback_sentence_id: Option<String>,
+    },
+    MisconfiguredZeroContent,
+}
+
+/// Opt-in dependency-inversion seam connecting [`CoreSessionEngine`] to a live
+/// `CorpusService::select_or_request` backend without adding a direct `kg-corpus`
+/// crate dependency to `kg-rpc`.
+pub trait LiveCorpusSelector: Send + Sync + fmt::Debug {
+    fn select_or_request(&self, req: &LiveCorpusRequest) -> Result<LiveCorpusOutcome, String>;
+}
+
+#[derive(Debug, Clone)]
+struct LiveCorpusMeta {
+    fallback_active: bool,
+    ticket_id: Option<String>,
+    ticket_created: bool,
+    ticket_demand: u64,
+}
 
 /// Pedagogical presentation mode for a pack-backed turn in [`CoreSessionEngine`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -378,6 +431,10 @@ pub struct CoreSessionEngine {
     pack_labels: Option<PreviewPackLabels>,
     pack_sha256: Option<String>,
     input_converter: Option<fn(&str) -> String>,
+    live_corpus: Option<Arc<dyn LiveCorpusSelector>>,
+    live_corpus_extra_lps: BTreeSet<String>,
+    live_corpus_forbidden_lps: BTreeSet<String>,
+    live_corpus_co_targets: bool,
 }
 
 impl Default for CoreSessionEngine {
@@ -439,6 +496,10 @@ impl CoreSessionEngine {
             pack_labels: None,
             pack_sha256: None,
             input_converter: None,
+            live_corpus: None,
+            live_corpus_extra_lps: BTreeSet::new(),
+            live_corpus_forbidden_lps: BTreeSet::new(),
+            live_corpus_co_targets: false,
         })
     }
 
@@ -522,6 +583,10 @@ impl CoreSessionEngine {
             pack_labels: Some(pack.labels),
             pack_sha256: Some(sha256),
             input_converter: None,
+            live_corpus: None,
+            live_corpus_extra_lps: BTreeSet::new(),
+            live_corpus_forbidden_lps: BTreeSet::new(),
+            live_corpus_co_targets: false,
         })
     }
 
@@ -552,6 +617,40 @@ impl CoreSessionEngine {
 
     pub fn vocab_catalog(&self) -> &VocabCatalog {
         &self.vocab_catalog
+    }
+
+    /// Attach an opt-in live [`LiveCorpusSelector`] (e.g. backed by `CorpusService::select_or_request`).
+    ///
+    /// When omitted (the default), static catalog and preview-pack behavior is unchanged.
+    pub fn with_live_corpus(mut self, selector: Arc<dyn LiveCorpusSelector>) -> Self {
+        self.live_corpus = Some(selector);
+        self
+    }
+
+    /// Register extra target LP IDs that may not yet have a prompt in the static catalog,
+    /// so opt-in live corpus selection can emit deduplicated generation tickets for them
+    /// while serving non-blocking fallbacks from existing approved items.
+    pub fn with_live_corpus_extra_lps(mut self, extra_lps: BTreeSet<String>) -> Self {
+        self.live_corpus_extra_lps = extra_lps;
+        self
+    }
+
+    /// Configure forbidden untaught LP IDs forwarded to the opt-in live corpus selector.
+    pub fn with_live_corpus_forbidden_lps(mut self, forbidden_lps: BTreeSet<String>) -> Self {
+        self.live_corpus_forbidden_lps = forbidden_lps;
+        self
+    }
+
+    /// Enable forwarding up to 2 currently due LP IDs as bounded `co_target_lps` when
+    /// querying the opt-in live corpus selector (defaults to `false`).
+    pub fn with_live_corpus_co_targets(mut self, enabled: bool) -> Self {
+        self.live_corpus_co_targets = enabled;
+        self
+    }
+
+    /// Returns `true` when an opt-in live corpus selector is attached.
+    pub fn has_live_corpus(&self) -> bool {
+        self.live_corpus.is_some()
     }
 
     /// Returns `true` when this engine was constructed from a preview pack.
@@ -1220,6 +1319,153 @@ impl CoreSessionEngine {
             % (len as u64)) as usize)
     }
 
+    fn build_live_corpus_request(
+        &self,
+        events: &[StoredEvent],
+        anchor_lp: &str,
+        required_formality: Option<RegisterFormality>,
+        server_timestamp_ms: i64,
+    ) -> LiveCorpusRequest {
+        let (ingestor, _) = self.replay_scheduler(events);
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+
+        let mut allowed_support: BTreeSet<String> = self
+            .catalog()
+            .prompts
+            .iter()
+            .map(|p| p.anchor_lp.as_str().to_owned())
+            .collect();
+        for lp_id in ingestor.records().keys() {
+            allowed_support.insert(lp_id.clone());
+        }
+        for lp_id in &self.live_corpus_forbidden_lps {
+            allowed_support.remove(lp_id);
+        }
+        allowed_support.remove(anchor_lp);
+
+        let mut optional_weighted_due = Vec::new();
+        for (lp_id, rec) in ingestor.records() {
+            if lp_id == anchor_lp || !allowed_support.contains(lp_id) {
+                continue;
+            }
+            if now >= rec.raw_due_at && now >= rec.next_eligible_at {
+                optional_weighted_due.push((lp_id.clone(), 1.0));
+            }
+        }
+
+        let co_target_lps = if self.live_corpus_co_targets {
+            optional_weighted_due
+                .iter()
+                .take(MAX_LIVE_CORPUS_CO_TARGETS)
+                .map(|(lp_id, _)| lp_id.clone())
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
+
+        let mut novelty_exposures: BTreeMap<String, (u32, u64)> = BTreeMap::new();
+        let mut turn_seq = 0u64;
+        for ev in events_since_last_reset(events) {
+            if let LearnerEventPayload::PromptAssigned { prompt_id, .. } = &ev.payload {
+                turn_seq = turn_seq.saturating_add(1);
+                novelty_exposures
+                    .entry(prompt_id.clone())
+                    .and_modify(|(count, last)| {
+                        *count = count.saturating_add(1);
+                        *last = turn_seq;
+                    })
+                    .or_insert((1, turn_seq));
+            }
+        }
+
+        LiveCorpusRequest {
+            anchor_lp: anchor_lp.to_owned(),
+            co_target_lps,
+            optional_weighted_due,
+            allowed_support,
+            forbidden_untaught: self.live_corpus_forbidden_lps.clone(),
+            required_formality,
+            novelty_exposures,
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_corpus_wait_output(
+        &self,
+        session_id: &str,
+        mode: SessionMode,
+        edition_str: String,
+        next_session_rev: u64,
+        has_existing_session: bool,
+        status: &'static str,
+        action: &'static str,
+        ticket_id: Option<String>,
+        ticket_created: Option<bool>,
+        ticket_demand: Option<u64>,
+    ) -> EngineOutput {
+        let out_events = if has_existing_session {
+            vec![LearnerEventPayload::PreviewCommand {
+                session_id: session_id.to_owned(),
+                pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                action: action.to_owned(),
+                argument: ticket_id.clone(),
+            }]
+        } else {
+            vec![LearnerEventPayload::SessionStarted {
+                session_id: session_id.to_owned(),
+                content_edition: edition_str.clone(),
+            }]
+        };
+        let pending_tickets = usize::from(ticket_id.is_some());
+        let mut view = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "mode": mode,
+            "content_edition": edition_str,
+            "symbolic_fixture": self.is_all_symbolic(),
+            "rubric_points": 0,
+            "status": status,
+            "pending_tickets": pending_tickets,
+            "corpus_fallback_active": false,
+            "corpus_ticket_id": ticket_id,
+            "prompt": null,
+        });
+        if let Some(map) = view.as_object_mut() {
+            if let Some(created) = ticket_created {
+                map.insert("corpus_ticket_created".to_owned(), json!(created));
+            }
+            if let Some(demand) = ticket_demand {
+                map.insert("corpus_ticket_demand".to_owned(), json!(demand));
+            }
+        }
+        EngineOutput {
+            content_edition: edition_str,
+            events: out_events,
+            view,
+        }
+    }
+
+    fn next_pending_extra_lp(
+        &self,
+        events: &[StoredEvent],
+        current_anchor: &str,
+    ) -> Option<String> {
+        if self.live_corpus_extra_lps.is_empty() {
+            return None;
+        }
+        let (ingestor, _) = self.replay_scheduler(events);
+        if !ingestor.records().contains_key(current_anchor) {
+            return None;
+        }
+        self.live_corpus_extra_lps
+            .iter()
+            .find(|lp| {
+                !self.live_corpus_forbidden_lps.contains(lp.as_str())
+                    && !ingestor.records().contains_key(lp.as_str())
+            })
+            .cloned()
+    }
+
     fn require_event_history(
         projection: &ProfileProjection,
         events: &[StoredEvent],
@@ -1290,6 +1536,58 @@ impl CoreSessionEngine {
                 let existing = projection.sessions.get(session_id);
 
                 if self.catalog().is_empty() {
+                    if let Some(ref selector) = self.live_corpus {
+                        let anchor = self
+                            .live_corpus_extra_lps
+                            .iter()
+                            .find(|lp| !self.live_corpus_forbidden_lps.contains(lp.as_str()))
+                            .cloned()
+                            .unwrap_or_else(|| "sym.lp.bootstrap".to_owned());
+                        let req = self.build_live_corpus_request(
+                            events,
+                            &anchor,
+                            None,
+                            server_timestamp_ms,
+                        );
+                        let outcome = selector
+                            .select_or_request(&req)
+                            .map_err(EngineError::InvalidInput)?;
+                        return match outcome {
+                            LiveCorpusOutcome::Miss {
+                                ticket_id,
+                                ticket_created,
+                                demand_count,
+                                ..
+                            } => Ok(self.build_corpus_wait_output(
+                                session_id,
+                                *mode,
+                                edition_str,
+                                next_session_rev,
+                                existing.is_some(),
+                                "no_approved_content",
+                                CORE_CORPUS_WAIT_ACTION,
+                                Some(ticket_id),
+                                Some(ticket_created),
+                                Some(demand_count),
+                            )),
+                            LiveCorpusOutcome::MisconfiguredZeroContent => Ok(self
+                                .build_corpus_wait_output(
+                                    session_id,
+                                    *mode,
+                                    edition_str,
+                                    next_session_rev,
+                                    existing.is_some(),
+                                    "misconfigured_zero_content",
+                                    CORE_CORPUS_MISCONFIG_ACTION,
+                                    None,
+                                    None,
+                                    None,
+                                )),
+                            LiveCorpusOutcome::Hit { .. } => Err(EngineError::InvalidInput(
+                                "live corpus returned hit with empty prompt catalog".to_owned(),
+                            )),
+                        };
+                    }
                     let core_state = SessionState::new(self.edition.clone());
                     let req = RequestId::new(request_id.to_string()).map_err(|_| {
                         EngineError::InvalidInput("invalid request_id UUID".to_owned())
@@ -1342,7 +1640,7 @@ impl CoreSessionEngine {
                     });
                 }
 
-                let (chosen_idx, deal_mode) = if self.is_pack_backed() {
+                let (mut chosen_idx, mut deal_mode) = if self.is_pack_backed() {
                     self.select_next_pack_prompt(events, *mode, server_timestamp_ms)?
                 } else {
                     (
@@ -1355,6 +1653,106 @@ impl CoreSessionEngine {
                         DealMode::Practice,
                     )
                 };
+
+                let mut live_corpus_meta: Option<LiveCorpusMeta> = None;
+                if let Some(ref selector) = self.live_corpus {
+                    let chosen_spec = &self.catalog().prompts[chosen_idx];
+                    let extra_anchor =
+                        self.next_pending_extra_lp(events, chosen_spec.anchor_lp.as_str());
+                    let (req_anchor, req_formality) = match extra_anchor {
+                        Some(ref extra) => (extra.as_str(), None),
+                        None => (
+                            chosen_spec.anchor_lp.as_str(),
+                            chosen_spec.required_register,
+                        ),
+                    };
+                    let req = self.build_live_corpus_request(
+                        events,
+                        req_anchor,
+                        req_formality,
+                        server_timestamp_ms,
+                    );
+                    let outcome = selector
+                        .select_or_request(&req)
+                        .map_err(EngineError::InvalidInput)?;
+                    match outcome {
+                        LiveCorpusOutcome::Hit { sentence_id } => {
+                            if let Some(idx) = self
+                                .catalog()
+                                .prompts
+                                .iter()
+                                .position(|p| p.prompt_id.as_str() == sentence_id)
+                            {
+                                chosen_idx = idx;
+                            }
+                            live_corpus_meta = Some(LiveCorpusMeta {
+                                fallback_active: false,
+                                ticket_id: None,
+                                ticket_created: false,
+                                ticket_demand: 0,
+                            });
+                        }
+                        LiveCorpusOutcome::Miss {
+                            ticket_id,
+                            ticket_created,
+                            demand_count,
+                            fallback_sentence_id,
+                        } => {
+                            let fallback_idx = fallback_sentence_id.as_deref().and_then(|sid| {
+                                self.catalog()
+                                    .prompts
+                                    .iter()
+                                    .position(|p| p.prompt_id.as_str() == sid)
+                            });
+                            let Some(fb_idx) = fallback_idx else {
+                                return Ok(self.build_corpus_wait_output(
+                                    session_id,
+                                    *mode,
+                                    edition_str,
+                                    next_session_rev,
+                                    existing.is_some(),
+                                    "no_approved_content",
+                                    CORE_CORPUS_WAIT_ACTION,
+                                    Some(ticket_id),
+                                    Some(ticket_created),
+                                    Some(demand_count),
+                                ));
+                            };
+                            chosen_idx = fb_idx;
+                            if self.is_pack_backed() {
+                                let pedagogy = self.replay_profile_pedagogy(events);
+                                let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
+                                deal_mode = if !pedagogy.introduced_lps.contains(fb_lp)
+                                    || pedagogy.is_pending_reteach(fb_lp)
+                                {
+                                    DealMode::Teach
+                                } else {
+                                    DealMode::Review
+                                };
+                            }
+                            live_corpus_meta = Some(LiveCorpusMeta {
+                                fallback_active: true,
+                                ticket_id: Some(ticket_id),
+                                ticket_created,
+                                ticket_demand: demand_count,
+                            });
+                        }
+                        LiveCorpusOutcome::MisconfiguredZeroContent => {
+                            return Ok(self.build_corpus_wait_output(
+                                session_id,
+                                *mode,
+                                edition_str,
+                                next_session_rev,
+                                existing.is_some(),
+                                "misconfigured_zero_content",
+                                CORE_CORPUS_MISCONFIG_ACTION,
+                                None,
+                                None,
+                                None,
+                            ));
+                        }
+                    }
+                }
                 // Drive `kg-core::CoreEngine` to emit the canonical `SessionAdvanced` event
                 // and initial `PromptView` contract for the scheduled prompt index.
                 let core_state = SessionState::new(self.edition.clone());
@@ -1485,6 +1883,22 @@ impl CoreSessionEngine {
                         map.insert("deal_mode".to_owned(), json!(deal_mode));
                         map.insert("stage".to_owned(), json!(stage));
                         map.insert("kind".to_owned(), json!(kind));
+                    }
+                }
+                if let Some(meta) = live_corpus_meta
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert(
+                        "corpus_fallback_active".to_owned(),
+                        json!(meta.fallback_active),
+                    );
+                    if let Some(tid) = meta.ticket_id {
+                        map.insert("corpus_ticket_id".to_owned(), json!(tid));
+                        map.insert(
+                            "corpus_ticket_created".to_owned(),
+                            json!(meta.ticket_created),
+                        );
+                        map.insert("corpus_ticket_demand".to_owned(), json!(meta.ticket_demand));
                     }
                 }
 

@@ -4,6 +4,28 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Maximum number of `co_target_lps` carried on a single [`CanonicalNeed`].
+///
+/// Paired with the single `anchor_lp`, a ticket targets 1–3 LPs together
+/// (`1` anchor plus up to `2` co-targets) while keeping dedup keys bounded.
+pub const MAX_CO_TARGET_LPS: usize = 2;
+
+/// Sanitizes candidate co-target LPs: strips `anchor_lp` and any LP in
+/// `forbidden_untaught`, keeps deterministic `BTreeSet` ordering, and truncates
+/// to [`MAX_CO_TARGET_LPS`].
+pub fn sanitize_co_target_lps(
+    anchor_lp: &LpId,
+    co_target_lps: &BTreeSet<LpId>,
+    forbidden_untaught: &BTreeSet<LpId>,
+) -> BTreeSet<LpId> {
+    co_target_lps
+        .iter()
+        .filter(|lp| *lp != anchor_lp && !forbidden_untaught.contains(*lp))
+        .take(MAX_CO_TARGET_LPS)
+        .cloned()
+        .collect()
+}
+
 /// Abstract, non-PII reason a generation ticket was created.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -21,6 +43,10 @@ pub enum TicketReason {
 pub struct CanonicalNeed {
     pub edition: EditionId,
     pub anchor_lp: LpId,
+    /// Sorted, bounded (`<= MAX_CO_TARGET_LPS`) co-target LPs to cover alongside `anchor_lp`
+    /// (with `anchor_lp` and `forbidden_untaught` stripped; zero learner PII or weights).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub co_target_lps: BTreeSet<LpId>,
     /// Sorted effective allowed support LPs (with forbidden_untaught and anchor_lp stripped).
     pub allowed_support: BTreeSet<LpId>,
     /// Sorted untaught LPs strictly barred from appearing in the generated sentence.
@@ -39,6 +65,32 @@ impl CanonicalNeed {
         constraints: SentenceConstraints,
         reason: TicketReason,
     ) -> Self {
+        Self::new_with_co_targets(
+            edition,
+            anchor_lp,
+            &BTreeSet::new(),
+            allowed_support,
+            forbidden_untaught,
+            constraints,
+            reason,
+        )
+    }
+
+    /// Constructs a canonical need with optional bounded `co_target_lps` (1–3 total target LPs).
+    ///
+    /// `anchor_lp` is stripped from both `co_target_lps` and `allowed_support`,
+    /// `forbidden_untaught` always overrides both, and `co_target_lps` is deterministically
+    /// bounded to [`MAX_CO_TARGET_LPS`].
+    pub fn new_with_co_targets(
+        edition: EditionId,
+        anchor_lp: LpId,
+        co_target_lps: &BTreeSet<LpId>,
+        allowed_support: &BTreeSet<LpId>,
+        forbidden_untaught: &BTreeSet<LpId>,
+        constraints: SentenceConstraints,
+        reason: TicketReason,
+    ) -> Self {
+        let sanitized_co = sanitize_co_target_lps(&anchor_lp, co_target_lps, forbidden_untaught);
         // Sanitize: forbidden_untaught ALWAYS overrides allowed_support, and anchor_lp
         // is represented explicitly in `anchor_lp`.
         let sanitized_allowed: BTreeSet<LpId> = allowed_support
@@ -50,11 +102,49 @@ impl CanonicalNeed {
         Self {
             edition,
             anchor_lp,
+            co_target_lps: sanitized_co,
             allowed_support: sanitized_allowed,
             forbidden_untaught: forbidden_untaught.clone(),
             constraints,
             reason,
         }
+    }
+
+    /// Returns a copy of this need with sanitized, bounded `co_target_lps` attached.
+    pub fn with_co_target_lps(self, co_target_lps: &BTreeSet<LpId>) -> Self {
+        Self::new_with_co_targets(
+            self.edition,
+            self.anchor_lp,
+            co_target_lps,
+            &self.allowed_support,
+            &self.forbidden_untaught,
+            self.constraints,
+            self.reason,
+        )
+    }
+
+    /// Returns the canonicalized copy of this need (useful if constructed via struct literal).
+    pub fn sanitized(&self) -> Self {
+        Self::new_with_co_targets(
+            self.edition.clone(),
+            self.anchor_lp.clone(),
+            &self.co_target_lps,
+            &self.allowed_support,
+            &self.forbidden_untaught,
+            self.constraints.clone(),
+            self.reason,
+        )
+    }
+
+    /// Returns all requested target LPs (`{anchor_lp} ∪ co_target_lps`) in sorted order.
+    pub fn target_lps(&self) -> BTreeSet<LpId> {
+        let mut all = sanitize_co_target_lps(
+            &self.anchor_lp,
+            &self.co_target_lps,
+            &self.forbidden_untaught,
+        );
+        all.insert(self.anchor_lp.clone());
+        all
     }
 
     /// Computes a deterministic, collision-resistant ticket ID from the canonical need.
@@ -87,6 +177,22 @@ impl CanonicalNeed {
                 TicketReason::LowDiversitySupply => "low_diversity_supply",
             },
         );
+
+        // Domain-separated tail appended only when non-empty so single-LP ticket IDs remain
+        // 100% backwards-compatible while remaining strictly injective (all prior fields are
+        // length-prefixed).
+        let sanitized_co = sanitize_co_target_lps(
+            &self.anchor_lp,
+            &self.co_target_lps,
+            &self.forbidden_untaught,
+        );
+        if !sanitized_co.is_empty() {
+            hasher.update(b"co_targets/v1\0");
+            hasher.update((sanitized_co.len() as u64).to_be_bytes());
+            for lp in &sanitized_co {
+                hash_str(&mut hasher, lp.as_str());
+            }
+        }
 
         let digest = hex::encode(hasher.finalize());
         TicketId(format!("tkt_{}", &digest[..24]))
@@ -125,6 +231,23 @@ pub struct GenerationTicket {
     pub created_seq: u64,
 }
 
+impl GenerationTicket {
+    /// Returns all requested target LPs (`{anchor_lp} ∪ co_target_lps`) in sorted order.
+    pub fn target_lps(&self) -> BTreeSet<LpId> {
+        self.need.target_lps()
+    }
+
+    /// Returns the bounded co-target LPs on this ticket (excluding `anchor_lp`).
+    pub fn co_target_lps(&self) -> &BTreeSet<LpId> {
+        &self.need.co_target_lps
+    }
+
+    /// Returns `true` when this ticket targets more than one LP (`co_target_lps` non-empty).
+    pub fn is_multi_lp(&self) -> bool {
+        !self.need.co_target_lps.is_empty()
+    }
+}
+
 /// Mutable queue storing deduplicated generation tickets.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TicketQueue {
@@ -142,6 +265,7 @@ impl TicketQueue {
     /// Returns `(ticket, newly_created)`. If a prior ticket for the exact same canonical
     /// need was `Fulfilled` or `Closed`, it is reopened cleanly when a new miss occurs.
     pub fn enqueue_or_dedup(&mut self, need: CanonicalNeed) -> (GenerationTicket, bool) {
+        let need = need.sanitized();
         let id = need.compute_ticket_id();
         if let Some(existing) = self.tickets.get_mut(&id) {
             existing.demand_count = existing.demand_count.saturating_add(1);
@@ -212,6 +336,31 @@ impl TicketQueue {
                     artifact: "ticket_queue",
                     detail: format!(
                         "ticket `{}` does not match canonical need digest `{expected_id}`",
+                        ticket.id
+                    ),
+                });
+            }
+            if ticket.need.co_target_lps.len() > MAX_CO_TARGET_LPS {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!(
+                        "ticket `{}` co_target_lps length {} exceeds maximum {}",
+                        ticket.id,
+                        ticket.need.co_target_lps.len(),
+                        MAX_CO_TARGET_LPS
+                    ),
+                });
+            }
+            if ticket.need.co_target_lps.contains(&ticket.need.anchor_lp)
+                || !ticket
+                    .need
+                    .co_target_lps
+                    .is_disjoint(&ticket.need.forbidden_untaught)
+            {
+                return Err(CorpusError::PersistenceIntegrityFailed {
+                    artifact: "ticket_queue",
+                    detail: format!(
+                        "ticket `{}` co_target_lps contains anchor_lp or forbidden_untaught LP",
                         ticket.id
                     ),
                 });

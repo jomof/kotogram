@@ -13,6 +13,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StarterPackTarget {
     pub anchor_lp: LpId,
+    /// Optional bounded co-target LPs (`<= MAX_CO_TARGET_LPS`) to cover alongside `anchor_lp`.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub co_target_lps: BTreeSet<LpId>,
     pub allowed_support: BTreeSet<LpId>,
     pub forbidden_untaught: BTreeSet<LpId>,
     pub constraints: SentenceConstraints,
@@ -27,10 +30,17 @@ impl StarterPackTarget {
     ) -> Self {
         Self {
             anchor_lp,
+            co_target_lps: BTreeSet::new(),
             allowed_support,
             forbidden_untaught,
             constraints,
         }
+    }
+
+    /// Attaches bounded co-target LPs to this starter-pack target.
+    pub fn with_co_target_lps(mut self, co_target_lps: BTreeSet<LpId>) -> Self {
+        self.co_target_lps = co_target_lps;
+        self
     }
 }
 
@@ -90,8 +100,9 @@ impl CorpusService {
         let mut already_covered = 0usize;
 
         for target in targets {
-            match self.select_or_request(
+            match self.select_or_request_with_co_targets(
                 &target.anchor_lp,
+                &target.co_target_lps,
                 &[],
                 &target.allowed_support,
                 &target.forbidden_untaught,
