@@ -1006,12 +1006,12 @@ fn cli_error_exit_codes_and_gap08_zero_secret_or_stack_trace_leaks() {
     assert!(out_lines[0]["id"].is_null());
     assert!(out_lines[1]["id"].is_null());
 
-    // `kg serve` failure cases under default env (no RUST_BACKTRACE) never leak tokens,
-    // DB paths, pack paths, or stack traces. Note: unlike `kg rpc` (`Result<(), &'static str>`),
-    // `kg::main` prints `anyhow::Error` with `{err:?}` for `serve`, so `RUST_BACKTRACE=1`
-    // would emit a Rust backtrace (tracked as a follow-up outside this work order's write scope).
+    // GAP-08: `kg serve` failure cases never leak tokens, DB paths, pack paths, or
+    // Rust stack traces even when `RUST_BACKTRACE=full` is set (`kg::main` prints
+    // `anyhow::Error` with `{err:#}`, not `{err:?}`).
     let serve_env = [
         ("ANTIGRAVITY_SIDECAR_UI_TOKEN", "canary-ui-secret-777"),
+        ("RUST_BACKTRACE", "full"),
         ("NO_COLOR", "1"),
     ];
     let serve_failure_cases = [
@@ -1067,6 +1067,184 @@ fn cli_error_exit_codes_and_gap08_zero_secret_or_stack_trace_leaks() {
     assert!(
         !inside_db.exists(),
         "kg serve must not create DB inside Git"
+    );
+}
+
+#[test]
+fn cli_non_rpc_errors_suppress_stack_backtrace_under_rust_backtrace() {
+    let tmp = TempDir::new().unwrap();
+    let git_repo = tmp.path().join("canary-bt-git-881");
+    fs::create_dir_all(&git_repo).unwrap();
+    let init = Command::new("git")
+        .args(["-C", git_repo.to_str().unwrap(), "init", "-q"])
+        .output()
+        .expect("git init");
+    assert!(init.status.success());
+
+    let inside_db = git_repo.join("canary-bt-learner-882.redb");
+    let corrupt_db = tmp.path().join("canary-bt-corrupt-883.redb");
+    fs::write(&corrupt_db, b"not-a-valid-redb-database").unwrap();
+    let corrupt_pack = tmp.path().join("canary-bt-pack-884.json");
+    fs::write(&corrupt_pack, b"{not valid json CANARY_BT_BODY_885").unwrap();
+    let missing_pack = tmp.path().join("canary-bt-missing-886.json");
+    let missing_evidence = tmp.path().join("canary-bt-evidence-887.json");
+    let missing_corpus_dir = tmp.path().join("canary-bt-corpus-888");
+    let repo_arg = repo_root();
+
+    let backtrace_needles = [
+        "Stack backtrace:",
+        "stack backtrace",
+        "Caused by:",
+        "thread '",
+        "panicked at",
+        "crates/kg-",
+        "anyhow::Error",
+        "   0:",
+    ];
+    let serve_secret_and_path_needles = [
+        "canary-bt-git-881",
+        "canary-bt-learner-882",
+        "canary-bt-corrupt-883",
+        "canary-bt-pack-884",
+        "CANARY_BT_BODY_885",
+        "canary-bt-ui-889",
+        "canary-bt-profile-890",
+        "canary-bt-cli-tok-891",
+    ];
+
+    for bt_val in ["1", "full"] {
+        let env_vars = [
+            ("RUST_BACKTRACE", bt_val),
+            ("RUST_LIB_BACKTRACE", "1"),
+            ("ANTIGRAVITY_SIDECAR_UI_TOKEN", "canary-bt-ui-889"),
+            ("KOTOGRAM_PROFILE_ID", "canary-bt-profile-890"),
+            ("NO_COLOR", "1"),
+        ];
+        for args in [
+            vec!["serve", "--in-memory", "--port", "0"],
+            vec![
+                "serve",
+                "--state-db",
+                inside_db.to_str().unwrap(),
+                "--port",
+                "0",
+                "--token",
+                "canary-bt-cli-tok-891",
+            ],
+            vec![
+                "serve",
+                "--state-db",
+                corrupt_db.to_str().unwrap(),
+                "--port",
+                "0",
+                "--token",
+                "canary-bt-cli-tok-891",
+            ],
+            vec![
+                "serve",
+                "--in-memory",
+                "--pack",
+                corrupt_pack.to_str().unwrap(),
+                "--port",
+                "0",
+                "--token",
+                "canary-bt-cli-tok-891",
+            ],
+        ] {
+            let (code, stdout, stderr) = run_kg(&args, &env_vars, None);
+            assert_eq!(
+                code, 1,
+                "RUST_BACKTRACE={bt_val} expected exit 1 for {args:?}"
+            );
+            assert!(
+                stdout.is_empty(),
+                "RUST_BACKTRACE={bt_val} kg serve wrote stdout for {args:?}"
+            );
+            assert_escape_and_spinner_free(&stderr, &format!("kg serve ({bt_val}) {args:?}"));
+            let text = String::from_utf8_lossy(&stderr);
+            assert_eq!(
+                text.lines().count(),
+                1,
+                "RUST_BACKTRACE={bt_val} expected single-line stderr for {args:?}, got {text:?}"
+            );
+            assert!(
+                text.starts_with("Error: "),
+                "expected Error: prefix for {args:?}, got {text:?}"
+            );
+            for needle in backtrace_needles
+                .iter()
+                .chain(serve_secret_and_path_needles.iter())
+            {
+                assert!(
+                    !text.contains(needle),
+                    "RUST_BACKTRACE={bt_val} leak in kg serve stderr for {args:?}: found '{needle}' in {text:?}"
+                );
+            }
+        }
+    }
+    assert!(
+        !inside_db.exists(),
+        "kg serve must not create DB inside Git"
+    );
+
+    let full_bt_env = [
+        ("RUST_BACKTRACE", "full"),
+        ("RUST_LIB_BACKTRACE", "1"),
+        ("ANTIGRAVITY_SIDECAR_UI_TOKEN", "canary-bt-ui-889"),
+        ("KG_SERVE_TOKEN", "canary-bt-serve-892"),
+        ("NO_COLOR", "1"),
+    ];
+    for args in [
+        vec!["play", "--preview", corrupt_pack.to_str().unwrap()],
+        vec!["play", "--check-preview", corrupt_pack.to_str().unwrap()],
+        vec!["play", "--preview", missing_pack.to_str().unwrap()],
+        vec![
+            "audit",
+            "--repo-root",
+            repo_arg.to_str().unwrap(),
+            "--evidence",
+            missing_evidence.to_str().unwrap(),
+        ],
+        vec![
+            "corpus",
+            "init",
+            "--dir",
+            missing_corpus_dir.to_str().unwrap(),
+            "--edition",
+            "",
+        ],
+    ] {
+        let (code, stdout, stderr) = run_kg(&args, &full_bt_env, None);
+        assert_eq!(code, 1, "expected exit 1 for {args:?}");
+        assert!(stdout.is_empty(), "failure wrote stdout for {args:?}");
+        assert_escape_and_spinner_free(&stderr, &format!("kg stderr {args:?}"));
+        let text = String::from_utf8_lossy(&stderr);
+        assert_eq!(
+            text.lines().count(),
+            1,
+            "expected single-line stderr for {args:?}, got {text:?}"
+        );
+        assert!(
+            text.starts_with("Error: "),
+            "expected Error: prefix for {args:?}, got {text:?}"
+        );
+        for needle in backtrace_needles.iter().chain(
+            [
+                "canary-bt-ui-889",
+                "canary-bt-serve-892",
+                "CANARY_BT_BODY_885",
+            ]
+            .iter(),
+        ) {
+            assert!(
+                !text.contains(needle),
+                "leak in kg stderr for {args:?}: found '{needle}' in {text:?}"
+            );
+        }
+    }
+    assert!(
+        !missing_corpus_dir.exists(),
+        "kg corpus init must not create directory on invalid --edition"
     );
 }
 

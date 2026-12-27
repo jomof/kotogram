@@ -96,7 +96,10 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            let _ = writeln!(io::stderr(), "Error: {err:?}");
+            // GAP-08: use alternate Display (`{err:#}`) instead of Debug (`{err:?}`)
+            // so `anyhow` emits a concise single-line cause chain and never dumps a
+            // Rust `Stack backtrace:` under `RUST_BACKTRACE=1` / `RUST_BACKTRACE=full`.
+            let _ = writeln!(io::stderr(), "Error: {err:#}");
             ExitCode::FAILURE
         }
     }
