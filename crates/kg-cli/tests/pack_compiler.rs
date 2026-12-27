@@ -442,31 +442,10 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(soft_punct_surfaces, 0);
 
     // Independently verify 100% verbatim prose preservation against committed data/staged/*/content.json.
-    let canonical_batches = [
-        "starter",
-        "p1",
-        "p2a",
-        "p2b",
-        "p3",
-        "bridge-b",
-        "morph-bridge",
-        "renyou-stem",
-        "batch0",
-        "batch1",
-        "batch2",
-        "batch3",
-        "batch4",
-        "batch5",
-        "batch6",
-        "batch7",
-        "batch8",
-        "batch9",
-        "atomic-roots-v2",
-    ];
     let mut primary_explanation_by_lp: BTreeMap<String, String> = BTreeMap::new();
     let mut expected_prose_by_sid: BTreeMap<String, (String, String, String, String)> =
         BTreeMap::new();
-    for batch in canonical_batches {
+    for batch in CANONICAL_BATCHES {
         let content_path = staged_dir.join(batch).join("content.json");
         let content: Value =
             serde_json::from_slice(&fs::read(&content_path).expect("read staged content"))
@@ -698,6 +677,346 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
 
     assert_eq!(rpc_res[3]["result"]["completed"], true);
     assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
+}
+
+const CANONICAL_BATCHES: [&str; 19] = [
+    "starter",
+    "p1",
+    "p2a",
+    "p2b",
+    "p3",
+    "bridge-b",
+    "morph-bridge",
+    "renyou-stem",
+    "batch0",
+    "batch1",
+    "batch2",
+    "batch3",
+    "batch4",
+    "batch5",
+    "batch6",
+    "batch7",
+    "batch8",
+    "batch9",
+    "atomic-roots-v2",
+];
+
+fn collect_forbidden_target_glosses(sent: &Value, target_lp: &str) -> BTreeSet<String> {
+    let has_lp = |obj: &Value, field: &str| {
+        obj.get(field)
+            .and_then(Value::as_array)
+            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(target_lp)))
+    };
+    let target_slots: BTreeSet<&str> = sent
+        .pointer("/evidence/target_slots")
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let gloss_of = |obj: &Value| {
+        format!(
+            "{} ({})",
+            obj["text"].as_str().unwrap(),
+            obj["reading"].as_str().unwrap()
+        )
+    };
+    let mut forbidden = BTreeSet::new();
+    for sl in sent["slots"].as_array().unwrap() {
+        let slot_name = sl["slot"].as_str().unwrap();
+        let is_target_slot = target_slots.contains(slot_name)
+            || sl
+                .get("group")
+                .and_then(Value::as_str)
+                .filter(|g| !g.is_empty())
+                .is_some_and(|g| target_slots.contains(g))
+            || has_lp(sl, "lps")
+            || has_lp(sl, "form_lps");
+        if is_target_slot {
+            forbidden.insert(gloss_of(sl));
+        }
+        if let Some(parts) = sl.get("parts").and_then(Value::as_array) {
+            for pt in parts {
+                if is_target_slot || has_lp(pt, "lps") || has_lp(pt, "form_lps") {
+                    forbidden.insert(gloss_of(pt));
+                }
+            }
+        }
+    }
+    forbidden
+}
+
+#[test]
+fn build_pack_support_glosses_exclude_target_slots_and_parts() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
+    let items = pack_doc["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 1538);
+
+    let mut forbidden_by_sid: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for batch in CANONICAL_BATCHES {
+        let content_path = staged_dir.join(batch).join("content.json");
+        let content: Value =
+            serde_json::from_slice(&fs::read(&content_path).expect("read staged content")).unwrap();
+        for lp in content["learning_points"].as_array().unwrap() {
+            let lid = lp["id"].as_str().unwrap();
+            for sent in lp["sentences"].as_array().unwrap() {
+                let sid = sent["id"].as_str().unwrap().to_owned();
+                let forbidden = collect_forbidden_target_glosses(sent, lid);
+                assert!(
+                    forbidden_by_sid.insert(sid.clone(), forbidden).is_none(),
+                    "unexpected duplicate staged sentence {sid}"
+                );
+            }
+        }
+    }
+    assert_eq!(forbidden_by_sid.len(), 1538);
+
+    let mut items_with_support = 0usize;
+    let mut saw_mizu_intro = false;
+    let mut saw_mizu_delayed_2 = false;
+    for item in items {
+        let sid = item["id"].as_str().unwrap();
+        let support: Vec<&str> = item["support"]
+            .as_array()
+            .expect("support array")
+            .iter()
+            .map(|v| v.as_str().expect("support string"))
+            .collect();
+        if !support.is_empty() {
+            items_with_support += 1;
+        }
+        let forbidden = forbidden_by_sid
+            .get(sid)
+            .unwrap_or_else(|| panic!("compiled item {sid} missing from staged corpus"));
+        for entry in &support {
+            assert!(
+                !forbidden.contains(*entry),
+                "compiled item {sid} leaked target gloss {entry:?} in support {support:?}"
+            );
+        }
+        if sid == "st:lex.mizu.water/intro" {
+            assert!(
+                support.is_empty(),
+                "st:lex.mizu.water/intro must have empty support (no 水 (みず)), got {support:?}"
+            );
+            saw_mizu_intro = true;
+        } else if sid == "st:lex.mizu.water/delayed_2" {
+            assert_eq!(support, vec!["冷たい (つめたい)", "飲み (のみ)"]);
+            saw_mizu_delayed_2 = true;
+        }
+    }
+    assert!(saw_mizu_intro, "missing st:lex.mizu.water/intro");
+    assert!(saw_mizu_delayed_2, "missing st:lex.mizu.water/delayed_2");
+    assert!(
+        items_with_support > 0,
+        "non-target support glosses must remain populated"
+    );
+
+    // Also cover synthetic target_slots-only, form_lps, mixed parts, and duplicate-surface cases.
+    let mut synth = minimal_unratified_content_pack();
+    synth["learning_points"][0]["contrast_near_misses"] = json!([]);
+    synth["learning_points"][0]["sentences"] = json!([
+        {
+            "id": "st:synth.alpha/target-slot-only",
+            "role": "intro",
+            "japanese": "水、ぱぴ、茶。",
+            "reading": "みずぱぴちゃ",
+            "prompt_en": "SYNTH_PROMPT_1",
+            "idiomatic": "SYNTH_IDIOM_1",
+            "literal": "SYNTH_LIT_1",
+            "register": {
+                "honorific": "none",
+                "channel": "spoken",
+                "formality": "neutral",
+                "politeness": "plain",
+                "policy": "open"
+            },
+            "evidence": {
+                "optional_slots": [],
+                "target_slots": ["TGT"],
+                "host_slots": []
+            },
+            "slots": [
+                {
+                    "slot": "TGT",
+                    "text": "水",
+                    "reading": "みず",
+                    "span": [0, 1],
+                    "lps": [],
+                    "form_lps": [],
+                    "parts": [
+                        { "text": "水", "reading": "みず", "lps": [] }
+                    ]
+                },
+                {
+                    "slot": "MARKER",
+                    "text": "ぱぴ",
+                    "reading": "ぱぴ",
+                    "span": [2, 4],
+                    "lps": ["lp:lex.synth.alpha"],
+                    "form_lps": []
+                },
+                {
+                    "slot": "SUP",
+                    "text": "茶",
+                    "reading": "ちゃ",
+                    "span": [5, 6],
+                    "lps": ["lp:lex.synth.other"],
+                    "form_lps": []
+                }
+            ],
+            "valid_alternatives": []
+        },
+        {
+            "id": "st:synth.alpha/form-lps-and-dup",
+            "role": "probe",
+            "japanese": "山、山、川。",
+            "reading": "やまやまかわ",
+            "prompt_en": "SYNTH_PROMPT_2",
+            "idiomatic": "SYNTH_IDIOM_2",
+            "literal": "SYNTH_LIT_2",
+            "register": {
+                "honorific": "none",
+                "channel": "spoken",
+                "formality": "neutral",
+                "politeness": "plain",
+                "policy": "open"
+            },
+            "slots": [
+                {
+                    "slot": "DUP_BEFORE",
+                    "text": "山",
+                    "reading": "やま",
+                    "span": [0, 1],
+                    "lps": ["lp:lex.synth.other"],
+                    "form_lps": []
+                },
+                {
+                    "slot": "TGT_FORM",
+                    "text": "山",
+                    "reading": "やま",
+                    "span": [2, 3],
+                    "lps": [],
+                    "form_lps": ["lp:lex.synth.alpha"]
+                },
+                {
+                    "slot": "SUP",
+                    "text": "川",
+                    "reading": "かわ",
+                    "span": [4, 5],
+                    "lps": ["lp:lex.synth.other"],
+                    "form_lps": []
+                }
+            ],
+            "valid_alternatives": []
+        },
+        {
+            "id": "st:synth.alpha/mixed-parts",
+            "role": "delayed_1",
+            "japanese": "花火、森。",
+            "reading": "はなびもり",
+            "prompt_en": "SYNTH_PROMPT_3",
+            "idiomatic": "SYNTH_IDIOM_3",
+            "literal": "SYNTH_LIT_3",
+            "register": {
+                "honorific": "none",
+                "channel": "spoken",
+                "formality": "neutral",
+                "politeness": "plain",
+                "policy": "open"
+            },
+            "slots": [
+                {
+                    "slot": "MIX",
+                    "text": "花火",
+                    "reading": "はなび",
+                    "span": [0, 2],
+                    "lps": [],
+                    "form_lps": [],
+                    "parts": [
+                        { "text": "花", "reading": "はな", "lps": ["lp:lex.synth.other"] },
+                        { "text": "火", "reading": "び", "lps": ["lp:lex.synth.alpha"] }
+                    ]
+                },
+                {
+                    "slot": "SUP",
+                    "text": "森",
+                    "reading": "もり",
+                    "span": [3, 4],
+                    "lps": [],
+                    "form_lps": [],
+                    "parts": [
+                        {
+                            "text": "森",
+                            "reading": "もり",
+                            "lps": [],
+                            "form_lps": ["lp:lex.synth.alpha"]
+                        }
+                    ]
+                }
+            ],
+            "valid_alternatives": []
+        }
+    ]);
+    let synth_dir = tmp.path().join("synth-support-staged");
+    write_minimal_staged_pack(&synth_dir, "synth", &synth);
+    let synth_out = tmp.path().join("synth-support.json");
+    let synth_res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            synth_dir.to_str().unwrap(),
+            "--out",
+            synth_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        synth_res.status.success(),
+        "synthetic build-pack failed: {}",
+        String::from_utf8_lossy(&synth_res.stderr)
+    );
+    let synth_doc: Value = serde_json::from_slice(&fs::read(&synth_out).unwrap()).unwrap();
+    let support_by_id: BTreeMap<&str, &Value> = synth_doc["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|it| (it["id"].as_str().unwrap(), &it["support"]))
+        .collect();
+    assert_eq!(
+        support_by_id["st:synth.alpha/target-slot-only"],
+        &json!(["茶 (ちゃ)"])
+    );
+    assert_eq!(
+        support_by_id["st:synth.alpha/form-lps-and-dup"],
+        &json!(["川 (かわ)"])
+    );
+    assert_eq!(
+        support_by_id["st:synth.alpha/mixed-parts"],
+        &json!(["花 (はな)"])
+    );
 }
 
 #[test]

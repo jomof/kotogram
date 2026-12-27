@@ -463,6 +463,8 @@ struct StagedSlotPart {
     reading: String,
     #[serde(default)]
     lps: Vec<String>,
+    #[serde(default)]
+    form_lps: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -847,7 +849,7 @@ pub fn compile_staged_dir(
                 example: make_example(example_sent)?,
                 example_parts: make_example_parts(lid, sent, example_sent)?,
                 prompt: sent.prompt_en.clone(),
-                support: extract_support_glosses(sent),
+                support: extract_support_glosses(sent, lid),
                 hint: make_hint(&entry.source_lp, sent)?,
                 answer: sent.japanese.clone(),
                 lattice,
@@ -1443,27 +1445,67 @@ fn get_pc_summary(lp: &StagedLp) -> &str {
     }
 }
 
-fn extract_support_glosses(sent: &StagedSentence) -> Vec<String> {
+fn format_cjk_gloss(text: &str, reading: &str) -> Option<String> {
+    (text.chars().any(is_cjk) && text != reading).then(|| format!("{text} ({reading})"))
+}
+
+fn contains_lp(lps: &[String], target_lp: &str) -> bool {
+    lps.iter().any(|lp| lp == target_lp)
+}
+
+/// Collect `text (reading)` glosses for non-target CJK slots and subparts.
+///
+/// Target slots (listed in `evidence.target_slots` or carrying `target_lp` in `lps`/`form_lps`)
+/// and subparts carrying `target_lp` are excluded—along with any matching gloss repeated on
+/// another slot—so the Practice reading scaffold never reveals the quizzed answer.
+fn extract_support_glosses(sent: &StagedSentence, target_lp: &str) -> Vec<String> {
+    let target_slots: BTreeSet<&str> = sent
+        .evidence
+        .as_ref()
+        .map(|ev| ev.target_slots.iter().map(String::as_str).collect())
+        .unwrap_or_default();
+    let mut blocked: BTreeSet<String> = BTreeSet::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut out = Vec::new();
     for sl in &sent.slots {
+        let is_target_slot = target_slots.contains(sl.slot.as_str())
+            || sl
+                .group
+                .as_deref()
+                .filter(|grp| !grp.is_empty())
+                .is_some_and(|grp| target_slots.contains(grp))
+            || contains_lp(&sl.lps, target_lp)
+            || contains_lp(&sl.form_lps, target_lp);
         if sl.parts.is_empty() {
-            if sl.text.chars().any(is_cjk) && sl.text != sl.reading {
-                let entry = format!("{} ({})", sl.text, sl.reading);
-                if seen.insert(entry.clone()) {
+            if let Some(entry) = format_cjk_gloss(&sl.text, &sl.reading) {
+                if is_target_slot {
+                    blocked.insert(entry);
+                } else if seen.insert(entry.clone()) {
                     out.push(entry);
                 }
             }
-        } else {
-            for pt in &sl.parts {
-                if pt.text.chars().any(is_cjk) && pt.text != pt.reading {
-                    let entry = format!("{} ({})", pt.text, pt.reading);
-                    if seen.insert(entry.clone()) {
-                        out.push(entry);
-                    }
+            continue;
+        }
+        if is_target_slot {
+            if let Some(entry) = format_cjk_gloss(&sl.text, &sl.reading) {
+                blocked.insert(entry);
+            }
+        }
+        for pt in &sl.parts {
+            let is_target_part = is_target_slot
+                || contains_lp(&pt.lps, target_lp)
+                || contains_lp(&pt.form_lps, target_lp);
+            if let Some(entry) = format_cjk_gloss(&pt.text, &pt.reading) {
+                if is_target_part {
+                    blocked.insert(entry);
+                } else if seen.insert(entry.clone()) {
+                    out.push(entry);
                 }
             }
         }
+    }
+    if !blocked.is_empty() {
+        out.retain(|entry| !blocked.contains(entry));
     }
     out
 }
