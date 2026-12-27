@@ -1,0 +1,12 @@
+[package]
+name = "kg-graph"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Typed Learning Point (LP) graph schema, two-phase AND/OR monotone teachability solver, and static frontier starvation analyzer for Kotogram."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
