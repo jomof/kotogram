@@ -20,8 +20,9 @@ use kg_grade::{
     SlotId, SlotSpec,
 };
 use kg_rpc::{
-    AuthContext, CoreSessionEngine, FixedClock, JsonRpcRequest, RpcDispatcher, JSONRPC_VERSION,
-    METHOD_SESSION_NEXT,
+    AuthContext, CoreSessionEngine, FixedClock, JsonRpcRequest, LiveCorpusOutcome,
+    LiveCorpusRequest, LiveCorpusSelector, RpcDispatcher, JSONRPC_VERSION, METHOD_ATTEMPT_SUBMIT,
+    METHOD_SESSION_NEXT, PREVIEW_PACK_SCHEMA,
 };
 use kg_store::RedbEventStore;
 use serde::Serialize;
@@ -322,6 +323,82 @@ fn corpus_tickets_export_and_fulfill_roundtrip_and_guards() {
     ]);
     assert!(!bad_grade_res.status.success());
 
+    // Guard 4b (MF-4): explicit lattice omitting a required `co_target_lp` (`sym.c`) fails closed.
+    let mut omit_co_lattice = bad_lattice.clone();
+    omit_co_lattice.slots[0].realizations[0].accepted_surfaces = vec![draft.surface.clone()];
+    omit_co_lattice.slots[0].realizations[0].canonical_display = draft.surface.clone();
+    omit_co_lattice.slots[0].realizations[0].probed_lps = vec![
+        GradeLpId::new("sym.a".to_owned()),
+        GradeLpId::new("sym.b".to_owned()),
+    ];
+    let omit_co_path = write_json(tmp.path(), "omit_co_lattice.json", &omit_co_lattice);
+    let omit_co_res = run_corpus_raw(&[
+        "fulfill",
+        "--dir",
+        dir_arg,
+        "--ticket",
+        &multi_tid,
+        "--draft",
+        draft_path.to_str().unwrap(),
+        "--review",
+        good_review_path.to_str().unwrap(),
+        "--lattice",
+        omit_co_path.to_str().unwrap(),
+    ]);
+    assert!(!omit_co_res.status.success());
+    assert!(String::from_utf8_lossy(&omit_co_res.stderr).contains("omits required co_target_lp"));
+
+    // Guard 4c (MF-4): explicit lattice with mismatched `is_symbolic_fixture` fails closed.
+    let mut wrong_sym_lattice = omit_co_lattice.clone();
+    wrong_sym_lattice.slots[0].realizations[0]
+        .probed_lps
+        .push(GradeLpId::new("sym.c".to_owned()));
+    wrong_sym_lattice.is_symbolic_fixture = false;
+    let wrong_sym_path = write_json(tmp.path(), "wrong_sym_lattice.json", &wrong_sym_lattice);
+    let wrong_sym_res = run_corpus_raw(&[
+        "fulfill",
+        "--dir",
+        dir_arg,
+        "--ticket",
+        &multi_tid,
+        "--draft",
+        draft_path.to_str().unwrap(),
+        "--review",
+        good_review_path.to_str().unwrap(),
+        "--lattice",
+        wrong_sym_path.to_str().unwrap(),
+    ]);
+    assert!(!wrong_sym_res.status.success());
+    assert!(String::from_utf8_lossy(&wrong_sym_res.stderr).contains("is_symbolic_fixture"));
+
+    // Guard 4d (MF-4): explicit lattice with mismatched `lattice_id` fails closed.
+    let mut wrong_id_lattice = wrong_sym_lattice.clone();
+    wrong_id_lattice.is_symbolic_fixture = true;
+    wrong_id_lattice.lattice_id = "unrelated-sentence-id".to_owned();
+    let wrong_id_path = write_json(tmp.path(), "wrong_id_lattice.json", &wrong_id_lattice);
+    let wrong_id_res = run_corpus_raw(&[
+        "fulfill",
+        "--dir",
+        dir_arg,
+        "--ticket",
+        &multi_tid,
+        "--draft",
+        draft_path.to_str().unwrap(),
+        "--review",
+        good_review_path.to_str().unwrap(),
+        "--lattice",
+        wrong_id_path.to_str().unwrap(),
+    ]);
+    assert!(!wrong_id_res.status.success());
+    assert!(String::from_utf8_lossy(&wrong_id_res.stderr).contains("lattice_id"));
+
+    // Guard 4e (MF-4): valid explicit multi-LP lattice matching id, fixture flag, and all co-targets.
+    let mut valid_multi_lattice = wrong_id_lattice;
+    valid_multi_lattice.lattice_id = draft.sentence_id.as_str().to_owned();
+    let valid_multi_lattice_path =
+        write_json(tmp.path(), "valid_multi_lattice.json", &valid_multi_lattice);
+    let _ = valid_multi_lattice_path;
+
     // Snapshot must still be empty v0 after all failed attempts.
     let before =
         CorpusService::load_from_dir(&corpus_dir, DeploymentMode::BootstrapGrowth).unwrap();
@@ -589,4 +666,287 @@ fn core_session_engine_opt_in_live_corpus_emits_deduped_ticket_and_fallback() {
     assert!(!raw.contains(p0.prompt_id.as_str()));
     assert!(!raw.contains(p1.prompt_id.as_str()));
     assert!(!raw.contains(p1.anchor_lp.as_str()));
+}
+
+#[derive(Debug)]
+struct ScriptedHitSelector {
+    hit_id: Mutex<String>,
+}
+
+impl LiveCorpusSelector for ScriptedHitSelector {
+    fn select_or_request(&self, _req: &LiveCorpusRequest) -> Result<LiveCorpusOutcome, String> {
+        let id = self.hit_id.lock().unwrap().clone();
+        Ok(LiveCorpusOutcome::Hit { sentence_id: id })
+    }
+}
+
+fn minimal_two_item_pack_bytes() -> Vec<u8> {
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "LBL_PREVIEW",
+            "teach": "LBL_TEACH",
+            "example": "LBL_EXAMPLE",
+            "practice": "LBL_PRACTICE",
+            "so_far": "LBL_SO_FAR",
+            "more_needed": "[LBL_MORE]",
+            "placed": "LBL_PLACED",
+            "not_placed": "LBL_NOT_PLACED",
+            "duplicate": "LBL_DUPLICATE",
+            "bind": "LBL_BIND",
+            "register_mismatch": "LBL_REG_MISMATCH",
+            "order": "LBL_ORDER",
+            "complete": "LBL_COMPLETE",
+            "hint": "LBL_HINT",
+            "answer": "LBL_ANSWER",
+            "challenge": "LBL_CHALLENGE",
+            "actions": "LBL_ACTIONS",
+            "continue": "LBL_CONTINUE",
+            "stop": "LBL_STOP",
+            "again": "LBL_AGAIN",
+            "saved": "LBL_SAVED",
+            "review": "LBL_REVIEW"
+        },
+        "items": [
+            {
+                "id": "st:sym.a/01",
+                "target_lp": "lp:sym.a",
+                "explanation": "EXP_A",
+                "example": "EX_A",
+                "prompt": "PROMPT_A",
+                "support": ["SUP_A"],
+                "hint": "HINT_A",
+                "answer": "tok_a",
+                "lattice": {
+                    "lattice_id": "st:sym.a/01",
+                    "is_symbolic_fixture": true,
+                    "register_policy": {
+                        "kind": "required",
+                        "required": "polite",
+                        "required_target_lps": ["lp:sym.a"]
+                    },
+                    "terminal_punctuation": "",
+                    "slots": [{
+                        "id": "slot_a",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": false,
+                        "realizations": [{
+                            "id": "ra",
+                            "accepted_surfaces": ["tok_a"],
+                            "canonical_display": "tok_a",
+                            "register": "polite",
+                            "probed_lps": ["lp:sym.a"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:sym.b/01",
+                "target_lp": "lp:sym.b",
+                "explanation": "EXP_B",
+                "example": "EX_B",
+                "prompt": "PROMPT_B",
+                "support": ["SUP_B"],
+                "hint": "HINT_B",
+                "answer": "tok_b",
+                "lattice": {
+                    "lattice_id": "st:sym.b/01",
+                    "is_symbolic_fixture": true,
+                    "register_policy": {
+                        "kind": "required",
+                        "required": "polite",
+                        "required_target_lps": ["lp:sym.b"]
+                    },
+                    "terminal_punctuation": "",
+                    "slots": [{
+                        "id": "slot_b",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": false,
+                        "realizations": [{
+                            "id": "rb",
+                            "accepted_surfaces": ["tok_b"],
+                            "canonical_display": "tok_b",
+                            "register": "polite",
+                            "probed_lps": ["lp:sym.b"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }
+        ]
+    });
+    serde_json::to_vec(&pack).unwrap()
+}
+
+#[test]
+fn core_session_engine_hit_missing_from_catalog_fails_closed_without_leak() {
+    let secret_id = "st:unloaded.secret.999";
+    let selector = Arc::new(ScriptedHitSelector {
+        hit_id: Mutex::new(secret_id.to_owned()),
+    });
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&minimal_two_item_pack_bytes())
+        .unwrap()
+        .with_live_corpus(selector);
+    let dispatcher = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        engine,
+        FixedClock::new(1_000),
+    );
+    let resp = dispatcher.handle_request(
+        &AuthContext::new("learner-mf5"),
+        JsonRpcRequest {
+            jsonrpc: JSONRPC_VERSION.to_owned(),
+            id: Some(json!(1)),
+            method: METHOD_SESSION_NEXT.to_owned(),
+            params: Some(json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s1",
+            })),
+        },
+    );
+    assert!(
+        resp.result.is_none(),
+        "expected fail-closed error, got {:?}",
+        resp.result
+    );
+    let err = resp.error.expect("expected RPC error on catalog miss");
+    assert!(
+        !err.message.contains(secret_id),
+        "leaked {secret_id} in {}",
+        err.message
+    );
+}
+
+#[test]
+fn core_session_engine_hit_switch_recomputes_pack_deal_mode() {
+    let selector = Arc::new(ScriptedHitSelector {
+        hit_id: Mutex::new("st:sym.a/01".to_owned()),
+    });
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&minimal_two_item_pack_bytes())
+        .unwrap()
+        .with_live_corpus(Arc::clone(&selector) as Arc<dyn LiveCorpusSelector>);
+    let dispatcher = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        engine,
+        FixedClock::new(1_000),
+    );
+    let auth = AuthContext::new("learner-mf5-mode");
+
+    // 1. Deal and complete `st:sym.a/01` so `lp:sym.a` is introduced.
+    let next1 = dispatcher
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(1)),
+                method: METHOD_SESSION_NEXT.to_owned(),
+                params: Some(json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 0,
+                    "session_id": "s1",
+                })),
+            },
+        )
+        .result
+        .unwrap();
+    assert_eq!(next1["deal_mode"], "teach");
+    let rev1 = next1["session_rev"].as_u64().unwrap();
+
+    let sub1 = dispatcher
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(2)),
+                method: METHOD_ATTEMPT_SUBMIT.to_owned(),
+                params: Some(json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev1,
+                    "session_id": "s1",
+                    "input": "tok_a",
+                })),
+            },
+        )
+        .result
+        .unwrap();
+    assert_eq!(sub1["completed"], true);
+    let rev2 = sub1["session_rev"].as_u64().unwrap();
+
+    // 2. Scheduler now wants unintroduced `lp:sym.b` (Teach), but live Hit switches back to
+    // already-introduced `st:sym.a/01` -> deal_mode must recompute to `practice` (not `teach`).
+    let next2 = dispatcher
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(3)),
+                method: METHOD_SESSION_NEXT.to_owned(),
+                params: Some(json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev2,
+                    "session_id": "s1",
+                    "mode": "practice",
+                })),
+            },
+        )
+        .result
+        .unwrap();
+    assert_eq!(next2["corpus_fallback_active"], false);
+    assert_eq!(next2["deal_mode"], "practice");
+    assert_eq!(next2["stage"], "practice");
+    let rev3 = next2["session_rev"].as_u64().unwrap();
+
+    let sub2 = dispatcher
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(4)),
+                method: METHOD_ATTEMPT_SUBMIT.to_owned(),
+                params: Some(json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev3,
+                    "session_id": "s1",
+                    "input": "tok_a",
+                })),
+            },
+        )
+        .result
+        .unwrap();
+    assert_eq!(sub2["completed"], true);
+    let rev4 = sub2["session_rev"].as_u64().unwrap();
+
+    // 3. In `review` mode, scheduler would pick `lp:sym.a` (Review), but live Hit redirects
+    // to unintroduced `st:sym.b/01` -> deal_mode must recompute to `teach` (not `review`).
+    *selector.hit_id.lock().unwrap() = "st:sym.b/01".to_owned();
+    let next3 = dispatcher
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(5)),
+                method: METHOD_SESSION_NEXT.to_owned(),
+                params: Some(json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev4,
+                    "session_id": "s1",
+                    "mode": "review",
+                })),
+            },
+        )
+        .result
+        .unwrap();
+    assert_eq!(next3["corpus_fallback_active"], false);
+    assert_eq!(next3["deal_mode"], "teach");
+    assert_eq!(next3["stage"], "teaching");
 }

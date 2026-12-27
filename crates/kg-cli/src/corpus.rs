@@ -2401,8 +2401,24 @@ fn verify_fulfill_with_kg_grade(
     lattice: &RealizationLattice,
     lattice_source: &'static str,
     canonical_input: &str,
+    draft: &DraftCandidate,
     need: &CanonicalNeed,
 ) -> Result<FulfillGradeVerification> {
+    let expected_symbolic = draft.origin.is_symbolic_fixture();
+    if lattice.is_symbolic_fixture != expected_symbolic {
+        bail!(
+            "kg-grade lattice is_symbolic_fixture={} does not match draft origin is_symbolic_fixture={}",
+            lattice.is_symbolic_fixture,
+            expected_symbolic
+        );
+    }
+    if lattice.lattice_id != draft.sentence_id.as_str() {
+        bail!(
+            "kg-grade lattice_id `{}` does not match draft sentence_id `{}`",
+            sanitize_single_line(&lattice.lattice_id),
+            sanitize_single_line(draft.sentence_id.as_str())
+        );
+    }
     lattice.validate().map_err(|err| {
         anyhow!(
             "kg-grade lattice validation failed: {}",
@@ -2446,9 +2462,13 @@ fn verify_fulfill_with_kg_grade(
     let lattice_targets = lattice.all_target_lps();
     for co_lp in &need.co_target_lps {
         let grade_lp = GradeLpId::new(co_lp.as_str().to_owned());
-        if lattice_targets.contains(&grade_lp)
-            && turn.cumulative_evidence.get(&grade_lp) != Some(&GradeEvidenceKind::UnaidedCorrect)
-        {
+        if !lattice_targets.contains(&grade_lp) {
+            bail!(
+                "kg-grade lattice omits required co_target_lp `{}`",
+                sanitize_single_line(co_lp.as_str())
+            );
+        }
+        if turn.cumulative_evidence.get(&grade_lp) != Some(&GradeEvidenceKind::UnaidedCorrect) {
             bail!(
                 "kg-grade canonical verification did not credit co_target_lp `{}` as unaided_correct",
                 sanitize_single_line(co_lp.as_str())
@@ -2593,6 +2613,7 @@ fn run_fulfill(opts: FulfillOptions<'_>) -> Result<()> {
         &lattice,
         lattice_source,
         &canonical_input_owned,
+        &draft,
         &ticket.need,
     )?;
 

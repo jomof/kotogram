@@ -1466,6 +1466,35 @@ impl CoreSessionEngine {
             .cloned()
     }
 
+    fn recompute_pack_deal_mode(
+        &self,
+        events: &[StoredEvent],
+        idx: usize,
+        mode: SessionMode,
+        server_timestamp_ms: i64,
+    ) -> DealMode {
+        let pedagogy = self.replay_profile_pedagogy(events);
+        let target_lp = self.catalog().prompts[idx].anchor_lp.as_str();
+        if !pedagogy.introduced_lps.contains(target_lp) || pedagogy.is_pending_reteach(target_lp) {
+            return DealMode::Teach;
+        }
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let (ingestor, _) = self.replay_scheduler(events);
+        let is_due = ingestor.record(target_lp).is_some_and(|rec| {
+            let next_eligible = pedagogy
+                .cooldown_ready_tick(target_lp)
+                .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
+            now >= rec.raw_due_at && now >= next_eligible
+        }) || pedagogy
+            .cooldown_ready_tick(target_lp)
+            .is_some_and(|ready| ingestor.record(target_lp).is_none() && now >= ready);
+        if is_due || mode == SessionMode::Review {
+            DealMode::Review
+        } else {
+            DealMode::Practice
+        }
+    }
+
     fn require_event_history(
         projection: &ProfileProjection,
         events: &[StoredEvent],
@@ -1677,13 +1706,27 @@ impl CoreSessionEngine {
                         .map_err(EngineError::InvalidInput)?;
                     match outcome {
                         LiveCorpusOutcome::Hit { sentence_id } => {
-                            if let Some(idx) = self
+                            let Some(idx) = self
                                 .catalog()
                                 .prompts
                                 .iter()
                                 .position(|p| p.prompt_id.as_str() == sentence_id)
-                            {
+                            else {
+                                return Err(EngineError::InvalidInput(
+                                    "live corpus returned hit sentence absent from prompt catalog"
+                                        .to_owned(),
+                                ));
+                            };
+                            if idx != chosen_idx {
                                 chosen_idx = idx;
+                                if self.is_pack_backed() {
+                                    deal_mode = self.recompute_pack_deal_mode(
+                                        events,
+                                        idx,
+                                        *mode,
+                                        server_timestamp_ms,
+                                    );
+                                }
                             }
                             live_corpus_meta = Some(LiveCorpusMeta {
                                 fallback_active: false,
