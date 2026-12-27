@@ -10,7 +10,9 @@
 //!
 //! Models (all private to this learner, zero hardcoded Japanese prose/rules):
 //! - Generic parenthetical reading extraction `X (Y)` with common-suffix stem stripping
-//!   from legitimately rendered Teach/support/hint text
+//!   from legitimately rendered Teach/support/hint text, cached per `context_signature`
+//!   and overlaid ahead of the global fallback map so context-dependent readings stay
+//!   scoped to the prompt where they were shown
 //! - Learner-specific per-prompt difficulty and forgetting curve (`R = exp(-dt / S)`)
 //! - Support-removal context penalty on the first unassisted `Review`
 //! - Confusable swaps drawn exclusively from strings this learner already observed
@@ -24,8 +26,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::blind_learner::{BlindLearnerParams, BlindRunOutcome};
 use crate::clock::{plan_sessions, VirtualClock, SECONDS_PER_DAY};
 use crate::protocol::{
-    FeedbackKind, PreviewDealMode, RequestIdGen, RpcError, SessionNextResult, SessionRev,
-    SimBackend,
+    FeedbackKind, PreviewDealMode, PreviewPromptSurface, RequestIdGen, RpcError, SessionNextResult,
+    SessionRev, SimBackend,
 };
 use crate::rng::DetRng;
 use crate::romaji::{feed_keystroke_stream, is_cjk_ideograph, is_kana, kana_to_romaji};
@@ -65,6 +67,7 @@ pub fn run_blind_preview_learner<B: SimBackend>(
     let mut clock = VirtualClock::new(0);
     let mut memory: BTreeMap<String, PromptMemory> = BTreeMap::new();
     let mut glosses: BTreeMap<String, String> = BTreeMap::new();
+    let mut prompt_glosses_by_sig: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     let mut naive_pool: BTreeSet<String> = BTreeSet::new();
     let mut behavior = BlindBehaviorCounters::default();
     let mut error_or_deadlock = None;
@@ -127,21 +130,14 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                     };
 
                     // Observe ONLY legitimately rendered text (glosses + naive kana runs).
-                    if let Some(exp) = &surface.explanation {
-                        extract_glosses(exp, &mut glosses);
-                        extract_naive_candidates(exp, &mut naive_pool);
-                    }
-                    if let Some(ex) = &surface.example {
-                        extract_glosses(ex, &mut glosses);
-                        extract_naive_candidates(ex, &mut naive_pool);
-                    }
-                    for sup in &surface.support {
-                        extract_glosses(sup, &mut glosses);
-                        extract_naive_candidates(sup, &mut naive_pool);
-                    }
-                    if let Some(hint) = &surface.hint_text {
-                        extract_glosses(hint, &mut glosses);
-                    }
+                    // Extract prompt-specific support/hint glosses before LP-level
+                    // explanation/example text so sibling examples do not shadow the
+                    // active prompt's reading. Keyed by `context_signature` (stable across
+                    // Teach/Review deals of the same prompt; `prompt_id` changes per attempt).
+                    let prompt_glosses = prompt_glosses_by_sig
+                        .entry(view.context_signature.clone())
+                        .or_default();
+                    observe_surface_glosses(surface, prompt_glosses, &mut glosses, &mut naive_pool);
                     if surface.mode == PreviewDealMode::Teach
                         && (surface.explanation.is_some() || surface.example.is_some())
                     {
@@ -223,7 +219,11 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                         if let Some(ht) =
                                             fb.surface.as_ref().and_then(|s| s.hint_text.as_deref())
                                         {
-                                            extract_glosses(ht, &mut glosses);
+                                            record_rendered_glosses(
+                                                ht,
+                                                prompt_glosses,
+                                                &mut glosses,
+                                            );
                                         }
                                     }
                                     Err(err) => {
@@ -241,8 +241,11 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                             placed = fs.placed_fragments.clone();
                                             if fb.completed {
                                                 if let Some(done) = &fs.completed_sentence {
-                                                    let chunks =
-                                                        surface_to_romaji_chunks(done, &glosses);
+                                                    let chunks = surface_to_romaji_chunks(
+                                                        done,
+                                                        &glosses,
+                                                        prompt_glosses,
+                                                    );
                                                     let existing = memory
                                                         .get(&view.context_signature)
                                                         .map(|m| m.chunks.clone());
@@ -292,8 +295,11 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                                         .as_ref()
                                                         .and_then(|s| s.revealed_answer.as_deref())
                                                     {
-                                                        let chunks =
-                                                            surface_to_romaji_chunks(ans, &glosses);
+                                                        let chunks = surface_to_romaji_chunks(
+                                                            ans,
+                                                            &glosses,
+                                                            prompt_glosses,
+                                                        );
                                                         if !chunks.is_empty() {
                                                             record_memory(
                                                                 &mut memory,
@@ -678,14 +684,55 @@ fn extract_naive_candidates(text: &str, pool: &mut BTreeSet<String>) {
     }
 }
 
-pub(crate) fn apply_glosses(text: &str, glosses: &BTreeMap<String, String>) -> String {
-    if glosses.is_empty() {
+fn record_rendered_glosses(
+    text: &str,
+    prompt_glosses: &mut BTreeMap<String, String>,
+    global_glosses: &mut BTreeMap<String, String>,
+) {
+    extract_glosses(text, prompt_glosses);
+    extract_glosses(text, global_glosses);
+}
+
+fn observe_surface_glosses(
+    surface: &PreviewPromptSurface,
+    prompt_glosses: &mut BTreeMap<String, String>,
+    global_glosses: &mut BTreeMap<String, String>,
+    naive_pool: &mut BTreeSet<String>,
+) {
+    for sup in &surface.support {
+        record_rendered_glosses(sup, prompt_glosses, global_glosses);
+        extract_naive_candidates(sup, naive_pool);
+    }
+    if let Some(hint) = &surface.hint_text {
+        record_rendered_glosses(hint, prompt_glosses, global_glosses);
+    }
+    if let Some(exp) = &surface.explanation {
+        record_rendered_glosses(exp, prompt_glosses, global_glosses);
+        extract_naive_candidates(exp, naive_pool);
+    }
+    if let Some(ex) = &surface.example {
+        record_rendered_glosses(ex, prompt_glosses, global_glosses);
+        extract_naive_candidates(ex, naive_pool);
+    }
+}
+
+pub(crate) fn apply_glosses(
+    text: &str,
+    fallback: &BTreeMap<String, String>,
+    prompt_override: &BTreeMap<String, String>,
+) -> String {
+    if fallback.is_empty() && prompt_override.is_empty() {
         return text.to_string();
     }
-    let mut keys: Vec<(&str, &str)> = glosses
-        .iter()
-        .map(|(k, v)| (k.as_str(), v.as_str()))
-        .collect();
+    let mut keys: Vec<(&str, &str)> = Vec::with_capacity(fallback.len() + prompt_override.len());
+    for (k, v) in prompt_override {
+        keys.push((k.as_str(), v.as_str()));
+    }
+    for (k, v) in fallback {
+        if !prompt_override.contains_key(k.as_str()) {
+            keys.push((k.as_str(), v.as_str()));
+        }
+    }
     keys.sort_by(|a, b| {
         b.0.chars()
             .count()
@@ -711,9 +758,10 @@ pub(crate) fn apply_glosses(text: &str, glosses: &BTreeMap<String, String>) -> S
 
 pub(crate) fn surface_to_romaji_chunks(
     text: &str,
-    glosses: &BTreeMap<String, String>,
+    fallback: &BTreeMap<String, String>,
+    prompt_override: &BTreeMap<String, String>,
 ) -> Vec<String> {
-    let replaced = apply_glosses(text, glosses);
+    let replaced = apply_glosses(text, fallback, prompt_override);
     let trimmed = replaced
         .trim()
         .trim_end_matches(['.', '\u{3002}', '!', '\u{FF01}', '?', '\u{FF1F}']);
@@ -747,10 +795,93 @@ mod tests {
             glosses.get("\u{4E00}").map(String::as_str),
             Some("\u{3077}")
         );
-        let replaced = apply_glosses("\u{4E00}\u{307D}\u{3071}\u{3002}", &glosses);
+        let empty = BTreeMap::new();
+        let replaced = apply_glosses("\u{4E00}\u{307D}\u{3071}\u{3002}", &glosses, &empty);
         assert_eq!(replaced, "\u{3077}\u{307D}\u{3071}\u{3002}");
-        let chunks = surface_to_romaji_chunks("\u{4E00}\u{307D}\u{3071}\u{3002}", &glosses);
+        let chunks = surface_to_romaji_chunks("\u{4E00}\u{307D}\u{3071}\u{3002}", &glosses, &empty);
         assert_eq!(chunks, vec!["pupopa"]);
+    }
+
+    #[test]
+    fn prompt_gloss_overlay_supersedes_global_and_prefers_support_over_example() {
+        let mut global = BTreeMap::new();
+        let mut naive = BTreeSet::new();
+        // Earlier prompt seeds global glosses (including a longer compound entry).
+        let mut prompt_a = BTreeMap::new();
+        let surface_a = PreviewPromptSurface {
+            mode: PreviewDealMode::Teach,
+            prompt: "SYM_A".to_string(),
+            explanation: None,
+            example: None,
+            support: vec![
+                "\u{4E00}\u{3071}\u{3074} (\u{307D}\u{3071}\u{3074})".to_string(),
+                "\u{4E00}\u{4E8C} (\u{306C}\u{306D})".to_string(),
+                "\u{4E09} (\u{307A}\u{3071})".to_string(),
+            ],
+            placed_fragments: Vec::new(),
+            more_needed: true,
+            hint_shown: false,
+            hint_text: None,
+        };
+        observe_surface_glosses(&surface_a, &mut prompt_a, &mut global, &mut naive);
+        assert_eq!(global.get("\u{4E00}").map(String::as_str), Some("\u{307D}"));
+
+        // Later prompt overrides the stem in `support` despite a conflicting sibling `example`.
+        let mut prompt_b = BTreeMap::new();
+        let surface_b = PreviewPromptSurface {
+            mode: PreviewDealMode::Teach,
+            prompt: "SYM_B".to_string(),
+            explanation: Some("\u{4E00} (\u{306C})".to_string()),
+            example: Some("\u{4E00}\u{3077} (\u{306C}\u{3077})".to_string()),
+            support: vec!["\u{4E00} (\u{3074})".to_string()],
+            placed_fragments: Vec::new(),
+            more_needed: true,
+            hint_shown: false,
+            hint_text: None,
+        };
+        observe_surface_glosses(&surface_b, &mut prompt_b, &mut global, &mut naive);
+
+        // Prompt B uses its own support reading, preserves the longer compound and
+        // non-colliding fallback entry, and does not poison global or prompt A.
+        assert_eq!(
+            apply_glosses(
+                "\u{4E00}\u{307A} \u{4E00}\u{4E8C} \u{4E09}\u{3002}",
+                &global,
+                &prompt_b
+            ),
+            "\u{3074}\u{307A} \u{306C}\u{306D} \u{307A}\u{3071}\u{3002}"
+        );
+        assert_eq!(
+            apply_glosses("\u{4E00}\u{307A}\u{3002}", &global, &prompt_a),
+            "\u{307D}\u{307A}\u{3002}"
+        );
+        assert_eq!(
+            apply_glosses("\u{4E00}\u{307A}\u{3002}", &global, &BTreeMap::new()),
+            "\u{307D}\u{307A}\u{3002}"
+        );
+
+        // A later Review deal with empty support preserves prompt B's cached override,
+        // and a prompt-specific hint can add an override without mutating global.
+        let review_b = PreviewPromptSurface {
+            mode: PreviewDealMode::Review,
+            prompt: "SYM_B".to_string(),
+            explanation: None,
+            example: None,
+            support: Vec::new(),
+            placed_fragments: Vec::new(),
+            more_needed: true,
+            hint_shown: true,
+            hint_text: Some("\u{4E09} (\u{3074}\u{307D})".to_string()),
+        };
+        observe_surface_glosses(&review_b, &mut prompt_b, &mut global, &mut naive);
+        assert_eq!(
+            surface_to_romaji_chunks("\u{4E00}\u{307A} \u{4E09}\u{3002}", &global, &prompt_b),
+            vec!["pipe", "pipo"]
+        );
+        assert_eq!(
+            surface_to_romaji_chunks("\u{4E09}\u{3002}", &global, &prompt_a),
+            vec!["pepa"]
+        );
     }
 
     #[test]

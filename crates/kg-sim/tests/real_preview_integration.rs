@@ -1126,3 +1126,343 @@ fn multi_item_blind_learner_surfaces_sibling_support_before_review_with_zero_non
     assert!(total_siblings_with_support > 0);
     assert!(total_reviews > 0);
 }
+
+fn make_symbolic_gloss_item(
+    id: &str,
+    lp: &str,
+    example: &str,
+    support: &[&str],
+    answer: &str,
+    slots: Value,
+) -> Value {
+    json!({
+        "id": id,
+        "target_lp": lp,
+        "explanation": format!("SYM_EXP_{id}"),
+        "example": example,
+        "prompt": format!("SYM_PROMPT_{id}"),
+        "support": support,
+        "hint": format!("SYM_HINT_{id}"),
+        "answer": answer,
+        "lattice": {
+            "lattice_id": format!("sym:{id}"),
+            "is_symbolic_fixture": true,
+            "register_policy": {"kind": "any"},
+            "terminal_punctuation": "\u{3002}",
+            "slots": slots,
+            "ordering": [],
+            "lp_bindings": []
+        }
+    })
+}
+
+fn run_blind_with_support_audit(bytes: &[u8], seed: u64, total_days: u64) -> RealPreviewBackend {
+    let backend =
+        RealPreviewBackend::from_pack_bytes(bytes, RealPreviewConfig::blind(seed)).unwrap();
+    let audit = Rc::new(RefCell::new(SupportExposureAudit {
+        introduced_sigs: BTreeSet::new(),
+        violations: Vec::new(),
+        reviews_seen: 0,
+        siblings_taught_with_support: 0,
+    }));
+    let mut proxy = SupportExposureProxy {
+        inner: backend,
+        audit: Rc::clone(&audit),
+    };
+    let params = BlindLearnerParams {
+        regime: AttendanceRegime::Regular5m,
+        total_days,
+        ..BlindLearnerParams::default()
+    };
+    let out = run_blind_preview_learner(&mut proxy, seed, &params);
+    assert!(
+        out.completed,
+        "seed {seed} failed: {:?}",
+        out.error_or_deadlock
+    );
+    let st = audit.borrow();
+    assert!(
+        st.violations.is_empty(),
+        "seed {seed} support-exposure violations: {:?}",
+        st.violations
+    );
+    assert!(st.reviews_seen > 0, "seed {seed} never reached Review");
+    drop(st);
+    let metrics = proxy.inner.real_metrics().unwrap();
+    assert_eq!(
+        metrics.direct_non_ascii_chars, 0,
+        "seed {seed} emitted non-ASCII chars directly"
+    );
+    proxy.inner
+}
+
+/// Regression for BUG-SIM-01 (2-way reading collision on one ideograph, mirroring
+/// `lp:lex.nani.what` vs `lp:gram.to-iu.called` using symbolic non-lexical tokens).
+#[test]
+fn blind_learner_handles_two_way_kanji_reading_collision_without_poisoning() {
+    let mut pack = synthetic_preview_pack();
+    pack["items"] = json!([
+        make_symbolic_gloss_item(
+            "k1_a/intro",
+            "lp:lex.sym_k1_a",
+            "SYM_EX_K1_A_INTRO",
+            &["\u{4E00}\u{3077} (\u{3071}\u{3074}\u{3077})"],
+            "\u{4E00}\u{3077}\u{3002}",
+            json!([{
+                "id": "S_K1_A0",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "R_K1_A0",
+                    "accepted_surfaces": ["\u{3071}\u{3074}\u{3077}", "\u{4E00}\u{3077}"],
+                    "canonical_display": "\u{4E00}\u{3077}",
+                    "probed_lps": ["lp:lex.sym_k1_a"]
+                }]
+            }]),
+        ),
+        make_symbolic_gloss_item(
+            "k1_a/probe",
+            "lp:lex.sym_k1_a",
+            "SYM_EX_K1_A_PROBE",
+            &["\u{4E00} (\u{3071}\u{3093})"],
+            "\u{4E00}\u{306D}\u{3002}",
+            json!([{
+                "id": "S_K1_A1",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "R_K1_A1",
+                    "accepted_surfaces": ["\u{3071}\u{3093}\u{306D}", "\u{4E00}\u{306D}"],
+                    "canonical_display": "\u{4E00}\u{306D}",
+                    "probed_lps": ["lp:lex.sym_k1_a"]
+                }]
+            }]),
+        ),
+        make_symbolic_gloss_item(
+            "k1_b/intro",
+            "lp:gram.sym_k1_b",
+            "SYM_EX_K1_B_INTRO",
+            &["\u{4E00} (\u{3071}\u{3093})"],
+            "\u{4E00}\u{306C}\u{3002}",
+            json!([
+                {
+                    "id": "S_K1_B0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "R_K1_B0",
+                        "accepted_surfaces": ["\u{3071}\u{3093}", "\u{4E00}"],
+                        "canonical_display": "\u{4E00}",
+                        "probed_lps": []
+                    }]
+                },
+                {
+                    "id": "S_K1_B1",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "R_K1_B1",
+                        "accepted_surfaces": ["\u{306C}"],
+                        "canonical_display": "\u{306C}",
+                        "probed_lps": ["lp:gram.sym_k1_b"]
+                    }]
+                }
+            ]),
+        ),
+        make_symbolic_gloss_item(
+            "k1_b/probe",
+            "lp:gram.sym_k1_b",
+            "SYM_EX_K1_B_PROBE",
+            &["\u{4E00} (\u{3071}\u{3093})"],
+            "\u{4E00}\u{307A}\u{3002}",
+            json!([
+                {
+                    "id": "S_K1_B2",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "R_K1_B2",
+                        "accepted_surfaces": ["\u{3071}\u{3093}", "\u{4E00}"],
+                        "canonical_display": "\u{4E00}",
+                        "probed_lps": []
+                    }]
+                },
+                {
+                    "id": "S_K1_B3",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "R_K1_B3",
+                        "accepted_surfaces": ["\u{307A}"],
+                        "canonical_display": "\u{307A}",
+                        "probed_lps": ["lp:gram.sym_k1_b"]
+                    }]
+                }
+            ]),
+        ),
+    ]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+
+    for seed in [1u64, 2u64] {
+        let backend = run_blind_with_support_audit(&bytes, seed, 90);
+        let oracle = backend.oracle_snapshot();
+        assert_eq!(oracle.durable_lps.len(), 2, "seed {seed} durable mismatch");
+        let fsrs = backend.fsrs_summaries();
+        for lp in ["lp:lex.sym_k1_a", "lp:gram.sym_k1_b"] {
+            let rec = fsrs
+                .get(lp)
+                .unwrap_or_else(|| panic!("seed {seed} missing FSRS record for {lp}"));
+            assert!(
+                rec.unaided_correct_count >= 2,
+                "seed {seed} {lp} stuck at unaided_correct={}",
+                rec.unaided_correct_count
+            );
+        }
+    }
+}
+
+/// Regression for BUG-SIM-01 (3-way stem collision with contrast near-misses on the
+/// poisoned readings, mirroring `lp:morph.te-form.godan-nu-bu-mu` +
+/// `lp:morph.irreg-kuru.core` using symbolic non-lexical tokens).
+#[test]
+fn blind_learner_handles_three_way_stem_collision_with_contrast_near_miss() {
+    let mut pack = synthetic_preview_pack();
+    pack["items"] = json!([
+        make_symbolic_gloss_item(
+            "k2_a/intro",
+            "lp:morph.sym_k2_a",
+            "SYM_EX_K2_A_INTRO",
+            &["\u{4E8C}\u{3071}\u{3074} (\u{307D}\u{3071}\u{3074})"],
+            "\u{4E8C}\u{3071}\u{3074}\u{3002}",
+            json!([{
+                "id": "S_K2_A0",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "R_K2_A0",
+                    "accepted_surfaces": ["\u{307D}\u{3071}\u{3074}", "\u{4E8C}\u{3071}\u{3074}"],
+                    "canonical_display": "\u{4E8C}\u{3071}\u{3074}",
+                    "probed_lps": ["lp:morph.sym_k2_a"]
+                }]
+            }]),
+        ),
+        make_symbolic_gloss_item(
+            "k2_b/intro",
+            "lp:morph.sym_k2_b",
+            "SYM_EX_K2_B_INTRO",
+            &["\u{4E8C}\u{3077} (\u{306C}\u{3077})"],
+            "\u{4E8C}\u{3077}\u{3002}",
+            json!([{
+                "id": "S_K2_B0",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "R_K2_B0",
+                    "accepted_surfaces": ["\u{306C}\u{3077}", "\u{4E8C}\u{3077}"],
+                    "canonical_display": "\u{4E8C}\u{3077}",
+                    "probed_lps": ["lp:morph.sym_k2_b"]
+                }]
+            }]),
+        ),
+        make_symbolic_gloss_item(
+            "k2_b/probe",
+            "lp:morph.sym_k2_b",
+            "\u{4E8C}\u{3077} (\u{306C}\u{3077})",
+            &["\u{4E8C} (\u{3074})"],
+            "\u{4E8C}\u{307A}\u{3071}\u{3002}",
+            json!([{
+                "id": "S_K2_B1",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [
+                    {
+                        "id": "R_K2_B1_CANON",
+                        "accepted_surfaces": ["\u{3074}\u{307A}\u{3071}", "\u{4E8C}\u{307A}\u{3071}"],
+                        "canonical_display": "\u{4E8C}\u{307A}\u{3071}",
+                        "probed_lps": ["lp:morph.sym_k2_b"]
+                    },
+                    {
+                        "id": "R_K2_B1_NM_A",
+                        "accepted_surfaces": ["\u{307D}\u{307A}\u{3071}"],
+                        "canonical_display": "\u{307D}\u{307A}\u{3071}",
+                        "is_contrast_near_miss": true,
+                        "contrast_failed_lps": ["lp:morph.sym_k2_b"],
+                        "contrast_code": "negative_invalid",
+                        "probed_lps": []
+                    },
+                    {
+                        "id": "R_K2_B1_NM_B",
+                        "accepted_surfaces": ["\u{306C}\u{307A}\u{3071}"],
+                        "canonical_display": "\u{306C}\u{307A}\u{3071}",
+                        "is_contrast_near_miss": true,
+                        "contrast_failed_lps": ["lp:morph.sym_k2_b"],
+                        "contrast_code": "negative_invalid",
+                        "probed_lps": []
+                    }
+                ]
+            }]),
+        ),
+        make_symbolic_gloss_item(
+            "k2_b/delayed_1",
+            "lp:morph.sym_k2_b",
+            "SYM_EX_K2_B_D1",
+            &["\u{4E8C}\u{307A} (\u{306C}\u{307A})"],
+            "\u{4E8C}\u{307A}\u{3002}",
+            json!([{
+                "id": "S_K2_B2",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "R_K2_B2",
+                    "accepted_surfaces": ["\u{306C}\u{307A}", "\u{4E8C}\u{307A}"],
+                    "canonical_display": "\u{4E8C}\u{307A}",
+                    "probed_lps": ["lp:morph.sym_k2_b"]
+                }]
+            }]),
+        ),
+    ]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+
+    for seed in [1u64, 2u64] {
+        let backend = run_blind_with_support_audit(&bytes, seed, 90);
+        let oracle = backend.oracle_snapshot();
+        assert_eq!(oracle.durable_lps.len(), 2, "seed {seed} durable mismatch");
+        let fsrs = backend.fsrs_summaries();
+        for lp in ["lp:morph.sym_k2_a", "lp:morph.sym_k2_b"] {
+            let rec = fsrs
+                .get(lp)
+                .unwrap_or_else(|| panic!("seed {seed} missing FSRS record for {lp}"));
+            assert!(
+                rec.unaided_correct_count >= 2,
+                "seed {seed} {lp} stuck at unaided_correct={}, unaided_error={}",
+                rec.unaided_correct_count,
+                rec.unaided_error_count
+            );
+            assert!(
+                rec.unaided_error_count < 10,
+                "seed {seed} {lp} collapsed with unaided_error={}",
+                rec.unaided_error_count
+            );
+        }
+    }
+}
