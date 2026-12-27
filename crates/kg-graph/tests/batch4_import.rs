@@ -69,7 +69,7 @@ const EXPECTED_TAIL_LP_IDS: [&str; 4] = [
 ];
 
 const EXPECTED_B4_LEARNING_POINTS_SHA256: &str =
-    "8aee7b81bff53792ce6b5b60831a0f8258c4b32c91162b24c8ff127326d5fb4f";
+    "4231ca2a11826d5388bdb120646e1dbd314b99a00b98960df1614c2744525508";
 const EXPECTED_B4_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B4_ID_CROSSWALK_SHA256: &str =
@@ -91,7 +91,7 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:lex.douzo.please",
-        sha256: "edfb36d335d4758c9babe271aa09d7da841dcd2a44d477564c0f676216dde097",
+        sha256: "13b70519c56bddcab1ad205c2142c88ac7687f3a095745ddfe4c642eb74aa0f4",
         strings: 558,
         chars: 7_561,
     },
@@ -103,9 +103,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.kara.because",
-        sha256: "b7042c6b981ef32e90cedba878fe9a1395cf21ace90c92f091389cb6edd1734f",
-        strings: 859,
-        chars: 10_229,
+        sha256: "d00e5395737df0b514b99ffa7a57de0d44635113b84e7e8fa37627443e69af59",
+        strings: 860,
+        chars: 10_238,
     },
     LpPin {
         id: "lp:morph.neg-te.nakute",
@@ -163,9 +163,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.kurai.to-the-extent",
-        sha256: "4c05aab1b75b711ad8870fdf8481a70ffc2ffcdcfe9a5c95228138b47767a31f",
-        strings: 832,
-        chars: 10_344,
+        sha256: "e3a01a42af5c96efa1ccaa4946a3329da2046a296d42a41ed47612448896390d",
+        strings: 833,
+        chars: 10_353,
     },
     LpPin {
         id: "lp:gram.ka-to-iu-to.posed-question",
@@ -181,15 +181,15 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.wa.grudging-yes",
-        sha256: "4501d6bb8ceeae057a9e3b046cd3c1a8c65250ea5aeeb6dbcfebbd8feaf67ad4",
-        strings: 814,
-        chars: 10_219,
+        sha256: "a9d6abf76882835c263638dd5728b98ceb26fd193b631bbf2ef42aaa19a6a17f",
+        strings: 815,
+        chars: 10_228,
     },
     LpPin {
         id: "lp:gram.kaneru.unable-to-politely",
-        sha256: "4ca804338d1bde7636e6a58cfcf59d7c7cf1af96a447c746c14784ef31d97a31",
+        sha256: "212b360b92871ae975ba7ac059c1802635368ec0a73c8ddf09cf7da18d9e501d",
         strings: 740,
-        chars: 9_889,
+        chars: 9_893,
     },
     LpPin {
         id: "lp:gram.zu-ni-wa-irarenai.cannot-help",
@@ -235,7 +235,7 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.te-mo-sashitsukae-nai.no-problem",
-        sha256: "bc2f7f443fadc497e7fbe3cf577fc1972bcc1daaa8ba0db51c9ec4fa2f6c4fbe",
+        sha256: "02000018035af3ddc91015b31400f942b88ca92085fe7fe73c7c5182fba6dd49",
         strings: 941,
         chars: 12_400,
     },
@@ -1239,8 +1239,13 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
     );
     assert_eq!(prov["review_verdicts_sha256"], B4_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B4_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(
+        prov["hygiene_sweep_b0_b9"]["mechanical_non_prose_only"],
+        true
+    );
+    assert_eq!(prov["hygiene_sweep_b0_b9"]["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 26);
     assert_eq!(prov["sentences_count"], 104);
@@ -1269,8 +1274,8 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 21_252);
-    assert_eq!(char_count, 267_429);
+    assert_eq!(str_count, 21_255);
+    assert_eq!(char_count, 267_460);
 
     let lps = doc["learning_points"]
         .as_array()

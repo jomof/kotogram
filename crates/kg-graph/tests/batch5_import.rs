@@ -74,15 +74,17 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
     ("lp:gram.passive.adversative-indirect", "starter"),
 ];
 
-const EXPECTED_TAIL_LP_IDS: [&str; 4] = [
+const EXPECTED_TAIL_LP_IDS: [&str; 6] = [
     "lp:gram.biru.having-the-air-of",
+    "lp:gram.makuru.nonstop",
     "lp:gram.ni-taenai.painful-to-witness",
     "lp:gram.ni-taeru.good-enough-to",
     "lp:gram.ni-tarinai.not-worth",
+    "lp:gram.wo-fumaete.taking-account",
 ];
 
 const EXPECTED_B5_LEARNING_POINTS_SHA256: &str =
-    "d39d6409f8c5f464bc03a841a094bc69f9068208f151b49d94d0afef1f548c47";
+    "30a907be8b6d596dd7d49901f526f4b934ab143bc9df347660b3f8da304f8c18";
 const EXPECTED_B5_RULES_SHA256: &str =
     "52bd7effbcf1b8380ce7ff8f1ce018c0a6bd71c190ca35a7142b100f70fdc2a9";
 const EXPECTED_B5_ID_CROSSWALK_SHA256: &str =
@@ -146,9 +148,9 @@ const EXPECTED_B5_LP_PINS: [LpPin; 30] = [
     },
     LpPin {
         id: "lp:lex.daitai.roughly",
-        sha256: "ed1ca1677f3004a2715bb05282bec8fb9ea309c79152ec528ce124054a596c9c",
+        sha256: "4ef1fd840ec5d6d4ea50cee0a84d139aba6406a892ba1eb53fd913beb0d2a8c6",
         strings: 774,
-        chars: 9_367,
+        chars: 9_373,
     },
     LpPin {
         id: "lp:disc.daitai.exasperated-root",
@@ -224,9 +226,9 @@ const EXPECTED_B5_LP_PINS: [LpPin; 30] = [
     },
     LpPin {
         id: "lp:gram.dake-no-koto-wa-aru.lives-up-to",
-        sha256: "16cb37051e13f5f0d2c757e6b44afaaec18d6b9c365f90602b49fac47efc7b02",
+        sha256: "ac3491ca5ff3817bf754e25587305a51345e9e0ac9479ba7b3409eaad639b51f",
         strings: 1_123,
-        chars: 14_001,
+        chars: 14_025,
     },
     LpPin {
         id: "lp:gram.te-wa-irarenai.cannot-afford",
@@ -260,7 +262,7 @@ const EXPECTED_B5_LP_PINS: [LpPin; 30] = [
     },
     LpPin {
         id: "lp:gram.wo-fumaete.taking-account",
-        sha256: "9b0e944f8a46ea3b2a9a355db083bada1a78cd053bced85bd7a19196b2ed2480",
+        sha256: "a8d66eb067ebb00657a1a1b7e163e2a6ff58db4a3aeee2d892012bcfa525ebf7",
         strings: 1_018,
         chars: 12_687,
     },
@@ -272,7 +274,7 @@ const EXPECTED_B5_LP_PINS: [LpPin; 30] = [
     },
     LpPin {
         id: "lp:gram.makuru.nonstop",
-        sha256: "c5294e5c151e61d4ec056b2760af5c7c69ba42bf05c565d155c07127a8bf42bb",
+        sha256: "ff2c013ea09e298ac8b1e7f4dcb6f033892106f2d0665a8e9f55e404344529fe",
         strings: 814,
         chars: 10_402,
     },
@@ -1641,8 +1643,13 @@ fn batch5_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
     assert_eq!(prov["review_verdicts_sha256"], B5_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B5_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(
+        prov["hygiene_sweep_b0_b9"]["mechanical_non_prose_only"],
+        true
+    );
+    assert_eq!(prov["hygiene_sweep_b0_b9"]["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 30);
     assert_eq!(prov["sentences_count"], 120);
@@ -1676,7 +1683,7 @@ fn batch5_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 24_879);
-    assert_eq!(char_count, 305_207);
+    assert_eq!(char_count, 305_237);
 
     let lps = doc["learning_points"]
         .as_array()

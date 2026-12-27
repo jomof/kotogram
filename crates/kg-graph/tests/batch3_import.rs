@@ -69,7 +69,7 @@ const EXISTING_STAGED_PACKS: [&str; 8] = [
 ];
 
 const EXPECTED_B3_LEARNING_POINTS_SHA256: &str =
-    "d5d5a463e2f10824903fbbdbdb723ab16919cfb8d96804899b97bedc0cfa3541";
+    "b0fea7f113c06027c022f1152e3bb1aa99022d1f17c2f7e0a718098a97555b26";
 const EXPECTED_B3_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B3_ID_CROSSWALK_SHA256: &str =
@@ -85,9 +85,9 @@ struct LpPin {
 const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     LpPin {
         id: "lp:lex.dore.which-one",
-        sha256: "1138dad3673f60fd120c4373ed48699cd25822c2a91c6c13685e4878d4f38539",
+        sha256: "ea75aca2a69b9211b3b8af9737570b1c8f14fbecef2d13397cc1e346c08605ef",
         strings: 627,
-        chars: 7_518,
+        chars: 7_520,
     },
     LpPin {
         id: "lp:gram.ni.frequency-ratio",
@@ -109,9 +109,9 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.yori.comparative",
-        sha256: "6b656a9883376dfda69fd4340c5d9588c1d4ce7488b3b2b21579a5b7da8a3b7d",
-        strings: 812,
-        chars: 9_209,
+        sha256: "85df4ba671dfd5e9678c937f9cd3a1f2b04170e830303ea45cb592ddcd0e672a",
+        strings: 813,
+        chars: 9_218,
     },
     LpPin {
         id: "lp:lex.jibun-de.by-own-effort",
@@ -133,9 +133,9 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.nikui.hard-to-do",
-        sha256: "9eba0b888bb4603007253e998f363a72cf82ab345a24bf9fff2844f77abdfb70",
-        strings: 707,
-        chars: 8_439,
+        sha256: "ad611924bfab58315f1da3100f0021c7962ad52e390d2912e8f98e6539a6a693",
+        strings: 708,
+        chars: 8_448,
     },
     LpPin {
         id: "lp:gram.te-shikata-ga-nai.unbearably",
@@ -169,27 +169,27 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:lex.nao.even-more",
-        sha256: "1bb42ee227d3a970f594787b7468241a5209919f10ce145ee8165169918d6cca",
-        strings: 783,
-        chars: 8_782,
+        sha256: "9f0f82dd2155d6c003f10ea9918a38387881965f0a9c99371b9726213623c3ba",
+        strings: 785,
+        chars: 8_800,
     },
     LpPin {
         id: "lp:disc.nao.supplementary-note",
-        sha256: "1ad1d06cac8e1d30caa1168d535b68a8040cbf3a482f2740e67b969f81a8d8fb",
+        sha256: "9f5d2ece8afafd7eaee0496cd690c8be85a3a85fdad94d2d97fa37097d0d83af",
         strings: 673,
-        chars: 9_101,
+        chars: 9_105,
     },
     LpPin {
         id: "lp:gram.mo-ba-mo.on-top-of-that",
-        sha256: "3f9329f8a0abe65a1f0c4fa77a76d731595f36ee6c7f2280a265837f9b804845",
+        sha256: "d942cc0fa4c310957a63d991e8fb75876d8e0cd7f2eac6ad7c6a8f8e54109e0d",
         strings: 1_034,
         chars: 12_273,
     },
     LpPin {
         id: "lp:lex.ten.aspect",
-        sha256: "1631554a737a46301612c99487dafd74c421785a45345f0e27715337538850b8",
+        sha256: "845bf2b29ab6c20b17800a5f4ecb17ccee5dacd0ce962ee1ee6966a7f4768217",
         strings: 856,
-        chars: 10_044,
+        chars: 10_048,
     },
     LpPin {
         id: "lp:gram.mama-ni.as-one-feels",
@@ -205,9 +205,9 @@ const EXPECTED_B3_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.nari-nari.either-suggestion",
-        sha256: "1432e5deec6a5707505f6241901482ee6f45f8b683e5262719d00d6417d83a1d",
+        sha256: "09025ada4bcb4d0540331fefe29be821621519ea987471d5d8a15ac335ee3f96",
         strings: 1_066,
-        chars: 13_021,
+        chars: 13_030,
     },
     LpPin {
         id: "lp:gram.juju.ageru-yaru",
@@ -1369,8 +1369,8 @@ fn batch3_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 18_233);
-    assert_eq!(char_count, 226_728);
+    assert_eq!(str_count, 18_237);
+    assert_eq!(char_count, 226_783);
 
     let lps = doc["learning_points"]
         .as_array()

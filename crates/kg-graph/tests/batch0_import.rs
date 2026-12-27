@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "26eb571df8bbe0bd8e0901ec33c70ba9fc2cea5ffd8c7feeefd7381de7d1b616";
+    "9c271e10a9b917c98dc34dda7687d91d9662bc8370c10e1a5fa1fd68492dca4a";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -62,7 +62,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:morph.i-adj.kunai-negative",
-        "de7c22a5b07f11a2cddc4a285bb8d980e76e8a9857a00ceccd7e823bd1572253",
+        "909a2e6cf38e931f21c2ffa7fc081d4b2f1cfcd2a46764205ee42f9e7e016bc8",
     ),
     (
         "lp:gram.ga-jouzu.good-at",
@@ -74,7 +74,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.no.noun-link",
-        "8941fd42161bbfebfd5335dc98bc240882135e16d3cc474ccce3324183a59bb9",
+        "faf6c6c87877da34a2c999474d591c4d2a95a738fac981febc3212887673d2c5",
     ),
     (
         "lp:gram.ni.passive-agent",
@@ -94,7 +94,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te-yo.pressing-request",
-        "6f75f6950b1cb428cb28d4f84f6cc7c9cc3dd1f2418a346b15ebca1882194484",
+        "a34a4362b70948ead15d0e8db6f335ae3911cf254352a7b1fd94155bc4be4dae",
     ),
     (
         "lp:gram.te-ne.gentle-reminder",
@@ -118,7 +118,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.no.nominalizer",
-        "de80611b5cae5f438eb156a08abcaa62523f0e0dfb14d69c11e8932c1a02a2ea",
+        "bd91f5284416bb255b5c0b3571f0cfc50cd471b3b811eb6bbfadca127ea8980d",
     ),
     (
         "lp:gram.passive.adversative-indirect",
@@ -126,7 +126,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.passive.possessor",
-        "162bdff9eb65a4bb9da6ead1a7755b7128aa1322fc9e9bd2a86a6402efea885e",
+        "fab77b777455c0cefa765e723fe57090c4188e0de36224c4167cdecabb061be1",
     ),
     (
         "lp:disc.wa.sentence-final",
@@ -142,7 +142,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.tokoro-wo.caught-mid-scene",
-        "a0e8fa057393229423064ffce952a6873a0451b1cfa6262fb9cfbfeb543f5f5a",
+        "0d4add4277438c4409bf07dbf3eaadad74ad07b02f69e75a6cd5d387eec4c5ef",
     ),
     (
         "lp:disc.tokoro-wo.apologetic-preface",
@@ -150,11 +150,11 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.tokoro-wo.contrary-to-norm",
-        "f6274e4673a2dfaa79553732a4516508c6c9c4ffb983b24960b3dc49f1659a8d",
+        "4be36fd06d92a2b67f00fc6b924bafe2edcb994cc7cea1a59b8537d74bbc906c",
     ),
     (
         "lp:gram.ka-to-iu-to.not-necessarily",
-        "c1b8ae424086329200baf515986bf2fe4863c97910a9b7ae41fef3e9c3bf9920",
+        "e9b1daeea86eacd2b0a7ffdc5e91b112a4b852cad695dd539761b6a11cbd3a11",
     ),
     (
         "lp:morph.na-adj.mi.felt-quality",
@@ -162,11 +162,11 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-match",
-        "af7699b3367705db284ca2b1bdfed4b06dca4482380cbc5193891be93c3562fa",
+        "6e5a5db6862a78551ccf1f0759e6a2c0e360be34067782c73ea99b4dbe16a7e8",
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-need",
-        "7a41bf3ef1ac5e512523876777162685224fc6868e8ff0a0c6914bc1a0a3947f",
+        "3b96910e9302e142f65c81938859d4fccfad30978a7c360bd618dcaf5fe6a3d1",
     ),
     (
         "lp:gram.ni-saishite.on-occasion",
@@ -174,7 +174,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.to-ittemo-kagon-de-wa-nai",
-        "c36242fdbf9cbf300adff5b219aa1896d390db0618a1ab89b731e5cf54f8219f",
+        "72e85e9f6a3c0b3ac1a3d5ef93e63a65b43cc882861e882a0acf07276a55abb9",
     ),
     (
         "lp:gram.taru-ya.when-it-comes-to",
@@ -757,6 +757,11 @@ fn batch0_staged_content_matches_pinned_verbatim_opus_digests() {
     );
     assert_eq!(rec["counts"]["content_alias_refs_migrated"], 105);
     assert_eq!(rec["counts"]["graph_alias_refs_migrated"], 39);
+    let hyg = &prov["hygiene_sweep_b0_b9"];
+    assert_eq!(hyg["mechanical_non_prose_only"], true);
+    assert_eq!(hyg["prose_characters_edited"], 0);
+    assert_eq!(hyg["rules_preserved_verbatim"], true);
+    assert_eq!(hyg["id_crosswalk_preserved_verbatim"], true);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 34);
     assert_eq!(prov["sentences_count"], 136);

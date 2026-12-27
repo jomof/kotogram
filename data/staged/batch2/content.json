@@ -167,30 +167,30 @@
   "legacy_prose_copied": false,
   "learning_points_count": 24,
   "sentences_count": 96,
-  "learning_points_canonical_sha256": "688f20c23f0f8cf79284d9380e6125c694f0e3cfb054c2e36540ccc21a9c80fe",
+  "learning_points_canonical_sha256": "2de39fe5840962c8cd06f658af5d1f83c1d151cb04f15af3782f13aa55f11fde",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "f5f10309f6c98b3c54bb46b96a52093ea2ecd47835280b5c6932aaa47c9a5b80",
   "per_lp_canonical_sha256": {
    "lp:lex.koko.here": "1e9d57a57f7b42b0db8f1eab9fc7b7e0321e9f58f53baa54e8999e8af0cb0855",
-   "lp:lex.asoko.over-there": "31b92de8d3433b4d2637d8354804bd961aba796cb063fbf99cb8fa333221debc",
-   "lp:lex.kore.this-thing": "7a9a84a3781af3df55d797b8d4fc169847c6e87b50fc4a06e50adbb1e3ca7c2e",
-   "lp:lex.sore.that-thing": "75d26f98017bfa37059b4182538c924df37cc07e897932d52a4bd2cdc490324f",
+   "lp:lex.asoko.over-there": "a927a053f946ac145fcdcceb21d0e04f3ce9831f246a2b16ff8eed9598e649d0",
+   "lp:lex.kore.this-thing": "13fa3a08c52201a556da8a73d289752b2a28b59899d2fecd517144e8edaeb4d2",
+   "lp:lex.sore.that-thing": "62301bbeeaeab6e058fa43001e63c237b46ba1bf57d169b9ddc4c7c66ca95dab",
    "lp:lex.sore.that-just-said": "9beeeabee94c62b514714d8c3701dc9f062308ed271c2b5283413c23e6dd2146",
    "lp:lex.konna-ni.this-much": "f9bc1491cf1bc264f5c7721d8333115fa103cffa2e2e76c4ee7c9e6846b877eb",
    "lp:gram.te.cause-consequence": "0dbeed945718ee985c764d9267d754566d67a868aed6c50ff45b4762dd4bde22",
-   "lp:gram.te-mo-kamawanai.dont-mind": "b2dd22dc4d3a1b1e05ce0c0ea31c10a961de20b7565b623198bf5b877d9e642f",
+   "lp:gram.te-mo-kamawanai.dont-mind": "725b0981e69452c861aa51015bc74b297dd193995c896aebd8e814aaf0ab22d6",
    "lp:gram.to-tomo-ni.together-with": "19eb92f180608ec099e26c13ed723dec72ab615fa99e4ab5baface62f4fcae5b",
    "lp:gram.to-tomo-ni.in-step-with": "4edbcc08dc606f2a7fed997a9fb7a235424af6f1c3fea42d50c2a398eef0f14f",
    "lp:gram.to-tomo-ni.and-at-once": "725e5cf8bac8aa872855ac7c00bd6487b68f6fb925ce629362fbd6e5a54e8a09",
    "lp:lex.iri.containing": "21d6142976e793425fe1c293a02717368c7b94069983decc6d004e7de0d6607a",
-   "lp:lex.inai.within": "f3476738d0187019894305e96db6122df6afe61bb2a3b827c59957813b496f2c",
+   "lp:lex.inai.within": "c9ec96262091d4635fa63e88019f09dc57ab0e218e504425ba33e8492792c6f4",
    "lp:gram.darou-ni.if-only": "cfee75ee40ba5977ffbbbade5ecb1ad8553d989c345220d9f2cf6e667620d513",
    "lp:gram.koto.written-rule": "067177d540f6814a35c8665cebde4ae5689d010ebc682bfb33d93f3d60c7d873",
    "lp:gram.to-suru.suppose": "71d6eab5b0d5172ed4e178817d5e773a76a0cab7fcfbdfaee154d7ae43c58e50",
-   "lp:gram.to-suru.stipulate": "e5e5ceb47e014450f642f7842de9717aca039bb5cf161f88046f76529c3af3bc",
+   "lp:gram.to-suru.stipulate": "120ad7ee92d60173e572a4a5bd3b5f89c4fcdd26dcc23e733345e801c88ae16c",
    "lp:gram.you.way-of-doing": "be71c27f8ce2609f96cf1ff5d4d7e3017d896200bfab2c8118a387d0e4075fcb",
    "lp:lex.seizei-no-tokoro.at-the-very-most": "8443e8d1e7007290cc5d782c556025e74b2b693073cd9a652b70653765dc7b42",
-   "lp:gram.mo-ba-mo.some-and-others": "68020cfaabb38ead13bceb5625baf5d32d8d997aa9634e940415fec5bc7ee4d5",
+   "lp:gram.mo-ba-mo.some-and-others": "ddafa3ef981afe49d27d02b0021355323a4e735c272f8b2aa4679c2e949ae8ad",
    "lp:gram.to-iu.every-single": "74bd76b0cb158a043c60e1929f231f1464572e59fba6a0212f23d0895aa2fa14",
    "lp:gram.ni-shite.at-once-both": "879a1ebbdb82bb79b1626a9facc1ab93a72250f5cbbc01b23acccc12233fadd8",
    "lp:gram.ni-shite.as-luck-has-it": "12c51a96584ff749405a46e18a685381c5e9eed78180b7e5ef85f11147dc84b2",
@@ -271,6 +271,31 @@
      "alt.slot.lps": 2,
      "confusables": 1
     }
+   }
+  },
+  "hygiene_sweep_b0_b9": {
+   "applied_by": "hygiene-sweep-b0-b9",
+   "lease": "lse_163",
+   "fence": 163,
+   "mechanical_non_prose_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "triage_report_sha256": "ca928764baece90c967049d521e7c3139ea3d3f1e619e5231e7cdb10722859c4",
+   "triage_data_sha256": "d897ab475ec47b4c1d1480646692abc87ed679d316d7f70feaa2a9e5b515ee07",
+   "pre_hygiene_content_sha256": "a6223e2e64a7fe6429ac728c588bac031b12c471350e6e3010930a5de64b21a8",
+   "pre_hygiene_lp_graph_sha256": "bc2d7504773d85cde35b1a3e67fe3798796315e05a12c284d9ef664d749a9b06",
+   "pre_hygiene_learning_points_canonical_sha256": "688f20c23f0f8cf79284d9380e6125c694f0e3cfb054c2e36540ccc21a9c80fe",
+   "lps_changed": 7,
+   "lps_unchanged": 17,
+   "counts": {
+    "pw_b4_1_slots": 9,
+    "pw_b4_1_canon_support_lps": 2,
+    "pw_b6_1_b8_2_n1_is_tail_lps": 1,
+    "pw_b8_1_dec_1_slots": 6,
+    "pw_b8_1_dec_1_canon_support_lps": 2,
+    "pw_b8_1_dec_1_graph_prompt_refs": 2,
+    "pw_b8_1_dec_1_graph_top_edits": 1
    }
   }
  },
@@ -2975,7 +3000,8 @@
         10,
         12
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       },
@@ -3014,7 +3040,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.no.noun-link",
@@ -3120,7 +3147,8 @@
           10,
           12
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -3247,7 +3275,8 @@
           10,
           12
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -4012,7 +4041,8 @@
           7,
           9
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -5713,7 +5743,8 @@
         9,
         11
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       },
@@ -5747,7 +5778,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.ka.question",
@@ -5872,7 +5904,8 @@
           9,
           11
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -5994,7 +6027,8 @@
           10,
           12
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -11262,7 +11296,8 @@
           8,
           10
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -11379,7 +11414,8 @@
           11,
           13
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -21797,7 +21833,7 @@
         6
        ],
        "lps": [
-        "lp:gram.de.scope-limit"
+        "lp:gram.de.within-range"
        ]
       },
       {
@@ -21870,7 +21906,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.scope-limit",
+       "lp": "lp:gram.de.within-range",
        "delivery": "on_screen_gloss",
        "source": "batch0_debt"
       },
@@ -21943,7 +21979,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -22029,7 +22065,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -29722,7 +29758,7 @@
         6
        ],
        "lps": [
-        "lp:gram.de.scope-limit"
+        "lp:gram.de.within-range"
        ]
       },
       {
@@ -29864,7 +29900,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.scope-limit",
+       "lp": "lp:gram.de.within-range",
        "delivery": "on_screen_gloss",
        "source": "batch0_debt"
       },
@@ -29952,7 +29988,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -30103,7 +30139,7 @@
           6
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -33479,7 +33515,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {

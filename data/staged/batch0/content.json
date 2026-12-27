@@ -36,7 +36,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 34,
   "sentences_count": 136,
-  "learning_points_canonical_sha256": "26eb571df8bbe0bd8e0901ec33c70ba9fc2cea5ffd8c7feeefd7381de7d1b616",
+  "learning_points_canonical_sha256": "9c271e10a9b917c98dc34dda7687d91d9662bc8370c10e1a5fa1fd68492dca4a",
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
   "renyou_stem_migration": {
    "applied_by": "migrate-renyou",
@@ -126,6 +126,32 @@
      "slot.lps": 20,
      "support_lps": 20
     }
+   }
+  },
+  "hygiene_sweep_b0_b9": {
+   "applied_by": "hygiene-sweep-b0-b9",
+   "lease": "lse_163",
+   "fence": 163,
+   "mechanical_non_prose_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "triage_report_sha256": "ca928764baece90c967049d521e7c3139ea3d3f1e619e5231e7cdb10722859c4",
+   "triage_data_sha256": "d897ab475ec47b4c1d1480646692abc87ed679d316d7f70feaa2a9e5b515ee07",
+   "pre_hygiene_content_sha256": "819745472976790f1ccdfc64a30bd269b46a8607971dd3ac9465292373c7382e",
+   "pre_hygiene_lp_graph_sha256": "c0875981a5881c2c7212e9de1fa701719c30fb3a5325e6aafe92e9f2b10a9ca1",
+   "pre_hygiene_learning_points_canonical_sha256": "26eb571df8bbe0bd8e0901ec33c70ba9fc2cea5ffd8c7feeefd7381de7d1b616",
+   "lps_changed": 11,
+   "lps_unchanged": 23,
+   "counts": {
+    "pw_b4_1_slots": 13,
+    "pw_b4_1_canon_support_lps": 3,
+    "dec_1_slots": 3,
+    "dec_1_support_refs": 2,
+    "dec_1_graph_refs": 2,
+    "dec_3_content_refs": 13,
+    "dec_3_graph_refs": 4,
+    "pw_b6_1_b8_2_n1_is_tail_lps": 2
    }
   }
  },
@@ -2382,7 +2408,8 @@
           10,
           12
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -2476,7 +2503,8 @@
         10,
         12
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       }
@@ -2485,7 +2513,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.wa.topic",
@@ -2892,7 +2921,8 @@
           8,
           10
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -3149,7 +3179,8 @@
           12,
           14
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -6704,7 +6735,7 @@
           5
          ],
          "lps": [
-          "lp:gram.no.pronoun-one"
+          "lp:gram.no.owner-only"
          ]
         },
         {
@@ -6721,7 +6752,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.no.pronoun-one"
+        "lp:gram.no.owner-only"
        ]
       },
       {
@@ -14114,7 +14145,7 @@
         3
        ],
        "lps": [
-        "lp:gram.no.pronoun-one"
+        "lp:gram.no.owner-only"
        ]
       },
       {
@@ -14175,7 +14206,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.no.pronoun-one",
+       "lp": "lp:gram.no.owner-only",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -14241,7 +14272,7 @@
           3
          ],
          "lps": [
-          "lp:gram.no.pronoun-one"
+          "lp:gram.no.owner-only"
          ]
         },
         {
@@ -23613,7 +23644,8 @@
           12,
           14
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -25368,7 +25400,7 @@
      "axis": "own_thing_versus_whole_event"
     },
     {
-     "lp": "lp:gram.te-morau.have-done",
+     "lp": "lp:gram.juju.te-morau-itadaku",
      "relation": "false_friend",
      "axis": "unasked_versus_favour"
     }
@@ -26994,7 +27026,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b0.gram.passive.possessor/probe",
-     "confused_with": "lp:gram.te-morau.have-done",
+     "confused_with": "lp:gram.juju.te-morau-itadaku",
      "why": "てもらう makes it a favour you asked for.",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -33168,7 +33200,7 @@
         14
        ],
        "lps": [
-        "lp:gram.te-morau.have-done"
+        "lp:gram.juju.te-morau-itadaku"
        ]
       },
       {
@@ -33180,7 +33212,7 @@
         17
        ],
        "lps": [
-        "lp:gram.te-morau.have-done",
+        "lp:gram.juju.te-morau-itadaku",
         "lp:morph.renyou.stem.godan"
        ]
       },
@@ -33209,7 +33241,7 @@
        "source": "p1_pack"
       },
       {
-       "lp": "lp:gram.te-morau.have-done",
+       "lp": "lp:gram.juju.te-morau-itadaku",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -33521,7 +33553,7 @@
           13
          ],
          "lps": [
-          "lp:gram.te-morau.have-done"
+          "lp:gram.juju.te-morau-itadaku"
          ]
         },
         {
@@ -33533,7 +33565,7 @@
           16
          ],
          "lps": [
-          "lp:gram.te-morau.have-done",
+          "lp:gram.juju.te-morau-itadaku",
           "lp:morph.renyou.stem.godan"
          ]
         },
@@ -35097,7 +35129,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "overlaps_with": [],
    "legacy_lead": {
@@ -35335,7 +35367,7 @@
         24
        ],
        "lps": [
-        "lp:gram.te-morau.have-done",
+        "lp:gram.juju.te-morau-itadaku",
         "lp:morph.renyou.stem.godan"
        ]
       },
@@ -35359,7 +35391,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:gram.te-morau.have-done",
+       "lp": "lp:gram.juju.te-morau-itadaku",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -35537,7 +35569,7 @@
           22
          ],
          "lps": [
-          "lp:gram.te-morau.have-done",
+          "lp:gram.juju.te-morau-itadaku",
           "lp:morph.renyou.stem.godan"
          ]
         },
@@ -35690,7 +35722,7 @@
           24
          ],
          "lps": [
-          "lp:gram.te-morau.have-done",
+          "lp:gram.juju.te-morau-itadaku",
           "lp:morph.renyou.stem.godan"
          ]
         },
@@ -37091,13 +37123,13 @@
           23
          ],
          "lps": [
-          "lp:gram.te-morau.have-done",
+          "lp:gram.juju.te-morau-itadaku",
           "lp:morph.plain-past.godan-u-tsu-ru"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:gram.te-morau.have-done",
+        "lp:gram.juju.te-morau-itadaku",
         "lp:morph.plain-past.godan-u-tsu-ru"
        ]
       }
@@ -37389,7 +37421,8 @@
         20,
         22
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       }
@@ -37403,7 +37436,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.ga.subject",
@@ -37591,7 +37625,8 @@
           22,
           24
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -38087,7 +38122,8 @@
           16,
           18
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -40995,7 +41031,8 @@
           6,
           8
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -41745,7 +41782,8 @@
         11,
         13
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       },
@@ -41809,7 +41847,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.ga.but",
@@ -41901,7 +41940,8 @@
           11,
           13
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -42035,7 +42075,8 @@
           11,
           13
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -42155,7 +42196,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "overlaps_with": [],
    "legacy_lead": {
@@ -46403,7 +46444,8 @@
           24,
           26
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }

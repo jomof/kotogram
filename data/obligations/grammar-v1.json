@@ -111,7 +111,7 @@
       {
         "pack_id": "batch0",
         "lp_graph_ref": "data/staged/batch0/lp-graph.json",
-        "lp_graph_sha256": "c0875981a5881c2c7212e9de1fa701719c30fb3a5325e6aafe92e9f2b10a9ca1",
+        "lp_graph_sha256": "1737904cb67f025a44e52268a1b4e4e67f31bff37e3435a850b89c665776884a",
         "total_nodes": 34,
         "grammar_domain_nodes": 33,
         "vocab_domain_nodes": 1
@@ -119,7 +119,7 @@
       {
         "pack_id": "batch1",
         "lp_graph_ref": "data/staged/batch1/lp-graph.json",
-        "lp_graph_sha256": "f5fded50c4fc33be65c807fedd6d595654e9608e9b5c7ae45fb0d4ed70e76e9c",
+        "lp_graph_sha256": "868ea8e2c79d4d0cb661fe3fea18802dacc33cb43adf16e1e0d4919e718949ee",
         "total_nodes": 28,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 11
@@ -127,7 +127,7 @@
       {
         "pack_id": "batch2",
         "lp_graph_ref": "data/staged/batch2/lp-graph.json",
-        "lp_graph_sha256": "bc2d7504773d85cde35b1a3e67fe3798796315e05a12c284d9ef664d749a9b06",
+        "lp_graph_sha256": "38fa87017ddf2cf80233c0591ebe43baeedd352f61490a47f08779d7868e3744",
         "total_nodes": 24,
         "grammar_domain_nodes": 15,
         "vocab_domain_nodes": 9
@@ -135,7 +135,7 @@
       {
         "pack_id": "batch3",
         "lp_graph_ref": "data/staged/batch3/lp-graph.json",
-        "lp_graph_sha256": "e7e69cfb31b387ef1bcf6a36e25dfddf04dd6a26afa14522df3eda5dd23916a0",
+        "lp_graph_sha256": "cf4c133c90b246abf1d63342c83bc135c91760f2864d5fefbb36fd5a7b897e5f",
         "total_nodes": 24,
         "grammar_domain_nodes": 15,
         "vocab_domain_nodes": 9
@@ -143,7 +143,7 @@
       {
         "pack_id": "batch4",
         "lp_graph_ref": "data/staged/batch4/lp-graph.json",
-        "lp_graph_sha256": "eb25a4cc391e3c36d6c604f5d778c8abdf7f9c24eae212b2559ed66e87516116",
+        "lp_graph_sha256": "257ae0a15c4425a54870d2683a2a953dcc865e391b8285e37759cb4fd144cf00",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -151,7 +151,7 @@
       {
         "pack_id": "batch5",
         "lp_graph_ref": "data/staged/batch5/lp-graph.json",
-        "lp_graph_sha256": "1db34be7f8e272eb43e2cc5a0c01b3adc544ace6c3c6d9ca00141f46bab3d67a",
+        "lp_graph_sha256": "eb83ad8481e2efecfd0c28e39de155d47bc781f4a4ae3a9b05b3832b12a12d46",
         "total_nodes": 30,
         "grammar_domain_nodes": 25,
         "vocab_domain_nodes": 5
@@ -159,7 +159,7 @@
       {
         "pack_id": "batch6",
         "lp_graph_ref": "data/staged/batch6/lp-graph.json",
-        "lp_graph_sha256": "10048316261728d5856db2b600051c18ce70fdfc427d8ce74f2967d85ab39f34",
+        "lp_graph_sha256": "9bb7032876830612d30ceb894cf4c92e8c564d55453dd1120c815469be0400e1",
         "total_nodes": 18,
         "grammar_domain_nodes": 12,
         "vocab_domain_nodes": 6
@@ -175,7 +175,7 @@
       {
         "pack_id": "batch8",
         "lp_graph_ref": "data/staged/batch8/lp-graph.json",
-        "lp_graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+        "lp_graph_sha256": "732f6b0e713a99e3aff2ec2574cc0fc427b0a8ad421f5a093bbd719a8dc24b6b",
         "total_nodes": 18,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 1
@@ -249,11 +249,11 @@
     "cross_pack_overlap_nodes": 4,
     "grammar_domain_total": 238,
     "grammar_by_kind": {
-      "grammar": 185,
+      "grammar": 184,
       "morphology_rule": 33,
       "lexical_exception": 3,
       "register_choice": 1,
-      "discourse": 16
+      "discourse": 17
     },
     "grammar_by_stratum": {
       "n5": 60,
@@ -269,8 +269,8 @@
     "staged_nodes_with_morph_refs": 42,
     "staged_unique_morph_cells": 78,
     "staged_unique_legacy_sha256s": 151,
-    "id_reconciliation_pending_count": 9,
-    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (9 staged across 17 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
+    "id_reconciliation_pending_count": 8,
+    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (8 staged across 17 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
   },
   "obligations": [],
   "expansion_register": {

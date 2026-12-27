@@ -89,7 +89,7 @@ const EXPECTED_STAGED_N1_LP_IDS: [&str; 4] = [
 ];
 
 const EXPECTED_B6_LEARNING_POINTS_SHA256: &str =
-    "e0ad0a2306d033ccb4d08eaf37f551e4c960de69d26ab9976095e4fca2e4e68b";
+    "0886459a6d80e68b85e14369f7d48449f2a0c9d0245cd2701f8aca0fe0402ec1";
 const EXPECTED_B6_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B6_ID_CROSSWALK_SHA256: &str =
@@ -189,25 +189,25 @@ const EXPECTED_B6_LP_PINS: [LpPin; 18] = [
     },
     LpPin {
         id: "lp:lex.hatashite.just-as-expected",
-        sha256: "3c5fa7e7afd5452b651d579371e4e928a3d8aa73b85700f47a116a58109d7086",
+        sha256: "e9d50fb90581d3c1c7a4ad3957f728699f442e0fa996c38f5c53282fd875a714",
         strings: 1_428,
         chars: 16_963,
     },
     LpPin {
         id: "lp:gram.made-da.fall-back-on",
-        sha256: "9e60366bb816dff379df76a294d152c92c463138c5533b25bf20e5bf8ef2c121",
+        sha256: "0c5e848e391bd28d12a2230f50607ee6a85e39a309094e62c1c9b12e6e2b07a5",
         strings: 1_125,
         chars: 13_602,
     },
     LpPin {
         id: "lp:gram.zu-ni-wa-sumanai.cannot-get-away-without",
-        sha256: "3ffb52b618436bedda43ffb417e14c57e2509a38e0ace043ab8a800598fd60aa",
+        sha256: "6e69782926582f9fc47b76d93912c24c0a1f9ce091ea87674720801eff14a04e",
         strings: 995,
         chars: 14_423,
     },
     LpPin {
         id: "lp:gram.kiwamarinai.extremely",
-        sha256: "dbfa95479bc787db4ed207850add84939be26e7a7a738e185527e0a2adf86560",
+        sha256: "276adc225c34fc8fdfd286c9d8c6193948851f16ef9dd8665db7836aaf52f37e",
         strings: 761,
         chars: 9_800,
     },
@@ -1155,10 +1155,11 @@ fn batch6_lp_graph_audits_cleanly_is_acyclic_and_disjoint_from_all_staged_graphs
                 .rubric_points_eligible
         );
 
-        // PW-B6-1: is_tail remains false verbatim across all 18 staged nodes.
-        assert!(
-            !node.is_tail,
-            "PW-B6-1 expects is_tail=false verbatim on {lid}"
+        // PW-B6-1 remediated: all staged N1 nodes carry is_tail=true, non-N1 carry false.
+        assert_eq!(
+            node.is_tail,
+            node.band == Band::N1,
+            "PW-B6-1 remediated: is_tail must match band == N1 on {lid}"
         );
         if node.band == Band::N1 {
             n1_nodes.insert(lid.as_str());
@@ -1472,8 +1473,13 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
     );
     assert_eq!(prov["review_verdicts_sha256"], B6_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B6_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(
+        prov["hygiene_sweep_b0_b9"]["mechanical_non_prose_only"],
+        true
+    );
+    assert_eq!(prov["hygiene_sweep_b0_b9"]["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 18);
     assert_eq!(prov["sentences_count"], 72);

@@ -515,7 +515,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     assert_eq!(snap.rubric_points, 0);
     assert_eq!(
         snap.source_inventory_sha256,
-        "e13aa5e149a0e4a232f22ee6519d7e75b1e7bec9c48d4da73962725fc32995b6"
+        "2ecfe7f77e7832aa971f6820bcc082112e9761fddde169a0cf3206f8a244f701"
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
@@ -542,12 +542,12 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
     assert_eq!(snap.vocab_orth_count, 1);
     assert_eq!(snap.vocab_orth_count, live.vocab_orth_count);
-    assert_eq!(snap.excluded_discourse_row2_total, 72);
+    assert_eq!(snap.excluded_discourse_row2_total, 73);
     assert_eq!(
         snap.excluded_discourse_row2_total,
         live.excluded_discourse_row2_total
     );
-    assert_eq!(snap.excluded_discourse_authored, 16);
+    assert_eq!(snap.excluded_discourse_authored, 17);
     assert_eq!(
         snap.excluded_discourse_authored,
         live.excluded_discourse_authored
@@ -556,7 +556,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
     assert_eq!(snap.repo_staged_vocab_count, 109);
     assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
-    assert_eq!(snap.repo_staged_discourse_count, 16);
+    assert_eq!(snap.repo_staged_discourse_count, 17);
     assert_eq!(
         snap.repo_staged_discourse_count,
         live.excluded_discourse_authored

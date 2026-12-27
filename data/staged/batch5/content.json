@@ -101,12 +101,12 @@
   "review_lease": "lse_134",
   "review_fence": 134,
   "reviewed_at": "2026-12-27T09:39:14Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 30,
   "sentences_count": 120,
-  "learning_points_canonical_sha256": "d39d6409f8c5f464bc03a841a094bc69f9068208f151b49d94d0afef1f548c47",
+  "learning_points_canonical_sha256": "30a907be8b6d596dd7d49901f526f4b934ab143bc9df347660b3f8da304f8c18",
   "rules_canonical_sha256": "52bd7effbcf1b8380ce7ff8f1ce018c0a6bd71c190ca35a7142b100f70fdc2a9",
   "id_crosswalk_canonical_sha256": "b1176955d4f7ff35df7246122265fba072c3933449f041f30f4f5b309759c8f6",
   "per_lp_canonical_sha256": {
@@ -118,7 +118,7 @@
    "lp:gram.de.scope-limit": "757c163f0a2dfd99df71b365a0220dd10827af34f3bf952eb545694dca8c7997",
    "lp:gram.de.cut-off": "e3d7a1dc029c75cde71835549c143b5d4e53e3d3cd8d4241d9eaaab2c529f6fd",
    "lp:gram.de.total": "8710a93b6246f2ec6427a06c8759824c3a63eb231fb088e91fa453f814f0697c",
-   "lp:lex.daitai.roughly": "ed1ca1677f3004a2715bb05282bec8fb9ea309c79152ec528ce124054a596c9c",
+   "lp:lex.daitai.roughly": "4ef1fd840ec5d6d4ea50cee0a84d139aba6406a892ba1eb53fd913beb0d2a8c6",
    "lp:disc.daitai.exasperated-root": "36333d162da6a83bc677e88589cc02ab7ba0695e20d51ad7d2123bcab4c4e893",
    "lp:morph.i-adj.nominal-sa-mi": "bd5ebd47b9a3b1bd77728b697ef9d50f9cd9e3575330a98ada3154fd99939d09",
    "lp:morph.na-adj.sa.degree": "f401f9c1ccb88ce073c1a5181c8308dc112987286ecdbd2ef88ed6b5e7de4e5c",
@@ -131,15 +131,15 @@
    "lp:lex.ikasu.make-good-use": "9cbadac2d2834efe1b53c793fe1b1b648786afddfe249d81e80fcca57aab8f5f",
    "lp:gram.dake-atte.fitting-result": "4542d1bb97220188985542febbab563a98bf20016eb4923031f5321ff7260562",
    "lp:gram.dake-ni.all-the-more": "1207af708eac2f458b54c03bab497224f686046fb4cf2c1ff52fc86f259d002e",
-   "lp:gram.dake-no-koto-wa-aru.lives-up-to": "16cb37051e13f5f0d2c757e6b44afaaec18d6b9c365f90602b49fac47efc7b02",
+   "lp:gram.dake-no-koto-wa-aru.lives-up-to": "ac3491ca5ff3817bf754e25587305a51345e9e0ac9479ba7b3409eaad639b51f",
    "lp:gram.te-wa-irarenai.cannot-afford": "c36a8596415d8d7be7ddac58544d5374307747290e23d93c8d894e3a7965d494",
    "lp:gram.ni-hanshite.contrary-to": "03b81d0106dabaf4147c333f6ecee76bf7e556fd265e59788c0fad761b53d7b4",
    "lp:gram.ni-taenai.painful-to-witness": "1cc5154f4648c8ac56dd5975c0ea0a4709e1704460375759303a433c172e5a97",
    "lp:gram.ni-taeru.good-enough-to": "1a2390fdc25e74bf49ecf2b55a7b99acc1f997cba9880b43d0a67bfaf12c85c4",
    "lp:gram.ni-tarinai.not-worth": "0fb0e6259d7714b1c211146ac5ce5bbb68fa6e3359a2587fb68bb363197e2e2d",
-   "lp:gram.wo-fumaete.taking-account": "9b0e944f8a46ea3b2a9a355db083bada1a78cd053bced85bd7a19196b2ed2480",
+   "lp:gram.wo-fumaete.taking-account": "a8d66eb067ebb00657a1a1b7e163e2a6ff58db4a3aeee2d892012bcfa525ebf7",
    "lp:gram.biru.having-the-air-of": "95c91f16af1a652d2ca54db5cd161f3eb36c3769ce084ecd8fa5d587b3d4a97d",
-   "lp:gram.makuru.nonstop": "c5294e5c151e61d4ec056b2760af5c7c69ba42bf05c565d155c07127a8bf42bb"
+   "lp:gram.makuru.nonstop": "ff2c013ea09e298ac8b1e7f4dcb6f033892106f2d0665a8e9f55e404344529fe"
   },
   "authorization_scope": "independent_ai_triage_for_staged_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "author_id_note": "Individual LP intro_spec.author_id remains unchanged verbatim from batch5-content-v2.json ('curator-b6 (opus-5.6-high)') for zero-edit parity, including on lp:gram.ni-tarinai.not-worth whose probe, alts, and near misses were rewritten by curator-b5-fix; provenance.author_ids lists both curator-b6 and curator-b5-fix (matching review-b5-fixes section 2 #9).",
@@ -151,6 +151,28 @@
    "PW-B5-4i": "Non-blocking upstream typo noted: batch5-dispositions-v2.json provenance.replaces states 'curator-b6/batch5-content.json' instead of 'curator-b6/batch5-dispositions.json'.",
    "PW-B5-5": "Deferred unchanged: minor non-blocking tagging/wording nuances including H-1 alt/nm wording notes pending human native-JP review.",
    "PW-B5-7": "Unratified non-blocking cross-batch note: review-b8 (#351) gram.no.nominalizer-description proposal would touch 1 alt slot (st:b5.gram.dake-no-koto-wa-aru.lives-up-to/delayed_1#alt[1] 厚いの)."
+  },
+  "hygiene_sweep_b0_b9": {
+   "applied_by": "hygiene-sweep-b0-b9",
+   "lease": "lse_163",
+   "fence": 163,
+   "mechanical_non_prose_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "triage_report_sha256": "ca928764baece90c967049d521e7c3139ea3d3f1e619e5231e7cdb10722859c4",
+   "triage_data_sha256": "d897ab475ec47b4c1d1480646692abc87ed679d316d7f70feaa2a9e5b515ee07",
+   "pre_hygiene_content_sha256": "d4fc2d4e2923afc817a8062c084764199c027086e6fd2953ddc72f5c6fe60a9d",
+   "pre_hygiene_lp_graph_sha256": "1db34be7f8e272eb43e2cc5a0c01b3adc544ace6c3c6d9ca00141f46bab3d67a",
+   "pre_hygiene_learning_points_canonical_sha256": "d39d6409f8c5f464bc03a841a094bc69f9068208f151b49d94d0afef1f548c47",
+   "lps_changed": 4,
+   "lps_unchanged": 26,
+   "counts": {
+    "dec_2_slots": 1,
+    "dec_2_extra_support_refs": 1,
+    "dec_3_content_refs": 2,
+    "pw_b6_1_b8_2_n1_is_tail_lps": 2
+   }
   }
  },
  "rules": {
@@ -17315,7 +17337,7 @@
           14
          ],
          "lps": [
-          "lp:gram.te-morau.have-done",
+          "lp:gram.juju.te-morau-itadaku",
           "lp:morph.potential.godan",
           "lp:morph.renyou.stem.ichidan"
          ],
@@ -17350,7 +17372,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.ka.question",
-        "lp:gram.te-morau.have-done",
+        "lp:gram.juju.te-morau-itadaku",
         "lp:morph.polite-nonpast.ichidan",
         "lp:morph.potential.godan",
         "lp:morph.renyou.stem.ichidan"
@@ -43855,7 +43877,7 @@
           3
          ],
          "lps": [
-          "lp:gram.no.nominalizer"
+          "lp:gram.no.nominalizer-description"
          ],
          "form_lps": [],
          "group": "BASIS"
@@ -44010,7 +44032,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.mo.also",
-        "lp:gram.no.nominalizer",
+        "lp:gram.no.nominalizer-description",
         "lp:lex.touzen.only-natural",
         "lp:morph.na-adj.predicative"
        ]
@@ -56294,7 +56316,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -60858,7 +60880,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {

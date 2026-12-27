@@ -95,19 +95,19 @@
   "review_lease": "lse_121",
   "review_fence": 121,
   "reviewed_at": "2026-12-27T09:06:43Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 26,
   "sentences_count": 104,
-  "learning_points_canonical_sha256": "8aee7b81bff53792ce6b5b60831a0f8258c4b32c91162b24c8ff127326d5fb4f",
+  "learning_points_canonical_sha256": "4231ca2a11826d5388bdb120646e1dbd314b99a00b98960df1614c2744525508",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "b1176955d4f7ff35df7246122265fba072c3933449f041f30f4f5b309759c8f6",
   "per_lp_canonical_sha256": {
    "lp:gram.no-hitotsu-da.one-of": "862d750e54fe4b7f41763498a6cd4119317ff861bebbd865c5f9ff9053ffb1d9",
-   "lp:lex.douzo.please": "edfb36d335d4758c9babe271aa09d7da841dcd2a44d477564c0f676216dde097",
+   "lp:lex.douzo.please": "13b70519c56bddcab1ad205c2142c88ac7687f3a095745ddfe4c642eb74aa0f4",
    "lp:lex.socchi.over-your-way": "098a218e7bf0e47d3bf2d08b70e9e69a95bd544b8bf425bfc1b6ca6e987ab27f",
-   "lp:gram.kara.because": "b7042c6b981ef32e90cedba878fe9a1395cf21ace90c92f091389cb6edd1734f",
+   "lp:gram.kara.because": "d00e5395737df0b514b99ffa7a57de0d44635113b84e7e8fa37627443e69af59",
    "lp:morph.neg-te.nakute": "3f90d846a9dfc5d2bebc565a821f86585c1f31aced26c94719d4879882dae965",
    "lp:gram.tte.hearsay-final": "b46347abd391a48e0176be9e29cae76ddc2c2f893b78b187e9f572f69119ce19",
    "lp:gram.tte.casual-quote": "b5985d0803ebc3ef4f9cdae01bfc8e81854b61f58324d64b42ac03642fafc128",
@@ -117,11 +117,11 @@
    "lp:gram.to-no.with-linking": "aec97d928c1871588bd5d9c4720201dddf1815133cdc3822fb5632f0b618eb52",
    "lp:gram.ka-to-iu-to.reason-why": "929cc1b3cb83630c21ce8b13e9e3de603932ee71edba3902776db7c7ad0966d7",
    "lp:gram.mama.unchanged": "3dc2adfa782c99ad139a8c09779d7a9cccd6450b6ab87164a494a3a4ac101f30",
-   "lp:gram.kurai.to-the-extent": "4c05aab1b75b711ad8870fdf8481a70ffc2ffcdcfe9a5c95228138b47767a31f",
+   "lp:gram.kurai.to-the-extent": "e3a01a42af5c96efa1ccaa4946a3329da2046a296d42a41ed47612448896390d",
    "lp:gram.ka-to-iu-to.posed-question": "5d7182599b9a79341ecb8c3de74b0c54254b5d4360dfffe73ddcc8929d1a11e7",
    "lp:gram.wa.negative-scope": "34f183f7fad6f4c315eb67fda4d3381b27917c46287d442861b7fe295ed4bc24",
-   "lp:gram.wa.grudging-yes": "4501d6bb8ceeae057a9e3b046cd3c1a8c65250ea5aeeb6dbcfebbd8feaf67ad4",
-   "lp:gram.kaneru.unable-to-politely": "4ca804338d1bde7636e6a58cfcf59d7c7cf1af96a447c746c14784ef31d97a31",
+   "lp:gram.wa.grudging-yes": "a9d6abf76882835c263638dd5728b98ceb26fd193b631bbf2ef42aaa19a6a17f",
+   "lp:gram.kaneru.unable-to-politely": "212b360b92871ae975ba7ac059c1802635368ec0a73c8ddf09cf7da18d9e501d",
    "lp:gram.zu-ni-wa-irarenai.cannot-help": "4c99a99dc46149f672e4104f4d41abc19d463fa9ff6b890d2218f0f55d7681f5",
    "lp:lex.ki-wo-tsukeru.be-careful": "fe46586d74e0d01d4a97a51ae5d3c721f7e7cbe81a5a52ee561e94af9df1e256",
    "lp:gram.wa-wa.piled-up-troubles": "b35318dad630ad1ffb535580f0e1ca659f5f6126d4da178492d35a8eb0940963",
@@ -129,11 +129,35 @@
    "lp:gram.gotoshi.literary-likeness": "354edc725a894304cc93d7f9113ce669fd679b63b4344a839db7c0bf0b895642",
    "lp:gram.zu-ni-wa-okanai.bound-to-stir": "173efe54b72ba75111bac45b12473e349e97572deccb68f613856a5d9b3f98a2",
    "lp:gram.zu-ni-wa-okanai.wont-let-it-go": "1be68d7999c752ae63494b88d439b59e457a93f737f49e6551983b0d014d3ea3",
-   "lp:gram.te-mo-sashitsukae-nai.no-problem": "bc2f7f443fadc497e7fbe3cf577fc1972bcc1daaa8ba0db51c9ec4fa2f6c4fbe"
+   "lp:gram.te-mo-sashitsukae-nai.no-problem": "02000018035af3ddc91015b31400f942b88ca92085fe7fe73c7c5182fba6dd49"
   },
   "authorization_scope": "independent_ai_triage_for_staged_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "author_id_note": "Individual LP intro_spec.author_id remains unchanged verbatim from batch4-content-v2.json ('curator-b5 (opus-5.6-high)') for zero-edit parity, including on lp:gram.zu-ni-wa-okanai.bound-to-stir whose intro_spec.text was updated by curator-b4-fix; provenance.author_ids lists both curator-b5 and curator-b4-fix (matching review-b4-fixes section 2 #6).",
-  "renyou_stem_note": "Batch 4 v2 already arrived pre-migrated onto lp:morph.renyou.stem.{godan,ichidan} (63 slots: 29 godan, 34 ichidan; 0 lp:morph.renyou.conjunctive slots) before review-b4-fixes, so no post-staging mechanical migration was applied (verbatim_filter_only remains true)."
+  "renyou_stem_note": "Batch 4 v2 already arrived pre-migrated onto lp:morph.renyou.stem.{godan,ichidan} (63 slots: 29 godan, 34 ichidan; 0 lp:morph.renyou.conjunctive slots) before review-b4-fixes, so no post-staging mechanical migration was applied (verbatim_filter_only remains true).",
+  "hygiene_sweep_b0_b9": {
+   "applied_by": "hygiene-sweep-b0-b9",
+   "lease": "lse_163",
+   "fence": 163,
+   "mechanical_non_prose_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "triage_report_sha256": "ca928764baece90c967049d521e7c3139ea3d3f1e619e5231e7cdb10722859c4",
+   "triage_data_sha256": "d897ab475ec47b4c1d1480646692abc87ed679d316d7f70feaa2a9e5b515ee07",
+   "pre_hygiene_content_sha256": "d3ec155e62bed3daa0cfac1e5a3af94725fcf45a137ec215088cff0aae22a951",
+   "pre_hygiene_lp_graph_sha256": "eb25a4cc391e3c36d6c604f5d778c8abdf7f9c24eae212b2559ed66e87516116",
+   "pre_hygiene_learning_points_canonical_sha256": "8aee7b81bff53792ce6b5b60831a0f8258c4b32c91162b24c8ff127326d5fb4f",
+   "lps_changed": 6,
+   "lps_unchanged": 20,
+   "counts": {
+    "pw_b4_1_slots": 12,
+    "pw_b4_1_canon_support_lps": 3,
+    "pw_b8_1_dec_1_slots": 3,
+    "pw_b8_1_dec_1_canon_support_lps": 1,
+    "pw_b8_1_dec_1_graph_prompt_refs": 1,
+    "pw_b8_1_dec_1_graph_top_edits": 1
+   }
+  }
  },
  "rules": {
   "span": "Half-open code-point offsets into the matching japanese string. Slot ids are unique within a string.",
@@ -4114,7 +4138,8 @@
           5,
           7
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -6620,10 +6645,11 @@
         6,
         8
        ],
-       "lps": [
+       "lps": [],
+       "group": "REASON",
+       "form_lps": [
         "lp:gram.desu.polite-copula"
-       ],
-       "group": "REASON"
+       ]
       },
       {
        "slot": "KARA",
@@ -6730,7 +6756,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.wa.topic",
@@ -6996,10 +7023,11 @@
           6,
           8
          ],
-         "lps": [
+         "lps": [],
+         "group": "REASON",
+         "form_lps": [
           "lp:gram.desu.polite-copula"
-         ],
-         "group": "REASON"
+         ]
         },
         {
          "slot": "S6",
@@ -24490,7 +24518,8 @@
         12,
         14
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       }
@@ -24523,7 +24552,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.ga.subject",
@@ -24654,7 +24684,8 @@
           12,
           14
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -24758,7 +24789,8 @@
           11,
           13
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -30834,7 +30866,8 @@
         16,
         18
        ],
-       "lps": [
+       "lps": [],
+       "form_lps": [
         "lp:gram.desu.polite-copula"
        ]
       }
@@ -30878,7 +30911,8 @@
       {
        "lp": "lp:gram.desu.polite-copula",
        "delivery": "on_screen_gloss",
-       "source": "starter_pack"
+       "source": "starter_pack",
+       "use": "form_only"
       },
       {
        "lp": "lp:gram.ga.but",
@@ -31044,7 +31078,8 @@
           17,
           19
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -31087,7 +31122,8 @@
           4,
           6
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -31147,7 +31183,8 @@
           13,
           15
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }
@@ -33124,7 +33161,7 @@
         5
        ],
        "lps": [
-        "lp:gram.de.scope-limit"
+        "lp:gram.de.within-range"
        ]
       },
       {
@@ -33214,7 +33251,7 @@
      ],
      "support_lps": [
       {
-       "lp": "lp:gram.de.scope-limit",
+       "lp": "lp:gram.de.within-range",
        "delivery": "on_screen_gloss",
        "source": "batch0_debt"
       },
@@ -33297,7 +33334,7 @@
           5
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -33398,7 +33435,7 @@
           5
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ]
         },
         {
@@ -50715,7 +50752,8 @@
           13,
           15
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         },
@@ -52297,7 +52335,8 @@
           16,
           18
          ],
-         "lps": [
+         "lps": [],
+         "form_lps": [
           "lp:gram.desu.polite-copula"
          ]
         }

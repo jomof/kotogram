@@ -137,12 +137,12 @@
   "review_lease": "lse_128",
   "review_fence": 128,
   "reviewed_at": "2026-12-27T09:25:07Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 18,
   "sentences_count": 72,
-  "learning_points_canonical_sha256": "cb91cbd31df988aa1806ce64dbff89b273ea2c9a8562a52d71f8eff23902b717",
+  "learning_points_canonical_sha256": "aa31360ff0a69e543dc68f70d433d88073781f26332e3b47ba86cf17ff6d6445",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
@@ -155,15 +155,15 @@
    "lp:gram.yori.more-degree": "c536ea97ff5daa0d0c9946802242e71a7a8852300749a37b14c9223e2e5d6270",
    "lp:lex.muki.facing-way": "54989c5dfb1aef96b66fc54598dd778f30e5e6f2362da548e16c7ebbec5e2429",
    "lp:gram.muki.suited-to": "9afee2e6611a522f6b9c2176095d70cf91e02a81061dab8d992d2f1491a34667",
-   "lp:disc.nandemo.apparently": "2c6faedc1ba9299ccb7be3231afdcdf90feed4b151675075bb9629fae6cb0e92",
+   "lp:disc.nandemo.apparently": "1b9fdda4e0cd95b8acc87bb39a55ba0991f8f3b9c2c7e8970b093c7442960432",
    "lp:gram.soretomo.or-question": "ece5f583523cd249f96be9b66df6212222fbbab02d486fe4abbe0c9af5da24ce",
    "lp:gram.to-iu-mono-da.thats-what-it-is": "68cc7b3133098d31ecbb0b7cb32bd8dffbf9041ee685c859861b2bb39b408648",
    "lp:gram.to-shite-mo.even-supposing": "3fd347b937053945a6a5864a751a4e3cced58ec387971980632624480284a6be",
-   "lp:gram.atte-no.owes-its-existence": "87237e3d22eff26d6405e42a308f2735cb4fdfe624087da5abe118d935022be4",
-   "lp:gram.gatera.while-at-it": "d5a9d98f76720f2542b770e8b99514c954b83eae26764f4ce96529f52816f9f6",
-   "lp:gram.sura.even": "dbbb62154a4d4bfbf3d00dbc3599426fda737e1717d0d5da836732ae92a402e5",
-   "lp:gram.to-iou-ka.how-to-put-it": "9874a7b328a1e8713ceaae83f0c5c842a36d8612cfaf216219e5662c636270bf",
-   "lp:gram.ni-atte.under-circumstances": "85c08f6c03f090fe6cd2e04729d970661603e4ff394c56cc4fd9234c3b115f26"
+   "lp:gram.atte-no.owes-its-existence": "41915cd124d7ad0a00272571c8a7bbba031e4b5b146d16352479f828ed1cbf31",
+   "lp:gram.gatera.while-at-it": "848dd260a72ccb3355972c9fab39a5702748cca68d343e633251226491371a42",
+   "lp:gram.sura.even": "55c127b255b6e0c74838fd329a1dae183df94ffc85d04fa1076dc4d5e3628a41",
+   "lp:gram.to-iou-ka.how-to-put-it": "fc61113de55cbbf39a6cc3104e9062b561a410749a67339c3be67e7f542f0a59",
+   "lp:gram.ni-atte.under-circumstances": "2c70f2103f15adb7dc9280c0e49afa9c191cea1533956ad2666fa405179a6931"
   },
   "authorization_scope": "independent_ai_triage_only_not_mit_release_not_production_import_not_holdout_0_pts",
   "renyou_stem_note": "Batch 8 already arrived pre-migrated onto lp:morph.renyou.stem.{godan,ichidan} with 0 lp:morph.renyou.conjunctive slots before review-b9, so no post-staging mechanical migration was applied (verbatim_filter_only remains true).",
@@ -173,7 +173,29 @@
    "PW-B8-2": "All 5 staged N1 LPs (atte-no, gatera, sura, to-iou-ka, ni-atte) preserve is_tail: false verbatim from batch8-content.json; queued for Batch 8 v2 is_tail review per review-b9 (#337).",
    "PW-B8-3": "lp:disc.nandemo.apparently preserves kind: 'grammar' (domain: 'grammar', schema-valid in kg audit) verbatim from batch8-content.json; queued for Batch 8 v2 alignment to kind: 'discourse' per review-b9 (#337)."
   },
-  "excluded_lp_reference_note": "The 4 defect LPs and 2 accepted sibling LPs from the quarantined humble split file (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 18 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch8/lp-graph.json."
+  "excluded_lp_reference_note": "The 4 defect LPs and 2 accepted sibling LPs from the quarantined humble split file (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 18 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch8/lp-graph.json.",
+  "hygiene_sweep_b0_b9": {
+   "applied_by": "hygiene-sweep-b0-b9",
+   "lease": "lse_163",
+   "fence": 163,
+   "mechanical_non_prose_only": true,
+   "prose_characters_edited": 0,
+   "rules_preserved_verbatim": true,
+   "id_crosswalk_preserved_verbatim": true,
+   "triage_report_sha256": "ca928764baece90c967049d521e7c3139ea3d3f1e619e5231e7cdb10722859c4",
+   "triage_data_sha256": "d897ab475ec47b4c1d1480646692abc87ed679d316d7f70feaa2a9e5b515ee07",
+   "pre_hygiene_content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+   "pre_hygiene_lp_graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+   "pre_hygiene_learning_points_canonical_sha256": "cb91cbd31df988aa1806ce64dbff89b273ea2c9a8562a52d71f8eff23902b717",
+   "lps_changed": 6,
+   "lps_unchanged": 12,
+   "counts": {
+    "pw_b6_1_b8_2_n1_is_tail_lps": 5,
+    "pw_b8_1_dec_1_slots": 2,
+    "pw_b8_1_dec_1_alt_extra_support_lps": 2,
+    "pw_b8_3_disc_kind_lps": 1
+   }
+  }
  },
  "rules": {
   "span": "Half-open code-point offsets into the matching japanese string. Slot ids are unique within a string.",
@@ -19962,7 +19984,7 @@
   },
   {
    "id": "lp:disc.nandemo.apparently",
-   "kind": "grammar",
+   "kind": "discourse",
    "domain": "grammar",
    "band": "N3",
    "band_status": "unverified_estimate",
@@ -30086,7 +30108,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -32029,7 +32051,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -34287,7 +34309,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -36491,7 +36513,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -38982,7 +39004,7 @@
    "domain": "grammar",
    "band": "N1",
    "band_status": "unverified_estimate",
-   "is_tail": false,
+   "is_tail": true,
    "status": "staged_pending_independent_review",
    "supersedes_starter_pack_entry": false,
    "legacy_lead": {
@@ -40075,7 +40097,7 @@
           8
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ],
          "form_lps": []
         },
@@ -40153,7 +40175,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.de.scope-limit",
+        "lp:gram.de.within-range",
         "lp:gram.no.noun-link",
         "lp:lex.naka.inside"
        ],
@@ -41184,7 +41206,7 @@
           8
          ],
          "lps": [
-          "lp:gram.de.scope-limit"
+          "lp:gram.de.within-range"
          ],
          "form_lps": []
         },
@@ -41295,7 +41317,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.de.scope-limit",
+        "lp:gram.de.within-range",
         "lp:gram.no.noun-link",
         "lp:lex.naka.inside"
        ],

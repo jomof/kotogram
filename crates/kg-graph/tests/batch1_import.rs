@@ -121,7 +121,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 13] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
-    "4535b467e1069eea3fae5dd904ca93f1b57e98e0561df200b73fd0223aa7d9f2";
+    "83084e2497cf4b6ea06256d96549fac4e152cbc7e81c053b0284f844ab07fd23";
 const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
     "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0";
 const EXPECTED_B1_RULES_SHA256: &str =
@@ -138,7 +138,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:gram.i-adj.predicate",
-        "71ca395bca995dfc7c82c3ee0958efee629aacf20c141cda27551dc74cd77f50",
+        "d67f430bb54f7d91778f3d1d00cf3ce2df49593251662deb29941e1c2809fc9c",
     ),
     (
         "lp:lex.soko.there-by-you",
@@ -146,7 +146,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:lex.soko.that-point",
-        "f5563d56ddb225410ff04053b20382421c7a33b703d755c50a1a5d4e1264cf04",
+        "dc6a06e0fe5f54d951d407d77ddd3cccbdf1115195a5e31098c94a2776373bc2",
     ),
     (
         "lp:morph.conditional-ba.godan",
@@ -162,11 +162,11 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:morph.i-adj.past-negative",
-        "c9c2624c1351007021afbde32712a104069939506ae8445189347c2f453e4376",
+        "499c0f3f3726d561fd4f38654a8e13433b43785dd3f1402e91583381651f0e8c",
     ),
     (
         "lp:gram.sou-da.hearsay",
-        "9a779bc5155d2602246c4f6e5eb3f9ba9383664e13d5eef1ff91b28d916a6146",
+        "110a17e9e35fc2088d02129f4596dd502f0892f317c4e241715480139652834c",
     ),
     (
         "lp:gram.sou-da.appearance",
@@ -174,11 +174,11 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:lex.jibun.oneself",
-        "ea142daffc1666906f6c716d5a75d368b03c30b92a5fbf028498a1720548b4b1",
+        "d90533ffee6b9be21590fb95701cfd0d18ca775fc19fe875e0b071a4661c2b9b",
     ),
     (
         "lp:lex.nikumu.hate",
-        "2e77d35ff93ddc406494dac7e232dacf159c9a7f827d8c86f9537e8127bc8f97",
+        "05c0c66a344d83b649682adf588c630af2370658c4e090b051bf1426a2842477",
     ),
     (
         "lp:lex.ari.acceptable-option",
@@ -206,15 +206,15 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:gram.mono-de-wa-nai.social-norm",
-        "c32fcf5ad0002d9951f81e6f61830babe4aebebc696285e42df194854579540f",
+        "fc77996a167d6ae39f8602c3945b63d08f59dd94cab9bad731bc132e2d015a60",
     ),
     (
         "lp:gram.mono-de-wa-nai.not-that-easy",
-        "c5d5ff284c7d2f3d7045718e43aca451ad5eb1089322258a38e1dec64a96c7ad",
+        "9fea5a5dab9dfef7186b8dc91e39e1652f97b181b70e6b7d831298b71d1be959",
     ),
     (
         "lp:gram.ta-mono-de-wa-nai.unfit-to",
-        "5be27fc72f761a084d8a6d91e815be3ed243f7fd4d0c7d732d13d3d811833f30",
+        "b8e4b2e08cd22ca4553e5aadc0ad73057cb7428f9d377dd42a9ab376b6a6fd54",
     ),
     (
         "lp:lex.yuusen.priority",
@@ -234,7 +234,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:lex.yuiitsu.sole",
-        "1ad4809a74100ba67e563c1e9ed31ace2b7307a23f4836700cb204e3cf545621",
+        "1b47f7da01cfd31fa0e32e61e5ab42fa0934d238a6de5d87a5d053261aed1e19",
     ),
     (
         "lp:gram.wo-mune-to-suru.guiding-principle",
@@ -1028,7 +1028,7 @@ fn batch1_lp_graph_audits_cleanly_and_resolves_p1_merges() {
             vec!["lp:morph.renyou.stem.ichidan"],
         ]
     );
-    assert_eq!(graph.external_scaffolds.len(), 370);
+    assert_eq!(graph.external_scaffolds.len(), 371);
     let conj_prompts: Vec<&str> = graph
         .prompts
         .iter()
@@ -1196,8 +1196,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 18355);
-    assert_eq!(char_count, 237401);
+    assert_eq!(str_count, 18358);
+    assert_eq!(char_count, 237429);
 
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());

@@ -17,10 +17,10 @@ use kg_contracts::{
     RowStatus, evaluate_evidence_bundles, normalize_sha256, sha256_hex,
 };
 use kg_graph::{
-    ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker, ConfusableDirection, CycleKind,
-    FixtureOrigin, GraduationMode, IntroStatus, LineageOrigin, LineageStatus, LpGraph, LpId,
-    PromptId, ReferentHonorification, RootKind, SCHEMA_VERSION, SolveConfig, audit_graph,
-    audit_graph_file, detect_draft_cycles,
+    ApprovalStatus, AuditConfig, AuthorModelFamily, Band, Blocker, ConfusableDirection, CycleKind,
+    FixtureOrigin, GraduationMode, IntroStatus, LineageOrigin, LineageStatus, LpDomain, LpGraph,
+    LpId, LpKind, PromptId, ReferentHonorification, RootKind, SCHEMA_VERSION, SolveConfig,
+    audit_graph, audit_graph_file, detect_draft_cycles,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -96,7 +96,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B8_LEARNING_POINTS_SHA256: &str =
-    "cb91cbd31df988aa1806ce64dbff89b273ea2c9a8562a52d71f8eff23902b717";
+    "aa31360ff0a69e543dc68f70d433d88073781f26332e3b47ba86cf17ff6d6445";
 const EXPECTED_B8_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B8_ID_CROSSWALK_SHA256: &str =
@@ -166,9 +166,9 @@ const EXPECTED_B8_LP_PINS: [LpPin; 18] = [
     },
     LpPin {
         id: "lp:disc.nandemo.apparently",
-        sha256: "2c6faedc1ba9299ccb7be3231afdcdf90feed4b151675075bb9629fae6cb0e92",
+        sha256: "1b9fdda4e0cd95b8acc87bb39a55ba0991f8f3b9c2c7e8970b093c7442960432",
         strings: 963,
-        chars: 11_516,
+        chars: 11_518,
     },
     LpPin {
         id: "lp:gram.soretomo.or-question",
@@ -190,33 +190,33 @@ const EXPECTED_B8_LP_PINS: [LpPin; 18] = [
     },
     LpPin {
         id: "lp:gram.atte-no.owes-its-existence",
-        sha256: "87237e3d22eff26d6405e42a308f2735cb4fdfe624087da5abe118d935022be4",
+        sha256: "41915cd124d7ad0a00272571c8a7bbba031e4b5b146d16352479f828ed1cbf31",
         strings: 746,
         chars: 9_806,
     },
     LpPin {
         id: "lp:gram.gatera.while-at-it",
-        sha256: "d5a9d98f76720f2542b770e8b99514c954b83eae26764f4ce96529f52816f9f6",
+        sha256: "848dd260a72ccb3355972c9fab39a5702748cca68d343e633251226491371a42",
         strings: 898,
         chars: 11_282,
     },
     LpPin {
         id: "lp:gram.sura.even",
-        sha256: "dbbb62154a4d4bfbf3d00dbc3599426fda737e1717d0d5da836732ae92a402e5",
+        sha256: "55c127b255b6e0c74838fd329a1dae183df94ffc85d04fa1076dc4d5e3628a41",
         strings: 866,
         chars: 10_522,
     },
     LpPin {
         id: "lp:gram.to-iou-ka.how-to-put-it",
-        sha256: "9874a7b328a1e8713ceaae83f0c5c842a36d8612cfaf216219e5662c636270bf",
+        sha256: "fc61113de55cbbf39a6cc3104e9062b561a410749a67339c3be67e7f542f0a59",
         strings: 935,
         chars: 11_416,
     },
     LpPin {
         id: "lp:gram.ni-atte.under-circumstances",
-        sha256: "85c08f6c03f090fe6cd2e04729d970661603e4ff394c56cc4fd9234c3b115f26",
+        sha256: "2c70f2103f15adb7dc9280c0e49afa9c191cea1533956ad2666fa405179a6931",
         strings: 917,
-        chars: 11_559,
+        chars: 11_563,
     },
 ];
 
@@ -1337,6 +1337,15 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
             temp_scaffold_nodes.insert(lid.as_str());
         }
         assert_eq!(
+            node.is_tail,
+            node.band == Band::N1,
+            "PW-B8-2 remediated: is_tail must match band == N1 on {lid}"
+        );
+        if lid.as_str() == "lp:disc.nandemo.apparently" {
+            assert_eq!(node.domain, LpDomain::Grammar);
+            assert_eq!(node.kind, LpKind::Discourse);
+        }
+        assert_eq!(
             node.register_profile.referent_honorification,
             ReferentHonorification::None,
             "{lid}"
@@ -1741,8 +1750,13 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
     assert_eq!(prov["review_verdicts_sha256"], B8_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B8_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
+    assert_eq!(
+        prov["hygiene_sweep_b0_b9"]["mechanical_non_prose_only"],
+        true
+    );
+    assert_eq!(prov["hygiene_sweep_b0_b9"]["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 18);
     assert_eq!(prov["sentences_count"], 72);
@@ -1774,7 +1788,7 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 15_876);
-    assert_eq!(char_count, 195_026);
+    assert_eq!(char_count, 195_032);
 
     let lps = doc["learning_points"]
         .as_array()

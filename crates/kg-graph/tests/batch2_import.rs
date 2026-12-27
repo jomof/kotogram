@@ -42,7 +42,9 @@ const STARTER_GRAPH_REF: &str = "data/staged/starter/lp-graph.json";
 const STARTER_GRAPH_SHA256: &str =
     "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134";
 const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
-const B8_GRAPH_SHA256: &str = "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
+const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
+    "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
+const B8_GRAPH_SHA256: &str = "732f6b0e713a99e3aff2ec2574cc0fc427b0a8ad421f5a093bbd719a8dc24b6b";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
@@ -74,7 +76,7 @@ const QUARANTINED_FILE_LP_IDS: [&str; 9] = [
 ];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "688f20c23f0f8cf79284d9380e6125c694f0e3cfb054c2e36540ccc21a9c80fe";
+    "2de39fe5840962c8cd06f658af5d1f83c1d151cb04f15af3782f13aa55f11fde";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -89,15 +91,15 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:lex.asoko.over-there",
-        "31b92de8d3433b4d2637d8354804bd961aba796cb063fbf99cb8fa333221debc",
+        "a927a053f946ac145fcdcceb21d0e04f3ce9831f246a2b16ff8eed9598e649d0",
     ),
     (
         "lp:lex.kore.this-thing",
-        "7a9a84a3781af3df55d797b8d4fc169847c6e87b50fc4a06e50adbb1e3ca7c2e",
+        "13fa3a08c52201a556da8a73d289752b2a28b59899d2fecd517144e8edaeb4d2",
     ),
     (
         "lp:lex.sore.that-thing",
-        "75d26f98017bfa37059b4182538c924df37cc07e897932d52a4bd2cdc490324f",
+        "62301bbeeaeab6e058fa43001e63c237b46ba1bf57d169b9ddc4c7c66ca95dab",
     ),
     (
         "lp:lex.sore.that-just-said",
@@ -113,7 +115,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.te-mo-kamawanai.dont-mind",
-        "b2dd22dc4d3a1b1e05ce0c0ea31c10a961de20b7565b623198bf5b877d9e642f",
+        "725b0981e69452c861aa51015bc74b297dd193995c896aebd8e814aaf0ab22d6",
     ),
     (
         "lp:gram.to-tomo-ni.together-with",
@@ -133,7 +135,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:lex.inai.within",
-        "f3476738d0187019894305e96db6122df6afe61bb2a3b827c59957813b496f2c",
+        "c9ec96262091d4635fa63e88019f09dc57ab0e218e504425ba33e8492792c6f4",
     ),
     (
         "lp:gram.darou-ni.if-only",
@@ -149,7 +151,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.to-suru.stipulate",
-        "e5e5ceb47e014450f642f7842de9717aca039bb5cf161f88046f76529c3af3bc",
+        "120ad7ee92d60173e572a4a5bd3b5f89c4fcdd26dcc23e733345e801c88ae16c",
     ),
     (
         "lp:gram.you.way-of-doing",
@@ -161,7 +163,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     ),
     (
         "lp:gram.mo-ba-mo.some-and-others",
-        "68020cfaabb38ead13bceb5625baf5d32d8d997aa9634e940415fec5bc7ee4d5",
+        "ddafa3ef981afe49d27d02b0021355323a4e735c272f8b2aa4679c2e949ae8ad",
     ),
     (
         "lp:gram.to-iu.every-single",
@@ -610,7 +612,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                             let tref = &entry.staged_target_refs[0];
                             assert_eq!(tref.lp_id, B2_PROMOTED_DESU_RESOLVED_LP);
                             assert_eq!(tref.graph_ref, B8_GRAPH_REF);
-                            assert_eq!(tref.graph_sha256, B8_GRAPH_SHA256);
+                            assert_eq!(tref.graph_sha256, B8_PRE_HYGIENE_GRAPH_SHA256);
                             assert_eq!(tref.content_sha256, B8_CONTENT_SHA256);
                             assert_eq!(tref.source_content_sha256, B8_SOURCE_CONTENT_SHA256);
                             assert_eq!(tref.review_verdict, "accept");
@@ -1087,6 +1089,18 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
         sha256_hex(&fs::read(&b8_path).expect("read batch8 lp-graph.json")),
         B8_GRAPH_SHA256
     );
+    let b8_content_doc: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("data/staged/batch8/content.json"))
+            .expect("read batch8 content.json"),
+    )
+    .expect("parse batch8 content.json");
+    let b8_hyg = &b8_content_doc["provenance"]["hygiene_sweep_b0_b9"];
+    assert_eq!(
+        b8_hyg["pre_hygiene_lp_graph_sha256"],
+        B8_PRE_HYGIENE_GRAPH_SHA256
+    );
+    assert_eq!(b8_hyg["pre_hygiene_content_sha256"], B8_CONTENT_SHA256);
+    assert_eq!(b8_hyg["prose_characters_edited"], 0);
     let b8_graph = load_and_roundtrip_graph(&b8_path);
     let desu_entry = manifest
         .files
@@ -1248,8 +1262,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 17_746);
-    assert_eq!(char_count, 219_480);
+    assert_eq!(str_count, 17_748);
+    assert_eq!(char_count, 219_506);
 
     let lps = doc["learning_points"]
         .as_array()
