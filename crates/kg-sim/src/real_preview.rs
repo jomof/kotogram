@@ -1258,15 +1258,27 @@ fn solve_optimal_inputs(
         return None;
     }
 
-    let mut inputs: Vec<String> = chosen
-        .into_iter()
-        .filter_map(|real| pick_best_surface(real).map(kana_to_romaji))
+    let mut entries: Vec<(bool, String)> = open_slots
+        .iter()
+        .zip(chosen)
+        .filter_map(|(slot, real)| {
+            pick_best_surface(real).map(|surf| (slot.optional, kana_to_romaji(surf)))
+        })
         .collect();
-    if vary_order && seed % 2 == 1 && inputs.len() > 1 {
+    if vary_order && seed % 2 == 1 && entries.len() > 1 {
         let mut rng = DetRng::derive(seed, oracle.item_idx as u64, "privileged_slot_order");
-        rng.shuffle(&mut inputs);
+        rng.shuffle(&mut entries);
     }
-    Some(inputs)
+    // Defense-in-depth: never leave an optional slot after the final required slot,
+    // because filling the last non-optional slot immediately completes the session.
+    if let (Some((true, _)), Some(last_required)) = (
+        entries.last(),
+        entries.iter().rposition(|(optional, _)| !*optional),
+    ) {
+        let last_idx = entries.len() - 1;
+        entries.swap(last_required, last_idx);
+    }
+    Some(entries.into_iter().map(|(_, input)| input).collect())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1951,5 +1963,226 @@ fn build_run_report(
         fsrs_records,
         blind_behavior,
         deadlock,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kg_grade::{LpSpanBinding, RealizationId, RealizationLattice, SlotSpec};
+
+    fn kana_slot(id: &str, display_order: usize, optional: bool, kana: &str) -> SlotSpec {
+        SlotSpec {
+            id: SlotId::new(id),
+            display_order,
+            optional,
+            placeholder: String::new(),
+            requires_bound_host: true,
+            realizations: vec![Realization {
+                id: RealizationId::new(format!("r_{id}")),
+                accepted_surfaces: vec![kana.to_string()],
+                canonical_display: kana.to_string(),
+                register: None,
+                branch_constraints: BTreeMap::new(),
+                is_alternate_only: false,
+                probed_lps: Vec::new(),
+                exposed_lps: Vec::new(),
+                is_contrast_near_miss: false,
+                contrast_failed_lps: Vec::new(),
+                contrast_code: None,
+            }],
+        }
+    }
+
+    fn preview_item_with_slots(slots: Vec<SlotSpec>, bound_slots: &[&str]) -> PreviewItem {
+        PreviewItem {
+            id: "SYM_ITEM_OPT_ORDER".to_string(),
+            target_lp: "lp:gram.sym_opt_order".to_string(),
+            explanation: "SYM_EXP".to_string(),
+            example: "SYM_EX".to_string(),
+            prompt: "SYM_PROMPT".to_string(),
+            support: Vec::new(),
+            hint: "SYM_HINT".to_string(),
+            answer: String::new(),
+            lattice: RealizationLattice {
+                lattice_id: "sym:lat_opt_order".to_string(),
+                is_symbolic_fixture: true,
+                register_policy: RegisterPolicy::Any,
+                terminal_punctuation: String::new(),
+                slots,
+                ordering: Vec::new(),
+                lp_bindings: vec![LpSpanBinding {
+                    lp_id: kg_grade::LpId::new("lp:gram.sym_opt_order"),
+                    required_slots: bound_slots.iter().map(|s| SlotId::new(*s)).collect(),
+                    required_branch: BTreeMap::new(),
+                }],
+            },
+        }
+    }
+
+    fn fresh_oracle(item_idx: usize) -> PreviewAttemptOracle {
+        PreviewAttemptOracle {
+            item_idx,
+            mode: DealMode::Review,
+            filled_slots: BTreeSet::new(),
+            locked_branches: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn solve_optimal_inputs_never_places_optional_slot_after_final_required_under_odd_shuffle() {
+        let item = preview_item_with_slots(
+            vec![
+                kana_slot("s0", 0, false, "\u{3071}\u{3074}"), // papi
+                kana_slot("s1", 1, false, "\u{3077}\u{307A}"), // pupe
+                kana_slot("s2_opt", 2, true, "\u{307D}\u{3071}"), // popa
+                kana_slot("s3", 3, false, "\u{306C}\u{306D}"), // nune
+            ],
+            &["s0", "s2_opt"],
+        );
+        let opt_input = kana_to_romaji("\u{307D}\u{3071}");
+        let oracle = fresh_oracle(0);
+
+        let mut raw_shuffle_would_end_with_opt = 0usize;
+        for seed in 1u64..=200 {
+            let inputs = solve_optimal_inputs(&item, &oracle, seed, true)
+                .expect("unvalidated defense-in-depth fixture should solve");
+            assert_eq!(inputs.len(), 4);
+            assert!(inputs.contains(&opt_input));
+            assert_ne!(
+                inputs.last().map(String::as_str),
+                Some(opt_input.as_str()),
+                "seed {seed} placed optional slot last: {inputs:?}"
+            );
+
+            if seed % 2 == 1 {
+                let mut raw = vec![
+                    kana_to_romaji("\u{3071}\u{3074}"),
+                    kana_to_romaji("\u{3077}\u{307A}"),
+                    opt_input.clone(),
+                    kana_to_romaji("\u{306C}\u{306D}"),
+                ];
+                let mut rng = DetRng::derive(seed, oracle.item_idx as u64, "privileged_slot_order");
+                rng.shuffle(&mut raw);
+                if raw.last().map(String::as_str) == Some(opt_input.as_str()) {
+                    raw_shuffle_would_end_with_opt += 1;
+                }
+            }
+        }
+        assert!(
+            raw_shuffle_would_end_with_opt > 0,
+            "expected raw odd-seed shuffles to place optional slot last at least once"
+        );
+    }
+
+    #[test]
+    fn solve_optimal_inputs_reorders_trailing_optional_slot_without_shuffle() {
+        let item = preview_item_with_slots(
+            vec![
+                kana_slot("s0", 0, false, "\u{3071}\u{3074}"),
+                kana_slot("s1", 1, false, "\u{3077}\u{307A}"),
+                kana_slot("s2_opt", 2, true, "\u{307D}\u{3071}"),
+            ],
+            &["s0", "s2_opt"],
+        );
+        let opt_input = kana_to_romaji("\u{307D}\u{3071}");
+        let oracle = fresh_oracle(0);
+
+        for (seed, vary_order) in [(2u64, true), (1u64, false), (2u64, false)] {
+            let inputs =
+                solve_optimal_inputs(&item, &oracle, seed, vary_order).expect("should solve");
+            assert_eq!(inputs.len(), 3);
+            assert!(inputs.contains(&opt_input));
+            assert_ne!(
+                inputs.last().map(String::as_str),
+                Some(opt_input.as_str()),
+                "seed={seed} vary_order={vary_order} left trailing optional slot last: {inputs:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn solve_optimal_inputs_keeps_multiple_optional_slots_before_final_required() {
+        let item = preview_item_with_slots(
+            vec![
+                kana_slot("s0", 0, false, "\u{3071}\u{3074}"),
+                kana_slot("s1_opt", 1, true, "\u{3077}\u{307A}"),
+                kana_slot("s2", 2, false, "\u{307D}\u{3071}"),
+                kana_slot("s3_opt", 3, true, "\u{306C}\u{306D}"),
+            ],
+            &["s0", "s1_opt", "s3_opt"],
+        );
+        let required_inputs: BTreeSet<String> = [
+            kana_to_romaji("\u{3071}\u{3074}"),
+            kana_to_romaji("\u{307D}\u{3071}"),
+        ]
+        .into_iter()
+        .collect();
+        let optional_inputs: BTreeSet<String> = [
+            kana_to_romaji("\u{3077}\u{307A}"),
+            kana_to_romaji("\u{306C}\u{306D}"),
+        ]
+        .into_iter()
+        .collect();
+        let oracle = fresh_oracle(7);
+
+        for seed in 1u64..=100 {
+            let inputs = solve_optimal_inputs(&item, &oracle, seed, true).expect("should solve");
+            assert_eq!(inputs.len(), 4);
+            let last_req = inputs
+                .iter()
+                .rposition(|inp| required_inputs.contains(inp))
+                .expect("must contain required inputs");
+            for (idx, inp) in inputs.iter().enumerate() {
+                if optional_inputs.contains(inp) {
+                    assert!(
+                        idx < last_req,
+                        "seed {seed}: optional input {inp} at {idx} appeared after final required at {last_req}: {inputs:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn solve_optimal_inputs_preserves_exact_shuffle_for_all_required_slots() {
+        let item = preview_item_with_slots(
+            vec![
+                kana_slot("s0", 0, false, "\u{3071}\u{3074}"),
+                kana_slot("s1", 1, false, "\u{3077}\u{307A}"),
+                kana_slot("s2", 2, false, "\u{307D}\u{3071}"),
+                kana_slot("s3", 3, false, "\u{306C}\u{306D}"),
+            ],
+            &["s0", "s2"],
+        );
+        let oracle = fresh_oracle(3);
+        for seed in [1u64, 3, 5, 9] {
+            let mut expected = vec![
+                kana_to_romaji("\u{3071}\u{3074}"),
+                kana_to_romaji("\u{3077}\u{307A}"),
+                kana_to_romaji("\u{307D}\u{3071}"),
+                kana_to_romaji("\u{306C}\u{306D}"),
+            ];
+            let mut rng = DetRng::derive(seed, oracle.item_idx as u64, "privileged_slot_order");
+            rng.shuffle(&mut expected);
+            let actual = solve_optimal_inputs(&item, &oracle, seed, true).expect("should solve");
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
+    fn solve_optimal_inputs_handles_only_optional_open_slots_without_panic() {
+        let item = preview_item_with_slots(
+            vec![
+                kana_slot("s0", 0, false, "\u{3071}\u{3074}"),
+                kana_slot("s1_opt", 1, true, "\u{3077}\u{307A}"),
+            ],
+            &["s0", "s1_opt"],
+        );
+        let mut oracle = fresh_oracle(0);
+        oracle.filled_slots.insert(SlotId::new("s0"));
+
+        let inputs = solve_optimal_inputs(&item, &oracle, 3, true).expect("should solve");
+        assert_eq!(inputs, vec![kana_to_romaji("\u{3077}\u{307A}")]);
     }
 }

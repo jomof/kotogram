@@ -398,6 +398,12 @@ pub enum LatticeValidationError {
         lp_id: LpId,
         slot_id: SlotId,
     },
+    /// An LP span binding references a slot marked `optional: true`; closing the
+    /// session once all non-optional slots are filled would leave the bound LP `Unobserved`.
+    OptionalSlotInLpBinding {
+        lp_id: LpId,
+        slot_id: SlotId,
+    },
     EmptyLpBinding(LpId),
     /// Structural lone-fragment guard violation: a bound slot accepts a bare particle alone.
     BareParticleAcceptedInBoundSlot {
@@ -466,7 +472,7 @@ impl RealizationLattice {
     /// Validate lattice structural invariants:
     /// - Unique slot & realization IDs
     /// - Valid DAG ordering edges with zero cycles
-    /// - Valid LP span bindings
+    /// - Valid LP span bindings (non-empty, known, non-optional slots)
     /// - Structural lone-fragment guard (no bound slot may accept a bare particle alone)
     pub fn validate(&self) -> Result<(), LatticeValidationError> {
         if self.slots.is_empty() {
@@ -474,11 +480,15 @@ impl RealizationLattice {
         }
 
         let mut slot_ids = BTreeSet::new();
+        let mut optional_slot_ids = BTreeSet::new();
         let mut real_ids = BTreeSet::new();
 
         for slot in &self.slots {
             if !slot_ids.insert(slot.id.clone()) {
                 return Err(LatticeValidationError::DuplicateSlotId(slot.id.clone()));
+            }
+            if slot.optional {
+                optional_slot_ids.insert(slot.id.clone());
             }
             let mut fillable_count = 0usize;
             for real in &slot.realizations {
@@ -576,6 +586,12 @@ impl RealizationLattice {
             for sid in &binding.required_slots {
                 if !slot_ids.contains(sid) {
                     return Err(LatticeValidationError::UnknownSlotInLpBinding {
+                        lp_id: binding.lp_id.clone(),
+                        slot_id: sid.clone(),
+                    });
+                }
+                if optional_slot_ids.contains(sid) {
+                    return Err(LatticeValidationError::OptionalSlotInLpBinding {
                         lp_id: binding.lp_id.clone(),
                         slot_id: sid.clone(),
                     });
