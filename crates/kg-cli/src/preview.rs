@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Once;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Once};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
@@ -202,11 +202,61 @@ pub struct TerminalRestoreConfig {
     pub interactive_ansi: bool,
 }
 
+/// Cooperative, lock-free shutdown flag for exiting [`PreviewEngine`] cleanly
+/// (`CLI-03`).
+///
+/// Rust `std` does not expose POSIX signal registration (`sigaction`), and
+/// `kg-cli` enforces `#![forbid(unsafe_code)]` with no signal-handling crate
+/// dependency. Callers in an embedding host or a future signal-crate adapter
+/// (such as `ctrlc` or `signal-hook`) can call [`ShutdownSignal::request`] from
+/// a `SIGINT`/`SIGTERM` handler so the preview loop exits through the same
+/// save-and-flush path as `/stop` and `Ctrl-D` (EOF).
+#[derive(Debug, Clone, Default)]
+pub struct ShutdownSignal {
+    requested: Arc<AtomicBool>,
+}
+
+impl ShutdownSignal {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Request an orderly exit before the next command is processed.
+    pub fn request(&self) {
+        self.requested.store(true, Ordering::Release);
+    }
+
+    /// Returns `true` once [`ShutdownSignal::request`] has been called.
+    pub fn is_requested(&self) -> bool {
+        self.requested.load(Ordering::Acquire)
+    }
+}
+
+/// Returns `true` when an input line carries an in-band `Ctrl-C` (`0x03`, ETX)
+/// or an empty-line `Ctrl-D` (`0x04`, EOT) exit request (`CLI-03`).
+///
+/// Non-empty text containing `0x04` is rejected by the caller's normal control
+/// character check rather than exiting mid-draft.
+pub fn is_interrupt_or_eof_line(raw: &str) -> bool {
+    raw.contains('\x03') || (!raw.is_empty() && raw.bytes().all(|b| b == 0x04))
+}
+
 impl TerminalRestoreConfig {
     /// Derive the terminal restore policy from preview options, environment
     /// variables (`NO_COLOR`, `TERM=dumb`), and whether stdout is a terminal.
     pub fn from_env(options: PreviewOptions, stdout_is_tty: bool) -> Self {
-        let no_color = std::env::var_os("NO_COLOR").is_some()
+        Self::from_env_with_color(options, stdout_is_tty, false)
+    }
+
+    /// Derive the terminal restore policy while also honouring an explicit
+    /// CLI color override such as `--color=never` (`CLI-10`, `CLI-23`).
+    pub fn from_env_with_color(
+        options: PreviewOptions,
+        stdout_is_tty: bool,
+        color_disabled: bool,
+    ) -> Self {
+        let no_color = color_disabled
+            || std::env::var_os("NO_COLOR").is_some()
             || std::env::var_os("TERM").is_some_and(|val| val == "dumb");
         Self {
             linear: options.linear_confirm,
@@ -693,6 +743,17 @@ pub fn run_interactive_with_columns(
     options: PreviewOptions,
     max_columns: Option<usize>,
 ) -> Result<()> {
+    run_interactive_with_terminal_options(pack_path, state_db, options, max_columns, false)
+}
+
+#[allow(dead_code)]
+pub fn run_interactive_with_terminal_options(
+    pack_path: &Path,
+    state_db: Option<&Path>,
+    options: PreviewOptions,
+    max_columns: Option<usize>,
+    color_disabled: bool,
+) -> Result<()> {
     let loaded = load_and_validate_pack(pack_path)?;
     let store: Option<Box<dyn EventStore>> = match state_db {
         Some(db_path) => Some(Box::new(RedbEventStore::open(db_path).with_context(
@@ -701,21 +762,38 @@ pub fn run_interactive_with_columns(
         None => None,
     };
 
-    let mut engine = PreviewEngine::open(loaded, store)?;
-    engine.set_max_columns(max_columns);
-    let clock = SystemClock;
     let stdin = io::stdin();
     let stdin_is_tty = stdin.is_terminal();
     let stdout_is_tty = io::stdout().is_terminal();
-    let restore_config = TerminalRestoreConfig::from_env(options, stdout_is_tty);
+    let track_tty_width = max_columns.is_none() && stdin_is_tty && stdout_is_tty;
+    let initial_columns = if track_tty_width {
+        tty_columns_from_stdin()
+    } else {
+        max_columns
+    };
+
+    let mut engine = PreviewEngine::open(loaded, store)?;
+    engine.set_max_columns(initial_columns);
+    let clock = SystemClock;
+    let restore_config =
+        TerminalRestoreConfig::from_env_with_color(options, stdout_is_tty, color_disabled);
     let mut guard = TerminalRestoreGuard::for_stdout(restore_config);
     let mut reader = stdin.lock();
+    let signal = ShutdownSignal::new();
+    let mut tty_width = tty_columns_from_stdin;
+    let width_provider: Option<&mut dyn FnMut() -> Option<usize>> = if track_tty_width {
+        Some(&mut tty_width)
+    } else {
+        None
+    };
     engine.run_loop_inner(
         &clock,
         &mut reader,
         guard.writer_mut(),
         options,
         options.linear_confirm && !stdin_is_tty,
+        &signal,
+        width_provider,
     )
 }
 
@@ -1592,6 +1670,19 @@ impl PreviewEngine {
         out: &mut dyn Write,
         options: PreviewOptions,
     ) -> Result<()> {
+        let signal = ShutdownSignal::new();
+        self.run_loop_with_signal(clock, reader, out, options, &signal)
+    }
+
+    #[allow(dead_code)]
+    pub fn run_loop_with_signal(
+        &mut self,
+        clock: &dyn PreviewClock,
+        reader: &mut dyn BufRead,
+        out: &mut dyn Write,
+        options: PreviewOptions,
+        signal: &ShutdownSignal,
+    ) -> Result<()> {
         let restore_config = TerminalRestoreConfig {
             linear: options.linear_confirm,
             no_color: true,
@@ -1604,9 +1695,12 @@ impl PreviewEngine {
             *guard.writer_mut(),
             options,
             options.linear_confirm,
+            signal,
+            None,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn run_loop_inner(
         &mut self,
         clock: &dyn PreviewClock,
@@ -1614,6 +1708,8 @@ impl PreviewEngine {
         out: &mut dyn Write,
         options: PreviewOptions,
         echo_newline_after_prompt: bool,
+        signal: &ShutdownSignal,
+        mut width_provider: Option<&mut dyn FnMut() -> Option<usize>>,
     ) -> Result<()> {
         self.ensure_loop_started(clock)?;
 
@@ -1632,9 +1728,42 @@ impl PreviewEngine {
         };
         let mut line = String::new();
         loop {
+            if signal.is_requested() {
+                break;
+            }
             emitter.write_prompt()?;
-            line.clear();
-            let n = reader.read_line(&mut line)?;
+            let n = loop {
+                line.clear();
+                match reader.read_line(&mut line) {
+                    Ok(n) => break Some(n),
+                    Err(err) if err.kind() == io::ErrorKind::Interrupted => {
+                        if let Some(provider) = width_provider.as_deref_mut() {
+                            if let Some(cols) = provider() {
+                                self.set_max_columns(Some(cols));
+                                emitter.set_max_columns(self.max_columns);
+                            }
+                        }
+                        if signal.is_requested() {
+                            break None;
+                        }
+                    }
+                    Err(err) => return Err(err.into()),
+                }
+            };
+            if let Some(provider) = width_provider.as_deref_mut() {
+                if let Some(cols) = provider() {
+                    self.set_max_columns(Some(cols));
+                    emitter.set_max_columns(self.max_columns);
+                }
+            }
+            let Some(n) = n else {
+                emitter.finish_prompt_input(true)?;
+                break;
+            };
+            if signal.is_requested() {
+                emitter.finish_prompt_input(n == 0)?;
+                break;
+            }
             if n == 0 {
                 emitter.finish_prompt_input(true)?;
                 break;
@@ -1674,6 +1803,11 @@ impl PreviewEngine {
         ui: &mut LoopUiState,
         out: &mut LineEmitter<'_>,
     ) -> Result<bool> {
+        if is_interrupt_or_eof_line(raw) {
+            ui.pending_confirm = None;
+            ui.menu_open = false;
+            return Ok(true);
+        }
         if raw.chars().any(char::is_control) {
             ui.pending_confirm = None;
             out.emit_role(LinearRole::Result, &self.labels().not_placed)?;
@@ -2261,6 +2395,50 @@ pub fn display_columns_from_env() -> Option<usize> {
     parse_display_columns(&raw)
 }
 
+/// Parse column count from POSIX `stty size` output (`"<rows> <cols>\n"`).
+/// Returns `None` when malformed or zero; otherwise clamps to `>= MIN_DISPLAY_COLUMNS`.
+pub fn parse_stty_size_columns(raw: &str) -> Option<usize> {
+    let mut parts = raw.split_whitespace();
+    let _rows = parts.next()?.parse::<usize>().ok()?;
+    let cols = parts.next()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    parse_display_columns(cols)
+}
+
+/// Read the current TTY column width from `stdin` without mutating `termios`
+/// or requiring `unsafe` `ioctl` calls (`CLI-16`, `CLI-23`).
+///
+/// Only runs on Unix when `stdin` is a terminal and delegates to read-only
+/// `stty size`. Returns `None` when unavailable, non-TTY, or zero-width.
+pub fn tty_columns_from_stdin() -> Option<usize> {
+    #[cfg(unix)]
+    {
+        use std::process::{Command, Stdio};
+
+        if !io::stdin().is_terminal() {
+            return None;
+        }
+        let output = Command::new("stty")
+            .arg("size")
+            .stdin(Stdio::inherit())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let text = std::str::from_utf8(&output.stdout).ok()?;
+        parse_stty_size_columns(text)
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}
+
 /// Pure-Rust Unicode terminal cell width following East Asian Width (UAX #11)
 /// and standard combining-mark zero-width conventions.
 pub fn char_display_width(ch: char) -> usize {
@@ -2561,6 +2739,10 @@ impl<'a> LineEmitter<'a> {
             linear,
             echo_newline_after_prompt,
         }
+    }
+
+    fn set_max_columns(&mut self, max_columns: Option<usize>) {
+        self.max_columns = max_columns;
     }
 
     fn write_prompt(&mut self) -> Result<()> {

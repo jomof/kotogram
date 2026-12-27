@@ -1,4 +1,4 @@
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -141,17 +141,17 @@ pub fn run(args: PlayArgs) -> Result<()> {
     if let Some(pack_path) = args.check_preview.as_deref() {
         return crate::preview::run_check(pack_path, args.json);
     }
+    let linear_confirm =
+        args.linear || std::env::var_os("KG_UI").is_some_and(|val| val == "linear");
+    let color_disabled = args.color == ColorChoice::Never || std::env::var_os("NO_COLOR").is_some();
     if let Some(pack_path) = args.preview.as_deref() {
-        let linear_confirm =
-            args.linear || std::env::var_os("KG_UI").is_some_and(|val| val == "linear");
-        let _color_disabled =
-            args.color == ColorChoice::Never || std::env::var_os("NO_COLOR").is_some();
         let max_columns = crate::preview::display_columns_from_env();
-        return crate::preview::run_interactive_with_columns(
+        return crate::preview::run_interactive_with_terminal_options(
             pack_path,
             args.state_db.as_deref(),
             crate::preview::PreviewOptions { linear_confirm },
             max_columns,
+            color_disabled,
         );
     }
 
@@ -162,6 +162,12 @@ pub fn run(args: PlayArgs) -> Result<()> {
     if args.smoke {
         run_smoke(&mut driver, args.json)
     } else {
+        let restore_config = crate::preview::TerminalRestoreConfig::from_env_with_color(
+            crate::preview::PreviewOptions { linear_confirm },
+            io::stdout().is_terminal(),
+            color_disabled || args.json,
+        );
+        let _restore_guard = crate::preview::TerminalRestoreGuard::for_stdout(restore_config);
         run_interactive(&mut driver, args.json)
     }
 }
@@ -285,7 +291,11 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
     let mut stdout = io::stdout();
     for line in stdin.lock().lines() {
         let line = line?;
-        let trimmed = line.trim();
+        let raw = line.trim_end_matches(['\r', '\n']);
+        if crate::preview::is_interrupt_or_eof_line(raw) {
+            break;
+        }
+        let trimmed = raw.trim();
         let cmd = match trimmed {
             ":quit" | ":q" | ":exit" | ":stop" | "：quit" | "：stop" | "/quit" | "/q" | "/exit"
             | "/stop" | "／quit" | "／stop" => break,
