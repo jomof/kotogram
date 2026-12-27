@@ -5,7 +5,9 @@ mod corpus;
 mod play;
 mod rpc_cmd;
 
-use anyhow::Result;
+use std::io::{self, Write};
+use std::process::ExitCode;
+
 use clap::{Parser, Subcommand};
 use kg_cli::{preview, serve};
 
@@ -34,13 +36,30 @@ enum Commands {
     Serve(serve::ServeArgs),
 }
 
-fn main() -> Result<()> {
+fn main() -> ExitCode {
     let cli = Cli::parse();
-    match cli.command {
+    let result = match cli.command {
+        Commands::Rpc(args) => {
+            return match rpc_cmd::run(args) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(code_msg) => {
+                    // GAP-08: emit only static, sanitized failure categories on stderr
+                    // (never prompt, answer, LP, or local filesystem path details).
+                    let _ = writeln!(io::stderr(), "{code_msg}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
         Commands::Audit(args) => audit::run(args),
         Commands::Corpus(args) => corpus::run(args),
         Commands::Play(args) => play::run(args),
-        Commands::Rpc(args) => rpc_cmd::run(args),
         Commands::Serve(args) => serve::run(args),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            let _ = writeln!(io::stderr(), "Error: {err:?}");
+            ExitCode::FAILURE
+        }
     }
 }

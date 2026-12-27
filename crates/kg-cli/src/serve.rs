@@ -6,13 +6,13 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use anyhow::{bail, Context, Result};
-use clap::Args;
+use anyhow::{anyhow, bail, Context, Result};
+use clap::{Args, ValueEnum};
 use kg_rpc::http::MAX_HTTP_BODY_BYTES;
 use kg_rpc::trust::constant_time_eq;
 use kg_rpc::{
-    AuthContext, Clock, JsonRpcResponse, RpcDispatcher, SessionEngine, SymbolicFixtureEngine,
-    SystemClock, ERR_UNAUTHORIZED,
+    AuthContext, Clock, CoreSessionEngine, JsonRpcResponse, RpcDispatcher, SessionEngine,
+    SymbolicFixtureEngine, SystemClock, ERR_UNAUTHORIZED,
 };
 use kg_store::{EventStore, RedbEventStore};
 use serde_json::json;
@@ -157,6 +157,16 @@ pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
 </html>
 "#;
 
+/// Session engine backend for `kg rpc` and `kg serve`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+pub enum EngineKind {
+    /// Real `CoreSessionEngine` wired to `kg-core`, `kg-grade`, and `kg-schedule`.
+    #[default]
+    Core,
+    /// Legacy `SymbolicFixtureEngine` for backwards-compatible symbolic smoke tests.
+    Symbolic,
+}
+
 #[derive(Debug, Args)]
 pub struct ServeArgs {
     /// Loopback IP address to bind (defaults to `127.0.0.1`; non-loopback is refused).
@@ -196,6 +206,10 @@ pub struct ServeArgs {
     /// Local learner profile ID (defaults to `KOTOGRAM_PROFILE_ID` or `"local"`).
     #[arg(long, value_name = "ID")]
     pub profile: Option<String>,
+
+    /// Session engine backend (`core` or `symbolic`).
+    #[arg(long, value_enum, value_name = "ENGINE", default_value_t = EngineKind::Core)]
+    pub engine: EngineKind,
 }
 
 /// Validated configuration for the standalone `kg serve` loopback HTTP server.
@@ -348,18 +362,46 @@ pub fn run(args: ServeArgs) -> Result<()> {
     config.validate()?;
 
     let store = if args.in_memory {
-        RedbEventStore::in_memory().context("failed to initialize in-memory learner store")?
+        RedbEventStore::in_memory()
+            .map_err(|_| anyhow!("failed to initialize in-memory learner store"))?
     } else {
         let path = args
             .state_db
             .as_ref()
-            .ok_or_else(|| anyhow::anyhow!("must pass --state-db <PATH> or --in-memory"))?;
-        RedbEventStore::open(path)
-            .with_context(|| format!("failed to open learner state database {}", path.display()))?
+            .ok_or_else(|| anyhow!("must pass --state-db <PATH> or --in-memory"))?;
+        RedbEventStore::open(path).map_err(|_| anyhow!("failed to open learner state database"))?
     };
 
     let (server, addr, expected_token, auth) = bind_server(config)?;
-    let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock);
+    match args.engine {
+        EngineKind::Core => run_with_engine(
+            &server,
+            addr,
+            store,
+            CoreSessionEngine::default(),
+            &auth,
+            &expected_token,
+        ),
+        EngineKind::Symbolic => run_with_engine(
+            &server,
+            addr,
+            store,
+            SymbolicFixtureEngine,
+            &auth,
+            &expected_token,
+        ),
+    }
+}
+
+fn run_with_engine<E: SessionEngine>(
+    server: &Server,
+    addr: SocketAddr,
+    store: RedbEventStore,
+    engine: E,
+    auth: &AuthContext,
+    expected_token: &str,
+) -> Result<()> {
+    let dispatcher = RpcDispatcher::new(store, engine, SystemClock);
 
     // Emit only the bound URL; never print the auth token, DB path, or learner state.
     let mut stdout = io::stdout().lock();
@@ -368,7 +410,7 @@ pub fn run(args: ServeArgs) -> Result<()> {
     drop(stdout);
 
     while let Ok(req) = server.recv() {
-        handle_http_request(req, &dispatcher, &auth, &expected_token);
+        handle_http_request(req, &dispatcher, auth, expected_token);
     }
     Ok(())
 }
