@@ -19,19 +19,9 @@ use std::path::{Path, PathBuf};
 
 const UNRATIFIED_ED: &str = "unratified-draft-cycles";
 
-const ALL_STAGED_PACKS: &[&str] = &[
-    "batch0",
-    "batch1",
-    "batch2",
-    "batch3",
-    "bridge-b",
-    "morph-bridge",
-    "p1",
-    "p2a",
-    "p2b",
-    "p3",
-    "starter",
-];
+const MIN_STAGED_PACKS: usize = 17;
+const MIN_UNIQUE_STAGED_LPS: usize = 347;
+const MIN_STAGED_PROMPTS: usize = 1404;
 
 /// The 4 planned Batch 0 sentence-pooling LP overlaps (canonical node definition
 /// lives in the listed support pack; prompts from both packs are pooled).
@@ -184,6 +174,47 @@ fn assert_strict_cycle_blind_and_untrusted(report: &GraphAuditReport) {
     );
 }
 
+fn discover_staged_packs(staged_dir: &Path) -> Vec<String> {
+    let entries = fs::read_dir(staged_dir)
+        .unwrap_or_else(|e| panic!("failed to read staged dir {}: {e}", staged_dir.display()));
+    let mut packs = Vec::new();
+
+    for entry in entries {
+        let entry = entry
+            .unwrap_or_else(|e| panic!("failed to inspect entry in {}: {e}", staged_dir.display()));
+        let path = entry.path();
+        let meta = fs::metadata(&path)
+            .unwrap_or_else(|e| panic!("failed to stat {}: {e}", path.display()));
+        if !meta.is_dir() {
+            continue;
+        }
+        let os_name = entry.file_name();
+        let name = os_name
+            .to_str()
+            .unwrap_or_else(|| panic!("non-UTF-8 staged pack directory name: {os_name:?}"));
+        let graph_path = path.join("lp-graph.json");
+        match fs::metadata(&graph_path) {
+            Ok(graph_meta) => {
+                assert!(
+                    graph_meta.is_file(),
+                    "staged pack `{name}` lp-graph.json is not a regular file"
+                );
+                packs.push(name.to_owned());
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(err) => panic!("failed to stat {}: {err}", graph_path.display()),
+        }
+    }
+
+    packs.sort();
+    assert!(
+        !packs.is_empty(),
+        "no staged packs containing lp-graph.json found in {}",
+        staged_dir.display()
+    );
+    packs
+}
+
 fn load_staged_graph(pack: &str) -> LpGraph {
     let path = repo_root().join(format!("data/staged/{pack}/lp-graph.json"));
     let raw = fs::read_to_string(&path)
@@ -198,12 +229,12 @@ enum OverlapPolicy {
     UnionBundles,
 }
 
-fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPolicy) -> LpGraph {
+fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapPolicy) -> LpGraph {
     let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS.iter().copied().collect();
     let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
     let mut seen_overlaps = BTreeSet::new();
 
-    for (&pack_name, graph) in packs {
+    for (pack_name, graph) in packs {
         merged
             .external_scaffolds
             .extend(graph.external_scaffolds.iter().cloned());
@@ -217,7 +248,7 @@ fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPol
                 seen_overlaps.insert(lp_id.as_str().to_owned());
                 match policy {
                     OverlapPolicy::KeepSupportPack => {
-                        if pack_name == canonical_support {
+                        if pack_name.as_str() == canonical_support {
                             *existing = node.clone();
                         }
                     }
@@ -723,8 +754,20 @@ fn partial_pack_missing_refs_catch_and_cycles_without_flagging_or_escapes() {
 }
 
 #[test]
-fn all_11_staged_packs_individually_and_merged_have_zero_draft_cycles() {
-    let root = repo_root();
+fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
+    let staged_dir = repo_root().join("data/staged");
+    let pack_names = discover_staged_packs(&staged_dir);
+    assert!(
+        pack_names.windows(2).all(|w| w[0] < w[1]),
+        "discovered staged packs must be strictly sorted lexicographically: {pack_names:?}"
+    );
+    assert!(
+        pack_names.len() >= MIN_STAGED_PACKS,
+        "expected at least {MIN_STAGED_PACKS} staged packs in {}, found {}: {pack_names:?}",
+        staged_dir.display(),
+        pack_names.len()
+    );
+
     let mut packs = BTreeMap::new();
     let mut total_per_pack_lps = 0usize;
     let mut total_prompts = 0usize;
@@ -737,8 +780,8 @@ fn all_11_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         ..AuditConfig::default()
     };
 
-    for &pack in ALL_STAGED_PACKS {
-        let path = root.join(format!("data/staged/{pack}/lp-graph.json"));
+    for pack in &pack_names {
+        let path = staged_dir.join(pack).join("lp-graph.json");
         let graph = load_staged_graph(pack);
         assert!(!graph.nodes.is_empty(), "{pack} must contain LPs");
         assert!(!graph.prompts.is_empty(), "{pack} must contain prompts");
@@ -760,13 +803,19 @@ fn all_11_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         assert!(report_strict.draft_structural_cycles.is_empty());
         assert_strict_cycle_blind_and_untrusted(&report_strict);
 
-        packs.insert(pack, graph);
+        packs.insert(pack.clone(), graph);
     }
 
     // Only the 4 planned Batch 0 overlaps reduce the unique LP count; prompt IDs never collide.
     let expected_unique_lps = total_per_pack_lps - BATCH0_PLANNED_OVERLAPS.len();
-    assert!(total_per_pack_lps >= 218, "unexpected staged LP drop");
-    assert!(total_prompts >= 872, "unexpected staged prompt drop");
+    assert!(
+        expected_unique_lps >= MIN_UNIQUE_STAGED_LPS,
+        "unexpected staged unique LP drop: got {expected_unique_lps}, expected >= {MIN_UNIQUE_STAGED_LPS}"
+    );
+    assert!(
+        total_prompts >= MIN_STAGED_PROMPTS,
+        "unexpected staged prompt drop: got {total_prompts}, expected >= {MIN_STAGED_PROMPTS}"
+    );
 
     for (label, policy) in [
         ("keep_support_pack", OverlapPolicy::KeepSupportPack),
@@ -788,7 +837,8 @@ fn all_11_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         let cycles = detect_draft_cycles(&merged);
         assert!(
             cycles.is_empty(),
-            "merged 11-pack graph ({label}) has draft structural cycles: {cycles:?}"
+            "merged {}-pack graph ({label}) has draft structural cycles: {cycles:?}",
+            packs.len()
         );
         let audit = audit_graph(&merged, &AuditConfig::default());
         assert!(audit.draft_structural_cycles.is_empty());
@@ -816,4 +866,97 @@ fn all_11_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         "expected planted cycle [{id_a}, {id_b}] in {:?}",
         planted_audit.draft_structural_cycles
     );
+}
+
+#[test]
+fn planted_cross_pack_batch0_batch9_draft_cycle_is_caught() {
+    let staged_dir = repo_root().join("data/staged");
+    let pack_names = discover_staged_packs(&staged_dir);
+    assert!(
+        pack_names.len() >= MIN_STAGED_PACKS,
+        "expected at least {MIN_STAGED_PACKS} staged packs, found {}",
+        pack_names.len()
+    );
+
+    let mut packs: BTreeMap<String, LpGraph> = pack_names
+        .iter()
+        .map(|pack| (pack.clone(), load_staged_graph(pack)))
+        .collect();
+
+    let planned_overlaps: BTreeSet<&str> = BATCH0_PLANNED_OVERLAPS
+        .iter()
+        .map(|(lp_id, _)| *lp_id)
+        .collect();
+
+    let b0_lp = packs
+        .get("batch0")
+        .expect("batch0 pack must be discovered")
+        .nodes
+        .iter()
+        .find(|(id, node)| {
+            !planned_overlaps.contains(id.as_str())
+                && node.root.is_none()
+                && !node.prereqs.is_empty()
+        })
+        .map(|(id, _)| id.clone())
+        .expect("batch0 must contain a non-overlapping, non-root LP with prereqs");
+
+    let b9_lp = packs
+        .get("batch9")
+        .expect("batch9 pack must be discovered")
+        .nodes
+        .iter()
+        .find(|(id, node)| {
+            !planned_overlaps.contains(id.as_str())
+                && node.root.is_none()
+                && !node.prereqs.is_empty()
+        })
+        .map(|(id, _)| id.clone())
+        .expect("batch9 must contain a non-overlapping, non-root LP with prereqs");
+
+    assert_ne!(b0_lp, b9_lp);
+
+    {
+        let batch0 = packs.get_mut("batch0").expect("batch0 pack");
+        for prereq in &mut batch0.nodes.get_mut(&b0_lp).unwrap().prereqs {
+            prereq.required.insert(b9_lp.clone());
+        }
+        // In isolation, the cross-pack edge targets an out-of-graph LP, so per-pack
+        // analysis alone cannot see the cross-pack cycle.
+        assert!(
+            detect_draft_cycles(batch0).is_empty(),
+            "batch0 in isolation must not falsely flag an external cross-pack ref"
+        );
+    }
+
+    {
+        let batch9 = packs.get_mut("batch9").expect("batch9 pack");
+        for prereq in &mut batch9.nodes.get_mut(&b9_lp).unwrap().prereqs {
+            prereq.required.insert(b0_lp.clone());
+        }
+        assert!(
+            detect_draft_cycles(batch9).is_empty(),
+            "batch9 in isolation must not falsely flag an external cross-pack ref"
+        );
+    }
+
+    let mut expected_members = vec![b0_lp, b9_lp];
+    expected_members.sort();
+    let expected_cycle = vec![DraftStructuralCycle {
+        members: expected_members,
+        cycle_kind: CycleKind::Prereq,
+        eliminated_or_blockers: Vec::new(),
+    }];
+
+    for policy in [
+        OverlapPolicy::KeepSupportPack,
+        OverlapPolicy::KeepBatch0,
+        OverlapPolicy::UnionBundles,
+    ] {
+        let merged = build_merged_staged_graph(&packs, policy);
+        assert_eq!(detect_draft_cycles(&merged), expected_cycle);
+        let audit = audit_graph(&merged, &AuditConfig::default());
+        assert_eq!(audit.draft_structural_cycles, expected_cycle);
+        assert_strict_cycle_blind_and_untrusted(&audit);
+    }
 }
