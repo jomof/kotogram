@@ -55,9 +55,55 @@ fn call_mem(
     )
 }
 
-fn assert_no_answer_leak(value: &impl serde::Serialize, label: &str) {
+const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
+    "prompt_id",
+    "slot_count",
+    "display_mask",
+    "target_lp_ids",
+    "lp_id",
+    "matched_slot",
+    "slot_id",
+    "hint_target_slot",
+    "hint_target_lp",
+    "recorded_evidence",
+    "recorded_evidence_count",
+];
+
+fn assert_no_forbidden_keys(value: &Value, label: &str) {
+    match value {
+        Value::Object(map) => {
+            for (k, v) in map {
+                assert!(
+                    !FORBIDDEN_PRE_CLOSE_KEYS.contains(&k.as_str()),
+                    "forbidden pre-close key '{k}' leaked in {label}: {value}"
+                );
+                assert_no_forbidden_keys(v, label);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                assert_no_forbidden_keys(item, label);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn assert_no_answer_leak(value: &impl serde::Serialize, placed: &[&str], label: &str) {
+    let json_val = serde_json::to_value(value).unwrap();
+    if let Some(result) = json_val.get("result") {
+        let is_closed = result.get("completed") == Some(&json!(true))
+            || result.get("given_up") == Some(&json!(true))
+            || result.get("lp_evidence").is_some();
+        if !is_closed {
+            assert_no_forbidden_keys(result, label);
+        }
+    }
     let text = serde_json::to_string(value).unwrap().to_ascii_lowercase();
     for tok in ANSWER_TOKENS {
+        if placed.contains(tok) {
+            continue;
+        }
         assert!(
             !text.contains(tok),
             "answer token '{tok}' leaked in {label}: {text}"
@@ -452,7 +498,10 @@ fn idempotency_mismatch_and_session_rev_conflict_semantics() {
         METHOD_ATTEMPT_APPLY,
         valid_params_for(METHOD_ATTEMPT_APPLY, reusable_req, 1, "s1"),
     );
-    assert_eq!(ok_apply.result.unwrap()["matched_slot"], "slot_a");
+    let apply_res = ok_apply.result.unwrap();
+    assert_eq!(apply_res["accepted"], true);
+    assert_eq!(apply_res["placed_fragments"], json!(["tok_a"]));
+    assert!(apply_res.get("matched_slot").is_none());
 
     // Reusing req_next with mutated payload, different method, different session, or changed
     // session_rev must return -32002 (never masked by -32001 even though rev is now 2).
@@ -1102,7 +1151,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_SESSION_NEXT,
         valid_params_for(METHOD_SESSION_NEXT, Uuid::new_v4(), 0, "s1"),
     );
-    assert_no_answer_leak(&r_next, "session.next");
+    assert_no_answer_leak(&r_next, &[], "session.next");
 
     let r_wrong = call_mem(
         &d,
@@ -1116,7 +1165,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
             "input": "nope"
         }),
     );
-    assert_no_answer_leak(&r_wrong, "attempt.apply wrong");
+    assert_no_answer_leak(&r_wrong, &[], "attempt.apply wrong");
 
     let r_fill = call_mem(
         &d,
@@ -1125,7 +1174,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_ATTEMPT_APPLY,
         valid_params_for(METHOD_ATTEMPT_APPLY, Uuid::new_v4(), 2, "s1"),
     );
-    assert_no_answer_leak(&r_fill, "attempt.apply fill");
+    assert_no_answer_leak(&r_fill, &["tok_a"], "attempt.apply fill");
 
     let r_dup = call_mem(
         &d,
@@ -1137,8 +1186,8 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
     let dup_res = r_dup.result.as_ref().unwrap();
     assert_eq!(dup_res["duplicate_noop"], true);
     assert_eq!(dup_res["accepted"], false);
-    assert_eq!(dup_res["recorded_evidence_count"], 0);
-    assert_no_answer_leak(&r_dup, "attempt.apply duplicate");
+    assert!(dup_res.get("recorded_evidence_count").is_none());
+    assert_no_answer_leak(&r_dup, &["tok_a"], "attempt.apply duplicate");
 
     let r_hint = call_mem(
         &d,
@@ -1147,7 +1196,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_SESSION_HINT,
         valid_params_for(METHOD_SESSION_HINT, Uuid::new_v4(), 4, "s1"),
     );
-    assert_no_answer_leak(&r_hint, "session.hint");
+    assert_no_answer_leak(&r_hint, &["tok_a"], "session.hint");
 
     let r_resume = call_mem(
         &d,
@@ -1156,7 +1205,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_SESSION_RESUME,
         json!({ "session_id": "s1" }),
     );
-    assert_no_answer_leak(&r_resume, "session.resume");
+    assert_no_answer_leak(&r_resume, &["tok_a"], "session.resume");
 
     let r_submit_partial = call_mem(
         &d,
@@ -1174,7 +1223,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         r_submit_partial.result.as_ref().unwrap()["completed"],
         false
     );
-    assert_no_answer_leak(&r_submit_partial, "attempt.submit partial");
+    assert_no_answer_leak(&r_submit_partial, &["tok_a"], "attempt.submit partial");
 
     let r_submit_done = call_mem(
         &d,
@@ -1189,7 +1238,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         }),
     );
     assert_eq!(r_submit_done.result.as_ref().unwrap()["completed"], true);
-    assert_no_answer_leak(&r_submit_done, "attempt.submit done");
+    assert_no_answer_leak(&r_submit_done, &["tok_a", "tok_b"], "attempt.submit done");
 
     let r_next2 = call_mem(
         &d,
@@ -1198,7 +1247,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_SESSION_NEXT,
         valid_params_for(METHOD_SESSION_NEXT, Uuid::new_v4(), 7, "s1"),
     );
-    assert_no_answer_leak(&r_next2, "session.next 2");
+    assert_no_answer_leak(&r_next2, &[], "session.next 2");
 
     let r_give_up = call_mem(
         &d,
@@ -1207,7 +1256,7 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         METHOD_SESSION_GIVE_UP,
         valid_params_for(METHOD_SESSION_GIVE_UP, Uuid::new_v4(), 8, "s1"),
     );
-    assert_no_answer_leak(&r_give_up, "session.give_up");
+    assert_no_answer_leak(&r_give_up, &[], "session.give_up");
 
     let r_fb = call_mem(
         &d,
@@ -1220,14 +1269,14 @@ fn zero_client_trust_and_deny_unknown_fields_across_all_methods() {
         r_fb.result.as_ref().unwrap()["ticket_id"],
         "tkt_sym_prompt_001_1712345678900"
     );
-    assert_no_answer_leak(&r_fb, "feedback.submit");
+    assert_no_answer_leak(&r_fb, &[], "feedback.submit");
 
     let r_summary = call_mem(&d, &auth, 21, METHOD_PROFILE_SUMMARY, json!({}));
     assert_eq!(
         r_summary.result.as_ref().unwrap()["lp_evidence"]["lp:sym_a"]["unaided_correct"],
         1
     );
-    assert_no_answer_leak(&r_summary, "profile.summary");
+    assert_no_answer_leak(&r_summary, &[], "profile.summary");
 
     let stored = d.store().read_events(&auth.profile_id, 0).unwrap();
     assert!(!stored.is_empty());
@@ -1528,8 +1577,13 @@ fn multi_tenant_profile_isolation_dispatcher_stdio_and_binary() {
     assert_eq!(dash_lines[0]["result"]["total_prompts_completed"], 0);
     assert_eq!(dash_lines[1]["result"]["session_rev"], 1);
     assert_eq!(
-        dash_lines[1]["result"]["active_prompt"]["prompt_id"],
-        "sym_prompt_001"
+        dash_lines[1]["result"]["active_prompt"]["turn_id"],
+        "turn_1"
+    );
+    assert!(
+        dash_lines[1]["result"]["active_prompt"]
+            .get("prompt_id")
+            .is_none()
     );
 
     // Consecutive kg-rpc-stdio child processes sharing one on-disk .redb stay isolated.

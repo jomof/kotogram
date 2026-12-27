@@ -1,4 +1,6 @@
-use kg_store::{CommitInput, CommitStatus, EventStore, StoreError, request_fingerprint};
+use kg_store::{
+    CommitInput, CommitStatus, EventStore, StoreError, StoredEvent, request_fingerprint,
+};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -227,14 +229,41 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     Ok(v) => v,
                     Err(e) => return e.into_response(id),
                 };
-                if p.prompt_id.trim().is_empty() {
-                    return JsonRpcResponse::err(
-                        id,
-                        ERR_INVALID_PARAMS,
-                        "prompt_id must not be empty",
-                        None,
-                    );
-                }
+                let (turn_id, prompt_id) = match (p.turn_id, p.prompt_id) {
+                    (Some(_), Some(_)) => {
+                        return JsonRpcResponse::err(
+                            id,
+                            ERR_INVALID_PARAMS,
+                            "specify either turn_id or prompt_id, not both",
+                            None,
+                        );
+                    }
+                    (None, None) => {
+                        return JsonRpcResponse::err(
+                            id,
+                            ERR_INVALID_PARAMS,
+                            "turn_id or prompt_id is required",
+                            None,
+                        );
+                    }
+                    (Some(t), None) if t.trim().is_empty() => {
+                        return JsonRpcResponse::err(
+                            id,
+                            ERR_INVALID_PARAMS,
+                            "turn_id must not be empty",
+                            None,
+                        );
+                    }
+                    (None, Some(pid)) if pid.trim().is_empty() => {
+                        return JsonRpcResponse::err(
+                            id,
+                            ERR_INVALID_PARAMS,
+                            "prompt_id must not be empty",
+                            None,
+                        );
+                    }
+                    pair => pair,
+                };
                 self.dispatch_mutating(
                     id,
                     auth,
@@ -245,7 +274,8 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     &p.session_id,
                     EngineCommand::FeedbackSubmit {
                         session_id: p.session_id.clone(),
-                        prompt_id: p.prompt_id,
+                        turn_id,
+                        prompt_id,
                         kind: p.kind,
                         note: p.note,
                     },
@@ -270,7 +300,18 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     self.store.session_rev(&auth.profile_id, &p.session_id),
                 ) {
                     (Ok(proj), Ok(rev)) => {
-                        let view = self.engine.build_resume_view(&proj, &p.session_id, rev);
+                        let events = match self
+                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
+                        {
+                            Ok(evs) => evs,
+                            Err(err) => return map_store_error(id, err),
+                        };
+                        let view = self.engine.build_resume_view_with_events(
+                            &proj,
+                            &events,
+                            &p.session_id,
+                            rev,
+                        );
                         JsonRpcResponse::ok(id, view)
                     }
                     (Err(err), _) | (_, Err(err)) => map_store_error(id, err),
@@ -283,7 +324,22 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     Err(e) => return e.into_response(id),
                 };
                 match self.store.load_projection(&auth.profile_id) {
-                    Ok(proj) => JsonRpcResponse::ok(id, self.engine.build_profile_summary(&proj)),
+                    Ok(proj) => {
+                        let events = match self
+                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
+                        {
+                            Ok(evs) => evs,
+                            Err(err) => return map_store_error(id, err),
+                        };
+                        JsonRpcResponse::ok(
+                            id,
+                            self.engine.build_profile_summary_with_events(
+                                &proj,
+                                &events,
+                                self.clock.now_ms(),
+                            ),
+                        )
+                    }
                     Err(err) => map_store_error(id, err),
                 }
             }
@@ -351,19 +407,28 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             );
         }
 
-        // Evaluate the pure engine with the server-owned clock.
+        // Evaluate the pure engine with a consistent projection/event snapshot and server clock.
         let projection = match self.store.load_projection(&auth.profile_id) {
             Ok(p) => p,
+            Err(err) => return map_store_error(id, err),
+        };
+        let events = match self.load_consistent_events(&auth.profile_id, projection.last_event_seq)
+        {
+            Ok(evs) => evs,
             Err(err) => return map_store_error(id, err),
         };
         let server_ts_ms = self.clock.now_ms();
         let Some(next_rev) = current_rev.checked_add(1) else {
             return JsonRpcResponse::err(id, ERR_INTERNAL, "session_rev overflow", None);
         };
-        let output = match self
-            .engine
-            .evaluate(&projection, &cmd, next_rev, server_ts_ms)
-        {
+        let output = match self.engine.evaluate_with_events(
+            &projection,
+            &events,
+            request_id,
+            &cmd,
+            next_rev,
+            server_ts_ms,
+        ) {
             Ok(o) => o,
             Err(engine_err) => {
                 if let Some(resp) =
@@ -425,6 +490,19 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             Err(err) => map_store_error(id, err),
         }
     }
+    fn load_consistent_events(
+        &self,
+        profile_id: &str,
+        last_event_seq: u64,
+    ) -> Result<Vec<StoredEvent>, StoreError> {
+        if last_event_seq == 0 {
+            return Ok(Vec::new());
+        }
+        let mut events = self.store.read_events(profile_id, 0)?;
+        events.retain(|ev| ev.seq <= last_event_seq);
+        Ok(events)
+    }
+
     fn check_idempotency(
         &self,
         id: &Value,

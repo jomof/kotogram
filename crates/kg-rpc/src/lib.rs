@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod core_engine;
 pub mod dispatcher;
 pub mod engine;
 pub mod http;
@@ -7,6 +8,7 @@ pub mod protocol;
 pub mod stdio;
 pub mod trust;
 
+pub use core_engine::CoreSessionEngine;
 pub use dispatcher::RpcDispatcher;
 pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, SymbolicFixtureEngine};
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};
@@ -81,11 +83,27 @@ mod tests {
         assert_eq!(next_res["session_rev"], 1);
         assert_eq!(next_res["symbolic_fixture"], true);
         assert_eq!(next_res["rubric_points"], 0);
-        assert_eq!(next_res["prompt"]["prompt_id"], "sym_prompt_001");
-        // Verify ZERO answer-key leakage in serialized prompt view.
+        assert_eq!(next_res["prompt"]["turn_id"], "turn_1");
+        assert_eq!(next_res["prompt"]["more_needed"], true);
+        assert!(next_res["prompt"].get("prompt_id").is_none());
+        assert!(next_res["prompt"].get("slot_count").is_none());
+        assert!(next_res["prompt"].get("display_mask").is_none());
+        assert!(next_res["prompt"].get("target_lp_ids").is_none());
+        // Verify ZERO answer-key or answer-structure leakage in serialized prompt view.
         let serialized_next = serde_json::to_string(&next_res).unwrap();
-        assert!(!serialized_next.contains("tok_a"));
-        assert!(!serialized_next.contains("tok_b"));
+        for forbidden in [
+            "tok_a",
+            "tok_b",
+            "sym_prompt_001",
+            "slot_a",
+            "slot_b",
+            "lp:sym",
+        ] {
+            assert!(
+                !serialized_next.contains(forbidden),
+                "leaked {forbidden} in {serialized_next}"
+            );
+        }
 
         // 2. attempt.apply (wrong input records unaided_error)
         let r2 = call(
@@ -116,7 +134,14 @@ mod tests {
         );
         let hint_res = r3.result.unwrap();
         assert_eq!(hint_res["hint_level"], 1);
-        assert!(!serde_json::to_string(&hint_res).unwrap().contains("tok_a"));
+        assert_eq!(hint_res["hint_applied"], true);
+        assert!(hint_res.get("hint_target_slot").is_none());
+        assert!(hint_res.get("hint_target_lp").is_none());
+        assert!(hint_res.get("prompt_id").is_none());
+        let hint_json = serde_json::to_string(&hint_res).unwrap();
+        assert!(!hint_json.contains("tok_a"));
+        assert!(!hint_json.contains("slot_a"));
+        assert!(!hint_json.contains("lp:sym_a"));
 
         // 4. attempt.apply out-of-order fill (slot_b before slot_a)
         let r4 = call(
@@ -131,9 +156,16 @@ mod tests {
                 "input": "tok_b"
             }),
         );
-        assert_eq!(r4.result.unwrap()["matched_slot"], "slot_b");
+        let apply_res = r4.result.unwrap();
+        assert_eq!(apply_res["accepted"], true);
+        assert_eq!(apply_res["more_needed"], true);
+        assert_eq!(apply_res["placed_fragments"], json!(["tok_b"]));
+        assert!(apply_res.get("matched_slot").is_none());
+        assert!(apply_res.get("display_mask").is_none());
+        assert!(apply_res.get("prompt_id").is_none());
+        assert!(apply_res.get("recorded_evidence").is_none());
 
-        // 5. session.resume (read-only, returns partial mask & current rev=4)
+        // 5. session.resume (read-only, returns leak-free placed fragments & current rev=4)
         let r5 = call(
             &d,
             &auth,
@@ -143,10 +175,16 @@ mod tests {
         );
         let resume_res = r5.result.unwrap();
         assert_eq!(resume_res["session_rev"], 4);
+        assert_eq!(resume_res["active_prompt"]["turn_id"], "turn_1");
         assert_eq!(
-            resume_res["active_prompt"]["display_mask"],
-            "[___] [slot_b:FILLED]"
+            resume_res["active_prompt"]["placed_fragments"],
+            json!(["tok_b"])
         );
+        assert_eq!(resume_res["active_prompt"]["more_needed"], true);
+        assert!(resume_res["active_prompt"].get("display_mask").is_none());
+        assert!(resume_res["active_prompt"].get("prompt_id").is_none());
+        assert!(resume_res["active_prompt"].get("slot_count").is_none());
+        assert!(resume_res["active_prompt"].get("target_lp_ids").is_none());
 
         // 6. attempt.submit finishes remaining slot_a AND tests post-completion idempotent retry!
         let submit_req_id = Uuid::new_v4();
@@ -217,7 +255,9 @@ mod tests {
                 "session_id": "s1"
             }),
         );
-        assert_eq!(r7.result.unwrap()["prompt"]["prompt_id"], "sym_prompt_002");
+        let r7_res = r7.result.unwrap();
+        assert_eq!(r7_res["prompt"]["turn_id"], "turn_2");
+        assert!(r7_res["prompt"].get("prompt_id").is_none());
 
         let r8 = call(
             &d,
@@ -230,9 +270,15 @@ mod tests {
                 "session_id": "s1"
             }),
         );
-        assert_eq!(r8.result.unwrap()["given_up"], true);
+        let give_up_res = r8.result.unwrap();
+        assert_eq!(give_up_res["given_up"], true);
+        assert_eq!(give_up_res["prompt_id"], "sym_prompt_002");
+        // Untouched unfilled slots settle as `unobserved` (never false `unaided_error`).
+        let give_up_ev = give_up_res["recorded_evidence"].as_array().unwrap();
+        assert_eq!(give_up_ev.len(), 2);
+        assert!(give_up_ev.iter().all(|e| e["kind"] == "unobserved"));
 
-        // 8. feedback.submit (unseen_alt_challenge -> neutral abstain_unseen_alt)
+        // 8. feedback.submit via opaque turn_id (unseen_alt_challenge -> neutral abstain_unseen_alt)
         let r9 = call(
             &d,
             &auth,
@@ -242,16 +288,24 @@ mod tests {
                 "request_id": Uuid::new_v4(),
                 "session_rev": 7,
                 "session_id": "s1",
-                "prompt_id": "sym_prompt_002",
+                "turn_id": "turn_2",
                 "kind": "unseen_alt_challenge",
                 "note": "symbolic alt note"
             }),
         );
         let fb_res = r9.result.unwrap();
         assert_eq!(fb_res["neutral_abstain_recorded"], true);
-        assert!(fb_res["ticket_id"].as_str().unwrap().starts_with("tkt_"));
+        assert_eq!(fb_res["turn_id"], "turn_2");
+        assert!(fb_res.get("prompt_id").is_none());
+        assert!(
+            fb_res["ticket_id"]
+                .as_str()
+                .unwrap()
+                .starts_with("tkt_turn_2_")
+        );
 
-        // 9. profile.summary (read-only; verify unaided_error was never erased by later retry!)
+        // 9. profile.summary (read-only; verify unaided_error was never erased by later retry
+        //    and untouched give-up recorded unobserved rather than unaided_error!)
         let r10 = call(&d, &auth, 10, METHOD_PROFILE_SUMMARY, json!({}));
         let summary = r10.result.unwrap();
         assert_eq!(summary["profile_id"], "learner-rpc");
@@ -259,6 +313,8 @@ mod tests {
         assert_eq!(summary["feedback_submitted"], 1);
         assert_eq!(summary["lp_evidence"]["lp:sym_a"]["unaided_error"], 1);
         assert_eq!(summary["lp_evidence"]["lp:sym_a"]["assisted_or_hint"], 1);
+        assert_eq!(summary["lp_evidence"]["lp:sym_c"]["unobserved"], 1);
+        assert_eq!(summary["lp_evidence"]["lp:sym_c"]["unaided_error"], 0);
         assert_eq!(summary["lp_evidence"]["lp:sym_c"]["abstain_unseen_alt"], 1);
     }
 

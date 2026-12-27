@@ -1,6 +1,12 @@
-use kg_store::{EvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection};
+use std::collections::{BTreeMap, BTreeSet};
+
+use kg_store::{
+    EvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection, SessionProjection,
+    StoredEvent,
+};
 use serde_json::{Value, json};
 use thiserror::Error;
+use uuid::Uuid;
 
 use crate::protocol::{FeedbackKind, SessionMode};
 
@@ -37,7 +43,8 @@ pub enum EngineCommand {
     },
     FeedbackSubmit {
         session_id: String,
-        prompt_id: String,
+        turn_id: Option<String>,
+        prompt_id: Option<String>,
         kind: FeedbackKind,
         note: Option<String>,
     },
@@ -48,11 +55,11 @@ pub enum EngineCommand {
 pub struct EngineOutput {
     pub content_edition: String,
     pub events: Vec<LearnerEventPayload>,
-    /// Client-facing view JSON (MUST NEVER include answer keys or holdouts).
+    /// Client-facing view JSON (MUST NEVER include answer keys, holdouts, or pre-close structure).
     pub view: Value,
 }
 
-/// Abstraction over `kg-core`'s deterministic reducer so `kg-rpc` stays decoupled from
+/// Abstraction over Kotogram's deterministic reducer so `kg-rpc` stays decoupled from
 /// curriculum/grading internals while enforcing storage and protocol invariants.
 pub trait SessionEngine: Send + Sync {
     fn content_edition(&self) -> &str;
@@ -65,6 +72,21 @@ pub trait SessionEngine: Send + Sync {
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError>;
 
+    /// Evaluate with the snapshot-consistent append-only event history matching `projection`
+    /// and the client command's `request_id`. Engines that reconstruct per-attempt or
+    /// scheduler state override this; the default delegates to [`Self::evaluate`].
+    fn evaluate_with_events(
+        &self,
+        projection: &ProfileProjection,
+        _events: &[StoredEvent],
+        _request_id: Uuid,
+        cmd: &EngineCommand,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        self.evaluate(projection, cmd, next_session_rev, server_timestamp_ms)
+    }
+
     fn build_resume_view(
         &self,
         projection: &ProfileProjection,
@@ -72,7 +94,42 @@ pub trait SessionEngine: Send + Sync {
         current_session_rev: u64,
     ) -> Value;
 
+    fn build_resume_view_with_events(
+        &self,
+        projection: &ProfileProjection,
+        _events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+    ) -> Value {
+        self.build_resume_view(projection, session_id, current_session_rev)
+    }
+
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value;
+
+    fn build_profile_summary_with_events(
+        &self,
+        projection: &ProfileProjection,
+        _events: &[StoredEvent],
+        _server_timestamp_ms: i64,
+    ) -> Value {
+        self.build_profile_summary(projection)
+    }
+}
+
+/// Return the slice of stored events strictly after the most recent `ProfileReset`.
+pub(crate) fn events_since_last_reset(events: &[StoredEvent]) -> &[StoredEvent] {
+    match events
+        .iter()
+        .rposition(|ev| matches!(ev.payload, LearnerEventPayload::ProfileReset { .. }))
+    {
+        Some(idx) => &events[idx + 1..],
+        None => events,
+    }
+}
+
+/// Format an opaque, session-local turn identifier (contains zero prompt/LP/slot info).
+pub(crate) fn format_turn_id(turn_number: u64) -> String {
+    format!("turn_{turn_number}")
 }
 
 /// Technical symbolic fixture prompt (ZERO Japanese prose, `rubric_points = 0`).
@@ -85,7 +142,7 @@ struct SymbolicPrompt {
 const SYMBOLIC_PROMPTS: &[SymbolicPrompt] = &[
     SymbolicPrompt {
         prompt_id: "sym_prompt_001",
-        cue_code: "SYMBOLIC_FIXTURE_PAIR_AB",
+        cue_code: "SYMBOLIC_CUE_001",
         slots: &[
             ("slot_a", "lp:sym_a", "tok_a"),
             ("slot_b", "lp:sym_b", "tok_b"),
@@ -93,7 +150,7 @@ const SYMBOLIC_PROMPTS: &[SymbolicPrompt] = &[
     },
     SymbolicPrompt {
         prompt_id: "sym_prompt_002",
-        cue_code: "SYMBOLIC_FIXTURE_PAIR_CD",
+        cue_code: "SYMBOLIC_CUE_002",
         slots: &[
             ("slot_c", "lp:sym_c", "tok_c"),
             ("slot_d", "lp:sym_d", "tok_d"),
@@ -101,11 +158,102 @@ const SYMBOLIC_PROMPTS: &[SymbolicPrompt] = &[
     },
 ];
 
+#[derive(Default)]
+struct SymbolicSessionHistory {
+    turn_count: u64,
+    /// Maps opaque `turn_id` -> `(internal_prompt_id, closed)`.
+    turns: BTreeMap<String, (String, bool)>,
+    active_turn_id: Option<String>,
+    active_evidence: Vec<LpEvidenceRecord>,
+}
+
+impl SymbolicSessionHistory {
+    fn from_events(events: &[StoredEvent], session_id: &str) -> Self {
+        let mut hist = Self::default();
+        for ev in events_since_last_reset(events) {
+            if ev.session_id != session_id {
+                continue;
+            }
+            match &ev.payload {
+                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    hist.turn_count += 1;
+                    let tid = format_turn_id(hist.turn_count);
+                    hist.turns.insert(tid.clone(), (prompt_id.clone(), false));
+                    hist.active_turn_id = Some(tid);
+                    hist.active_evidence.clear();
+                }
+                LearnerEventPayload::AttemptApplied { evidence, .. } => {
+                    hist.active_evidence.extend(evidence.iter().cloned());
+                }
+                LearnerEventPayload::AttemptSubmitted {
+                    completed,
+                    evidence,
+                    ..
+                } => {
+                    hist.active_evidence.extend(evidence.iter().cloned());
+                    if *completed {
+                        if let Some(tid) = hist.active_turn_id.take()
+                            && let Some(entry) = hist.turns.get_mut(&tid)
+                        {
+                            entry.1 = true;
+                        }
+                        hist.active_evidence.clear();
+                    }
+                }
+                LearnerEventPayload::PromptGivenUp { evidence, .. } => {
+                    hist.active_evidence.extend(evidence.iter().cloned());
+                    if let Some(tid) = hist.active_turn_id.take()
+                        && let Some(entry) = hist.turns.get_mut(&tid)
+                    {
+                        entry.1 = true;
+                    }
+                    hist.active_evidence.clear();
+                }
+                LearnerEventPayload::FeedbackSubmitted {
+                    ticket_id,
+                    evidence,
+                    ..
+                } => {
+                    if let Some(tid) = hist.active_turn_id.as_deref()
+                        && ticket_matches_turn(ticket_id, tid)
+                    {
+                        hist.active_evidence.extend(evidence.iter().cloned());
+                    }
+                }
+                LearnerEventPayload::SessionStarted { .. }
+                | LearnerEventPayload::HintIssued { .. }
+                | LearnerEventPayload::ProfileReset { .. }
+                | LearnerEventPayload::PreviewCommand { .. } => {}
+            }
+        }
+        hist
+    }
+
+    fn active_turn_or_fallback(&self, sess: &SessionProjection) -> String {
+        self.active_turn_id
+            .clone()
+            .unwrap_or_else(|| format_turn_id(sess.prompts_completed + sess.given_up_count + 1))
+    }
+
+    fn has_closed_prompt(&self, prompt_id: &str) -> bool {
+        self.turns
+            .values()
+            .any(|(pid, closed)| *closed && pid == prompt_id)
+    }
+}
+
+pub(crate) fn ticket_matches_turn(ticket_id: &str, turn_id: &str) -> bool {
+    ticket_id
+        .strip_prefix("tkt_")
+        .and_then(|rest| rest.strip_prefix(turn_id))
+        .is_some_and(|rest| rest.starts_with('_'))
+}
+
 /// Deterministic technical fixture engine (`symbolic_fixture = true`, `rubric_points = 0`).
 ///
-/// Contains ZERO learner-facing Japanese prose; exists strictly to exercise RPC transport,
-/// zero-client-trust validation, partial-fill slot locking, non-erased `unaided_error`,
-/// neutral `abstain_unseen_alt`, and `redb` event-log replay until `kg-core` is wired in.
+/// Contains ZERO learner-facing Japanese prose; emits strictly zero-leak opaque pre-close
+/// views and `EvidenceKind::Unobserved` for untouched unfilled slots on `session.give_up`.
+/// For real `kg-core` + `kg-grade` + `kg-schedule` execution, use [`crate::CoreSessionEngine`].
 #[derive(Debug, Default)]
 pub struct SymbolicFixtureEngine;
 
@@ -116,36 +264,60 @@ impl SymbolicFixtureEngine {
         SYMBOLIC_PROMPTS.iter().find(|p| p.prompt_id == prompt_id)
     }
 
-    fn format_mask(prompt: &SymbolicPrompt, filled_slots: &[String]) -> String {
+    fn active_prompt<'a>(
+        projection: &'a ProfileProjection,
+        session_id: &str,
+    ) -> Result<(&'a SessionProjection, &'static SymbolicPrompt), EngineError> {
+        let sess =
+            projection
+                .sessions
+                .get(session_id)
+                .ok_or_else(|| EngineError::NoActivePrompt {
+                    session_id: session_id.to_owned(),
+                })?;
+        let prompt_id =
+            sess.active_prompt_id
+                .as_deref()
+                .ok_or_else(|| EngineError::NoActivePrompt {
+                    session_id: session_id.to_owned(),
+                })?;
+        let prompt = Self::prompt_by_id(prompt_id).ok_or_else(|| {
+            EngineError::InvalidInput("active prompt unavailable in current catalog".to_owned())
+        })?;
+        Ok((sess, prompt))
+    }
+
+    fn placed_fragments(prompt: &SymbolicPrompt, filled_slots: &[String]) -> Vec<&'static str> {
         prompt
             .slots
             .iter()
-            .map(|(slot_id, _, _)| {
-                if filled_slots.iter().any(|s| s == slot_id) {
-                    format!("[{slot_id}:FILLED]")
-                } else {
-                    "[___]".to_owned()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
-}
-
-impl SessionEngine for SymbolicFixtureEngine {
-    fn content_edition(&self) -> &str {
-        Self::EDITION
+            .filter(|(slot_id, _, _)| filled_slots.iter().any(|s| s == slot_id))
+            .map(|(_, _, expected_tok)| *expected_tok)
+            .collect()
     }
 
-    fn evaluate(
+    fn unique_prompt_lps(prompt: &SymbolicPrompt) -> Vec<&'static str> {
+        let mut seen = BTreeSet::new();
+        let mut out = Vec::new();
+        for (_, lp_id, _) in prompt.slots {
+            if seen.insert(*lp_id) {
+                out.push(*lp_id);
+            }
+        }
+        out
+    }
+
+    fn evaluate_inner(
         &self,
         projection: &ProfileProjection,
+        events: &[StoredEvent],
         cmd: &EngineCommand,
         next_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
         match cmd {
             EngineCommand::SessionNext { session_id, mode } => {
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let existing = projection.sessions.get(session_id);
                 let completed_count = existing
                     .map(|s| s.prompts_completed + s.given_up_count)
@@ -156,23 +328,23 @@ impl SessionEngine for SymbolicFixtureEngine {
                     .iter()
                     .map(|(_, lp, _)| (*lp).to_owned())
                     .collect();
+                let turn_id = format_turn_id(hist.turn_count.max(completed_count) + 1);
+                let more_needed = !prompt.slots.is_empty();
 
-                let mut events = Vec::new();
+                let mut out_events = Vec::new();
                 if existing.is_none() {
-                    events.push(LearnerEventPayload::SessionStarted {
+                    out_events.push(LearnerEventPayload::SessionStarted {
                         session_id: session_id.clone(),
                         content_edition: Self::EDITION.to_owned(),
                     });
                 }
-                events.push(LearnerEventPayload::PromptAssigned {
+                out_events.push(LearnerEventPayload::PromptAssigned {
                     session_id: session_id.clone(),
                     prompt_id: prompt.prompt_id.to_owned(),
-                    target_lp_ids: target_lp_ids.clone(),
+                    target_lp_ids,
                     is_symbolic_fixture: true,
                 });
 
-                let display_mask = Self::format_mask(prompt, &[]);
-                // Notice: expected tokens are NEVER placed in the client view!
                 let view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
@@ -181,35 +353,27 @@ impl SessionEngine for SymbolicFixtureEngine {
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                     "prompt": {
-                        "prompt_id": prompt.prompt_id,
+                        "turn_id": turn_id,
                         "cue_code": prompt.cue_code,
-                        "slot_count": prompt.slots.len(),
-                        "display_mask": display_mask,
-                        "target_lp_ids": target_lp_ids,
+                        "status": "in_progress",
+                        "placed_fragments": [],
+                        "more_needed": more_needed,
+                        "ready_to_submit": !more_needed,
+                        "hints_used": 0,
                     }
                 });
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
-                    events,
+                    events: out_events,
                     view,
                 })
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
-                let sess = projection.sessions.get(session_id).ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt_id = sess.active_prompt_id.as_deref().ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt = Self::prompt_by_id(prompt_id).ok_or_else(|| {
-                    EngineError::InvalidInput(format!("unknown prompt_id '{prompt_id}'"))
-                })?;
+                let (sess, prompt) = Self::active_prompt(projection, session_id)?;
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let turn_id = hist.active_turn_or_fallback(sess);
 
                 let normalized = input.trim().to_ascii_lowercase();
                 let mut filled = sess.applied_slots.clone();
@@ -262,53 +426,56 @@ impl SessionEngine for SymbolicFixtureEngine {
                     (None, false, ev)
                 };
 
-                let display_mask = Self::format_mask(prompt, &filled);
                 let all_slots_filled = filled.len() == prompt.slots.len();
+                let placed = Self::placed_fragments(prompt, &filled);
+                let status = if all_slots_filled {
+                    "ready_to_submit"
+                } else {
+                    "in_progress"
+                };
+                let feedback_code = if accepted {
+                    "SLOT_FILLED"
+                } else if already_filled {
+                    "NOOP_ALREADY_FILLED"
+                } else {
+                    "REJECT_UNMATCHED_TOKEN"
+                };
 
-                let events = vec![LearnerEventPayload::AttemptApplied {
+                let out_events = vec![LearnerEventPayload::AttemptApplied {
                     session_id: session_id.clone(),
-                    prompt_id: prompt_id.to_owned(),
-                    slot_id: slot_id.clone(),
+                    prompt_id: prompt.prompt_id.to_owned(),
+                    slot_id,
                     accepted,
-                    display_mask: display_mask.clone(),
-                    evidence: evidence.clone(),
+                    display_mask: String::new(),
+                    evidence,
                 }];
 
                 let view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
-                    "prompt_id": prompt_id,
+                    "turn_id": turn_id,
                     "accepted": accepted,
                     "duplicate_noop": already_filled,
-                    "matched_slot": slot_id,
-                    "display_mask": display_mask,
+                    "status": status,
+                    "feedback_code": feedback_code,
+                    "placed_fragments": placed,
+                    "more_needed": !all_slots_filled,
                     "ready_to_submit": all_slots_filled,
-                    "recorded_evidence_count": evidence.len(),
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                 });
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
-                    events,
+                    events: out_events,
                     view,
                 })
             }
 
             EngineCommand::AttemptSubmit { session_id, input } => {
-                let sess = projection.sessions.get(session_id).ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt_id = sess.active_prompt_id.as_deref().ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt = Self::prompt_by_id(prompt_id).ok_or_else(|| {
-                    EngineError::InvalidInput(format!("unknown prompt_id '{prompt_id}'"))
-                })?;
+                let (sess, prompt) = Self::active_prompt(projection, session_id)?;
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let turn_id = hist.active_turn_or_fallback(sess);
 
                 let mut filled = sess.applied_slots.clone();
                 let mut evidence = Vec::new();
@@ -348,198 +515,326 @@ impl SessionEngine for SymbolicFixtureEngine {
                     }
                 }
 
-                let display_mask = Self::format_mask(prompt, &filled);
-                let events = vec![LearnerEventPayload::AttemptSubmitted {
+                let placed = Self::placed_fragments(prompt, &filled);
+                let out_events = vec![LearnerEventPayload::AttemptSubmitted {
                     session_id: session_id.clone(),
-                    prompt_id: prompt_id.to_owned(),
+                    prompt_id: prompt.prompt_id.to_owned(),
                     completed,
-                    display_mask: display_mask.clone(),
+                    display_mask: String::new(),
                     evidence: evidence.clone(),
                 }];
 
-                let view = json!({
-                    "session_id": session_id,
-                    "session_rev": next_session_rev,
-                    "prompt_id": prompt_id,
-                    "completed": completed,
-                    "display_mask": display_mask,
-                    "recorded_evidence": evidence,
-                    "symbolic_fixture": true,
-                    "rubric_points": 0,
-                });
+                let view = if completed {
+                    let mut closure_evidence = hist.active_evidence;
+                    closure_evidence.extend(evidence.iter().cloned());
+                    json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": turn_id,
+                        "prompt_id": prompt.prompt_id,
+                        "completed": true,
+                        "status": "completed",
+                        "feedback_code": "ATTEMPT_COMPLETED",
+                        "placed_fragments": placed,
+                        "completed_sentence": placed.join(" "),
+                        "more_needed": false,
+                        "recorded_evidence": evidence,
+                        "closure_evidence": closure_evidence,
+                        "symbolic_fixture": true,
+                        "rubric_points": 0,
+                    })
+                } else {
+                    json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": turn_id,
+                        "completed": false,
+                        "status": "in_progress",
+                        "feedback_code": "INCOMPLETE_ATTEMPT",
+                        "placed_fragments": placed,
+                        "more_needed": true,
+                        "ready_to_submit": false,
+                        "symbolic_fixture": true,
+                        "rubric_points": 0,
+                    })
+                };
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
-                    events,
+                    events: out_events,
                     view,
                 })
             }
 
             EngineCommand::SessionHint { session_id } => {
-                let sess = projection.sessions.get(session_id).ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt_id = sess.active_prompt_id.as_deref().ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt = Self::prompt_by_id(prompt_id).ok_or_else(|| {
-                    EngineError::InvalidInput(format!("unknown prompt_id '{prompt_id}'"))
-                })?;
+                let (sess, prompt) = Self::active_prompt(projection, session_id)?;
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let turn_id = hist.active_turn_or_fallback(sess);
 
                 let hint_level = sess.hints_used_on_active + 1;
-                let next_unfilled_slot = prompt
-                    .slots
-                    .iter()
-                    .find(|(slot_id, _, _)| !sess.applied_slots.iter().any(|s| s == slot_id))
-                    .map(|(slot_id, lp_id, _)| (*slot_id, *lp_id));
+                let all_slots_filled = sess.applied_slots.len() == prompt.slots.len();
+                let cue_code = format!("HINT_LEVEL_{hint_level}");
 
-                let events = vec![LearnerEventPayload::HintIssued {
+                let out_events = vec![LearnerEventPayload::HintIssued {
                     session_id: session_id.clone(),
-                    prompt_id: prompt_id.to_owned(),
+                    prompt_id: prompt.prompt_id.to_owned(),
                     hint_level,
                 }];
 
-                // Structural hint only (slot/LP reference, never leaking full answer key).
                 let view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
-                    "prompt_id": prompt_id,
+                    "turn_id": turn_id,
                     "hint_level": hint_level,
-                    "hint_target_slot": next_unfilled_slot.map(|(s, _)| s),
-                    "hint_target_lp": next_unfilled_slot.map(|(_, lp)| lp),
+                    "hint_applied": true,
+                    "cue_code": cue_code,
+                    "status": if all_slots_filled { "ready_to_submit" } else { "in_progress" },
+                    "more_needed": !all_slots_filled,
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                 });
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
-                    events,
+                    events: out_events,
                     view,
                 })
             }
 
             EngineCommand::SessionGiveUp { session_id } => {
-                let sess = projection.sessions.get(session_id).ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt_id = sess.active_prompt_id.as_deref().ok_or_else(|| {
-                    EngineError::NoActivePrompt {
-                        session_id: session_id.clone(),
-                    }
-                })?;
-                let prompt = Self::prompt_by_id(prompt_id).ok_or_else(|| {
-                    EngineError::InvalidInput(format!("unknown prompt_id '{prompt_id}'"))
-                })?;
+                let (sess, prompt) = Self::active_prompt(projection, session_id)?;
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let turn_id = hist.active_turn_or_fallback(sess);
 
-                let evidence: Vec<LpEvidenceRecord> = prompt
-                    .slots
+                // Parity with `kg-core::handle_give_up` and `kg-grade::GradeSession::give_up`:
+                // untouched unfilled target LPs settle as `Unobserved`, never `UnaidedError`,
+                // while preserving any prior `UnaidedError` or filled-slot evidence already
+                // recorded on this active attempt.
+                let mut recorded_lps: BTreeSet<&str> = hist
+                    .active_evidence
                     .iter()
-                    .filter(|(slot_id, _, _)| !sess.applied_slots.iter().any(|s| s == slot_id))
-                    .map(|(_, lp_id, _)| LpEvidenceRecord {
-                        lp_id: (*lp_id).to_owned(),
-                        kind: EvidenceKind::UnaidedError,
-                    })
+                    .map(|rec| rec.lp_id.as_str())
                     .collect();
+                for (slot_id, lp_id, _) in prompt.slots {
+                    if sess.applied_slots.iter().any(|s| s == slot_id) {
+                        recorded_lps.insert(*lp_id);
+                    }
+                }
 
-                let events = vec![LearnerEventPayload::PromptGivenUp {
+                let mut evidence = Vec::new();
+                for (slot_id, lp_id, _) in prompt.slots {
+                    if !sess.applied_slots.iter().any(|s| s == slot_id)
+                        && recorded_lps.insert(*lp_id)
+                    {
+                        evidence.push(LpEvidenceRecord {
+                            lp_id: (*lp_id).to_owned(),
+                            kind: EvidenceKind::Unobserved,
+                        });
+                    }
+                }
+
+                let mut closure_evidence = hist.active_evidence;
+                closure_evidence.extend(evidence.iter().cloned());
+
+                let out_events = vec![LearnerEventPayload::PromptGivenUp {
                     session_id: session_id.clone(),
-                    prompt_id: prompt_id.to_owned(),
+                    prompt_id: prompt.prompt_id.to_owned(),
                     evidence: evidence.clone(),
                 }];
 
                 let view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
-                    "prompt_id": prompt_id,
+                    "turn_id": turn_id,
+                    "prompt_id": prompt.prompt_id,
                     "given_up": true,
+                    "status": "given_up",
+                    "feedback_code": "ATTEMPT_GIVEN_UP",
                     "recorded_evidence": evidence,
+                    "closure_evidence": closure_evidence,
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                 });
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
-                    events,
+                    events: out_events,
                     view,
                 })
             }
 
             EngineCommand::FeedbackSubmit {
                 session_id,
+                turn_id,
                 prompt_id,
                 kind,
                 note: _,
             } => {
-                let ticket_id = format!("tkt_{}_{}", prompt_id, server_timestamp_ms);
-                let evidence = if *kind == FeedbackKind::UnseenAltChallenge {
-                    Self::prompt_by_id(prompt_id)
-                        .map(|p| {
-                            p.slots
-                                .iter()
-                                .map(|(_, lp_id, _)| LpEvidenceRecord {
-                                    lp_id: (*lp_id).to_owned(),
-                                    kind: EvidenceKind::AbstainUnseenAlt,
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default()
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
+                let active_sess = projection.sessions.get(session_id);
+
+                if let Some(tid) = turn_id {
+                    let (resolved_prompt_id, is_closed) =
+                        if let Some(entry) = hist.turns.get(tid.as_str()) {
+                            entry.clone()
+                        } else if let Some(sess) = active_sess
+                            && let Some(active_pid) = sess.active_prompt_id.as_deref()
+                            && hist.active_turn_or_fallback(sess) == *tid
+                        {
+                            (active_pid.to_owned(), false)
+                        } else {
+                            return Err(EngineError::InvalidInput("unknown turn_id".to_owned()));
+                        };
+
+                    let ticket_id = format!("tkt_{tid}_{server_timestamp_ms}");
+                    let evidence = if *kind == FeedbackKind::UnseenAltChallenge {
+                        Self::prompt_by_id(&resolved_prompt_id)
+                            .map(|prompt| {
+                                if is_closed {
+                                    Self::unique_prompt_lps(prompt)
+                                        .into_iter()
+                                        .map(|lp_id| LpEvidenceRecord {
+                                            lp_id: lp_id.to_owned(),
+                                            kind: EvidenceKind::AbstainUnseenAlt,
+                                        })
+                                        .collect()
+                                } else {
+                                    let mut already: BTreeSet<&str> = hist
+                                        .active_evidence
+                                        .iter()
+                                        .map(|r| r.lp_id.as_str())
+                                        .collect();
+                                    let filled = active_sess
+                                        .map(|s| s.applied_slots.as_slice())
+                                        .unwrap_or(&[]);
+                                    for (slot_id, lp_id, _) in prompt.slots {
+                                        if filled.iter().any(|s| s == slot_id) {
+                                            already.insert(*lp_id);
+                                        }
+                                    }
+                                    prompt
+                                        .slots
+                                        .iter()
+                                        .filter(|(slot_id, lp_id, _)| {
+                                            !filled.iter().any(|s| s == slot_id)
+                                                && already.insert(*lp_id)
+                                        })
+                                        .map(|(_, lp_id, _)| LpEvidenceRecord {
+                                            lp_id: (*lp_id).to_owned(),
+                                            kind: EvidenceKind::AbstainUnseenAlt,
+                                        })
+                                        .collect()
+                                }
+                            })
+                            .unwrap_or_default()
+                    } else {
+                        Vec::new()
+                    };
+
+                    let out_events = vec![LearnerEventPayload::FeedbackSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: resolved_prompt_id,
+                        kind: kind.as_str().to_owned(),
+                        ticket_id: ticket_id.clone(),
+                        evidence,
+                    }];
+
+                    let view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": tid,
+                        "kind": kind,
+                        "ticket_id": ticket_id,
+                        "neutral_abstain_recorded": *kind == FeedbackKind::UnseenAltChallenge,
+                        "abstained": false,
+                        "symbolic_fixture": true,
+                        "rubric_points": 0,
+                    });
+
+                    Ok(EngineOutput {
+                        content_edition: Self::EDITION.to_owned(),
+                        events: out_events,
+                        view,
+                    })
                 } else {
-                    Vec::new()
-                };
+                    let pid = prompt_id.as_deref().ok_or_else(|| {
+                        EngineError::InvalidInput("turn_id or prompt_id is required".to_owned())
+                    })?;
+                    let is_currently_active = active_sess
+                        .and_then(|s| s.active_prompt_id.as_deref())
+                        .is_some_and(|active| active == pid);
+                    // Never resolve an active prompt by caller-supplied `prompt_id` so guessing
+                    // cannot act as an oracle or mutate an open turn before close.
+                    let evidence = if *kind == FeedbackKind::UnseenAltChallenge
+                        && !is_currently_active
+                        && hist.has_closed_prompt(pid)
+                    {
+                        Self::prompt_by_id(pid)
+                            .map(|prompt| {
+                                Self::unique_prompt_lps(prompt)
+                                    .into_iter()
+                                    .map(|lp_id| LpEvidenceRecord {
+                                        lp_id: lp_id.to_owned(),
+                                        kind: EvidenceKind::AbstainUnseenAlt,
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default()
+                    } else {
+                        Vec::new()
+                    };
 
-                let events = vec![LearnerEventPayload::FeedbackSubmitted {
-                    session_id: session_id.clone(),
-                    prompt_id: prompt_id.clone(),
-                    kind: kind.as_str().to_owned(),
-                    ticket_id: ticket_id.clone(),
-                    evidence: evidence.clone(),
-                }];
+                    let ticket_id = format!("tkt_{pid}_{server_timestamp_ms}");
+                    let out_events = vec![LearnerEventPayload::FeedbackSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: pid.to_owned(),
+                        kind: kind.as_str().to_owned(),
+                        ticket_id: ticket_id.clone(),
+                        evidence,
+                    }];
 
-                let view = json!({
-                    "session_id": session_id,
-                    "session_rev": next_session_rev,
-                    "prompt_id": prompt_id,
-                    "kind": kind,
-                    "ticket_id": ticket_id,
-                    "neutral_abstain_recorded": *kind == FeedbackKind::UnseenAltChallenge,
-                    "symbolic_fixture": true,
-                    "rubric_points": 0,
-                });
+                    let view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "kind": kind,
+                        "ticket_id": ticket_id,
+                        "neutral_abstain_recorded": *kind == FeedbackKind::UnseenAltChallenge,
+                        "abstained": false,
+                        "symbolic_fixture": true,
+                        "rubric_points": 0,
+                    });
 
-                Ok(EngineOutput {
-                    content_edition: Self::EDITION.to_owned(),
-                    events,
-                    view,
-                })
+                    Ok(EngineOutput {
+                        content_edition: Self::EDITION.to_owned(),
+                        events: out_events,
+                        view,
+                    })
+                }
             }
         }
     }
 
-    fn build_resume_view(
+    fn resume_inner(
         &self,
         projection: &ProfileProjection,
+        events: &[StoredEvent],
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
         match projection.sessions.get(session_id) {
             Some(sess) => {
+                let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let active_prompt = sess.active_prompt_id.as_deref().and_then(|pid| {
                     Self::prompt_by_id(pid).map(|prompt| {
+                        let placed = Self::placed_fragments(prompt, &sess.applied_slots);
+                        let all_slots_filled = sess.applied_slots.len() == prompt.slots.len();
                         json!({
-                            "prompt_id": prompt.prompt_id,
+                            "turn_id": hist.active_turn_or_fallback(sess),
                             "cue_code": prompt.cue_code,
-                            "slot_count": prompt.slots.len(),
-                            "display_mask": sess
-                                .active_display_mask
-                                .clone()
-                                .unwrap_or_else(|| Self::format_mask(prompt, &sess.applied_slots)),
-                            "target_lp_ids": sess.active_target_lps,
+                            "status": if all_slots_filled { "ready_to_submit" } else { "in_progress" },
+                            "placed_fragments": placed,
+                            "more_needed": !all_slots_filled,
+                            "ready_to_submit": all_slots_filled,
                             "hints_used": sess.hints_used_on_active,
                         })
                     })
@@ -568,6 +863,59 @@ impl SessionEngine for SymbolicFixtureEngine {
                 "rubric_points": 0,
             }),
         }
+    }
+}
+
+impl SessionEngine for SymbolicFixtureEngine {
+    fn content_edition(&self) -> &str {
+        Self::EDITION
+    }
+
+    fn evaluate(
+        &self,
+        projection: &ProfileProjection,
+        cmd: &EngineCommand,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        self.evaluate_inner(projection, &[], cmd, next_session_rev, server_timestamp_ms)
+    }
+
+    fn evaluate_with_events(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        _request_id: Uuid,
+        cmd: &EngineCommand,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        self.evaluate_inner(
+            projection,
+            events,
+            cmd,
+            next_session_rev,
+            server_timestamp_ms,
+        )
+    }
+
+    fn build_resume_view(
+        &self,
+        projection: &ProfileProjection,
+        session_id: &str,
+        current_session_rev: u64,
+    ) -> Value {
+        self.resume_inner(projection, &[], session_id, current_session_rev)
+    }
+
+    fn build_resume_view_with_events(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+    ) -> Value {
+        self.resume_inner(projection, events, session_id, current_session_rev)
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {

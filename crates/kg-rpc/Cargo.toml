@@ -2,11 +2,16 @@
 name = "kg-rpc"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.90"
+# kg-schedule pins fsrs =7.0.0, which uses `cfg_select!` (stabilized in Rust 1.95).
+rust-version = "1.95"
 license = "MIT"
-description = "JSON-RPC 2.0 handler and stdio/HTTP transport skeleton for Kotogram with zero client trust"
+description = "JSON-RPC 2.0 handler and stdio/HTTP transport for Kotogram with zero client trust"
 
 [dependencies]
+kg-contracts = { workspace = true }
+kg-core = { workspace = true }
+kg-grade = { path = "../kg-grade" }
+kg-schedule = { path = "../kg-schedule" }
 kg-store = { path = "../kg-store" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

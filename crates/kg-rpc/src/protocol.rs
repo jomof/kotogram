@@ -201,7 +201,10 @@ pub struct FeedbackSubmitParams {
     pub request_id: Uuid,
     pub session_rev: u64,
     pub session_id: String,
-    pub prompt_id: String,
+    #[serde(default)]
+    pub turn_id: Option<String>,
+    #[serde(default)]
+    pub prompt_id: Option<String>,
     pub kind: FeedbackKind,
     #[serde(default)]
     pub note: Option<String>,
