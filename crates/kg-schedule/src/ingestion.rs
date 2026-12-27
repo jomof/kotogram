@@ -1,0 +1,147 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    ClockTick, EvidenceEvent, EvidenceKind, Rating, ScheduleError, ScheduleOutcome, Scheduler,
+    SchedulerState,
+};
+
+/// Materialized per-LP scheduling record stored by [`EvidenceIngestor`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LpRecord {
+    pub state: SchedulerState,
+    pub last_review_at: ClockTick,
+    pub raw_due_at: ClockTick,
+    pub next_eligible_at: ClockTick,
+    pub last_interval_days: f32,
+    pub last_s90_days: f32,
+    pub review_count: u64,
+    pub unaided_correct_count: u64,
+    pub unaided_error_count: u64,
+}
+
+/// Outcome returned by [`EvidenceIngestor::ingest`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum IngestionOutcome {
+    /// Memory state was updated from an unaided observation.
+    Updated {
+        rating: Rating,
+        elapsed_days: f32,
+        outcome: ScheduleOutcome,
+    },
+    /// Non-evidence kind recorded in the deduplication table without touching memory.
+    IgnoredNonEvidence { kind: EvidenceKind },
+    /// Duplicate `(opportunity_id, lp_id)` rejected to enforce idempotency and
+    /// retry immutability (`srs-scheduler.md` §3.1).
+    Duplicate {
+        first_kind: EvidenceKind,
+        ignored_kind: EvidenceKind,
+    },
+}
+
+/// Deterministic, idempotent evidence reducer keyed by `(opportunity_id, lp_id)`.
+///
+/// Distinct prompt instances (such as an introductory example vs. its immediate
+/// independent probe) must use distinct `opportunity_id` values. Once an
+/// `(opportunity_id, lp_id)` pair is observed, subsequent events with the same
+/// key are ignored so retries and hints cannot erase or upgrade the first record.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EvidenceIngestor {
+    seen: BTreeMap<(String, String), EvidenceKind>,
+    records: BTreeMap<String, LpRecord>,
+}
+
+impl EvidenceIngestor {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Ingest one evidence event against `scheduler`.
+    pub fn ingest<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        event: &EvidenceEvent,
+    ) -> Result<IngestionOutcome, ScheduleError> {
+        let key = (event.opportunity_id.clone(), event.lp_id.clone());
+        if let Some(&first_kind) = self.seen.get(&key) {
+            return Ok(IngestionOutcome::Duplicate {
+                first_kind,
+                ignored_kind: event.kind,
+            });
+        }
+
+        let Some(rating) = event.kind.to_rating() else {
+            self.seen.insert(key, event.kind);
+            return Ok(IngestionOutcome::IgnoredNonEvidence { kind: event.kind });
+        };
+
+        let (previous_state, elapsed_days) = match self.records.get(&event.lp_id) {
+            Some(record) => (
+                Some(&record.state),
+                event.tick.elapsed_days_since(record.last_review_at),
+            ),
+            None => (None, 0.0),
+        };
+
+        let outcome = scheduler.schedule(previous_state, rating, elapsed_days, event.tick)?;
+
+        let (review_count, unaided_correct_count, unaided_error_count) =
+            match self.records.get(&event.lp_id) {
+                Some(prev) => (
+                    prev.review_count + 1,
+                    prev.unaided_correct_count + u64::from(rating == Rating::Good),
+                    prev.unaided_error_count + u64::from(rating == Rating::Again),
+                ),
+                None => (
+                    1,
+                    u64::from(rating == Rating::Good),
+                    u64::from(rating == Rating::Again),
+                ),
+            };
+
+        self.seen.insert(key, event.kind);
+        self.records.insert(
+            event.lp_id.clone(),
+            LpRecord {
+                state: outcome.state,
+                last_review_at: event.tick,
+                raw_due_at: outcome.raw_due_at,
+                next_eligible_at: outcome.next_eligible_at,
+                last_interval_days: outcome.interval_days,
+                last_s90_days: outcome.s90_days,
+                review_count,
+                unaided_correct_count,
+                unaided_error_count,
+            },
+        );
+
+        Ok(IngestionOutcome::Updated {
+            rating,
+            elapsed_days,
+            outcome,
+        })
+    }
+
+    /// Look up the materialized scheduling record for `lp_id`.
+    pub fn record(&self, lp_id: &str) -> Option<&LpRecord> {
+        self.records.get(lp_id)
+    }
+
+    /// All materialized LP records in deterministic `lp_id` order.
+    pub fn records(&self) -> &BTreeMap<String, LpRecord> {
+        &self.records
+    }
+
+    /// Number of distinct `(opportunity_id, lp_id)` keys seen.
+    pub fn seen_count(&self) -> usize {
+        self.seen.len()
+    }
+
+    /// Return the first recorded `EvidenceKind` for `(opportunity_id, lp_id)`.
+    pub fn seen_kind(&self, opportunity_id: &str, lp_id: &str) -> Option<EvidenceKind> {
+        self.seen
+            .get(&(opportunity_id.to_string(), lp_id.to_string()))
+            .copied()
+    }
+}

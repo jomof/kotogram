@@ -1,0 +1,22 @@
+[package]
+name = "kg-schedule"
+version = "0.1.0"
+edition = "2024"
+# fsrs 7.0.0 uses `cfg_select!` (stabilized in Rust 1.95) and omits `rust-version`.
+rust-version = "1.95"
+license = "MIT"
+description = "Server/native-only SRS scheduler adapter pinned to fsrs =7.0.0 (BSD-3-Clause), strict evidence ingestion, debt damping, and deterministic action selection for Kotogram."
+
+# Standalone boundary so `cargo test --manifest-path crates/kg-schedule/Cargo.toml`
+# runs without editing the root workspace `Cargo.toml`. Remove this empty table
+# if/when `crates/kg-schedule` is added to the root `[workspace].members`.
+[workspace]
+
+[dependencies]
+# Pinned strictly for deterministic replay; `fsrs` 7.0.0 is BSD-3-Clause and
+# defines zero feature flags (unconditional rayon/ndarray/rand/getrandom).
+# Never add `kg-schedule` or `fsrs` to any WASM client crate.
+fsrs = "=7.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2"

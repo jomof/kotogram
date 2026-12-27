@@ -1,0 +1,90 @@
+//! Server/native-only spaced-repetition scheduler adapter for Kotogram (`kg`).
+//!
+//! Grounded in `docs/spec/srs-scheduler.md` and pinned to `fsrs = "=7.0.0"`.
+//! This crate intentionally fails to compile on `wasm32` targets because
+//! `fsrs 7.0.0` exposes zero feature flags and pulls in unconditional
+//! `rayon`, `ndarray`, `rand`, and `getrandom` dependencies.
+//!
+//! # Contract & API-Trap Guards
+//! - Always passes fractional days (`elapsed_seconds as f64 / 86_400.0` as `f32`)
+//!   to `FSRS::next_states_with_elapsed_days`; never calls `FSRS::next_states`
+//!   (which truncates `days_elapsed` to `u32`).
+//! - Always queries `FSRS::s90` and `FSRS::next_interval_for_state`; never
+//!   conflates `MemoryState::stability` with `s90` and never calls the scalar
+//!   `FSRS::next_interval` overload.
+//! - Always calls the method `FSRS::current_retrievability`; never calls the
+//!   free function `fsrs::current_retrievability`.
+//! - Wraps `fsrs::MemoryState` (which derives `Serialize` only) in an owned
+//!   [`MemoryStateDto`] with `Serialize + Deserialize` and finiteness checks.
+//! - Rejects empty/mismatched parameter counts on typed [`Fsrs6`] and [`Fsrs7`]
+//!   constructors instead of relying on `FSRS::default()` silently picking FSRS-7.
+//! - Enforces `t_min_same_day = 120 s` (`[prov]`) cooldown at the scheduling
+//!   layer while preserving exact unrounded model `interval_days`.
+//! - Strictly maps only [`EvidenceKind::UnaidedCorrect`] (`Good = 3`) and
+//!   [`EvidenceKind::UnaidedError`] (`Again = 1`) to memory updates, deduplicated
+//!   by `(opportunity_id, lp_id)`.
+//! - Uses an injected UTC-epoch-seconds [`ClockTick`] and deterministic ordering
+//!   with zero wall-clock or environment-variable reads.
+//!
+//! # Third-Party License Notice (`fsrs 7.0.0`, `BSD-3-Clause`)
+//!
+//! ```text
+//! BSD 3-Clause License
+//!
+//! Copyright (c) 2023, Open Spaced Repetition
+//!
+//! Redistribution and use in source and binary forms, with or without
+//! modification, are permitted provided that the following conditions are met:
+//!
+//! 1. Redistributions of source code must retain the above copyright notice, this
+//!    list of conditions and the following disclaimer.
+//!
+//! 2. Redistributions in binary form must reproduce the above copyright notice,
+//!    this list of conditions and the following disclaimer in the documentation
+//!    and/or other materials provided with the distribution.
+//!
+//! 3. Neither the name of the copyright holder nor the names of its
+//!    contributors may be used to endorse or promote products derived from
+//!    this software without specific prior written permission.
+//!
+//! THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+//! AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+//! IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+//! DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+//! FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+//! DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+//! SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+//! CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+//! OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+//! OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//! ```
+
+#![forbid(unsafe_code)]
+
+#[cfg(target_arch = "wasm32")]
+compile_error!(
+    "kg-schedule depends on fsrs =7.0.0 (unconditional rayon/getrandom) and is \
+     server/native-only; do not link it into wasm32 targets"
+);
+
+pub mod error;
+pub mod ingestion;
+pub mod policy;
+pub mod scheduler;
+pub mod types;
+
+pub use error::ScheduleError;
+pub use ingestion::{EvidenceIngestor, IngestionOutcome, LpRecord};
+pub use policy::{
+    ActiveLp, CandidateNewLp, ConsolidationReason, DebtBudget, DebtDamping, DebtDampingConfig,
+    DueDebtItem, MisconfigurationReason, ScheduledAction, SelectionInput, SelectionResult,
+    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+};
+pub use scheduler::{
+    CONTROL_EXPANDING_INTERVALS_DAYS, CONTROL_LAPSE_COOLDOWN_SECS, ControlExpanding,
+    DEFAULT_DESIRED_RETENTION, Fsrs6, Fsrs7, FsrsScheduler, Scheduler,
+};
+pub use types::{
+    ArmId, ClockTick, DEFAULT_T_MIN_SAME_DAY_SECS, EvidenceEvent, EvidenceKind, ExpandingState,
+    LpMacroKind, MemoryStateDto, Rating, SECONDS_PER_DAY, ScheduleOutcome, SchedulerState,
+};
