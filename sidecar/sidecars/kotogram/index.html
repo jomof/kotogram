@@ -135,6 +135,9 @@
       const budget = data.daily_budget ?? {};
       const counts = data.counts ?? {};
       const lp = data.active_lp_fsrs;
+      const boost = Number(budget.daily_new_boost_today);
+      const boostNote =
+        Number.isFinite(boost) && boost > 0 ? `, incl. +${show(boost)} boost` : '';
       const selection = [['Reason', sel.reason]];
       if (sel.early_consolidation_reason) {
         selection.push(['Early consolidation reason', sel.early_consolidation_reason]);
@@ -156,7 +159,7 @@
             [
               'New today / cap',
               `${show(budget.new_introduced_today)} / ${show(budget.new_cap)} ` +
-                `(base ${show(budget.new_base)}, incl. +${show(budget.daily_new_boost_today)} boost)`,
+                `(base ${show(budget.new_base)}${boostNote})`,
             ],
             ['Budget (min)', budget.daily_budget_min],
             ['Recent lapse rate', percent(budget.recent_lapse_rate)],
@@ -207,33 +210,51 @@
 
     let inspectorSeq = 0;
     let inspectorTimer = null;
+    let inspectorController = null;
+    let rpcInFlight = 0;
     async function loadInspector() {
       if (!inspector || inspector.hidden || !inspector.open) return;
+      if (rpcInFlight > 0) return;
+      inspectorController?.abort();
+      const controller = new AbortController();
+      inspectorController = controller;
       const seq = ++inspectorSeq;
       let failure = '';
       try {
         const res = await window.sidecar.fetch('/api/admin/inspector', {
           method: 'POST',
           body: JSON.stringify({ session_id: 'local-main' }),
+          signal: controller.signal,
         });
         const body = await res.json();
-        if (seq !== inspectorSeq) return;
+        if (seq !== inspectorSeq || controller.signal.aborted) return;
         if (res.ok && body?.ok === true) {
           renderInspector(body);
         } else {
           failure = typeof body?.error === 'string' ? body.error : 'Inspector failed.';
         }
-      } catch {
-        if (seq !== inspectorSeq) return;
+      } catch (err) {
+        if (seq !== inspectorSeq || controller.signal.aborted || err?.name === 'AbortError') return;
         failure = 'Inspector failed.';
+      } finally {
+        if (inspectorController === controller) {
+          inspectorController = null;
+        }
       }
-      inspectorStatus.textContent = failure;
+      if (seq === inspectorSeq && !controller.signal.aborted) {
+        inspectorStatus.textContent = failure;
+      }
     }
     // One turn can cause several triggers at once, so they share a single request.
     function queueInspector() {
       if (!inspector?.open) return;
       clearTimeout(inspectorTimer);
-      inspectorTimer = setTimeout(() => void loadInspector(), 50);
+      inspectorTimer = null;
+      if (rpcInFlight > 0) return;
+      inspectorTimer = setTimeout(() => {
+        inspectorTimer = null;
+        void loadInspector();
+      }, 50);
     }
     inspector?.addEventListener('toggle', queueInspector);
     inspectorRefreshBtn?.addEventListener('click', queueInspector);
@@ -242,15 +263,28 @@
 
     if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
       const transportFn = async (req) => {
-        const res = await window.sidecar.fetch('/api/rpc', {
-          method: 'POST',
-          body: JSON.stringify(req),
-        });
-        const text = await res.text();
-        // The player has no event for a newly dealt item, so watch its requests instead.
-        queueInspector();
-        if (!text) return null;
-        return JSON.parse(text);
+        rpcInFlight += 1;
+        clearTimeout(inspectorTimer);
+        inspectorTimer = null;
+        if (inspectorController) {
+          inspectorController.abort();
+          inspectorController = null;
+        }
+        try {
+          const res = await window.sidecar.fetch('/api/rpc', {
+            method: 'POST',
+            body: JSON.stringify(req),
+          });
+          const text = await res.text();
+          if (!text) return null;
+          return JSON.parse(text);
+        } finally {
+          rpcInFlight = Math.max(0, rpcInFlight - 1);
+          // The player has no event for a newly dealt item, so watch its requests instead.
+          if (rpcInFlight === 0) {
+            queueInspector();
+          }
+        }
       };
       kg.setAttribute('session-id', 'local-main');
       kg.transport = transportFn;

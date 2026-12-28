@@ -28,6 +28,7 @@ export const ALLOWED_RPC_METHODS = new Set([
 ]);
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_STARTUP_TIMEOUT_MS = 25_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 1_500;
 const SIGTERM_WAIT_MS = 500;
 const SIGKILL_WAIT_MS = 1_000;
@@ -79,11 +80,16 @@ export class KgRpcBridge {
   #packPath;
   #adminInspectorEnabled;
   #timeoutMs;
+  #startupTimeoutMs;
   #shutdownGraceMs;
   #child = null;
   #reapingChild = null;
   #nextId = 1;
   #pending = new Map();
+  #queue = [];
+  #activeRequest = false;
+  #needsStartupGrace = true;
+  #resettingPromise = null;
   #closing = false;
   #closePromise = null;
   #lastError = null;
@@ -98,6 +104,7 @@ export class KgRpcBridge {
     packPath,
     adminInspectorEnabled = false,
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    startupTimeoutMs,
     shutdownGraceMs = DEFAULT_SHUTDOWN_GRACE_MS,
   }) {
     if (!dataDir || !String(dataDir).trim()) {
@@ -115,6 +122,10 @@ export class KgRpcBridge {
     this.#packPath = explicitPack || (existsSync(defaultPackPath) ? defaultPackPath : null);
     this.#adminInspectorEnabled = adminInspectorEnabled === true;
     this.#timeoutMs = timeoutMs;
+    this.#startupTimeoutMs =
+      startupTimeoutMs !== undefined
+        ? startupTimeoutMs
+        : Math.max(timeoutMs, DEFAULT_STARTUP_TIMEOUT_MS);
     this.#shutdownGraceMs = shutdownGraceMs;
   }
 
@@ -132,7 +143,7 @@ export class KgRpcBridge {
     return {
       childRunning: isRunning,
       binaryPresent: existsSync(this.#binaryPath),
-      pendingRequests: this.#pending.size,
+      pendingRequests: this.#queue.length + (this.#activeRequest ? 1 : 0),
       spawnCount: this.#spawnCount,
       lastError: this.#lastError,
       hostSpawnRoundTrip: 'UNVERIFIED',
@@ -152,14 +163,7 @@ export class KgRpcBridge {
       err.code = -32602;
       return Promise.reject(err);
     }
-    if (this.#closing) {
-      return Promise.reject(new Error('kg rpc bridge shutting down'));
-    }
-    if (this.#pending.size >= MAX_PENDING_REQUESTS) {
-      return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
-    }
-
-    return this.#callWithRestart(method, params, true);
+    return this.#enqueueCall(method, params);
   }
 
   /**
@@ -178,17 +182,51 @@ export class KgRpcBridge {
       err.code = -32602;
       return Promise.reject(err);
     }
+    return this.#enqueueCall(method, params);
+  }
+
+  #enqueueCall(method, params) {
     if (this.#closing) {
       return Promise.reject(new Error('kg rpc bridge shutting down'));
     }
-    if (this.#pending.size >= MAX_PENDING_REQUESTS) {
+    if (this.#queue.length + (this.#activeRequest ? 1 : 0) >= MAX_PENDING_REQUESTS) {
       return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
     }
+    return new Promise((resolvePromise, rejectPromise) => {
+      this.#queue.push({
+        method,
+        params,
+        resolve: resolvePromise,
+        reject: rejectPromise,
+      });
+      void this.#drainQueue();
+    });
+  }
 
-    return this.#callWithRestart(method, params, true);
+  async #drainQueue() {
+    if (this.#activeRequest) return;
+    while (this.#queue.length > 0) {
+      const item = this.#queue.shift();
+      if (this.#closing) {
+        item.reject(new Error('kg rpc bridge shutting down'));
+        continue;
+      }
+      this.#activeRequest = true;
+      try {
+        const result = await this.#callWithRestart(item.method, item.params, true);
+        item.resolve(result);
+      } catch (err) {
+        item.reject(err);
+      } finally {
+        this.#activeRequest = false;
+      }
+    }
   }
 
   async #callWithRestart(method, params, allowRestart) {
+    if (this.#resettingPromise) {
+      await this.#resettingPromise;
+    }
     if (this.#reapingChild) {
       await this.#reapingChild;
     }
@@ -253,12 +291,14 @@ export class KgRpcBridge {
       method,
       params: params ?? {},
     };
+    const requestTimeoutMs = this.#needsStartupGrace ? this.#startupTimeoutMs : this.#timeoutMs;
+    this.#needsStartupGrace = false;
 
     return new Promise((resolvePromise, rejectPromise) => {
       const timer = setTimeout(() => {
         this.#pending.delete(id);
-        rejectPromise(new Error(`kg rpc timeout after ${this.#timeoutMs}ms for ${method}`));
-      }, this.#timeoutMs);
+        rejectPromise(new Error(`kg rpc timeout after ${requestTimeoutMs}ms for ${method}`));
+      }, requestTimeoutMs);
 
       this.#pending.set(id, {
         resolve: resolvePromise,
@@ -344,12 +384,29 @@ export class KgRpcBridge {
   }
 
   async resetStore() {
-    await this.#stopChildOnly();
-    rmSync(this.#dbPath, { force: true });
-    rmSync(`${this.#dbPath}.bak`, { force: true });
-    this.#schemaHealedOnce = false;
-    this.#lastError = null;
-    this.#lastStderr = '';
+    const prevReset = this.#resettingPromise;
+    let releaseReset;
+    const resetPromise = new Promise((resolveReset) => {
+      releaseReset = resolveReset;
+    });
+    this.#resettingPromise = resetPromise;
+    try {
+      if (prevReset) {
+        await prevReset;
+      }
+      this.#failQueued(new Error('kg rpc bridge restarting'));
+      await this.#stopChildOnly();
+      rmSync(this.#dbPath, { force: true });
+      rmSync(`${this.#dbPath}.bak`, { force: true });
+      this.#schemaHealedOnce = false;
+      this.#lastError = null;
+      this.#lastStderr = '';
+    } finally {
+      if (this.#resettingPromise === resetPromise) {
+        this.#resettingPromise = null;
+      }
+      releaseReset();
+    }
   }
 
   #stopChildOnly() {
@@ -416,6 +473,7 @@ export class KgRpcBridge {
       return this.#closePromise;
     }
     this.#closing = true;
+    this.#failQueued(new Error('kg rpc bridge shutting down'));
     this.#failAllPending(new Error('kg rpc bridge shutting down'));
     this.#closePromise = this.#stopChildOnly();
     return this.#closePromise;
@@ -464,6 +522,7 @@ export class KgRpcBridge {
     this.#spawnCount += 1;
     this.#lastError = null;
     this.#lastStderr = '';
+    this.#needsStartupGrace = true;
 
     child.stdin.on('error', (err) => {
       if (this.#child !== child || this.#closing) return;
@@ -629,6 +688,13 @@ export class KgRpcBridge {
     clearTimeout(entry.timer);
     this.#pending.delete(parsed.id);
     entry.resolve(parsed);
+  }
+
+  #failQueued(err) {
+    while (this.#queue.length > 0) {
+      const item = this.#queue.shift();
+      item.reject(err);
+    }
   }
 
   #failAllPending(err) {

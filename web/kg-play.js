@@ -350,6 +350,7 @@ const FLAT_EXAMPLE_RE = /^(.+?) \(([^()]+)\) "(.+)"$/;
 
 const ERR_SESSION_REV_CONFLICT = -32001;
 const ERR_UNAUTHORIZED = -32003;
+const ERR_BRIDGE_OR_STORE = -32005;
 const FULLWIDTH_ZERO = 0xff10;
 const FULLWIDTH_NINE = 0xff19;
 const JP_TEXT_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
@@ -3042,6 +3043,85 @@ export class KgPlay extends HTMLElement {
       this.#inFlight = false;
       this.#n.section.setAttribute('aria-busy', 'false');
       this.#render();
+      if (this.#canAnswer()) {
+        this.#n.input.focus();
+      } else if (this.#phase === 'complete') {
+        this.#n.next.focus();
+      } else if (this.#phase === 'teaching') {
+        this.#n.resume.focus();
+      }
+      return;
+    }
+    if (error.code === ERR_BRIDGE_OR_STORE) {
+      // A timed-out RPC may still have committed on `kg rpc`; resync `session_rev` cleanly.
+      const prevRev = this.#sessionRev;
+      const wasComplete = this.#phase === 'complete';
+      const prevPlacedLen = this.#placed.length;
+      const prevCollapsed = this.#collapsedPartial;
+      const preservedBuffer = this.#n.input.value;
+      const preservedTyped = this.#typed;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      let committed = false;
+      let acceptedInput = false;
+      try {
+        const resync = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+        if (resync.stale) return;
+        if (resync.response?.error?.code === ERR_UNAUTHORIZED) {
+          this.#resetDisconnected();
+          return;
+        }
+        const result = isPlainObject(resync.response?.result) ? resync.response.result : null;
+        if (result && Number.isFinite(result.session_rev)) {
+          this.#sessionRev = result.session_rev;
+          this.#syncProgress(result);
+          if (result.session_rev !== prevRev) {
+            committed = true;
+            this.#retryState = null;
+            this.#hintsExhausted = false;
+            const active = isPlainObject(result.active_prompt)
+              ? result.active_prompt
+              : isPlainObject(result.view?.active_prompt)
+                ? result.view.active_prompt
+                : null;
+            if (active) {
+              this.#applyNewPrompt(result, active, 'resumed');
+              acceptedInput =
+                this.#placed.length > prevPlacedLen || this.#collapsedPartial !== prevCollapsed;
+            } else {
+              this.#teaching = null;
+              this.#support = [];
+              this.#phase = 'complete';
+              this.#results = [];
+              this.#feedbackCode = 'none';
+              this.#feedbackTextOverride = '';
+            }
+          }
+        }
+      } catch {
+        if (gen !== this.#connectionGen) return;
+      }
+      if (acceptedInput) {
+        this.#n.input.value = '';
+        this.#resetInputEngine();
+        this.#typed = '';
+        this.#preservedDraft = '';
+        this.#preservedDraftTyped = '';
+      } else {
+        this.#n.input.value = preservedBuffer;
+        this.#typed = preservedTyped;
+        if (committed) {
+          const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;
+          this.#preservedDraft = hasPreservedDraft ? preservedBuffer : '';
+          this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
+        }
+      }
+      this.#inFlight = false;
+      this.#n.section.setAttribute('aria-busy', 'false');
+      this.#render();
+      if (committed && !wasComplete && this.#phase === 'complete') {
+        this.#emit('kg-item-closed');
+      }
       if (this.#canAnswer()) {
         this.#n.input.focus();
       } else if (this.#phase === 'complete') {

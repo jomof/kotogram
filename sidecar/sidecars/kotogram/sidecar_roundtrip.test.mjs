@@ -1582,4 +1582,121 @@ rl.on('close', () => {
       assert.deepEqual(sidecar.kgChildPids(), []);
     }
   });
+
+  test('KgRpcBridge FIFO serialization, per-head timeout, startup grace, and backpressure', async () => {
+    const scratch = makeScratchDir('kg-hol-grace-');
+    const stubBin = join(scratch, 'delay-kg.mjs');
+    writeFileSync(
+      stubBin,
+      `#!${process.execPath}
+import { createInterface } from 'node:readline';
+const rl = createInterface({ input: process.stdin });
+let chain = Promise.resolve();
+let inFlightLines = 0;
+let maxInFlightLines = 0;
+let seq = 0;
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  inFlightLines += 1;
+  if (inFlightLines > maxInFlightLines) maxInFlightLines = inFlightLines;
+  const req = JSON.parse(line);
+  const delayMs = Number(req.params?.delayMs || 0);
+  const tag = req.params?.tag ?? null;
+  chain = chain.then(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(() => {
+          inFlightLines -= 1;
+          seq += 1;
+          process.stdout.write(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: req.id,
+              result: { seq, tag, delayMs, maxInFlightLines },
+            }) + '\\n'
+          );
+          resolve();
+        }, delayMs);
+      })
+  );
+});
+`
+    );
+    chmodSync(stubBin, 0o755);
+
+    // 1. HoL serialization & per-head timeout: two 120ms calls (total 240ms > 180ms) both pass.
+    const dataDir1 = join(scratch, 'data1');
+    const bridge1 = new KgRpcBridge({
+      binaryPath: stubBin,
+      dataDir: dataDir1,
+      profileId: 'hol-user-1',
+      timeoutMs: 180,
+      startupTimeoutMs: 180,
+      shutdownGraceMs: 50,
+    });
+    try {
+      const [r1, r2] = await Promise.all([
+        bridge1.call('session.next', { delayMs: 120, tag: 'first' }),
+        bridge1.call('attempt.submit', { delayMs: 120, tag: 'second' }),
+      ]);
+      assert.equal(r1.result.tag, 'first');
+      assert.equal(r1.result.seq, 1);
+      assert.equal(r1.result.maxInFlightLines, 1);
+      assert.equal(r2.result.tag, 'second');
+      assert.equal(r2.result.seq, 2);
+      assert.equal(r2.result.maxInFlightLines, 1);
+
+      // 2. Real single-request timeout fires (260ms > 180ms), late stdout line is dropped,
+      //    and queued second request (40ms) is not wedged.
+      const pSlow = bridge1.call('session.next', { delayMs: 260, tag: 'slow' });
+      const pFast = bridge1.call('attempt.submit', { delayMs: 40, tag: 'fast' });
+      await assert.rejects(pSlow, /kg rpc timeout after 180ms for session\.next/);
+      const fastRes = await pFast;
+      assert.equal(fastRes.result.tag, 'fast');
+      assert.equal(fastRes.result.seq, 4);
+
+      // 3. MAX_PENDING_REQUESTS = 32 cap rejects the 33rd concurrent request cleanly.
+      const batch = [];
+      for (let i = 0; i < 32; i += 1) {
+        batch.push(bridge1.call('profile.summary', { delayMs: 5, tag: `b${i}` }));
+      }
+      assert.equal(bridge1.status().pendingRequests, 32);
+      await assert.rejects(
+        bridge1.call('profile.summary', { delayMs: 5 }),
+        /Too many in-flight JSON-RPC requests/
+      );
+      const batchResults = await Promise.all(batch);
+      assert.equal(batchResults.length, 32);
+      assert.equal(bridge1.status().pendingRequests, 0);
+    } finally {
+      await bridge1.close();
+    }
+
+    // 4. Startup grace allows initial slow RPC (220ms) beyond steady-state timeoutMs (120ms),
+    //    then enforces steady-state timeoutMs (120ms) on subsequent RPCs.
+    const dataDir2 = join(scratch, 'data2');
+    const bridge2 = new KgRpcBridge({
+      binaryPath: stubBin,
+      dataDir: dataDir2,
+      profileId: 'hol-user-2',
+      timeoutMs: 120,
+      startupTimeoutMs: 450,
+      shutdownGraceMs: 50,
+    });
+    try {
+      const initRes = await bridge2.call('session.resume', { delayMs: 220, tag: 'startup' });
+      assert.equal(initRes.result.tag, 'startup');
+
+      await assert.rejects(
+        bridge2.call('session.next', { delayMs: 220, tag: 'steady-slow' }),
+        /kg rpc timeout after 120ms for session\.next/
+      );
+
+      // Wait briefly for the child's 220ms sleep to finish, then confirm queue remains healthy.
+      const recovered = await bridge2.call('profile.summary', { delayMs: 10, tag: 'after-timeout' });
+      assert.equal(recovered.result.tag, 'after-timeout');
+    } finally {
+      await bridge2.close();
+    }
+  });
 });
