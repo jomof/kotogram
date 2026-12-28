@@ -16121,6 +16121,83 @@
        "extra_support_lps": [
         "lp:gram.desu.polite-copula"
        ]
+      },
+      {
+       "japanese": "そのスーツケース、重そうだ。",
+       "reading": "そのすーつけーすおもそうだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Without ね, it's more like a remark to yourself.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "その",
+         "reading": "その",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sono.that"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "スーツケース",
+         "reading": "すーつけーす",
+         "span": [
+          2,
+          8
+         ],
+         "lps": [
+          "lp:lex.suutsukeesu.suitcase"
+         ]
+        },
+        {
+         "slot": "STEM",
+         "text": "重",
+         "reading": "おも",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:lex.omoi.heavy"
+         ]
+        },
+        {
+         "slot": "SOU",
+         "text": "そう",
+         "reading": "そう",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:gram.sou-da.appearance"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ]
+        }
+       ],
+       "extra_support_lps": []
       }
      ]
     },
@@ -17008,6 +17085,84 @@
        "extra_support_lps": [
         "lp:lex.sage.looking-casual"
        ]
+      },
+      {
+       "japanese": "この部屋、よさそうだ。",
+       "reading": "このへやよさそうだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Without ね, it's more like a remark to yourself.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "部屋",
+         "reading": "へや",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.heya.room"
+         ]
+        },
+        {
+         "slot": "STEM",
+         "text": "よさ",
+         "reading": "よさ",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.ii.good",
+          "lp:exc.ii-nai.sa-insertion"
+         ]
+        },
+        {
+         "slot": "SOU",
+         "text": "そう",
+         "reading": "そう",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:gram.sou-da.appearance"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ]
+        }
+       ],
+       "extra_support_lps": []
       }
      ]
     }

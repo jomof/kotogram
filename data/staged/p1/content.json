@@ -337,6 +337,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.tomodachi.friend/intro#alt3",
+       "japanese": "友達だ。",
+       "reading": "ともだちだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ],
      "revision": {

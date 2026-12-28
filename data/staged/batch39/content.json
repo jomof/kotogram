@@ -44315,6 +44315,96 @@
         "lp:lex.hayai.fast"
        ],
        "form_only_lps": []
+      },
+      {
+       "japanese": "もう直したの？さすがだ。",
+       "reading": "もうなおしたのさすがだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Without ね, it sounds a little more emphatic.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もう",
+         "reading": "もう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.mou.already"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "直した",
+         "reading": "なおした",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.naosu.fix",
+          "lp:morph.plain-past.godan-su"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "直",
+           "なお"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.no.question"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SASUGA",
+         "text": "さすが",
+         "reading": "さすが",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.sasuga.as-expected"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [],
+       "form_only_lps": []
       }
      ]
     }

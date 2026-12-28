@@ -16256,6 +16256,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.kusuri.medicine/intro#alt4",
+       "japanese": "薬だ。",
+       "reading": "くすりだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "薬",
+         "reading": "くすり",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.kusuri.medicine"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kusuri.medicine": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ]
     },
@@ -28241,6 +28286,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a friend."
+      },
+      {
+       "id": "st:lex.otouto.my-little-brother/intro#alt4",
+       "japanese": "弟だ。",
+       "reading": "おとうとだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "弟",
+         "reading": "おとうと",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.otouto.my-little-brother"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.otouto.my-little-brother": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ]
     },
@@ -29671,6 +29761,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a friend."
+      },
+      {
+       "id": "st:lex.obaachan.grandma/intro#alt4",
+       "japanese": "おばあちゃんだ。",
+       "reading": "おばあちゃんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "おばあちゃん",
+         "reading": "おばあちゃん",
+         "span": [
+          0,
+          6
+         ],
+         "lps": [
+          "lp:lex.obaachan.grandma"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.obaachan.grandma": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ]
     },

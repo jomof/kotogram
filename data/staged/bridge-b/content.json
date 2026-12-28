@@ -4611,6 +4611,66 @@
         "lp:disc.yo.informing": "unobserved"
        },
        "note": "だけ is right, but it's too polite for a friend."
+      },
+      {
+       "id": "st:gram.dake.only/intro#alt4",
+       "japanese": "水だけだ。",
+       "reading": "みずだけだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ONLY",
+         "text": "だけ",
+         "reading": "だけ",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.dake.only"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.dake.only": "unaided_correct",
+        "lp:gram.da.plain-copula": "unaided_correct",
+        "lp:disc.yo.informing": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ]
     },

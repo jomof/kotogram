@@ -3129,6 +3129,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a cousin."
+      },
+      {
+       "id": "st:lex.sensei/intro#alt4",
+       "japanese": "先生だ。",
+       "reading": "せんせいだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "先生",
+         "reading": "せんせい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sensei"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.sensei": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ],
      "revision": {
@@ -4213,6 +4258,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.ame.rain/intro#alt4",
+       "japanese": "雨だ。",
+       "reading": "あめだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "Sounds like you've just noticed it."
       }
      ],
      "revision": {
@@ -6556,6 +6646,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.hon.book/intro#alt3",
+       "japanese": "本だ。",
+       "reading": "ほんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ],
      "revision": {
@@ -7537,6 +7672,79 @@
         "lp:lex.hon.book": "unobserved"
        },
        "note": "\"A friend's.\" Natural, but here の stands in for the book. It doesn't link two nouns."
+      },
+      {
+       "id": "st:gram.no.noun-link/intro#alt3",
+       "japanese": "友達の本だ。",
+       "reading": "ともだちのほんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "MOD.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "MOD.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.no.noun-link": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ],
      "revision": {
@@ -12917,6 +13125,51 @@
         "lp:gram.desu.polite-copula": "unobserved"
        },
        "note": "Right word, but too polite for a friend."
+      },
+      {
+       "id": "st:lex.ashita.tomorrow/intro#alt3",
+       "japanese": "明日だ。",
+       "reading": "あしただ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COP",
+         "text": "だ",
+         "reading": "だ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.da.plain-copula"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:gram.da.plain-copula": "unobserved"
+       },
+       "note": "A bare だ sounds a little blunter than だよ."
       }
      ],
      "revision": {
