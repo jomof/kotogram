@@ -2665,6 +2665,30 @@ impl CoreSessionEngine {
                             stop_cue,
                         )
                     }
+                } else if reason == ConsolidationReason::CooldownRefresh {
+                    let rotated_lp = active_lps
+                        .iter()
+                        .filter(|lp| {
+                            now.elapsed_secs_since(lp.last_review_at)
+                                < self.selector_config.t_min_same_day_secs
+                        })
+                        .min_by(|a, b| {
+                            pedagogy
+                                .last_served_lp(&a.lp_id)
+                                .cmp(&pedagogy.last_served_lp(&b.lp_id))
+                                .then_with(|| a.last_review_at.cmp(&b.last_review_at))
+                                .then_with(|| a.lp_id.cmp(&b.lp_id))
+                        })
+                        .map(|lp| lp.lp_id.clone())
+                        .unwrap_or(lp_id);
+                    (
+                        Some(rotated_lp),
+                        false,
+                        SelectionReason::EarlyConsolidation,
+                        Some(reason),
+                        srs_update_eligible,
+                        stop_cue,
+                    )
                 } else {
                     (
                         Some(lp_id),
@@ -3265,7 +3289,12 @@ impl CoreSessionEngine {
                     next_eligible_at,
                     utility: 1.0,
                 });
-            } else {
+            } else if !snap
+                .placement
+                .placed_items
+                .get(*lp_id)
+                .is_some_and(|pmeta| !pmeta.demoted)
+            {
                 let last_served = last_turn.unwrap_or(0);
                 let utility = 1.0 / (1.0 + (last_served as f64));
                 eligible_new_vocab_lps.push(CandidateNewLp {
@@ -3369,6 +3398,46 @@ impl CoreSessionEngine {
                     filtered_active = active_vocab_lps;
                     filtered_new = eligible_new_vocab_lps;
                 }
+                if filtered_active.is_empty() && filtered_new.is_empty() {
+                    let fallback_lp = specs_by_lp
+                        .iter()
+                        .filter(|(lp_id, _)| {
+                            snap.placement
+                                .placed_items
+                                .get(**lp_id)
+                                .is_some_and(|pmeta| !pmeta.demoted)
+                        })
+                        .min_by(|(lp_a, grp_a), (lp_b, grp_b)| {
+                            let rot_a = grp_a.iter().map(|(r, _)| *r).min().unwrap_or(0);
+                            let rot_b = grp_b.iter().map(|(r, _)| *r).min().unwrap_or(0);
+                            vocab_state
+                                .last_vocab_turn_by_lp
+                                .get(**lp_a)
+                                .copied()
+                                .unwrap_or(0)
+                                .cmp(
+                                    &vocab_state
+                                        .last_vocab_turn_by_lp
+                                        .get(**lp_b)
+                                        .copied()
+                                        .unwrap_or(0),
+                                )
+                                .then_with(|| rot_a.cmp(&rot_b))
+                                .then_with(|| lp_a.cmp(lp_b))
+                        })
+                        .map(|(lp_id, _)| *lp_id);
+                    return Ok(fallback_lp.and_then(pick_spec).map_or(
+                        VocabDealChoice::NoApprovedVocab,
+                        |spec| VocabDealChoice::Vocab {
+                            spec,
+                            deal_mode: None,
+                            optional_practice: true,
+                            srs_update_eligible: false,
+                            selection_reason: SelectionReason::EarlyConsolidation,
+                            consolidation_reason: Some(ConsolidationReason::CooldownRefresh),
+                        },
+                    ));
+                }
                 let result = select_vocab_action(
                     &self.scheduler,
                     &self.selector_config,
@@ -3415,18 +3484,48 @@ impl CoreSessionEngine {
                         reason,
                         srs_update_eligible,
                         ..
-                    } => Ok(
-                        pick_spec(&lp_id).map_or(VocabDealChoice::NoApprovedVocab, |spec| {
-                            VocabDealChoice::Vocab {
-                                spec,
-                                deal_mode: None,
-                                optional_practice: result.optional_practice,
-                                srs_update_eligible,
-                                selection_reason: SelectionReason::EarlyConsolidation,
-                                consolidation_reason: Some(reason),
-                            }
-                        }),
-                    ),
+                    } => {
+                        let chosen_lp = if reason == ConsolidationReason::CooldownRefresh {
+                            filtered_active
+                                .iter()
+                                .filter(|lp| {
+                                    now.elapsed_secs_since(lp.last_review_at)
+                                        < self.selector_config.t_min_same_day_secs
+                                })
+                                .min_by(|a, b| {
+                                    vocab_state
+                                        .last_vocab_turn_by_lp
+                                        .get(&a.lp_id)
+                                        .copied()
+                                        .unwrap_or(0)
+                                        .cmp(
+                                            &vocab_state
+                                                .last_vocab_turn_by_lp
+                                                .get(&b.lp_id)
+                                                .copied()
+                                                .unwrap_or(0),
+                                        )
+                                        .then_with(|| a.last_review_at.cmp(&b.last_review_at))
+                                        .then_with(|| a.lp_id.cmp(&b.lp_id))
+                                })
+                                .map_or(lp_id, |lp| lp.lp_id.clone())
+                        } else {
+                            lp_id
+                        };
+                        Ok(
+                            pick_spec(&chosen_lp).map_or(
+                                VocabDealChoice::NoApprovedVocab,
+                                |spec| VocabDealChoice::Vocab {
+                                    spec,
+                                    deal_mode: None,
+                                    optional_practice: result.optional_practice,
+                                    srs_update_eligible,
+                                    selection_reason: SelectionReason::EarlyConsolidation,
+                                    consolidation_reason: Some(reason),
+                                },
+                            ),
+                        )
+                    }
                     ScheduledAction::DeploymentMisconfigured { .. } => {
                         Ok(VocabDealChoice::NoApprovedVocab)
                     }
@@ -4596,11 +4695,21 @@ impl CoreSessionEngine {
                     now_sec.saturating_add(PLACEMENT_DISMISS_COOLDOWN_SECS),
                 )
                 .as_millis_saturating();
+                let early_consolidation = !snap
+                    .placement
+                    .active_run_by_session
+                    .contains_key(session_id.as_str())
+                    && snap
+                        .active_deal_by_session
+                        .get(session_id.as_str())
+                        .is_some_and(|d| {
+                            d.stop_cue || d.action == SelectionReason::EarlyConsolidation
+                        });
                 let mut pacing = self.build_pacing_json_for_session(
                     &snap,
                     Some(session_id),
                     SessionMode::Practice,
-                    false,
+                    early_consolidation,
                     None,
                     server_timestamp_ms,
                 );

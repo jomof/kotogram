@@ -1697,3 +1697,449 @@ fn placement_clears_pre_placement_standalone_vocab_prompt_on_exit_and_completion
         "vocab_comp_fresh",
     );
 }
+
+#[test]
+fn post_placement_skips_placed_vocab_introduce_new_and_handles_all_placed_vocab_standalone() {
+    // All vocab items sit in the early bands so perfect placement places all of them on Track P.
+    let (full_bytes, _) = build_multi_band_curriculum_pack(40, 12, false);
+    let mut pack_val: Value = serde_json::from_slice(&full_bytes).unwrap();
+    pack_val["vocab_items"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|v| v["vocab_item_id"].as_str().unwrap() < "vocab:v_004");
+    let bytes = serde_json::to_vec(&pack_val).unwrap();
+
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("placed_vocab.redb");
+    let auth = AuthContext::new("placed-vocab-user");
+    let t0 = 1_700_000_000_000i64;
+
+    let (mut rev, views) = run_placement_session(&db_path, &bytes, &auth, "s1", t0, |_| true);
+    let last = views.last().unwrap();
+    assert_eq!(last["placement"]["completed"], true);
+    assert!(last["placement"]["placed_count"].as_u64().unwrap() >= 20);
+
+    let d = open_dispatcher(&db_path, &bytes, t0 + 60_000);
+    let insp0 = rpc(
+        &d,
+        &auth,
+        100,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp0["counts"]["tracked_vocab"], 0);
+
+    // 1. Default MixedInterleaved mode must never deal placed Track-P vocab as IntroduceNew.
+    let mut id = 101u64;
+    for _ in 0..8 {
+        let next = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        assert_ne!(
+            next["activity_channel"], "vocab_standalone",
+            "placed Track-P vocab must not be dealt as standalone IntroduceNew in MixedInterleaved: {next}"
+        );
+        let prompt_key = prompt_key_from_view(&next);
+        let ans = if let Some(num) = prompt_key.strip_prefix("PROMPT_G_") {
+            format!("あ_{}", num.parse::<usize>().unwrap())
+        } else {
+            let num = prompt_key.strip_prefix("PROMPT_V_").unwrap();
+            format!("か_{}", num.parse::<usize>().unwrap())
+        };
+        let _sub = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": ans,
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+
+    // 2. Explicit vocab_standalone when all vocab items are placed on Track P:
+    //    must handle cleanly without panicking, erroring, dealing IntroduceNew, or double-counting.
+    let _mode = rpc(
+        &d,
+        &auth,
+        id,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "activity_mode": "vocab_standalone",
+        }),
+    )
+    .result
+    .unwrap();
+    id += 1;
+    rev += 1;
+
+    let mut seen_vocab_lps = Vec::new();
+    for _ in 0..3 {
+        let vnext = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        assert_eq!(vnext["activity_channel"], "vocab_standalone");
+        assert_eq!(vnext["optional_practice"], true);
+        assert_eq!(vnext["srs_update_eligible"], false);
+
+        let insp = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        assert_eq!(insp["selection"]["reason"], "EarlyConsolidation");
+        assert_eq!(insp["counts"]["tracked_vocab"], 0);
+        seen_vocab_lps.push(
+            insp["selection"]["active_lp_id"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
+        );
+
+        let cue = vnext["prompt"]["cue_code"].as_str().unwrap();
+        let num = cue
+            .strip_prefix("PROMPT_V_")
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        let _vsub = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": format!("か_{num}"),
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+    let unique_vocab: std::collections::BTreeSet<&str> =
+        seen_vocab_lps.iter().map(String::as_str).collect();
+    assert_eq!(
+        unique_vocab.len(),
+        3,
+        "expected rotation across placed vocab LPs: {seen_vocab_lps:?}"
+    );
+}
+
+#[test]
+fn post_placement_cooldown_refresh_rotates_across_distinct_placed_lps() {
+    let (bytes, _) = build_multi_band_curriculum_pack(16, 0, false);
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("cooldown_rotate.redb");
+    let auth = AuthContext::new("cooldown-rotate-user");
+    let t0 = 1_700_000_000_000i64;
+
+    let (mut rev, views) = run_placement_session(&db_path, &bytes, &auth, "s1", t0, |_| true);
+    assert_eq!(views.last().unwrap()["placement"]["completed"], true);
+
+    let d = open_dispatcher(&db_path, &bytes, t0 + 60_000);
+    let mut id = 100u64;
+    // Drain any top-stratum unplaced LPs left above PLACEMENT_STRATUM_SAFETY_FACTOR first.
+    let mut next = loop {
+        let cand = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        if cand["pacing"]["early_consolidation"] == true {
+            break cand;
+        }
+        if cand["deal_mode"] == "teach" {
+            let _ = rpc(
+                &d,
+                &auth,
+                id,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            id += 1;
+            rev += 1;
+        }
+        let prompt_key = prompt_key_from_view(&cand);
+        let num = prompt_key
+            .strip_prefix("PROMPT_G_")
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        let _sub = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": format!("あ_{num}"),
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    };
+
+    let mut dealt_lps = Vec::new();
+    for step in 0..6 {
+        if step > 0 {
+            next = rpc(
+                &d,
+                &auth,
+                id,
+                METHOD_SESSION_NEXT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            id += 1;
+            rev += 1;
+        }
+        assert_eq!(next["pacing"]["early_consolidation"], true);
+
+        let insp = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        assert_eq!(insp["selection"]["reason"], "EarlyConsolidation");
+        assert_eq!(
+            insp["selection"]["early_consolidation_reason"],
+            "cooldown_refresh"
+        );
+        assert_eq!(insp["selection"]["srs_update_eligible"], false);
+        dealt_lps.push(
+            insp["selection"]["active_lp_id"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
+        );
+
+        let prompt_key = prompt_key_from_view(&next);
+        let ans = if let Some(num) = prompt_key.strip_prefix("PROMPT_G_") {
+            format!("あ_{}", num.parse::<usize>().unwrap())
+        } else {
+            let num = prompt_key.strip_prefix("PROMPT_V_").unwrap();
+            format!("か_{}", num.parse::<usize>().unwrap())
+        };
+        let _sub = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": ans,
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+
+    let unique: std::collections::BTreeSet<&str> = dealt_lps.iter().map(String::as_str).collect();
+    assert_eq!(
+        unique.len(),
+        dealt_lps.len(),
+        "CooldownRefresh must rotate across distinct LPs without repeating: {dealt_lps:?}"
+    );
+}
+
+#[test]
+fn placement_dismiss_offer_preserves_early_consolidation_pacing() {
+    let mut items = Vec::new();
+    let mut prompt_to_answer = BTreeMap::new();
+    for i in 0..15 {
+        let lp_id = format!("lp:gram.ec_{i:02}");
+        let ans = format!("た_{i}");
+        let prompt_en = format!("EC_PROMPT_{i:02}");
+        prompt_to_answer.insert(prompt_en.clone(), ans.clone());
+        items.push(json!({
+            "id": format!("st:ec_{i:02}/probe"),
+            "target_lp": lp_id,
+            "explanation": "EXP",
+            "example": "EX",
+            "prompt": prompt_en,
+            "support": [],
+            "hint": "HINT",
+            "answer": ans,
+            "lattice": {
+                "lattice_id": format!("lat:ec_{i:02}"),
+                "is_symbolic_fixture": true,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "",
+                "slots": [{
+                    "id": format!("SLOT_EC_{i:02}"),
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": format!("REAL_EC_{i:02}"),
+                        "accepted_surfaces": [ans],
+                        "canonical_display": ans,
+                        "probed_lps": [lp_id]
+                    }]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        }));
+    }
+    let bytes = serde_json::to_vec(&json!({
+        "schema": "kotogram-dev-preview/v1",
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "p", "teach": "t", "example": "e", "practice": "pr",
+            "so_far": "s", "more_needed": "m", "placed": "pl", "not_placed": "np",
+            "duplicate": "d", "bind": "b", "register_mismatch": "rm", "order": "o",
+            "complete": "c", "hint": "h", "answer": "a", "challenge": "ch",
+            "actions": "ac", "continue": "co", "stop": "st", "again": "ag",
+            "saved": "sv", "review": "rv"
+        },
+        "items": items,
+    }))
+    .unwrap();
+
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("dismiss_ec.redb");
+    let auth = AuthContext::new("dismiss-ec-user");
+    let t0 = 1_700_000_000_000i64;
+    let mut rev = 0u64;
+    let mut id = 1u64;
+    let mut ts = t0;
+
+    for _ in 0..15 {
+        let d = open_dispatcher(&db_path, &bytes, ts);
+        let next = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        let p_en = next["prompt"]["prompt"].as_str().unwrap().to_owned();
+        let ans = prompt_to_answer[&p_en].clone();
+        if next["deal_mode"] == "teach" {
+            let _ = rpc(
+                &d,
+                &auth,
+                id,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            id += 1;
+            rev += 1;
+        }
+        drop(d);
+        let d_done = open_dispatcher(&db_path, &bytes, ts + 2_000);
+        let _ = rpc(
+            &d_done,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": ans }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        ts += 5_000;
+    }
+
+    // Daily new cap (15/15) reached -> EarlyConsolidation with placement_offer=true.
+    let d_ec = open_dispatcher(&db_path, &bytes, ts);
+    let ec_next = rpc(
+        &d_ec,
+        &auth,
+        id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    id += 1;
+    rev += 1;
+    assert_eq!(
+        ec_next["pacing"]["early_consolidation"], true,
+        "expected early_consolidation on turn 7: {ec_next}"
+    );
+    assert_eq!(ec_next["pacing"]["placement_offer"], true, "{ec_next}");
+
+    let dis = rpc(
+        &d_ec,
+        &auth,
+        id,
+        METHOD_PLACEMENT_DISMISS_OFFER,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(dis["pacing"]["placement_offer"], false);
+    assert_eq!(
+        dis["pacing"]["early_consolidation"], true,
+        "placement.dismiss_offer must preserve early_consolidation=true: {dis}"
+    );
+}
