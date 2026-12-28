@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "c2ff473b6b551508a3b4d961d456fe6e1fbf95580b0ee653106b353d282dc99a";
 const EXPECTED_LPS_SHA256: &str =
-    "62f36f39e8e7e2881b0588d1b80cd4ab7cc53fe952d0c6e15fbeca96287e0aab";
+    "8edd4225ae7899c1949b62751df63929f0db4cbd6312ce5d560472dc1942b75c";
 
 const EXPECTED_UPSTREAM_COMPLETES_SHA256: [&str; 6] = [
     "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
@@ -115,9 +115,9 @@ const BRIDGE_B_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:gram.dake.only",
-        sha256: "30c8a44d89d532775fe73c3b3e1fd785dab9456042e70dd3ff57ad9839c51a20",
-        strings: 604,
-        chars: 7393,
+        sha256: "5c5fbe47c07201b145e3da187d33e4155fded19c1c7ce9dcfb89270bddd487cf",
+        strings: 629,
+        chars: 7633,
     },
     LpPin {
         id: "lp:lex.suru.do",
@@ -490,7 +490,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), BRIDGE_B_PINS.len());
     assert_eq!(
         count_strings_and_chars(&doc["learning_points"]),
-        (7320, 91870)
+        (7345, 92110)
     );
 
     let mut content_lp_ids = BTreeSet::new();
