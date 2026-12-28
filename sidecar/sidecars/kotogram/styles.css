@@ -21,6 +21,37 @@ body {
   color: var(--kg-fg) !important;
 }
 
+/* The player sets `data-can-check` while a check can be started. */
+.check-entry {
+  display: none;
+  box-sizing: border-box;
+  max-width: 704px;
+  margin-inline: auto;
+  padding: 0 1em 0.5em;
+  font: 400 0.875em/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+kg-play[data-can-check] + .check-entry {
+  display: block;
+}
+
+.check-entry button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.check-entry button:focus-visible {
+  outline: 3px solid var(--kg-fg);
+  outline-offset: 2px;
+}
+
 .admin-bar {
   max-width: 704px;
   margin-inline: auto;
@@ -114,7 +145,8 @@ body {
   cursor: pointer;
 }
 
-.admin-inspector h3 {
+.admin-inspector h3,
+.admin-inspector h4 {
   margin: 1em 0 0.35em;
   font-size: 1em;
   font-weight: 600;

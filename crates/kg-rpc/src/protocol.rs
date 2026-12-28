@@ -30,8 +30,8 @@ pub const METHOD_SESSION_SET_MODE: &str = "session.set_mode";
 pub const METHOD_FEEDBACK_SUBMIT: &str = "feedback.submit";
 pub const METHOD_PROFILE_SUMMARY: &str = "profile.summary";
 pub const METHOD_PROFILE_BOOST_DAILY_NEW: &str = "profile.boost_daily_new";
-/// Placement lifecycle RPCs (dispatched by [`crate::RpcDispatcher`]; intentionally excluded
-/// from [`SUPPORTED_METHODS`] until the follow-up JS/UX PR adds them to sidecar `ALLOWED_RPC_METHODS`).
+/// Placement lifecycle RPCs, also listed in [`SUPPORTED_METHODS`] and the sidecar's
+/// `ALLOWED_RPC_METHODS`.
 pub const METHOD_PLACEMENT_START: &str = "placement.start";
 pub const METHOD_PLACEMENT_DISMISS_OFFER: &str = "placement.dismiss_offer";
 pub const METHOD_PLACEMENT_EXIT: &str = "placement.exit";
@@ -56,6 +56,9 @@ pub const SUPPORTED_METHODS: &[&str] = &[
     METHOD_FEEDBACK_SUBMIT,
     METHOD_PROFILE_SUMMARY,
     METHOD_PROFILE_BOOST_DAILY_NEW,
+    METHOD_PLACEMENT_START,
+    METHOD_PLACEMENT_DISMISS_OFFER,
+    METHOD_PLACEMENT_EXIT,
 ];
 
 /// Inbound JSON-RPC 2.0 request envelope.

@@ -1160,10 +1160,10 @@ fn incidental_verification_and_bounded_neighbor_recheck_work_end_to_end_via_rpc(
 #[test]
 fn placement_rpc_methods_enforce_zero_client_trust_deny_unknown_fields_and_idempotency() {
     assert!(
-        SUPPORTED_METHODS
+        PLACEMENT_METHODS
             .iter()
-            .all(|m| !PLACEMENT_METHODS.contains(m)),
-        "placement methods stay outside SUPPORTED_METHODS until JS RPC bridge allowlists them"
+            .all(|m| SUPPORTED_METHODS.contains(m)),
+        "placement methods are part of the learner RPC surface"
     );
 
     let (bytes, _) = build_multi_band_curriculum_pack(16, 4, false);

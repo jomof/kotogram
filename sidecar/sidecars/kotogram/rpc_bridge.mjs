@@ -25,6 +25,9 @@ export const ALLOWED_RPC_METHODS = new Set([
   'feedback.submit',
   'profile.summary',
   'profile.boost_daily_new',
+  'placement.start',
+  'placement.dismiss_offer',
+  'placement.exit',
 ]);
 
 const DEFAULT_TIMEOUT_MS = 10_000;

@@ -9,6 +9,9 @@
 </head>
 <body>
   <kg-play id="kotogram-play"></kg-play>
+  <div class="check-entry">
+    <button id="check-entry-btn" type="button">Skip what I already know</button>
+  </div>
   <footer id="admin-bar" class="admin-bar" hidden>
     <span id="admin-rev" class="admin-rev"></span>
     <span class="admin-actions">
@@ -53,6 +56,7 @@
 
     await customElements.whenDefined('kg-play');
     const kg = document.getElementById('kotogram-play');
+    document.getElementById('check-entry-btn')?.addEventListener('click', () => kg?.openCheck());
     const adminBar = document.getElementById('admin-bar');
     const adminRev = document.getElementById('admin-rev');
     const resetBtn = document.getElementById('admin-reset-btn');
@@ -151,6 +155,43 @@
         ['Prompt', sel.active_prompt_id],
         ['LP', sel.active_lp_id]
       );
+      const placement = data.placement;
+      // An h4 inside the last section: the inspector has exactly five top-level sections.
+      const placementFacts = placement
+        ? [
+            make('h4', { textContent: 'Placement' }),
+            facts([
+              ['Active', placement.active],
+              ['Track', placement.active_track],
+              ['Turns this run', placement.active_turns_spent],
+              ['Completed / runs', `${show(placement.completed)} / ${show(placement.completed_runs)}`],
+              ['Turns last run', placement.last_turns_spent],
+              [
+                'Last grammar / vocab floor',
+                `${show(placement.last_grammar_lo)} / ${show(placement.last_vocab_lo)}`,
+              ],
+              ['Placed', placement.placed_count],
+              [
+                'Direct / DAG / stratum / vocab',
+                `${show(placement.direct_pass_count)} / ${show(placement.dag_credit_count)} / ` +
+                  `${show(placement.stratum_credit_count)} / ${show(placement.vocab_standalone_count)}`,
+              ],
+              [
+                'Verified / demoted',
+                `${show(placement.verified_count)} / ${show(placement.demoted_count)}`,
+              ],
+              ['Neighbors rechecked', placement.rechecked_neighbors_count],
+              ['Readiness streak', placement.prs_streak],
+              ['Offer eligible', placement.offer_eligible],
+              ['Dismissals', placement.dismiss_count],
+              ['Turns since dismissal', placement.turns_since_dismiss],
+              [
+                'Offer cooldown until',
+                placement.cooldown_until_ms > 0 ? when(placement.cooldown_until_ms) : null,
+              ],
+            ]),
+          ]
+        : [];
       inspectorBody.replaceChildren(
         section('Selection', facts(selection)),
         section(
@@ -203,7 +244,8 @@
         ),
         section(
           'Recent deals',
-          dealsTable(Array.isArray(data.recent_deals) ? data.recent_deals : [])
+          dealsTable(Array.isArray(data.recent_deals) ? data.recent_deals : []),
+          ...placementFacts
         )
       );
     }

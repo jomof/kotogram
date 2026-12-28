@@ -249,7 +249,12 @@ button:disabled {
   gap: .5em;
 }
 .panel-actions { display: flex; flex-wrap: wrap; gap: .5em; }
-.pacing {
+.notice {
+  border-bottom: 1px solid var(--kg-hairline);
+  padding-bottom: .75em;
+  color: var(--kg-text-2);
+}
+.pacing, .offer, .check {
   border-top: 1px solid var(--kg-hairline);
   padding-top: .75em;
   display: grid;
@@ -304,6 +309,8 @@ const FEEDBACK = Object.freeze({
   unreachable: ['', "Can't connect right now. Press Keep going to try again."],
   boosted: ['', '5 more new items are ready. They start after this one.'],
   conflict: ['', 'This session continued in another window. Your text is still here.'],
+  check_missed: ['', 'Not matched. This does not change your score.'],
+  check_pieces: ['', 'Complete, but in more than one step. The check counts only whole answers.'],
   SLOT_FILLED: ['placed', 'Placed.'],
   NOOP_ALREADY_FILLED: ['', 'That part is already in your sentence.'],
   REJECT_UNMATCHED_TOKEN: ['', 'Not placed. Your text is still here to edit.'],
@@ -343,6 +350,9 @@ const COMPLETE_BEAT_MS = 700;
 
 // How many extra new items one press of the pace button asks for.
 const BOOST_DELTA = 5;
+
+const ANSWER_LABEL = 'Type Japanese or romaji, press Enter';
+const CHECK_ANSWER_LABEL = 'Type the whole answer in Japanese or romaji, press Enter';
 
 const VOCAB_QUIZ_LABELS = Object.freeze({
   meaning_to_surface: 'Vocab: type the word',
@@ -1253,6 +1263,16 @@ function pacingText(pacing) {
   return why + nextReviewText(pacing.next_due_in_ms);
 }
 
+/** Says what a finished or ended check changed, using only the server's own count. */
+function checkSummaryText(run) {
+  const lead = run.reason === 'user_exit' ? 'Check ended.' : 'Check finished.';
+  const count = Number(run.placed_count);
+  if (!(count > 0)) return `${lead} Nothing moved ahead, so lessons continue as before.`;
+  return count === 1
+    ? `${lead} 1 item moved ahead. It will come up as practice, without a lesson first.`
+    : `${lead} ${count} items moved ahead. They will come up as practice, without a lesson first.`;
+}
+
 function menuDigitFromKey(key) {
   if (typeof key !== 'string' || key.length !== 1) return null;
   const code = key.charCodeAt(0);
@@ -1281,6 +1301,15 @@ export class KgPlay extends HTMLElement {
   #score = null;
   #scoreDelta = 0;
   #pacing = null;
+  // A check is the server's placement run. `#checkTurn` describes the item on screen, which can
+  // outlast the run: the last question stays up after the check has finished.
+  #checkActive = false;
+  #checkTurn = false;
+  #checkQuestion = 0;
+  #checkMax = 0;
+  // Check summary. It stays up through the first item after the check.
+  #notice = '';
+  #noticeIsNew = false;
   #promptText = '';
   #sceneText = '';
   #registerText = '';
@@ -1361,6 +1390,11 @@ export class KgPlay extends HTMLElement {
 
   get sessionId() {
     return this.#sessionId;
+  }
+
+  /** Explains the check and offers to start it. Does nothing unless `data-can-check` is set. */
+  openCheck() {
+    if (this.#canOpenCheck() && !this.#hasPendingFinalize()) this.#openCheckPanel();
   }
 
   attributeChangedCallback(name, _oldValue, newValue) {
@@ -1525,6 +1559,7 @@ export class KgPlay extends HTMLElement {
     n.score = el('span', { className: 'score' });
     n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.score);
     n.head = el('div', { className: 'head' }, n.meta, n.tally);
+    n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
     // Focus stays in the input between items, so new prompts are announced from these nodes.
     n.prompt = el('h2', { id: 'prompt', part: 'prompt', 'aria-live': 'polite' });
     n.ask = el('div', { className: 'ask', part: 'ask', 'aria-live': 'polite' });
@@ -1568,10 +1603,11 @@ export class KgPlay extends HTMLElement {
       'aria-describedby': 'typed',
     });
     n.typed = el('p', { id: 'typed', className: 'typed' });
+    n.label = el('label', { htmlFor: 'in', textContent: ANSWER_LABEL });
     n.entry = el(
       'div',
       { className: 'entry' },
-      el('label', { htmlFor: 'in', textContent: 'Type Japanese or romaji, press Enter' }),
+      n.label,
       n.input,
       n.typed
     );
@@ -1599,6 +1635,33 @@ export class KgPlay extends HTMLElement {
       'aria-describedby': 'pacing-note',
     });
     n.pacing = el('div', { className: 'pacing', part: 'pacing' }, n.pacingNote, n.boost);
+    n.checkExit = el('button', {
+      type: 'button',
+      textContent: 'End check',
+      'aria-describedby': 'check-note',
+    });
+    n.check = el(
+      'div',
+      { className: 'check', part: 'check' },
+      el('p', {
+        id: 'check-note',
+        textContent: 'No hints in a check. If you end it early, what you have shown so far still counts.',
+      }),
+      n.checkExit
+    );
+    n.offerNote = el('p', { id: 'offer-note', 'aria-live': 'polite' });
+    n.offerStart = el('button', {
+      type: 'button',
+      textContent: 'Start check',
+      'aria-describedby': 'offer-note',
+    });
+    n.offerDismiss = el('button', { type: 'button', textContent: 'Not now' });
+    n.offer = el(
+      'div',
+      { className: 'offer', part: 'offer' },
+      n.offerNote,
+      el('div', { className: 'panel-actions' }, n.offerStart, n.offerDismiss)
+    );
     n.section = el(
       'section',
       { className: 'root', 'aria-labelledby': 'prompt' },
@@ -1608,6 +1671,7 @@ export class KgPlay extends HTMLElement {
       n.actionProbe,
       n.actionFgProbe,
       n.head,
+      n.notice,
       n.prompt,
       n.teach,
       n.ask,
@@ -1623,6 +1687,8 @@ export class KgPlay extends HTMLElement {
       n.results,
       n.actions,
       n.panel,
+      n.check,
+      n.offer,
       n.pacing
     );
     this.#root.append(n.section);
@@ -1633,6 +1699,12 @@ export class KgPlay extends HTMLElement {
     n.show.addEventListener('click', () => void this.#handleGiveUp());
     n.challenge.addEventListener('click', () => this.#openChallengePanel());
     n.boost.addEventListener('click', () => void this.#handleBoost());
+    n.checkExit.addEventListener('click', () => void this.#handleExitCheck());
+    n.offerStart.addEventListener('click', () => {
+      if (this.#isPartway()) this.#openCheckPanel();
+      else void this.#handleStartCheck();
+    });
+    n.offerDismiss.addEventListener('click', () => void this.#handleDismissOffer());
     // A held Enter must not click through a card the learner has not seen yet.
     n.actions.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault();
@@ -1950,6 +2022,9 @@ export class KgPlay extends HTMLElement {
     this.#score = null;
     this.#scoreDelta = 0;
     this.#pacing = null;
+    this.#checkActive = false;
+    this.#checkTurn = false;
+    this.#notice = '';
     this.#activityChannel = 'sentence_production';
     this.#vocabQuizKind = '';
     this.#promptText = '';
@@ -1986,6 +2061,29 @@ export class KgPlay extends HTMLElement {
   /** True while the learner can type an answer, including straight from a Teach card. */
   #canAnswer() {
     return this.#phase === 'working' || (this.#phase === 'teaching' && this.#askText !== '');
+  }
+
+  /** True when leaving the current item would lose something the learner has entered. */
+  #isPartway() {
+    return (
+      this.#canAnswer() &&
+      (this.#placed.length > 0 ||
+        this.#collapsedPartial.replaceAll('___', '').trim() !== '' ||
+        this.#composing ||
+        this.#n.input.value !== '')
+    );
+  }
+
+  /** Puts focus on the main control after a pressed button was disabled or removed. */
+  #focusCurrent() {
+    if (this.#root.activeElement !== null || this.#phase === 'disconnected') return;
+    if (this.#canAnswer()) {
+      this.#n.input.focus();
+    } else if (this.#phase === 'complete') {
+      this.#n.next.focus();
+    } else {
+      this.#n.resume.focus();
+    }
   }
 
   #hasPendingFinalize() {
@@ -2110,12 +2208,45 @@ export class KgPlay extends HTMLElement {
   #syncProgress(result) {
     if (Number.isFinite(result.score)) this.#score = result.score;
     if (isPlainObject(result.pacing)) this.#pacing = result.pacing;
+    if (isPlainObject(result.placement)) {
+      this.#checkActive = result.placement.active === true;
+      if (result.placement.completed === true) {
+        this.#notice = checkSummaryText(result.placement);
+        this.#noticeIsNew = true;
+      }
+    } else if (typeof result.pacing?.placement_active === 'boolean') {
+      this.#checkActive = result.pacing.placement_active;
+    }
+  }
+
+  #isOnline() {
+    return this.#phase !== 'disconnected' && this.#phase !== 'paused';
+  }
+
+  #showsOffer() {
+    return (
+      this.#isOnline() &&
+      !this.#checkActive &&
+      !this.#checkTurn &&
+      this.#pacing?.placement_offer === true
+    );
+  }
+
+  /** Older servers do not report `placement_active`, and get no way to start a check. */
+  #canOpenCheck() {
+    return (
+      this.#isOnline() &&
+      !this.#checkActive &&
+      !this.#checkTurn &&
+      !this.#notice &&
+      !this.#showsOffer() &&
+      typeof this.#pacing?.placement_active === 'boolean'
+    );
   }
 
   #showsPacing() {
     return (
-      this.#phase !== 'disconnected' &&
-      this.#phase !== 'paused' &&
+      this.#isOnline() &&
       this.#pacing?.early_consolidation === true &&
       this.#pacing.daily_new_cap_reached === true
     );
@@ -2152,7 +2283,18 @@ export class KgPlay extends HTMLElement {
     this.#syncActivityMeta(result, prompt);
     this.#syncProgress(result);
     this.#scoreDelta = 0;
+    const dealMode = prompt.deal_mode || result.deal_mode || '';
+    this.#checkTurn = dealMode === 'placement';
+    if (this.#checkTurn) {
+      const spent = Number(result.placement?.turns_spent);
+      const max = Number(result.placement?.max_turns);
+      this.#checkQuestion = Number.isFinite(spent) ? spent + 1 : 0;
+      this.#checkMax = Number.isFinite(max) ? max : 0;
+    }
+    if (!this.#noticeIsNew) this.#notice = '';
+    this.#noticeIsNew = false;
     const isTeaching =
+      !this.#checkTurn &&
       (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
       isPlainObject(prompt.teaching);
     this.#cancelAdvance();
@@ -2170,8 +2312,9 @@ export class KgPlay extends HTMLElement {
     this.#typed = typeof result.typed === 'string' ? result.typed : '';
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
-    const dealMode = prompt.deal_mode || result.deal_mode || '';
-    if (isTeaching || result.kind === 'new' || dealMode === 'teach') {
+    if (this.#checkTurn) {
+      this.#kind = 'check';
+    } else if (isTeaching || result.kind === 'new' || dealMode === 'teach') {
       this.#kind = 'new';
     } else if (result.kind === 'review' || dealMode === 'review') {
       this.#kind = 'review';
@@ -2191,7 +2334,7 @@ export class KgPlay extends HTMLElement {
         : [];
     } else {
       this.#teaching = null;
-      this.#support = Array.isArray(prompt.support)
+      this.#support = !this.#checkTurn && Array.isArray(prompt.support)
         ? prompt.support.filter((s) => typeof s === 'string' && s.trim())
         : [];
     }
@@ -2200,7 +2343,9 @@ export class KgPlay extends HTMLElement {
     this.#placedRuby = extractPlacedRuby(prompt) ?? extractPlacedRuby(result) ?? [];
     this.#collapsedPartial =
       extractCollapsedPartial(prompt) ?? extractCollapsedPartial(result) ?? '';
-    const extractedHints = extractHintCuesAndRubies(prompt.hint_cues, prompt.hint_cues_ruby);
+    const extractedHints = this.#checkTurn
+      ? { hints: [], rubies: [] }
+      : extractHintCuesAndRubies(prompt.hint_cues, prompt.hint_cues_ruby);
     this.#hints = extractedHints.hints;
     this.#hintRubies = extractedHints.rubies;
     const partway =
@@ -2304,6 +2449,7 @@ export class KgPlay extends HTMLElement {
     }
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('session.next', '');
+    let checkRanOut = false;
     this.#setBusy(true);
     try {
       const outcome = await this.#rpc(
@@ -2359,6 +2505,9 @@ export class KgPlay extends HTMLElement {
             this.#n.resume.focus();
           }
         }
+      } else if (result.status === 'placement_completed') {
+        this.#leaveCheckTurn();
+        checkRanOut = true;
       } else {
         this.#phase = 'complete';
         this.#feedbackCode = 'no_content';
@@ -2388,6 +2537,7 @@ export class KgPlay extends HTMLElement {
         this.#setBusy(false);
       }
     }
+    if (checkRanOut && gen === this.#connectionGen) await this.#handleNext(focusInput);
   }
 
   async #submitAnswer() {
@@ -2585,7 +2735,11 @@ export class KgPlay extends HTMLElement {
       result.closed === true
     ) {
       this.#feedbackCode = code;
-      this.#enterComplete(result, result.given_up === true ? 'shown' : 'complete');
+      this.#enterComplete(
+        result,
+        result.given_up === true ? 'shown' : 'complete',
+        submittedInput
+      );
       return false;
     }
 
@@ -2653,8 +2807,14 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  #enterComplete(result, feedbackCode) {
+  #enterComplete(result, closedAs, submittedInput = '') {
     const wasComplete = this.#phase === 'complete';
+    // A check closes a question on its first wrong answer, and also marks down a sentence that was
+    // finished in pieces, so `completed` alone does not mean the answer was right.
+    const notPassed = this.#checkTurn && closedAs === 'complete' && result.accepted !== true;
+    const partial = extractCollapsedPartial(result) ?? '';
+    const missed = notPassed && (partial === '' || partial.includes('___'));
+    const feedbackCode = missed ? 'check_missed' : notPassed ? 'check_pieces' : closedAs;
     this.#scoreDelta = Number.isFinite(result.score_delta) ? result.score_delta : 0;
     this.#inFlight = false;
     this.#n.section.setAttribute('aria-busy', 'false');
@@ -2670,7 +2830,7 @@ export class KgPlay extends HTMLElement {
     }
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
-    this.#preservedDraft = '';
+    this.#preservedDraft = missed ? submittedInput : '';
     this.#preservedDraftTyped = '';
     const doneCollapsed = extractCollapsedPartial(result);
     if (doneCollapsed !== null) {
@@ -2685,7 +2845,18 @@ export class KgPlay extends HTMLElement {
       normalizeRuby(result.answer_ruby),
       ...this.#placedRuby.map(({ segments }) => segments),
     ].filter(Boolean);
-    this.#results = extractClosureResults(result, knownRuby);
+    // After a miss `completed_sentence` is only the part that was placed, not an answer.
+    const closure = missed
+      ? {
+          ...result,
+          completed_sentence: '',
+          accepted_answer:
+            trimmedField(result, 'accepted_answer') ||
+            rubyText(normalizeRuby(result.answer_ruby) ?? []) ||
+            trimmedField(result, 'canonical_display'),
+        }
+      : result;
+    this.#results = extractClosureResults(closure, knownRuby);
     this.#render();
     if (autoAdvance) {
       this.#n.input.focus();
@@ -2701,6 +2872,7 @@ export class KgPlay extends HTMLElement {
     if (this.#inFlight || !this.#transport || !this.#canAnswer() || this.#hintsExhausted) {
       return;
     }
+    if (this.#checkTurn) return;
     // With the Teach card up the turn already counts as "with help", so there is nothing to confirm.
     if (!this.#hintsConfirmed && !this.#teaching) {
       this.#openPanel = 'hint-confirm';
@@ -2916,13 +3088,7 @@ export class KgPlay extends HTMLElement {
     }
     if (gen !== this.#connectionGen) return;
     if (boosted) {
-      const partway =
-        this.#canAnswer() &&
-        (this.#placed.length > 0 ||
-          this.#collapsedPartial.replaceAll('___', '').trim() !== '' ||
-          this.#composing ||
-          this.#n.input.value !== '');
-      if (partway) {
+      if (this.#isPartway()) {
         this.#feedbackCode = 'boosted';
         this.#feedbackTextOverride = '';
         this.#render();
@@ -2935,13 +3101,139 @@ export class KgPlay extends HTMLElement {
     if (this.#root.activeElement !== null) return;
     if (!boosted && this.#showsPacing()) {
       this.#n.boost.focus();
-    } else if (this.#canAnswer()) {
-      this.#n.input.focus();
-    } else if (this.#phase === 'complete') {
-      this.#n.next.focus();
     } else {
-      this.#n.resume.focus();
+      this.#focusCurrent();
     }
+  }
+
+  #openCheckPanel() {
+    if (this.#inFlight || this.#advancing) return;
+    this.#openPanel = 'check-confirm';
+    this.#renderPanel(true);
+  }
+
+  /** Sends one check request. Returns its result, or null once any failure has been shown. */
+  async #sendCheck(method, requestId, extra = {}) {
+    this.#openPanel = null;
+    this.#renderPanel();
+    const gen = this.#connectionGen;
+    this.#setBusy(true);
+    try {
+      const outcome = await this.#rpc(
+        method,
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          ...extra,
+        },
+        gen
+      );
+      if (outcome.stale) return null;
+      const { response } = outcome;
+      if (response.error) {
+        // The server asks for this only when a repeat could follow a lot of practice.
+        if (String(response.error.message ?? '').includes('confirm_rerun')) {
+          this.#retryState = null;
+          this.#openPanel = 'check-rerun';
+        } else {
+          await this.#handleRpcError(response.error, gen);
+        }
+        return null;
+      }
+      this.#retryState = null;
+      const result = isPlainObject(response.result) ? response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      return result;
+    } catch {
+      if (gen !== this.#connectionGen) return null;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+      return null;
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+  }
+
+  async #handleStartCheck(rerun = false) {
+    if (this.#inFlight || this.#advancing || !this.#transport || this.#checkActive) return;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('placement.start', rerun ? 'rerun' : '');
+    const result = await this.#sendCheck(
+      'placement.start',
+      requestId,
+      rerun ? { confirm_rerun: true } : {}
+    );
+    if (gen !== this.#connectionGen) return;
+    if (!result) {
+      if (this.#openPanel === 'check-rerun') this.#renderPanel(true);
+      else this.#focusCurrent();
+      return;
+    }
+    this.#n.input.value = '';
+    this.#resetInputEngine();
+    if (isPlainObject(result.prompt)) {
+      this.#applyNewPrompt(result, result.prompt, 'none');
+      this.#n.input.focus();
+      return;
+    }
+    this.#syncProgress(result);
+    this.#leaveCheckTurn();
+    await this.#handleNext(true);
+    if (gen === this.#connectionGen) this.#focusCurrent();
+  }
+
+  async #handleExitCheck() {
+    if (this.#inFlight || this.#advancing || !this.#transport || !this.#checkActive) return;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('placement.exit', '');
+    const result = await this.#sendCheck('placement.exit', requestId);
+    if (gen !== this.#connectionGen) return;
+    if (result) {
+      this.#syncProgress(result);
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+      this.#leaveCheckTurn();
+      await this.#handleNext(true);
+      if (gen !== this.#connectionGen) return;
+    }
+    this.#focusCurrent();
+  }
+
+  async #handleDismissOffer() {
+    if (this.#inFlight || this.#advancing || !this.#transport || !this.#showsOffer()) return;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('placement.dismiss_offer', '');
+    const result = await this.#sendCheck('placement.dismiss_offer', requestId);
+    if (gen !== this.#connectionGen) return;
+    if (result) {
+      // This reply always reports `early_consolidation: false`, so only the offer is taken from it.
+      this.#pacing = { ...this.#pacing, placement_offer: false };
+      this.#render();
+    }
+    this.#focusCurrent();
+  }
+
+  /** The server has closed the question. If the next item fails to load, `Next` can retry. */
+  #leaveCheckTurn() {
+    this.#checkTurn = false;
+    this.#phase = 'complete';
+    this.#promptText = '';
+    this.#sceneText = '';
+    this.#registerText = '';
+    this.#placed = [];
+    this.#placedRuby = [];
+    this.#collapsedPartial = '';
+    this.#results = [];
+    this.#canChallenge = false;
+    this.#feedbackCode = 'none';
+    this.#feedbackTextOverride = '';
+    this.#render();
   }
 
   #openChallengePanel() {
@@ -3253,7 +3545,11 @@ export class KgPlay extends HTMLElement {
     this.#n.show.disabled = busy;
     this.#n.challenge.disabled = busy;
     // Boosting would drop the saved request ID that a pending finalize must reuse.
-    this.#n.boost.disabled = busy || this.#hasPendingFinalize();
+    const locked = busy || this.#hasPendingFinalize();
+    this.#n.boost.disabled = locked;
+    this.#n.checkExit.disabled = locked;
+    this.#n.offerStart.disabled = locked;
+    this.#n.offerDismiss.disabled = locked;
   }
 
   #renderPanel(focusFirst = false) {
@@ -3282,7 +3578,38 @@ export class KgPlay extends HTMLElement {
       bShow.addEventListener('click', () => void this.#handleGiveUp());
       bValid.addEventListener('click', () => this.#openChallengePanel());
       bBack.addEventListener('click', () => this.#closePanel(true));
-      panel.replaceChildren(el('div', { className: 'panel-actions' }, bHint, bShow, bValid, bBack));
+      if (this.#checkTurn) bShow.textContent = "I don't know this";
+      const choices = this.#checkTurn ? [bShow, bBack] : [bHint, bShow, bValid, bBack];
+      panel.replaceChildren(el('div', { className: 'panel-actions' }, ...choices));
+    } else if (this.#openPanel === 'check-confirm') {
+      const kids = [
+        el('p', {
+          textContent:
+            'Answer up to 20 questions without hints or notes. What you already know moves ahead, so new lessons can start further on.',
+        }),
+        el('p', {
+          textContent:
+            'Type each answer whole, in one go. Your score does not change, and you can end the check at any time.',
+        }),
+      ];
+      if (this.#isPartway()) {
+        kids.push(el('p', { textContent: 'The item you are on now will be set aside.' }));
+      }
+      const bStart = el('button', { type: 'button', className: 'main', textContent: 'Start check' });
+      const bBack = el('button', { type: 'button', textContent: 'Go back' });
+      bStart.addEventListener('click', () => void this.#handleStartCheck());
+      bBack.addEventListener('click', () => this.#closePanel(true));
+      panel.replaceChildren(...kids, el('div', { className: 'panel-actions' }, bStart, bBack));
+    } else if (this.#openPanel === 'check-rerun') {
+      const msg = el('p', {
+        textContent:
+          'You have done this check before and have practised since. Doing it again keeps everything you have practised.',
+      });
+      const bAgain = el('button', { type: 'button', className: 'main', textContent: 'Check again' });
+      const bBack = el('button', { type: 'button', textContent: 'Go back' });
+      bAgain.addEventListener('click', () => void this.#handleStartCheck(true));
+      bBack.addEventListener('click', () => this.#closePanel(true));
+      panel.replaceChildren(msg, el('div', { className: 'panel-actions' }, bAgain, bBack));
     } else if (this.#openPanel === 'hint-confirm') {
       const msg = el('p', {
         textContent: 'Using it marks the missing part as "with help". No points are lost.',
@@ -3455,10 +3782,19 @@ export class KgPlay extends HTMLElement {
     const gated = teaching && !this.#canAnswer();
     const card = gated || showItem ? this.#teaching : null;
 
-    const kindLabel =
-      this.#kind === 'new' ? 'New' : this.#kind === 'review' ? 'Review' : 'Practice';
-    const countLabel =
-      this.#index !== null && this.#about !== null
+    const check = this.#checkTurn;
+    const kindLabel = check
+      ? 'Check'
+      : this.#kind === 'new'
+        ? 'New'
+        : this.#kind === 'review'
+          ? 'Review'
+          : 'Practice';
+    const countLabel = check
+      ? this.#checkQuestion > 0 && this.#checkMax > 0
+        ? `Question ${this.#checkQuestion} of up to ${this.#checkMax}`
+        : ''
+      : this.#index !== null && this.#about !== null
         ? `${Number(this.#index)} of about ${Number(this.#about)}`
         : '';
     const promptHeading = disconnected || paused ? 'Kotogram' : this.#promptText || 'Kotogram';
@@ -3472,7 +3808,7 @@ export class KgPlay extends HTMLElement {
     n.section.dataset.activityChannel = this.#activityChannel;
     n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
     n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
-    n.kind.className = card && !duplicateTeachHeading ? 'badge' : '';
+    n.kind.className = check || (card && !duplicateTeachHeading) ? 'badge' : '';
     const isVocabTurn = this.#activityChannel === 'vocab_standalone';
     n.channel.hidden = !isVocabTurn;
     n.channel.textContent = isVocabTurn
@@ -3485,6 +3821,10 @@ export class KgPlay extends HTMLElement {
     n.delta.hidden = !(complete && this.#scoreDelta > 0);
     n.delta.textContent = n.delta.hidden ? '' : `+${this.#scoreDelta}`;
     n.head.hidden = disconnected || paused || (n.meta.hidden && n.tally.hidden);
+
+    const notice = this.#isOnline() ? this.#notice : '';
+    n.notice.hidden = !notice;
+    this.#renderLive(n.notice, notice, () => (notice ? [notice] : []));
 
     this.#renderHeading(promptHeading, card);
     // Without a target to head the card, the cue is already the heading.
@@ -3540,7 +3880,9 @@ export class KgPlay extends HTMLElement {
       n.support.replaceChildren();
     }
 
-    n.sofar.hidden = disconnected || paused || gated;
+    // A missed check question shows the learner's answer and a correct one instead.
+    const missed = check && complete && this.#feedbackCode === 'check_missed';
+    n.sofar.hidden = disconnected || paused || gated || missed;
     if (!n.sofar.hidden) {
       const display = this.#collapsedPartial
         ? this.#collapsedPartial
@@ -3592,6 +3934,7 @@ export class KgPlay extends HTMLElement {
     }
 
     n.entry.hidden = !showItem;
+    n.label.textContent = check ? CHECK_ANSWER_LABEL : ANSWER_LABEL;
     this.#renderTyped();
     this.#renderDraft();
 
@@ -3622,13 +3965,24 @@ export class KgPlay extends HTMLElement {
     } else {
       n.resume.removeAttribute('aria-describedby');
     }
-    n.hint.hidden = !showItem;
+    n.hint.hidden = !showItem || check;
     n.show.hidden = !showItem;
+    n.show.textContent = check ? "I don't know this" : 'Show answer';
     n.challenge.hidden =
+      check ||
       disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;
 
     n.pacing.hidden = !this.#showsPacing();
     n.pacingNote.textContent = n.pacing.hidden ? '' : pacingText(this.#pacing);
+    n.check.hidden = !this.#isOnline() || !this.#checkActive;
+    const offer = this.#showsOffer()
+      ? 'These are coming easily. A short check, up to 20 questions with no hints, can skip what you already know.'
+      : '';
+    n.offer.hidden = !offer;
+    this.#renderLive(n.offerNote, offer, () => (offer ? [offer] : []));
+    // The host page shows its own way into a check while this is set. A custom element may not
+    // gain attributes in its constructor, which also renders.
+    if (this.isConnected) this.toggleAttribute('data-can-check', this.#canOpenCheck());
 
     this.#renderActionStates();
     this.#renderPanel(false);

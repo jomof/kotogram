@@ -14,7 +14,8 @@ use kg_rpc::{
     ERR_SESSION_REV_CONFLICT, ERR_UNAUTHORIZED, FixedClock, HttpRpcConfig, HttpRpcServer,
     HttpServerError, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, MAX_STDIO_LINE_BYTES,
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
-    METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
+    METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
+    METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
     METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
     METHOD_SESSION_SET_MODE, RpcDispatcher, SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
 };
@@ -132,7 +133,11 @@ fn valid_params_for(method: &str, request_id: Uuid, session_rev: u64, session_id
             "session_id": session_id,
             "input": "tok_a"
         }),
-        METHOD_SESSION_HINT | METHOD_SESSION_GIVE_UP => json!({
+        METHOD_SESSION_HINT
+        | METHOD_SESSION_GIVE_UP
+        | METHOD_PLACEMENT_START
+        | METHOD_PLACEMENT_DISMISS_OFFER
+        | METHOD_PLACEMENT_EXIT => json!({
             "request_id": request_id,
             "session_rev": session_rev,
             "session_id": session_id
