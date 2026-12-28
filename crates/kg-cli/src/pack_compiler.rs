@@ -718,7 +718,7 @@ pub fn compile_staged_dir(
             let vocab_kind = lp.kind.as_deref().and_then(parse_vocab_lp_kind);
             let domain = lp.domain.clone();
             let is_holdout = lp.is_holdout == Some(true);
-            let pc_summary = get_pc_summary(&lp).to_owned();
+            let pc_summary = get_pc_summary_raw(&lp).to_owned();
             let confusables = extract_staged_confusables(&lp.confusables);
             let nms_map = extract_near_misses_for_lp(&lp);
             let sent_entries: Vec<SentenceEntry> = lp
@@ -745,7 +745,9 @@ pub fn compile_staged_dir(
                 }
                 rec.root |= lp.root == Some(true);
                 rec.is_holdout |= is_holdout;
-                if rec.production_contrast_summary.is_empty() && !pc_summary.is_empty() {
+                if rec.production_contrast_summary.trim().is_empty()
+                    && !pc_summary.trim().is_empty()
+                {
                     rec.production_contrast_summary = pc_summary;
                 }
                 for conf in confusables {
@@ -813,10 +815,17 @@ pub fn compile_staged_dir(
     let mut items = Vec::new();
     let mut check_inputs = Vec::new();
     let mut source_prose_hashes: BTreeMap<String, ProseHashes> = BTreeMap::new();
+    let mut vocab_prose_hashes: BTreeMap<String, String> = BTreeMap::new();
     let mut seen_item_ids: BTreeSet<String> = BTreeSet::new();
 
     for rec in &ordered {
         let lid = &rec.id;
+        if rec.vocab_kind.is_some() && !rec.production_contrast_summary.trim().is_empty() {
+            vocab_prose_hashes.insert(
+                lid.clone(),
+                sha256_hex(rec.production_contrast_summary.as_bytes()),
+            );
+        }
         let primary_explanation = &rec.explanation;
         let accepted_sents: Vec<&StagedSentence> =
             rec.sent_entries.iter().map(|e| &e.sentence).collect();
@@ -916,10 +925,10 @@ pub fn compile_staged_dir(
         );
     }
 
-    let (vocab_items, vocab_prose_hashes) = compile_vocab_items(&ordered)?;
+    let vocab_items = compile_vocab_items(&ordered)?;
     for spec in &vocab_items {
         let expected_hash = vocab_prose_hashes
-            .get(spec.vocab_item_id.as_str())
+            .get(spec.lp_id.as_str())
             .ok_or_else(|| anyhow!("missing vocab prose hash for {}", spec.vocab_item_id))?;
         if sha256_hex(spec.prompt_token.as_bytes()) != *expected_hash {
             bail!(
@@ -1435,14 +1444,16 @@ fn get_literal_or_idiomatic(sent: &StagedSentence) -> Result<&str> {
     get_idiomatic(sent)
 }
 
-fn get_pc_summary(lp: &StagedLp) -> &str {
+fn get_pc_summary_raw(lp: &StagedLp) -> &str {
     match lp.production_contrast.as_ref() {
-        Some(StagedProductionContrast::Text(s)) => s.trim(),
-        Some(StagedProductionContrast::Object { summary }) => {
-            summary.as_deref().unwrap_or("").trim()
-        }
+        Some(StagedProductionContrast::Text(s)) => s.as_str(),
+        Some(StagedProductionContrast::Object { summary }) => summary.as_deref().unwrap_or(""),
         None => "",
     }
+}
+
+fn get_pc_summary(lp: &StagedLp) -> &str {
+    get_pc_summary_raw(lp).trim()
 }
 
 fn format_cjk_gloss(text: &str, reading: &str) -> Option<String> {
@@ -2320,9 +2331,73 @@ fn extract_staged_confusables(raw: &[StagedConfusable]) -> Vec<(String, String)>
 
 fn is_japanese_script_char(ch: char) -> bool {
     is_cjk(ch)
+        || ('\u{3006}'..='\u{3007}').contains(&ch)
         || ('\u{3040}'..='\u{309F}').contains(&ch)
         || ('\u{30A0}'..='\u{30FF}').contains(&ch)
+        || ('\u{31F0}'..='\u{31FF}').contains(&ch)
+        || ('\u{F900}'..='\u{FAFF}').contains(&ch)
+        || ('\u{FF01}'..='\u{FF5E}').contains(&ch)
         || ('\u{FF66}'..='\u{FF9F}').contains(&ch)
+        || ('\u{20000}'..='\u{2FA1F}').contains(&ch)
+}
+
+fn lp_romaji_slug(lp_id: &str) -> Option<&str> {
+    lp_id.split('.').nth(1).filter(|slug| !slug.is_empty())
+}
+
+fn normalize_kana_for_slug_match(raw: &str) -> String {
+    normalize_vocab_surface(raw)
+        .chars()
+        .map(|ch| {
+            let hira = if ('\u{30A1}'..='\u{30F6}').contains(&ch) {
+                char::from_u32(ch as u32 - 0x60).unwrap_or(ch)
+            } else {
+                ch
+            };
+            // Hepburn romaji collapses yotsugana (`ji` -> じ/ぢ, `zu` -> ず/づ).
+            match hira {
+                'ぢ' => 'じ',
+                'づ' => 'ず',
+                _ => hira,
+            }
+        })
+        .collect()
+}
+
+fn romaji_slug_to_hiragana(slug: &str) -> Option<String> {
+    if slug.is_empty() || !slug.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
+        return None;
+    }
+    let mut out = String::new();
+    for seg in slug.split('-') {
+        if seg.is_empty() {
+            continue;
+        }
+        let lower = seg.to_ascii_lowercase();
+        let bytes = lower.as_bytes();
+        let mut ime = String::with_capacity(bytes.len() + 2);
+        for (i, &b) in bytes.iter().enumerate() {
+            ime.push(b as char);
+            // In Hepburn slugs (`anna`, `konna`, `minna`), `nn` before a vowel or `y` denotes
+            // `ん` + `n-row` rather than IME's `ん` + bare vowel/y.
+            if b == b'n'
+                && i > 0
+                && bytes[i - 1] == b'n'
+                && (i < 2 || bytes[i - 2] != b'n')
+                && bytes
+                    .get(i + 1)
+                    .is_some_and(|next| matches!(next, b'a' | b'i' | b'u' | b'e' | b'o' | b'y'))
+            {
+                ime.push('n');
+            }
+        }
+        let converted = kg_input::to_kana(&ime, kg_input::ScriptMode::Hiragana);
+        if converted.chars().any(|c| c.is_ascii_alphabetic()) {
+            return None;
+        }
+        out.push_str(&converted);
+    }
+    (!out.is_empty()).then(|| normalize_kana_for_slug_match(&out))
 }
 
 fn contains_japanese_script(text: &str) -> bool {
@@ -2367,14 +2442,13 @@ struct VocabDraft {
     accepted_surfaces: Vec<String>,
     accepted_readings: Vec<String>,
     normalized_surfaces: BTreeSet<String>,
+    has_slug_reading: bool,
 }
 
 /// Deterministically compile standalone vocabulary items for eligible staged `V` LPs
 /// (`lexeme_sense`, `collocation`, `orthography`; non-holdout, non-quarantined) using strictly
 /// existing staged LP metadata with zero invented learner prose and zero pre-close leakage.
-fn compile_vocab_items(
-    ordered: &[MergedLpRecord],
-) -> Result<(Vec<VocabItemSpec>, BTreeMap<String, String>)> {
+fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>> {
     let mut drafts: BTreeMap<&str, VocabDraft> = BTreeMap::new();
 
     for rec in ordered {
@@ -2389,9 +2463,11 @@ fn compile_vocab_items(
         {
             continue;
         }
+        let slug_kana = lp_romaji_slug(&rec.id).and_then(romaji_slug_to_hiragana);
+        let mut has_slug_reading = false;
         let mut surfaces = BTreeSet::new();
         let mut readings = BTreeSet::new();
-        let mut best_canonical: Option<(u8, usize, String)> = None;
+        let mut best_canonical: Option<(u8, u8, usize, String)> = None;
 
         for (idx, entry) in rec.sent_entries.iter().enumerate() {
             let sent = &entry.sentence;
@@ -2409,20 +2485,28 @@ fn compile_vocab_items(
                 continue;
             }
             surfaces.insert(surf.to_owned());
+            let mut matches_slug = false;
             if !read.is_empty() && !read.contains('〜') {
                 surfaces.insert(read.to_owned());
                 readings.insert(read.to_owned());
+                if slug_kana.as_deref() == Some(normalize_kana_for_slug_match(read).as_str()) {
+                    matches_slug = true;
+                    has_slug_reading = true;
+                }
             }
+            let dict_miss = u8::from(!matches_slug);
             let rank = sentence_role_rank(&sent.role);
             if best_canonical
                 .as_ref()
-                .is_none_or(|(best_r, best_i, _)| (rank, idx) < (*best_r, *best_i))
+                .is_none_or(|(best_d, best_r, best_i, _)| {
+                    (dict_miss, rank, idx) < (*best_d, *best_r, *best_i)
+                })
             {
-                best_canonical = Some((rank, idx, surf.to_owned()));
+                best_canonical = Some((dict_miss, rank, idx, surf.to_owned()));
             }
         }
 
-        let Some((_, _, canonical_display)) = best_canonical else {
+        let Some((_, _, _, canonical_display)) = best_canonical else {
             continue;
         };
         let accepted_surfaces: Vec<String> = surfaces.into_iter().collect();
@@ -2439,17 +2523,22 @@ fn compile_vocab_items(
                 accepted_surfaces,
                 accepted_readings,
                 normalized_surfaces,
+                has_slug_reading,
             },
         );
     }
 
     let mut compiled = Vec::new();
-    let mut prose_hashes = BTreeMap::new();
 
     for rec in ordered {
         let Some(draft) = drafts.get(rec.id.as_str()) else {
             continue;
         };
+        // Until staged LPs carry an explicit canonical lemma / vocab_spec, skip MeaningToSurface
+        // items whose extracted readings omit the dictionary-form reading matching the LP slug.
+        if !draft.has_slug_reading {
+            continue;
+        }
         let prompt_token = rec.production_contrast_summary.trim();
         if prompt_token.is_empty()
             || prompt_token.chars().any(char::is_control)
@@ -2458,7 +2547,8 @@ fn compile_vocab_items(
             continue;
         }
         // Guard against leaking the LP's romaji slug segment (e.g. `mizu` in `lp:lex.mizu.water`).
-        if let Some(romaji_slug) = rec.id.split('.').nth(1) {
+        let rec_slug = lp_romaji_slug(&rec.id);
+        if let Some(romaji_slug) = rec_slug {
             if romaji_slug
                 .bytes()
                 .all(|b| b.is_ascii_alphabetic() || b == b'-')
@@ -2481,7 +2571,11 @@ fn compile_vocab_items(
 
         let mut confusables = Vec::new();
         for (sib_id, rel) in &rec.confusables {
-            if sib_id == &rec.id {
+            let same_slug = matches!(
+                (rec_slug, lp_romaji_slug(sib_id)),
+                (Some(a), Some(b)) if a.eq_ignore_ascii_case(b)
+            );
+            if sib_id == &rec.id || rel.eq_ignore_ascii_case("homophone") || same_slug {
                 continue;
             }
             let Some(sib_draft) = drafts.get(sib_id.as_str()) else {
@@ -2565,14 +2659,10 @@ fn compile_vocab_items(
             }
         }
 
-        prose_hashes.insert(
-            spec.vocab_item_id.as_str().to_owned(),
-            sha256_hex(prompt_token.as_bytes()),
-        );
         compiled.push(spec);
     }
 
-    Ok((compiled, prose_hashes))
+    Ok(compiled)
 }
 
 fn is_redb_path(path: &Path) -> bool {

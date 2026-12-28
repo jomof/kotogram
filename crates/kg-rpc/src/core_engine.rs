@@ -435,7 +435,12 @@ struct ReplayedDualState {
 
 enum VocabDealChoice<'a> {
     Sentence,
-    Vocab(&'a VocabItemSpec, Option<&'static str>),
+    Vocab {
+        spec: &'a VocabItemSpec,
+        deal_mode: Option<&'static str>,
+        optional_practice: bool,
+        srs_update_eligible: bool,
+    },
     NoApprovedVocab,
 }
 
@@ -960,22 +965,21 @@ impl CoreSessionEngine {
             )
             .map(|proj| proj.total_minutes)
             .unwrap_or(0.0);
-        let mut total_reviews = 0u64;
-        let mut total_errors = 0u64;
-        for rec in dual
-            .production()
-            .records()
-            .values()
-            .chain(dual.standalone_records().values())
-        {
-            total_reviews = total_reviews.saturating_add(rec.review_count);
-            total_errors = total_errors.saturating_add(rec.unaided_error_count);
-        }
-        // `srs-scheduler.md` §4.1: smooth lapse rate with a 10-probe prior at lambda_0 = 0.10
-        // so a single early miss does not immediately freeze new-LP introduction.
-        let recent_lapse_rate = (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT
-            + (total_errors as f64))
-            / (LAPSE_PRIOR_PSEUDOCOUNT + (total_reviews as f64));
+        let smoothed_lapse_rate = |records: &BTreeMap<String, kg_schedule::LpRecord>| -> f64 {
+            let (reviews, errors) = records.values().fold((0u64, 0u64), |(r, e), rec| {
+                (
+                    r.saturating_add(rec.review_count),
+                    e.saturating_add(rec.unaided_error_count),
+                )
+            });
+            (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT + (errors as f64))
+                / (LAPSE_PRIOR_PSEUDOCOUNT + (reviews as f64))
+        };
+        // `srs-scheduler.md` §4.1: smooth each track's lapse rate with a 10-probe prior at
+        // lambda_0 = 0.10 and take `max(lambda_P, lambda_L)` so easy Track L drills cannot
+        // dilute a Track P lapse spike while keeping combined `D_7,total`.
+        let recent_lapse_rate = smoothed_lapse_rate(dual.production().records())
+            .max(smoothed_lapse_rate(dual.standalone_records()));
         let new_base_override = match mode {
             SessionMode::Practice => None,
             SessionMode::Review | SessionMode::Consolidation => Some(0),
@@ -989,22 +993,36 @@ impl CoreSessionEngine {
     }
 
     fn combined_new_introduced_today(
+        &self,
         replayed: &ReplayedDualState,
         catalog_anchors: &BTreeSet<&str>,
         today: i64,
     ) -> u32 {
-        let mut introduced: BTreeSet<&str> = BTreeSet::new();
-        for (lp_id, ts) in &replayed.prod_first_seen_ms {
-            if catalog_anchors.contains(lp_id.as_str()) && ts.div_euclid(MS_PER_DAY) == today {
-                introduced.insert(lp_id.as_str());
+        let vocab_lps: BTreeSet<&str> = self
+            .vocab_catalog
+            .eligible_items()
+            .into_iter()
+            .map(|spec| spec.lp_id.as_str())
+            .collect();
+        let in_scope = |lp_id: &str| catalog_anchors.contains(lp_id) || vocab_lps.contains(lp_id);
+        let mut earliest_ms: BTreeMap<&str, i64> = BTreeMap::new();
+        for (lp_id, &ts) in replayed
+            .prod_first_seen_ms
+            .iter()
+            .chain(replayed.vocab_first_seen_ms.iter())
+        {
+            let key = lp_id.as_str();
+            if in_scope(key) {
+                earliest_ms
+                    .entry(key)
+                    .and_modify(|prev| *prev = (*prev).min(ts))
+                    .or_insert(ts);
             }
         }
-        for (lp_id, ts) in &replayed.vocab_first_seen_ms {
-            if ts.div_euclid(MS_PER_DAY) == today {
-                introduced.insert(lp_id.as_str());
-            }
-        }
-        introduced.len() as u32
+        earliest_ms
+            .values()
+            .filter(|&&ts| ts.div_euclid(MS_PER_DAY) == today)
+            .count() as u32
     }
 
     fn replay_profile_pedagogy(&self, events: &[StoredEvent]) -> ProfilePedagogy {
@@ -1198,7 +1216,7 @@ impl CoreSessionEngine {
 
         let debt_budget = self.combined_debt_budget(dual, now, mode);
         let new_introduced_today =
-            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1339,7 +1357,7 @@ impl CoreSessionEngine {
 
         let debt_budget = self.combined_debt_budget(dual, now, mode);
         let new_introduced_today =
-            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1612,7 +1630,9 @@ impl CoreSessionEngine {
             .collect();
         let combined_debt_budget = self.combined_debt_budget(dual, now, mode);
         let combined_new_introduced_today =
-            Self::combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+        let damping = self.selector_config.debt.evaluate(&combined_debt_budget);
+        let intake_paused = damping.new_cap == 0 || damping.backlog_recovery;
 
         let is_introduced = |lp_id: &str| -> bool {
             dual.standalone_record(lp_id).is_some()
@@ -1622,8 +1642,9 @@ impl CoreSessionEngine {
                     .is_some_and(|p| p.introduced_lps.contains(lp_id))
         };
 
-        let require_introduced =
-            effective_mode == StudyActivityMode::MixedInterleaved && sentence_available;
+        let require_introduced = (effective_mode == StudyActivityMode::MixedInterleaved
+            && sentence_available)
+            || intake_paused;
 
         let mut specs_by_lp: BTreeMap<&str, Vec<(usize, &VocabItemSpec)>> = BTreeMap::new();
         for (idx, spec) in eligible.iter().copied().enumerate() {
@@ -1643,6 +1664,25 @@ impl CoreSessionEngine {
                     VocabDealChoice::Sentence
                 },
             );
+        }
+
+        let mut symmetric_confusables: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+        for spec in &eligible {
+            let a = spec.lp_id.as_str();
+            for conf in &spec.confusables {
+                let b = conf.sibling_lp_id.as_str();
+                if a == b {
+                    continue;
+                }
+                symmetric_confusables
+                    .entry(a)
+                    .or_default()
+                    .insert(b.to_owned());
+                symmetric_confusables
+                    .entry(b)
+                    .or_default()
+                    .insert(a.to_owned());
+            }
         }
 
         let mut active_vocab_lps = Vec::new();
@@ -1666,18 +1706,16 @@ impl CoreSessionEngine {
                 .flatten()
                 .max();
 
-            let mut sibling_lp_ids = BTreeSet::new();
-            let mut is_contrast_disambiguation = false;
-            for (_, spec) in group {
-                if spec.quiz_kind == VocabQuizKind::ConfusableDisambiguation {
-                    is_contrast_disambiguation = true;
-                }
-                for conf in &spec.confusables {
-                    let sib = conf.sibling_lp_id.as_str().to_owned();
-                    referenced_siblings.insert(sib.clone());
-                    sibling_lp_ids.insert(sib);
-                }
+            let sibling_lp_ids = symmetric_confusables
+                .get(*lp_id)
+                .cloned()
+                .unwrap_or_default();
+            for sib in &sibling_lp_ids {
+                referenced_siblings.insert(sib.clone());
             }
+            let is_contrast_disambiguation = group
+                .iter()
+                .any(|(_, spec)| spec.quiz_kind == VocabQuizKind::ConfusableDisambiguation);
             let self_delayed_recalls = replayed_dual
                 .delayed_recalls_by_lp
                 .get(*lp_id)
@@ -1833,15 +1871,38 @@ impl CoreSessionEngine {
                     EngineError::InvalidInput("vocab scheduler selection failed".to_owned())
                 })?;
                 match result.action {
-                    ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id)
-                        .map_or(VocabDealChoice::NoApprovedVocab, |spec| {
-                            VocabDealChoice::Vocab(spec, is_pack.then_some("review"))
-                        })),
-                    ScheduledAction::IntroduceNew { lp_id, .. }
-                    | ScheduledAction::EarlyConsolidation { lp_id, .. } => Ok(pick_spec(&lp_id)
-                        .map_or(VocabDealChoice::NoApprovedVocab, |spec| {
-                            VocabDealChoice::Vocab(spec, None)
-                        })),
+                    ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id).map_or(
+                        VocabDealChoice::NoApprovedVocab,
+                        |spec| VocabDealChoice::Vocab {
+                            spec,
+                            deal_mode: is_pack.then_some("review"),
+                            optional_practice: false,
+                            srs_update_eligible: true,
+                        },
+                    )),
+                    ScheduledAction::IntroduceNew { lp_id, .. } => Ok(pick_spec(&lp_id).map_or(
+                        VocabDealChoice::NoApprovedVocab,
+                        |spec| VocabDealChoice::Vocab {
+                            spec,
+                            deal_mode: None,
+                            optional_practice: false,
+                            srs_update_eligible: true,
+                        },
+                    )),
+                    ScheduledAction::EarlyConsolidation {
+                        lp_id,
+                        srs_update_eligible,
+                        ..
+                    } => Ok(
+                        pick_spec(&lp_id).map_or(VocabDealChoice::NoApprovedVocab, |spec| {
+                            VocabDealChoice::Vocab {
+                                spec,
+                                deal_mode: None,
+                                optional_practice: result.optional_practice,
+                                srs_update_eligible,
+                            }
+                        }),
+                    ),
                     ScheduledAction::DeploymentMisconfigured { .. } => {
                         Ok(VocabDealChoice::NoApprovedVocab)
                     }
@@ -1883,22 +1944,48 @@ impl CoreSessionEngine {
                         VocabDealChoice::NoApprovedVocab
                     });
                 }
+                let fallback_choice = if sentence_available {
+                    VocabDealChoice::Sentence
+                } else {
+                    VocabDealChoice::NoApprovedVocab
+                };
                 let Some(sel) = decision.selection else {
-                    return Ok(VocabDealChoice::Sentence);
+                    return Ok(fallback_choice);
                 };
                 match sel.action {
-                    ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id)
-                        .map_or(VocabDealChoice::Sentence, |spec| {
-                            VocabDealChoice::Vocab(spec, is_pack.then_some("review"))
-                        })),
-                    ScheduledAction::IntroduceNew { lp_id, .. }
-                    | ScheduledAction::EarlyConsolidation { lp_id, .. } => Ok(pick_spec(&lp_id)
-                        .map_or(VocabDealChoice::Sentence, |spec| {
-                            VocabDealChoice::Vocab(spec, None)
-                        })),
-                    ScheduledAction::DeploymentMisconfigured { .. } => {
-                        Ok(VocabDealChoice::Sentence)
+                    ScheduledAction::DueReview { lp_id, .. } => {
+                        Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
+                            VocabDealChoice::Vocab {
+                                spec,
+                                deal_mode: is_pack.then_some("review"),
+                                optional_practice: false,
+                                srs_update_eligible: true,
+                            }
+                        }))
                     }
+                    ScheduledAction::IntroduceNew { lp_id, .. } => {
+                        Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
+                            VocabDealChoice::Vocab {
+                                spec,
+                                deal_mode: None,
+                                optional_practice: false,
+                                srs_update_eligible: true,
+                            }
+                        }))
+                    }
+                    ScheduledAction::EarlyConsolidation {
+                        lp_id,
+                        srs_update_eligible,
+                        ..
+                    } => Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
+                        VocabDealChoice::Vocab {
+                            spec,
+                            deal_mode: None,
+                            optional_practice: sel.optional_practice,
+                            srs_update_eligible,
+                        }
+                    })),
+                    ScheduledAction::DeploymentMisconfigured { .. } => Ok(fallback_choice),
                 }
             }
             StudyActivityMode::SentenceProduction => Ok(VocabDealChoice::Sentence),
@@ -1961,7 +2048,12 @@ impl CoreSessionEngine {
                     &vocab_state,
                     server_timestamp_ms,
                 )? {
-                    VocabDealChoice::Vocab(spec, deal_mode) => {
+                    VocabDealChoice::Vocab {
+                        spec,
+                        deal_mode,
+                        optional_practice,
+                        srs_update_eligible,
+                    } => {
                         return Ok(handle_vocab_next_spec(
                             spec,
                             &edition_str,
@@ -1972,6 +2064,8 @@ impl CoreSessionEngine {
                             &vocab_state,
                             next_session_rev,
                             deal_mode,
+                            optional_practice,
+                            srs_update_eligible,
                         ));
                     }
                     VocabDealChoice::NoApprovedVocab => {
@@ -3238,10 +3332,21 @@ impl CoreSessionEngine {
                     map.insert("deal_mode".to_owned(), json!(deal_mode));
                     map.insert("stage".to_owned(), json!(stage));
                     map.insert("kind".to_owned(), json!(kind));
-                } else if let Some(deal_mode) = active_vocab_deal_mode
+                } else if let Some(ref av) = vocab_state.active
                     && let Some(map) = view.as_object_mut()
                 {
-                    map.insert("deal_mode".to_owned(), json!(deal_mode));
+                    if let Some(deal_mode) = active_vocab_deal_mode {
+                        map.insert("deal_mode".to_owned(), json!(deal_mode));
+                    }
+                    if av.optional_practice {
+                        map.insert("optional_practice".to_owned(), json!(true));
+                    }
+                    if av.optional_practice || !av.srs_update_eligible {
+                        map.insert(
+                            "srs_update_eligible".to_owned(),
+                            json!(av.srs_update_eligible),
+                        );
+                    }
                 }
                 view
             }

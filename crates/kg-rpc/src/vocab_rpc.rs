@@ -33,6 +33,14 @@ pub const ACTION_VOCAB_NOOP: &str = "vocab:noop";
 
 const VOCAB_PACK_TAG: &str = "standalone_vocab";
 
+fn default_true() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct DealRecord {
     turn_id: String,
@@ -42,6 +50,10 @@ struct DealRecord {
     lp_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deal_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    optional_practice: bool,
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    srs_update_eligible: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -72,6 +84,8 @@ pub struct ActiveRpcVocabTurn {
     pub vocab_item_id: String,
     pub quiz_kind: VocabQuizKind,
     pub deal_mode: Option<String>,
+    pub optional_practice: bool,
+    pub srs_update_eligible: bool,
     pub hints_used: u32,
     pub hint_cues: Vec<String>,
     pub had_error: bool,
@@ -193,6 +207,8 @@ pub fn replay_vocab_state_with_catalog(
                                 vocab_item_id: rec.vocab_item_id,
                                 quiz_kind: rec.quiz_kind,
                                 deal_mode: rec.deal_mode,
+                                optional_practice: rec.optional_practice,
+                                srs_update_eligible: rec.srs_update_eligible,
                                 hints_used: 0,
                                 hint_cues: Vec::new(),
                                 had_error: false,
@@ -245,7 +261,9 @@ pub fn replay_vocab_state_with_catalog(
                             && active.turn_id == rec.turn_id
                         {
                             active.primary_recorded = true;
-                            if rec.evidence == VocabEvidenceKind::VocabStandaloneError {
+                            if rec.evidence == VocabEvidenceKind::VocabStandaloneError
+                                || !rec.completed
+                            {
                                 active.had_error = true;
                             }
                             if rec.completed {
@@ -469,6 +487,8 @@ pub fn handle_vocab_next(
         state,
         next_session_rev,
         None,
+        false,
+        true,
     )
 }
 
@@ -521,6 +541,8 @@ pub fn handle_vocab_next_spec(
     state: &ReplayedVocabState,
     next_session_rev: u64,
     deal_mode: Option<&str>,
+    optional_practice: bool,
+    srs_update_eligible: bool,
 ) -> EngineOutput {
     let mut events = Vec::new();
     if !session_exists {
@@ -536,6 +558,8 @@ pub fn handle_vocab_next_spec(
         quiz_kind: spec.quiz_kind,
         lp_id: Some(spec.lp_id.as_str().to_owned()),
         deal_mode: deal_mode.map(ToOwned::to_owned),
+        optional_practice,
+        srs_update_eligible,
     };
     events.push(preview_ev(
         session_id,
@@ -556,10 +580,16 @@ pub fn handle_vocab_next_spec(
         "rubric_points": 0,
         "prompt": prompt_obj,
     });
-    if let Some(dm) = deal_mode
-        && let Some(map) = view.as_object_mut()
-    {
-        map.insert("deal_mode".to_owned(), json!(dm));
+    if let Some(map) = view.as_object_mut() {
+        if let Some(dm) = deal_mode {
+            map.insert("deal_mode".to_owned(), json!(dm));
+        }
+        if optional_practice {
+            map.insert("optional_practice".to_owned(), json!(true));
+        }
+        if optional_practice || !srs_update_eligible {
+            map.insert("srs_update_eligible".to_owned(), json!(srs_update_eligible));
+        }
     }
     EngineOutput {
         content_edition: edition.to_owned(),
@@ -646,7 +676,9 @@ pub fn handle_vocab_input(
     match grade_vocab_input(spec, &candidate) {
         VocabGradeOutcome::Matched => {
             let assisted = active.hints_used > 0 || active.had_error;
-            let evidence = if assisted {
+            let evidence = if !active.srs_update_eligible {
+                VocabEvidenceKind::VocabStandaloneExposed
+            } else if assisted {
                 VocabEvidenceKind::VocabStandaloneAssisted
             } else {
                 VocabEvidenceKind::VocabStandaloneRecall
@@ -669,7 +701,7 @@ pub fn handle_vocab_input(
                 ACTION_VOCAB_GRADED,
                 serde_json::to_string(&rec).ok(),
             )];
-            let view = json!({
+            let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
                 "turn_id": active.turn_id,
@@ -696,6 +728,17 @@ pub fn handle_vocab_input(
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
+            if let Some(map) = view.as_object_mut() {
+                if active.optional_practice {
+                    map.insert("optional_practice".to_owned(), json!(true));
+                }
+                if active.optional_practice || !active.srs_update_eligible {
+                    map.insert(
+                        "srs_update_eligible".to_owned(),
+                        json!(active.srs_update_eligible),
+                    );
+                }
+            }
             Ok(EngineOutput {
                 content_edition: edition.to_owned(),
                 events,
@@ -732,13 +775,18 @@ pub fn handle_vocab_input(
             let is_confusable = matches!(outcome, VocabGradeOutcome::ConfusableNearMiss { .. });
             let mut events = Vec::new();
             if !active.primary_recorded {
+                let evidence = if !active.srs_update_eligible {
+                    VocabEvidenceKind::VocabStandaloneExposed
+                } else {
+                    VocabEvidenceKind::VocabStandaloneError
+                };
                 events.push(preview_ev(
                     session_id,
                     ACTION_VOCAB_GRADED,
                     serde_json::to_string(&GradedRecord {
                         turn_id: active.turn_id.clone(),
                         lp_id: spec.lp_id.as_str().to_owned(),
-                        evidence: VocabEvidenceKind::VocabStandaloneError,
+                        evidence,
                         completed: false,
                         given_up: false,
                         abstained: false,
@@ -761,7 +809,7 @@ pub fn handle_vocab_input(
             } else {
                 FEEDBACK_VOCAB_RECALL_ERROR
             };
-            let view = json!({
+            let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
                 "turn_id": active.turn_id,
@@ -780,6 +828,17 @@ pub fn handle_vocab_input(
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
+            if let Some(map) = view.as_object_mut() {
+                if active.optional_practice {
+                    map.insert("optional_practice".to_owned(), json!(true));
+                }
+                if active.optional_practice || !active.srs_update_eligible {
+                    map.insert(
+                        "srs_update_eligible".to_owned(),
+                        json!(active.srs_update_eligible),
+                    );
+                }
+            }
             Ok(EngineOutput {
                 content_edition: edition.to_owned(),
                 events,

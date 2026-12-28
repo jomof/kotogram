@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use kg_contracts::{LpId, PromptId};
+use kg_contracts::{LpId, PromptId, VocabItemId};
 use kg_core::VocabItemSpec;
 use kg_grade::{RealizationLattice, RegisterPolicy};
 use serde::{Deserialize, Serialize};
@@ -239,6 +239,7 @@ pub(crate) fn validate_vocab_items(items: &[VocabItemSpec]) -> Result<(), PackLo
     let mut seen_ids = BTreeSet::new();
     for item in items {
         validate_non_empty_clean(item.vocab_item_id.as_str())?;
+        VocabItemId::new(item.vocab_item_id.as_str()).map_err(|_| PackLoadError::InvalidField)?;
         if !seen_ids.insert(item.vocab_item_id.as_str()) {
             return Err(PackLoadError::DuplicateItemId);
         }

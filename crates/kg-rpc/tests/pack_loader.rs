@@ -1334,6 +1334,30 @@ fn pack_vocab_items_validation_rejects_ineligible_scoring_duplicate_and_leaks() 
         parse_preview_pack_bytes(&serde_json::to_vec(&dup).unwrap()).unwrap_err(),
         PackLoadError::DuplicateItemId
     );
+
+    // MF-3: leading/trailing whitespace on vocab_item_id must fail closed at pack load.
+    for padded in [
+        " vocab:sym.a ",
+        " vocab:sym.a",
+        "vocab:sym.a ",
+        "\tvocab:sym.a",
+    ] {
+        let mut bad_vid = base.clone();
+        bad_vid["vocab_items"][0]["vocab_item_id"] = json!(padded);
+        assert_eq!(
+            parse_preview_pack_bytes(&serde_json::to_vec(&bad_vid).unwrap()).unwrap_err(),
+            PackLoadError::InvalidField,
+            "expected InvalidField for vocab_item_id={padded:?}"
+        );
+    }
+
+    // NB-2: leaking confusable sibling_lp_id must fail closed at pack load.
+    let mut leak_sib_id = base.clone();
+    leak_sib_id["vocab_items"][0]["prompt_token"] = json!("Do not confuse with lp:sym.b");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&leak_sib_id).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
 }
 
 #[test]
@@ -1769,4 +1793,670 @@ fn pack_track_l_consecutive_lapses_boost_contextual_priority_without_mutating_tr
     assert_eq!(next["activity_channel"], "sentence_production");
     assert_eq!(next["deal_mode"], "review");
     assert_eq!(next["prompt"]["prompt"], "PROMPT_B1");
+}
+
+fn synthetic_multi_lp_pack_json(
+    sentence_count: usize,
+    vocab_count: usize,
+    confusables: &[(usize, usize)],
+) -> Value {
+    let syllables = [
+        "ぱ", "ぴ", "ぷ", "ぺ", "ぽ", "ば", "び", "ぶ", "べ", "ぼ", "ま", "み", "む", "め", "も",
+        "な", "に", "ぬ", "ね", "の",
+    ];
+    let token_for =
+        |i: usize| -> String { format!("{}{}", syllables[i % 20], syllables[(i * 7 + 3) % 20]) };
+    let nm_for = |i: usize| -> String { format!("ら{}", token_for(i)) };
+
+    let mut pack = synthetic_pack_json();
+    let mut items = Vec::new();
+    for i in 0..sentence_count {
+        let tok = token_for(i);
+        let nm = nm_for(i);
+        items.push(json!({
+            "id": format!("st:sym.m{i}/intro"),
+            "target_lp": format!("lp:sym.m{i}"),
+            "explanation": format!("EXP_M{i}"),
+            "example": format!("EX_M{i}"),
+            "prompt": format!("PROMPT_M{i}"),
+            "support": [format!("SUP_M{i}")],
+            "hint": format!("HINT_M{i}"),
+            "answer": format!("ANS_M{i}"),
+            "lattice": {
+                "lattice_id": format!("lat:m{i}"),
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [{
+                    "id": format!("slot_m{i}"),
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": format!("r_m{i}"),
+                            "accepted_surfaces": [tok],
+                            "canonical_display": tok,
+                            "probed_lps": [format!("lp:sym.m{i}")]
+                        },
+                        {
+                            "id": format!("r_m{i}_nm"),
+                            "accepted_surfaces": [nm],
+                            "canonical_display": nm,
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": [format!("lp:sym.m{i}")],
+                            "contrast_code": "nm_code"
+                        }
+                    ]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        }));
+    }
+    let mut vocab_items = Vec::new();
+    for i in 0..vocab_count {
+        let tok = token_for(i);
+        let conf_list: Vec<Value> = confusables
+            .iter()
+            .filter(|&&(src, _)| src == i)
+            .map(|&(_, dst)| {
+                json!({
+                    "sibling_lp_id": format!("lp:sym.m{dst}"),
+                    "relation": "near_synonym",
+                    "accepted_surfaces": [token_for(dst)]
+                })
+            })
+            .collect();
+        vocab_items.push(json!({
+            "vocab_item_id": format!("vocab:sym.m{i}"),
+            "lp_id": format!("lp:sym.m{i}"),
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": format!("SYNTH_CUE_M{i:02}"),
+            "required_register": null,
+            "accepted_surfaces": [tok],
+            "canonical_display": tok,
+            "accepted_readings": [tok],
+            "hint_cues": [],
+            "confusables": conf_list,
+            "is_holdout": false,
+            "is_root": true
+        }));
+    }
+    pack["items"] = Value::Array(items);
+    pack["vocab_items"] = Value::Array(vocab_items);
+    pack
+}
+
+fn synthetic_multi_token(i: usize) -> String {
+    let syllables = [
+        "ぱ", "ぴ", "ぷ", "ぺ", "ぽ", "ば", "び", "ぶ", "べ", "ぼ", "ま", "み", "む", "め", "も",
+        "な", "に", "ぬ", "ね", "の",
+    ];
+    format!("{}{}", syllables[i % 20], syllables[(i * 7 + 3) % 20])
+}
+
+#[test]
+fn mf1_cross_day_first_vocab_drill_does_not_double_count_daily_new_cap() {
+    // 6 LPs; default daily_budget_min = 15.0 => default_new_base = 5.
+    let bytes = serde_json::to_vec(&synthetic_multi_lp_pack_json(6, 6, &[])).unwrap();
+    let day = 86_400_000i64;
+    let t_day1 = 19_600 * day + 3_600_000;
+    let t_day2 = t_day1 + day;
+
+    // Direction A: Track P on Day 1 (UnaidedCorrect for 5 LPs), first Track L on Day 2.
+    {
+        let tmp = TempDir::new().unwrap();
+        let db_path = tmp.path().join("mf1_p_then_l.redb");
+        let auth = AuthContext::new("mf1-a");
+        let mut rev = 0u64;
+        let mut id = 1u64;
+        let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+            let d = RpcDispatcher::new(
+                RedbEventStore::open(&db_path).unwrap(),
+                CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+                FixedClock::new(ts),
+            );
+            params["request_id"] = json!(Uuid::new_v4());
+            params["session_rev"] = json!(rev);
+            params["session_id"] = json!("s1");
+            let res = rpc(&d, &auth, id, method, params).result.unwrap();
+            id += 1;
+            rev += 1;
+            res
+        };
+        call_at(
+            t_day1,
+            METHOD_SESSION_SET_MODE,
+            json!({ "activity_mode": "sentence_production" }),
+        );
+        // Introduce lp:sym.m0..m4 via Teach -> scaffolded Practice, then unscaffolded UnaidedCorrect.
+        let mut order = Vec::new();
+        for _ in 0..5 {
+            let n = call_at(t_day1, METHOD_SESSION_NEXT, json!({}));
+            assert_eq!(n["deal_mode"], "teach");
+            let exp = n["prompt"]["teaching"]["explanation"].as_str().unwrap();
+            let idx: usize = exp.strip_prefix("EXP_M").unwrap().parse().unwrap();
+            order.push(idx);
+            call_at(t_day1, METHOD_ATTEMPT_SUBMIT, json!({}));
+            call_at(
+                t_day1,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+        }
+        // Unscaffolded UnaidedCorrect on each of the 5 LPs past 120s cooldown.
+        for &idx in &order {
+            let n = call_at(t_day1 + 200_000, METHOD_SESSION_NEXT, json!({}));
+            let prompt = n["prompt"]["prompt"].as_str().unwrap();
+            assert_eq!(prompt, format!("PROMPT_M{idx}"));
+            let done = call_at(
+                t_day1 + 200_000,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+            assert_eq!(done["closure_evidence"][0]["kind"], "unaided_correct");
+        }
+        // Sanity check: on Day 1 itself, n_new_cap (5) is exhausted so m5 is NOT introduced.
+        let capped = call_at(t_day1 + 210_000, METHOD_SESSION_NEXT, json!({}));
+        assert_ne!(capped["deal_mode"], "teach");
+
+        // Day 2: complete first-time standalone vocab drill for all 5 Day-1 LPs.
+        for k in 0..5i64 {
+            let ts = t_day2 + k * 10_000;
+            let v = call_at(
+                ts,
+                METHOD_SESSION_NEXT,
+                json!({ "activity_override": "vocab_standalone" }),
+            );
+            assert_eq!(v["activity_channel"], "vocab_standalone");
+            let cue = v["prompt"]["cue_code"].as_str().unwrap();
+            let idx: usize = cue.strip_prefix("SYNTH_CUE_M").unwrap().parse().unwrap();
+            let ok = call_at(
+                ts + 1_000,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+            assert_eq!(ok["feedback_code"], "VOCAB_RECALL_CORRECT");
+        }
+
+        // Day 2 contextual intake MUST NOT be starved: m5 (the 6th LP) is dealt as `teach`.
+        let day2_ctx = call_at(t_day2 + 100_000, METHOD_SESSION_NEXT, json!({}));
+        assert_eq!(day2_ctx["activity_channel"], "sentence_production");
+        assert_eq!(day2_ctx["deal_mode"], "teach");
+        assert_eq!(day2_ctx["prompt"]["teaching"]["explanation"], "EXP_M5");
+    }
+
+    // Direction B: Track L on Day 1 (5 LPs), first Track P on Day 2 -> m5 still eligible on Day 2.
+    {
+        let tmp = TempDir::new().unwrap();
+        let db_path = tmp.path().join("mf1_l_then_p.redb");
+        let auth = AuthContext::new("mf1-b");
+        let mut rev = 0u64;
+        let mut id = 1u64;
+        let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+            let d = RpcDispatcher::new(
+                RedbEventStore::open(&db_path).unwrap(),
+                CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+                FixedClock::new(ts),
+            );
+            params["request_id"] = json!(Uuid::new_v4());
+            params["session_rev"] = json!(rev);
+            params["session_id"] = json!("s1");
+            let res = rpc(&d, &auth, id, method, params).result.unwrap();
+            id += 1;
+            rev += 1;
+            res
+        };
+        call_at(
+            t_day1,
+            METHOD_SESSION_SET_MODE,
+            json!({ "activity_mode": "sentence_production" }),
+        );
+        for k in 0..5i64 {
+            let ts = t_day1 + k * 10_000;
+            let v = call_at(
+                ts,
+                METHOD_SESSION_NEXT,
+                json!({ "activity_override": "vocab_standalone" }),
+            );
+            let cue = v["prompt"]["cue_code"].as_str().unwrap();
+            let idx: usize = cue.strip_prefix("SYNTH_CUE_M").unwrap().parse().unwrap();
+            call_at(
+                ts + 1_000,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+        }
+        let mut order = Vec::new();
+        for _ in 0..5 {
+            let n = call_at(t_day2, METHOD_SESSION_NEXT, json!({}));
+            assert_eq!(n["deal_mode"], "teach");
+            let exp = n["prompt"]["teaching"]["explanation"].as_str().unwrap();
+            let idx: usize = exp.strip_prefix("EXP_M").unwrap().parse().unwrap();
+            order.push(idx);
+            call_at(t_day2, METHOD_ATTEMPT_SUBMIT, json!({}));
+            call_at(
+                t_day2,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+        }
+        for &idx in &order {
+            let _ = call_at(t_day2 + 200_000, METHOD_SESSION_NEXT, json!({}));
+            let done = call_at(
+                t_day2 + 200_000,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+            assert_eq!(done["closure_evidence"][0]["kind"], "unaided_correct");
+        }
+        let day2_sixth = call_at(t_day2 + 210_000, METHOD_SESSION_NEXT, json!({}));
+        assert_eq!(day2_sixth["deal_mode"], "teach");
+        assert_eq!(day2_sixth["prompt"]["teaching"]["explanation"], "EXP_M5");
+    }
+}
+
+#[test]
+fn mf2_review_mode_blocks_unintroduced_vocab_and_marks_ineligible_drills_exposed_only() {
+    use kg_contracts::{EditionRef, Seed};
+    use kg_core::{PromptCatalog, symbolic_vocab_catalog};
+
+    let bytes = serde_json::to_vec(&synthetic_vocab_pack_json()).unwrap();
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("mf2-learner");
+
+    // 1. Fresh profile, VocabStandalone in mode=review (n_new_cap == 0) -> NoApprovedVocab.
+    {
+        let d = RpcDispatcher::new(
+            RedbEventStore::in_memory().unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0),
+        );
+        let n = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s1",
+                "mode": "review",
+                "activity_override": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n["status"], "no_approved_content");
+        assert_eq!(n["feedback_code"], "VOCAB_NO_ELIGIBLE_ITEMS");
+        assert!(n["prompt"].is_null());
+    }
+
+    // 2. Fresh profile, sentence-empty MixedInterleaved in mode=review -> NoApprovedVocab.
+    {
+        let engine = CoreSessionEngine::new(
+            PromptCatalog {
+                prompts: Vec::new(),
+            },
+            EditionRef::unratified(),
+            Seed(0),
+        )
+        .unwrap()
+        .with_vocab_catalog(symbolic_vocab_catalog());
+        let d = RpcDispatcher::new(
+            RedbEventStore::in_memory().unwrap(),
+            engine,
+            FixedClock::new(t0),
+        );
+        let _ = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s1",
+                "activity_mode": "mixed_interleaved"
+            }),
+        )
+        .result
+        .unwrap();
+        let n = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "mode": "review"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n["status"], "no_approved_content");
+        assert_eq!(n["feedback_code"], "VOCAB_NO_ELIGIBLE_ITEMS");
+        assert!(n["prompt"].is_null());
+    }
+
+    // 3. LP introduced on Track P only (no Track L record yet), mode=review VocabStandalone:
+    //    dealt as optional_practice=true, srs_update_eligible=false; wrong+right emit
+    //    VocabStandaloneExposed only and leave Track L vocab_tracked_lp_count == 0.
+    {
+        let tmp = TempDir::new().unwrap();
+        let db_path = tmp.path().join("mf2_optional.redb");
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0),
+        );
+        let _ = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let _ = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let _ = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 2,
+                "session_id": "s1",
+                "input": "ぱぴ ぽぱ"
+            }),
+        )
+        .result
+        .unwrap();
+
+        let v = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "s1",
+                "mode": "review",
+                "activity_override": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(v["activity_channel"], "vocab_standalone");
+        assert_eq!(v["optional_practice"], true);
+        assert_eq!(v["srs_update_eligible"], false);
+
+        let resumed = rpc(
+            &d,
+            &auth,
+            5,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(resumed["optional_practice"], true);
+        assert_eq!(resumed["srs_update_eligible"], false);
+
+        let bad = rpc(
+            &d,
+            &auth,
+            6,
+            METHOD_ATTEMPT_APPLY,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 4,
+                "session_id": "s1",
+                "input": "ばびぶ"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(bad["accepted"], false);
+        assert_eq!(bad["optional_practice"], true);
+        assert_eq!(bad["srs_update_eligible"], false);
+
+        let ok = rpc(
+            &d,
+            &auth,
+            7,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 5,
+                "session_id": "s1",
+                "input": "ぱぴ"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(ok["completed"], true);
+        assert_eq!(ok["assisted"], true);
+        assert_eq!(
+            ok["closure_evidence"][0]["kind"],
+            "vocab_standalone_exposed"
+        );
+        assert_eq!(ok["optional_practice"], true);
+        assert_eq!(ok["srs_update_eligible"], false);
+
+        let sum = rpc(&d, &auth, 8, METHOD_PROFILE_SUMMARY, json!({}))
+            .result
+            .unwrap();
+        assert_eq!(sum["scheduler"]["vocab_tracked_lp_count"], 0);
+        assert_eq!(sum["vocab_standalone_completed_count"], 0);
+    }
+}
+
+#[test]
+fn mf5_confusable_spacing_is_symmetric_for_asymmetric_edges() {
+    // Only 0 -> 1 is declared (asymmetric); 2 is an unlinked sentence/vocab distractor.
+    let bytes = serde_json::to_vec(&synthetic_multi_lp_pack_json(3, 2, &[(0, 1)])).unwrap();
+    let t0 = 1_700_000_000_000i64;
+    let hour = 3_600_000i64;
+
+    for (first_idx, second_idx) in [(0usize, 1usize), (1usize, 0usize)] {
+        let tmp = TempDir::new().unwrap();
+        let db_path = tmp
+            .path()
+            .join(format!("mf5_{first_idx}_{second_idx}.redb"));
+        let auth = AuthContext::new("mf5-learner");
+        let mut rev = 0u64;
+        let mut id = 1u64;
+        let mut call_with =
+            |pack_bytes: &[u8], ts: i64, method: &str, mut params: Value| -> Value {
+                let d = RpcDispatcher::new(
+                    RedbEventStore::open(&db_path).unwrap(),
+                    CoreSessionEngine::from_preview_pack_bytes(pack_bytes).unwrap(),
+                    FixedClock::new(ts),
+                );
+                params["request_id"] = json!(Uuid::new_v4());
+                params["session_rev"] = json!(rev);
+                params["session_id"] = json!("s1");
+                let res = rpc(&d, &auth, id, method, params).result.unwrap();
+                id += 1;
+                rev += 1;
+                res
+            };
+        // Introduce all 3 sentence LPs via scaffolded Teach -> Practice (no UnaidedCorrect,
+        // so contextual suppression is inactive and only 48h confusable spacing governs).
+        call_with(
+            &bytes,
+            t0,
+            METHOD_SESSION_SET_MODE,
+            json!({ "activity_mode": "sentence_production" }),
+        );
+        for _ in 0..3 {
+            let n = call_with(&bytes, t0, METHOD_SESSION_NEXT, json!({}));
+            let exp = n["prompt"]["teaching"]["explanation"].as_str().unwrap();
+            let idx: usize = exp.strip_prefix("EXP_M").unwrap().parse().unwrap();
+            call_with(&bytes, t0, METHOD_ATTEMPT_SUBMIT, json!({}));
+            call_with(
+                &bytes,
+                t0,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+        }
+        // Drill `first_idx` once on Track L at t0 + 10s via a single-vocab engine on the same DB.
+        let mut single = synthetic_multi_lp_pack_json(3, 2, &[(0, 1)]);
+        single["vocab_items"] = json!([single["vocab_items"][first_idx].clone()]);
+        let single_bytes = serde_json::to_vec(&single).unwrap();
+        let v = call_with(
+            &single_bytes,
+            t0 + 10_000,
+            METHOD_SESSION_NEXT,
+            json!({ "activity_override": "vocab_standalone" }),
+        );
+        assert_eq!(
+            v["prompt"]["cue_code"],
+            format!("SYNTH_CUE_M{first_idx:02}")
+        );
+        let ok = call_with(
+            &single_bytes,
+            t0 + 10_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": synthetic_multi_token(first_idx) }),
+        );
+        assert_eq!(ok["feedback_code"], "VOCAB_RECALL_CORRECT");
+
+        // Switch back to mixed_interleaved, advance past 120s cooldown but stay within 48h.
+        // Serve one sentence turn so cadence ratio is satisfied (sentences_since_last_vocab >= 1).
+        call_with(
+            &bytes,
+            t0 + hour,
+            METHOD_SESSION_SET_MODE,
+            json!({ "activity_mode": "mixed_interleaved" }),
+        );
+        let s_turn = call_with(&bytes, t0 + hour, METHOD_SESSION_NEXT, json!({}));
+        assert_eq!(s_turn["activity_channel"], "sentence_production");
+
+        // Now ask for next turn within 48h: `second_idx` must be blocked symmetrically -> sentence!
+        let blocked = call_with(&bytes, t0 + 2 * hour, METHOD_SESSION_NEXT, json!({}));
+        assert_eq!(
+            blocked["activity_channel"], "sentence_production",
+            "expected m{second_idx} blocked within 48h after m{first_idx}"
+        );
+
+        // Advance past 48h (49h): `second_idx` is now eligible and dealt!
+        let allowed = call_with(&bytes, t0 + 49 * hour, METHOD_SESSION_NEXT, json!({}));
+        assert_eq!(
+            allowed["activity_channel"], "vocab_standalone",
+            "expected m{second_idx} allowed after 49h following m{first_idx}"
+        );
+        assert_eq!(
+            allowed["prompt"]["cue_code"],
+            format!("SYNTH_CUE_M{second_idx:02}")
+        );
+    }
+}
+
+#[test]
+fn nb1_easy_vocab_farming_cannot_dilute_track_p_lapse_spike() {
+    // 5 sentence LPs (m0..m4) + 15 vocab LPs (m0..m14).
+    let bytes = serde_json::to_vec(&synthetic_multi_lp_pack_json(5, 15, &[])).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("nb1.redb");
+    let auth = AuthContext::new("nb1-learner");
+    let day = 86_400_000i64;
+    let t0 = 19_600 * day + 3_600_000;
+    let mut rev = 0u64;
+    let mut id = 1u64;
+    let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        params["request_id"] = json!(Uuid::new_v4());
+        params["session_rev"] = json!(rev);
+        params["session_id"] = json!("s1");
+        let res = rpc(&d, &auth, id, method, params).result.unwrap();
+        id += 1;
+        rev += 1;
+        res
+    };
+
+    call_at(
+        t0,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "sentence_production" }),
+    );
+    // Farm 15 clean Track L recalls across Days 0, 1, 2 (5/day).
+    for d_idx in 0..3i64 {
+        for k in 0..5i64 {
+            let ts = t0 + d_idx * day + k * 10_000;
+            let v = call_at(
+                ts,
+                METHOD_SESSION_NEXT,
+                json!({ "activity_override": "vocab_standalone" }),
+            );
+            let cue = v["prompt"]["cue_code"].as_str().unwrap();
+            let idx: usize = cue.strip_prefix("SYNTH_CUE_M").unwrap().parse().unwrap();
+            let ok = call_at(
+                ts + 1_000,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "input": synthetic_multi_token(idx) }),
+            );
+            assert_eq!(ok["feedback_code"], "VOCAB_RECALL_CORRECT");
+        }
+    }
+
+    // Day 3: fail 3 Track P sentences with contrast near-miss -> 3 reviews, 3 errors on Track P.
+    // lambda_P = (1 + 3) / (10 + 3) = 0.3077 >= 0.30 (lambda_stop, new_cap = 0), whereas pooled
+    // would be (1 + 3) / (10 + 15 + 3) = 0.1429 < 0.18 (f_lapse = 1.0, new_cap = 5).
+    let t_day3 = t0 + 3 * day;
+    for k in 0..3usize {
+        let ts = t_day3 + (k as i64) * 5_000;
+        let n = call_at(ts, METHOD_SESSION_NEXT, json!({}));
+        let exp = n["prompt"]["teaching"]["explanation"].as_str().unwrap();
+        let idx: usize = exp.strip_prefix("EXP_M").unwrap().parse().unwrap();
+        call_at(ts + 100, METHOD_ATTEMPT_SUBMIT, json!({}));
+        let nm = format!("ら{}", synthetic_multi_token(idx));
+        let err = call_at(ts + 200, METHOD_ATTEMPT_APPLY, json!({ "input": nm }));
+        assert_eq!(err["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+        let done = call_at(
+            ts + 300,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": synthetic_multi_token(idx) }),
+        );
+        assert_eq!(done["closure_evidence"][0]["kind"], "unaided_error");
+    }
+
+    // With max(lambda_P, lambda_L), n_new_cap == 0 so m3/m4 MUST NOT be introduced on Day 3.
+    let next = call_at(t_day3 + 30_000, METHOD_SESSION_NEXT, json!({}));
+    assert_ne!(
+        next["deal_mode"], "teach",
+        "Track L farming diluted Track P lapse spike and introduced a new LP: {next}"
+    );
+    assert!(
+        !matches!(
+            next["prompt"]["prompt"].as_str(),
+            Some("PROMPT_M3" | "PROMPT_M4")
+        ),
+        "expected already-introduced LP, got {next}"
+    );
 }

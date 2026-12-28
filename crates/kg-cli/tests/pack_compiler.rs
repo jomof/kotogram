@@ -329,7 +329,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["pack_count"], 19);
     assert_eq!(summary["unique_lp_count"], 377);
     assert_eq!(summary["item_count"], 1538);
-    assert_eq!(summary["vocab_item_count"], 113);
+    assert_eq!(summary["vocab_item_count"], 103);
     assert_eq!(summary["slot_count"], 6231);
     assert_eq!(summary["verified_canonical_count"], 1538);
     assert_eq!(summary["false_nm_completions"], 0);
@@ -347,14 +347,19 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     let vocab_items = pack_doc["vocab_items"]
         .as_array()
         .expect("vocab_items array");
-    assert_eq!(vocab_items.len(), 113);
+    assert_eq!(vocab_items.len(), 103);
     let mut seen_vocab_lps = BTreeSet::new();
+    let mut canon_by_lp: BTreeMap<String, String> = BTreeMap::new();
     for vi in vocab_items {
         let vid = vi["vocab_item_id"].as_str().unwrap();
         let lid = vi["lp_id"].as_str().unwrap();
         assert!(
             seen_vocab_lps.insert(lid.to_owned()),
             "duplicate vocab LP {lid}"
+        );
+        canon_by_lp.insert(
+            lid.to_owned(),
+            vi["canonical_display"].as_str().unwrap().to_owned(),
         );
         assert!(matches!(
             vi["lp_kind"].as_str().unwrap(),
@@ -371,10 +376,16 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         );
         assert!(
             !prompt.chars().any(|c| {
-                ('\u{3040}'..='\u{309F}').contains(&c)
+                ('\u{3006}'..='\u{3007}').contains(&c)
+                    || ('\u{3040}'..='\u{309F}').contains(&c)
                     || ('\u{30A0}'..='\u{30FF}').contains(&c)
+                    || ('\u{31F0}'..='\u{31FF}').contains(&c)
                     || ('\u{3400}'..='\u{4DBF}').contains(&c)
                     || ('\u{4E00}'..='\u{9FFF}').contains(&c)
+                    || ('\u{F900}'..='\u{FAFF}').contains(&c)
+                    || ('\u{FF01}'..='\u{FF5E}').contains(&c)
+                    || ('\u{FF66}'..='\u{FF9F}').contains(&c)
+                    || ('\u{20000}'..='\u{2FA1F}').contains(&c)
             }),
             "vocab prompt_token leaked Japanese script on {vid}: {prompt}"
         );
@@ -389,16 +400,119 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
                 );
             }
         }
+        // MF-4: zero homophone or same-slug polysemous confusable near-miss collisions.
+        let rec_slug = lid.split('.').nth(1).unwrap();
+        for conf in vi["confusables"].as_array().unwrap() {
+            let rel = conf["relation"].as_str().unwrap();
+            let sib = conf["sibling_lp_id"].as_str().unwrap();
+            assert!(
+                !rel.eq_ignore_ascii_case("homophone"),
+                "homophone confusable leaked on {vid} -> {sib}"
+            );
+            assert_ne!(
+                sib.split('.').nth(1),
+                Some(rec_slug),
+                "same-slug polysemous confusable leaked on {vid} -> {sib}"
+            );
+            assert!(
+                !prompt
+                    .to_ascii_lowercase()
+                    .contains(&sib.to_ascii_lowercase()),
+                "vocab prompt_token leaked sibling_lp_id {sib} on {vid}"
+            );
+        }
+        // MF-4: every compiled meaning_to_surface item accepts its slug's dictionary-form reading.
+        if vi["quiz_kind"] == "meaning_to_surface" {
+            let mut expected_kana = String::new();
+            for seg in rec_slug.split('-') {
+                let lower = seg.to_ascii_lowercase();
+                let bytes = lower.as_bytes();
+                let mut ime = String::new();
+                for (i, &b) in bytes.iter().enumerate() {
+                    ime.push(b as char);
+                    if b == b'n'
+                        && i > 0
+                        && bytes[i - 1] == b'n'
+                        && (i < 2 || bytes[i - 2] != b'n')
+                        && bytes
+                            .get(i + 1)
+                            .is_some_and(|n| matches!(n, b'a' | b'i' | b'u' | b'e' | b'o' | b'y'))
+                    {
+                        ime.push('n');
+                    }
+                }
+                expected_kana.push_str(&kg_input::to_kana(&ime, kg_input::ScriptMode::Hiragana));
+            }
+            let fold_yotsugana = |s: &str| -> String {
+                kg_core::normalize_vocab_surface(s)
+                    .chars()
+                    .map(|c| match c {
+                        'ぢ' => 'じ',
+                        'づ' => 'ず',
+                        _ => c,
+                    })
+                    .collect()
+            };
+            let norm_expected = fold_yotsugana(&expected_kana);
+            let readings = vi["accepted_readings"].as_array().unwrap();
+            assert!(
+                readings
+                    .iter()
+                    .any(|r| fold_yotsugana(r.as_str().unwrap()) == norm_expected),
+                "vocab item {vid} ({lid}) missing dictionary-form reading {expected_kana:?} in {readings:?}"
+            );
+        }
         assert!(!vi["accepted_surfaces"].as_array().unwrap().is_empty());
         assert!(!vi["canonical_display"].as_str().unwrap().is_empty());
     }
-    assert!(
-        !seen_vocab_lps.contains("lp:lex.itasu.do-humble"),
-        "lp:lex.itasu.do-humble cue mentions Japanese confusable and must be skipped"
-    );
+    for skipped in [
+        "lp:lex.itasu.do-humble",
+        "lp:lex.iu.say",
+        "lp:lex.narau.learn-from",
+        "lp:lex.warau.laugh",
+        "lp:lex.suru.have-feature",
+        "lp:lex.ki-wo-tsukeru.be-careful",
+        "lp:lex.kawaru.change",
+        "lp:lex.chuui-suru.pay-attention",
+        "lp:lex.chuui-suru.warn",
+        "lp:lex.kikoeru.be-audible",
+        "lp:lex.ikasu.make-good-use",
+    ] {
+        assert!(
+            !seen_vocab_lps.contains(skipped),
+            "{skipped} must be skipped from compiled vocab_items"
+        );
+    }
+    for kept in [
+        "lp:lex.anna-ni.that-much-known",
+        "lp:lex.konna-ni.this-much",
+        "lp:lex.kizukai.consideration",
+        "lp:lex.kikoeru.sound-like",
+        "lp:lex.suru.do",
+    ] {
+        assert!(
+            seen_vocab_lps.contains(kept),
+            "{kept} must remain compiled in vocab_items"
+        );
+    }
+    for (lid, expected_canon) in [
+        ("lp:lex.kiku.ask", "聞く"),
+        ("lp:lex.tasukeru.rescue", "助ける"),
+        ("lp:lex.dekite-iru.be-made-of", "できている"),
+        ("lp:lex.kikoeru.sound-like", "聞こえる"),
+        ("lp:lex.nikumu.hate", "憎む"),
+        ("lp:lex.kizukai.consideration", "気遣い"),
+        ("lp:lex.yuusen.priority", "優先"),
+    ] {
+        assert_eq!(
+            canon_by_lp.get(lid).map(String::as_str),
+            Some(expected_canon),
+            "canonical_display mismatch for {lid}"
+        );
+    }
     let loaded_engine =
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
-    assert_eq!(loaded_engine.vocab_catalog().len(), 113);
+    assert_eq!(loaded_engine.vocab_catalog().len(), 103);
 
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
@@ -1646,5 +1760,217 @@ fn audit_grammar_fails_closed_on_tampered_counts_digests_cap59_and_cross_row_dri
     assert!(
         stderr.contains("cross-row discourse count mismatch"),
         "expected cross-row discourse count mismatch in {stderr:?}"
+    );
+}
+
+#[test]
+fn build_pack_vocab_guards_homophone_same_slug_missing_dict_extended_jp_and_raw_hash() {
+    let make_vocab_lp = |id: &str, cue: &str, confs: Value, sents: Value| -> Value {
+        json!({
+            "id": id,
+            "kind": "lexeme_sense",
+            "domain": "vocab",
+            "band": "N5",
+            "root": true,
+            "status": "staged_pending_independent_review",
+            "explanation": "SYNTH_EXP",
+            "production_contrast": cue,
+            "prereqs": { "any_of": [] },
+            "confusables": confs,
+            "contrast_near_misses": [],
+            "sentences": sents
+        })
+    };
+    let make_sent = |sid: &str, role: &str, lp_id: &str, surf: &str, read: &str| -> Value {
+        json!({
+            "id": sid,
+            "role": role,
+            "japanese": format!("{surf}。"),
+            "reading": format!("{read}。"),
+            "prompt_en": "SYNTH_PROMPT",
+            "idiomatic": "SYNTH_IDIOM",
+            "literal": "SYNTH_LIT",
+            "register": { "honorific": "none", "channel": "spoken", "politeness": "plain" },
+            "slots": [{
+                "slot": "PRED",
+                "text": surf,
+                "reading": read,
+                "span": [0, surf.chars().count()],
+                "lps": [lp_id]
+            }],
+            "evidence": { "target_slots": ["PRED"] }
+        })
+    };
+
+    let tmp = TempDir::new().unwrap();
+    let staged = tmp.path().join("staged");
+    let mut pack = minimal_unratified_content_pack();
+    pack["learning_points"] = json!([
+        // Kept: dictionary form appears on probe (intro is inflected) -> canonical prefers ぱぴ.
+        make_vocab_lp(
+            "lp:lex.papi.primary",
+            "Primary alpha cue",
+            json!([
+                { "lp": "lp:lex.papi.secondary", "relation": "near_synonym" },
+                { "lp": "lp:lex.mami.homo", "relation": "homophone" },
+                { "lp": "lp:lex.pupo.distinct", "relation": "near_synonym" }
+            ]),
+            json!([
+                make_sent(
+                    "st:s.p/intro",
+                    "intro",
+                    "lp:lex.papi.primary",
+                    "ぱぺ",
+                    "ぱぺ"
+                ),
+                make_sent(
+                    "st:s.p/probe",
+                    "probe",
+                    "lp:lex.papi.primary",
+                    "ぱぴ",
+                    "ぱぴ"
+                )
+            ])
+        ),
+        // Same-slug sibling (missing dict form -> skipped from compiled, must also not be confusable).
+        make_vocab_lp(
+            "lp:lex.papi.secondary",
+            "Secondary alpha cue",
+            json!([]),
+            json!([make_sent(
+                "st:s.p2/intro",
+                "intro",
+                "lp:lex.papi.secondary",
+                "ぱぽ",
+                "ぱぽ"
+            )])
+        ),
+        // Different-slug sibling tagged `homophone` -> must not be confusable.
+        make_vocab_lp(
+            "lp:lex.mami.homo",
+            "Homophone beta cue",
+            json!([]),
+            json!([make_sent(
+                "st:s.m/intro",
+                "intro",
+                "lp:lex.mami.homo",
+                "まみ",
+                "まみ"
+            )])
+        ),
+        // Distinct-slug non-homophone sibling -> kept as confusable.
+        make_vocab_lp(
+            "lp:lex.pupo.distinct",
+            "Distinct gamma cue",
+            json!([]),
+            json!([make_sent(
+                "st:s.pu/intro",
+                "intro",
+                "lp:lex.pupo.distinct",
+                "ぷぽ",
+                "ぷぽ"
+            )])
+        ),
+        // Extended Japanese script chars in cue -> skipped (NB-2).
+        make_vocab_lp(
+            "lp:lex.nune.fullwidth",
+            "Cue with fullwidth \u{FF21}",
+            json!([]),
+            json!([make_sent(
+                "st:s.fw/intro",
+                "intro",
+                "lp:lex.nune.fullwidth",
+                "ぬね",
+                "ぬね"
+            )])
+        ),
+        make_vocab_lp(
+            "lp:lex.nono.cjkzero",
+            "Cue with \u{3007}",
+            json!([]),
+            json!([make_sent(
+                "st:s.z/intro",
+                "intro",
+                "lp:lex.nono.cjkzero",
+                "のの",
+                "のの"
+            )])
+        )
+    ]);
+    write_minimal_staged_pack(&staged, "synth", &pack);
+    let out = tmp.path().join("out.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "{}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let doc: Value = serde_json::from_slice(&fs::read(&out).unwrap()).unwrap();
+    let vitems = doc["vocab_items"].as_array().unwrap();
+    let ids: BTreeSet<&str> = vitems
+        .iter()
+        .map(|v| v["lp_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        BTreeSet::from([
+            "lp:lex.mami.homo",
+            "lp:lex.papi.primary",
+            "lp:lex.pupo.distinct"
+        ])
+    );
+    let primary = vitems
+        .iter()
+        .find(|v| v["lp_id"] == "lp:lex.papi.primary")
+        .unwrap();
+    assert_eq!(primary["canonical_display"], "ぱぴ");
+    let confs = primary["confusables"].as_array().unwrap();
+    assert_eq!(confs.len(), 1);
+    assert_eq!(confs[0]["sibling_lp_id"], "lp:lex.pupo.distinct");
+
+    // NB-2: raw staged production_contrast with leading/trailing whitespace fails closed.
+    let staged_pad = tmp.path().join("staged_pad");
+    let mut pad_pack = minimal_unratified_content_pack();
+    pad_pack["learning_points"] = json!([make_vocab_lp(
+        "lp:lex.papi.padded",
+        "  Padded cue  ",
+        json!([]),
+        json!([make_sent(
+            "st:s.pad/intro",
+            "intro",
+            "lp:lex.papi.padded",
+            "ぱぴ",
+            "ぱぴ"
+        )])
+    )]);
+    write_minimal_staged_pack(&staged_pad, "synth", &pad_pack);
+    let out_pad = tmp.path().join("out_pad.json");
+    let res_pad = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_pad.to_str().unwrap(),
+            "--out",
+            out_pad.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    let stderr = assert_fail_closed_single_line(&res_pad, "padded_vocab_prose");
+    assert!(
+        stderr.contains("prose mutation detected on vocab item"),
+        "expected raw prose hash mismatch, got {stderr:?}"
     );
 }

@@ -565,6 +565,14 @@ fn vocab_leak_detector_and_no_back_to_back_vocab_after_mode_switch() {
     leaky_hint.hint_cues = vec!["Contains sym.lp.v.n5.lex_01".to_string()];
     assert!(leaky_hint.has_pre_close_leak());
 
+    let mut leaky_sib = vocab.items[0].clone();
+    leaky_sib.prompt_token = "Cue leaking SYM.LP.V.N5.LEX_02".to_string();
+    assert!(leaky_sib.has_pre_close_leak());
+
+    let mut leaky_sib_hint = vocab.items[0].clone();
+    leaky_sib_hint.hint_cues = vec!["Hint leaking sym.lp.v.n5.lex_02".to_string()];
+    assert!(leaky_sib_hint.has_pre_close_leak());
+
     // Switching from VocabStandalone to MixedInterleaved immediately after a vocab deal
     // must deal a contextual sentence rather than a second back-to-back vocab turn.
     let engine = CoreEngine::new(symbolic_smoke_catalog()).with_vocab_catalog(vocab);

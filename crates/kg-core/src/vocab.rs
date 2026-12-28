@@ -64,13 +64,14 @@ impl VocabItemSpec {
     }
 
     /// Returns `true` if `prompt_token` or any pre-close `hint_cues` entry discloses a
-    /// hidden answer surface, reading, canonical display, confusable surface, `lp_id`,
-    /// or `vocab_item_id` (case-insensitive and surface-normalized).
+    /// hidden answer surface, reading, canonical display, confusable surface or `sibling_lp_id`,
+    /// `lp_id`, or `vocab_item_id` (case-insensitive and surface-normalized).
     pub fn has_pre_close_leak(&self) -> bool {
         let secrets: Vec<(String, String)> = self
             .all_secret_tokens()
             .into_iter()
             .chain([self.lp_id.as_str(), self.vocab_item_id.as_str()])
+            .chain(self.confusables.iter().map(|c| c.sibling_lp_id.as_str()))
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(|s| (s.to_ascii_lowercase(), normalize_vocab_surface(s)))
