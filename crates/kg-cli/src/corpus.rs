@@ -43,6 +43,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::pack_compiler::{build_pack_to_file, BuildPackOptions};
 
+#[path = "mistake_export.rs"]
+mod mistake_export;
+
 #[derive(Debug, Args)]
 pub struct CorpusArgs {
     #[command(subcommand)]
@@ -287,6 +290,9 @@ pub enum CorpusCommand {
         #[arg(long, value_name = "PATH")]
         vocab_manifest: Option<PathBuf>,
     },
+
+    /// Export aggregated, strictly PII-free unexplained learner mistakes from `.redb` stores.
+    ExportMistakes(mistake_export::ExportMistakesArgs),
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -422,6 +428,9 @@ pub fn run(args: CorpusArgs) -> Result<()> {
             dispositions_dir.as_deref(),
             vocab_manifest.as_deref(),
         ),
+        CorpusCommand::ExportMistakes(export_args) => {
+            mistake_export::run_export_mistakes(export_args)
+        }
     }
 }
 

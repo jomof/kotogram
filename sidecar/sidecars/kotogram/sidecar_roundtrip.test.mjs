@@ -21,6 +21,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -1765,6 +1766,74 @@ rl.on('line', (line) => {
       const postReset = await bridge.call('profile.summary', { emitHealStderr: true });
       assert.equal(postReset.result.ok, true);
       assert.equal(bridge.status().spawnCount, 2);
+    } finally {
+      await bridge.close();
+      assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
+    }
+  });
+
+  test('resetStore() archives learner.redb into <dataDir>/archive/learner-*.redb without overwriting and restarts at rev 0', async () => {
+    const scratch = makeScratchDir('kg-reset-archive-');
+    const dataDir = join(scratch, 'data');
+    const dbPath = join(resolve(dataDir), 'learner.redb');
+    const archiveDir = join(resolve(dataDir), 'archive');
+
+    const bridge = new KgRpcBridge({
+      binaryPath: KG_BIN,
+      dataDir,
+      profileId: 'archive-user',
+    });
+
+    try {
+      const next1 = await bridge.call('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+      });
+      assert.equal(next1.result.session_rev, 1);
+      assert.equal(existsSync(dbPath), true);
+      const firstBytes = readFileSync(dbPath);
+      assert.ok(firstBytes.length > 0, 'learner.redb must be non-empty before reset');
+
+      await bridge.resetStore();
+      assert.equal(existsSync(dbPath), false, 'active learner.redb must be moved out on reset');
+      assert.equal(existsSync(archiveDir), true, 'archive directory must be created');
+
+      const archivesAfterFirst = readdirSync(archiveDir).filter((name) =>
+        /^learner-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z(?:-\d{3}(?:-\d+)?)?\.redb$/.test(name)
+      );
+      assert.equal(archivesAfterFirst.length, 1);
+      const firstArchivePath = join(archiveDir, archivesAfterFirst[0]);
+      const firstArchiveStat = statSync(firstArchivePath);
+      assert.ok(firstArchiveStat.isFile() && firstArchiveStat.size > 0);
+      const firstArchiveBytes = readFileSync(firstArchivePath);
+      assert.equal(firstArchiveBytes.length, firstArchiveStat.size);
+
+      // Restart cleanly at rev 0, make a new event, and reset again in the same second without overwrite.
+      const resumed = await bridge.call('session.resume', { session_id: 'local-main' });
+      assert.equal(resumed.result.session_rev, 0);
+      const next2 = await bridge.call('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+      });
+      assert.equal(next2.result.session_rev, 1);
+
+      await bridge.resetStore();
+      const archivesAfterSecond = readdirSync(archiveDir).filter((name) =>
+        /^learner-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z(?:-\d{3}(?:-\d+)?)?\.redb$/.test(name)
+      );
+      assert.equal(
+        archivesAfterSecond.length,
+        2,
+        'consecutive resets must preserve both archive files without overwriting'
+      );
+      for (const name of archivesAfterSecond) {
+        assert.ok(statSync(join(archiveDir, name)).size > 0);
+      }
+
+      const resumedAfterSecond = await bridge.call('session.resume', { session_id: 'local-main' });
+      assert.equal(resumedAfterSecond.result.session_rev, 0);
     } finally {
       await bridge.close();
       assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);

@@ -7,7 +7,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -399,7 +399,7 @@ export class KgRpcBridge {
       }
       this.#failQueued(new Error('kg rpc bridge restarting'));
       await this.#stopChildOnly();
-      rmSync(this.#dbPath, { force: true });
+      this.#archiveStore();
       rmSync(`${this.#dbPath}.bak`, { force: true });
       this.#schemaHealedOnce = false;
       this.#lastError = null;
@@ -410,6 +410,27 @@ export class KgRpcBridge {
       }
       releaseReset();
     }
+  }
+
+  #archiveStore() {
+    if (!existsSync(this.#dbPath)) {
+      return;
+    }
+    const archiveDir = join(dirname(this.#dbPath), 'archive');
+    mkdirSync(archiveDir, { recursive: true });
+    const now = new Date();
+    const stamp = now.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
+    let candidate = join(archiveDir, `learner-${stamp}.redb`);
+    if (existsSync(candidate)) {
+      const ms = String(now.getUTCMilliseconds()).padStart(3, '0');
+      candidate = join(archiveDir, `learner-${stamp}-${ms}.redb`);
+      let seq = 1;
+      while (existsSync(candidate)) {
+        candidate = join(archiveDir, `learner-${stamp}-${ms}-${seq}.redb`);
+        seq += 1;
+      }
+    }
+    renameSync(this.#dbPath, candidate);
   }
 
   #stopChildOnly() {

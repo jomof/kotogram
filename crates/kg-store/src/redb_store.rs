@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
@@ -102,6 +102,18 @@ impl RedbEventStore {
         let store = Self { db, config };
         store.init_tables()?;
         Ok(store)
+    }
+
+    /// Open an existing file-backed `redb` learner database read-only outside any Git repository
+    /// without creating missing files or running write transactions.
+    pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        let path = path.as_ref();
+        ensure_outside_git_repo(path)?;
+        let db = Database::open(path)?;
+        Ok(Self {
+            db,
+            config: StoreConfig::default(),
+        })
     }
 
     /// Create an ephemeral in-memory `redb` store (for hermetic unit/integration tests).
@@ -248,6 +260,34 @@ impl RedbEventStore {
         }
         write_txn.commit()?;
         Ok(())
+    }
+
+    /// Enumerate all distinct `profile_id`s present in `learner_events` in sorted order.
+    pub fn list_profiles(&self) -> Result<Vec<String>, StoreError> {
+        let read_txn = self.db.begin_read()?;
+        let events_tbl = read_txn.open_table(EVENTS_TABLE)?;
+        let mut profiles = BTreeSet::new();
+        for item in events_tbl.iter()? {
+            let (k, _) = item?;
+            profiles.insert(k.value().0.to_owned());
+        }
+        Ok(profiles.into_iter().collect())
+    }
+
+    /// Read all append-only events across every profile in `learner_events`, grouped by `profile_id`.
+    pub fn read_all_events(&self) -> Result<BTreeMap<String, Vec<StoredEvent>>, StoreError> {
+        let read_txn = self.db.begin_read()?;
+        let events_tbl = read_txn.open_table(EVENTS_TABLE)?;
+        let mut by_profile: BTreeMap<String, Vec<StoredEvent>> = BTreeMap::new();
+        for item in events_tbl.iter()? {
+            let (k, v) = item?;
+            let ev: StoredEvent = serde_json::from_slice(v.value())?;
+            by_profile
+                .entry(k.value().0.to_owned())
+                .or_default()
+                .push(ev);
+        }
+        Ok(by_profile)
     }
 
     /// Delete ONLY a profile's checkpoint (useful in tests to prove delta/full replay parity).
