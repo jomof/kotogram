@@ -13,9 +13,9 @@ use kg_core::{
     VocabItemSpec, grade_vocab_input, symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
-    EvidenceKind as GradeEvidenceKind, GradeSession, LpId as GradeLpId, LpSpanBinding, Realization,
-    RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus, SlotId, SlotSpec,
-    TurnOutcome,
+    EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial, LpId as GradeLpId,
+    LpSpanBinding, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
+    SessionStatus, SlotId, SlotSpec, TurnOutcome,
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
@@ -729,6 +729,7 @@ pub struct CoreSessionEngine {
     selector_config: SelectorConfig,
     interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
+    host_partials: BTreeMap<String, Vec<HostStemPartial>>,
     prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
@@ -804,6 +805,7 @@ impl CoreSessionEngine {
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
+            host_partials: BTreeMap::new(),
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
@@ -843,6 +845,7 @@ impl CoreSessionEngine {
         let mut prompts = Vec::with_capacity(pack.items.len());
         let mut core_lattices = BTreeMap::new();
         let mut lattices = BTreeMap::new();
+        let mut host_partials = BTreeMap::new();
         let mut pack_meta = BTreeMap::new();
         let mut lp_labels = BTreeMap::new();
         let mut placement_inputs = Vec::with_capacity(pack.items.len());
@@ -893,6 +896,9 @@ impl CoreSessionEngine {
             });
 
             core_lattices.insert(prompt_id, item.lattice.clone());
+            if !item.slot_host_partials.is_empty() {
+                host_partials.insert(item.id.clone(), item.slot_host_partials);
+            }
             lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
             pack_meta.insert(
                 item.id,
@@ -948,6 +954,7 @@ impl CoreSessionEngine {
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
+            host_partials,
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
@@ -1104,8 +1111,25 @@ impl CoreSessionEngine {
     }
 
     fn new_active_turn(&self, turn_id: String, prompt_id: &str) -> Option<ActiveTurn> {
+        self.new_active_turn_inner(turn_id, prompt_id, true)
+    }
+
+    fn new_active_turn_inner(
+        &self,
+        turn_id: String,
+        prompt_id: &str,
+        allow_host_partials: bool,
+    ) -> Option<ActiveTurn> {
         let (lattice, ordered_slots) = self.lattices.get(prompt_id)?;
-        let session = GradeSession::new(lattice.clone()).ok()?;
+        let partials = if allow_host_partials {
+            self.host_partials
+                .get(prompt_id)
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let session = GradeSession::with_host_partials(lattice.clone(), partials).ok()?;
         Some(ActiveTurn {
             turn_id,
             prompt_id: prompt_id.to_owned(),
@@ -1562,8 +1586,11 @@ impl CoreSessionEngine {
                                 run.apply_deal(&deal, ev.server_timestamp_ms);
                             }
                             if !deal.is_vocab_standalone
-                                && let Some(mut turn) = self
-                                    .new_active_turn(deal.turn_id.clone(), &deal.prompt_or_vocab_id)
+                                && let Some(mut turn) = self.new_active_turn_inner(
+                                    deal.turn_id.clone(),
+                                    &deal.prompt_or_vocab_id,
+                                    false,
+                                )
                             {
                                 turn.origin_mode = DealMode::Placement;
                                 turn.in_teach_card = false;

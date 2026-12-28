@@ -345,6 +345,18 @@ fn default_true() -> bool {
     true
 }
 
+/// Optional host-stem partial-placement metadata for a merged host+particle slot
+/// (e.g. placing bare noun `友達` / `ともだち` while leaving its bound particle blank).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct HostStemPartial {
+    pub slot_id: SlotId,
+    /// Accepted NFC host-only surfaces (e.g. `["ともだち", "友達"]`).
+    pub host_surfaces: Vec<String>,
+    /// Canonical display for the placed host stem before the particle is filled.
+    pub host_display: String,
+}
+
 /// Multi-slot (including discontinuous) LP span binding.
 ///
 /// For discontinuous constructions such as `[Clause]と言っても過言ではない`,
@@ -410,6 +422,10 @@ pub enum LatticeValidationError {
         slot_id: SlotId,
         realization_id: RealizationId,
         surface: String,
+    },
+    /// Invalid host-stem partial-placement metadata.
+    InvalidHostPartial {
+        slot_id: SlotId,
     },
 }
 
@@ -599,6 +615,49 @@ impl RealizationLattice {
             }
         }
 
+        Ok(())
+    }
+
+    /// Validate optional [`HostStemPartial`] entries against this lattice.
+    pub fn validate_host_partials(
+        &self,
+        host_partials: &[HostStemPartial],
+    ) -> Result<(), LatticeValidationError> {
+        for partial in host_partials {
+            let Some(slot) = self.slots.iter().find(|s| s.id == partial.slot_id) else {
+                return Err(LatticeValidationError::InvalidHostPartial {
+                    slot_id: partial.slot_id.clone(),
+                });
+            };
+            let disp = partial.host_display.trim();
+            if disp.is_empty() || is_bare_particle(disp) || partial.host_surfaces.is_empty() {
+                return Err(LatticeValidationError::InvalidHostPartial {
+                    slot_id: partial.slot_id.clone(),
+                });
+            }
+            for surf in &partial.host_surfaces {
+                let s = surf.trim();
+                if s.is_empty() || is_bare_particle(s) {
+                    return Err(LatticeValidationError::InvalidHostPartial {
+                        slot_id: partial.slot_id.clone(),
+                    });
+                }
+            }
+            let has_compatible_real = slot.realizations.iter().any(|real| {
+                !real.is_contrast_near_miss
+                    && real.accepted_surfaces.iter().any(|rs| {
+                        partial.host_surfaces.iter().any(|hs| {
+                            let h = hs.trim();
+                            rs.len() > h.len() && rs.starts_with(h)
+                        })
+                    })
+            });
+            if !has_compatible_real {
+                return Err(LatticeValidationError::InvalidHostPartial {
+                    slot_id: partial.slot_id.clone(),
+                });
+            }
+        }
         Ok(())
     }
 

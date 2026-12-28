@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    AdjudicationTicket, CreditTier, EvidenceKind, FeedbackCode, GradeSession,
+    AdjudicationTicket, CreditTier, EvidenceKind, FeedbackCode, GradeSession, HostStemPartial,
     LatticeValidationError, LpId, RealizationLattice, SlotId, TurnResult,
 };
 
@@ -19,6 +19,15 @@ impl WasmGradeSession {
     pub fn new(lattice: RealizationLattice) -> Result<Self, LatticeValidationError> {
         Ok(Self {
             session: GradeSession::new(lattice)?,
+        })
+    }
+
+    pub fn with_host_partials(
+        lattice: RealizationLattice,
+        host_partials: Vec<HostStemPartial>,
+    ) -> Result<Self, LatticeValidationError> {
+        Ok(Self {
+            session: GradeSession::with_host_partials(lattice, host_partials)?,
         })
     }
 
@@ -107,5 +116,57 @@ mod tests {
                 .get(&LpId::new("lp:lex:kinou")),
             Some(&EvidenceKind::UnaidedCorrect)
         );
+    }
+
+    #[test]
+    fn wasm_grade_session_supports_host_partials() {
+        let lattice = RealizationLattice {
+            lattice_id: "symbolic_fixture:wasm_host_partial".to_string(),
+            is_symbolic_fixture: true,
+            register_policy: RegisterPolicy::Any,
+            terminal_punctuation: "。".to_string(),
+            slots: vec![SlotSpec {
+                id: SlotId::new("s0_obj"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r_obj"),
+                    accepted_surfaces: vec!["ともだちを".to_string(), "友達を".to_string()],
+                    canonical_display: "ともだちを".to_string(),
+                    register: None,
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![LpId::new("lp:gram.wo.direct-object")],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            }],
+            ordering: vec![],
+            lp_bindings: vec![],
+        };
+        let partials = vec![HostStemPartial {
+            slot_id: SlotId::new("s0_obj"),
+            host_surfaces: vec!["ともだち".to_string(), "友達".to_string()],
+            host_display: "ともだち".to_string(),
+        }];
+        let mut session =
+            WasmGradeSession::with_host_partials(lattice, partials).expect("valid host partial");
+        let r_guard = session.submit("を");
+        assert!(matches!(
+            r_guard.outcome,
+            crate::TurnOutcome::RejectedLoneFragment { .. }
+        ));
+        let r1 = session.submit("ともだち");
+        assert_eq!(r1.status, SessionStatus::InProgress);
+        assert_eq!(session.collapsed_partial(), "ともだち___");
+        let r2 = session.submit("を");
+        assert_eq!(r2.status, SessionStatus::Completed);
+        assert_eq!(session.collapsed_partial(), "ともだちを。");
+        assert!(!session.one_shot_complete());
+        assert_eq!(session.credit_tier(), CreditTier::IterativePartial);
     }
 }

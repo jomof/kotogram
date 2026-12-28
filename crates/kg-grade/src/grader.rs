@@ -23,8 +23,8 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
-    EvidenceRecord, LatticeValidationError, LpId, Realization, RealizationId, RealizationLattice,
-    Register, RegisterPolicy, SlotId, SlotSpec,
+    EvidenceRecord, HostStemPartial, LatticeValidationError, LpId, Realization, RealizationId,
+    RealizationLattice, Register, RegisterPolicy, SlotId, SlotSpec,
 };
 
 /// Current lifecycle status of a grading session.
@@ -330,10 +330,12 @@ pub struct AuditEntry {
 #[derive(Debug, Clone)]
 pub struct GradeSession {
     lattice: RealizationLattice,
+    host_partials: BTreeMap<SlotId, Vec<HostStemPartial>>,
     status: SessionStatus,
     turn_count: u32,
     partial_fill_turns: u32,
     filled_slots: BTreeMap<SlotId, FilledSlot>,
+    partial_hosts: BTreeMap<SlotId, HostStemPartial>,
     locked_branches: BTreeMap<String, String>,
     hinted_slots: BTreeSet<SlotId>,
     errored_slots: BTreeSet<SlotId>,
@@ -359,13 +361,31 @@ const SCORE_PER_SLOT: u32 = 10;
 impl GradeSession {
     /// Validate the lattice and construct a fresh grading session.
     pub fn new(lattice: RealizationLattice) -> Result<Self, LatticeValidationError> {
+        Self::with_host_partials(lattice, Vec::new())
+    }
+
+    /// Validate the lattice and optional host-stem partial-placement specs, and construct a session.
+    pub fn with_host_partials(
+        lattice: RealizationLattice,
+        host_partials: Vec<HostStemPartial>,
+    ) -> Result<Self, LatticeValidationError> {
         lattice.validate()?;
+        lattice.validate_host_partials(&host_partials)?;
+        let mut by_slot: BTreeMap<SlotId, Vec<HostStemPartial>> = BTreeMap::new();
+        for partial in host_partials {
+            by_slot
+                .entry(partial.slot_id.clone())
+                .or_default()
+                .push(partial);
+        }
         Ok(Self {
             lattice,
+            host_partials: by_slot,
             status: SessionStatus::InProgress,
             turn_count: 0,
             partial_fill_turns: 0,
             filled_slots: BTreeMap::new(),
+            partial_hosts: BTreeMap::new(),
             locked_branches: BTreeMap::new(),
             hinted_slots: BTreeSet::new(),
             errored_slots: BTreeSet::new(),
@@ -468,6 +488,10 @@ impl GradeSession {
 
     pub fn filled_slots(&self) -> &BTreeMap<SlotId, FilledSlot> {
         &self.filled_slots
+    }
+
+    pub fn partial_hosts(&self) -> &BTreeMap<SlotId, HostStemPartial> {
+        &self.partial_hosts
     }
 
     pub fn lattice(&self) -> &RealizationLattice {
@@ -594,6 +618,11 @@ impl GradeSession {
         for slot in ordered {
             if let Some(filled) = self.filled_slots.get(&slot.id) {
                 placed_fragments.push(filled.canonical_display.clone());
+            } else if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                placed_fragments.push(partial.host_display.clone());
+                if !slot.optional {
+                    more_needed = true;
+                }
             } else if !slot.optional {
                 more_needed = true;
             }
@@ -635,6 +664,12 @@ impl GradeSession {
                     in_missing_run = false;
                 }
                 rendered.push_str(&filled.canonical_display);
+            } else if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                if in_missing_run {
+                    rendered.push_str("___");
+                }
+                rendered.push_str(&partial.host_display);
+                in_missing_run = true;
             } else if !slot.optional {
                 in_missing_run = true;
             }
@@ -654,12 +689,19 @@ impl GradeSession {
         let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
         ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
 
-        let mut parts = Vec::new();
+        let mut parts: Vec<String> = Vec::new();
         for slot in ordered {
             if let Some(filled) = self.filled_slots.get(&slot.id) {
-                parts.push(filled.canonical_display.as_str());
+                parts.push(filled.canonical_display.clone());
+            } else if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                let placeholder = if slot.placeholder.is_empty() {
+                    "＿＿"
+                } else {
+                    slot.placeholder.as_str()
+                };
+                parts.push(format!("{}{}", partial.host_display, placeholder));
             } else if !slot.optional {
-                parts.push(slot.placeholder.as_str());
+                parts.push(slot.placeholder.clone());
             }
         }
         let mut rendered = parts.join(" ");
@@ -893,34 +935,94 @@ impl GradeSession {
             if self.filled_slots.contains_key(&slot.id) {
                 continue;
             }
+            let placed_partial = self.partial_hosts.get(&slot.id);
             for real in &slot.realizations {
+                if let Some(partial) = placed_partial {
+                    if !realization_compatible_with_partial(real, partial) {
+                        continue;
+                    }
+                }
                 if realization_matches_surface(real, normalized) {
                     matching_candidates.push((slot.id.clone(), real.clone()));
                 }
             }
         }
-        if matching_candidates.is_empty() {
-            return None;
+        if !matching_candidates.is_empty() {
+            return Some(self.resolve_single_slot_candidates(matching_candidates));
         }
 
+        // Check suffix completion on slots that already have a placed host stem.
+        let mut suffix_candidates: Vec<(SlotId, Realization)> = Vec::new();
+        for slot in &self.lattice.slots {
+            if self.filled_slots.contains_key(&slot.id) {
+                continue;
+            }
+            let Some(placed_partial) = self.partial_hosts.get(&slot.id) else {
+                continue;
+            };
+            for real in &slot.realizations {
+                if realization_matches_partial_suffix(real, placed_partial, normalized) {
+                    suffix_candidates.push((slot.id.clone(), real.clone()));
+                }
+            }
+        }
+        if !suffix_candidates.is_empty() {
+            return Some(self.resolve_single_slot_candidates(suffix_candidates));
+        }
+
+        // Check host-stem partial placement on completely open slots.
+        if !self.host_partials.is_empty() {
+            let compact_input = compact_for_match(normalized);
+            if !compact_input.is_empty() {
+                for slot in &self.lattice.slots {
+                    if self.filled_slots.contains_key(&slot.id)
+                        || self.partial_hosts.contains_key(&slot.id)
+                    {
+                        continue;
+                    }
+                    if let Some(partials) = self.host_partials.get(&slot.id) {
+                        if let Some(partial) = partials
+                            .iter()
+                            .find(|p| partial_matches_compact(p, &compact_input))
+                        {
+                            return Some(self.commit_turn_steps(
+                                Vec::new(),
+                                vec![(slot.id.clone(), partial.clone())],
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        None
+    }
+
+    fn resolve_single_slot_candidates(
+        &mut self,
+        matching_candidates: Vec<(SlotId, Realization)>,
+    ) -> TurnResult {
         // Prefer a valid fillable realization compatible with policy & locked branches first.
         for (slot_id, real) in &matching_candidates {
             if real.is_contrast_near_miss {
                 continue;
             }
             if self.check_policy_and_branches(slot_id, real).is_ok() {
-                return Some(self.commit_fills(vec![(slot_id.clone(), real.clone())]));
+                return self.commit_fills(vec![(slot_id.clone(), real.clone())]);
             }
         }
 
         // Otherwise report the first structured rejection (contrast, register mismatch, or branch lock).
-        let (slot_id, real) = matching_candidates.into_iter().next()?;
+        let (slot_id, real) = matching_candidates
+            .into_iter()
+            .next()
+            .expect("non-empty candidates");
         if real.is_contrast_near_miss {
-            return Some(self.apply_contrast_near_miss_rejection(vec![(slot_id, real)]));
+            return self.apply_contrast_near_miss_rejection(vec![(slot_id, real)]);
         }
 
         match self.check_policy_and_branches(&slot_id, &real) {
-            Err(rejection) => Some(self.apply_branch_or_register_rejection(rejection)),
+            Err(rejection) => self.apply_branch_or_register_rejection(rejection),
             Ok(()) => unreachable!("compatible candidate already returned above"),
         }
     }
@@ -930,21 +1032,21 @@ impl GradeSession {
             return None;
         }
 
-        // Segment across all lattice slots (already-filled + open) so retyping a full or
-        // partial sentence after an earlier fill succeeds cleanly when the already-filled
-        // slots remain consistent with their committed realizations/branches. Pure
-        // already-filled sequences (zero open slots) are deferred to `try_filled_slot_match`.
+        // Segment across all lattice slots (already-filled + partially-placed + open) so
+        // retyping a full or partial sentence after an earlier fill succeeds cleanly when
+        // already-settled slots remain consistent with their committed realizations/branches.
         let compact = compact_for_match(normalized);
         if compact.is_empty() {
             return None;
         }
-        let mut results: Vec<Vec<(SlotId, Realization)>> = Vec::new();
+        let mut results: Vec<Vec<MultiStep>> = Vec::new();
         let mut used = BTreeSet::new();
         let mut current = Vec::new();
-        segment_multi_slot(
+        self.segment_multi_slot(
             &compact,
             &self.lattice.slots,
             false,
+            true,
             &mut used,
             &mut current,
             &mut results,
@@ -952,32 +1054,37 @@ impl GradeSession {
 
         let mut first_ordering_err: Option<(SlotId, SlotId)> = None;
         let mut first_policy_err: Option<PolicyOrBranchRejection> = None;
+        let mut partial_fallback: Option<Vec<MultiStep>> = None;
 
-        // 1. Prefer a fillable segmentation (covering >= 1 open slot) that satisfies DAG
-        //    ordering, RegisterPolicy, mutual branch consistency, and filled-slot consistency.
+        // 1. Prefer a 0-partial-host fillable segmentation (covering >= 1 new fill) that
+        //    satisfies DAG ordering, RegisterPolicy, and branch/filled consistency.
         for seq in results {
-            if !seq
-                .iter()
-                .any(|(sid, _)| !self.filled_slots.contains_key(sid))
-            {
+            if !self.seq_has_new_work(&seq) {
                 continue;
             }
-            if let Err((before, after)) = self.check_linear_ordering(&seq) {
+            let new_partial_count = self.seq_new_partial_count(&seq);
+            let step_slots = step_slot_ids(&seq);
+            if let Err((before, after)) = self.check_linear_ordering(&step_slots) {
                 if first_ordering_err.is_none() {
                     first_ordering_err = Some((before, after));
                 }
                 continue;
             }
-            match self.check_sequence_policy_and_branches(&seq) {
+            let full_seq = full_steps(&seq);
+            match self.check_sequence_policy_and_branches(&full_seq) {
                 Ok(()) => {
-                    let new_fills: Vec<(SlotId, Realization)> = seq
-                        .into_iter()
-                        .filter(|(sid, _)| !self.filled_slots.contains_key(sid))
-                        .collect();
-                    return Some(self.commit_fills(new_fills));
+                    if new_partial_count == 0 {
+                        let new_fills: Vec<(SlotId, Realization)> = full_seq
+                            .into_iter()
+                            .filter(|(sid, _)| !self.filled_slots.contains_key(sid))
+                            .collect();
+                        return Some(self.commit_fills(new_fills));
+                    } else if partial_fallback.is_none() {
+                        partial_fallback = Some(seq);
+                    }
                 }
                 Err(rej) => {
-                    if first_policy_err.is_none() {
+                    if new_partial_count == 0 && first_policy_err.is_none() {
                         first_policy_err = Some(rej);
                     }
                 }
@@ -988,50 +1095,51 @@ impl GradeSession {
             return Some(self.apply_branch_or_register_rejection(rej));
         }
 
-        // 2. If no ordered fillable segmentation matched, check segmentations containing
-        //    one or more contrast near-misses. Rejected turns are atomic (no valid slots
-        //    are committed and unrelated open slots stay untainted, matching register/branch
-        //    and ordering rejections).
+        // 2. Check segmentations containing contrast near-misses BEFORE accepting any
+        //    partial-host fallback, so a contrast near-miss is never bypassed by splitting.
         let has_any_contrast = self
             .lattice
             .slots
             .iter()
             .any(|s| s.realizations.iter().any(|r| r.is_contrast_near_miss));
         if has_any_contrast {
-            let mut contrast_results: Vec<Vec<(SlotId, Realization)>> = Vec::new();
+            let mut contrast_results: Vec<Vec<MultiStep>> = Vec::new();
             used.clear();
             current.clear();
-            segment_multi_slot(
+            self.segment_multi_slot(
                 &compact,
                 &self.lattice.slots,
                 true,
+                false,
                 &mut used,
                 &mut current,
                 &mut contrast_results,
             );
             let mut first_contrast_policy_err: Option<PolicyOrBranchRejection> = None;
             for seq in contrast_results {
-                if !seq.iter().any(|(_, r)| r.is_contrast_near_miss)
-                    || !seq
+                let full_seq = full_steps(&seq);
+                if !full_seq.iter().any(|(_, r)| r.is_contrast_near_miss)
+                    || !full_seq
                         .iter()
                         .any(|(sid, _)| !self.filled_slots.contains_key(sid))
                 {
                     continue;
                 }
-                if let Err((before, after)) = self.check_linear_ordering(&seq) {
+                let step_slots = step_slot_ids(&seq);
+                if let Err((before, after)) = self.check_linear_ordering(&step_slots) {
                     if first_ordering_err.is_none() {
                         first_ordering_err = Some((before, after));
                     }
                     continue;
                 }
-                let non_contrast: Vec<(SlotId, Realization)> = seq
+                let non_contrast: Vec<(SlotId, Realization)> = full_seq
                     .iter()
                     .filter(|(_, r)| !r.is_contrast_near_miss)
                     .cloned()
                     .collect();
                 match self.check_sequence_policy_and_branches(&non_contrast) {
                     Ok(()) => {
-                        let misses: Vec<(SlotId, Realization)> = seq
+                        let misses: Vec<(SlotId, Realization)> = full_seq
                             .into_iter()
                             .filter(|(_, r)| r.is_contrast_near_miss)
                             .collect();
@@ -1047,6 +1155,28 @@ impl GradeSession {
             if let Some(rej) = first_contrast_policy_err {
                 return Some(self.apply_branch_or_register_rejection(rej));
             }
+        }
+
+        if let Some(seq) = partial_fallback {
+            let mut new_fills = Vec::new();
+            let mut new_partials = Vec::new();
+            for step in seq {
+                match step {
+                    MultiStep::Full(sid, real) => {
+                        if !self.filled_slots.contains_key(&sid) {
+                            new_fills.push((sid, real));
+                        }
+                    }
+                    MultiStep::PartialHost(sid, partial) => {
+                        if !self.filled_slots.contains_key(&sid)
+                            && !self.partial_hosts.contains_key(&sid)
+                        {
+                            new_partials.push((sid, partial));
+                        }
+                    }
+                }
+            }
+            return Some(self.commit_turn_steps(new_fills, new_partials));
         }
 
         if let Some((before, after)) = first_ordering_err {
@@ -1068,7 +1198,15 @@ impl GradeSession {
     }
 
     fn commit_fills(&mut self, fills: Vec<(SlotId, Realization)>) -> TurnResult {
-        let mut filled_ids = Vec::with_capacity(fills.len());
+        self.commit_turn_steps(fills, Vec::new())
+    }
+
+    fn commit_turn_steps(
+        &mut self,
+        fills: Vec<(SlotId, Realization)>,
+        new_partials: Vec<(SlotId, HostStemPartial)>,
+    ) -> TurnResult {
+        let mut filled_ids = Vec::with_capacity(fills.len() + new_partials.len());
         let mut turn_evidence = BTreeMap::new();
         let mut feedback = Vec::new();
         let mut score_delta = 0u32;
@@ -1076,6 +1214,7 @@ impl GradeSession {
         let mut any_alternate = false;
 
         for (slot_id, real) in fills {
+            self.partial_hosts.remove(&slot_id);
             let had_prior_error = self.errored_slots.contains(&slot_id);
             let had_hint = self.hinted_slots.contains(&slot_id);
             let had_feedback_taint = self.feedback_tainted_slots.contains(&slot_id);
@@ -1195,6 +1334,16 @@ impl GradeSession {
             }
         }
 
+        for (slot_id, partial) in new_partials {
+            if self.errored_slots.contains(&slot_id)
+                || self.feedback_tainted_slots.contains(&slot_id)
+            {
+                any_repaired = true;
+            }
+            self.partial_hosts.insert(slot_id.clone(), partial);
+            filled_ids.push(slot_id);
+        }
+
         // Resolve multi-slot / discontinuous LP span bindings once ALL required slots are filled.
         for binding in self.lattice.lp_bindings.clone() {
             let all_filled = binding
@@ -1249,7 +1398,8 @@ impl GradeSession {
             .slots
             .iter()
             .filter(|s| !s.optional)
-            .all(|s| self.filled_slots.contains_key(&s.id));
+            .all(|s| self.filled_slots.contains_key(&s.id))
+            && self.partial_hosts.is_empty();
 
         if all_required_filled {
             self.status = SessionStatus::Completed;
@@ -1503,9 +1653,9 @@ impl GradeSession {
         Ok(())
     }
 
-    fn check_linear_ordering(&self, seq: &[(SlotId, Realization)]) -> Result<(), (SlotId, SlotId)> {
+    fn check_linear_ordering(&self, seq: &[SlotId]) -> Result<(), (SlotId, SlotId)> {
         let mut pos = BTreeMap::new();
-        for (idx, (sid, _)) in seq.iter().enumerate() {
+        for (idx, sid) in seq.iter().enumerate() {
             pos.insert(sid, idx);
         }
         // Compute transitive reachability in the DAG so ordering constraints like
@@ -1514,7 +1664,7 @@ impl GradeSession {
         for edge in &self.lattice.ordering {
             adj.entry(&edge.before).or_default().push(&edge.after);
         }
-        for (idx_b, (sid_b, _)) in seq.iter().enumerate() {
+        for (idx_b, sid_b) in seq.iter().enumerate() {
             let mut visited = BTreeSet::new();
             let mut stack = vec![sid_b];
             while let Some(curr) = stack.pop() {
@@ -1704,7 +1854,7 @@ impl GradeSession {
     }
 
     fn try_filled_slot_match(&mut self, normalized: &str) -> Option<TurnResult> {
-        if self.filled_slots.is_empty() {
+        if self.filled_slots.is_empty() && self.partial_hosts.is_empty() {
             return None;
         }
         let compact = compact_for_match(normalized);
@@ -1715,6 +1865,19 @@ impl GradeSession {
         let mut first_contrast: Option<(SlotId, Realization)> = None;
 
         for slot in &self.lattice.slots {
+            if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                if partial_matches_compact(partial, &compact) {
+                    let slot_id = slot.id.clone();
+                    return Some(self.make_result(
+                        TurnOutcome::AlreadyFilledNoOp {
+                            slot_id: slot_id.clone(),
+                        },
+                        vec![FeedbackCode::AlreadyFilledNoOp { slot_id }],
+                        BTreeMap::new(),
+                        0,
+                    ));
+                }
+            }
             let Some(existing) = self.filled_slots.get(&slot.id) else {
                 continue;
             };
@@ -1749,30 +1912,34 @@ impl GradeSession {
             }
         }
 
-        // Also catch re-submission of a multi-slot sequence consisting purely of already-filled slots.
-        let filled_specs: Vec<SlotSpec> = self
+        // Also catch re-submission of a multi-slot sequence consisting purely of
+        // already-filled or already-host-placed slots.
+        let settled_specs: Vec<SlotSpec> = self
             .lattice
             .slots
             .iter()
-            .filter(|s| self.filled_slots.contains_key(&s.id))
+            .filter(|s| {
+                self.filled_slots.contains_key(&s.id) || self.partial_hosts.contains_key(&s.id)
+            })
             .cloned()
             .collect();
-        if filled_specs.len() >= 2 {
+        if settled_specs.len() >= 2 {
             let mut used = BTreeSet::new();
             let mut current = Vec::new();
-            let mut matches = Vec::new();
-            segment_multi_slot(
+            let mut matches: Vec<Vec<MultiStep>> = Vec::new();
+            self.segment_multi_slot_settled_only(
                 &compact,
-                &filled_specs,
+                &settled_specs,
                 false,
                 &mut used,
                 &mut current,
                 &mut matches,
             );
             for seq in matches {
-                match self.check_sequence_policy_and_branches(&seq) {
+                let full_seq = full_steps(&seq);
+                match self.check_sequence_policy_and_branches(&full_seq) {
                     Ok(()) => {
-                        let slot_id = seq[0].0.clone();
+                        let slot_id = step_slot_ids(&seq)[0].clone();
                         return Some(self.make_result(
                             TurnOutcome::AlreadyFilledNoOp {
                                 slot_id: slot_id.clone(),
@@ -1791,33 +1958,34 @@ impl GradeSession {
             }
 
             if first_policy_err.is_none()
-                && filled_specs
+                && settled_specs
                     .iter()
                     .any(|s| s.realizations.iter().any(|r| r.is_contrast_near_miss))
             {
-                let mut contrast_matches = Vec::new();
+                let mut contrast_matches: Vec<Vec<MultiStep>> = Vec::new();
                 used.clear();
                 current.clear();
-                segment_multi_slot(
+                self.segment_multi_slot_settled_only(
                     &compact,
-                    &filled_specs,
+                    &settled_specs,
                     true,
                     &mut used,
                     &mut current,
                     &mut contrast_matches,
                 );
                 for seq in contrast_matches {
-                    if !seq.iter().any(|(_, r)| r.is_contrast_near_miss) {
+                    let full_seq = full_steps(&seq);
+                    if !full_seq.iter().any(|(_, r)| r.is_contrast_near_miss) {
                         continue;
                     }
-                    let non_contrast: Vec<(SlotId, Realization)> = seq
+                    let non_contrast: Vec<(SlotId, Realization)> = full_seq
                         .iter()
                         .filter(|(_, r)| !r.is_contrast_near_miss)
                         .cloned()
                         .collect();
                     match self.check_sequence_policy_and_branches(&non_contrast) {
                         Ok(()) => {
-                            let misses: Vec<(SlotId, Realization)> = seq
+                            let misses: Vec<(SlotId, Realization)> = full_seq
                                 .into_iter()
                                 .filter(|(_, r)| r.is_contrast_near_miss)
                                 .collect();
@@ -1840,6 +2008,243 @@ impl GradeSession {
             return Some(self.apply_contrast_near_miss_rejection(vec![miss]));
         }
         None
+    }
+
+    fn seq_has_new_work(&self, seq: &[MultiStep]) -> bool {
+        seq.iter().any(|step| match step {
+            MultiStep::Full(sid, _) => !self.filled_slots.contains_key(sid),
+            MultiStep::PartialHost(sid, _) => {
+                !self.filled_slots.contains_key(sid) && !self.partial_hosts.contains_key(sid)
+            }
+        })
+    }
+
+    fn seq_new_partial_count(&self, seq: &[MultiStep]) -> usize {
+        seq.iter()
+            .filter(|step| {
+                matches!(
+                    step,
+                    MultiStep::PartialHost(sid, _)
+                        if !self.filled_slots.contains_key(sid)
+                            && !self.partial_hosts.contains_key(sid)
+                )
+            })
+            .count()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn segment_multi_slot(
+        &self,
+        remaining: &str,
+        slots: &[SlotSpec],
+        include_contrast: bool,
+        allow_new_partials: bool,
+        used: &mut BTreeSet<SlotId>,
+        current: &mut Vec<MultiStep>,
+        out: &mut Vec<Vec<MultiStep>>,
+    ) {
+        if remaining.is_empty() {
+            if current.len() >= 2 {
+                out.push(current.clone());
+            }
+            return;
+        }
+        for slot in slots {
+            if used.contains(&slot.id) {
+                continue;
+            }
+            let placed_partial = self.partial_hosts.get(&slot.id);
+            for real in &slot.realizations {
+                if real.is_contrast_near_miss && !include_contrast {
+                    continue;
+                }
+                if let Some(partial) = placed_partial {
+                    if !realization_compatible_with_partial(real, partial) {
+                        continue;
+                    }
+                }
+                let mut seen_lengths: Vec<usize> = Vec::new();
+                for surf in &real.accepted_surfaces {
+                    let candidate = compact_for_match(surf);
+                    if !candidate.is_empty()
+                        && !seen_lengths.contains(&candidate.len())
+                        && remaining.starts_with(&candidate)
+                    {
+                        seen_lengths.push(candidate.len());
+                        used.insert(slot.id.clone());
+                        current.push(MultiStep::Full(slot.id.clone(), real.clone()));
+                        self.segment_multi_slot(
+                            &remaining[candidate.len()..],
+                            slots,
+                            include_contrast,
+                            allow_new_partials,
+                            used,
+                            current,
+                            out,
+                        );
+                        current.pop();
+                        used.remove(&slot.id);
+                    }
+                    if let Some(partial) = placed_partial {
+                        for host_surf in &partial.host_surfaces {
+                            let host_compact = compact_for_match(host_surf);
+                            if let Some(suffix) = candidate.strip_prefix(&host_compact) {
+                                if !suffix.is_empty()
+                                    && !seen_lengths.contains(&suffix.len())
+                                    && remaining.starts_with(suffix)
+                                {
+                                    seen_lengths.push(suffix.len());
+                                    used.insert(slot.id.clone());
+                                    current.push(MultiStep::Full(slot.id.clone(), real.clone()));
+                                    self.segment_multi_slot(
+                                        &remaining[suffix.len()..],
+                                        slots,
+                                        include_contrast,
+                                        allow_new_partials,
+                                        used,
+                                        current,
+                                        out,
+                                    );
+                                    current.pop();
+                                    used.remove(&slot.id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(partial) = placed_partial {
+                let mut seen_lengths: Vec<usize> = Vec::new();
+                for host_surf in &partial.host_surfaces {
+                    let candidate = compact_for_match(host_surf);
+                    if !candidate.is_empty()
+                        && !seen_lengths.contains(&candidate.len())
+                        && remaining.starts_with(&candidate)
+                    {
+                        seen_lengths.push(candidate.len());
+                        used.insert(slot.id.clone());
+                        current.push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
+                        self.segment_multi_slot(
+                            &remaining[candidate.len()..],
+                            slots,
+                            include_contrast,
+                            allow_new_partials,
+                            used,
+                            current,
+                            out,
+                        );
+                        current.pop();
+                        used.remove(&slot.id);
+                    }
+                }
+            } else if allow_new_partials
+                && !include_contrast
+                && !self.filled_slots.contains_key(&slot.id)
+            {
+                if let Some(partials) = self.host_partials.get(&slot.id) {
+                    let mut seen_lengths: Vec<usize> = Vec::new();
+                    for partial in partials {
+                        for host_surf in &partial.host_surfaces {
+                            let candidate = compact_for_match(host_surf);
+                            if !candidate.is_empty()
+                                && !seen_lengths.contains(&candidate.len())
+                                && remaining.starts_with(&candidate)
+                            {
+                                seen_lengths.push(candidate.len());
+                                used.insert(slot.id.clone());
+                                current
+                                    .push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
+                                self.segment_multi_slot(
+                                    &remaining[candidate.len()..],
+                                    slots,
+                                    include_contrast,
+                                    allow_new_partials,
+                                    used,
+                                    current,
+                                    out,
+                                );
+                                current.pop();
+                                used.remove(&slot.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn segment_multi_slot_settled_only(
+        &self,
+        remaining: &str,
+        slots: &[SlotSpec],
+        include_contrast: bool,
+        used: &mut BTreeSet<SlotId>,
+        current: &mut Vec<MultiStep>,
+        out: &mut Vec<Vec<MultiStep>>,
+    ) {
+        if remaining.is_empty() {
+            if current.len() >= 2 {
+                out.push(current.clone());
+            }
+            return;
+        }
+        for slot in slots {
+            if used.contains(&slot.id) {
+                continue;
+            }
+            if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                let mut seen_lengths: Vec<usize> = Vec::new();
+                for host_surf in &partial.host_surfaces {
+                    let candidate = compact_for_match(host_surf);
+                    if !candidate.is_empty()
+                        && !seen_lengths.contains(&candidate.len())
+                        && remaining.starts_with(&candidate)
+                    {
+                        seen_lengths.push(candidate.len());
+                        used.insert(slot.id.clone());
+                        current.push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
+                        self.segment_multi_slot_settled_only(
+                            &remaining[candidate.len()..],
+                            slots,
+                            include_contrast,
+                            used,
+                            current,
+                            out,
+                        );
+                        current.pop();
+                        used.remove(&slot.id);
+                    }
+                }
+                continue;
+            }
+            for real in &slot.realizations {
+                if real.is_contrast_near_miss && !include_contrast {
+                    continue;
+                }
+                let mut seen_lengths: Vec<usize> = Vec::new();
+                for surf in &real.accepted_surfaces {
+                    let candidate = compact_for_match(surf);
+                    if !candidate.is_empty()
+                        && !seen_lengths.contains(&candidate.len())
+                        && remaining.starts_with(&candidate)
+                    {
+                        seen_lengths.push(candidate.len());
+                        used.insert(slot.id.clone());
+                        current.push(MultiStep::Full(slot.id.clone(), real.clone()));
+                        self.segment_multi_slot_settled_only(
+                            &remaining[candidate.len()..],
+                            slots,
+                            include_contrast,
+                            used,
+                            current,
+                            out,
+                        );
+                        current.pop();
+                        used.remove(&slot.id);
+                    }
+                }
+            }
+        }
     }
 
     /// Prompt-independent lone-fragment classification by token class (UX #17):
@@ -1938,6 +2343,66 @@ fn realization_matches_surface(real: &Realization, normalized_input: &str) -> bo
     })
 }
 
+fn partial_matches_compact(partial: &HostStemPartial, compact_input: &str) -> bool {
+    partial.host_surfaces.iter().any(|surf| {
+        let compact_surf = compact_for_match(surf);
+        !compact_surf.is_empty() && compact_surf == compact_input
+    })
+}
+
+fn realization_compatible_with_partial(real: &Realization, partial: &HostStemPartial) -> bool {
+    real.accepted_surfaces.iter().any(|surf| {
+        let compact_surf = compact_for_match(surf);
+        partial.host_surfaces.iter().any(|host_surf| {
+            let compact_host = compact_for_match(host_surf);
+            !compact_host.is_empty() && compact_surf.starts_with(&compact_host)
+        })
+    })
+}
+
+fn realization_matches_partial_suffix(
+    real: &Realization,
+    partial: &HostStemPartial,
+    normalized_input: &str,
+) -> bool {
+    let compact_input = compact_for_match(normalized_input);
+    if compact_input.is_empty() {
+        return false;
+    }
+    real.accepted_surfaces.iter().any(|surf| {
+        let compact_surf = compact_for_match(surf);
+        partial.host_surfaces.iter().any(|host_surf| {
+            let compact_host = compact_for_match(host_surf);
+            compact_surf
+                .strip_prefix(&compact_host)
+                .is_some_and(|suffix| !suffix.is_empty() && suffix == compact_input)
+        })
+    })
+}
+
+#[derive(Clone)]
+enum MultiStep {
+    Full(SlotId, Realization),
+    PartialHost(SlotId, HostStemPartial),
+}
+
+fn step_slot_ids(seq: &[MultiStep]) -> Vec<SlotId> {
+    seq.iter()
+        .map(|s| match s {
+            MultiStep::Full(sid, _) | MultiStep::PartialHost(sid, _) => sid.clone(),
+        })
+        .collect()
+}
+
+fn full_steps(seq: &[MultiStep]) -> Vec<(SlotId, Realization)> {
+    seq.iter()
+        .filter_map(|s| match s {
+            MultiStep::Full(sid, real) => Some((sid.clone(), real.clone())),
+            MultiStep::PartialHost(..) => None,
+        })
+        .collect()
+}
+
 fn first_branch_diff(
     locked: &BTreeMap<String, String>,
     attempted: &BTreeMap<String, String>,
@@ -1955,52 +2420,4 @@ fn first_branch_diff(
         }
     }
     unreachable!("first_branch_diff called on equal maps")
-}
-
-fn segment_multi_slot(
-    remaining: &str,
-    slots: &[SlotSpec],
-    include_contrast: bool,
-    used: &mut BTreeSet<SlotId>,
-    current: &mut Vec<(SlotId, Realization)>,
-    out: &mut Vec<Vec<(SlotId, Realization)>>,
-) {
-    if remaining.is_empty() {
-        if current.len() >= 2 {
-            out.push(current.clone());
-        }
-        return;
-    }
-    for slot in slots {
-        if used.contains(&slot.id) {
-            continue;
-        }
-        for real in &slot.realizations {
-            if real.is_contrast_near_miss && !include_contrast {
-                continue;
-            }
-            let mut seen_lengths: Vec<usize> = Vec::new();
-            for surf in &real.accepted_surfaces {
-                let candidate = compact_for_match(surf);
-                if !candidate.is_empty()
-                    && !seen_lengths.contains(&candidate.len())
-                    && remaining.starts_with(&candidate)
-                {
-                    seen_lengths.push(candidate.len());
-                    used.insert(slot.id.clone());
-                    current.push((slot.id.clone(), real.clone()));
-                    segment_multi_slot(
-                        &remaining[candidate.len()..],
-                        slots,
-                        include_contrast,
-                        used,
-                        current,
-                        out,
-                    );
-                    current.pop();
-                    used.remove(&slot.id);
-                }
-            }
-        }
-    }
 }

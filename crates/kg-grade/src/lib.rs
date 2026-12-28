@@ -19,7 +19,7 @@ pub use grader::{
 };
 pub use types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
-    EvidenceRecord, FixtureKind, LatticeValidationError, LpId, LpSpanBinding, OrderingConstraint,
-    Realization, RealizationId, RealizationLattice, Register, RegisterFormality, RegisterPolicy,
-    SlotId, SlotSpec, BARE_PARTICLES,
+    EvidenceRecord, FixtureKind, HostStemPartial, LatticeValidationError, LpId, LpSpanBinding,
+    OrderingConstraint, Realization, RealizationId, RealizationLattice, Register,
+    RegisterFormality, RegisterPolicy, SlotId, SlotSpec, BARE_PARTICLES,
 };

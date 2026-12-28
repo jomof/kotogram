@@ -25,9 +25,9 @@ use kg_core::{
 };
 use kg_corpus::obligations::is_unratified_edition_id;
 use kg_grade::{
-    is_bare_particle, EvidenceKind, GradeSession, LpId, LpSpanBinding, OrderingConstraint,
-    Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus,
-    SlotId, SlotSpec, TurnOutcome,
+    is_bare_particle, EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding,
+    OrderingConstraint, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
+    SessionStatus, SlotId, SlotSpec, TurnOutcome,
 };
 use kg_rpc::{
     is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments, split_ruby_segments,
@@ -88,6 +88,41 @@ const REGISTER_ROLES: &[&str] = &[
     "PRED.TE",
     "PRED.GIVE",
     "ASK.PRED",
+    "COP",
+    "NEG.COP",
+    "DENY",
+    "CLOSE",
+];
+
+const NOMINAL_PARTICLES: &[&str] = &[
+    "を", "が", "は", "に", "で", "へ", "と", "も", "の", "から", "まで", "より",
+];
+
+const NON_NOUN_SUFFIX_ROLES: &[&str] = &[
+    "QUOTE.P", "QUOTE.TO", "COND.MO", "Q", "ASK.Q", "SFP", "COP", "NEG.COP",
+];
+
+const NON_NOUN_HOST_ROLES: &[&str] = &[
+    "PRED",
+    "PRED.STEM",
+    "PRED.TE",
+    "PRED.POL",
+    "PRED.PAST",
+    "PRED.IRU",
+    "PRED.PASS",
+    "PRED.GIVE",
+    "IMP",
+    "V",
+    "VERB",
+    "ASK",
+    "ASK.PRED",
+    "QUOTE",
+    "QUOTE.PRED",
+    "QUOTE.COP",
+    "COND.TE",
+    "COND.COP",
+    "COND.IRU",
+    "NEG",
     "COP",
     "NEG.COP",
     "DENY",
@@ -187,6 +222,8 @@ pub struct CompiledPackItem {
     pub answer_ruby: Vec<RubySegment>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slot_host_partials: Vec<HostStemPartial>,
     pub lattice: RealizationLattice,
 }
 
@@ -886,7 +923,8 @@ pub fn compile_staged_dir(
             );
 
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
-            let (lattice, slot_ruby) = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            let (lattice, slot_ruby, slot_host_partials) =
+                build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
             let support_lps = extract_sentence_support_lps(sent, lid)?;
             let hint = make_hint(&entry.source_lp, sent)?;
             let hint_ruby = prose_ruby_table
@@ -913,6 +951,7 @@ pub fn compile_staged_dir(
                 answer: sent.japanese.clone(),
                 answer_ruby: sentence_ruby_segments(sent),
                 slot_ruby,
+                slot_host_partials,
                 lattice,
             };
             items.push(item);
@@ -1161,8 +1200,9 @@ fn verify_exclusion_integrity(
 }
 
 fn verify_canonical_submission(item: &CompiledPackItem, input: &str, label: &str) -> Result<()> {
-    let mut session = GradeSession::new(item.lattice.clone())
-        .map_err(|err| anyhow!("failed to initialize GradeSession for {}: {err:?}", item.id))?;
+    let mut session =
+        GradeSession::with_host_partials(item.lattice.clone(), item.slot_host_partials.clone())
+            .map_err(|err| anyhow!("failed to initialize GradeSession for {}: {err:?}", item.id))?;
     let turn = session.submit(input);
     if turn.status != SessionStatus::Completed {
         bail!(
@@ -1229,10 +1269,13 @@ fn count_false_near_miss_completions(
                 continue;
             }
             for surf in &real.accepted_surfaces {
-                let mut single_session =
-                    GradeSession::new(item.lattice.clone()).map_err(|err| {
-                        anyhow!("GradeSession init failed for {} NM check: {err:?}", item.id)
-                    })?;
+                let mut single_session = GradeSession::with_host_partials(
+                    item.lattice.clone(),
+                    item.slot_host_partials.clone(),
+                )
+                .map_err(|err| {
+                    anyhow!("GradeSession init failed for {} NM check: {err:?}", item.id)
+                })?;
                 let single_turn = single_session.submit(surf);
                 if single_turn.status == SessionStatus::Completed
                     || matches!(single_turn.outcome, TurnOutcome::Filled { .. })
@@ -1249,7 +1292,11 @@ fn count_false_near_miss_completions(
                     }
                 }
                 full_nm.push_str(&item.lattice.terminal_punctuation);
-                let mut full_session = GradeSession::new(item.lattice.clone()).map_err(|err| {
+                let mut full_session = GradeSession::with_host_partials(
+                    item.lattice.clone(),
+                    item.slot_host_partials.clone(),
+                )
+                .map_err(|err| {
                     anyhow!(
                         "GradeSession init failed for {} full-NM check: {err:?}",
                         item.id
@@ -1265,7 +1312,11 @@ fn count_false_near_miss_completions(
 
     for nm in raw_near_misses {
         for candidate in [&nm.japanese, &nm.reading] {
-            let mut session = GradeSession::new(item.lattice.clone()).map_err(|err| {
+            let mut session = GradeSession::with_host_partials(
+                item.lattice.clone(),
+                item.slot_host_partials.clone(),
+            )
+            .map_err(|err| {
                 anyhow!(
                     "GradeSession init failed for {} raw-NM check: {err:?}",
                     item.id
@@ -2019,6 +2070,32 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
                         seg.text
                     );
                 }
+            }
+        }
+    }
+    for partial in &item.slot_host_partials {
+        let Some(segs) = item.slot_ruby.get(&partial.host_display) else {
+            bail!(
+                "{}: missing slot_ruby entry for host_display {:?}",
+                item.id,
+                partial.host_display
+            );
+        };
+        if segs.is_empty() {
+            bail!(
+                "{}: empty slot_ruby entry for host_display {:?}",
+                item.id,
+                partial.host_display
+            );
+        }
+        for seg in segs {
+            if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+                bail!(
+                    "{}: slot_ruby {:?} emitted kanji without reading in {:?}",
+                    item.id,
+                    partial.host_display,
+                    seg.text
+                );
             }
         }
     }
@@ -2912,12 +2989,47 @@ fn push_opposite_register_realization(
     Ok(true)
 }
 
+fn is_noun_particle_host_group(group: &[&StagedSlot]) -> bool {
+    if group.len() < 2 {
+        return false;
+    }
+    let host = group[0];
+    if NON_NOUN_HOST_ROLES.contains(&host.slot.as_str())
+        || host.slot.starts_with("PRED")
+        || host.slot.starts_with("QUOTE")
+        || host.slot.starts_with("COND")
+        || host.slot.ends_with(".TE")
+        || host.slot.ends_with(".STEM")
+        || host.slot.ends_with(".PRED")
+        || host.slot.ends_with(".COP")
+        || is_bare_particle(&host.text)
+        || is_bare_particle(&host.reading)
+        || host
+            .lps
+            .iter()
+            .chain(host.form_lps.iter())
+            .any(|lp| lp.starts_with("lp:morph.") || lp == "lp:gram.ni-saishite.on-occasion")
+    {
+        return false;
+    }
+    group[1..].iter().all(|sl| {
+        NOMINAL_PARTICLES.contains(&sl.text.as_str())
+            && !NON_NOUN_SUFFIX_ROLES.contains(&sl.slot.as_str())
+    })
+}
+
+type BuiltLattice = (
+    RealizationLattice,
+    BTreeMap<String, Vec<RubySegment>>,
+    Vec<HostStemPartial>,
+);
+
 fn build_lattice(
     lp_id: &str,
     source_lp: &StagedLp,
     sent: &StagedSentence,
     nms_for_sent: &[NormalizedNearMiss],
-) -> Result<(RealizationLattice, BTreeMap<String, Vec<RubySegment>>)> {
+) -> Result<BuiltLattice> {
     let jp = &sent.japanese;
     let term_punct = match jp.chars().last() {
         Some(ch @ ('。' | '？' | '！')) => ch.to_string(),
@@ -3122,6 +3234,13 @@ fn build_lattice(
         })
         .collect();
 
+    let mut host_partial_candidates: Vec<(usize, &StagedSlot)> = Vec::new();
+    for (idx, g) in groups.iter().enumerate() {
+        if !group_is_optional[idx] && is_noun_particle_host_group(g) {
+            host_partial_candidates.push((idx, g[0]));
+        }
+    }
+
     for (alt_idx, alt) in sent.valid_alternatives.iter().enumerate() {
         let agroups = merge_slots(&alt.slots, &alt.japanese);
         if agroups.len() != groups.len() {
@@ -3212,6 +3331,9 @@ fn build_lattice(
         slots_out[k].realizations.push(alt_real);
         seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
         all_valid_surfaces.extend(cand_surfs);
+        if !group_is_optional[k] && is_noun_particle_host_group(&agroups[k]) {
+            host_partial_candidates.push((k, agroups[k][0]));
+        }
     }
 
     let opp_dir = opposite_register_direction(sent, policy_kind, is_min_politeness, canon_reg);
@@ -3358,6 +3480,62 @@ fn build_lattice(
         });
     }
 
+    let mut slot_host_partials: Vec<HostStemPartial> = Vec::new();
+    let mut seen_host_keys: BTreeSet<(usize, String)> = BTreeSet::new();
+    let mut seen_host_surfaces: BTreeSet<String> = BTreeSet::new();
+    for (slot_idx, host_sl) in host_partial_candidates {
+        let host_read = host_sl.reading.trim();
+        let host_text = host_sl.text.trim();
+        if host_read.is_empty()
+            || host_text.is_empty()
+            || is_bare_particle(host_read)
+            || is_bare_particle(host_text)
+        {
+            continue;
+        }
+        let mut host_surfaces = Vec::new();
+        for s in [host_read, host_text] {
+            if !host_surfaces.iter().any(|existing| existing == s) {
+                host_surfaces.push(s.to_owned());
+            }
+        }
+        if host_surfaces.iter().any(|s| {
+            all_valid_surfaces.contains(s)
+                || seen_nm_surfaces.contains(s)
+                || seen_opp_surfaces.contains(s)
+                || seen_host_surfaces.contains(s)
+        }) {
+            continue;
+        }
+        let has_compatible_real = slots_out[slot_idx].realizations.iter().any(|real| {
+            !real.is_contrast_near_miss
+                && real.accepted_surfaces.iter().any(|rs| {
+                    host_surfaces
+                        .iter()
+                        .any(|hs| rs.len() > hs.len() && rs.starts_with(hs.as_str()))
+                })
+        });
+        if !has_compatible_real {
+            continue;
+        }
+        if !seen_host_keys.insert((slot_idx, host_read.to_owned())) {
+            continue;
+        }
+        insert_slot_ruby(
+            &mut slot_ruby,
+            host_read,
+            group_ruby_segments(&[host_sl]),
+            &sent.id,
+            true,
+        )?;
+        seen_host_surfaces.extend(host_surfaces.iter().cloned());
+        slot_host_partials.push(HostStemPartial {
+            slot_id: slots_out[slot_idx].id.clone(),
+            host_surfaces,
+            host_display: host_read.to_owned(),
+        });
+    }
+
     Ok((
         RealizationLattice {
             lattice_id: format!("preview:{}", sent.id),
@@ -3369,6 +3547,7 @@ fn build_lattice(
             lp_bindings,
         },
         slot_ruby,
+        slot_host_partials,
     ))
 }
 

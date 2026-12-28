@@ -3175,7 +3175,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "83c449a3ce32eda70d10a8effbc514af0acf93e3f8f9e2ba208c9c7e1b987ed7"
+        "5af83f391ee99922e8a012d982cbcecdd575a22a8bdc58deff5e1b64415dbe55"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3211,7 +3211,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "c52339ec16693128aad3d89e405bd405d461aec9e5420feb449f7e5e753ac784"
+        "debe13939c8017d8622f43038a33b23aa3c3293aaa8ecbacdfb151a8e63cf5cf"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3837,4 +3837,380 @@ fn build_pack_with_prose_ruby_occurrence_aware_blocks_unused_override() {
             { "text": "." }
         ])
     );
+}
+
+#[test]
+fn noun_partial_slot_yobu_delayed1_e2e_resume_idempotency_and_placement_guard() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("compiled-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+    let yobu_item = items
+        .iter()
+        .find(|it| it["id"] == "st:lex.yobu.call/delayed_1")
+        .expect("st:lex.yobu.call/delayed_1 in compiled pack")
+        .clone();
+
+    let mut mini_item = yobu_item.clone();
+    if let Some(obj) = mini_item.as_object_mut() {
+        obj.remove("support_lps");
+        obj.remove("prereq_lps");
+        obj.remove("prereq_any_of");
+    }
+    let mini_pack = json!({
+        "schema": pack_doc["schema"],
+        "edition_id": pack_doc["edition_id"],
+        "rubric_eligible": false,
+        "author": pack_doc["author"],
+        "rubric_points": 0,
+        "labels": pack_doc["labels"],
+        "items": [mini_item],
+    });
+    let mini_path = tmp.path().join("yobu-mini.json");
+    fs::write(&mini_path, serde_json::to_vec(&mini_pack).unwrap()).unwrap();
+
+    // 1. Bare particle BEFORE noun rejected, `tomodachi` places 友達 with zero particle leak,
+    //    idempotent replay matches, SIGKILL/restart `session.resume` restores partial noun,
+    //    and `を` finishes the slot with iterative partial credit (NOT one-shot full credit).
+    let db_part = tmp.path().join("yobu-partial.redb");
+    let req_apply_noun = Uuid::new_v4();
+    let r_part_1 = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_part.to_str().unwrap(),
+            "--profile",
+            "yobu-partial",
+            "--engine",
+            "core",
+            "--pack",
+            mini_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "を" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "attempt.apply",
+                "params": { "request_id": req_apply_noun, "session_rev": 3, "session_id": "s1", "input": "tomodachi" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "attempt.apply",
+                "params": { "request_id": req_apply_noun, "session_rev": 3, "session_id": "s1", "input": "tomodachi" }
+            }),
+        ],
+    );
+    assert_eq!(r_part_1[2]["result"]["accepted"], false);
+    assert_eq!(
+        r_part_1[2]["result"]["feedback_code"],
+        "REJECT_LONE_FRAGMENT"
+    );
+
+    let apply_noun = &r_part_1[3]["result"];
+    assert_eq!(apply_noun["accepted"], true);
+    assert_eq!(apply_noun["status"], "in_progress");
+    assert_eq!(apply_noun["more_needed"], true);
+    assert_eq!(apply_noun["feedback_code"], "SLOT_FILLED");
+    assert_eq!(apply_noun["placed_fragments"], json!(["ともだち"]));
+    assert_eq!(apply_noun["collapsed_partial"], "___ともだち___");
+    assert_eq!(
+        apply_noun["placed_fragments_ruby"],
+        json!([[{ "text": "友達", "reading": "ともだち" }]])
+    );
+    let serialized_noun = serde_json::to_string(apply_noun).unwrap();
+    assert!(
+        !serialized_noun.contains('を') && !serialized_noun.contains("呼びました"),
+        "pre-close partial response leaked particle or answer: {serialized_noun}"
+    );
+    // Idempotent replay with same request_id returns identical payload with idempotent_replay: true.
+    let mut replay_expected = apply_noun.clone();
+    replay_expected["idempotent_replay"] = json!(true);
+    assert_eq!(r_part_1[4]["result"], replay_expected);
+
+    // Reopen fresh process against same .redb and verify `session.resume` + completion via `を`.
+    let r_part_2 = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_part.to_str().unwrap(),
+            "--profile",
+            "yobu-partial",
+            "--engine",
+            "core",
+            "--pack",
+            mini_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 6,
+                "method": "session.resume",
+                "params": { "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1", "input": "を" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 8,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 5, "session_id": "s1", "input": "きのう" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 9,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 6, "session_id": "s1", "input": "呼びました" }
+            }),
+        ],
+    );
+    let resumed = &r_part_2[0]["result"]["active_prompt"];
+    assert_eq!(resumed["placed_fragments"], json!(["ともだち"]));
+    assert_eq!(resumed["collapsed_partial"], "___ともだち___");
+    assert_eq!(
+        resumed["placed_fragments_ruby"],
+        json!([[{ "text": "友達", "reading": "ともだち" }]])
+    );
+
+    let finish_slot = &r_part_2[1]["result"];
+    assert_eq!(finish_slot["accepted"], true);
+    assert_eq!(finish_slot["placed_fragments"], json!(["ともだちを"]));
+    assert_eq!(finish_slot["collapsed_partial"], "___ともだちを___");
+
+    let final_partial = &r_part_2[3]["result"];
+    assert_eq!(final_partial["completed"], true);
+    assert_eq!(final_partial["one_shot_complete"], false);
+    assert_eq!(final_partial["credit_tier"], "iterative_partial");
+
+    // 2. Typing full chunk `ともだちを` after placing `ともだち` also completes the slot.
+    let db_retype = tmp.path().join("yobu-retype.redb");
+    let r_retype = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_retype.to_str().unwrap(),
+            "--profile",
+            "yobu-retype",
+            "--engine",
+            "core",
+            "--pack",
+            mini_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "ともだち" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 3, "session_id": "s1", "input": "ともだちを" }
+            }),
+        ],
+    );
+    assert_eq!(r_retype[3]["result"]["accepted"], true);
+    assert_eq!(
+        r_retype[3]["result"]["placed_fragments"],
+        json!(["ともだちを"])
+    );
+
+    // 3. Full sentence in one shot preserves full D9 one-shot credit.
+    let db_oneshot = tmp.path().join("yobu-oneshot.redb");
+    let r_oneshot = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_oneshot.to_str().unwrap(),
+            "--profile",
+            "yobu-oneshot",
+            "--engine",
+            "core",
+            "--pack",
+            mini_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "昨日友達を呼びました" }
+            }),
+        ],
+    );
+    assert_eq!(r_oneshot[2]["result"]["completed"], true);
+    assert_eq!(r_oneshot[2]["result"]["one_shot_complete"], true);
+    assert_eq!(r_oneshot[2]["result"]["credit_tier"], "full_one_shot");
+
+    // 4. DealMode::Placement rejects bare noun `ともだち` without particle (zero partial scaffolding).
+    let db_place = tmp.path().join("yobu-placement.redb");
+    let r_place = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_place.to_str().unwrap(),
+            "--profile",
+            "yobu-place",
+            "--engine",
+            "core",
+            "--pack",
+            mini_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "placement.start",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "ともだち" }
+            }),
+        ],
+    );
+    assert_eq!(r_place[0]["result"]["deal_mode"], "placement");
+    assert_eq!(r_place[1]["result"]["deal_mode"], "placement");
+    assert_eq!(r_place[1]["result"]["completed"], true);
+    assert_eq!(r_place[1]["result"]["accepted"], false);
+    assert_eq!(r_place[1]["result"]["placed_fragments"], json!([]));
+
+    // 5. Missing middle particle on `st:gram.ga.subject/intro` (`ともだちのみました`)
+    //    places BOTH `友達` and `飲みました`, leaving only `が` blank with zero leak.
+    let ga_item = items
+        .iter()
+        .find(|it| it["id"] == "st:gram.ga.subject/intro")
+        .expect("st:gram.ga.subject/intro in compiled pack")
+        .clone();
+    let mut ga_mini_item = ga_item;
+    if let Some(obj) = ga_mini_item.as_object_mut() {
+        obj.remove("support_lps");
+        obj.remove("prereq_lps");
+        obj.remove("prereq_any_of");
+    }
+    let ga_pack = json!({
+        "schema": pack_doc["schema"],
+        "edition_id": pack_doc["edition_id"],
+        "rubric_eligible": false,
+        "author": pack_doc["author"],
+        "rubric_points": 0,
+        "labels": pack_doc["labels"],
+        "items": [ga_mini_item],
+    });
+    let ga_path = tmp.path().join("ga-mini.json");
+    fs::write(&ga_path, serde_json::to_vec(&ga_pack).unwrap()).unwrap();
+    let db_ga = tmp.path().join("ga-partial.redb");
+    let r_ga = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_ga.to_str().unwrap(),
+            "--profile",
+            "ga-partial",
+            "--engine",
+            "core",
+            "--pack",
+            ga_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "tomodachinomimashita" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "が" }
+            }),
+        ],
+    );
+    let mid_res = &r_ga[1]["result"];
+    assert_eq!(mid_res["accepted"], true);
+    assert_eq!(mid_res["completed"], false);
+    assert_eq!(
+        mid_res["placed_fragments"],
+        json!(["ともだち", "のみました"])
+    );
+    assert_eq!(mid_res["collapsed_partial"], "ともだち___のみました");
+    let mid_serialized = serde_json::to_string(mid_res).unwrap();
+    assert!(
+        !mid_serialized.contains('が'),
+        "pre-close response leaked missing particle が: {mid_serialized}"
+    );
+    let done_ga = &r_ga[2]["result"];
+    assert_eq!(done_ga["completed"], true);
+    assert_eq!(done_ga["one_shot_complete"], false);
+    assert_eq!(done_ga["credit_tier"], "iterative_partial");
 }

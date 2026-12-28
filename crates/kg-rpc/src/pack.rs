@@ -6,7 +6,7 @@ use std::path::Path;
 
 use kg_contracts::{JlptBand, LpId, PromptId, VocabItemId};
 use kg_core::VocabItemSpec;
-use kg_grade::{RealizationLattice, RegisterPolicy};
+use kg_grade::{HostStemPartial, RealizationLattice, RegisterPolicy};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -370,6 +370,8 @@ pub struct PreviewPackItem {
     pub answer_ruby: Vec<RubySegment>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
+    #[serde(default)]
+    pub slot_host_partials: Vec<HostStemPartial>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -497,6 +499,9 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
             }
         }
         validate_lattice(&item.lattice)?;
+        item.lattice
+            .validate_host_partials(&item.slot_host_partials)
+            .map_err(|_| PackLoadError::InvalidLattice)?;
     }
 
     validate_vocab_items(&pack.vocab_items)?;
