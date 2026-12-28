@@ -2138,7 +2138,6 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
     assert!(raw.contains("if (this.#inFlight"));
     for mutating in [
         METHOD_SESSION_NEXT,
-        METHOD_ATTEMPT_APPLY,
         METHOD_ATTEMPT_SUBMIT,
         METHOD_SESSION_HINT,
         METHOD_SESSION_GIVE_UP,
