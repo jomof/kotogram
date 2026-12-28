@@ -406,6 +406,8 @@ struct StagedNearMiss {
     error_class: Option<String>,
     #[serde(default)]
     role: Option<String>,
+    #[serde(default)]
+    why: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -518,6 +520,9 @@ struct NormalizedNearMiss {
     reading: String,
     fails_lps: Vec<String>,
     role: Option<String>,
+    raw_role: Option<String>,
+    error_class: Option<String>,
+    why: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -1943,6 +1948,9 @@ fn extract_near_misses_for_lp(lp: &StagedLp) -> BTreeMap<String, Vec<NormalizedN
                         reading: nm.reading.clone(),
                         fails_lps: failed,
                         role,
+                        raw_role: nm.role.clone(),
+                        error_class: nm.error_class.clone(),
+                        why: nm.why.clone(),
                     });
             }
         } else {
@@ -1965,6 +1973,9 @@ fn extract_near_misses_for_lp(lp: &StagedLp) -> BTreeMap<String, Vec<NormalizedN
                 reading: nm.reading.clone(),
                 fails_lps: failed,
                 role: nm.role.clone(),
+                raw_role: nm.role.clone(),
+                error_class: nm.error_class.clone(),
+                why: nm.why.clone(),
             };
             for sid in applies {
                 nms_by_sid
@@ -2021,6 +2032,686 @@ fn insert_slot_ruby(
     }
     slot_ruby.insert(key.to_owned(), segs);
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OppositeRegisterDirection {
+    PoliteExpected,
+    CasualExactExpected,
+}
+
+fn opposite_register_direction(
+    sent: &StagedSentence,
+    policy_kind: &str,
+    is_min_politeness: bool,
+    canon_reg: Register,
+) -> Option<OppositeRegisterDirection> {
+    if policy_kind != "required" {
+        return None;
+    }
+    if matches!(
+        sent.register.politeness.as_deref(),
+        Some("polite_desu_masu" | "polite")
+    ) || matches!(
+        canon_reg,
+        Register::Polite | Register::Formal | Register::Kenjougo | Register::Sonkeigo
+    ) {
+        return Some(OppositeRegisterDirection::PoliteExpected);
+    }
+    if !is_min_politeness && matches!(canon_reg, Register::Casual | Register::Plain) {
+        return Some(OppositeRegisterDirection::CasualExactExpected);
+    }
+    None
+}
+
+fn is_register_mismatch_nm(nm: &NormalizedNearMiss) -> bool {
+    if nm.raw_role.as_deref() == Some("negative_invalid") {
+        return false;
+    }
+    if nm.error_class.as_deref() == Some("register") {
+        return true;
+    }
+    if nm.error_class.is_none() && nm.raw_role.as_deref() == Some("contrast_near_miss") {
+        if let Some(why) = nm.why.as_deref() {
+            let lower = why.to_ascii_lowercase();
+            return lower.contains("casual")
+                || lower.contains("politeness")
+                || lower.contains("wrong tone")
+                || lower.contains("too familiar")
+                || lower.contains("but polite");
+        }
+    }
+    false
+}
+
+fn has_soft_punct(s: &str) -> bool {
+    s.chars().any(|c| {
+        matches!(
+            c,
+            '。' | '！' | '？' | '.' | '!' | '?' | '、' | ',' | '「' | '」' | '『' | '』'
+        )
+    })
+}
+
+fn safe_slot_ruby(text: &str, reading: &str) -> Vec<RubySegment> {
+    let segs = split_ruby_segments(text, reading);
+    let invalid = segs.is_empty()
+        || segs
+            .iter()
+            .any(|seg| seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby));
+    if invalid {
+        split_ruby_segments(reading, reading)
+    } else {
+        segs
+    }
+}
+
+fn slot_has_lp(sl: &StagedSlot, substr: &str) -> bool {
+    sl.lps
+        .iter()
+        .chain(sl.form_lps.iter())
+        .any(|lp| lp.contains(substr))
+}
+
+fn slot_exact_lp(sl: &StagedSlot, exact: &str) -> bool {
+    sl.lps
+        .iter()
+        .chain(sl.form_lps.iter())
+        .any(|lp| lp == exact)
+}
+
+fn slot_lex_slug(sl: &StagedSlot) -> Option<&str> {
+    sl.lps.iter().chain(sl.form_lps.iter()).find_map(|lp| {
+        lp.strip_prefix("lp:lex.")
+            .and_then(|rest| rest.split('.').next())
+    })
+}
+
+const NON_I_ADJ_HIRAGANA_I: &[&str] = &[
+    "いっぱい",
+    "くらい",
+    "きれい",
+    "きらい",
+    "さいわい",
+    "せんせい",
+    "よてい",
+    "ぶたい",
+    "ていねい",
+    "しつれい",
+    "おねがい",
+    "まちがい",
+    "やさい",
+    "とけい",
+];
+
+fn is_i_adj_before_desu(core: &[&StagedSlot], idx: usize) -> bool {
+    let prev = core[idx];
+    if slot_has_lp(prev, "i-adj")
+        || slot_has_lp(prev, "desiderative-tai")
+        || slot_has_lp(prev, "nikui")
+        || slot_has_lp(prev, "yasui")
+        || slot_has_lp(prev, "kiwamarinai")
+    {
+        return true;
+    }
+    if prev.text.ends_with("くない")
+        || prev.text.ends_with("くなかった")
+        || prev.text.ends_with("かった")
+        || prev.text.ends_with("たい")
+        || prev.text.ends_with("にくい")
+        || prev.text.ends_with("やすい")
+        || prev.text.ends_with("極まりない")
+    {
+        return true;
+    }
+    prev.text.ends_with('い') && !NON_I_ADJ_HIRAGANA_I.contains(&prev.reading.as_str())
+}
+
+fn godan_i_to_plain(ch: char, kind: &str) -> Option<&'static str> {
+    let (nonpast, past, neg, negpast) = match ch {
+        'い' => ("う", "った", "わない", "わなかった"),
+        'き' => ("く", "いた", "かない", "かなかった"),
+        'ぎ' => ("ぐ", "いだ", "がない", "がなかった"),
+        'し' => ("す", "した", "さない", "さなかった"),
+        'ち' => ("つ", "った", "たない", "たなかった"),
+        'に' => ("ぬ", "んだ", "なない", "ななかった"),
+        'び' => ("ぶ", "んだ", "ばない", "ばなかった"),
+        'み' => ("む", "んだ", "まない", "まなかった"),
+        'り' => ("る", "った", "らない", "らなかった"),
+        _ => return None,
+    };
+    Some(match kind {
+        "nonpast" => nonpast,
+        "past" => past,
+        "neg" => neg,
+        "negpast" => negpast,
+        _ => return None,
+    })
+}
+
+fn polite_slot_to_casual(group: &[&StagedSlot]) -> Vec<(String, String)> {
+    let full_t = concat_texts(group);
+    let full_r = concat_readings(group);
+    let fixed = match full_t.as_str() {
+        "ありがとうございます" | "ありがとうございました" => {
+            Some(("ありがとう", "ありがとう"))
+        }
+        "おはようございます" => Some(("おはよう", "おはよう")),
+        "おやすみなさい" => Some(("おやすみ", "おやすみ")),
+        "ごめんなさい" => Some(("ごめん", "ごめん")),
+        "お願いします" => Some(("お願い", "おねがい")),
+        "すみません" | "すいません"
+            if group.last().is_some_and(|sl| {
+                matches!(sl.slot.as_str(), "APOL" | "CLOSE")
+                    || slot_exact_lp(sl, "lp:disc.sumimasen")
+            }) =>
+        {
+            Some(("ごめん", "ごめん"))
+        }
+        _ => None,
+    };
+    if let Some((t, r)) = fixed {
+        return vec![(t.to_owned(), r.to_owned())];
+    }
+
+    let mut core = group;
+    let mut trail = "";
+    if core.len() >= 2 && matches!(core[core.len() - 1].text.as_str(), "よ" | "ね") {
+        trail = core[core.len() - 1].text.as_str();
+        core = &core[..core.len() - 1];
+    } else if core.len() >= 2 && core[core.len() - 1].text == "か" {
+        let prev = core[core.len() - 2];
+        let verb_q = matches!(
+            prev.text.as_str(),
+            "ます" | "ました" | "ません" | "ませんでした"
+        ) || prev.text.ends_with("ます")
+            || prev.text.ends_with("ました")
+            || prev.text.ends_with("ません");
+        let iadj_q =
+            core.len() >= 3 && prev.text == "です" && is_i_adj_before_desu(core, core.len() - 3);
+        if verb_q || iadj_q {
+            core = &core[..core.len() - 1];
+        } else {
+            return Vec::new();
+        }
+    }
+
+    let ct = concat_texts(core);
+    let cr = concat_readings(core);
+
+    for (suf, rep) in [
+        ("ございます", "ある"),
+        ("ございました", "あった"),
+        ("いらっしゃいます", "いる"),
+        ("いらっしゃいました", "いた"),
+        ("おっしゃいます", "おっしゃる"),
+        ("おっしゃいました", "おっしゃった"),
+        ("くださいます", "くださる"),
+        ("くださいました", "くださった"),
+        ("なさいます", "なさる"),
+        ("なさいました", "なさった"),
+    ] {
+        if let (Some(pt), Some(pr)) = (ct.strip_suffix(suf), cr.strip_suffix(suf)) {
+            return vec![(format!("{pt}{rep}{trail}"), format!("{pr}{rep}{trail}"))];
+        }
+    }
+
+    for (suf, rep) in [("ありませんでした", "なかった"), ("ありません", "ない")]
+    {
+        if let (Some(pt), Some(pr)) = (ct.strip_suffix(suf), cr.strip_suffix(suf)) {
+            let is_aru_neg = pt.ends_with("では")
+                || pt.ends_with("じゃ")
+                || core
+                    .last()
+                    .is_some_and(|sl| slot_exact_lp(sl, "lp:exc.aru.negative"))
+                || core.iter().any(|sl| slot_has_lp(sl, "lp:lex.aru."))
+                || ct == suf;
+            if is_aru_neg {
+                return vec![(format!("{pt}{rep}{trail}"), format!("{pr}{rep}{trail}"))];
+            }
+        }
+    }
+
+    if core.len() >= 2 && core[core.len() - 1].text == "です" {
+        if let (Some(pt), Some(pr)) = (ct.strip_suffix("です"), cr.strip_suffix("です")) {
+            let cop = if is_i_adj_before_desu(core, core.len() - 2) {
+                ""
+            } else {
+                "だ"
+            };
+            return vec![(format!("{pt}{cop}{trail}"), format!("{pr}{cop}{trail}"))];
+        }
+    }
+    if core.len() >= 2
+        && core[core.len() - 1].text == "でした"
+        && !core[core.len() - 2].text.ends_with("ません")
+    {
+        if let (Some(pt), Some(pr)) = (ct.strip_suffix("でした"), cr.strip_suffix("でした")) {
+            if !is_i_adj_before_desu(core, core.len() - 2) {
+                return vec![(format!("{pt}だった{trail}"), format!("{pr}だった{trail}"))];
+            }
+        }
+    }
+
+    for (pol_suf, kind) in [
+        ("ませんでした", "negpast"),
+        ("ません", "neg"),
+        ("ました", "past"),
+        ("ます", "nonpast"),
+    ] {
+        if core.len() >= 2 && core[core.len() - 1].text == pol_suf {
+            let stem_sl = core[core.len() - 2];
+            let pol_sl = core[core.len() - 1];
+            let Some(stem_t) = ct.strip_suffix(pol_suf) else {
+                continue;
+            };
+            let Some(stem_r) = cr.strip_suffix(pol_suf) else {
+                continue;
+            };
+            if stem_t.is_empty() || stem_r.is_empty() {
+                continue;
+            }
+            if slot_exact_lp(stem_sl, "lp:lex.iku.go") {
+                if let (Some(bt), Some(br)) = (stem_t.strip_suffix('き'), stem_r.strip_suffix('き'))
+                {
+                    let rep = match kind {
+                        "nonpast" => "く",
+                        "past" => "った",
+                        "neg" => "かない",
+                        _ => "かなかった",
+                    };
+                    return vec![(format!("{bt}{rep}{trail}"), format!("{br}{rep}{trail}"))];
+                }
+            }
+            if slot_exact_lp(stem_sl, "lp:lex.itasu.do-humble") {
+                if let (Some(bt), Some(br)) =
+                    (stem_t.strip_suffix("いたし"), stem_r.strip_suffix("いたし"))
+                {
+                    let rep = match kind {
+                        "nonpast" => "する",
+                        "past" => "した",
+                        "neg" => "しない",
+                        _ => "しなかった",
+                    };
+                    return vec![(format!("{bt}{rep}{trail}"), format!("{br}{rep}{trail}"))];
+                }
+            }
+            let is_kuru_stem = (stem_sl.text == "来" && stem_sl.reading == "き")
+                || (stem_sl.text == "き"
+                    && (slot_has_lp(stem_sl, "irreg-kuru") || slot_has_lp(pol_sl, "irreg-kuru")));
+            if is_kuru_stem {
+                if let (Some(bt), Some(br)) = (
+                    stem_t.strip_suffix(stem_sl.text.as_str()),
+                    stem_r.strip_suffix(stem_sl.reading.as_str()),
+                ) {
+                    let (rep_t, rep_r) = match kind {
+                        "nonpast" => ("来る", "くる"),
+                        "past" => ("来た", "きた"),
+                        "neg" => ("来ない", "こない"),
+                        _ => ("来なかった", "こなかった"),
+                    };
+                    return vec![(format!("{bt}{rep_t}{trail}"), format!("{br}{rep_r}{trail}"))];
+                }
+            }
+            if stem_sl.text.ends_with('し')
+                && stem_sl.reading.ends_with('し')
+                && (slot_has_lp(stem_sl, "irreg-suru") || slot_has_lp(pol_sl, "irreg-suru"))
+            {
+                if let (Some(bt), Some(br)) = (stem_t.strip_suffix('し'), stem_r.strip_suffix('し'))
+                {
+                    let rep = match kind {
+                        "nonpast" => "する",
+                        "past" => "した",
+                        "neg" => "しない",
+                        _ => "しなかった",
+                    };
+                    return vec![(format!("{bt}{rep}{trail}"), format!("{br}{rep}{trail}"))];
+                }
+            }
+
+            let is_ichi = [stem_sl, pol_sl].iter().any(|sl| {
+                slot_has_lp(sl, "ichidan")
+                    || slot_has_lp(sl, "te-iru")
+                    || slot_has_lp(sl, "passive")
+                    || slot_has_lp(sl, "causative")
+                    || slot_has_lp(sl, "potential")
+                    || slot_has_lp(sl, "te-miru")
+                    || slot_has_lp(sl, "te-ageru")
+                    || slot_has_lp(sl, "te-kureru")
+            });
+            if is_ichi {
+                let rep = match kind {
+                    "nonpast" => "る",
+                    "past" => "た",
+                    "neg" => "ない",
+                    _ => "なかった",
+                };
+                let mut out = vec![(
+                    format!("{stem_t}{rep}{trail}"),
+                    format!("{stem_r}{rep}{trail}"),
+                )];
+                if core.len() >= 3
+                    && stem_sl.text == "い"
+                    && stem_sl.reading == "い"
+                    && (core[core.len() - 3].text.ends_with('て')
+                        || core[core.len() - 3].text.ends_with('で'))
+                {
+                    if let (Some(ct_te), Some(cr_te)) =
+                        (stem_t.strip_suffix('い'), stem_r.strip_suffix('い'))
+                    {
+                        out.push((
+                            format!("{ct_te}{rep}{trail}"),
+                            format!("{cr_te}{rep}{trail}"),
+                        ));
+                    }
+                }
+                return out;
+            }
+            let is_godan = slot_has_lp(stem_sl, "godan") || slot_has_lp(pol_sl, "godan");
+            if is_godan {
+                if let (Some(lc_t), Some(lc_r)) = (stem_t.chars().last(), stem_r.chars().last()) {
+                    if lc_t == lc_r {
+                        if let Some(rep) = godan_i_to_plain(lc_r, kind) {
+                            if let (Some(bt), Some(br)) =
+                                (stem_t.strip_suffix(lc_t), stem_r.strip_suffix(lc_r))
+                            {
+                                return vec![(
+                                    format!("{bt}{rep}{trail}"),
+                                    format!("{br}{rep}{trail}"),
+                                )];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let _ = full_r;
+    Vec::new()
+}
+
+const GODAN_ERU_IRU_SLUGS: &[&str] = &[
+    "kaeru", "hairu", "hashiru", "shiru", "kiru", "shaberu", "heru", "suberu", "keru", "kagiru",
+    "nigiru", "mairu",
+];
+
+fn casual_slot_to_polite(group: &[&StagedSlot]) -> Vec<(String, String)> {
+    let mut core = group;
+    let mut trail = "";
+    if core.len() >= 2 && matches!(core[core.len() - 1].text.as_str(), "よ" | "ね") {
+        trail = core[core.len() - 1].text.as_str();
+        core = &core[..core.len() - 1];
+    }
+    let ct = concat_texts(core);
+    let cr = concat_readings(core);
+
+    if ct == "てくれ" && cr == "てくれ" {
+        return vec![(format!("てください{trail}"), format!("てください{trail}"))];
+    }
+
+    if core.len() >= 2 {
+        let last_sl = core[core.len() - 1];
+        if last_sl.text == "だ" {
+            if let (Some(bt), Some(br)) = (ct.strip_suffix('だ'), cr.strip_suffix('だ')) {
+                return vec![(format!("{bt}です{trail}"), format!("{br}です{trail}"))];
+            }
+        }
+        if last_sl.text == "だった" {
+            if let (Some(bt), Some(br)) = (ct.strip_suffix("だった"), cr.strip_suffix("だった"))
+            {
+                return vec![(format!("{bt}でした{trail}"), format!("{br}でした{trail}"))];
+            }
+        }
+        if matches!(last_sl.text.as_str(), "じゃない" | "ではない") {
+            let pol = if last_sl.text == "じゃない" {
+                "じゃありません"
+            } else {
+                "ではありません"
+            };
+            if let (Some(bt), Some(br)) = (
+                ct.strip_suffix(last_sl.text.as_str()),
+                cr.strip_suffix(last_sl.reading.as_str()),
+            ) {
+                return vec![
+                    (format!("{bt}{pol}{trail}"), format!("{br}{pol}{trail}")),
+                    (format!("{ct}です{trail}"), format!("{cr}です{trail}")),
+                ];
+            }
+        }
+        if last_sl.slot == "PRED.IRU" {
+            for (suf, rep) in [
+                ("ている", "ています"),
+                ("でいる", "でいます"),
+                ("てる", "ています"),
+                ("でる", "でいます"),
+                ("ていた", "ていました"),
+                ("でいた", "でいました"),
+                ("てた", "ていました"),
+                ("でた", "でいました"),
+            ] {
+                if let (Some(bt), Some(br)) = (ct.strip_suffix(suf), cr.strip_suffix(suf)) {
+                    return vec![(format!("{bt}{rep}{trail}"), format!("{br}{rep}{trail}"))];
+                }
+            }
+        }
+    }
+
+    if let (Some(bt), Some(br)) = (ct.strip_suffix("できてる"), cr.strip_suffix("できてる"))
+    {
+        return vec![(
+            format!("{bt}できています{trail}"),
+            format!("{br}できています{trail}"),
+        )];
+    }
+
+    let last_sl = core[core.len() - 1];
+    let slug = slot_lex_slug(last_sl).unwrap_or("");
+
+    if slot_exact_lp(last_sl, "lp:exc.aru.negative") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("ない"), cr.strip_suffix("ない")) {
+            return vec![(
+                format!("{bt}ありません{trail}"),
+                format!("{br}ありません{trail}"),
+            )];
+        }
+    }
+    if slot_exact_lp(last_sl, "lp:exc.iku.plain-past") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("った"), cr.strip_suffix("った")) {
+            return vec![(
+                format!("{bt}きました{trail}"),
+                format!("{br}きました{trail}"),
+            )];
+        }
+    }
+    if slot_has_lp(last_sl, "irreg-suru") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("する"), cr.strip_suffix("する")) {
+            return vec![(format!("{bt}します{trail}"), format!("{br}します{trail}"))];
+        }
+    }
+    if slot_has_lp(last_sl, "irreg-kuru") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("来る"), cr.strip_suffix("くる")) {
+            return vec![(format!("{bt}来ます{trail}"), format!("{br}きます{trail}"))];
+        }
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("くる"), cr.strip_suffix("くる")) {
+            return vec![(format!("{bt}きます{trail}"), format!("{br}きます{trail}"))];
+        }
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("来ない"), cr.strip_suffix("こない")) {
+            return vec![(
+                format!("{bt}来ません{trail}"),
+                format!("{br}きません{trail}"),
+            )];
+        }
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("こない"), cr.strip_suffix("こない")) {
+            return vec![(
+                format!("{bt}きません{trail}"),
+                format!("{br}きません{trail}"),
+            )];
+        }
+    }
+
+    if slot_has_lp(last_sl, "plain-past.ichidan") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix('た'), cr.strip_suffix('た')) {
+            return vec![(format!("{bt}ました{trail}"), format!("{br}ました{trail}"))];
+        }
+    }
+    if slot_has_lp(last_sl, "plain-past.godan-ku") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("いた"), cr.strip_suffix("いた")) {
+            return vec![(
+                format!("{bt}きました{trail}"),
+                format!("{br}きました{trail}"),
+            )];
+        }
+    }
+    if slot_has_lp(last_sl, "plain-past.godan-gu") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("いだ"), cr.strip_suffix("いだ")) {
+            return vec![(
+                format!("{bt}ぎました{trail}"),
+                format!("{br}ぎました{trail}"),
+            )];
+        }
+    }
+    if slot_has_lp(last_sl, "plain-past.godan-su") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("した"), cr.strip_suffix("した")) {
+            return vec![(
+                format!("{bt}しました{trail}"),
+                format!("{br}しました{trail}"),
+            )];
+        }
+    }
+    if slot_has_lp(last_sl, "plain-past.godan-u-tsu-ru") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("った"), cr.strip_suffix("った")) {
+            let mid = if slug.ends_with("tsu") {
+                Some("ち")
+            } else if slug.ends_with("ru") {
+                Some("り")
+            } else if ["au", "iu", "uu", "ou"].iter().any(|s| slug.ends_with(s)) {
+                Some("い")
+            } else {
+                None
+            };
+            if let Some(m) = mid {
+                return vec![(
+                    format!("{bt}{m}ました{trail}"),
+                    format!("{br}{m}ました{trail}"),
+                )];
+            }
+        }
+    }
+    if slot_has_lp(last_sl, "plain-past.godan-nu-bu-mu") {
+        if let (Some(bt), Some(br)) = (ct.strip_suffix("んだ"), cr.strip_suffix("んだ")) {
+            let mid = if slug.ends_with("mu") {
+                Some("み")
+            } else if slug.ends_with("bu") {
+                Some("び")
+            } else if slug.ends_with("nu") {
+                Some("に")
+            } else {
+                None
+            };
+            if let Some(m) = mid {
+                return vec![(
+                    format!("{bt}{m}ました{trail}"),
+                    format!("{br}{m}ました{trail}"),
+                )];
+            }
+        }
+    }
+
+    if matches!(last_sl.slot.as_str(), "PRED" | "SECOND.PRED") {
+        if (slug == "ii" && ct == "いい") || (slug.ends_with("ii") && ct.ends_with('い')) {
+            return vec![(format!("{ct}です{trail}"), format!("{cr}です{trail}"))];
+        }
+        if let (Some(bt), Some(br)) = (ct.strip_suffix('る'), cr.strip_suffix('る')) {
+            if GODAN_ERU_IRU_SLUGS.contains(&slug)
+                || ["aru", "uru", "oru"].iter().any(|s| slug.ends_with(s))
+            {
+                return vec![(format!("{bt}ります{trail}"), format!("{br}ります{trail}"))];
+            }
+            if slug.ends_with("eru") || slug.ends_with("iru") {
+                return vec![(format!("{bt}ます{trail}"), format!("{br}ます{trail}"))];
+            }
+        }
+        if let (Some(lc_t), Some(lc_r)) = (ct.chars().last(), cr.chars().last()) {
+            if lc_t == lc_r {
+                let mid = match lc_t {
+                    'う' if ["au", "iu", "uu", "ou"].iter().any(|s| slug.ends_with(s)) => {
+                        Some("い")
+                    }
+                    'く' if slug.ends_with("ku") => Some("き"),
+                    'ぐ' if slug.ends_with("gu") => Some("ぎ"),
+                    'す' if slug.ends_with("su") => Some("し"),
+                    'つ' if slug.ends_with("tsu") => Some("ち"),
+                    'ぬ' if slug.ends_with("nu") => Some("に"),
+                    'ぶ' if slug.ends_with("bu") => Some("び"),
+                    'む' if slug.ends_with("mu") => Some("み"),
+                    _ => None,
+                };
+                if let (Some(m), Some(bt), Some(br)) =
+                    (mid, ct.strip_suffix(lc_t), cr.strip_suffix(lc_r))
+                {
+                    return vec![(format!("{bt}{m}ます{trail}"), format!("{br}{m}ます{trail}"))];
+                }
+            }
+        }
+    }
+
+    Vec::new()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_opposite_register_realization(
+    slot: &mut SlotSpec,
+    real_id: String,
+    candidates: &[(String, String)],
+    opp_reg: Register,
+    item_id: &str,
+    all_valid_surfaces: &BTreeSet<String>,
+    seen_nm_surfaces: &BTreeSet<String>,
+    seen_opp_surfaces: &mut BTreeSet<String>,
+    seen_slot_surfaces: &[BTreeSet<String>],
+    slot_ruby: &mut BTreeMap<String, Vec<RubySegment>>,
+) -> Result<bool> {
+    let Some((first_text, first_read)) = candidates.first() else {
+        return Ok(false);
+    };
+    let mut surfs = Vec::new();
+    for (text, read) in candidates {
+        for s in [read, text] {
+            let trimmed = s.trim();
+            if !trimmed.is_empty()
+                && !has_soft_punct(trimmed)
+                && !is_bare_particle(trimmed)
+                && !all_valid_surfaces.contains(trimmed)
+                && !seen_nm_surfaces.contains(trimmed)
+                && !seen_opp_surfaces.contains(trimmed)
+                && !seen_slot_surfaces.iter().any(|set| set.contains(trimmed))
+                && !surfs.iter().any(|existing| existing == trimmed)
+            {
+                surfs.push(trimmed.to_owned());
+            }
+        }
+    }
+    if surfs.is_empty() {
+        return Ok(false);
+    }
+    let ruby = safe_slot_ruby(first_text, first_read);
+    insert_slot_ruby(slot_ruby, first_read, ruby, item_id, true)?;
+    seen_opp_surfaces.extend(surfs.iter().cloned());
+    slot.realizations.push(Realization {
+        id: RealizationId::new(real_id),
+        accepted_surfaces: surfs,
+        canonical_display: first_read.clone(),
+        register: Some(opp_reg),
+        branch_constraints: BTreeMap::new(),
+        is_alternate_only: true,
+        probed_lps: Vec::new(),
+        exposed_lps: Vec::new(),
+        is_contrast_near_miss: false,
+        contrast_failed_lps: Vec::new(),
+        contrast_code: None,
+    });
+    Ok(true)
 }
 
 fn build_lattice(
@@ -2325,7 +3016,9 @@ fn build_lattice(
         all_valid_surfaces.extend(cand_surfs);
     }
 
+    let opp_dir = opposite_register_direction(sent, policy_kind, is_min_politeness, canon_reg);
     let mut seen_nm_surfaces: BTreeSet<String> = BTreeSet::new();
+    let mut seen_opp_surfaces: BTreeSet<String> = BTreeSet::new();
     for (nm_idx, nm) in nms_for_sent.iter().enumerate() {
         let nm_jp = norm_no_punct(&nm.japanese);
         let nm_rd = norm_no_punct(&nm.reading);
@@ -2351,11 +3044,42 @@ fn build_lattice(
         let Some((k, mr, mt)) = matched_slot else {
             continue;
         };
+
+        if let Some(dir) = opp_dir.filter(|_| is_register_mismatch_nm(nm)) {
+            let opp_reg = match dir {
+                OppositeRegisterDirection::PoliteExpected => {
+                    if nm.error_class.as_deref() == Some("register")
+                        && canon_reg == Register::Kenjougo
+                        && (mt.ends_with("ました") || mt.ends_with("ます") || mt.ends_with("です"))
+                    {
+                        Register::Polite
+                    } else {
+                        Register::Casual
+                    }
+                }
+                OppositeRegisterDirection::CasualExactExpected => Register::Polite,
+            };
+            let _ = push_opposite_register_realization(
+                &mut slots_out[k],
+                format!("{}_reg_nm_{nm_idx}", group_ids[k]),
+                &[(mt, mr)],
+                opp_reg,
+                &sent.id,
+                &all_valid_surfaces,
+                &seen_nm_surfaces,
+                &mut seen_opp_surfaces,
+                &seen_slot_surfaces,
+                &mut slot_ruby,
+            )?;
+            continue;
+        }
+
         let mut nm_surfs = Vec::new();
         for s in [&mr, &mt] {
             if !s.is_empty()
                 && !all_valid_surfaces.contains(s)
                 && !seen_nm_surfaces.contains(s)
+                && !seen_opp_surfaces.contains(s)
                 && !nm_surfs.iter().any(|existing| existing == s)
             {
                 nm_surfs.push(s.clone());
@@ -2382,6 +3106,37 @@ fn build_lattice(
                 .collect(),
             contrast_code: nm.role.clone(),
         });
+    }
+
+    if let Some(dir) = opp_dir {
+        let opp_reg = match dir {
+            OppositeRegisterDirection::PoliteExpected => Register::Casual,
+            OppositeRegisterDirection::CasualExactExpected => Register::Polite,
+        };
+        for (k, g) in groups.iter().enumerate() {
+            if !group_has_register[k] {
+                continue;
+            }
+            let candidates = match dir {
+                OppositeRegisterDirection::PoliteExpected => polite_slot_to_casual(g),
+                OppositeRegisterDirection::CasualExactExpected => casual_slot_to_polite(g),
+            };
+            if candidates.is_empty() {
+                continue;
+            }
+            let _ = push_opposite_register_realization(
+                &mut slots_out[k],
+                format!("{}_reg_morph", group_ids[k]),
+                &candidates,
+                opp_reg,
+                &sent.id,
+                &all_valid_surfaces,
+                &seen_nm_surfaces,
+                &mut seen_opp_surfaces,
+                &seen_slot_surfaces,
+                &mut slot_ruby,
+            )?;
+        }
     }
 
     let ordering: Vec<OrderingConstraint> = (0..group_ids.len().saturating_sub(1))

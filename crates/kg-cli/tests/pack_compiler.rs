@@ -2344,3 +2344,301 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
         "expected standalone vocab drill to interleave cleanly during 30-turn Day-1 session"
     );
 }
+
+#[test]
+fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
+    use kg_grade::{
+        GradeSession, RealizationLattice, RegisterPolicy, SessionStatus, SlotSpec, TurnOutcome,
+    };
+
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let out_path = tmp.path().join("pack.json");
+
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse summary");
+    assert_eq!(summary["item_count"], 2288);
+    assert_eq!(summary["false_nm_completions"], 0);
+
+    let raw_bytes = fs::read(&out_path).expect("read compiled pack");
+    let pack_doc: Value = serde_json::from_slice(&raw_bytes).expect("parse pack JSON");
+    let items = pack_doc["items"].as_array().expect("items array");
+
+    let mut covered_items = 0usize;
+    let mut source1_items = 0usize;
+    let mut source2_items = 0usize;
+
+    for item in items {
+        let sid = item["id"].as_str().unwrap();
+        let lattice: RealizationLattice =
+            serde_json::from_value(item["lattice"].clone()).expect("deserialize lattice");
+        let RegisterPolicy::Required { required, .. } = lattice.register_policy else {
+            continue;
+        };
+
+        let mut ordered_slots: Vec<&SlotSpec> = lattice.slots.iter().collect();
+        ordered_slots.sort_by_key(|s| s.display_order);
+        let canon_displays: Vec<&str> = ordered_slots
+            .iter()
+            .map(|slot| {
+                slot.realizations
+                    .iter()
+                    .find(|r| !r.is_contrast_near_miss)
+                    .map(|r| r.canonical_display.as_str())
+                    .unwrap_or("")
+            })
+            .collect();
+
+        let mut has_opp = false;
+        let mut has_s1 = false;
+        let mut has_s2 = false;
+        for (slot_pos, slot) in ordered_slots.iter().enumerate() {
+            for real in &slot.realizations {
+                if real.is_contrast_near_miss {
+                    continue;
+                }
+                let Some(actual_reg) = real.register else {
+                    continue;
+                };
+                if actual_reg == required {
+                    continue;
+                }
+                has_opp = true;
+                if real.id.0.contains("_reg_nm_") {
+                    has_s1 = true;
+                } else if real.id.0.contains("_reg_morph") {
+                    has_s2 = true;
+                }
+
+                for surf in &real.accepted_surfaces {
+                    let mut single = GradeSession::new(lattice.clone()).expect("GradeSession");
+                    let single_turn = single.submit(surf);
+                    assert_eq!(
+                        single_turn.status,
+                        SessionStatus::InProgress,
+                        "{sid}: opposite-register surface {surf:?} falsely completed session"
+                    );
+                    assert!(
+                        single.filled_slots().is_empty(),
+                        "{sid}: opposite-register surface {surf:?} filled a slot"
+                    );
+                    assert!(
+                        matches!(
+                            single_turn.outcome,
+                            TurnOutcome::RejectedRegisterMismatch {
+                                required: r,
+                                actual: a,
+                                ..
+                            } if r == required && a == actual_reg
+                        ),
+                        "{sid}: expected RejectedRegisterMismatch({required:?}, {actual_reg:?}) for {surf:?}, got {:?}",
+                        single_turn.outcome
+                    );
+
+                    if ordered_slots.len() >= 2 {
+                        let mut full = String::new();
+                        for (i, disp) in canon_displays.iter().enumerate() {
+                            if i == slot_pos {
+                                full.push_str(surf);
+                            } else {
+                                full.push_str(disp);
+                            }
+                        }
+                        full.push_str(&lattice.terminal_punctuation);
+                        let mut multi = GradeSession::new(lattice.clone()).expect("GradeSession");
+                        let multi_turn = multi.submit(&full);
+                        assert_eq!(
+                            multi_turn.status,
+                            SessionStatus::InProgress,
+                            "{sid}: full opposite-register sentence {full:?} falsely completed"
+                        );
+                        assert!(
+                            multi.filled_slots().is_empty(),
+                            "{sid}: full opposite-register sentence {full:?} filled a slot"
+                        );
+                        assert!(
+                            matches!(
+                                multi_turn.outcome,
+                                TurnOutcome::RejectedRegisterMismatch {
+                                    required: r,
+                                    actual: a,
+                                    ..
+                                } if r == required && a == actual_reg
+                            ),
+                            "{sid}: expected RejectedRegisterMismatch({required:?}, {actual_reg:?}) for {full:?}, got {:?}",
+                            multi_turn.outcome
+                        );
+                    }
+                }
+            }
+        }
+        if has_opp {
+            covered_items += 1;
+        }
+        if has_s1 {
+            source1_items += 1;
+        }
+        if has_s2 {
+            source2_items += 1;
+        }
+    }
+
+    assert!(
+        covered_items >= 1000,
+        "expected >= 1000 register-mismatch covered items, got {covered_items}"
+    );
+    assert!(
+        source1_items >= 7,
+        "expected >= 7 Source 1 items, got {source1_items}"
+    );
+    assert!(
+        source2_items >= 800,
+        "expected >= 800 Source 2 items, got {source2_items}"
+    );
+
+    // Live RPC end-to-end verification on extracted real compiled items via `kg rpc --engine core`.
+    let rpc_cases: &[(&str, &[&str], &str, &str, &str)] = &[
+        (
+            "st:disc.arigatou-gozaimasu/intro",
+            &["ありがとう", "arigatou"],
+            "ありがとうございます",
+            "polite",
+            "casual",
+        ),
+        (
+            "st:disc.arigatou-gozaimasu/delayed_1",
+            &["ありがとう", "先生、ありがとう"],
+            "先生、ありがとうございます",
+            "polite",
+            "casual",
+        ),
+        (
+            "st:exc.iku.plain-past/intro",
+            &["行きました", "いきました"],
+            "行った",
+            "casual",
+            "polite",
+        ),
+        (
+            "st:lex.nomu.drink/intro",
+            &["飲みます", "nomimasu"],
+            "飲む",
+            "casual",
+            "polite",
+        ),
+    ];
+
+    for (case_idx, (target_id, bad_inputs, good_input, expected_reg, detected_reg)) in
+        rpc_cases.iter().enumerate()
+    {
+        let mut item = items
+            .iter()
+            .find(|it| it["id"] == *target_id)
+            .unwrap_or_else(|| panic!("missing compiled item {target_id}"))
+            .clone();
+        if let Some(obj) = item.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+        }
+        let mini_pack = json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [item],
+        });
+        let mini_path = tmp.path().join(format!("mini_pack_{case_idx}.json"));
+        fs::write(&mini_path, serde_json::to_vec(&mini_pack).unwrap()).expect("write mini pack");
+
+        let mut reqs = vec![
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
+            }),
+        ];
+        let mut rev = 2u64;
+        let mut id = 3u64;
+        for bad in *bad_inputs {
+            reqs.push(json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": bad }
+            }));
+            rev += 1;
+            id += 1;
+        }
+        reqs.push(json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "method": "attempt.submit",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": good_input }
+        }));
+
+        let db_path = tmp.path().join(format!("reg-mismatch-rpc-{case_idx}.redb"));
+        let rpc_res = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db_path.to_str().unwrap(),
+                "--profile",
+                "reg-mismatch-e2e",
+                "--engine",
+                "core",
+                "--pack",
+                mini_path.to_str().unwrap(),
+            ],
+            &reqs,
+        );
+        assert_eq!(rpc_res.len(), reqs.len());
+        for (bad_idx, bad_input) in bad_inputs.iter().enumerate() {
+            let r = &rpc_res[2 + bad_idx]["result"];
+            assert_eq!(r["accepted"], false, "{target_id} ({bad_input}): {r}");
+            assert_eq!(r["completed"], false, "{target_id} ({bad_input}): {r}");
+            assert_eq!(
+                r["feedback_code"], "REJECT_REGISTER_MISMATCH",
+                "{target_id} ({bad_input}): {r}"
+            );
+            assert_eq!(
+                r["expected_register"], *expected_reg,
+                "{target_id} ({bad_input}): {r}"
+            );
+            assert_eq!(
+                r["detected_register"], *detected_reg,
+                "{target_id} ({bad_input}): {r}"
+            );
+            assert_eq!(
+                r["placed_fragments"],
+                json!([]),
+                "{target_id} ({bad_input}): {r}"
+            );
+        }
+        let final_r = &rpc_res[2 + bad_inputs.len()]["result"];
+        assert_eq!(final_r["completed"], true, "{target_id} repair: {final_r}");
+    }
+}
