@@ -177,6 +177,7 @@ impl CoreJournalEntry {
 struct PackItemMeta {
     target_lp: String,
     explanation: String,
+    explanation_ruby: Option<Vec<RubySegment>>,
     example: String,
     example_parts: TeachExampleParts,
     prompt: String,
@@ -185,6 +186,7 @@ struct PackItemMeta {
     prereq_lps: Vec<String>,
     prereq_any_of: Vec<Vec<String>>,
     hint: String,
+    hint_ruby: Option<Vec<RubySegment>>,
     answer: String,
     answer_ruby: Vec<RubySegment>,
     slot_ruby: BTreeMap<String, Vec<RubySegment>>,
@@ -860,6 +862,7 @@ impl CoreSessionEngine {
                 PackItemMeta {
                     target_lp: item.target_lp,
                     explanation: item.explanation,
+                    explanation_ruby: item.explanation_ruby,
                     example: item.example,
                     example_parts: item.example_parts,
                     prompt: item.prompt,
@@ -868,6 +871,7 @@ impl CoreSessionEngine {
                     prereq_lps: item.prereq_lps,
                     prereq_any_of: item.prereq_any_of,
                     hint: item.hint,
+                    hint_ruby: item.hint_ruby,
                     answer: item.answer,
                     answer_ruby: item.answer_ruby,
                     slot_ruby: item.slot_ruby,
@@ -4462,9 +4466,19 @@ impl CoreSessionEngine {
                     );
                     if active.hints_used > 0 {
                         map.insert("hint_cues".to_owned(), json!([meta.hint]));
+                        if let Some(ruby) = &meta.hint_ruby
+                            && !ruby.is_empty()
+                        {
+                            map.insert("hint_cues_ruby".to_owned(), json!([ruby]));
+                        }
                     }
                     if applied {
                         map.insert("hint_text".to_owned(), json!(meta.hint));
+                        if let Some(ruby) = &meta.hint_ruby
+                            && !ruby.is_empty()
+                        {
+                            map.insert("hint_ruby".to_owned(), json!(ruby));
+                        }
                     }
                 }
 
@@ -5250,11 +5264,15 @@ fn build_pre_close_prompt_json(
                 "example": ctx.meta.example,
                 "support": ctx.meta.support,
             });
-            if let (Some(card), Ok(Value::Object(parts))) = (
-                teaching.as_object_mut(),
-                serde_json::to_value(&ctx.meta.example_parts),
-            ) {
-                card.extend(parts);
+            if let Some(card) = teaching.as_object_mut() {
+                if let Ok(Value::Object(parts)) = serde_json::to_value(&ctx.meta.example_parts) {
+                    card.extend(parts);
+                }
+                if let Some(ruby) = &ctx.meta.explanation_ruby
+                    && !ruby.is_empty()
+                {
+                    card.insert("explanation_ruby".to_owned(), json!(ruby));
+                }
             }
             let mut obj = json!({
                 "turn_id": turn_id,
@@ -5311,6 +5329,11 @@ fn build_pre_close_prompt_json(
             }
             if hints_used > 0 {
                 map.insert("hint_cues".to_owned(), json!([ctx.meta.hint]));
+                if let Some(ruby) = &ctx.meta.hint_ruby
+                    && !ruby.is_empty()
+                {
+                    map.insert("hint_cues_ruby".to_owned(), json!([ruby]));
+                }
                 map.insert("hints_exhausted".to_owned(), json!(true));
             }
         }

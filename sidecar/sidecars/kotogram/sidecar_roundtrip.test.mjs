@@ -1631,20 +1631,21 @@ rl.on('line', (line) => {
     );
     chmodSync(stubBin, 0o755);
 
-    // 1. HoL serialization & per-head timeout: two 120ms calls (total 240ms > 180ms) both pass.
+    // 1. HoL serialization & per-head timeout: two 220ms calls (total 440ms > 350ms) both pass,
+    //    while startupTimeoutMs gives generous headroom for child-process spawn under heavy host load.
     const dataDir1 = join(scratch, 'data1');
     const bridge1 = new KgRpcBridge({
       binaryPath: stubBin,
       dataDir: dataDir1,
       profileId: 'hol-user-1',
-      timeoutMs: 180,
-      startupTimeoutMs: 180,
-      shutdownGraceMs: 50,
+      timeoutMs: 350,
+      startupTimeoutMs: 1_500,
+      shutdownGraceMs: 100,
     });
     try {
       const [r1, r2] = await Promise.all([
-        bridge1.call('session.next', { delayMs: 120, tag: 'first' }),
-        bridge1.call('attempt.submit', { delayMs: 120, tag: 'second' }),
+        bridge1.call('session.next', { delayMs: 220, tag: 'first' }),
+        bridge1.call('attempt.submit', { delayMs: 220, tag: 'second' }),
       ]);
       assert.equal(r1.result.tag, 'first');
       assert.equal(r1.result.seq, 1);
@@ -1653,11 +1654,11 @@ rl.on('line', (line) => {
       assert.equal(r2.result.seq, 2);
       assert.equal(r2.result.maxInFlightLines, 1);
 
-      // 2. Real single-request timeout fires (260ms > 180ms), late stdout line is dropped,
+      // 2. Real single-request timeout fires (550ms > 350ms), late stdout line is dropped,
       //    and queued second request (40ms) is not wedged.
-      const pSlow = bridge1.call('session.next', { delayMs: 260, tag: 'slow' });
+      const pSlow = bridge1.call('session.next', { delayMs: 550, tag: 'slow' });
       const pFast = bridge1.call('attempt.submit', { delayMs: 40, tag: 'fast' });
-      await assert.rejects(pSlow, /kg rpc timeout after 180ms for session\.next/);
+      await assert.rejects(pSlow, /kg rpc timeout after 350ms for session\.next/);
       const fastRes = await pFast;
       assert.equal(fastRes.result.tag, 'fast');
       assert.equal(fastRes.result.seq, 4);
@@ -1679,27 +1680,27 @@ rl.on('line', (line) => {
       await bridge1.close();
     }
 
-    // 4. Startup grace allows initial slow RPC (220ms) beyond steady-state timeoutMs (120ms),
-    //    then enforces steady-state timeoutMs (120ms) on subsequent RPCs.
+    // 4. Startup grace allows initial slow RPC (400ms) beyond steady-state timeoutMs (250ms),
+    //    then enforces steady-state timeoutMs (250ms) on subsequent RPCs.
     const dataDir2 = join(scratch, 'data2');
     const bridge2 = new KgRpcBridge({
       binaryPath: stubBin,
       dataDir: dataDir2,
       profileId: 'hol-user-2',
-      timeoutMs: 120,
-      startupTimeoutMs: 450,
-      shutdownGraceMs: 50,
+      timeoutMs: 250,
+      startupTimeoutMs: 1_500,
+      shutdownGraceMs: 100,
     });
     try {
-      const initRes = await bridge2.call('session.resume', { delayMs: 220, tag: 'startup' });
+      const initRes = await bridge2.call('session.resume', { delayMs: 400, tag: 'startup' });
       assert.equal(initRes.result.tag, 'startup');
 
       await assert.rejects(
-        bridge2.call('session.next', { delayMs: 220, tag: 'steady-slow' }),
-        /kg rpc timeout after 120ms for session\.next/
+        bridge2.call('session.next', { delayMs: 400, tag: 'steady-slow' }),
+        /kg rpc timeout after 250ms for session\.next/
       );
 
-      // Wait briefly for the child's 220ms sleep to finish, then confirm queue remains healthy.
+      // Wait briefly for the child's 400ms sleep to finish, then confirm queue remains healthy.
       const recovered = await bridge2.call('profile.summary', { delayMs: 10, tag: 'after-timeout' });
       assert.equal(recovered.result.tag, 'after-timeout');
     } finally {

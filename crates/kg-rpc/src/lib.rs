@@ -18,9 +18,9 @@ pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, Symbol
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};
 pub use pack::{
     LoadedPreviewPack, MAX_PACK_BYTES, PREVIEW_PACK_SCHEMA, PackLoadError, PreviewPack,
-    PreviewPackItem, PreviewPackLabels, RubySegment, TeachExampleParts, is_kanji_for_ruby,
-    load_preview_pack, merge_ruby_segments, parse_preview_pack_bytes, sha256_hex,
-    split_ruby_segments,
+    PreviewPackItem, PreviewPackLabels, RubySegment, TeachExampleParts, is_kana_for_ruby_reading,
+    is_kanji_for_ruby, load_preview_pack, merge_ruby_segments, parse_preview_pack_bytes,
+    sha256_hex, split_ruby_segments,
 };
 pub use protocol::{
     AdminSrsInspectorParams, ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS,

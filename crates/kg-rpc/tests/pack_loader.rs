@@ -5617,3 +5617,238 @@ fn nb4_vocab_deal_interrupting_unclosed_sentence_turn_matches_incremental_and_fu
     assert_eq!(insp_inc["counts"]["tracked_production"], 0);
     assert_eq!(insp_inc["counts"]["tracked_vocab"], 1);
 }
+
+#[test]
+fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
+    let mut pack = synthetic_pack_json();
+    pack["items"] = json!([
+        {
+            "id": "st:pr.a/intro",
+            "target_lp": "lp:pr.a",
+            "explanation": "Use 食べる cleanly.",
+            "explanation_ruby": [
+                { "text": "Use " },
+                { "text": "食", "reading": "た" },
+                { "text": "べる cleanly." }
+            ],
+            "example": "食べます。",
+            "prompt": "Say: eat.",
+            "support": ["食べる (たべる)"],
+            "hint": "Look at 行った.",
+            "hint_ruby": [
+                { "text": "Look at " },
+                { "text": "行", "reading": "い" },
+                { "text": "った." }
+            ],
+            "answer": "食べます。",
+            "lattice": {
+                "lattice_id": "lat:pr_a",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s_pred",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_pred",
+                            "accepted_surfaces": ["たべます", "食べます"],
+                            "canonical_display": "たべます",
+                            "probed_lps": ["lp:pr.a"]
+                        }]
+                    }
+                ],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        }
+    ]);
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let clock = Arc::new(AtomicI64::new(1_700_000_000_000));
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("prose_ruby_leaks.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        SharedClock(clock.clone()),
+    );
+    let auth = AuthContext::new("prose-ruby-learner");
+
+    // 1. Teach card: `explanation_ruby` is PRESENT inside `teaching`; `hint_ruby` / `hint_cues_ruby` are ABSENT.
+    let teach = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(teach["deal_mode"], "teach");
+    assert_eq!(
+        teach["prompt"]["teaching"]["explanation_ruby"],
+        json!([
+            { "text": "Use " },
+            { "text": "食", "reading": "た" },
+            { "text": "べる cleanly." }
+        ])
+    );
+    let teach_raw = serde_json::to_string(&teach).unwrap();
+    assert!(!teach_raw.contains("hint_ruby"));
+    assert!(!teach_raw.contains("hint_cues_ruby"));
+    assert!(!teach_raw.contains("行った"));
+
+    // Resume during Teach keeps `explanation_ruby` and leaks zero hint ruby.
+    let resume_teach = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        resume_teach["active_prompt"]["teaching"]["explanation_ruby"],
+        teach["prompt"]["teaching"]["explanation_ruby"]
+    );
+    assert!(
+        !serde_json::to_string(&resume_teach)
+            .unwrap()
+            .contains("hint_ruby")
+    );
+
+    // 2. Begin practice: `explanation_ruby`, `hint_ruby`, and `hint_cues_ruby` are ALL ABSENT.
+    let begin = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let begin_raw = serde_json::to_string(&begin).unwrap();
+    assert!(!begin_raw.contains("explanation_ruby"));
+    assert!(!begin_raw.contains("hint_ruby"));
+    assert!(!begin_raw.contains("hint_cues_ruby"));
+    assert!(!begin_raw.contains("行った"));
+
+    // Resume before Hint (`hints_used == 0`): all prose-ruby keys remain ABSENT.
+    let resume_pre_hint = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let resume_pre_raw = serde_json::to_string(&resume_pre_hint).unwrap();
+    assert!(!resume_pre_raw.contains("explanation_ruby"));
+    assert!(!resume_pre_raw.contains("hint_ruby"));
+    assert!(!resume_pre_raw.contains("hint_cues_ruby"));
+
+    // 3. Request Hint: `hint_ruby` and `hint_cues_ruby` are PRESENT; `explanation_ruby` stays ABSENT.
+    let hint = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let expected_hint_ruby = json!([
+        { "text": "Look at " },
+        { "text": "行", "reading": "い" },
+        { "text": "った." }
+    ]);
+    assert_eq!(hint["hint_ruby"], expected_hint_ruby);
+    assert_eq!(hint["hint_cues_ruby"], json!([expected_hint_ruby]));
+    assert!(
+        !serde_json::to_string(&hint)
+            .unwrap()
+            .contains("explanation_ruby")
+    );
+
+    // Resume after Hint (`hints_used > 0`): `hint_cues_ruby` is preserved; `explanation_ruby` stays ABSENT.
+    let resume_post_hint = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        resume_post_hint["active_prompt"]["hint_cues_ruby"],
+        json!([expected_hint_ruby])
+    );
+    assert!(
+        !serde_json::to_string(&resume_post_hint)
+            .unwrap()
+            .contains("explanation_ruby")
+    );
+
+    // Complete item and advance clock past cooldown -> Review prompt has ZERO `explanation_ruby` / `hint_ruby`.
+    rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "input": "食べます"
+        }),
+    )
+    .result
+    .unwrap();
+    clock.fetch_add(130_000, Ordering::SeqCst);
+    let review = rpc(
+        &d,
+        &auth,
+        8,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(review["deal_mode"], "review");
+    let review_raw = serde_json::to_string(&review).unwrap();
+    assert!(!review_raw.contains("explanation_ruby"));
+    assert!(!review_raw.contains("hint_ruby"));
+    assert!(!review_raw.contains("hint_cues_ruby"));
+
+    // 4. Pack validation rejects mismatched concat, missing kanji reading, and non-kana reading.
+    let mut bad_concat = pack.clone();
+    bad_concat["items"][0]["explanation_ruby"] = json!([{ "text": "Wrong" }]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_concat).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut missing_kanji_reading = pack.clone();
+    missing_kanji_reading["items"][0]["hint_ruby"] = json!([{ "text": "Look at 行った." }]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&missing_kanji_reading).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_kana = pack;
+    bad_kana["items"][0]["explanation_ruby"] = json!([
+        { "text": "Use " },
+        { "text": "食", "reading": "ta" },
+        { "text": "べる cleanly." }
+    ]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_kana).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}

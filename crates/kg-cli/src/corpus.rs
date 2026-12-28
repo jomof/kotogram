@@ -259,6 +259,12 @@ pub enum CorpusCommand {
         /// Optional edition identifier (must be omitted or `"unratified"` for unratified drafts).
         #[arg(long, value_name = "ID")]
         edition_id: Option<String>,
+
+        /// Optional path to a `kotogram-prose-ruby/v1` JSON table for prose furigana
+        /// (`explanation_ruby` / `hint_ruby`). Defaults to `<staged-dir>/prose-ruby.json`
+        /// only when that file exists on disk.
+        #[arg(long, value_name = "PATH")]
+        prose_ruby: Option<PathBuf>,
     },
 
     /// Validate a Row 2 `GrammarObligationsManifest` fail-closed against duplicate keys,
@@ -403,7 +409,8 @@ pub fn run(args: CorpusArgs) -> Result<()> {
             out,
             allow_unratified,
             edition_id,
-        } => run_build_pack(&staged_dir, &out, allow_unratified, edition_id),
+            prose_ruby,
+        } => run_build_pack(&staged_dir, &out, allow_unratified, edition_id, prose_ruby),
         CorpusCommand::AuditGrammar {
             manifest,
             staged_dir,
@@ -1367,6 +1374,7 @@ fn run_build_pack(
     out_path: &Path,
     allow_unratified: bool,
     edition_id: Option<String>,
+    prose_ruby: Option<PathBuf>,
 ) -> Result<()> {
     let summary = build_pack_to_file(
         staged_dir,
@@ -1374,6 +1382,7 @@ fn run_build_pack(
         &BuildPackOptions {
             allow_unratified,
             edition_id,
+            prose_ruby_path: prose_ruby,
         },
     )?;
     print_json(&summary)

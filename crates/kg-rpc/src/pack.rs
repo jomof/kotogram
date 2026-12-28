@@ -116,7 +116,7 @@ pub fn is_kanji_for_ruby(ch: char) -> bool {
     )
 }
 
-fn is_kana_for_ruby_reading(ch: char) -> bool {
+pub fn is_kana_for_ruby_reading(ch: char) -> bool {
     matches!(ch, '\u{3040}'..='\u{309F}' | '\u{30A0}'..='\u{30FF}')
 }
 
@@ -349,6 +349,8 @@ pub struct PreviewPackItem {
     pub id: String,
     pub target_lp: String,
     pub explanation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explanation_ruby: Option<Vec<RubySegment>>,
     pub example: String,
     #[serde(flatten)]
     pub example_parts: TeachExampleParts,
@@ -361,6 +363,8 @@ pub struct PreviewPackItem {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prereq_any_of: Vec<Vec<String>>,
     pub hint: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint_ruby: Option<Vec<RubySegment>>,
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answer_ruby: Vec<RubySegment>,
@@ -438,6 +442,9 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         validate_non_empty_clean(&item.target_lp)?;
         LpId::new(&item.target_lp).map_err(|_| PackLoadError::InvalidField)?;
         validate_non_empty_clean(&item.explanation)?;
+        if let Some(segs) = &item.explanation_ruby {
+            validate_prose_ruby_segments(segs, &item.explanation)?;
+        }
         validate_non_empty_clean(&item.example)?;
         for part in item.example_parts.values() {
             validate_non_empty_clean(part)?;
@@ -446,6 +453,9 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         validate_ruby_segments(&item.example_parts.example_ruby)?;
         validate_non_empty_clean(&item.prompt)?;
         validate_non_empty_clean(&item.hint)?;
+        if let Some(segs) = &item.hint_ruby {
+            validate_prose_ruby_segments(segs, &item.hint)?;
+        }
         validate_non_empty_clean(&item.answer)?;
         validate_ruby_segments(&item.answer_ruby)?;
         for (surf, segs) in &item.slot_ruby {
@@ -489,6 +499,24 @@ fn validate_ruby_segments(segments: &[RubySegment]) -> Result<(), PackLoadError>
                 return Err(PackLoadError::InvalidField);
             }
         }
+    }
+    Ok(())
+}
+
+fn validate_prose_ruby_segments(
+    segments: &[RubySegment],
+    expected: &str,
+) -> Result<(), PackLoadError> {
+    validate_ruby_segments(segments)?;
+    let mut concatenated = String::new();
+    for seg in segments {
+        if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+            return Err(PackLoadError::InvalidField);
+        }
+        concatenated.push_str(&seg.text);
+    }
+    if concatenated != expected {
+        return Err(PackLoadError::InvalidField);
     }
     Ok(())
 }

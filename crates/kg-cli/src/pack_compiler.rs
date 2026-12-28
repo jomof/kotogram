@@ -30,7 +30,8 @@ use kg_grade::{
     SlotId, SlotSpec, TurnOutcome,
 };
 use kg_rpc::{
-    is_kanji_for_ruby, merge_ruby_segments, split_ruby_segments, RubySegment, TeachExampleParts,
+    is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments, split_ruby_segments,
+    RubySegment, TeachExampleParts,
 };
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
@@ -98,6 +99,7 @@ const REGISTER_ROLES: &[&str] = &[
 pub struct BuildPackOptions {
     pub allow_unratified: bool,
     pub edition_id: Option<String>,
+    pub prose_ruby_path: Option<PathBuf>,
 }
 
 /// Authored `kotogram-dev-preview/v1` UI chrome labels reused verbatim from
@@ -164,6 +166,8 @@ pub struct CompiledPackItem {
     pub id: String,
     pub target_lp: String,
     pub explanation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explanation_ruby: Option<Vec<RubySegment>>,
     pub example: String,
     #[serde(flatten)]
     pub example_parts: TeachExampleParts,
@@ -176,6 +180,8 @@ pub struct CompiledPackItem {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prereq_any_of: Vec<Vec<String>>,
     pub hint: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint_ruby: Option<Vec<RubySegment>>,
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answer_ruby: Vec<RubySegment>,
@@ -598,6 +604,9 @@ pub fn compile_staged_dir(
     staged_dir: &Path,
     options: &BuildPackOptions,
 ) -> Result<CompiledPackArtifact> {
+    let prose_ruby_table =
+        load_optional_prose_ruby_table(staged_dir, options.prose_ruby_path.as_deref())?;
+
     let discovered = discover_staged_content_packs(staged_dir)?;
     let pack_count = discovered.len();
 
@@ -850,6 +859,11 @@ pub fn compile_staged_dir(
             vocab_prose_hashes.insert(lid.clone(), VocabProseSources::from_record(rec));
         }
         let primary_explanation = &rec.explanation;
+        let explanation_ruby = prose_ruby_table
+            .as_ref()
+            .map(|table| table.resolve(lid, None, "explanation", primary_explanation))
+            .transpose()?
+            .flatten();
         let prereq_any_of = extract_prereq_any_of(&rec.prereqs_list, lid)?;
         let accepted_sents: Vec<&StagedSentence> =
             rec.sent_entries.iter().map(|e| &e.sentence).collect();
@@ -874,12 +888,19 @@ pub fn compile_staged_dir(
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
             let (lattice, slot_ruby) = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
             let support_lps = extract_sentence_support_lps(sent, lid)?;
+            let hint = make_hint(&entry.source_lp, sent)?;
+            let hint_ruby = prose_ruby_table
+                .as_ref()
+                .map(|table| table.resolve(lid, Some(sid), "hint", &hint))
+                .transpose()?
+                .flatten();
 
             let example_sent = select_example(sent, &accepted_sents);
             let item = CompiledPackItem {
                 id: sid.clone(),
                 target_lp: lid.clone(),
                 explanation: primary_explanation.clone(),
+                explanation_ruby: explanation_ruby.clone(),
                 example: make_example(example_sent)?,
                 example_parts: make_example_parts(lid, sent, example_sent)?,
                 prompt: sent.prompt_en.clone(),
@@ -887,7 +908,8 @@ pub fn compile_staged_dir(
                 support_lps,
                 prereq_lps: Vec::new(),
                 prereq_any_of: prereq_any_of.clone(),
-                hint: make_hint(&entry.source_lp, sent)?,
+                hint,
+                hint_ruby,
                 answer: sent.japanese.clone(),
                 answer_ruby: sentence_ruby_segments(sent),
                 slot_ruby,
@@ -1943,6 +1965,14 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
         &item.answer,
         &format!("{}:answer", item.id),
     )?;
+    if let Some(segs) = &item.explanation_ruby {
+        verify_ruby_slice(segs, &item.explanation, &format!("{}:explanation", item.id))?;
+        verify_kana_readings(segs, &format!("{}:explanation", item.id))?;
+    }
+    if let Some(segs) = &item.hint_ruby {
+        verify_ruby_slice(segs, &item.hint, &format!("{}:hint", item.id))?;
+        verify_kana_readings(segs, &format!("{}:hint", item.id))?;
+    }
     if let Some(ts) = item.example_parts.target_surface.as_deref() {
         verify_ruby_slice(
             &item.example_parts.target_ruby,
@@ -4149,4 +4179,628 @@ fn reject_duplicate_json_keys(raw: &str, label: &str) -> Result<()> {
     de.end()
         .map_err(|e| anyhow!("invalid {label}: {}", sanitize_single_line(&e.to_string())))?;
     Ok(())
+}
+
+const PROSE_RUBY_SCHEMA: &str = "kotogram-prose-ruby/v1";
+
+#[derive(Debug, Clone, Deserialize)]
+struct ProseRubyFile {
+    schema: String,
+    entries: BTreeMap<String, Vec<RubySegment>>,
+    #[serde(default)]
+    contextual: BTreeMap<String, ContextualBucket>,
+    #[serde(default)]
+    provenance: Option<ProseRubyProvenance>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ProseRubyProvenance {
+    #[serde(default)]
+    entry_sources: BTreeMap<String, ProseRubyEntrySource>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ProseRubyEntrySource {
+    source: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum ContextualBucket {
+    List(Vec<ContextualOverrideRaw>),
+    Single(ContextualOverrideRaw),
+    Group {
+        #[serde(default)]
+        explanation_sha256: Option<String>,
+        #[serde(default)]
+        sha256: Option<String>,
+        #[serde(default)]
+        overrides: Vec<ContextualOverrideRaw>,
+    },
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ContextualOverrideRaw {
+    #[serde(default)]
+    lp_id: Option<String>,
+    #[serde(default)]
+    field: Option<String>,
+    #[serde(default)]
+    item_id: Option<String>,
+    #[serde(default)]
+    sha256: Option<String>,
+    #[serde(default)]
+    run_occurrence_idx: Option<usize>,
+    #[serde(default)]
+    surface_occurrence_idx: Option<usize>,
+    #[serde(default)]
+    occurrence: Option<usize>,
+    #[serde(default)]
+    char_span: Option<[usize; 2]>,
+    surface: String,
+    segments: Vec<RubySegment>,
+}
+
+#[derive(Debug, Clone)]
+struct ContextualOverride {
+    lp_id: String,
+    field: String,
+    item_id: Option<String>,
+    sha256: String,
+    run_occurrence_idx: Option<usize>,
+    surface_occurrence_idx: Option<usize>,
+    occurrence: Option<usize>,
+    char_span: Option<[usize; 2]>,
+    surface: String,
+    segments: Vec<RubySegment>,
+}
+
+#[derive(Debug, Clone)]
+struct ProseRubyTable {
+    entries: BTreeMap<String, Vec<RubySegment>>,
+    contextual: BTreeMap<String, Vec<ContextualOverride>>,
+}
+
+fn is_valid_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn verify_kana_readings(segments: &[RubySegment], label: &str) -> Result<()> {
+    for seg in segments {
+        if let Some(reading) = &seg.reading {
+            if reading.is_empty() || !reading.chars().all(is_kana_for_ruby_reading) {
+                bail!(
+                    "{label}: invalid non-kana ruby reading {:?} on {:?}",
+                    reading,
+                    seg.text
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_prose_ruby_entry(surface: &str, segments: &[RubySegment], label: &str) -> Result<()> {
+    if surface.is_empty() {
+        bail!("{label}: empty surface key");
+    }
+    if segments.is_empty() {
+        bail!("{label}: empty segment array for {surface:?}");
+    }
+    verify_ruby_slice(segments, surface, label)?;
+    verify_kana_readings(segments, label)?;
+    for seg in segments {
+        if seg.reading.is_some() && !seg.text.chars().any(is_kanji_for_ruby) {
+            bail!(
+                "{label}: non-kanji segment {:?} must omit reading",
+                seg.text
+            );
+        }
+    }
+    Ok(())
+}
+
+fn normalize_contextual_override(
+    bucket_key: &str,
+    raw: ContextualOverrideRaw,
+    default_field: Option<&str>,
+    default_sha256: Option<&str>,
+) -> Result<ContextualOverride> {
+    let lp_id = raw
+        .lp_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(bucket_key)
+        .to_owned();
+    let field = raw
+        .field
+        .as_deref()
+        .or(default_field)
+        .map(str::trim)
+        .ok_or_else(|| anyhow!("prose-ruby contextual entry for {lp_id:?} missing `field`"))?;
+    if !matches!(field, "explanation" | "hint") {
+        bail!("prose-ruby contextual entry for {lp_id:?} has unsupported field {field:?}");
+    }
+    let sha256 = raw
+        .sha256
+        .as_deref()
+        .or(default_sha256)
+        .map(str::trim)
+        .ok_or_else(|| {
+            anyhow!("prose-ruby contextual entry for {lp_id:?} ({field}) missing `sha256`")
+        })?;
+    if !is_valid_sha256_hex(sha256) {
+        bail!("prose-ruby contextual entry for {lp_id:?} ({field}) has invalid sha256 {sha256:?}");
+    }
+    let label = format!("prose-ruby:contextual:{lp_id}:{field}:{}", raw.surface);
+    validate_prose_ruby_entry(&raw.surface, &raw.segments, &label)?;
+    Ok(ContextualOverride {
+        lp_id,
+        field: field.to_owned(),
+        item_id: raw.item_id.filter(|s| !s.trim().is_empty()),
+        sha256: sha256.to_owned(),
+        run_occurrence_idx: raw.run_occurrence_idx,
+        surface_occurrence_idx: raw.surface_occurrence_idx,
+        occurrence: raw.occurrence,
+        char_span: raw.char_span,
+        surface: raw.surface,
+        segments: raw.segments,
+    })
+}
+
+fn load_optional_prose_ruby_table(
+    staged_dir: &Path,
+    explicit_path: Option<&Path>,
+) -> Result<Option<ProseRubyTable>> {
+    let target_path = match explicit_path {
+        Some(path) => path.to_path_buf(),
+        None => {
+            let default_path = staged_dir.join("prose-ruby.json");
+            if !default_path.exists() {
+                return Ok(None);
+            }
+            default_path
+        }
+    };
+
+    let raw_bytes = fs::read(&target_path)
+        .with_context(|| format!("failed to read prose-ruby table {}", target_path.display()))?;
+    let raw = std::str::from_utf8(&raw_bytes).map_err(|e| {
+        anyhow!(
+            "prose-ruby table {} is not valid UTF-8: {}",
+            target_path.display(),
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+    reject_duplicate_json_keys(raw, "prose-ruby table")?;
+    let doc: ProseRubyFile = serde_json::from_str(raw).map_err(|e| {
+        anyhow!(
+            "failed to parse prose-ruby table {}: {}",
+            target_path.display(),
+            sanitize_single_line(&e.to_string())
+        )
+    })?;
+
+    if doc.schema != PROSE_RUBY_SCHEMA {
+        bail!(
+            "prose-ruby table {} has unsupported schema {:?}, expected {:?}",
+            target_path.display(),
+            doc.schema,
+            PROSE_RUBY_SCHEMA
+        );
+    }
+
+    for (surface, segs) in &doc.entries {
+        validate_prose_ruby_entry(surface, segs, &format!("prose-ruby:entries:{surface}"))?;
+    }
+
+    if let Some(prov) = &doc.provenance {
+        for (surface, meta) in &prov.entry_sources {
+            if meta.source.trim().is_empty() {
+                bail!("prose-ruby provenance.entry_sources[{surface:?}] has empty source");
+            }
+        }
+    }
+
+    let mut contextual: BTreeMap<String, Vec<ContextualOverride>> = BTreeMap::new();
+    for (bucket_key, bucket) in doc.contextual {
+        match bucket {
+            ContextualBucket::List(list) => {
+                for item in list {
+                    let norm = normalize_contextual_override(&bucket_key, item, None, None)?;
+                    contextual.entry(norm.lp_id.clone()).or_default().push(norm);
+                }
+            }
+            ContextualBucket::Single(item) => {
+                let norm = normalize_contextual_override(&bucket_key, item, None, None)?;
+                contextual.entry(norm.lp_id.clone()).or_default().push(norm);
+            }
+            ContextualBucket::Group {
+                explanation_sha256,
+                sha256,
+                overrides,
+            } => {
+                let default_field = if explanation_sha256.is_some() {
+                    Some("explanation")
+                } else {
+                    None
+                };
+                let default_sha = explanation_sha256.as_deref().or(sha256.as_deref());
+                for item in overrides {
+                    let norm = normalize_contextual_override(
+                        &bucket_key,
+                        item,
+                        default_field,
+                        default_sha,
+                    )?;
+                    contextual.entry(norm.lp_id.clone()).or_default().push(norm);
+                }
+            }
+        }
+    }
+
+    Ok(Some(ProseRubyTable {
+        entries: doc.entries,
+        contextual,
+    }))
+}
+
+fn is_jp_prose_char(ch: char) -> bool {
+    is_kanji_for_ruby(ch) || is_kana_for_ruby_reading(ch) || matches!(ch, 'ー' | '〜' | '・')
+}
+
+fn is_stripped_run_boundary(ch: char) -> bool {
+    matches!(ch, '〜' | '・')
+}
+
+struct KanjiRunSpan<'a> {
+    char_start: usize,
+    char_end: usize,
+    text: &'a str,
+}
+
+impl ProseRubyTable {
+    fn resolve(
+        &self,
+        lp_id: &str,
+        item_id: Option<&str>,
+        field: &str,
+        prose: &str,
+    ) -> Result<Option<Vec<RubySegment>>> {
+        let active_overrides: Vec<&ContextualOverride> = self
+            .contextual
+            .get(lp_id)
+            .map(|list| {
+                list.iter()
+                    .filter(|ov| {
+                        ov.field == field
+                            && (ov.item_id.is_none() || ov.item_id.as_deref() == item_id)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let prose_sha = if !active_overrides.is_empty() {
+            Some(sha256_hex(prose.as_bytes()))
+        } else {
+            None
+        };
+        if let Some(ref actual_sha) = prose_sha {
+            for ov in &active_overrides {
+                if &ov.sha256 != actual_sha {
+                    bail!(
+                        "prose-ruby contextual sha256 mismatch for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}: expected {:?}, got {:?}",
+                        ov.surface,
+                        ov.sha256,
+                        actual_sha
+                    );
+                }
+            }
+        }
+
+        if !prose.chars().any(is_kanji_for_ruby) {
+            if let Some(ov) = active_overrides.first() {
+                bail!(
+                    "prose-ruby contextual override targets non-kanji prose for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}",
+                    ov.surface
+                );
+            }
+            return Ok(None);
+        }
+
+        let mut used_overrides = vec![false; active_overrides.len()];
+        let mut out_segments: Vec<RubySegment> = Vec::new();
+        let mut run_idx = 0usize;
+        let mut run_occ_seen: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut sub_occ_seen: BTreeMap<&str, usize> = BTreeMap::new();
+
+        let chars: Vec<(usize, char)> = prose.char_indices().collect();
+        let total_chars = chars.len();
+        let byte_at = |ci: usize| -> usize {
+            if ci < total_chars {
+                chars[ci].0
+            } else {
+                prose.len()
+            }
+        };
+
+        let mut ci = 0usize;
+        let mut plain_start_byte = 0usize;
+
+        while ci < total_chars {
+            if !is_jp_prose_char(chars[ci].1) {
+                ci += 1;
+                continue;
+            }
+            let run_raw_start = ci;
+            while ci < total_chars && is_jp_prose_char(chars[ci].1) {
+                ci += 1;
+            }
+            let mut s0 = run_raw_start;
+            while s0 < ci && is_stripped_run_boundary(chars[s0].1) {
+                s0 += 1;
+            }
+            let mut s1 = ci;
+            while s1 > s0 && is_stripped_run_boundary(chars[s1 - 1].1) {
+                s1 -= 1;
+            }
+            let core = &prose[byte_at(s0)..byte_at(s1)];
+            if core.is_empty() || !core.chars().any(is_kanji_for_ruby) {
+                continue;
+            }
+
+            let core_start_byte = byte_at(s0);
+            if core_start_byte > plain_start_byte {
+                out_segments.push(RubySegment {
+                    text: prose[plain_start_byte..core_start_byte].to_owned(),
+                    reading: None,
+                });
+            }
+
+            let surf_occ_idx = *run_occ_seen.get(core).unwrap_or(&0);
+            run_occ_seen.insert(core, surf_occ_idx + 1);
+
+            let span = KanjiRunSpan {
+                char_start: s0,
+                char_end: s1,
+                text: core,
+            };
+            self.resolve_kanji_run(
+                lp_id,
+                item_id,
+                field,
+                &span,
+                run_idx,
+                surf_occ_idx,
+                &active_overrides,
+                &mut used_overrides,
+                &mut sub_occ_seen,
+                &mut out_segments,
+            )?;
+
+            run_idx += 1;
+            plain_start_byte = byte_at(s1);
+        }
+
+        if plain_start_byte < prose.len() {
+            out_segments.push(RubySegment {
+                text: prose[plain_start_byte..].to_owned(),
+                reading: None,
+            });
+        }
+
+        for (idx, used) in used_overrides.iter().enumerate() {
+            if !used {
+                let ov = active_overrides[idx];
+                bail!(
+                    "prose-ruby contextual override did not match any span for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}",
+                    ov.surface
+                );
+            }
+        }
+
+        let merged = merge_ruby_segments(out_segments);
+        let label = format!("{lp_id}:{}:{field}", item_id.unwrap_or("-"));
+        verify_ruby_slice(&merged, prose, &label)?;
+        verify_kana_readings(&merged, &label)?;
+        if !merged.iter().any(|s| s.reading.is_some()) {
+            return Ok(None);
+        }
+        Ok(Some(merged))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_kanji_run<'a>(
+        &self,
+        lp_id: &str,
+        item_id: Option<&str>,
+        field: &str,
+        span: &KanjiRunSpan<'a>,
+        run_idx: usize,
+        surf_occ_idx: usize,
+        active_overrides: &[&ContextualOverride],
+        used_overrides: &mut [bool],
+        sub_occ_seen: &mut BTreeMap<&'a str, usize>,
+        out: &mut Vec<RubySegment>,
+    ) -> Result<()> {
+        let whole_matches: Vec<usize> = active_overrides
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, ov)| {
+                if used_overrides[idx] || ov.surface != span.text {
+                    return None;
+                }
+                let run_ok = ov.run_occurrence_idx.is_none_or(|r| r == run_idx);
+                let surf_ok = ov.surface_occurrence_idx.is_none_or(|s| s == surf_occ_idx);
+                let occ_ok = ov.occurrence.is_none_or(|o| o == surf_occ_idx);
+                let span_ok = ov
+                    .char_span
+                    .is_none_or(|[c0, c1]| c0 == span.char_start && c1 == span.char_end);
+                if run_ok && surf_ok && occ_ok && span_ok {
+                    Some(idx)
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        if whole_matches.len() > 1 {
+            bail!(
+                "ambiguous prose-ruby contextual overrides for lp_id={lp_id:?} item_id={item_id:?} field={field:?} run={:?}",
+                span.text
+            );
+        }
+        if let Some(&ov_idx) = whole_matches.first() {
+            used_overrides[ov_idx] = true;
+            out.extend(active_overrides[ov_idx].segments.iter().cloned());
+            return Ok(());
+        }
+
+        let r_chars: Vec<(usize, char)> = span.text.char_indices().collect();
+        let n = r_chars.len();
+        let byte_at = |ci: usize| -> usize {
+            if ci < n {
+                r_chars[ci].0
+            } else {
+                span.text.len()
+            }
+        };
+
+        let mut cursor = 0usize;
+        let mut p = 0usize;
+        while p < n {
+            if !is_kanji_for_ruby(r_chars[p].1) {
+                p += 1;
+                continue;
+            }
+            let mut k_end = p;
+            while k_end < n && is_kanji_for_ruby(r_chars[k_end].1) {
+                k_end += 1;
+            }
+
+            let mut starts = vec![p];
+            if p > cursor && matches!(r_chars[p - 1].1, 'お' | 'ご') {
+                starts.push(p - 1);
+            }
+
+            let mut matched_override: Option<(usize, usize, usize)> = None;
+            for &st in &starts {
+                for q in (k_end..=n).rev() {
+                    let sub = &span.text[byte_at(st)..byte_at(q)];
+                    let sub_occ = *sub_occ_seen.get(sub).unwrap_or(&0);
+                    for (idx, ov) in active_overrides.iter().enumerate() {
+                        if used_overrides[idx] || ov.surface != sub {
+                            continue;
+                        }
+                        if !ov.run_occurrence_idx.is_none_or(|r| r == run_idx) {
+                            continue;
+                        }
+                        let surf_ok = if ov.run_occurrence_idx.is_some() {
+                            ov.surface_occurrence_idx.is_none_or(|s| s == surf_occ_idx)
+                        } else {
+                            ov.surface_occurrence_idx.is_none_or(|s| s == sub_occ)
+                        };
+                        let occ_ok = ov.occurrence.is_none_or(|o| o == sub_occ);
+                        let abs_st = span.char_start + st;
+                        let abs_q = span.char_start + q;
+                        let span_ok = ov.char_span.is_none_or(|[c0, c1]| {
+                            (c0 == abs_st && c1 == abs_q)
+                                || (c0 == span.char_start && c1 == span.char_end)
+                        });
+                        if surf_ok && occ_ok && span_ok {
+                            let cand_len = q - st;
+                            let take = matched_override
+                                .is_none_or(|(_, prev_st, prev_q)| cand_len > prev_q - prev_st);
+                            if take {
+                                matched_override = Some((idx, st, q));
+                            }
+                        }
+                    }
+                    if matched_override.is_some() {
+                        break;
+                    }
+                }
+            }
+
+            if let Some((ov_idx, st, q)) = matched_override {
+                if st > cursor {
+                    out.push(RubySegment {
+                        text: span.text[byte_at(cursor)..byte_at(st)].to_owned(),
+                        reading: None,
+                    });
+                }
+                let sub = &span.text[byte_at(st)..byte_at(q)];
+                *sub_occ_seen.entry(sub).or_insert(0) += 1;
+                used_overrides[ov_idx] = true;
+                out.extend(active_overrides[ov_idx].segments.iter().cloned());
+                cursor = q;
+                p = q;
+                continue;
+            }
+
+            let mut matched_entry: Option<(usize, usize, &Vec<RubySegment>)> = None;
+            for &st in &starts {
+                for q in (k_end..=n).rev() {
+                    let sub = &span.text[byte_at(st)..byte_at(q)];
+                    let blocks_unused_override =
+                        active_overrides.iter().enumerate().any(|(idx, ov)| {
+                            if used_overrides[idx]
+                                || !ov.run_occurrence_idx.is_none_or(|r| r == run_idx)
+                            {
+                                return false;
+                            }
+                            if let Some([c0, c1]) = ov.char_span {
+                                let abs_st = span.char_start + st;
+                                let abs_q = span.char_start + q;
+                                return c0 >= abs_st
+                                    && c1 <= abs_q
+                                    && !(c0 == abs_st && c1 == abs_q);
+                            }
+                            sub.contains(&ov.surface) && ov.surface.chars().count() < q - st
+                        });
+                    if blocks_unused_override {
+                        continue;
+                    }
+                    if let Some(segs) = self.entries.get(sub) {
+                        let cand_len = q - st;
+                        if matched_entry
+                            .is_none_or(|(prev_st, prev_q, _)| cand_len > prev_q - prev_st)
+                        {
+                            matched_entry = Some((st, q, segs));
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if let Some((st, q, segs)) = matched_entry {
+                if st > cursor {
+                    out.push(RubySegment {
+                        text: span.text[byte_at(cursor)..byte_at(st)].to_owned(),
+                        reading: None,
+                    });
+                }
+                let sub = &span.text[byte_at(st)..byte_at(q)];
+                *sub_occ_seen.entry(sub).or_insert(0) += 1;
+                out.extend(segs.iter().cloned());
+                cursor = q;
+                p = q;
+            } else {
+                let missing = &span.text[byte_at(p)..byte_at(k_end)];
+                bail!(
+                    "prose-ruby missing entry for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={missing:?} (run={:?})",
+                    span.text
+                );
+            }
+        }
+
+        if cursor < n {
+            out.push(RubySegment {
+                text: span.text[byte_at(cursor)..].to_owned(),
+                reading: None,
+            });
+        }
+        Ok(())
+    }
 }

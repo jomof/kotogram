@@ -3144,3 +3144,423 @@ fn build_pack_desu_casual_distinguishes_hiragana_non_i_adj_from_true_i_adj() {
         );
     }
 }
+
+#[test]
+fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
+    let staged_dir = repo_root().join("data/staged");
+    assert!(
+        !staged_dir.join("prose-ruby.json").exists(),
+        "data/staged/prose-ruby.json must not exist during scaffold phase"
+    );
+    let tmp = TempDir::new().expect("tempdir");
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(
+        summary["pack_sha256"],
+        "83c449a3ce32eda70d10a8effbc514af0acf93e3f8f9e2ba208c9c7e1b987ed7"
+    );
+    let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
+    assert!(!compiled_raw.contains("explanation_ruby"));
+    assert!(!compiled_raw.contains("hint_ruby"));
+}
+
+#[test]
+fn build_pack_with_prose_ruby_resolves_entries_and_contextual_overrides() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let expl_a = "Compare 方 (direction) and 〜直し方 (method) with お湯.";
+    let hint_a1_lit = "Went home.";
+    let hint_a1_summary = "行った is irregular.";
+    let hint_a1_full = format!("{hint_a1_lit} — {hint_a1_summary}");
+    let expl_b = "Pure English explanation with no kanji.";
+    let hint_b1_lit = "Pure English hint.";
+
+    let pack = json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "synth-pr",
+        "edition": "unratified",
+        "rubric_eligible": false,
+        "staging_status": "draft_staged_ai_triaged_not_ratified",
+        "learning_points": [
+            {
+                "id": "lp:lex.pr.alpha",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": expl_a,
+                "production_contrast": { "summary": hint_a1_summary },
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    {
+                        "id": "st:pr/a1",
+                        "role": "intro",
+                        "japanese": "行きました。",
+                        "reading": "いきました。",
+                        "prompt_en": "Went.",
+                        "idiomatic": hint_a1_lit,
+                        "literal": hint_a1_lit,
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED"], "host_slots": [] },
+                        "slots": [
+                            {
+                                "slot": "PRED",
+                                "text": "行きました",
+                                "reading": "いきました",
+                                "span": [0, 5],
+                                "lps": ["lp:lex.pr.alpha"],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            },
+            {
+                "id": "lp:lex.pr.beta",
+                "band": "N5",
+                "root": false,
+                "status": "staged_pending_independent_review",
+                "explanation": expl_b,
+                "prereqs": { "any_of": ["lp:lex.pr.alpha"] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    {
+                        "id": "st:pr/b1",
+                        "role": "intro",
+                        "japanese": "みます。",
+                        "reading": "みます。",
+                        "prompt_en": "Look.",
+                        "idiomatic": hint_b1_lit,
+                        "literal": hint_b1_lit,
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED"], "host_slots": [] },
+                        "slots": [
+                            {
+                                "slot": "PRED",
+                                "text": "みます",
+                                "reading": "みます",
+                                "span": [0, 3],
+                                "lps": ["lp:lex.pr.beta"],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            }
+        ]
+    });
+    write_minimal_staged_pack(&staged_dir, "synth-pr", &pack);
+
+    let expl_a_sha = sha256_hex(expl_a.as_bytes());
+    let hint_a1_sha = sha256_hex(hint_a1_full.as_bytes());
+    let prose_ruby = json!({
+        "schema": "kotogram-prose-ruby/v1",
+        "entries": {
+            "直し": [
+                { "text": "直", "reading": "なお" },
+                { "text": "し" }
+            ],
+            "お湯": [
+                { "text": "お" },
+                { "text": "湯", "reading": "ゆ" }
+            ]
+        },
+        "contextual": {
+            "lp:lex.pr.alpha": [
+                {
+                    "field": "explanation",
+                    "item_id": null,
+                    "sha256": expl_a_sha,
+                    "run_occurrence_idx": 0,
+                    "surface_occurrence_idx": 0,
+                    "surface": "方",
+                    "segments": [{ "text": "方", "reading": "ほう" }]
+                },
+                {
+                    "field": "explanation",
+                    "item_id": null,
+                    "sha256": expl_a_sha,
+                    "run_occurrence_idx": 1,
+                    "surface_occurrence_idx": 0,
+                    "surface": "方",
+                    "segments": [{ "text": "方", "reading": "かた" }]
+                },
+                {
+                    "field": "hint",
+                    "item_id": "st:pr/a1",
+                    "sha256": hint_a1_sha,
+                    "run_occurrence_idx": 0,
+                    "surface_occurrence_idx": 0,
+                    "surface": "行った",
+                    "segments": [
+                        { "text": "行", "reading": "い" },
+                        { "text": "った" }
+                    ]
+                }
+            ]
+        },
+        "provenance": {
+            "generator": "synthetic-test",
+            "entry_sources": {
+                "直し": { "source": "staged_unambiguous", "occurrence_count": 1 },
+                "お湯": { "source": "curated", "occurrence_count": 1 }
+            }
+        }
+    });
+    let explicit_pr_path = tmp.path().join("custom-prose-ruby.json");
+    fs::write(
+        &explicit_pr_path,
+        serde_json::to_vec_pretty(&prose_ruby).unwrap(),
+    )
+    .unwrap();
+
+    // 1. Explicit `--prose-ruby <PATH>` resolves everything accurately and skips non-kanji prose.
+    let out_explicit = tmp.path().join("pack-explicit.json");
+    let res1 = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--prose-ruby",
+            explicit_pr_path.to_str().unwrap(),
+            "--out",
+            out_explicit.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res1.status.success(),
+        "build-pack with --prose-ruby failed: {}",
+        String::from_utf8_lossy(&res1.stderr)
+    );
+    let compiled: Value =
+        serde_json::from_slice(&fs::read(&out_explicit).expect("read compiled")).unwrap();
+    let items = compiled["items"].as_array().unwrap();
+    let item_a = items.iter().find(|i| i["id"] == "st:pr/a1").unwrap();
+    let item_b = items.iter().find(|i| i["id"] == "st:pr/b1").unwrap();
+
+    assert_eq!(
+        item_a["explanation_ruby"],
+        json!([
+            { "text": "Compare " },
+            { "text": "方", "reading": "ほう" },
+            { "text": " (direction) and 〜" },
+            { "text": "直", "reading": "なお" },
+            { "text": "し" },
+            { "text": "方", "reading": "かた" },
+            { "text": " (method) with お" },
+            { "text": "湯", "reading": "ゆ" },
+            { "text": "." }
+        ])
+    );
+    assert_eq!(
+        item_a["hint_ruby"],
+        json!([
+            { "text": "Went home. — " },
+            { "text": "行", "reading": "い" },
+            { "text": "った is irregular." }
+        ])
+    );
+    assert!(item_b.get("explanation_ruby").is_none());
+    assert!(item_b.get("hint_ruby").is_none());
+
+    // 2. Default `<staged-dir>/prose-ruby.json` discovery produces byte-identical output.
+    fs::copy(&explicit_pr_path, staged_dir.join("prose-ruby.json")).unwrap();
+    let out_default = tmp.path().join("pack-default.json");
+    let res2 = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_default.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res2.status.success(),
+        "build-pack with default staged prose-ruby.json failed: {}",
+        String::from_utf8_lossy(&res2.stderr)
+    );
+    assert_eq!(
+        fs::read(&out_explicit).unwrap(),
+        fs::read(&out_default).unwrap()
+    );
+}
+
+#[test]
+fn build_pack_with_prose_ruby_fails_closed_on_missing_malformed_or_stale_entries() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let mut base_pack = minimal_unratified_content_pack();
+    base_pack["learning_points"][0]["explanation"] = json!("Use 飛ぶ here.");
+    write_minimal_staged_pack(&staged_dir, "synth", &base_pack);
+
+    let out_path = tmp.path().join("pack.json");
+
+    // 1. Missing kanji run fails closed with lp_id, item_id/field, and surface.
+    let missing_pr = tmp.path().join("missing.json");
+    fs::write(
+        &missing_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": {},
+            "contextual": {}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err1 = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                missing_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "missing prose-ruby entry",
+    );
+    assert!(err1.contains("lp:lex.synth.alpha"), "stderr={err1}");
+    assert!(err1.contains("explanation"), "stderr={err1}");
+    assert!(err1.contains("飛"), "stderr={err1}");
+
+    // 2. Malformed concat(seg.text) != surface fails closed.
+    let bad_concat_pr = tmp.path().join("bad-concat.json");
+    fs::write(
+        &bad_concat_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": {
+                "飛ぶ": [{ "text": "とぶ" }]
+            },
+            "contextual": {}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err2 = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                bad_concat_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "malformed concat prose-ruby entry",
+    );
+    assert!(err2.contains("飛ぶ"), "stderr={err2}");
+
+    // 3. Stale contextual sha256 fails closed.
+    let stale_pr = tmp.path().join("stale.json");
+    fs::write(
+        &stale_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": {},
+            "contextual": {
+                "lp:lex.synth.alpha": [{
+                    "field": "explanation",
+                    "item_id": null,
+                    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                    "run_occurrence_idx": 0,
+                    "surface": "飛ぶ",
+                    "segments": [
+                        { "text": "飛", "reading": "と" },
+                        { "text": "ぶ" }
+                    ]
+                }]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err3 = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                stale_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "stale sha256 contextual entry",
+    );
+    assert!(err3.contains("sha256 mismatch"), "stderr={err3}");
+
+    // 4. Explicit nonexistent --prose-ruby fails closed.
+    let nonexistent = tmp.path().join("does-not-exist.json");
+    assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                nonexistent.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "nonexistent --prose-ruby",
+    );
+}

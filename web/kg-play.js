@@ -144,7 +144,9 @@ rt {
   line-height: 1.2;
   user-select: none;
 }
-[lang="ja"]:has(rt) { line-height: 2; }
+[lang="ja"]:has(rt),
+.teach-exp:has(rt),
+.hints li:has(rt) { line-height: 2; }
 h2 .target { font-size: 1.6em; line-height: 1.4; }
 h2 .target-reading {
   color: var(--kg-text-2);
@@ -176,6 +178,11 @@ h2 .target-reading {
   display: grid;
   gap: .25em;
   color: var(--kg-text-2);
+  overflow-wrap: anywhere;
+}
+.hints li {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
@@ -1062,9 +1069,25 @@ function trimmedField(source, key) {
   return typeof source[key] === 'string' ? source[key].trim() : '';
 }
 
+function extractHintCuesAndRubies(rawCues, rawRubies) {
+  if (!Array.isArray(rawCues)) return { hints: [], rubies: [] };
+  const alignedRubies = Array.isArray(rawRubies) && rawRubies.length === rawCues.length;
+  const hints = [];
+  const rubies = [];
+  for (let i = 0; i < rawCues.length; i += 1) {
+    const raw = rawCues[i];
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const segs = alignedRubies ? normalizeRuby(rawRubies[i]) : null;
+    hints.push(raw);
+    rubies.push(segs && rubyText(segs).trim() === raw.trim() ? segs : null);
+  }
+  return { hints, rubies };
+}
+
 function extractTeaching(teaching) {
   const card = {
     explanation: trimmedField(teaching, 'explanation'),
+    explanationRuby: normalizeRuby(teaching.explanation_ruby),
     targetSurface: trimmedField(teaching, 'target_surface'),
     targetReading: trimmedField(teaching, 'target_reading'),
     exampleJa: trimmedField(teaching, 'example_ja'),
@@ -1273,6 +1296,7 @@ export class KgPlay extends HTMLElement {
   #newlyPlacedIndex = -1;
   #newlyPlacedText = '';
   #hints = [];
+  #hintRubies = [];
   #results = [];
   #feedbackCode = 'disconnected';
   #feedbackTextOverride = '';
@@ -1942,6 +1966,7 @@ export class KgPlay extends HTMLElement {
     this.#newlyPlacedIndex = -1;
     this.#newlyPlacedText = '';
     this.#hints = [];
+    this.#hintRubies = [];
     this.#results = [];
     this.#feedbackCode = 'disconnected';
     this.#feedbackTextOverride = '';
@@ -2175,9 +2200,9 @@ export class KgPlay extends HTMLElement {
     this.#placedRuby = extractPlacedRuby(prompt) ?? extractPlacedRuby(result) ?? [];
     this.#collapsedPartial =
       extractCollapsedPartial(prompt) ?? extractCollapsedPartial(result) ?? '';
-    this.#hints = Array.isArray(prompt.hint_cues)
-      ? prompt.hint_cues.filter((c) => typeof c === 'string' && c.trim())
-      : [];
+    const extractedHints = extractHintCuesAndRubies(prompt.hint_cues, prompt.hint_cues_ruby);
+    this.#hints = extractedHints.hints;
+    this.#hintRubies = extractedHints.rubies;
     const partway =
       this.#placed.length > 0 || this.#collapsedPartial.replaceAll('___', '').trim() !== '';
     this.#feedbackCode = feedbackCode === 'resumed' && !partway ? 'none' : feedbackCode;
@@ -2726,26 +2751,42 @@ export class KgPlay extends HTMLElement {
         : Array.isArray(result.active_prompt?.hint_cues)
           ? result.active_prompt.hint_cues
           : null;
+      const cueRubies = Array.isArray(result.hint_cues_ruby)
+        ? result.hint_cues_ruby
+        : Array.isArray(result.active_prompt?.hint_cues_ruby)
+          ? result.active_prompt.hint_cues_ruby
+          : null;
       if (noMoreHints) {
         if (cues) {
-          this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
+          const extracted = extractHintCuesAndRubies(cues, cueRubies);
+          this.#hints = extracted.hints;
+          this.#hintRubies = extracted.rubies;
         }
         this.#hintsExhausted = true;
         this.#feedbackCode = 'no_more_hints';
         this.#feedbackTextOverride = '';
       } else if (cues) {
-        this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
+        const extracted = extractHintCuesAndRubies(cues, cueRubies);
+        this.#hints = extracted.hints;
+        this.#hintRubies = extracted.rubies;
         this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = '';
       } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
-        this.#hints = [...this.#hints, result.hint_text.trim()];
+        const hintText = result.hint_text.trim();
+        const hintRuby = normalizeRuby(result.hint_ruby);
+        this.#hints = [...this.#hints, hintText];
+        this.#hintRubies = [
+          ...this.#hintRubies,
+          hintRuby && rubyText(hintRuby).trim() === hintText ? hintRuby : null,
+        ];
         this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = '';
       } else if (Number.isFinite(result.hint_level)) {
         const label = `Hint ${Number(result.hint_level)}`;
         this.#hints = [...this.#hints, label];
+        this.#hintRubies = [...this.#hintRubies, null];
         this.#feedbackCode = 'none';
         this.#feedbackTextOverride = '';
       }
@@ -3470,7 +3511,15 @@ export class KgPlay extends HTMLElement {
     n.teach.hidden = !card;
     if (card) {
       n.teachExp.hidden = !card.explanation;
-      n.teachExp.textContent = card.explanation;
+      if (
+        card.explanation &&
+        card.explanationRuby &&
+        rubyText(card.explanationRuby).trim() === card.explanation
+      ) {
+        n.teachExp.replaceChildren(...this.#rubyNodes(card.explanationRuby));
+      } else {
+        n.teachExp.textContent = card.explanation;
+      }
       this.#renderExample(card);
     } else {
       n.teachExp.textContent = '';
@@ -3528,8 +3577,12 @@ export class KgPlay extends HTMLElement {
 
     n.hints.hidden = disconnected || paused || gated || this.#hints.length === 0;
     const hints = n.hints.hidden ? [] : this.#hints;
-    this.#renderLive(n.hints, JSON.stringify(hints), () =>
-      hints.map((cue) => el('li', { textContent: cue }))
+    const hintRubies = n.hints.hidden ? [] : this.#hintRubies;
+    this.#renderLive(n.hints, JSON.stringify([hints, hintRubies]), () =>
+      hints.map((cue, idx) => {
+        const ruby = hintRubies[idx];
+        return ruby ? el('li', {}, ...this.#rubyNodes(ruby)) : el('li', { textContent: cue });
+      })
     );
 
     if (updateFeedback) {
