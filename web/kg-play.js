@@ -14,6 +14,9 @@ const CSS = `
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
   --kg-placed: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 70%, var(--kg-fg));
   --kg-differs: color-mix(in oklab, light-dark(#7a4b00, #f2c063) 70%, var(--kg-fg));
+  --kg-missing: color-mix(in oklab, light-dark(#b3261e, #ff9d8f) 80%, var(--kg-fg));
+  --kg-new-bg: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 16%, var(--kg-bg));
+  --kg-new-edge: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 60%, var(--kg-bg));
   --kg-focus: var(--kg-fg);
   --kg-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kg-font-jp: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP", var(--kg-font);
@@ -86,8 +89,55 @@ const CSS = `
   font-size: .875em;
 }
 .meta { display: flex; flex-wrap: wrap; gap: .25em 1em; }
-.tally { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.delta { margin-inline-end: .5em; color: var(--kg-placed); }
+.tally {
+  position: relative;
+  margin-inline-start: auto;
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.delta { color: var(--kg-placed); }
+.level { display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
+.level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
+.level-track { height: 3px; border-radius: 2px; background: var(--kg-hairline); overflow: hidden; }
+.level-fill { display: block; height: 100%; border-radius: inherit; background: var(--kg-placed); }
+.tally[data-level-up] .level {
+  color: var(--kg-placed);
+  font-weight: 600;
+  background: var(--kg-new-bg);
+  box-shadow: 0 0 0 .25em var(--kg-new-bg), 0 0 .75em .25em var(--kg-new-edge);
+}
+/* Hangs under the level so nothing below it moves. Stays rendered when empty: it is a live region. */
+.level-up { position: absolute; z-index: 1; top: calc(100% + .5em); right: 0; pointer-events: none; }
+.level-up:not(:empty) {
+  padding: .125em .75em;
+  color: var(--kg-placed);
+  background: linear-gradient(var(--kg-new-bg), var(--kg-new-bg)), var(--kg-bg);
+  border: 1px solid var(--kg-new-edge);
+  border-radius: 1em;
+  font-size: 1.143em;
+  font-weight: 600;
+}
+.burst {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 10em;
+  overflow: hidden;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  width: .375em;
+  height: .375em;
+  border-radius: 1px;
+  background: var(--kg-placed);
+  opacity: 0;
+}
+.burst i:nth-child(3n) { background: var(--kg-differs); border-radius: 50%; }
+.burst i:nth-child(3n + 1) { background: var(--kg-action); }
 h2, p, ul { margin: 0; }
 h2 {
   font-size: 1.25em;
@@ -116,6 +166,12 @@ h2 {
   color: var(--kg-fg);
   border: 1px solid var(--kg-edge);
   border-radius: 1em;
+}
+.badge-new {
+  color: var(--kg-placed);
+  background: var(--kg-new-bg);
+  border-color: var(--kg-new-edge);
+  font-weight: 600;
 }
 .cue { color: var(--kg-text-2); }
 .root[data-gated] .fb:empty { min-height: 0; }
@@ -187,6 +243,7 @@ h2 .target-reading {
 .fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
 .fb[data-tone="differs"] { color: var(--kg-differs); }
+.fb[data-tone="note"] { border-inline-start: 3px solid var(--kg-differs); padding-inline-start: .75em; }
 .entry { display: grid; gap: .5em; }
 input {
   width: 100%;
@@ -271,7 +328,46 @@ button:disabled {
   margin: 0;
 }
 .results dt { color: var(--kg-text-2); }
-.results dd { margin: 0; overflow-wrap: anywhere; }
+.results dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.gloss {
+  text-decoration: underline dotted 1.5px var(--kg-edge);
+  text-underline-offset: .3em;
+  border-radius: 2px;
+  cursor: help;
+}
+.gloss + .gloss { margin-inline-start: .125em; }
+.tip {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: min(20em, 100% - 1em);
+  padding: .375em .75em;
+  color: var(--kg-fg);
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-edge);
+  border-radius: 4px;
+  font-size: .875em;
+  overflow-wrap: anywhere;
+}
+.tip p + p { color: var(--kg-text-2); }
+.tries { list-style: none; padding: 0; }
+.tries ins {
+  margin-inline: .125em;
+  padding-inline: .125em;
+  color: var(--kg-missing);
+  background: color-mix(in oklab, var(--kg-missing) 12%, var(--kg-bg));
+  border-radius: 2px;
+  text-decoration: none;
+}
+.tries del { margin-inline: .125em; color: var(--kg-text-2); text-decoration: line-through 2px; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 [hidden] { display: none !important; }
 @container (max-width: 352px) {
   .root { padding: .75em; }
@@ -279,11 +375,27 @@ button:disabled {
 @media (prefers-reduced-motion: no-preference) {
   .placed-new { animation: kg-in .16s ease-out; }
   .delta { animation: kg-fade .16s ease-out; }
+  .level-fill { transition: width .4s ease-out; }
+  .tally[data-level-up] .level { animation: kg-pulse .6s ease-out; }
+  .level-up:not(:empty) { animation: kg-in .16s ease-out, kg-out .4s ease-in 2s forwards; }
+  .burst i { animation: kg-burst 1.1s cubic-bezier(.15, .6, .4, 1) var(--wait) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst { display: none; }
 }
 @keyframes kg-in { from { transform: translateY(-3px); } }
 @keyframes kg-fade { from { opacity: 0; } }
+@keyframes kg-out { to { opacity: 0; } }
+@keyframes kg-pulse { 40% { transform: scale(1.15); } }
+@keyframes kg-burst {
+  from { opacity: 1; transform: none; }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(200deg); }
+}
 @media (forced-colors: active) {
   button.main { border-color: ButtonText; }
+  .level-track { border: 1px solid CanvasText; height: 5px; }
+  .level-fill { forced-color-adjust: none; background: Highlight; }
 }
 `;
 
@@ -309,11 +421,14 @@ const FEEDBACK = Object.freeze({
   unreachable: ['', "Can't connect right now. Press Keep going to try again."],
   boosted: ['', '5 more new items are ready. They start after this one.'],
   conflict: ['', 'This session continued in another window. Your text is still here.'],
+  saved: ['', 'Saved. On to the next one.'],
   check_missed: ['', 'Not matched. This does not change your score.'],
   check_pieces: ['', 'Complete, but in more than one step. The check counts only whole answers.'],
   SLOT_FILLED: ['placed', 'Placed.'],
   NOOP_ALREADY_FILLED: ['', 'That part is already in your sentence.'],
   REJECT_UNMATCHED_TOKEN: ['', 'Not placed. Your text is still here to edit.'],
+  // Used only with a written hint, which replaces this text.
+  REJECT_CONTRAST_NEAR_MISS: ['note', 'Not placed. Your text is still here to edit.'],
   REJECT_REGISTER_MISMATCH: [
     'differs',
     'The meaning fits, but this scene asks for a different tone.',
@@ -347,6 +462,11 @@ const TONE_NAMES = Object.freeze({
 
 // How long a correct answer stays on screen before the next item is dealt.
 const COMPLETE_BEAT_MS = 700;
+const LEVEL_UP_BEAT_MS = 1800;
+// The level-up note outlasts the longer pause, so it can fade over the next item.
+const LEVEL_UP_NOTE_MS = 2400;
+const SPARK_COUNT = 20;
+const MAX_LEVEL = 100;
 
 // How many extra new items one press of the pace button asks for.
 const BOOST_DELTA = 5;
@@ -472,6 +592,10 @@ function hiraganaToKatakana(text) {
     out += cp >= 0x3041 && cp <= 0x3096 ? String.fromCodePoint(cp + 0x0060) : ch;
   }
   return out;
+}
+
+function katakanaToHiragana(text) {
+  return text.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 }
 
 function mapPunctuation(ch, convertExtended) {
@@ -959,8 +1083,11 @@ function extractPlacedRuby(source) {
 /** Cuts `text` out of `segments`, or returns null when it is absent or would split a reading. */
 function sliceRuby(segments, text) {
   const from = rubyText(segments).indexOf(text);
-  if (from === -1) return null;
-  const to = from + text.length;
+  return from === -1 ? null : cutRuby(segments, from, from + text.length);
+}
+
+/** Cuts characters `from` to `to` out of `segments`, or returns null if that would split a reading. */
+function cutRuby(segments, from, to) {
   const out = [];
   let pos = 0;
   for (const seg of segments) {
@@ -973,6 +1100,75 @@ function sliceRuby(segments, text) {
     pos = end;
   }
   return out;
+}
+
+/**
+ * Splits a closed answer into `{ ruby, notes }` words, where `notes` are the lines of the word's
+ * tooltip. Returns null unless the server's glosses spell out exactly the answer in `segments`.
+ */
+function extractGlossWords(rawGlosses, segments) {
+  if (!Array.isArray(rawGlosses)) return null;
+  const parts = rawGlosses.filter((part) => isPlainObject(part) && typeof part.surface === 'string');
+  if (parts.map((part) => part.surface).join('') !== rubyText(segments)) return null;
+  let pos = 0;
+  return parts.map((part) => {
+    const from = pos;
+    pos += part.surface.length;
+    const reading = trimmedField(part, 'reading');
+    const forms = Array.isArray(part.form_glosses) ? part.form_glosses : [];
+    return {
+      ruby:
+        cutRuby(segments, from, pos) ??
+        parseGloss(`${part.surface} (${reading})`) ?? [{ text: part.surface, reading: '' }],
+      notes: [part.gloss, ...forms]
+        .filter((note) => typeof note === 'string' && note.trim() && !note.includes('lp:'))
+        .map((note) => note.trim().replace(/\.$/, '')),
+    };
+  });
+}
+
+/**
+ * True when `text`, found in the answer's reading, starts or stops partway through a word. A try at
+ * part of a sentence can be lined up that way, and then its edge says nothing about what is missing.
+ */
+function cutsWord(text, rawGlosses) {
+  if (!text || !Array.isArray(rawGlosses)) return false;
+  const words = rawGlosses
+    .filter(isPlainObject)
+    .map((part) => katakanaToHiragana(stripJpPunctuation(trimmedField(part, 'reading') || trimmedField(part, 'surface'))));
+  const from = words.join('').indexOf(text);
+  if (from === -1) return false;
+  const edges = new Set([0]);
+  let pos = 0;
+  for (const word of words) edges.add((pos += word.length));
+  return !edges.has(from) || !edges.has(from + text.length);
+}
+
+/** Reads the learner's earlier tries as `{ text, ops }`; `ops` is null when a diff would not help. */
+function extractTries(result) {
+  if (Array.isArray(result.attempt_diffs) && result.attempt_diffs.length > 0) {
+    return result.attempt_diffs
+      .filter((diff) => isPlainObject(diff) && trimmedField(diff, 'raw_input'))
+      .map((diff) => {
+        const ops = diff.show_diff === true && Array.isArray(diff.diff_ops) ? diff.diff_ops : [];
+        const steps = ops.filter(isPlainObject).map((step) => ({
+          same: step.op === 'equal' ? String(step.text ?? '') : '',
+          extra: String((step.op === 'delete' ? step.text : step.tried) ?? ''),
+          missing: String((step.op === 'insert' ? step.text : step.expected) ?? ''),
+        }));
+        if (diff.is_partial === true && cutsWord(trimmedField(diff, 'aligned_target'), result.answer_glosses)) {
+          for (const edge of [steps.at(0), steps.at(-1)]) {
+            if (edge?.extra) edge.missing = '';
+          }
+        }
+        const differs = steps.some((step) => step.extra || step.missing);
+        return { text: trimmedField(diff, 'raw_input'), ops: differs ? steps : null };
+      });
+  }
+  if (!Array.isArray(result.tried_attempts)) return [];
+  return result.tried_attempts
+    .filter((text) => typeof text === 'string' && text.trim())
+    .map((text) => ({ text: text.trim(), ops: null }));
 }
 
 /** Joins closure labels into one row, taking furigana from ruby already sent for this item. */
@@ -1196,8 +1392,10 @@ function extractClosureResults(result, knownRuby) {
         : '';
   if (answer) {
     const ruby = normalizeRuby(result.answer_ruby) ?? [{ text: answer, reading: '' }];
-    rows.push({ label: 'One way to say it', ruby });
+    rows.push({ label: 'One way to say it', ruby, words: extractGlossWords(result.answer_glosses, ruby) });
   }
+  const tries = extractTries(result);
+  if (tries.length > 0) rows.push({ label: 'You tried', tries });
   if (Array.isArray(result.results)) {
     for (const pair of result.results) {
       if (Array.isArray(pair) && pair.length >= 2) {
@@ -1273,6 +1471,21 @@ function checkSummaryText(run) {
     : `${lead} ${count} items moved ahead. They will come up as practice, without a lesson first.`;
 }
 
+/** Says how far the next level is, then how much of the course has stuck. */
+function levelNotes(level) {
+  const { level: now, durable_count: held, total_edition_lps: total } = level;
+  const notes = [];
+  if (now < MAX_LEVEL) {
+    notes.push(`${Math.floor((Number(level.level_progress_bps) || 0) / 100)}% to Lv ${now + 1}`);
+  } else if (held >= total) {
+    notes.push(level.edition_ratified === true ? 'Edition complete' : 'Preview complete');
+  } else {
+    notes.push('Top level reached');
+  }
+  if (total > 0 && Number.isFinite(held)) notes.push(`${held} of ${total} items remembered long term`);
+  return notes;
+}
+
 function menuDigitFromKey(key) {
   if (typeof key !== 'string' || key.length !== 1) return null;
   const code = key.charCodeAt(0);
@@ -1295,12 +1508,23 @@ export class KgPlay extends HTMLElement {
   #activityChannel = 'sentence_production';
   #vocabQuizKind = '';
   #kind = 'practice';
+  #reteach = false;
   #index = null;
   #about = null;
   // Score, delta and pacing are only ever copied from server replies.
   #score = null;
   #scoreDelta = 0;
   #pacing = null;
+  // The last reply that carried level fields, or null for an older server.
+  #level = null;
+  // The note on screen just after a level-up; empty otherwise.
+  #levelUpText = '';
+  #levelUpTimer = null;
+  // The element the tooltip describes, and the tooltip lines for each element that has some.
+  #tipAnchor = null;
+  #tipNotes = new WeakMap();
+  // The last request that changed state, kept so its reply can be asked for again if it was lost.
+  #lastSent = null;
   // A check is the server's placement run. `#checkTurn` describes the item on screen, which can
   // outlast the run: the last question stays up after the check has finished.
   #checkActive = false;
@@ -1327,6 +1551,8 @@ export class KgPlay extends HTMLElement {
   #hints = [];
   #hintRubies = [];
   #results = [];
+  // The finished sentence split into words with tooltips, or null when it has none.
+  #sofarWords = null;
   #feedbackCode = 'disconnected';
   #feedbackTextOverride = '';
   #typed = '';
@@ -1349,6 +1575,7 @@ export class KgPlay extends HTMLElement {
   #engineActive = false;
   #committedRaw = [];
   #onDocumentKeydown = (event) => this.#handleDocumentKeydown(event);
+  #onWindowResize = () => this.#hideTip();
 
   static get observedAttributes() {
     return ['echo', 'session-id'];
@@ -1433,6 +1660,7 @@ export class KgPlay extends HTMLElement {
       attributeFilter: ['style', 'class'],
     });
     document.addEventListener('keydown', this.#onDocumentKeydown);
+    window.addEventListener('resize', this.#onWindowResize);
     if (this.#transport && this.#phase === 'disconnected') {
       this.#connectionGen += 1;
       void this.#bootstrap(this.#connectionGen);
@@ -1441,10 +1669,12 @@ export class KgPlay extends HTMLElement {
 
   disconnectedCallback() {
     document.removeEventListener('keydown', this.#onDocumentKeydown);
+    window.removeEventListener('resize', this.#onWindowResize);
     this.#mo?.disconnect();
     this.#mo = null;
     this.#connectionGen += 1;
     this.#cancelAdvance();
+    this.#clearLevelUp();
     // The reply to a request sent before this point is ignored, so nothing else clears busy.
     this.#setBusy(false);
     this.#render();
@@ -1556,8 +1786,19 @@ export class KgPlay extends HTMLElement {
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
     n.delta = el('span', { className: 'delta' });
+    n.levelText = el('span');
+    n.levelFill = el('span', { className: 'level-fill' });
+    n.level = el(
+      'span',
+      { className: 'level', role: 'progressbar', tabIndex: -1, 'aria-label': 'Level' },
+      n.levelText,
+      el('span', { className: 'level-track' }, n.levelFill)
+    );
     n.score = el('span', { className: 'score' });
-    n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.score);
+    n.levelUp = el('span', { className: 'level-up', 'aria-live': 'polite' });
+    n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.level, n.score, n.levelUp);
+    n.burst = el('div', { className: 'burst', 'aria-hidden': 'true', hidden: true });
+    n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
     n.head = el('div', { className: 'head' }, n.meta, n.tally);
     n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
     // Focus stays in the input between items, so new prompts are announced from these nodes.
@@ -1689,9 +1930,26 @@ export class KgPlay extends HTMLElement {
       n.panel,
       n.check,
       n.offer,
-      n.pacing
+      n.pacing,
+      n.burst,
+      n.tip
     );
     this.#root.append(n.section);
+
+    // `pointermove`, unlike `pointerover`, does not fire when a word appears under a resting pointer.
+    n.section.addEventListener('pointermove', (event) => {
+      if (!n.tip.contains(event.target)) this.#updateTip(event.target);
+    });
+    n.section.addEventListener('pointerleave', () => this.#updateTip(null));
+    n.section.addEventListener('focusin', (event) => this.#updateTip(event.target));
+    n.section.addEventListener('focusout', () => this.#hideTip());
+    n.section.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.#tipAnchor) {
+        this.#hideTip();
+      } else if (event.key === 'Enter' && !event.repeat && event.target.closest('.gloss')) {
+        this.#advanceNow();
+      }
+    });
 
     n.next.addEventListener('click', () => void this.#handleNext(true));
     n.resume.addEventListener('click', () => void this.#handleResumeClick());
@@ -2022,6 +2280,8 @@ export class KgPlay extends HTMLElement {
     this.#score = null;
     this.#scoreDelta = 0;
     this.#pacing = null;
+    this.#level = null;
+    this.#clearLevelUp();
     this.#checkActive = false;
     this.#checkTurn = false;
     this.#notice = '';
@@ -2093,10 +2353,123 @@ export class KgPlay extends HTMLElement {
   #startAdvance() {
     this.#cancelAdvance();
     this.#advancing = true;
+    this.#scheduleAdvance(this.#levelUpText ? LEVEL_UP_BEAT_MS : COMPLETE_BEAT_MS);
+  }
+
+  #scheduleAdvance(delay) {
+    clearTimeout(this.#advanceTimer);
     this.#advanceTimer = setTimeout(() => {
       // Leave focus alone if the learner moved elsewhere on the page during the pause.
       this.#advanceNow(this.#root.activeElement !== null);
-    }, COMPLETE_BEAT_MS);
+    }, delay);
+  }
+
+  /** Shows the tooltip for `target`, or else for the focused word, or else hides it. */
+  #updateTip(target) {
+    const anchor = [target, this.#root.activeElement]
+      .map((node) => node?.closest?.('.gloss, .level'))
+      .find((node) => node && this.#tipNotes.has(node));
+    if (!anchor) {
+      this.#hideTip();
+    } else if (anchor !== this.#tipAnchor) {
+      this.#hideTip();
+      this.#tipAnchor = anchor;
+      // Reading a word holds the finished sentence; Enter and typing still move on.
+      if (this.#advancing && anchor.matches('.gloss')) clearTimeout(this.#advanceTimer);
+      this.#placeTip();
+    }
+  }
+
+  #hideTip() {
+    const anchor = this.#tipAnchor;
+    if (!anchor) return;
+    this.#tipAnchor = null;
+    this.#n.tip.hidden = true;
+    if (this.#advancing && anchor.isConnected && anchor.matches('.gloss')) {
+      this.#scheduleAdvance(COMPLETE_BEAT_MS);
+    }
+  }
+
+  /** Puts the tooltip under its word, or above when there is no room, and inside the player. */
+  #placeTip() {
+    const { tip, section } = this.#n;
+    const notes = this.#tipNotes.get(this.#tipAnchor);
+    tip.replaceChildren(...notes.map((note) => this.#el('p', { textContent: note })));
+    tip.style.left = '0';
+    tip.hidden = false;
+    const box = section.getBoundingClientRect();
+    const word = this.#tipAnchor.getClientRects()[0];
+    if (!word) return;
+    const furigana = Math.max(
+      0,
+      ...[...this.#tipAnchor.querySelectorAll('rt')].map((rt) => word.top - rt.getBoundingClientRect().top)
+    );
+    const { width, height } = tip.getBoundingClientRect();
+    const above = word.top - furigana - height;
+    const flip = word.bottom + height > window.innerHeight && above >= 0;
+    const margin = 8;
+    const left = Math.min(word.left - box.left, box.width - width - margin);
+    tip.style.left = `${Math.max(margin, left)}px`;
+    tip.style.top = `${(flip ? above : word.bottom) - box.top}px`;
+  }
+
+  /** Marks a level-up without blocking: the note and sparks take no input and clear themselves. */
+  #celebrateLevel(from, to) {
+    this.#clearLevelUp();
+    this.#levelUpText = to - from > 1 ? `Level ${to}, up from ${from}` : `Level ${to}`;
+    this.#levelUpTimer = setTimeout(() => {
+      this.#clearLevelUp();
+      this.#renderLevel();
+    }, LEVEL_UP_NOTE_MS);
+  }
+
+  #clearLevelUp() {
+    clearTimeout(this.#levelUpTimer);
+    this.#levelUpText = '';
+    this.#n.burst.hidden = true;
+    this.#n.burst.replaceChildren();
+  }
+
+  /** Throws sparks out of the level badge. Style rules hide them under reduced motion. */
+  #launchSparks() {
+    const { burst, level, section } = this.#n;
+    const from = level.getBoundingClientRect();
+    if (from.width === 0) return;
+    const box = section.getBoundingClientRect();
+    const sparks = Array.from({ length: SPARK_COUNT }, (_, index) => {
+      const angle = (index / SPARK_COUNT) * 2 * Math.PI;
+      const reach = 2.5 + (index % 4) * 1.25;
+      const spark = this.#el('i');
+      spark.style.left = `${from.left + from.width / 2 - box.left}px`;
+      spark.style.top = `${from.top + from.height / 2 - box.top}px`;
+      spark.style.setProperty('--x', `${(Math.cos(angle) * reach).toFixed(2)}em`);
+      // Sparks fall a little as they spread.
+      spark.style.setProperty('--y', `${(Math.sin(angle) * reach + 1.5).toFixed(2)}em`);
+      spark.style.setProperty('--wait', `${(index % 5) * 40}ms`);
+      return spark;
+    });
+    burst.replaceChildren(...sparks);
+    burst.hidden = false;
+  }
+
+  #renderLevel() {
+    const n = this.#n;
+    const level = this.#level;
+    n.level.hidden = level === null;
+    // A tab stop only on a finished item, so Tab still goes straight to the input on an open one.
+    n.level.tabIndex = this.#phase === 'complete' && !this.#advancing ? 0 : -1;
+    if (level) {
+      const percent = level.level >= MAX_LEVEL ? 100 : (Number(level.level_progress_bps) || 0) / 100;
+      const notes = levelNotes(level);
+      n.levelText.textContent = `Lv ${level.level}`;
+      n.levelFill.style.width = `${percent}%`;
+      n.level.setAttribute('aria-valuenow', String(Math.floor(percent)));
+      n.level.setAttribute('aria-valuetext', [`Level ${level.level}`, ...notes].join('. '));
+      this.#tipNotes.set(n.level, notes);
+    }
+    n.tally.toggleAttribute('data-level-up', this.#levelUpText !== '');
+    this.#renderLive(n.levelUp, this.#levelUpText, () => (this.#levelUpText ? [this.#levelUpText] : []));
+    if (this.#levelUpText && n.burst.hidden) this.#launchSparks();
   }
 
   #advanceNow(focusInput = true) {
@@ -2145,6 +2518,7 @@ export class KgPlay extends HTMLElement {
       method,
       params,
     };
+    if (params.request_id) this.#lastSent = { method, params };
     const response = await transport(request);
     if (gen !== this.#connectionGen) {
       return { stale: true };
@@ -2208,6 +2582,13 @@ export class KgPlay extends HTMLElement {
   #syncProgress(result) {
     if (Number.isFinite(result.score)) this.#score = result.score;
     if (isPlainObject(result.pacing)) this.#pacing = result.pacing;
+    if (Number.isFinite(result.level)) {
+      const { level, level_progress_bps, durable_count, total_edition_lps, edition_ratified } = result;
+      this.#level = { level, level_progress_bps, durable_count, total_edition_lps, edition_ratified };
+      if (result.leveled_up === true && Number.isFinite(result.previous_level)) {
+        this.#celebrateLevel(result.previous_level, result.level);
+      }
+    }
     if (isPlainObject(result.placement)) {
       this.#checkActive = result.placement.active === true;
       if (result.placement.completed === true) {
@@ -2297,9 +2678,13 @@ export class KgPlay extends HTMLElement {
       !this.#checkTurn &&
       (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
       isPlainObject(prompt.teaching);
+    // The card also comes back when a lesson is resumed after its first try, past the Teach stage.
+    const teaching = !this.#checkTurn ? (prompt.teaching ?? result.teaching) : null;
+    this.#teaching = isPlainObject(teaching) ? extractTeaching(teaching) : null;
+    this.#reteach = (prompt.reteach ?? result.reteach) === true;
     this.#cancelAdvance();
     this.#phase = isTeaching ? 'teaching' : 'working';
-    this.#askText = isTeaching ? trimmedField(prompt, 'prompt') : '';
+    this.#askText = isTeaching || this.#teaching ? trimmedField(prompt, 'prompt') : '';
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
@@ -2314,7 +2699,7 @@ export class KgPlay extends HTMLElement {
     this.#preservedDraftTyped = '';
     if (this.#checkTurn) {
       this.#kind = 'check';
-    } else if (isTeaching || result.kind === 'new' || dealMode === 'teach') {
+    } else if (this.#teaching || isTeaching || result.kind === 'new' || dealMode === 'teach') {
       this.#kind = 'new';
     } else if (result.kind === 'review' || dealMode === 'review') {
       this.#kind = 'review';
@@ -2327,17 +2712,11 @@ export class KgPlay extends HTMLElement {
     this.#sceneText = typeof prompt.scene === 'string' ? prompt.scene.trim() : '';
     this.#registerText = extractRegister(prompt);
     this.#requiredRegister = trimmedField(prompt, 'required_register');
-    if (isTeaching) {
-      this.#teaching = extractTeaching(prompt.teaching);
-      this.#support = Array.isArray(prompt.teaching.support)
-        ? prompt.teaching.support.filter((s) => typeof s === 'string' && s.trim())
+    const support = isTeaching ? prompt.teaching.support : (prompt.support ?? teaching?.support);
+    this.#support =
+      !this.#checkTurn && Array.isArray(support)
+        ? support.filter((s) => typeof s === 'string' && s.trim())
         : [];
-    } else {
-      this.#teaching = null;
-      this.#support = !this.#checkTurn && Array.isArray(prompt.support)
-        ? prompt.support.filter((s) => typeof s === 'string' && s.trim())
-        : [];
-    }
     this.#promptRef = extractOpaquePromptRef(prompt, extractOpaquePromptRef(result, null));
     this.#placed = extractPlacedFragments(prompt) ?? extractPlacedFragments(result) ?? [];
     this.#placedRuby = extractPlacedRuby(prompt) ?? extractPlacedRuby(result) ?? [];
@@ -2506,9 +2885,10 @@ export class KgPlay extends HTMLElement {
           }
         }
       } else if (result.status === 'placement_completed') {
-        this.#leaveCheckTurn();
+        this.#leaveTurn();
         checkRanOut = true;
       } else {
+        this.#teaching = null;
         this.#phase = 'complete';
         this.#feedbackCode = 'no_content';
         this.#feedbackTextOverride = '';
@@ -2672,8 +3052,11 @@ export class KgPlay extends HTMLElement {
           ? 'REJECT_REGISTER_MIX'
           : 'not_matched'
         : rawServerCode;
+    const nearMissHint =
+      serverCode === 'REJECT_CONTRAST_NEAR_MISS' ? trimmedField(result, 'near_miss_hint') : '';
 
     let code = serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode) ? serverCode : '';
+    if (code === 'REJECT_CONTRAST_NEAR_MISS' && !nearMissHint) code = 'not_matched';
     if (!code) {
       if (result.duplicate_noop === true) {
         code = 'already_placed';
@@ -2693,6 +3076,7 @@ export class KgPlay extends HTMLElement {
     const isReject =
       code === 'not_matched' ||
       code === 'REJECT_UNMATCHED_TOKEN' ||
+      code === 'REJECT_CONTRAST_NEAR_MISS' ||
       code === 'VOCAB_RECALL_ERROR' ||
       code === 'VOCAB_CONFUSABLE_NEAR_MISS' ||
       code === 'register_differs' ||
@@ -2711,7 +3095,9 @@ export class KgPlay extends HTMLElement {
       this.#lastRejectedInput = submittedInput;
       this.#canChallenge = true;
       this.#missCount += 1;
-      if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
+      if (nearMissHint) {
+        this.#feedbackTextOverride = nearMissHint;
+      } else if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
         this.#feedbackTextOverride =
           'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
       } else if (code === 'register_differs' || code === 'REJECT_REGISTER_MISMATCH') {
@@ -2840,6 +3226,17 @@ export class KgPlay extends HTMLElement {
     this.#placedRuby = extractPlacedRuby(result) ?? this.#placedRuby;
     this.#newlyPlacedIndex = -1;
     this.#newlyPlacedText = '';
+    if (!this.#teaching && !this.#checkTurn && isPlainObject(result.teaching)) {
+      this.#teaching = extractTeaching(result.teaching);
+      this.#askText = this.#promptText;
+    }
+    // Glosses describe the listed answer, so they fit only a sentence that matches it.
+    const answerRuby = normalizeRuby(result.answer_ruby);
+    const words = answerRuby && extractGlossWords(result.answer_glosses, answerRuby);
+    const sentence = this.#collapsedPartial || this.#placed.join('');
+    const finished = rubyText(annotatePlaced(sentence, this.#placedRuby));
+    const matches = stripJpPunctuation(finished) === stripJpPunctuation(rubyText(answerRuby ?? []));
+    this.#sofarWords = matches ? words : null;
     const knownRuby = [
       this.#teaching?.targetRuby,
       normalizeRuby(result.answer_ruby),
@@ -3183,7 +3580,7 @@ export class KgPlay extends HTMLElement {
       return;
     }
     this.#syncProgress(result);
-    this.#leaveCheckTurn();
+    this.#leaveTurn();
     await this.#handleNext(true);
     if (gen === this.#connectionGen) this.#focusCurrent();
   }
@@ -3198,7 +3595,7 @@ export class KgPlay extends HTMLElement {
       this.#syncProgress(result);
       this.#n.input.value = '';
       this.#resetInputEngine();
-      this.#leaveCheckTurn();
+      this.#leaveTurn();
       await this.#handleNext(true);
       if (gen !== this.#connectionGen) return;
     }
@@ -3212,28 +3609,57 @@ export class KgPlay extends HTMLElement {
     const result = await this.#sendCheck('placement.dismiss_offer', requestId);
     if (gen !== this.#connectionGen) return;
     if (result) {
-      // This reply always reports `early_consolidation: false`, so only the offer is taken from it.
+      // The daily-goal note belongs to the item on screen, so only the offer is taken from this reply.
       this.#pacing = { ...this.#pacing, placement_offer: false };
       this.#render();
     }
     this.#focusCurrent();
   }
 
-  /** The server has closed the question. If the next item fails to load, `Next` can retry. */
-  #leaveCheckTurn() {
+  /** The server has closed the item. If the next one fails to load, `Next` can retry. */
+  #leaveTurn(feedbackCode = 'none') {
     this.#checkTurn = false;
     this.#phase = 'complete';
     this.#promptText = '';
     this.#sceneText = '';
     this.#registerText = '';
+    this.#askText = '';
+    this.#teaching = null;
+    this.#support = [];
+    this.#hints = [];
+    this.#hintRubies = [];
+    this.#scoreDelta = 0;
     this.#placed = [];
     this.#placedRuby = [];
     this.#collapsedPartial = '';
     this.#results = [];
     this.#canChallenge = false;
-    this.#feedbackCode = 'none';
+    this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
     this.#render();
+  }
+
+  /**
+   * Shows the result of an answer whose reply was lost after the server had closed the item. The
+   * server answers a repeated `request_id` with the original reply and grades nothing twice.
+   * Returns false when the item was closed by something else.
+   */
+  async #recoverClosedTurn(gen) {
+    const sent = this.#lastSent;
+    if (sent?.method !== 'attempt.submit' && sent?.method !== 'session.give_up') return false;
+    let outcome;
+    try {
+      outcome = await this.#rpc(sent.method, sent.params, gen);
+    } catch {
+      return false;
+    }
+    if (outcome.stale) return false;
+    const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+    if (result.completed !== true && result.given_up !== true) return false;
+    const currentRev = this.#sessionRev;
+    this.#applyAttemptResult(result, sent.params.input ?? '');
+    this.#sessionRev = currentRev;
+    return true;
   }
 
   #openChallengePanel() {
@@ -3344,8 +3770,10 @@ export class KgPlay extends HTMLElement {
       // Reload server state without discarding the learner's input buffer or auto-resending.
       this.#retryState = null;
       this.#hintsExhausted = false;
+      const wasComplete = this.#phase === 'complete';
       const preservedBuffer = this.#n.input.value;
       const preservedTyped = this.#typed;
+      let moveOn = false;
       this.#feedbackCode = 'conflict';
       this.#feedbackTextOverride = '';
       try {
@@ -3359,10 +3787,11 @@ export class KgPlay extends HTMLElement {
           if (active) {
             this.#applyNewPrompt(result, active, 'conflict');
           } else {
-            this.#teaching = null;
-            this.#support = [];
-            this.#phase = 'complete';
-            this.#results = [];
+            if (await this.#recoverClosedTurn(gen)) return;
+            if (gen !== this.#connectionGen) return;
+            // Unsent text waits for the learner to copy it; with none, nothing is left to read here.
+            moveOn = !wasComplete && !preservedBuffer.trim();
+            this.#leaveTurn(moveOn ? 'none' : 'conflict');
           }
         }
       } catch {
@@ -3375,8 +3804,9 @@ export class KgPlay extends HTMLElement {
       this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
       this.#inFlight = false;
       this.#n.section.setAttribute('aria-busy', 'false');
+      if (moveOn) this.#startAdvance();
       this.#render();
-      if (this.#canAnswer()) {
+      if (this.#canAnswer() || moveOn) {
         this.#n.input.focus();
       } else if (this.#phase === 'complete') {
         this.#n.next.focus();
@@ -3422,12 +3852,9 @@ export class KgPlay extends HTMLElement {
               acceptedInput =
                 this.#placed.length > prevPlacedLen || this.#collapsedPartial !== prevCollapsed;
             } else {
-              this.#teaching = null;
-              this.#support = [];
-              this.#phase = 'complete';
-              this.#results = [];
-              this.#feedbackCode = 'none';
-              this.#feedbackTextOverride = '';
+              if (!wasComplete && (await this.#recoverClosedTurn(gen))) return;
+              if (gen !== this.#connectionGen) return;
+              this.#leaveTurn(wasComplete ? 'none' : 'saved');
               acceptedInput = !wasComplete;
             }
           }
@@ -3453,9 +3880,14 @@ export class KgPlay extends HTMLElement {
       }
       this.#inFlight = false;
       this.#n.section.setAttribute('aria-busy', 'false');
+      if (this.#feedbackCode === 'saved') this.#startAdvance();
       this.#render();
       if (committed && !wasComplete && this.#phase === 'complete') {
         this.#emit('kg-item-closed');
+      }
+      if (this.#advancing) {
+        this.#n.input.focus();
+        return;
       }
       if (this.#canAnswer()) {
         this.#n.input.focus();
@@ -3713,6 +4145,48 @@ export class KgPlay extends HTMLElement {
     return out;
   }
 
+  /** Builds nodes for a closed answer, giving each explained word a tooltip and a place in tab order. */
+  #wordNodes(words) {
+    return words.flatMap(({ ruby, notes }) => {
+      const nodes = this.#rubyNodes(ruby);
+      if (notes.length === 0) return nodes;
+      const word = this.#el(
+        'span',
+        { className: 'gloss', tabIndex: 0, 'aria-describedby': 'tip' },
+        ...nodes
+      );
+      this.#tipNotes.set(word, notes);
+      return [word];
+    });
+  }
+
+  /**
+   * Builds one earlier try. Missing kana get a `+` and extra kana a line through them, so the marks
+   * do not depend on color; screen readers get the same thing in words.
+   */
+  #tryNode({ text, ops }) {
+    const el = this.#el.bind(this);
+    const said = (value) =>
+      el('span', { textContent: value, ...(JP_TEXT_RE.test(value) ? { lang: 'ja' } : {}) });
+    if (!ops) return el('li', {}, said(text));
+    const marked = ops.flatMap(({ same, extra, missing }) => [
+      ...(same ? [same] : []),
+      ...(extra ? [el('del', { textContent: extra })] : []),
+      ...(missing ? [el('ins', { textContent: `+${missing}` })] : []),
+    ]);
+    const spoken = [said(text), '.'];
+    for (const { extra, missing } of ops) {
+      if (extra) spoken.push(' Extra: ', said(extra), '.');
+      if (missing) spoken.push(' Missing: ', said(missing), '.');
+    }
+    return el(
+      'li',
+      {},
+      el('span', { lang: 'ja', 'aria-hidden': 'true' }, ...marked),
+      el('span', { className: 'sr' }, ...spoken)
+    );
+  }
+
   /** Fills an aria-live node only when its content changed, so re-renders are not re-announced. */
   #renderLive(node, key, build) {
     if (this.#liveKeys.get(node) === key) return;
@@ -3780,13 +4254,16 @@ export class KgPlay extends HTMLElement {
     // A correct answer keeps the item on screen until the next one replaces it.
     const showItem = this.#canAnswer() || advancing;
     const gated = teaching && !this.#canAnswer();
-    const card = gated || showItem ? this.#teaching : null;
+    // The note stays up on `Shown.` too, which is when it is most worth rereading.
+    const card = disconnected || paused ? null : this.#teaching;
 
     const check = this.#checkTurn;
     const kindLabel = check
       ? 'Check'
       : this.#kind === 'new'
-        ? 'New'
+        ? this.#reteach
+          ? 'Another look'
+          : 'New'
         : this.#kind === 'review'
           ? 'Review'
           : 'Practice';
@@ -3808,7 +4285,13 @@ export class KgPlay extends HTMLElement {
     n.section.dataset.activityChannel = this.#activityChannel;
     n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
     n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
-    n.kind.className = check || (card && !duplicateTeachHeading) ? 'badge' : '';
+    const isLesson = card !== null && !duplicateTeachHeading;
+    n.kind.className =
+      isLesson && this.#kind === 'new' && !this.#reteach
+        ? 'badge badge-new'
+        : check || isLesson
+          ? 'badge'
+          : '';
     const isVocabTurn = this.#activityChannel === 'vocab_standalone';
     n.channel.hidden = !isVocabTurn;
     n.channel.textContent = isVocabTurn
@@ -3821,6 +4304,7 @@ export class KgPlay extends HTMLElement {
     n.delta.hidden = !(complete && this.#scoreDelta > 0);
     n.delta.textContent = n.delta.hidden ? '' : `+${this.#scoreDelta}`;
     n.head.hidden = disconnected || paused || (n.meta.hidden && n.tally.hidden);
+    this.#renderLevel();
 
     const notice = this.#isOnline() ? this.#notice : '';
     n.notice.hidden = !notice;
@@ -3838,6 +4322,7 @@ export class KgPlay extends HTMLElement {
           ]
         : []
     );
+    n.ask.querySelector('.ask-label')?.toggleAttribute('hidden', complete && !advancing);
     n.scene.hidden = disconnected || paused || !this.#sceneText;
     n.scene.textContent = this.#sceneText;
 
@@ -3882,15 +4367,19 @@ export class KgPlay extends HTMLElement {
 
     // A missed check question shows the learner's answer and a correct one instead.
     const missed = check && complete && this.#feedbackCode === 'check_missed';
-    n.sofar.hidden = disconnected || paused || gated || missed;
-    if (!n.sofar.hidden) {
-      const display = this.#collapsedPartial
-        ? this.#collapsedPartial
-        : showItem && !advancing
-          ? this.#placed.length > 0
-            ? `${this.#placed.join('')}___`
-            : '___'
-          : this.#placed.join('');
+    const display = this.#collapsedPartial
+      ? this.#collapsedPartial
+      : showItem && !advancing
+        ? this.#placed.length > 0
+          ? `${this.#placed.join('')}___`
+          : '___'
+        : this.#placed.join('');
+    // A closed item with nothing placed has no sentence to show, only a blank.
+    const blank = complete && !display.replaceAll('___', '').trim();
+    n.sofar.hidden = disconnected || paused || gated || missed || blank;
+    if (!n.sofar.hidden && complete && this.#sofarWords) {
+      n.sofar.replaceChildren(el('span', { lang: 'ja' }, ...this.#wordNodes(this.#sofarWords)));
+    } else if (!n.sofar.hidden) {
       const segments = splitCollapsedPartial(display);
       const chips = [];
       let textSegIdx = 0;
@@ -3943,13 +4432,15 @@ export class KgPlay extends HTMLElement {
       n.results.replaceChildren(
         ...this.#results.flatMap((row) => [
           el('dt', { textContent: row.label }),
-          row.ruby
-            ? el(
-                'dd',
-                JP_TEXT_RE.test(rubyText(row.ruby)) ? { lang: 'ja' } : {},
-                ...this.#rubyNodes(row.ruby)
-              )
-            : el('dd', { textContent: row.value }),
+          row.tries
+            ? el('dd', {}, el('ul', { className: 'tries' }, ...row.tries.map((one) => this.#tryNode(one))))
+            : row.ruby
+              ? el(
+                  'dd',
+                  JP_TEXT_RE.test(rubyText(row.ruby)) ? { lang: 'ja' } : {},
+                  ...(row.words ? this.#wordNodes(row.words) : this.#rubyNodes(row.ruby))
+                )
+              : el('dd', { textContent: row.value }),
         ])
       );
     } else {
@@ -3986,6 +4477,8 @@ export class KgPlay extends HTMLElement {
 
     this.#renderActionStates();
     this.#renderPanel(false);
+    if (this.#tipAnchor?.matches('.level') && !n.level.hidden && !n.head.hidden) this.#placeTip();
+    else if (this.#tipAnchor && !this.#tipAnchor.isConnected) this.#hideTip();
   }
 }
 

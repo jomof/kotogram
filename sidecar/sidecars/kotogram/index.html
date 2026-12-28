@@ -155,6 +155,20 @@
         ['Prompt', sel.active_prompt_id],
         ['LP', sel.active_lp_id]
       );
+      const level = data.level;
+      const levelFacts = level
+        ? [
+            ['Level / highest', `${show(level.level)} / ${show(level.high_water_level)}`],
+            ['Progress to next level', percent(level.level_progress_bps / 10000)],
+            [
+              'Durable now / ever / total',
+              `${show(level.durable_count)} / ${show(level.ever_durable_count)} / ` +
+                show(level.total_edition_lps),
+            ],
+            ['Weighted progress', level.weighted_progress_sum],
+            ['Edition ratified', level.edition_ratified],
+          ]
+        : [];
       const placement = data.placement;
       // An h4 inside the last section: the inspector has exactly five top-level sections.
       const placementFacts = placement
@@ -223,6 +237,7 @@
               `${show(counts.eligible_prompts)} / ${show(counts.total_prompts)} ` +
                 `(${show(counts.gated_prompts)} gated)`,
             ],
+            ...levelFacts,
           ])
         ),
         section(
