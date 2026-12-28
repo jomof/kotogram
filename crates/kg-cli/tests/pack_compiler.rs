@@ -330,7 +330,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["unique_lp_count"], 820);
     assert_eq!(summary["item_count"], 3312);
     assert_eq!(summary["vocab_item_count"], 190);
-    assert_eq!(summary["slot_count"], 14929);
+    assert_eq!(summary["slot_count"], 14982);
     assert_eq!(summary["verified_canonical_count"], 3312);
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["rubric_eligible"], false);
@@ -3187,7 +3187,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "f86617595b1a6135fee115d645d32e17f9d51a53e2c4b7aa806726817d1f274a"
+        "aa32b61d846cbb061d1ffe65ba4dee5d3171927c278784176f65b7a1ae3070a9"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3223,7 +3223,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "5f8505c41d13b66eb3f7db52bb7928dc376623f390cda04c3ba5f9ba7bc0b90e"
+        "6627e0554a11027af9e2ec08c93d68e938a04950fb5c7c1b8781f7e20df1b103"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4254,7 +4254,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 2270);
+    assert_eq!(summary["near_miss_hints_clean"], 2715);
     assert_eq!(summary["near_miss_hints_skipped"], 3);
 
     let pack_doc: Value =
@@ -4442,4 +4442,244 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
     assert!(diffs[0]["diff_ops"].is_null());
     assert_eq!(diffs[1]["show_diff"], true);
     assert_eq!(diffs[1]["edit_distance"], 1);
+}
+
+#[test]
+fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("compiled-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    let slot_displays = |id: &str| -> Vec<String> {
+        let item = items
+            .iter()
+            .find(|it| it["id"] == id)
+            .unwrap_or_else(|| panic!("missing item {id}"));
+        item["lattice"]["slots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| {
+                s["realizations"][0]["canonical_display"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect()
+    };
+
+    assert_eq!(
+        slot_displays("st:gram.te-iru.progressive/delayed_1"),
+        vec!["ほんを", "よんでる"]
+    );
+    assert_eq!(
+        slot_displays("st:lex.ame.rain/delayed_1"),
+        vec!["あめを", "みてる"]
+    );
+    assert_eq!(
+        slot_displays("st:lex.yomu.read/delayed_2"),
+        vec!["しんぶんを", "よんでいます"]
+    );
+    assert_eq!(
+        slot_displays("st:lex.miru.watch/delayed_2"),
+        vec!["せんせいが", "みてる"]
+    );
+    assert_eq!(
+        slot_displays("st:lex.tomodachi.friend/delayed_1"),
+        vec!["ともだちが", "のんでる"]
+    );
+    assert_eq!(
+        slot_displays("st:morph.irreg-suru.core/probe"),
+        vec!["そぼは", "だいどころで", "なにか", "しています"]
+    );
+    // Valid merges remain intact.
+    assert_eq!(
+        slot_displays("st:gram.da.plain-copula/intro"),
+        vec!["みずだ"]
+    );
+    assert_eq!(
+        slot_displays("st:lex.yobu.call/delayed_1"),
+        vec!["きのう", "ともだちを", "よびました"]
+    );
+    assert_eq!(
+        slot_displays("st:exc.aru.negative/intro"),
+        vec!["おばあちゃんの", "くすりがない"]
+    );
+
+    let single_item_pack = |id: &str| -> Value {
+        let mut it = items
+            .iter()
+            .find(|it| it["id"] == id)
+            .unwrap_or_else(|| panic!("missing {id}"))
+            .clone();
+        if let Some(obj) = it.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [it],
+        })
+    };
+
+    // `st:gram.te-iru.progressive/delayed_1` (`本を読んでる。`):
+    // Has 2 slots (`ほんを` + `よんでる`). Because `#alt2` (`本読んでる。`) is `full_credit`,
+    // `ほん` directly fills slot 0 (`ほん___`), `ほんを` fills slot 0 (`ほんを___`),
+    // and `ほんをよむ` is rejected with `REJECT_UNMATCHED_TOKEN` (no partial-prefix extraction in `kg-grade`).
+    let prog_path = tmp.path().join("prog-mini.json");
+    fs::write(
+        &prog_path,
+        serde_json::to_vec(&single_item_pack("st:gram.te-iru.progressive/delayed_1")).unwrap(),
+    )
+    .unwrap();
+
+    for (label, input, expected_frag, expected_mask) in [
+        ("bare_alt", "ほん", "ほん", "ほん___"),
+        ("obj_particle", "ほんを", "ほんを", "ほんを___"),
+    ] {
+        let db = tmp.path().join(format!("prog-{label}.redb"));
+        let res = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                prog_path.to_str().unwrap(),
+            ],
+            &[
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "session.next",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+                }),
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "attempt.apply",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": input }
+                }),
+            ],
+        );
+        let apply = &res[1]["result"];
+        assert_eq!(apply["accepted"], true, "{label}: {apply}");
+        assert_eq!(apply["placed_fragments"], json!([expected_frag]), "{label}");
+        assert_eq!(apply["collapsed_partial"], expected_mask, "{label}");
+    }
+
+    let db_unmatched = tmp.path().join("prog-unmatched.redb");
+    let res_unmatched = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_unmatched.to_str().unwrap(),
+            "--profile",
+            "unmatched",
+            "--engine",
+            "core",
+            "--pack",
+            prog_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "ほんをよむ" }
+            }),
+        ],
+    );
+    assert_eq!(res_unmatched[1]["result"]["accepted"], false);
+    assert_eq!(
+        res_unmatched[1]["result"]["feedback_code"],
+        "REJECT_UNMATCHED_TOKEN"
+    );
+
+    // `st:lex.yomu.read/delayed_2` (`新聞を読んでいます。`) has no bare-noun alt, so it
+    // emits `slot_host_partials` and supports `noun-partial-slot` particle blanking.
+    let yomu_path = tmp.path().join("yomu-mini.json");
+    fs::write(
+        &yomu_path,
+        serde_json::to_vec(&single_item_pack("st:lex.yomu.read/delayed_2")).unwrap(),
+    )
+    .unwrap();
+    let db_yomu = tmp.path().join("yomu-partial.redb");
+    let res_yomu = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_yomu.to_str().unwrap(),
+            "--profile",
+            "yomu-partial",
+            "--engine",
+            "core",
+            "--pack",
+            yomu_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "しんぶん" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "attempt.apply",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "を" }
+            }),
+        ],
+    );
+    assert_eq!(res_yomu[1]["result"]["accepted"], true);
+    assert_eq!(
+        res_yomu[1]["result"]["placed_fragments"],
+        json!(["しんぶん"])
+    );
+    assert_eq!(res_yomu[1]["result"]["collapsed_partial"], "しんぶん___");
+    assert_eq!(res_yomu[2]["result"]["accepted"], true);
+    assert_eq!(
+        res_yomu[2]["result"]["placed_fragments"],
+        json!(["しんぶんを"])
+    );
+    assert_eq!(res_yomu[2]["result"]["collapsed_partial"], "しんぶんを___");
 }

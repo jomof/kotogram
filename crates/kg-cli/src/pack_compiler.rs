@@ -62,7 +62,6 @@ const BOUND_SUFFIX_ROLES: &[&str] = &[
     "PRED.PASS",
     "PRED.IRU",
     "PRED.PAST",
-    "PRED.TE",
     "PRED.GIVE",
     "COND.MO",
     "COND.COP",
@@ -1439,11 +1438,38 @@ fn is_cjk(ch: char) -> bool {
     ('\u{3400}'..='\u{4DBF}').contains(&ch) || ('\u{4E00}'..='\u{9FFF}').contains(&ch) || ch == '々'
 }
 
-fn is_bound_suffix(sl: &StagedSlot) -> bool {
+fn is_predicate_host_slot(sl: &StagedSlot) -> bool {
+    sl.slot.starts_with("PRED")
+        || matches!(
+            sl.slot.as_str(),
+            "BEN" | "DIR" | "TRY" | "ASP" | "V" | "VERB" | "AUX"
+        )
+}
+
+fn slot_has_lex_lp(sl: &StagedSlot) -> bool {
+    sl.lps.iter().any(|lp| lp.starts_with("lp:lex."))
+        || sl
+            .parts
+            .iter()
+            .any(|p| p.lps.iter().any(|lp| lp.starts_with("lp:lex.")))
+}
+
+fn is_bound_suffix(prev: Option<&StagedSlot>, sl: &StagedSlot) -> bool {
     if is_bare_particle(&sl.text) {
         return true;
     }
-    BOUND_SUFFIX_ROLES.contains(&sl.slot.as_str()) || sl.slot.ends_with(".P")
+    if sl.slot.ends_with(".P") {
+        return true;
+    }
+    if !BOUND_SUFFIX_ROLES.contains(&sl.slot.as_str()) {
+        return false;
+    }
+    // Verb-phrase `PRED.*` continuations only attach to a preceding predicate/auxiliary
+    // host and never when the slot introduces a new `lp:lex.*` content verb.
+    if sl.slot.starts_with("PRED.") {
+        return prev.is_some_and(is_predicate_host_slot) && !slot_has_lex_lp(sl);
+    }
+    true
 }
 
 fn merge_slots<'a>(slots: &'a [StagedSlot], sent_jp: &str) -> Vec<Vec<&'a StagedSlot>> {
@@ -1452,20 +1478,21 @@ fn merge_slots<'a>(slots: &'a [StagedSlot], sent_jp: &str) -> Vec<Vec<&'a Staged
 
     for sl in slots {
         let mut crosses_clause_punct = false;
-        if let Some(last_group) = groups.last() {
-            if let Some(prev_slot) = last_group.last() {
-                if let (Some(prev_span), Some(cur_span)) = (prev_slot.span, sl.span) {
-                    let end = prev_span[1];
-                    let start = cur_span[0];
-                    if end <= start && start <= jp_chars.len() {
-                        crosses_clause_punct = jp_chars[end..start]
-                            .iter()
-                            .any(|&ch| matches!(ch, '、' | '。' | '？' | '！'));
-                    }
+        let prev_slot = groups
+            .last()
+            .and_then(|last_group| last_group.last().copied());
+        if let Some(prev) = prev_slot {
+            if let (Some(prev_span), Some(cur_span)) = (prev.span, sl.span) {
+                let end = prev_span[1];
+                let start = cur_span[0];
+                if end <= start && start <= jp_chars.len() {
+                    crosses_clause_punct = jp_chars[end..start]
+                        .iter()
+                        .any(|&ch| matches!(ch, '、' | '。' | '？' | '！'));
                 }
             }
         }
-        if !groups.is_empty() && !crosses_clause_punct && is_bound_suffix(sl) {
+        if !groups.is_empty() && !crosses_clause_punct && is_bound_suffix(prev_slot, sl) {
             if let Some(last) = groups.last_mut() {
                 last.push(sl);
             }
@@ -5406,5 +5433,96 @@ impl ProseRubyTable {
             });
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod pred_boundary_tests {
+    use super::*;
+
+    fn slot(
+        slot_role: &str,
+        text: &str,
+        reading: &str,
+        span: [usize; 2],
+        lps: &[&str],
+    ) -> StagedSlot {
+        StagedSlot {
+            slot: slot_role.to_owned(),
+            text: text.to_owned(),
+            reading: reading.to_owned(),
+            span: Some(span),
+            group: None,
+            lps: lps.iter().map(|s| (*s).to_owned()).collect(),
+            form_lps: Vec::new(),
+            parts: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn merge_slots_separates_pred_verb_phrases_and_preserves_bound_suffixes() {
+        let slots = vec![
+            slot("OBJ.N", "本", "ほん", [0, 1], &["lp:lex.hon.book"]),
+            slot("OBJ.P", "を", "を", [1, 2], &["lp:gram.wo.direct-object"]),
+            slot("PRED.TE", "読んで", "よんで", [2, 5], &["lp:lex.yomu.read"]),
+            slot(
+                "PRED.IRU",
+                "る",
+                "る",
+                [5, 6],
+                &["lp:gram.te-iru.progressive"],
+            ),
+        ];
+        let merged: Vec<String> = merge_slots(&slots, "本を読んでる。")
+            .iter()
+            .map(|g| concat_texts(g))
+            .collect();
+        assert_eq!(merged, vec!["本を", "読んでる"]);
+
+        // Stem + bound verbal suffixes still glue cleanly.
+        let stem_te = vec![
+            slot("PRED.STEM", "食べ", "たべ", [0, 2], &["lp:lex.taberu.eat"]),
+            slot("PRED.TE", "て", "て", [2, 3], &["lp:morph.te-form.ichidan"]),
+        ];
+        let merged_te: Vec<String> = merge_slots(&stem_te, "食べて。")
+            .iter()
+            .map(|g| concat_texts(g))
+            .collect();
+        assert_eq!(merged_te, vec!["食べて"]);
+
+        let aux_pol = vec![
+            slot("PRED.TE", "行って", "いって", [0, 3], &["lp:lex.iku.go"]),
+            slot("BEN", "くれ", "くれ", [3, 5], &["lp:gram.te-kureru.favour"]),
+            slot(
+                "PRED.POL",
+                "ました",
+                "ました",
+                [5, 8],
+                &["lp:morph.polite-past.mashita"],
+            ),
+        ];
+        let merged_aux: Vec<String> = merge_slots(&aux_pol, "行ってくれました。")
+            .iter()
+            .map(|g| concat_texts(g))
+            .collect();
+        assert_eq!(merged_aux, vec!["行って", "くれました"]);
+
+        // A content PRED.* slot never glues onto a preceding particle even if role is PRED.POL.
+        let pred_after_particle = vec![
+            slot("OBJ.N", "本", "ほん", [0, 1], &["lp:lex.hon.book"]),
+            slot("OBJ.P", "を", "を", [1, 2], &["lp:gram.wo.direct-object"]),
+            slot(
+                "PRED.POL",
+                "読みます",
+                "よみます",
+                [2, 6],
+                &["lp:lex.yomu.read"],
+            ),
+        ];
+        let merged_part: Vec<String> = merge_slots(&pred_after_particle, "本を読みます。")
+            .iter()
+            .map(|g| concat_texts(g))
+            .collect();
+        assert_eq!(merged_part, vec!["本を", "読みます"]);
     }
 }

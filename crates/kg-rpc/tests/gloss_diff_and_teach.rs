@@ -705,3 +705,455 @@ fn standalone_vocab_give_up_emits_tried_diffs_and_answer_glosses() {
         }])
     );
 }
+
+#[test]
+fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("reteach.redb");
+    let bytes = serde_json::to_vec(&gloss_diff_pack_json()).unwrap();
+    let clock = Arc::new(AtomicI64::new(1_700_000_000_000));
+    let auth = AuthContext::new("learner-reteach");
+
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(test_romaji_converter);
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        engine,
+        SharedClock(clock.clone()),
+    );
+
+    // 1. First-ever Teach deal -> `deal_mode: "teach"`, `reteach: false`.
+    let t1_next = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t1_next["deal_mode"], "teach");
+    assert_eq!(t1_next["reteach"], false);
+    assert_eq!(t1_next["prompt"]["deal_mode"], "teach");
+    assert_eq!(t1_next["prompt"]["reteach"], false);
+
+    // Abandon while on teaching card keeps LP unintroduced -> next deal is still `reteach: false`.
+    let t1_gu_card = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t1_gu_card["deal_mode"], "teach");
+    assert_eq!(t1_gu_card["reteach"], false);
+
+    let t2_next = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t2_next["deal_mode"], "teach");
+    assert_eq!(t2_next["reteach"], false);
+    assert_eq!(t2_next["prompt"]["reteach"], false);
+
+    // Resume on teaching card -> `reteach: false`.
+    let t2_res_card = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t2_res_card["deal_mode"], "teach");
+    assert_eq!(t2_res_card["reteach"], false);
+    assert_eq!(t2_res_card["active_prompt"]["reteach"], false);
+
+    // Rejected attempt from first-ever Teach -> `reteach: false`.
+    let t2_rej = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "input": "ともだちは"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t2_rej["accepted"], false);
+    assert_eq!(t2_rej["reteach"], false);
+
+    // Resume mid-practice -> `reteach: false`.
+    let t2_res_prac = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t2_res_prac["reteach"], false);
+    assert_eq!(t2_res_prac["active_prompt"]["reteach"], false);
+
+    // Give up on first-ever Teach (adds LP to `introduced_lps` + failure #1) MUST NOT flip `reteach` mid-turn!
+    let t2_gu = rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(t2_gu["given_up"], true);
+    assert_eq!(t2_gu["reteach"], false);
+
+    // 2. Non-teach `practice` (same-day cooldown) and clean `review` (after cooldown clears failure #1) -> `reteach: false`.
+    let prac_next = rpc(
+        &d,
+        &auth,
+        8,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 5,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(prac_next["deal_mode"], "practice");
+    assert_eq!(prac_next["reteach"], false);
+    assert_eq!(prac_next["prompt"]["reteach"], false);
+    let prac_done = rpc(
+        &d,
+        &auth,
+        9,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 6,
+            "session_id": "s1",
+            "input": "ともだちがのみました"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(prac_done["completed"], true);
+    assert_eq!(prac_done["reteach"], false);
+
+    // 3. Advance 30 days past FSRS interval, then trigger failure #2 in Review
+    //    (prac_next was non-SRS CooldownRefresh, so t2_gu's failure #1 persisted) to enter pending_reteach.
+    clock.fetch_add(30 * 86_400_000, Ordering::SeqCst);
+    let r1 = rpc(
+        &d,
+        &auth,
+        10,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 7,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(r1["deal_mode"], "review");
+    assert_eq!(r1["reteach"], false);
+    let _ = rpc(
+        &d,
+        &auth,
+        11,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 8, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    // 4. Advance past leech backoff (300s > 240s) -> Re-Teach deal (`deal_mode: "teach"`, `reteach: true`)!
+    clock.fetch_add(300_000, Ordering::SeqCst);
+    let rt_next = rpc(
+        &d,
+        &auth,
+        14,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 9,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_next["deal_mode"], "teach");
+    assert_eq!(rt_next["reteach"], true);
+    assert_eq!(rt_next["prompt"]["deal_mode"], "teach");
+    assert_eq!(rt_next["prompt"]["reteach"], true);
+
+    // Resume (incremental ReplayPrefixCache AND fresh reopen) preserves `reteach: true`.
+    let rt_res_inc = rpc(
+        &d,
+        &auth,
+        15,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_res_inc["deal_mode"], "teach");
+    assert_eq!(rt_res_inc["reteach"], true);
+    assert_eq!(rt_res_inc["active_prompt"]["reteach"], true);
+
+    let store_fresh1 = RedbEventStore::open(&db_path).unwrap();
+    let d_fresh1 = RpcDispatcher::new(
+        store_fresh1,
+        CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(test_romaji_converter),
+        SharedClock(clock.clone()),
+    );
+    let rt_res_fresh1 = rpc(
+        &d_fresh1,
+        &auth,
+        16,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_res_fresh1["reteach"], true);
+    assert_eq!(rt_res_fresh1["active_prompt"]["reteach"], true);
+
+    // Rejected `attempt.submit` on re-teach keeps `reteach: true`.
+    let rt_rej = rpc(
+        &d,
+        &auth,
+        17,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 10,
+            "session_id": "s1",
+            "input": "ともだちは"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_rej["accepted"], false);
+    assert_eq!(rt_rej["reteach"], true);
+
+    // Fresh reopen `session.resume` + `session.give_up` parity with incremental `ReplayPrefixCache`.
+    let store_fresh2 = RedbEventStore::open(&db_path).unwrap();
+    let events_before_gu = store_fresh2.read_events("learner-reteach", 0).unwrap();
+    let proj_before_gu = store_fresh2.load_projection("learner-reteach").unwrap();
+    let fresh_engine2 = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(test_romaji_converter);
+    let fresh_gu = fresh_engine2
+        .evaluate_with_events(
+            &proj_before_gu,
+            &events_before_gu,
+            Uuid::new_v4(),
+            &kg_rpc::EngineCommand::SessionGiveUp {
+                session_id: "s1".to_owned(),
+            },
+            12,
+            clock.load(Ordering::SeqCst),
+        )
+        .unwrap();
+
+    let d_fresh2 = RpcDispatcher::new(
+        store_fresh2,
+        CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(test_romaji_converter),
+        SharedClock(clock.clone()),
+    );
+    let rt_res_mid = rpc(
+        &d_fresh2,
+        &auth,
+        18,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_res_mid["reteach"], true);
+    assert_eq!(rt_res_mid["active_prompt"]["reteach"], true);
+
+    let rt_gu = rpc(
+        &d,
+        &auth,
+        19,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 11, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt_gu["given_up"], true);
+    assert_eq!(rt_gu["reteach"], true);
+    assert_eq!(fresh_gu.view["reteach"], true);
+
+    // Complete a subsequent re-teach turn -> closing view still has `reteach: true`,
+    // and the next due turn returns to `deal_mode: "review"`, `reteach: false`.
+    clock.fetch_add(1_000_000, Ordering::SeqCst);
+    let rt2_next = rpc(
+        &d,
+        &auth,
+        190,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 12,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt2_next["deal_mode"], "teach");
+    assert_eq!(rt2_next["reteach"], true);
+    let rt2_done = rpc(
+        &d,
+        &auth,
+        191,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 13,
+            "session_id": "s1",
+            "input": "ともだちがのみました"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(rt2_done["completed"], true);
+    assert_eq!(rt2_done["reteach"], true);
+
+    clock.fetch_add(130_000, Ordering::SeqCst);
+    let post_rt_rev = rpc(
+        &d,
+        &auth,
+        192,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 14,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(post_rt_rev["deal_mode"], "review");
+    assert_eq!(post_rt_rev["reteach"], false);
+    assert_eq!(post_rt_rev["prompt"]["reteach"], false);
+
+    // 5. Non-teach deals (`vocab_standalone` & `placement`) always report `reteach: false`.
+    let v_next = rpc(
+        &d,
+        &auth,
+        20,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "sv_rt",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_next["reteach"], false);
+    let v_res = rpc(
+        &d,
+        &auth,
+        21,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "sv_rt" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_res["reteach"], false);
+    let v_rej = rpc(
+        &d,
+        &auth,
+        22,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sv_rt",
+            "input": "みす"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_rej["reteach"], false);
+    let v_gu = rpc(
+        &d,
+        &auth,
+        23,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "sv_rt" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_gu["reteach"], false);
+
+    let p_start = rpc(
+        &d,
+        &auth,
+        24,
+        METHOD_PLACEMENT_START,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "sp_rt" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(p_start["deal_mode"], "placement");
+    assert_eq!(p_start["reteach"], false);
+    assert_eq!(p_start["prompt"]["reteach"], false);
+    let p_res = rpc(
+        &d,
+        &auth,
+        25,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "sp_rt" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(p_res["reteach"], false);
+    assert_eq!(p_res["active_prompt"]["reteach"], false);
+    let p_sub = rpc(
+        &d,
+        &auth,
+        26,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sp_rt",
+            "input": "ともだちは"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(p_sub["reteach"], false);
+}

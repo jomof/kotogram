@@ -426,6 +426,8 @@ struct SelectionMetaRecord {
     srs_update_eligible: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     stop_cue: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    reteach: bool,
 }
 
 impl SelectionMetaRecord {
@@ -467,6 +469,7 @@ struct ActiveTurn {
     hints_used: u32,
     origin_mode: DealMode,
     in_teach_card: bool,
+    reteach: bool,
     srs_update_eligible: bool,
     tried_attempts: Vec<TriedAttemptRecord>,
 }
@@ -594,6 +597,7 @@ struct ActiveDealMeta {
     prompt_id: String,
     lp_id: String,
     deal_mode: Option<String>,
+    reteach: bool,
     action: SelectionReason,
     early_consolidation_reason: Option<ConsolidationReason>,
     srs_update_eligible: bool,
@@ -1231,6 +1235,7 @@ impl CoreSessionEngine {
             hints_used: 0,
             origin_mode: DealMode::Practice,
             in_teach_card: false,
+            reteach: false,
             srs_update_eligible: true,
             tried_attempts: Vec::new(),
         })
@@ -1362,6 +1367,8 @@ impl CoreSessionEngine {
                                     argument.as_deref().and_then(SelectionMetaRecord::decode)
                                 {
                                     turn.srs_update_eligible = meta.srs_update_eligible;
+                                    turn.reteach =
+                                        meta.reteach && turn.origin_mode == DealMode::Teach;
                                 }
                             }
                             _ => {}
@@ -1473,6 +1480,7 @@ impl CoreSessionEngine {
                             prompt_id: prompt_id.clone(),
                             lp_id: lp_id.clone(),
                             deal_mode: default_deal_mode.clone(),
+                            reteach: false,
                             action: SelectionReason::None,
                             early_consolidation_reason: None,
                             srs_update_eligible: true,
@@ -1526,11 +1534,15 @@ impl CoreSessionEngine {
                             if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                                 turn.srs_update_eligible = meta.srs_update_eligible;
                             }
+                            if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
+                                turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
+                            }
                             if let Some(deal) = snap.active_deal_by_session.get_mut(sid) {
                                 deal.action = meta.reason;
                                 deal.early_consolidation_reason = meta.early_consolidation_reason;
                                 deal.srs_update_eligible = meta.srs_update_eligible;
                                 deal.stop_cue = stop_cue;
+                                deal.reteach = meta.reteach;
                                 if let Some(dm) = meta.deal_mode {
                                     deal.deal_mode = Some(dm.as_str().to_owned());
                                 }
@@ -1610,6 +1622,7 @@ impl CoreSessionEngine {
                                     prompt_id: rec.vocab_item_id.clone(),
                                     lp_id: resolved_lp.clone(),
                                     deal_mode: rec.deal_mode.clone(),
+                                    reteach: false,
                                     action: reason,
                                     early_consolidation_reason: consolidation_reason,
                                     srs_update_eligible: vocab_srs_eligible,
@@ -3985,6 +3998,7 @@ impl CoreSessionEngine {
             let mut obj = build_pre_close_vocab_prompt_json(turn_id, spec, 0, &[]);
             if let Some(map) = obj.as_object_mut() {
                 map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                map.insert("reteach".to_owned(), json!(false));
                 map.insert("stage".to_owned(), json!("placement"));
                 map.insert("scaffolded".to_owned(), json!(false));
             }
@@ -4019,6 +4033,7 @@ impl CoreSessionEngine {
                 "activity_channel": EvidenceChannel::SentenceProduction,
                 "status": if more_needed { "in_progress" } else { "ready_to_submit" },
                 "deal_mode": DealMode::Placement,
+                "reteach": false,
                 "stage": "placement",
                 "scaffolded": false,
                 "placed_fragments": placed_fragments,
@@ -4057,6 +4072,7 @@ impl CoreSessionEngine {
             );
             if let Some(map) = o.as_object_mut() {
                 map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                map.insert("reteach".to_owned(), json!(false));
                 map.insert("stage".to_owned(), json!("placement"));
                 map.insert("scaffolded".to_owned(), json!(false));
             }
@@ -4193,6 +4209,7 @@ impl CoreSessionEngine {
                 "session_rev": next_session_rev,
                 "mode": SessionMode::Practice,
                 "deal_mode": DealMode::Placement,
+                "reteach": false,
                 "stage": "placement",
                 "activity_channel": if deal.is_vocab_standalone {
                     EvidenceChannel::VocabStandalone
@@ -4331,6 +4348,7 @@ impl CoreSessionEngine {
                     "ready_to_submit": false,
                     "score_delta": 0,
                     "score": snap.total_score,
+                    "reteach": false,
                     "placement": Self::build_placement_status_json(Some(&run), None),
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
@@ -4363,6 +4381,7 @@ impl CoreSessionEngine {
                     "session_rev": next_session_rev,
                     "turn_id": deal.turn_id,
                     "deal_mode": DealMode::Placement,
+                    "reteach": false,
                     "activity_channel": EvidenceChannel::VocabStandalone,
                     "accepted": false,
                     "completed": false,
@@ -4431,6 +4450,7 @@ impl CoreSessionEngine {
                 "session_rev": next_session_rev,
                 "turn_id": deal.turn_id,
                 "deal_mode": DealMode::Placement,
+                "reteach": false,
                 "activity_channel": EvidenceChannel::VocabStandalone,
                 "accepted": clean_pass,
                 "completed": true,
@@ -4618,6 +4638,7 @@ impl CoreSessionEngine {
                 "turn_id": active.turn_id,
                 "prompt_id": active.prompt_id,
                 "deal_mode": DealMode::Placement,
+                "reteach": false,
                 "accepted": clean_pass,
                 "completed": true,
                 "status": "completed",
@@ -4674,6 +4695,7 @@ impl CoreSessionEngine {
             "session_rev": next_session_rev,
             "turn_id": active.turn_id,
             "deal_mode": DealMode::Placement,
+            "reteach": false,
             "stage": "placement",
             "scaffolded": false,
             "accepted": accepted,
@@ -4778,6 +4800,7 @@ impl CoreSessionEngine {
             "turn_id": deal.turn_id,
             "prompt_id": deal.prompt_or_vocab_id,
             "deal_mode": DealMode::Placement,
+            "reteach": false,
             "given_up": true,
             "status": "given_up",
             "feedback_code": "ATTEMPT_GIVEN_UP",
@@ -4987,6 +5010,7 @@ impl CoreSessionEngine {
                         "session_rev": next_session_rev,
                         "mode": SessionMode::Practice,
                         "deal_mode": DealMode::Placement,
+                        "reteach": false,
                         "stage": "placement",
                         "activity_channel": if deal.is_vocab_standalone {
                             EvidenceChannel::VocabStandalone
@@ -5275,6 +5299,7 @@ impl CoreSessionEngine {
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
+                            map.insert("reteach".to_owned(), json!(false));
                         }
                         Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
@@ -5296,6 +5321,7 @@ impl CoreSessionEngine {
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
+                            map.insert("reteach".to_owned(), json!(false));
                         }
                         Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
@@ -5367,6 +5393,7 @@ impl CoreSessionEngine {
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
+                            map.insert("reteach".to_owned(), json!(false));
                         }
                         Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
@@ -5726,6 +5753,13 @@ impl CoreSessionEngine {
                     is_symbolic_fixture: is_symbolic,
                 });
                 let pack_meta = self.pack_meta.get(&prompt_id);
+                let reteach = pack_meta.is_some_and(|meta| {
+                    deal_mode == DealMode::Teach
+                        && snap
+                            .pedagogy
+                            .introduced_lps
+                            .contains(meta.target_lp.as_str())
+                });
                 if pack_meta.is_some()
                     && let Some(ref sha256) = self.pack_sha256
                 {
@@ -5742,6 +5776,7 @@ impl CoreSessionEngine {
                     deal_mode: pack_meta.map(|_| deal_mode),
                     srs_update_eligible,
                     stop_cue,
+                    reteach,
                 };
                 if let Some(encoded_meta) = selection_meta.encode() {
                     out_events.push(LearnerEventPayload::PreviewCommand {
@@ -5765,6 +5800,7 @@ impl CoreSessionEngine {
                     teach_heading: self.teach_heading(),
                     effective_deal_mode: deal_mode,
                     in_teach_card,
+                    reteach,
                     scaffolded: deal_mode == DealMode::Teach,
                     include_teaching: in_teach_card,
                 });
@@ -5797,6 +5833,7 @@ impl CoreSessionEngine {
                     "content_edition": edition_str,
                     "score": snap.total_score,
                     "pacing": pacing,
+                    "reteach": reteach,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                     "prompt": prompt_obj,
@@ -5815,6 +5852,7 @@ impl CoreSessionEngine {
                     };
                     if let Some(map) = view.as_object_mut() {
                         map.insert("deal_mode".to_owned(), json!(deal_mode));
+                        map.insert("reteach".to_owned(), json!(reteach));
                         map.insert("stage".to_owned(), json!(stage));
                         map.insert("kind".to_owned(), json!(kind));
                     }
@@ -5867,7 +5905,7 @@ impl CoreSessionEngine {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
-                    return handle_vocab_input(
+                    let mut out = handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
@@ -5877,7 +5915,11 @@ impl CoreSessionEngine {
                         next_session_rev,
                         self.input_converter,
                         false,
-                    );
+                    )?;
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert("reteach".to_owned(), json!(false));
+                    }
+                    return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
@@ -6063,6 +6105,7 @@ impl CoreSessionEngine {
                     "collapsed_partial": lv.collapsed_partial,
                     "more_needed": !ready,
                     "ready_to_submit": ready,
+                    "reteach": active.reteach,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -6140,6 +6183,7 @@ impl CoreSessionEngine {
                             "score".to_owned(),
                             json!(snap.total_score.saturating_add(delta)),
                         );
+                        map.insert("reteach".to_owned(), json!(false));
                     }
                     let after_snap = self.snapshot_after_events(
                         &snap,
@@ -6203,6 +6247,7 @@ impl CoreSessionEngine {
                         teach_heading: self.teach_heading(),
                         effective_deal_mode: active.effective_deal_mode(),
                         in_teach_card: false,
+                        reteach: active.reteach,
                         scaffolded: active.is_scaffolded(),
                         include_teaching: false,
                     });
@@ -6222,6 +6267,7 @@ impl CoreSessionEngine {
                         "session_rev": next_session_rev,
                         "turn_id": active.turn_id,
                         "deal_mode": active.effective_deal_mode(),
+                        "reteach": active.reteach,
                         "stage": active.stage_str(),
                         "scaffolded": active.is_scaffolded(),
                         "completed": false,
@@ -6467,6 +6513,7 @@ impl CoreSessionEngine {
                         "score": new_score,
                         "recorded_evidence": delta,
                         "closure_evidence": closure_evidence,
+                        "reteach": active.reteach,
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
@@ -6508,6 +6555,7 @@ impl CoreSessionEngine {
                         "ready_to_submit": false,
                         "score_delta": 0,
                         "score": snap.total_score,
+                        "reteach": active.reteach,
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
@@ -6714,6 +6762,7 @@ impl CoreSessionEngine {
                         .progress;
                     if let Some(map) = out.view.as_object_mut() {
                         map.insert("score".to_owned(), json!(snap.total_score));
+                        map.insert("reteach".to_owned(), json!(false));
                     }
                     Self::attach_level_fields(&mut out.view, &after_level);
                     return Ok(out);
@@ -6779,6 +6828,7 @@ impl CoreSessionEngine {
                     "closure_evidence": closure_evidence,
                     "tried_attempts": tried_attempts_raw,
                     "attempt_diffs": attempt_diffs,
+                    "reteach": active.reteach,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -7087,7 +7137,8 @@ impl CoreSessionEngine {
                 let replayed = self.replay_session(events, session_id);
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let mut active_pack_meta: Option<(DealMode, &'static str, &'static str)> = None;
+                let mut active_pack_meta: Option<(DealMode, &'static str, &'static str, bool)> =
+                    None;
                 let active_vocab_deal_mode = vocab_state
                     .active
                     .as_ref()
@@ -7129,12 +7180,14 @@ impl CoreSessionEngine {
                                 active.effective_deal_mode(),
                                 active.stage_str(),
                                 active.kind_str(),
+                                active.reteach,
                             ));
                             PackPromptContext {
                                 meta,
                                 teach_heading: self.teach_heading(),
                                 effective_deal_mode: active.effective_deal_mode(),
                                 in_teach_card: active.in_teach_card,
+                                reteach: active.reteach,
                                 scaffolded: active.is_scaffolded(),
                                 include_teaching: active.origin_mode == DealMode::Teach,
                             }
@@ -7186,15 +7239,17 @@ impl CoreSessionEngine {
                     && let Some(map) = view.as_object_mut()
                 {
                     map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                    map.insert("reteach".to_owned(), json!(false));
                     map.insert("stage".to_owned(), json!("placement"));
                     map.insert(
                         "placement".to_owned(),
                         Self::build_placement_status_json(Some(run), None),
                     );
-                } else if let Some((deal_mode, stage, kind)) = active_pack_meta
+                } else if let Some((deal_mode, stage, kind, reteach)) = active_pack_meta
                     && let Some(map) = view.as_object_mut()
                 {
                     map.insert("deal_mode".to_owned(), json!(deal_mode));
+                    map.insert("reteach".to_owned(), json!(reteach));
                     map.insert("stage".to_owned(), json!(stage));
                     map.insert("kind".to_owned(), json!(kind));
                 } else if let Some(ref av) = vocab_state.active
@@ -7203,6 +7258,7 @@ impl CoreSessionEngine {
                     if let Some(deal_mode) = active_vocab_deal_mode {
                         map.insert("deal_mode".to_owned(), json!(deal_mode));
                     }
+                    map.insert("reteach".to_owned(), json!(false));
                     if av.optional_practice {
                         map.insert("optional_practice".to_owned(), json!(true));
                     }
@@ -7212,6 +7268,10 @@ impl CoreSessionEngine {
                             json!(av.srs_update_eligible),
                         );
                     }
+                } else if active_prompt.is_some()
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert("reteach".to_owned(), json!(false));
                 }
                 Self::attach_level_fields(
                     &mut view,
@@ -7390,6 +7450,7 @@ impl CoreSessionEngine {
                 "srs_update_eligible": deal.srs_update_eligible,
                 "stop_cue": deal.stop_cue,
                 "deal_mode": deal.deal_mode,
+                "reteach": deal.reteach,
                 "activity_channel": deal.activity_channel,
                 "active_prompt_id": deal.prompt_id,
                 "active_lp_id": deal.lp_id,
@@ -7400,6 +7461,7 @@ impl CoreSessionEngine {
                 "srs_update_eligible": null,
                 "stop_cue": null,
                 "deal_mode": null,
+                "reteach": null,
                 "activity_channel": null,
                 "active_prompt_id": null,
                 "active_lp_id": null,
@@ -7692,6 +7754,7 @@ struct PackPromptContext<'a> {
     teach_heading: &'a str,
     effective_deal_mode: DealMode,
     in_teach_card: bool,
+    reteach: bool,
     scaffolded: bool,
     include_teaching: bool,
 }
@@ -7737,6 +7800,7 @@ fn build_pre_close_prompt_json(
                 "activity_channel": EvidenceChannel::SentenceProduction,
                 "status": "teaching",
                 "deal_mode": DealMode::Teach,
+                "reteach": ctx.reteach,
                 "stage": "teaching",
                 "scaffolded": true,
                 "teaching": teaching,
@@ -7759,6 +7823,7 @@ fn build_pre_close_prompt_json(
             "activity_channel": EvidenceChannel::SentenceProduction,
             "status": if more_needed { "in_progress" } else { "ready_to_submit" },
             "deal_mode": ctx.effective_deal_mode,
+            "reteach": ctx.reteach,
             "stage": "practice",
             "scaffolded": ctx.scaffolded,
             "placed_fragments": placed_fragments,
