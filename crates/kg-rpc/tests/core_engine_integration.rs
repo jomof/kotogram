@@ -4,7 +4,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 use kg_contracts::{EditionRef, Seed};
-use kg_core::PromptCatalog;
+use kg_core::{PromptCatalog, symbolic_smoke_catalog};
 use kg_rpc::{
     AuthContext, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_NO_ACTIVE_PROMPT, ERR_UNAUTHORIZED,
     FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR,
@@ -1435,4 +1435,199 @@ fn core_engine_admin_inspector_rejects_when_disabled() {
         .error
         .expect("admin.srs_inspector must be rejected when disabled");
     assert_eq!(err.code, ERR_UNAUTHORIZED);
+}
+
+#[test]
+fn core_engine_non_pack_cooldown_refresh_honors_srs_update_eligible_and_attempt_apply() {
+    let single_catalog = PromptCatalog {
+        prompts: vec![symbolic_smoke_catalog().prompts[0].clone()],
+    };
+    let make_engine = || {
+        CoreSessionEngine::new(single_catalog.clone(), EditionRef::unratified(), Seed(0)).unwrap()
+    };
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("non_pack_cooldown.redb");
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("non-pack-user");
+
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+
+    // Initial IntroduceNew turn: fill via AttemptApply + AttemptSubmit -> enters FSRS-7 with reviews = 1.
+    let baseline_fsrs = {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            make_engine(),
+            FixedClock::new(t0),
+        )
+        .with_admin_inspector(true);
+
+        let n1 = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        rev = n1["session_rev"].as_u64().unwrap();
+
+        let insp1 = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(insp1["selection"]["reason"], "IntroduceNew");
+        assert_eq!(insp1["selection"]["srs_update_eligible"], true);
+        assert_eq!(insp1["selection"]["stop_cue"], false);
+
+        let s1 = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": "sym_topic_a sym_copula_polite" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(s1["completed"], true);
+        assert_eq!(
+            s1["closure_evidence"],
+            json!([
+                { "lp_id": "sym.lp.n5.copula_01", "kind": "unaided_correct" },
+                { "lp_id": "sym.lp.n5.topic_01", "kind": "unaided_correct" },
+            ])
+        );
+        rev = s1["session_rev"].as_u64().unwrap();
+
+        // Deal CooldownRefresh at +30s -> inspect baseline FSRS-7 before closing.
+        let d_cd = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            make_engine(),
+            FixedClock::new(t0 + 30_000),
+        )
+        .with_admin_inspector(true);
+        let n2 = rpc(
+            &d_cd,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(n2["pacing"]["early_consolidation"], true);
+        rev = n2["session_rev"].as_u64().unwrap();
+
+        let insp2 = rpc(
+            &d_cd,
+            &auth,
+            rpc_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        rpc_id += 1;
+        assert_eq!(insp2["selection"]["reason"], "EarlyConsolidation");
+        assert_eq!(
+            insp2["selection"]["early_consolidation_reason"],
+            "cooldown_refresh"
+        );
+        assert_eq!(insp2["selection"]["srs_update_eligible"], false);
+        assert_eq!(insp2["selection"]["stop_cue"], true);
+        let base = insp2["active_lp_fsrs"].clone();
+
+        // Apply first slot via AttemptApply, restart engine, then finish via AttemptSubmit.
+        let cd_apply = rpc(
+            &d_cd,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_APPLY,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": "sym_topic_a" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        rev = cd_apply["session_rev"].as_u64().unwrap();
+
+        let d_cd_restarted = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            make_engine(),
+            FixedClock::new(t0 + 30_000),
+        )
+        .with_admin_inspector(true);
+        let cd_submit = rpc(
+            &d_cd_restarted,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": "sym_copula_polite" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(cd_submit["completed"], true);
+        assert_eq!(
+            cd_submit["closure_evidence"],
+            json!([
+                { "lp_id": "sym.lp.n5.copula_01", "kind": "exposed_only" },
+                { "lp_id": "sym.lp.n5.topic_01", "kind": "exposed_only" },
+            ])
+        );
+        rev = cd_submit["session_rev"].as_u64().unwrap();
+        base
+    };
+
+    // Deal one more turn at +45s and verify zero FSRS-7 drift!
+    let d_check = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        make_engine(),
+        FixedClock::new(t0 + 45_000),
+    )
+    .with_admin_inspector(true);
+    let n3 = rpc(
+        &d_check,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(n3["pacing"]["early_consolidation"], true);
+
+    let insp3 = rpc(
+        &d_check,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        insp3["active_lp_fsrs"]["stability"],
+        baseline_fsrs["stability"]
+    );
+    assert_eq!(
+        insp3["active_lp_fsrs"]["difficulty"],
+        baseline_fsrs["difficulty"]
+    );
+    assert_eq!(insp3["active_lp_fsrs"]["reviews"], 1);
+    assert_eq!(
+        insp3["active_lp_fsrs"]["next_due_at_ms"],
+        baseline_fsrs["next_due_at_ms"]
+    );
 }

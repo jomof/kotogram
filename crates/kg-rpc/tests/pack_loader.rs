@@ -1,14 +1,16 @@
 #![forbid(unsafe_code)]
 
 use std::fs;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use kg_rpc::{
-    AuthContext, CoreSessionEngine, DealMode, ERR_INVALID_PARAMS, FixedClock, JSONRPC_VERSION,
-    JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY,
-    METHOD_ATTEMPT_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
-    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
-    METHOD_SESSION_SET_MODE, PREVIEW_PACK_SCHEMA, PackLoadError, RpcDispatcher, SessionEngine,
-    parse_preview_pack_bytes,
+    AuthContext, Clock, CoreSessionEngine, DealMode, ERR_INVALID_PARAMS, FixedClock,
+    JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR,
+    METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
+    METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, PREVIEW_PACK_SCHEMA, PackLoadError,
+    RpcDispatcher, SessionEngine, parse_preview_pack_bytes,
 };
 use kg_store::RedbEventStore;
 use serde_json::{Value, json};
@@ -78,8 +80,16 @@ fn assert_pre_close_clean(result: &Value, extra_secrets: &[&str], label: &str) {
     }
 }
 
-fn rpc<E: SessionEngine>(
-    d: &RpcDispatcher<RedbEventStore, E, FixedClock>,
+struct SharedClock(Arc<AtomicI64>);
+
+impl Clock for SharedClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+fn rpc<E: SessionEngine, C: Clock>(
+    d: &RpcDispatcher<RedbEventStore, E, C>,
     auth: &AuthContext,
     id: u64,
     method: &str,
@@ -4059,4 +4069,804 @@ fn pack_daily_new_cap_pacing_boost_and_admin_inspector_end_to_end() {
     assert_eq!(unlocked["pacing"]["daily_new_cap"], 8);
     assert_eq!(unlocked["pacing"]["daily_new_boost_today"], 3);
     assert_eq!(unlocked["pacing"]["daily_new_cap_reached"], false);
+}
+
+#[test]
+fn pack_sentence_srs_update_eligible_gate_prevents_cram_drift_and_persists_across_rebuild() {
+    let pack = synthetic_multi_lp_pack_json(1, 0, &[]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("cram_zero_drift.redb");
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("cram-learner");
+    let tok = synthetic_multi_token(0);
+    let near_miss = format!("ら{tok}");
+
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+    let mut step_ts = t0;
+
+    let open_dispatcher = |ts: i64| {
+        RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        )
+        .with_admin_inspector(true)
+    };
+
+    // Teach lp:sym.m0 at t0 (scaffolded Teach emits AssistedOrHint, not yet in FSRS-7).
+    let d_cached = open_dispatcher(step_ts);
+    let teach_next = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_pre_close_clean(&teach_next, &["lp:sym.m0", "st:sym.m0"], "teach next");
+    assert_eq!(teach_next["deal_mode"], "teach");
+    rev = teach_next["session_rev"].as_u64().unwrap();
+
+    let teach_insp = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(teach_insp["selection"]["reason"], "IntroduceNew");
+    assert_eq!(teach_insp["selection"]["srs_update_eligible"], true);
+    assert_eq!(teach_insp["selection"]["stop_cue"], false);
+
+    let begin = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    rev = begin["session_rev"].as_u64().unwrap();
+
+    let teach_done = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(teach_done["completed"], true);
+    assert_eq!(
+        teach_done["closure_evidence"][0]["kind"],
+        "assisted_or_hint"
+    );
+    rev = teach_done["session_rev"].as_u64().unwrap();
+
+    // Advance past 120s cooldown -> DueReview (srs_update_eligible = true, stop_cue = false) enters FSRS-7.
+    step_ts = t0 + 130_000;
+    let d_cached = open_dispatcher(step_ts);
+    let rev_next = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_pre_close_clean(&rev_next, &["lp:sym.m0", "st:sym.m0"], "due review next");
+    assert_eq!(rev_next["deal_mode"], "review");
+    assert_eq!(rev_next["pacing"]["early_consolidation"], false);
+    rev = rev_next["session_rev"].as_u64().unwrap();
+
+    let due_insp = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(due_insp["selection"]["reason"], "DueReview");
+    assert_eq!(due_insp["selection"]["srs_update_eligible"], true);
+    assert_eq!(due_insp["selection"]["stop_cue"], false);
+
+    let rev_done = rpc(
+        &d_cached,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(rev_done["completed"], true);
+    assert_eq!(rev_done["closure_evidence"][0]["kind"], "unaided_correct");
+    rev = rev_done["session_rev"].as_u64().unwrap();
+
+    // 10x CooldownRefresh cramming at 30s+ spacing (all inside 120s cooldown): srs_update_eligible == false -> 0 drift!
+    let mut baseline_fsrs: Option<Value> = None;
+    for k in 0..10 {
+        let cram_ts = step_ts + 30_000 + (k as i64) * 5_000;
+        let d_cram = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(cram_ts),
+        )
+        .with_admin_inspector(true);
+
+        let next = rpc(
+            &d_cram,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_pre_close_clean(&next, &["lp:sym.m0", "st:sym.m0"], "cooldown next");
+        assert_eq!(next["pacing"]["early_consolidation"], true);
+        rev = next["session_rev"].as_u64().unwrap();
+
+        let insp = rpc(
+            &d_cram,
+            &auth,
+            rpc_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(insp["selection"]["reason"], "EarlyConsolidation");
+        assert_eq!(
+            insp["selection"]["early_consolidation_reason"],
+            "cooldown_refresh"
+        );
+        assert_eq!(insp["selection"]["srs_update_eligible"], false);
+        assert_eq!(insp["selection"]["stop_cue"], true);
+        assert_eq!(insp["active_lp_fsrs"]["reviews"], 1);
+
+        if let Some(ref base) = baseline_fsrs {
+            assert_eq!(insp["active_lp_fsrs"]["stability"], base["stability"]);
+            assert_eq!(insp["active_lp_fsrs"]["difficulty"], base["difficulty"]);
+            assert_eq!(insp["active_lp_fsrs"]["reviews"], base["reviews"]);
+            assert_eq!(insp["active_lp_fsrs"]["lapses"], base["lapses"]);
+            assert_eq!(
+                insp["active_lp_fsrs"]["next_due_at_ms"],
+                base["next_due_at_ms"]
+            );
+            assert_eq!(
+                insp["active_lp_fsrs"]["cooldown_until_ms"],
+                base["cooldown_until_ms"]
+            );
+        } else {
+            baseline_fsrs = Some(insp["active_lp_fsrs"].clone());
+        }
+
+        // On the first ineligible turn, verify persistence across session.resume, fresh engine, and disk rebuild.
+        if k == 0 {
+            let resumed = rpc(
+                &d_cram,
+                &auth,
+                rpc_id,
+                METHOD_SESSION_RESUME,
+                json!({ "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            rpc_id += 1;
+            assert_pre_close_clean(&resumed, &["lp:sym.m0", "st:sym.m0"], "cooldown resume");
+            assert_eq!(resumed["pacing"]["early_consolidation"], true);
+
+            let rebuilt_store = RedbEventStore::open(&db_path).unwrap();
+            rebuilt_store.rebuild_derived_tables_from_logs().unwrap();
+            let d_rebuilt = RpcDispatcher::new(
+                rebuilt_store,
+                CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+                FixedClock::new(cram_ts),
+            )
+            .with_admin_inspector(true);
+            let rebuilt_insp = rpc(
+                &d_rebuilt,
+                &auth,
+                rpc_id,
+                METHOD_ADMIN_SRS_INSPECTOR,
+                json!({ "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            rpc_id += 1;
+            assert_eq!(insp, rebuilt_insp);
+            let rebuilt_resume = rpc(
+                &d_rebuilt,
+                &auth,
+                rpc_id,
+                METHOD_SESSION_RESUME,
+                json!({ "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            rpc_id += 1;
+            assert_eq!(resumed, rebuilt_resume);
+        }
+
+        let done = rpc(
+            &d_cram,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(done["completed"], true);
+        assert_eq!(done["closure_evidence"][0]["kind"], "exposed_only");
+        rev = done["session_rev"].as_u64().unwrap();
+    }
+
+    // Eligible LowRetrievability turn at +10 min (R < 0.98, past 120s cooldown) MUST update FSRS-7!
+    let low_r_ts = step_ts + 600_000;
+    let d_low_r = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(low_r_ts),
+    )
+    .with_admin_inspector(true);
+    let low_r_next = rpc(
+        &d_low_r,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(low_r_next["pacing"]["early_consolidation"], true);
+    rev = low_r_next["session_rev"].as_u64().unwrap();
+
+    let low_r_insp = rpc(
+        &d_low_r,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(low_r_insp["selection"]["reason"], "EarlyConsolidation");
+    assert_eq!(
+        low_r_insp["selection"]["early_consolidation_reason"],
+        "low_retrievability"
+    );
+    assert_eq!(low_r_insp["selection"]["srs_update_eligible"], true);
+    assert_eq!(low_r_insp["selection"]["stop_cue"], true);
+    let base = baseline_fsrs.unwrap();
+    // Still 0 drift from the 10 CooldownRefresh passes before LowRetrievability completes!
+    assert_eq!(low_r_insp["active_lp_fsrs"]["stability"], base["stability"]);
+    assert_eq!(low_r_insp["active_lp_fsrs"]["reviews"], 1);
+    assert_eq!(
+        low_r_insp["active_lp_fsrs"]["next_due_at_ms"],
+        base["next_due_at_ms"]
+    );
+
+    let low_r_done = rpc(
+        &d_low_r,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(low_r_done["completed"], true);
+    assert_eq!(low_r_done["closure_evidence"][0]["kind"], "unaided_correct");
+    rev = low_r_done["session_rev"].as_u64().unwrap();
+
+    // Now at 3m spacing (180s >= 120s cooldown, R >= 0.98, dt < 6h): VoluntaryRefresh (srs_update_eligible == false).
+    // Run 10x consecutive Good passes -> 0 FSRS-7 drift!
+    let mut vr_baseline: Option<Value> = None;
+    for k in 1..=10 {
+        let vr_ts = low_r_ts + (k as i64) * 180_000;
+        let d_vr = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(vr_ts),
+        )
+        .with_admin_inspector(true);
+
+        let next = rpc(
+            &d_vr,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_pre_close_clean(&next, &["lp:sym.m0", "st:sym.m0"], "voluntary next");
+        assert_eq!(next["pacing"]["early_consolidation"], true);
+        rev = next["session_rev"].as_u64().unwrap();
+
+        let insp = rpc(
+            &d_vr,
+            &auth,
+            rpc_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(insp["selection"]["reason"], "EarlyConsolidation");
+        assert_eq!(
+            insp["selection"]["early_consolidation_reason"],
+            "voluntary_refresh"
+        );
+        assert_eq!(insp["selection"]["srs_update_eligible"], false);
+        assert_eq!(insp["selection"]["stop_cue"], true);
+        assert_eq!(insp["active_lp_fsrs"]["reviews"], 2);
+        assert!(
+            insp["active_lp_fsrs"]["stability"].as_f64().unwrap()
+                > base["stability"].as_f64().unwrap()
+        );
+        assert!(
+            insp["active_lp_fsrs"]["next_due_at_ms"].as_i64().unwrap()
+                > base["next_due_at_ms"].as_i64().unwrap()
+        );
+
+        if let Some(ref vr_base) = vr_baseline {
+            assert_eq!(insp["active_lp_fsrs"]["stability"], vr_base["stability"]);
+            assert_eq!(insp["active_lp_fsrs"]["difficulty"], vr_base["difficulty"]);
+            assert_eq!(insp["active_lp_fsrs"]["reviews"], vr_base["reviews"]);
+            assert_eq!(insp["active_lp_fsrs"]["lapses"], vr_base["lapses"]);
+            assert_eq!(
+                insp["active_lp_fsrs"]["next_due_at_ms"],
+                vr_base["next_due_at_ms"]
+            );
+            assert_eq!(
+                insp["active_lp_fsrs"]["cooldown_until_ms"],
+                vr_base["cooldown_until_ms"]
+            );
+        } else {
+            vr_baseline = Some(insp["active_lp_fsrs"].clone());
+        }
+
+        let done = rpc(
+            &d_vr,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(done["completed"], true);
+        assert_eq!(done["closure_evidence"][0]["kind"], "exposed_only");
+        rev = done["session_rev"].as_u64().unwrap();
+    }
+
+    // Spec-mandated error & give-up behavior on an srs_update_eligible == false turn:
+    // Contrast near-miss error and give-up both map to ExposedOnly/Unobserved with 0 FSRS-7 drift (`srs-scheduler.md` §1.4 #6, §7.1 Tier 6).
+    let err_ts = low_r_ts + 11 * 180_000;
+    let d_err = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(err_ts),
+    )
+    .with_admin_inspector(true);
+    let err_next = rpc(
+        &d_err,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    rev = err_next["session_rev"].as_u64().unwrap();
+
+    // Restart engine before submitting near-miss error to verify replay_session restores srs_update_eligible == false!
+    let d_err_restarted = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(err_ts),
+    )
+    .with_admin_inspector(true);
+    let bad_submit = rpc(
+        &d_err_restarted,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": near_miss }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_pre_close_clean(&bad_submit, &["lp:sym.m0", "st:sym.m0"], "ineligible error");
+    assert_eq!(bad_submit["accepted"], false);
+    assert_eq!(bad_submit["completed"], false);
+    assert_eq!(bad_submit["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+    rev = bad_submit["session_rev"].as_u64().unwrap();
+
+    let err_complete = rpc(
+        &d_err_restarted,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(err_complete["completed"], true);
+    assert_eq!(err_complete["closure_evidence"][0]["kind"], "exposed_only");
+    rev = err_complete["session_rev"].as_u64().unwrap();
+
+    // Next turn: give up while srs_update_eligible == false -> no lapse recorded, 0 drift.
+    let gu_ts = low_r_ts + 12 * 180_000;
+    let d_gu = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(gu_ts),
+    )
+    .with_admin_inspector(true);
+    let gu_next = rpc(
+        &d_gu,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    rev = gu_next["session_rev"].as_u64().unwrap();
+
+    let gu_res = rpc(
+        &d_gu,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(gu_res["given_up"], true);
+    assert_eq!(gu_res["closure_evidence"][0]["kind"], "unobserved");
+    rev = gu_res["session_rev"].as_u64().unwrap();
+
+    let sum_after_vr = rpc(&d_gu, &auth, rpc_id, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    rpc_id += 1;
+    assert_eq!(sum_after_vr["lp_evidence"]["lp:sym.m0"]["unaided_error"], 0);
+    assert_eq!(
+        sum_after_vr["lp_evidence"]["lp:sym.m0"]["unaided_correct"],
+        2
+    );
+    assert!(
+        sum_after_vr["lp_evidence"]["lp:sym.m0"]["exposed_only"]
+            .as_u64()
+            .unwrap()
+            >= 21
+    );
+
+    // Finally advance past next_due_at_ms (+11 days): DueReview MUST be eligible and update FSRS-7!
+    let vr_base = vr_baseline.unwrap();
+    let due_ts = vr_base["next_due_at_ms"].as_i64().unwrap() + 60_000;
+    let d_due = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(due_ts),
+    )
+    .with_admin_inspector(true);
+    let final_due_next = rpc(
+        &d_due,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(final_due_next["deal_mode"], "review");
+    assert_eq!(final_due_next["pacing"]["early_consolidation"], false);
+    rev = final_due_next["session_rev"].as_u64().unwrap();
+
+    let final_due_insp = rpc(
+        &d_due,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(final_due_insp["selection"]["reason"], "DueReview");
+    assert_eq!(final_due_insp["selection"]["srs_update_eligible"], true);
+    assert_eq!(final_due_insp["selection"]["stop_cue"], false);
+    // Still exact zero drift from all 20 ineligible passes + 1 error + 1 give-up!
+    assert_eq!(
+        final_due_insp["active_lp_fsrs"]["stability"],
+        vr_base["stability"]
+    );
+    assert_eq!(
+        final_due_insp["active_lp_fsrs"]["difficulty"],
+        vr_base["difficulty"]
+    );
+    assert_eq!(final_due_insp["active_lp_fsrs"]["reviews"], 2);
+    assert_eq!(final_due_insp["active_lp_fsrs"]["lapses"], 0);
+    assert_eq!(
+        final_due_insp["active_lp_fsrs"]["next_due_at_ms"],
+        vr_base["next_due_at_ms"]
+    );
+
+    let final_done = rpc(
+        &d_due,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": tok }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(final_done["completed"], true);
+    assert_eq!(final_done["closure_evidence"][0]["kind"], "unaided_correct");
+    rev = final_done["session_rev"].as_u64().unwrap();
+
+    // Verify FSRS-7 updated after the DueReview!
+    let post_due_next = rpc(
+        &d_due,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    let _ = post_due_next;
+    let post_due_insp = rpc(
+        &d_due,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(post_due_insp["active_lp_fsrs"]["reviews"], 3);
+    assert!(
+        post_due_insp["active_lp_fsrs"]["stability"]
+            .as_f64()
+            .unwrap()
+            > vr_base["stability"].as_f64().unwrap()
+    );
+}
+
+#[test]
+fn pack_replay_prefix_cache_matches_fresh_rebuild_across_ineligible_early_consolidation() {
+    let pack = synthetic_multi_lp_pack_json(1, 0, &[]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_cached = tmp.path().join("ec_cached.redb");
+    let db_fresh = tmp.path().join("ec_fresh.redb");
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("ec-parity-user");
+    let tok = synthetic_multi_token(0);
+    let near_miss = format!("ら{tok}");
+
+    let clock_ms = Arc::new(AtomicI64::new(t0));
+    let d_cached = RpcDispatcher::new(
+        RedbEventStore::open(&db_cached).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        SharedClock(Arc::clone(&clock_ms)),
+    )
+    .with_admin_inspector(true);
+
+    // Step-by-step parity across ExposureOnlyWhilePaused -> Teach -> Review -> CooldownRefresh (pass + error) -> LowRetrievability -> VoluntaryRefresh.
+    let script: Vec<(i64, &str, Value)> = vec![
+        // mode="review" before any LP is introduced -> ExposureOnlyWhilePaused (srs_update_eligible == false)
+        (
+            t0,
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1", "mode": "review" }),
+        ),
+        (t0, METHOD_ATTEMPT_SUBMIT, json!({ "session_id": "s1" })),
+        (
+            t0,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": tok }),
+        ),
+        // mode="practice" still deals Teach because ExposureOnlyWhilePaused did not mark LP introduced.
+        (t0, METHOD_SESSION_NEXT, json!({ "session_id": "s1" })),
+        (t0, METHOD_ATTEMPT_SUBMIT, json!({ "session_id": "s1" })),
+        (
+            t0,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": tok }),
+        ),
+        (
+            t0 + 130_000,
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1" }),
+        ),
+        (
+            t0 + 130_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": tok }),
+        ),
+        // Inside 120s cooldown -> CooldownRefresh (srs_update_eligible == false)
+        (
+            t0 + 160_000,
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1" }),
+        ),
+        (
+            t0 + 160_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": near_miss }),
+        ),
+        (
+            t0 + 160_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": tok }),
+        ),
+        // Past 120s cooldown, R < 0.98 at +10 min -> LowRetrievability (srs_update_eligible == true)
+        (
+            t0 + 730_000,
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1" }),
+        ),
+        (
+            t0 + 730_000,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": tok }),
+        ),
+        // +3 min -> VoluntaryRefresh (srs_update_eligible == false)
+        (
+            t0 + 910_000,
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1" }),
+        ),
+    ];
+
+    let mut rev = 0u64;
+    for (idx, (ts, method, mut base_params)) in script.into_iter().enumerate() {
+        let seq_id = (idx as u64) + 1;
+        base_params["request_id"] = json!(Uuid::from_u128(seq_id as u128));
+        base_params["session_rev"] = json!(rev);
+
+        clock_ms.store(ts, Ordering::SeqCst);
+        let res_cached = rpc(&d_cached, &auth, seq_id, method, base_params.clone())
+            .result
+            .unwrap();
+        let store_fresh = RedbEventStore::open(&db_fresh).unwrap();
+        store_fresh.rebuild_derived_tables_from_logs().unwrap();
+        let d_fresh = RpcDispatcher::new(
+            store_fresh,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        )
+        .with_admin_inspector(true);
+        let res_fresh = rpc(&d_fresh, &auth, seq_id, method, base_params)
+            .result
+            .unwrap();
+        assert_eq!(res_cached, res_fresh, "step {seq_id} diverged");
+        rev = res_cached["session_rev"].as_u64().unwrap();
+
+        let insp_cached = rpc(
+            &d_cached,
+            &auth,
+            1000 + seq_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let insp_fresh = rpc(
+            &d_fresh,
+            &auth,
+            1000 + seq_id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(insp_cached, insp_fresh, "inspector step {seq_id} diverged");
+
+        if seq_id == 1 {
+            assert_eq!(insp_cached["selection"]["reason"], "EarlyConsolidation");
+            assert_eq!(
+                insp_cached["selection"]["early_consolidation_reason"],
+                "exposure_only_while_paused"
+            );
+            assert_eq!(insp_cached["selection"]["srs_update_eligible"], false);
+            assert_eq!(insp_cached["selection"]["stop_cue"], true);
+        } else if seq_id == 4 {
+            assert_eq!(res_cached["deal_mode"], "teach");
+            assert_eq!(insp_cached["selection"]["reason"], "IntroduceNew");
+            assert_eq!(insp_cached["selection"]["srs_update_eligible"], true);
+            assert_eq!(insp_cached["selection"]["stop_cue"], false);
+            assert_eq!(insp_cached["counts"]["tracked_production"], 0);
+        } else if seq_id == 9 {
+            assert_eq!(insp_cached["selection"]["reason"], "EarlyConsolidation");
+            assert_eq!(
+                insp_cached["selection"]["early_consolidation_reason"],
+                "cooldown_refresh"
+            );
+            assert_eq!(insp_cached["selection"]["srs_update_eligible"], false);
+            assert_eq!(insp_cached["selection"]["stop_cue"], true);
+        } else if seq_id == 12 {
+            assert_eq!(insp_cached["selection"]["reason"], "EarlyConsolidation");
+            assert_eq!(
+                insp_cached["selection"]["early_consolidation_reason"],
+                "low_retrievability"
+            );
+            assert_eq!(insp_cached["selection"]["srs_update_eligible"], true);
+            assert_eq!(insp_cached["selection"]["stop_cue"], true);
+        } else if seq_id == 14 {
+            assert_eq!(insp_cached["selection"]["reason"], "EarlyConsolidation");
+            assert_eq!(
+                insp_cached["selection"]["early_consolidation_reason"],
+                "voluntary_refresh"
+            );
+            assert_eq!(insp_cached["selection"]["srs_update_eligible"], false);
+            assert_eq!(insp_cached["selection"]["stop_cue"], true);
+            assert_eq!(insp_cached["active_lp_fsrs"]["lapses"], 0);
+            assert_eq!(insp_cached["active_lp_fsrs"]["reviews"], 2);
+        }
+
+        let res_resume_cached = rpc(
+            &d_cached,
+            &auth,
+            2000 + seq_id,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let res_resume_fresh = rpc(
+            &d_fresh,
+            &auth,
+            2000 + seq_id,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(
+            res_resume_cached, res_resume_fresh,
+            "resume step {seq_id} diverged"
+        );
+    }
 }

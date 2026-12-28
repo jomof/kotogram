@@ -296,6 +296,7 @@ struct ActivePedagogyTurn {
     target_lp: String,
     origin_mode: DealMode,
     in_teach_card: bool,
+    srs_update_eligible: bool,
     error_lps: BTreeSet<String>,
     unaided_correct_lps: BTreeSet<String>,
 }
@@ -341,6 +342,14 @@ impl SelectionReason {
     }
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct SelectionMetaRecord {
     reason: SelectionReason,
@@ -348,6 +357,10 @@ struct SelectionMetaRecord {
     early_consolidation_reason: Option<ConsolidationReason>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deal_mode: Option<DealMode>,
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    srs_update_eligible: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stop_cue: bool,
 }
 
 impl SelectionMetaRecord {
@@ -389,6 +402,7 @@ struct ActiveTurn {
     hints_used: u32,
     origin_mode: DealMode,
     in_teach_card: bool,
+    srs_update_eligible: bool,
 }
 
 impl ActiveTurn {
@@ -513,6 +527,8 @@ struct ActiveDealMeta {
     deal_mode: Option<String>,
     action: SelectionReason,
     early_consolidation_reason: Option<ConsolidationReason>,
+    srs_update_eligible: bool,
+    stop_cue: bool,
     activity_channel: EvidenceChannel,
     deal_seq: u64,
 }
@@ -524,6 +540,8 @@ struct RecentDealEntry {
     lp_id: String,
     deal_mode: Option<String>,
     action: SelectionReason,
+    srs_update_eligible: bool,
+    stop_cue: bool,
     timestamp_ms: i64,
     outcome: &'static str,
     score_delta: u32,
@@ -632,6 +650,16 @@ struct PackPromptSelection {
     deal_mode: DealMode,
     reason: SelectionReason,
     consolidation_reason: Option<ConsolidationReason>,
+    srs_update_eligible: bool,
+    stop_cue: bool,
+}
+
+struct PromptIndexSelection {
+    idx: usize,
+    reason: SelectionReason,
+    consolidation_reason: Option<ConsolidationReason>,
+    srs_update_eligible: bool,
+    stop_cue: bool,
 }
 
 enum VocabDealChoice<'a> {
@@ -1009,6 +1037,7 @@ impl CoreSessionEngine {
             hints_used: 0,
             origin_mode: DealMode::Practice,
             in_teach_card: false,
+            srs_update_eligible: true,
         })
     }
 
@@ -1115,14 +1144,22 @@ impl CoreSessionEngine {
                         }
                         LearnerEventPayload::PreviewCommand {
                             action, argument, ..
-                        } => {
-                            if action == CORE_DEAL_ACTION
-                                && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
-                            {
-                                turn.origin_mode = mode;
-                                turn.in_teach_card = mode == DealMode::Teach;
+                        } => match action.as_str() {
+                            CORE_DEAL_ACTION => {
+                                if let Some(mode) = argument.as_deref().and_then(DealMode::parse) {
+                                    turn.origin_mode = mode;
+                                    turn.in_teach_card = mode == DealMode::Teach;
+                                }
                             }
-                        }
+                            CORE_SELECTION_META_ACTION => {
+                                if let Some(meta) =
+                                    argument.as_deref().and_then(SelectionMetaRecord::decode)
+                                {
+                                    turn.srs_update_eligible = meta.srs_update_eligible;
+                                }
+                            }
+                            _ => {}
+                        },
                         LearnerEventPayload::PromptAssigned { .. }
                         | LearnerEventPayload::PromptGivenUp { .. }
                         | LearnerEventPayload::FeedbackSubmitted { .. }
@@ -1182,6 +1219,7 @@ impl CoreSessionEngine {
                                 target_lp: meta.target_lp.clone(),
                                 origin_mode: DealMode::Practice,
                                 in_teach_card: false,
+                                srs_update_eligible: true,
                                 error_lps: BTreeSet::new(),
                                 unaided_correct_lps: BTreeSet::new(),
                             },
@@ -1220,6 +1258,8 @@ impl CoreSessionEngine {
                             deal_mode: default_deal_mode.clone(),
                             action: SelectionReason::None,
                             early_consolidation_reason: None,
+                            srs_update_eligible: true,
+                            stop_cue: false,
                             activity_channel: EvidenceChannel::SentenceProduction,
                             deal_seq,
                         },
@@ -1230,6 +1270,8 @@ impl CoreSessionEngine {
                         lp_id,
                         deal_mode: default_deal_mode,
                         action: SelectionReason::None,
+                        srs_update_eligible: true,
+                        stop_cue: false,
                         timestamp_ms: ev.server_timestamp_ms,
                         outcome: "in_progress",
                         score_delta: 0,
@@ -1261,21 +1303,31 @@ impl CoreSessionEngine {
                     CORE_SELECTION_META_ACTION => {
                         if let Some(meta) =
                             argument.as_deref().and_then(SelectionMetaRecord::decode)
-                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
                         {
-                            deal.action = meta.reason;
-                            deal.early_consolidation_reason = meta.early_consolidation_reason;
-                            if let Some(dm) = meta.deal_mode {
-                                deal.deal_mode = Some(dm.as_str().to_owned());
+                            let stop_cue =
+                                meta.stop_cue || meta.reason == SelectionReason::EarlyConsolidation;
+                            if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                                turn.srs_update_eligible = meta.srs_update_eligible;
                             }
-                            let seq = deal.deal_seq;
-                            let dm_clone = deal.deal_mode.clone();
-                            snap.update_recent_deal(seq, |entry| {
-                                entry.action = meta.reason;
-                                if dm_clone.is_some() {
-                                    entry.deal_mode = dm_clone;
+                            if let Some(deal) = snap.active_deal_by_session.get_mut(sid) {
+                                deal.action = meta.reason;
+                                deal.early_consolidation_reason = meta.early_consolidation_reason;
+                                deal.srs_update_eligible = meta.srs_update_eligible;
+                                deal.stop_cue = stop_cue;
+                                if let Some(dm) = meta.deal_mode {
+                                    deal.deal_mode = Some(dm.as_str().to_owned());
                                 }
-                            });
+                                let seq = deal.deal_seq;
+                                let dm_clone = deal.deal_mode.clone();
+                                snap.update_recent_deal(seq, |entry| {
+                                    entry.action = meta.reason;
+                                    entry.srs_update_eligible = meta.srs_update_eligible;
+                                    entry.stop_cue = stop_cue;
+                                    if dm_clone.is_some() {
+                                        entry.deal_mode = dm_clone;
+                                    }
+                                });
+                            }
                         }
                     }
                     CORE_BOOST_DAILY_NEW_ACTION => {
@@ -1318,6 +1370,13 @@ impl CoreSessionEngine {
                                 .consolidation_reason
                                 .as_deref()
                                 .and_then(parse_consolidation_reason);
+                            let vocab_srs_eligible = argument
+                                .as_deref()
+                                .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                                .and_then(|v| v.get("srs_update_eligible").and_then(Value::as_bool))
+                                .unwrap_or(true);
+                            let vocab_stop_cue = reason == SelectionReason::EarlyConsolidation
+                                || rec.optional_practice;
                             let deal_seq = snap.next_deal_seq;
                             snap.next_deal_seq = snap.next_deal_seq.saturating_add(1);
                             snap.active_deal_by_session.insert(
@@ -1328,6 +1387,8 @@ impl CoreSessionEngine {
                                     deal_mode: rec.deal_mode.clone(),
                                     action: reason,
                                     early_consolidation_reason: consolidation_reason,
+                                    srs_update_eligible: vocab_srs_eligible,
+                                    stop_cue: vocab_stop_cue,
                                     activity_channel: EvidenceChannel::VocabStandalone,
                                     deal_seq,
                                 },
@@ -1338,6 +1399,8 @@ impl CoreSessionEngine {
                                 lp_id: resolved_lp,
                                 deal_mode: rec.deal_mode,
                                 action: reason,
+                                srs_update_eligible: vocab_srs_eligible,
+                                stop_cue: vocab_stop_cue,
                                 timestamp_ms: ev.server_timestamp_ms,
                                 outcome: "in_progress",
                                 score_delta: 0,
@@ -1409,7 +1472,9 @@ impl CoreSessionEngine {
                         record_turn_evidence(turn, evidence);
                     }
                     if *completed {
-                        if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                        if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
+                            && turn.srs_update_eligible
+                        {
                             snap.pedagogy.record_completed(&turn, tick);
                         }
                         let score_delta = snap
@@ -1458,7 +1523,9 @@ impl CoreSessionEngine {
                 }
                 LearnerEventPayload::PromptGivenUp { evidence, .. } => {
                     self.ingest_production_evidence(snap, ev, evidence, tick);
-                    if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                    if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
+                        && turn.srs_update_eligible
+                    {
                         snap.pedagogy.record_given_up(&turn, tick);
                     }
                     snap.score_turns_by_session.remove(sid);
@@ -1983,32 +2050,84 @@ impl CoreSessionEngine {
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
 
-        let (chosen_lp, is_due, selection_reason, consolidation_reason) = match selection.action {
-            ScheduledAction::DueReview { lp_id, .. } => {
-                (Some(lp_id), true, SelectionReason::DueReview, None)
-            }
-            ScheduledAction::IntroduceNew { lp_id, .. } => {
+        let (
+            chosen_lp,
+            is_due,
+            selection_reason,
+            consolidation_reason,
+            srs_update_eligible,
+            stop_cue,
+        ) = match selection.action {
+            ScheduledAction::DueReview {
+                lp_id, stop_cue, ..
+            } => (
+                Some(lp_id),
+                true,
+                SelectionReason::DueReview,
+                None,
+                true,
+                stop_cue,
+            ),
+            ScheduledAction::IntroduceNew {
+                lp_id, stop_cue, ..
+            } => {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (Some(due_lp), true, SelectionReason::DueReview, None)
+                    (
+                        Some(due_lp),
+                        true,
+                        SelectionReason::DueReview,
+                        None,
+                        true,
+                        false,
+                    )
                 } else {
-                    (Some(lp_id), false, SelectionReason::IntroduceNew, None)
+                    (
+                        Some(lp_id),
+                        false,
+                        SelectionReason::IntroduceNew,
+                        None,
+                        true,
+                        stop_cue,
+                    )
                 }
             }
-            ScheduledAction::EarlyConsolidation { lp_id, reason, .. } => {
+            ScheduledAction::EarlyConsolidation {
+                lp_id,
+                reason,
+                srs_update_eligible,
+                stop_cue,
+                ..
+            } => {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (Some(due_lp), true, SelectionReason::DueReview, None)
+                    (
+                        Some(due_lp),
+                        true,
+                        SelectionReason::DueReview,
+                        None,
+                        true,
+                        false,
+                    )
                 } else {
                     (
                         Some(lp_id),
                         false,
                         SelectionReason::EarlyConsolidation,
                         Some(reason),
+                        srs_update_eligible,
+                        stop_cue,
                     )
                 }
             }
             ScheduledAction::DeploymentMisconfigured { .. } => {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (Some(due_lp), true, SelectionReason::DueReview, None)
+                    (
+                        Some(due_lp),
+                        true,
+                        SelectionReason::DueReview,
+                        None,
+                        true,
+                        false,
+                    )
                 } else {
                     let fallback = self
                         .anchor_order
@@ -2027,7 +2146,7 @@ impl CoreSessionEngine {
                     } else {
                         SelectionReason::None
                     };
-                    (fallback, false, reason, None)
+                    (fallback, false, reason, None, true, false)
                 }
             }
         };
@@ -2082,6 +2201,8 @@ impl CoreSessionEngine {
             deal_mode,
             reason: selection_reason,
             consolidation_reason,
+            srs_update_eligible,
+            stop_cue,
         }))
     }
 
@@ -2091,7 +2212,7 @@ impl CoreSessionEngine {
         session: &ReplayedSession,
         mode: SessionMode,
         server_timestamp_ms: i64,
-    ) -> Result<(usize, SelectionReason, Option<ConsolidationReason>), EngineError> {
+    ) -> Result<PromptIndexSelection, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
         let replayed_dual = &snap.replayed_dual;
@@ -2162,22 +2283,43 @@ impl CoreSessionEngine {
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
 
-        let (target_lp, selection_reason, consolidation_reason) = match selection.action {
-            ScheduledAction::DueReview { lp_id, .. } => {
-                (Some(lp_id), SelectionReason::DueReview, None)
-            }
-            ScheduledAction::IntroduceNew { lp_id, .. } => {
-                (Some(lp_id), SelectionReason::IntroduceNew, None)
-            }
-            ScheduledAction::EarlyConsolidation { lp_id, reason, .. } => (
-                Some(lp_id),
-                SelectionReason::EarlyConsolidation,
-                Some(reason),
-            ),
-            ScheduledAction::DeploymentMisconfigured { .. } => {
-                (None, SelectionReason::Fallback, None)
-            }
-        };
+        let (target_lp, selection_reason, consolidation_reason, srs_update_eligible, stop_cue) =
+            match selection.action {
+                ScheduledAction::DueReview {
+                    lp_id, stop_cue, ..
+                } => (
+                    Some(lp_id),
+                    SelectionReason::DueReview,
+                    None,
+                    true,
+                    stop_cue,
+                ),
+                ScheduledAction::IntroduceNew {
+                    lp_id, stop_cue, ..
+                } => (
+                    Some(lp_id),
+                    SelectionReason::IntroduceNew,
+                    None,
+                    true,
+                    stop_cue,
+                ),
+                ScheduledAction::EarlyConsolidation {
+                    lp_id,
+                    reason,
+                    srs_update_eligible,
+                    stop_cue,
+                    ..
+                } => (
+                    Some(lp_id),
+                    SelectionReason::EarlyConsolidation,
+                    Some(reason),
+                    srs_update_eligible,
+                    stop_cue,
+                ),
+                ScheduledAction::DeploymentMisconfigured { .. } => {
+                    (None, SelectionReason::Fallback, None, true, false)
+                }
+            };
 
         if let Some(lp_id) = target_lp
             && let Some(indices) = self.prompts_by_anchor_lp.get(lp_id.as_str())
@@ -2194,7 +2336,13 @@ impl CoreSessionEngine {
                 )
             });
             if let Some(idx) = matching_anchor {
-                return Ok((idx, selection_reason, consolidation_reason));
+                return Ok(PromptIndexSelection {
+                    idx,
+                    reason: selection_reason,
+                    consolidation_reason,
+                    srs_update_eligible,
+                    stop_cue,
+                });
             }
         }
 
@@ -2203,7 +2351,13 @@ impl CoreSessionEngine {
             .value()
             .wrapping_add(session.prompts_served_in_session)
             % (len as u64)) as usize;
-        Ok((fallback_idx, SelectionReason::Fallback, None))
+        Ok(PromptIndexSelection {
+            idx: fallback_idx,
+            reason: SelectionReason::Fallback,
+            consolidation_reason: None,
+            srs_update_eligible: true,
+            stop_cue: false,
+        })
     }
 
     fn build_live_corpus_request(
@@ -3081,66 +3235,81 @@ impl CoreSessionEngine {
                     });
                 }
 
-                let (mut chosen_idx, mut deal_mode, mut selection_reason, mut consolidation_reason) =
-                    if self.is_pack_backed() {
-                        match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
-                            Some(choice) => (
-                                choice.idx,
-                                choice.deal_mode,
-                                choice.reason,
-                                choice.consolidation_reason,
-                            ),
-                            None => {
-                                let out_events = if existing.is_some() {
-                                    vec![LearnerEventPayload::PreviewCommand {
-                                        session_id: session_id.clone(),
-                                        pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
-                                        action: CORE_CORPUS_MISCONFIG_ACTION.to_owned(),
-                                        argument: None,
-                                    }]
-                                } else {
-                                    vec![LearnerEventPayload::SessionStarted {
-                                        session_id: session_id.clone(),
-                                        content_edition: edition_str.clone(),
-                                    }]
-                                };
-                                let pacing = self.build_pacing_json(
-                                    &snap,
-                                    *mode,
-                                    false,
-                                    None,
-                                    server_timestamp_ms,
-                                );
-                                let view = json!({
-                                    "session_id": session_id,
-                                    "session_rev": next_session_rev,
-                                    "mode": mode,
-                                    "activity_mode": effective_mode,
-                                    "activity_channel": EvidenceChannel::SentenceProduction,
-                                    "content_edition": edition_str,
-                                    "score": snap.total_score,
-                                    "pacing": pacing,
-                                    "symbolic_fixture": self.is_all_symbolic(),
-                                    "rubric_points": 0,
-                                    "status": "no_approved_content",
-                                    "prompt": null,
-                                });
-                                return Ok(EngineOutput {
-                                    content_edition: edition_str,
-                                    events: out_events,
-                                    view,
-                                });
-                            }
+                let (
+                    mut chosen_idx,
+                    mut deal_mode,
+                    mut selection_reason,
+                    mut consolidation_reason,
+                    mut srs_update_eligible,
+                    mut stop_cue,
+                ) = if self.is_pack_backed() {
+                    match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
+                        Some(choice) => (
+                            choice.idx,
+                            choice.deal_mode,
+                            choice.reason,
+                            choice.consolidation_reason,
+                            choice.srs_update_eligible,
+                            choice.stop_cue,
+                        ),
+                        None => {
+                            let out_events = if existing.is_some() {
+                                vec![LearnerEventPayload::PreviewCommand {
+                                    session_id: session_id.clone(),
+                                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                                    action: CORE_CORPUS_MISCONFIG_ACTION.to_owned(),
+                                    argument: None,
+                                }]
+                            } else {
+                                vec![LearnerEventPayload::SessionStarted {
+                                    session_id: session_id.clone(),
+                                    content_edition: edition_str.clone(),
+                                }]
+                            };
+                            let pacing = self.build_pacing_json(
+                                &snap,
+                                *mode,
+                                false,
+                                None,
+                                server_timestamp_ms,
+                            );
+                            let view = json!({
+                                "session_id": session_id,
+                                "session_rev": next_session_rev,
+                                "mode": mode,
+                                "activity_mode": effective_mode,
+                                "activity_channel": EvidenceChannel::SentenceProduction,
+                                "content_edition": edition_str,
+                                "score": snap.total_score,
+                                "pacing": pacing,
+                                "symbolic_fixture": self.is_all_symbolic(),
+                                "rubric_points": 0,
+                                "status": "no_approved_content",
+                                "prompt": null,
+                            });
+                            return Ok(EngineOutput {
+                                content_edition: edition_str,
+                                events: out_events,
+                                view,
+                            });
                         }
-                    } else {
-                        let (idx, reason, cons_reason) = self.select_next_prompt_index(
-                            &snap,
-                            &replayed,
-                            *mode,
-                            server_timestamp_ms,
-                        )?;
-                        (idx, DealMode::Practice, reason, cons_reason)
-                    };
+                    }
+                } else {
+                    let choice = self.select_next_prompt_index(
+                        &snap,
+                        &replayed,
+                        *mode,
+                        server_timestamp_ms,
+                    )?;
+                    (
+                        choice.idx,
+                        DealMode::Practice,
+                        choice.reason,
+                        choice.consolidation_reason,
+                        choice.srs_update_eligible,
+                        choice.stop_cue,
+                    )
+                };
 
                 let mut live_corpus_meta: Option<LiveCorpusMeta> = None;
                 if let Some(ref selector) = self.live_corpus {
@@ -3236,6 +3405,8 @@ impl CoreSessionEngine {
                             chosen_idx = fb_idx;
                             selection_reason = SelectionReason::Fallback;
                             consolidation_reason = None;
+                            srs_update_eligible = true;
+                            stop_cue = false;
                             if self.is_pack_backed() {
                                 let pedagogy = &snap.pedagogy;
                                 let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
@@ -3363,6 +3534,8 @@ impl CoreSessionEngine {
                     reason: selection_reason,
                     early_consolidation_reason: consolidation_reason,
                     deal_mode: pack_meta.map(|_| deal_mode),
+                    srs_update_eligible,
+                    stop_cue,
                 };
                 if let Some(encoded_meta) = selection_meta.encode() {
                     out_events.push(LearnerEventPayload::PreviewCommand {
@@ -3399,7 +3572,8 @@ impl CoreSessionEngine {
                     None,
                     pack_ctx,
                 );
-                let early_consolidation = selection_reason == SelectionReason::EarlyConsolidation;
+                let early_consolidation =
+                    stop_cue || selection_reason == SelectionReason::EarlyConsolidation;
                 let pacing = self.build_pacing_json(
                     &snap,
                     *mode,
@@ -3550,8 +3724,9 @@ impl CoreSessionEngine {
                             let before = active.session.damped_srs_evidence();
                             let turn = active.session.submit(&normalized_input);
                             let after = active.session.damped_srs_evidence();
-                            let delta = map_evidence_for_mode(
+                            let delta = map_evidence_for_turn(
                                 active.origin_mode,
+                                active.srs_update_eligible,
                                 evidence_delta(&before, &after),
                             );
                             let (acc, dup, slots) = match &turn.outcome {
@@ -3837,8 +4012,9 @@ impl CoreSessionEngine {
                                 let before = active.session.damped_srs_evidence();
                                 let turn = active.session.submit(&normalized_input);
                                 let after = active.session.damped_srs_evidence();
-                                let delta = map_evidence_for_mode(
+                                let delta = map_evidence_for_turn(
                                     active.origin_mode,
+                                    active.srs_update_eligible,
                                     evidence_delta(&before, &after),
                                 );
                                 let completed = active.ready_to_submit();
@@ -3915,8 +4091,9 @@ impl CoreSessionEngine {
                 let lv = active.session.learner_view();
                 let metrics = active.session.metrics();
                 let view = if completed {
-                    let raw_closure = map_evidence_for_mode(
+                    let raw_closure = map_evidence_for_turn(
                         active.origin_mode,
+                        active.srs_update_eligible,
                         evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
                     let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
@@ -4158,10 +4335,16 @@ impl CoreSessionEngine {
                 let before = active.session.damped_srs_evidence();
                 let _ = active.session.give_up();
                 let after = active.session.damped_srs_evidence();
-                let delta =
-                    map_evidence_for_mode(active.origin_mode, evidence_delta(&before, &after));
-                let raw_closure =
-                    map_evidence_for_mode(active.origin_mode, evidence_map_to_records(&after));
+                let delta = map_evidence_for_turn(
+                    active.origin_mode,
+                    active.srs_update_eligible,
+                    evidence_delta(&before, &after),
+                );
+                let raw_closure = map_evidence_for_turn(
+                    active.origin_mode,
+                    active.srs_update_eligible,
+                    evidence_map_to_records(&after),
+                );
                 let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
 
                 let out_events = vec![LearnerEventPayload::PromptGivenUp {
@@ -4413,7 +4596,9 @@ impl CoreSessionEngine {
                     && snap
                         .active_deal_by_session
                         .get(session_id)
-                        .is_some_and(|d| d.action == SelectionReason::EarlyConsolidation);
+                        .is_some_and(|d| {
+                            d.stop_cue || d.action == SelectionReason::EarlyConsolidation
+                        });
                 let pacing = self.build_pacing_json(
                     &snap,
                     SessionMode::Practice,
@@ -4609,6 +4794,8 @@ impl CoreSessionEngine {
             Some(deal) => json!({
                 "reason": deal.action.as_str(),
                 "early_consolidation_reason": deal.early_consolidation_reason.map(consolidation_reason_str),
+                "srs_update_eligible": deal.srs_update_eligible,
+                "stop_cue": deal.stop_cue,
                 "deal_mode": deal.deal_mode,
                 "activity_channel": deal.activity_channel,
                 "active_prompt_id": deal.prompt_id,
@@ -4617,6 +4804,8 @@ impl CoreSessionEngine {
             None => json!({
                 "reason": SelectionReason::None.as_str(),
                 "early_consolidation_reason": null,
+                "srs_update_eligible": null,
+                "stop_cue": null,
                 "deal_mode": null,
                 "activity_channel": null,
                 "active_prompt_id": null,
@@ -4687,6 +4876,8 @@ impl CoreSessionEngine {
                     "lp_id": deal.lp_id,
                     "deal_mode": deal.deal_mode,
                     "action": deal.action.as_str(),
+                    "srs_update_eligible": deal.srs_update_eligible,
+                    "stop_cue": deal.stop_cue,
                     "timestamp_ms": deal.timestamp_ms,
                     "outcome": deal.outcome,
                     "score_delta": deal.score_delta,
@@ -4992,10 +5183,30 @@ fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
     }
 }
 
-fn map_evidence_for_mode(
+fn map_evidence_for_turn(
     origin_mode: DealMode,
+    srs_update_eligible: bool,
     records: Vec<LpEvidenceRecord>,
 ) -> Vec<LpEvidenceRecord> {
+    if !srs_update_eligible {
+        // Non-SRS-eligible turns (CooldownRefresh, VoluntaryRefresh < 6h,
+        // ExposureOnlyWhilePaused) record ExposedOnly for passes and errors alike
+        // so FSRS-7 memory state is never mutated (`srs-scheduler.md` §1.4 #6, §7.1 Tier 6).
+        return records
+            .into_iter()
+            .map(|mut rec| {
+                if matches!(
+                    rec.kind,
+                    StoreEvidenceKind::UnaidedCorrect
+                        | StoreEvidenceKind::UnaidedError
+                        | StoreEvidenceKind::AssistedOrHint
+                ) {
+                    rec.kind = StoreEvidenceKind::ExposedOnly;
+                }
+                rec
+            })
+            .collect();
+    }
     if origin_mode != DealMode::Teach {
         return records;
     }
