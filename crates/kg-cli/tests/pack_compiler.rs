@@ -3147,12 +3147,13 @@ fn build_pack_desu_casual_distinguishes_hiragana_non_i_adj_from_true_i_adj() {
 
 #[test]
 fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
-    let staged_dir = repo_root().join("data/staged");
-    assert!(
-        !staged_dir.join("prose-ruby.json").exists(),
-        "data/staged/prose-ruby.json must not exist during scaffold phase"
-    );
     let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+    copy_dir_recursive(&repo_root().join("data/staged"), &staged_dir);
+    let copied_pr = staged_dir.join("prose-ruby.json");
+    if copied_pr.exists() {
+        fs::remove_file(&copied_pr).expect("remove copied prose-ruby.json");
+    }
     let out_path = tmp.path().join("pack.json");
     let res = run_kg(
         &[
@@ -3179,6 +3180,52 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
     assert!(!compiled_raw.contains("hint_ruby"));
+}
+
+#[test]
+fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
+    let staged_dir = repo_root().join("data/staged");
+    assert!(
+        staged_dir.join("prose-ruby.json").exists(),
+        "data/staged/prose-ruby.json must be staged"
+    );
+    let tmp = TempDir::new().expect("tempdir");
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack with default staged prose-ruby.json failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(
+        summary["pack_sha256"],
+        "c52339ec16693128aad3d89e405bd405d461aec9e5420feb449f7e5e753ac784"
+    );
+    let compiled: Value =
+        serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
+    let items = compiled["items"].as_array().expect("items array");
+    let expl_count = items
+        .iter()
+        .filter(|it| it.get("explanation_ruby").is_some())
+        .count();
+    let hint_count = items
+        .iter()
+        .filter(|it| it.get("hint_ruby").is_some())
+        .count();
+    assert_eq!(expl_count, 2450);
+    assert_eq!(hint_count, 94);
 }
 
 #[test]
