@@ -71,6 +71,7 @@ pub mod ablation;
 pub mod error;
 pub mod eval;
 pub mod ingestion;
+pub mod level;
 pub mod mastery;
 pub mod placement;
 pub mod policy;
@@ -105,6 +106,12 @@ pub use ingestion::{EvidenceIngestor, IngestionOutcome, LpRecord};
 pub use kg_contracts::{
     ClockTick as ContractClockTick, ContractError, EvidenceKind as ContractEvidenceKind,
     EvidenceRecord, FixtureKind, JlptBand, LpId, LpKind,
+};
+pub use level::{
+    DURABLE_S90_DAYS, LEVEL_CURVE_K, LEVEL_MAX, LEVEL_MIN, LEVEL_PROGRESS_BPS_MAX, LevelBreakdown,
+    LevelLpInput, LevelProgress, WEIGHT_DURABLE, WEIGHT_INTRODUCED_NO_PASS, WEIGHT_LEARNING_BASE,
+    WEIGHT_LEARNING_SPAN, WEIGHT_PLACED, WEIGHT_RUSTY, WEIGHT_UNSEEN, compute_level_breakdown,
+    compute_level_progress, lp_progress_weight,
 };
 pub use mastery::{
     MasteryConfig, MasteryObservation, MasteryState, MasteryStatus, StabilitySnapshot,

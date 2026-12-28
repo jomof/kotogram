@@ -23,11 +23,13 @@ use kg_schedule::{
     DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
     DebtBudget, DualTrackIngestor, EvidenceEvent, EvidenceIngestor,
     EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, InterleaveConfig,
-    InterleaveVocabInput, LpMacroKind, NeighborRecheckCandidate,
+    InterleaveVocabInput, LevelBreakdown, LevelLpInput, LevelProgress, LpMacroKind, MasteryConfig,
+    MasteryObservation, MasteryState, NeighborRecheckCandidate,
     PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind, Rating, ScheduledAction,
-    Scheduler, SelectorConfig, TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard,
-    VocabSelectionInput, build_placed_lp_record, is_blocked_by_confusable_spacing, select_action,
-    select_interleaved_vocab_action, select_neighbor_rechecks, select_vocab_action,
+    Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor, VocabCadenceMeta,
+    VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record, compute_level_breakdown,
+    is_blocked_by_confusable_spacing, select_action, select_interleaved_vocab_action,
+    select_neighbor_rechecks, select_vocab_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -190,6 +192,7 @@ impl CoreJournalEntry {
 #[derive(Debug, Clone)]
 struct PackItemMeta {
     target_lp: String,
+    is_intro: bool,
     explanation: String,
     explanation_ruby: Option<Vec<RubySegment>>,
     example: String,
@@ -584,7 +587,7 @@ struct RecentDealEntry {
     score_delta: u32,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 struct CachedReplaySnapshot {
     profile_id: String,
     prefix_len: usize,
@@ -593,6 +596,9 @@ struct CachedReplaySnapshot {
     last_seq: u64,
     last_request_id: Uuid,
     replayed_dual: ReplayedDualState,
+    mastery_by_lp: BTreeMap<String, MasteryState>,
+    high_water_level: u32,
+    turn_start_level_by_session: BTreeMap<String, u32>,
     dual_session_turn_counts: BTreeMap<String, u64>,
     dual_session_opportunity: BTreeMap<String, String>,
     pedagogy: ProfilePedagogy,
@@ -608,6 +614,38 @@ struct CachedReplaySnapshot {
     next_deal_seq: u64,
     placement: PlacementProfileState,
     placement_sentence_turns_by_session: BTreeMap<String, ActiveTurn>,
+}
+
+impl Default for CachedReplaySnapshot {
+    fn default() -> Self {
+        Self {
+            profile_id: String::new(),
+            prefix_len: 0,
+            first_seq: 0,
+            first_request_id: Uuid::nil(),
+            last_seq: 0,
+            last_request_id: Uuid::nil(),
+            replayed_dual: ReplayedDualState::default(),
+            mastery_by_lp: BTreeMap::new(),
+            high_water_level: 1,
+            turn_start_level_by_session: BTreeMap::new(),
+            dual_session_turn_counts: BTreeMap::new(),
+            dual_session_opportunity: BTreeMap::new(),
+            pedagogy: ProfilePedagogy::default(),
+            pedagogy_served_seq: 0,
+            pedagogy_session_turn_counts: BTreeMap::new(),
+            pedagogy_active_by_session: BTreeMap::new(),
+            total_score: 0,
+            score_turns_by_session: BTreeMap::new(),
+            daily_new_boosts_by_day: BTreeMap::new(),
+            daily_new_boost_floors_by_day: BTreeMap::new(),
+            active_deal_by_session: BTreeMap::new(),
+            recent_deals: VecDeque::new(),
+            next_deal_seq: 0,
+            placement: PlacementProfileState::default(),
+            placement_sentence_turns_by_session: BTreeMap::new(),
+        }
+    }
 }
 
 impl CachedReplaySnapshot {
@@ -719,6 +757,17 @@ enum VocabDealChoice<'a> {
     NoApprovedVocab,
 }
 
+fn build_edition_lp_ids(catalog: &PromptCatalog, vocab_catalog: &VocabCatalog) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    for spec in &catalog.prompts {
+        ids.insert(spec.anchor_lp.as_str().to_owned());
+    }
+    for v in vocab_catalog.eligible_items() {
+        ids.insert(v.lp_id.as_str().to_owned());
+    }
+    ids
+}
+
 #[derive(Debug, Clone)]
 pub struct CoreSessionEngine {
     core: CoreEngine,
@@ -733,6 +782,7 @@ pub struct CoreSessionEngine {
     prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
+    edition_lp_ids: BTreeSet<String>,
     pack_meta: BTreeMap<String, PackItemMeta>,
     lp_labels: BTreeMap<String, String>,
     pack_labels: Option<PreviewPackLabels>,
@@ -794,6 +844,7 @@ impl CoreSessionEngine {
         })?;
         let indices = build_catalog_indices(&catalog, seed);
         let vocab_catalog = VocabCatalog::empty();
+        let edition_lp_ids = build_edition_lp_ids(&catalog, &vocab_catalog);
         let placement_curriculum = PlacementCurriculum::build(&catalog, &vocab_catalog, &[]);
 
         Ok(Self {
@@ -809,6 +860,7 @@ impl CoreSessionEngine {
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
+            edition_lp_ids,
             pack_meta: BTreeMap::new(),
             lp_labels: BTreeMap::new(),
             pack_labels: None,
@@ -882,6 +934,11 @@ impl CoreSessionEngine {
                     .or_insert_with(|| surface.clone());
             }
 
+            let is_intro = item
+                .role
+                .as_deref()
+                .map(|r| r == "intro")
+                .unwrap_or_else(|| item.id.ends_with("/intro"));
             placement_inputs.push(PlacementPromptInput {
                 prompt_id: item.id.clone(),
                 target_lp: item.target_lp.clone(),
@@ -904,6 +961,7 @@ impl CoreSessionEngine {
                 item.id,
                 PackItemMeta {
                     target_lp: item.target_lp,
+                    is_intro,
                     explanation: item.explanation,
                     explanation_ruby: item.explanation_ruby,
                     example: item.example,
@@ -938,6 +996,7 @@ impl CoreSessionEngine {
         let vocab_catalog = VocabCatalog {
             items: pack.vocab_items,
         };
+        let edition_lp_ids = build_edition_lp_ids(&catalog, &vocab_catalog);
         let placement_curriculum =
             PlacementCurriculum::build(&catalog, &vocab_catalog, &placement_inputs);
         let core = CoreEngine::with_lattices(catalog, core_lattices)
@@ -958,6 +1017,7 @@ impl CoreSessionEngine {
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
+            edition_lp_ids,
             pack_meta,
             lp_labels,
             pack_labels: Some(pack.labels),
@@ -998,6 +1058,7 @@ impl CoreSessionEngine {
             self.placement_curriculum =
                 PlacementCurriculum::build(self.core.catalog(), &self.vocab_catalog, &[]);
         }
+        self.edition_lp_ids = build_edition_lp_ids(self.core.catalog(), &self.vocab_catalog);
         self
     }
 
@@ -1282,6 +1343,12 @@ impl CoreSessionEngine {
             let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
                 LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    let turn_start_level = self
+                        .compute_level_breakdown_for_snapshot(snap)
+                        .progress
+                        .level;
+                    snap.turn_start_level_by_session
+                        .insert(ev.session_id.clone(), turn_start_level);
                     snap.placement
                         .last_organic_turn_start_ms_by_session
                         .insert(ev.session_id.clone(), ev.server_timestamp_ms);
@@ -1689,6 +1756,7 @@ impl CoreSessionEngine {
                                     }
                                 }
                             }
+                            self.refresh_high_water_level(snap);
                         }
                     }
                     PLACEMENT_ACTION_OFFER_DISMISSED => {
@@ -1712,6 +1780,7 @@ impl CoreSessionEngine {
                     _ => {}
                 },
                 LearnerEventPayload::AttemptApplied {
+                    prompt_id,
                     accepted,
                     display_mask,
                     evidence,
@@ -1721,7 +1790,14 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
-                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
+                    self.ingest_production_evidence(
+                        snap,
+                        ev,
+                        prompt_id,
+                        evidence,
+                        tick,
+                        srs_eligible,
+                    );
                     let decoded = CoreJournalEntry::decode(display_mask);
                     if !*accepted
                         && !matches!(
@@ -1750,6 +1826,7 @@ impl CoreSessionEngine {
                             deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
                         }
                     }
+                    self.refresh_high_water_level(snap);
                 }
                 LearnerEventPayload::AttemptSubmitted {
                     prompt_id,
@@ -1762,7 +1839,14 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
-                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
+                    self.ingest_production_evidence(
+                        snap,
+                        ev,
+                        prompt_id,
+                        evidence,
+                        tick,
+                        srs_eligible,
+                    );
                     let decoded = CoreJournalEntry::decode(display_mask);
                     if matches!(decoded, Some(CoreJournalEntry::BeginPractice)) {
                         snap.placement
@@ -1792,6 +1876,7 @@ impl CoreSessionEngine {
                         record_turn_evidence(turn, evidence);
                     }
                     if *completed {
+                        snap.turn_start_level_by_session.remove(sid);
                         let ped_turn = snap.pedagogy_active_by_session.remove(sid);
                         if let Some(ref turn) = ped_turn
                             && turn.srs_update_eligible
@@ -1873,6 +1958,7 @@ impl CoreSessionEngine {
                             deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
                         }
                     }
+                    self.refresh_high_water_level(snap);
                 }
                 LearnerEventPayload::HintIssued { hint_level, .. } => {
                     let h = snap
@@ -1897,12 +1983,24 @@ impl CoreSessionEngine {
                         }
                     }
                 }
-                LearnerEventPayload::PromptGivenUp { evidence, .. } => {
+                LearnerEventPayload::PromptGivenUp {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => {
                     let srs_eligible = snap
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
-                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
+                    self.ingest_production_evidence(
+                        snap,
+                        ev,
+                        prompt_id,
+                        evidence,
+                        tick,
+                        srs_eligible,
+                    );
+                    snap.turn_start_level_by_session.remove(sid);
                     snap.placement.note_organic_turn_interrupted(sid, true);
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
                         && turn.srs_update_eligible
@@ -1917,8 +2015,10 @@ impl CoreSessionEngine {
                             entry.score_delta = 0;
                         });
                     }
+                    self.refresh_high_water_level(snap);
                 }
                 LearnerEventPayload::FeedbackSubmitted {
+                    prompt_id,
                     kind,
                     ticket_id,
                     evidence,
@@ -1928,8 +2028,16 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
-                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
+                    self.ingest_production_evidence(
+                        snap,
+                        ev,
+                        prompt_id,
+                        evidence,
+                        tick,
+                        srs_eligible,
+                    );
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() {
+                        snap.turn_start_level_by_session.remove(sid);
                         if snap
                             .pedagogy_active_by_session
                             .get(sid)
@@ -1952,6 +2060,7 @@ impl CoreSessionEngine {
                             }
                         }
                     }
+                    self.refresh_high_water_level(snap);
                 }
                 LearnerEventPayload::SessionStarted { .. }
                 | LearnerEventPayload::ProfileReset { .. } => {}
@@ -1959,10 +2068,115 @@ impl CoreSessionEngine {
         }
     }
 
+    fn is_intro_prompt(&self, prompt_id: &str) -> bool {
+        self.pack_meta
+            .get(prompt_id)
+            .map(|m| m.is_intro)
+            .unwrap_or_else(|| prompt_id.ends_with("/intro"))
+    }
+
+    fn compute_level_breakdown_for_snapshot(&self, snap: &CachedReplaySnapshot) -> LevelBreakdown {
+        let dual = &snap.replayed_dual.dual;
+        let inputs: Vec<LevelLpInput> = self
+            .edition_lp_ids
+            .iter()
+            .map(|lp_id| {
+                let mastery = snap.mastery_by_lp.get(lp_id);
+                let record = dual.production_record(lp_id);
+                let introduced = snap.pedagogy.introduced_lps.contains(lp_id);
+                let placed_active = snap
+                    .placement
+                    .placed_items
+                    .get(lp_id)
+                    .is_some_and(|p| !p.demoted);
+                LevelLpInput::from_states(mastery, record, introduced, placed_active)
+            })
+            .collect();
+        compute_level_breakdown(
+            &inputs,
+            self.edition_lp_ids.len() as u32,
+            self.edition.is_ratified(),
+            snap.high_water_level,
+        )
+    }
+
+    fn refresh_high_water_level(&self, snap: &mut CachedReplaySnapshot) {
+        let breakdown = self.compute_level_breakdown_for_snapshot(snap);
+        snap.high_water_level = snap
+            .high_water_level
+            .max(breakdown.progress.high_water_level)
+            .clamp(1, 100);
+    }
+
+    fn snapshot_after_events(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: &str,
+        out_events: &[LearnerEventPayload],
+        server_timestamp_ms: i64,
+    ) -> CachedReplaySnapshot {
+        let mut next = snap.clone();
+        let synthetic: Vec<StoredEvent> = out_events
+            .iter()
+            .enumerate()
+            .map(|(idx, payload)| StoredEvent {
+                seq: snap.last_seq.saturating_add((idx as u64) + 1),
+                profile_id: snap.profile_id.clone(),
+                session_id: session_id.to_owned(),
+                session_rev: 0,
+                request_id: Uuid::nil(),
+                server_timestamp_ms,
+                content_edition: self.content_edition().to_owned(),
+                payload: payload.clone(),
+            })
+            .collect();
+        self.apply_events_to_snapshot(&mut next, &synthetic);
+        next
+    }
+
+    fn attach_level_fields(view: &mut Value, progress: &LevelProgress) {
+        if let Some(map) = view.as_object_mut() {
+            map.insert("level".to_owned(), json!(progress.level));
+            map.insert(
+                "level_progress_bps".to_owned(),
+                json!(progress.level_progress_bps),
+            );
+            map.insert("durable_count".to_owned(), json!(progress.durable_count));
+            map.insert(
+                "total_edition_lps".to_owned(),
+                json!(progress.total_edition_lps),
+            );
+            map.insert(
+                "edition_ratified".to_owned(),
+                json!(progress.edition_ratified),
+            );
+        }
+    }
+
+    fn attach_level_transition_fields(
+        view: &mut Value,
+        before: &LevelProgress,
+        after: &LevelProgress,
+        transitioned: bool,
+    ) {
+        Self::attach_level_fields(view, after);
+        if let Some(map) = view.as_object_mut() {
+            let leveled_up = transitioned && after.level > before.level;
+            let previous_level = if transitioned {
+                before.level
+            } else {
+                after.level
+            };
+            map.insert("leveled_up".to_owned(), json!(leveled_up));
+            map.insert("previous_level".to_owned(), json!(previous_level));
+        }
+    }
+
     fn ingest_production_evidence(
         &self,
         snap: &mut CachedReplaySnapshot,
         ev: &StoredEvent,
+        prompt_id: &str,
         evidence: &[LpEvidenceRecord],
         tick: ScheduleClockTick,
         srs_eligible: bool,
@@ -1976,10 +2190,13 @@ impl CoreSessionEngine {
             .get(sid)
             .cloned()
             .unwrap_or_else(|| format!("{sid}:seq_{}", ev.seq));
+        let is_intro_context = self.is_intro_prompt(prompt_id);
+        let mastery_cfg = MasteryConfig::default();
         let mut trigger_rechecks: Vec<(PlacementDomain, u8)> = Vec::new();
         {
             let out = &mut snap.replayed_dual;
             for rec in evidence {
+                let prev_organic_tick = out.last_prod_tick_by_lp.get(&rec.lp_id).copied();
                 let sched_ev = EvidenceEvent {
                     opportunity_id: opp.clone(),
                     lp_id: rec.lp_id.clone(),
@@ -1989,7 +2206,7 @@ impl CoreSessionEngine {
                 if let Ok(IngestionOutcome::Updated {
                     rating,
                     elapsed_days,
-                    ..
+                    outcome,
                 }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
                 {
                     out.prod_first_seen_ms
@@ -2003,6 +2220,29 @@ impl CoreSessionEngine {
                             }
                         })
                         .or_insert(tick);
+                    let delta_t_secs =
+                        prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                    let instantaneous_r = self
+                        .scheduler
+                        .current_retrievability(&outcome.state, 0.0)
+                        .unwrap_or(1.0);
+                    let obs = MasteryObservation {
+                        opportunity_id: opp.clone(),
+                        context_id: prompt_id.to_owned(),
+                        is_intro_context,
+                        kind: sched_ev.kind,
+                        tick,
+                        delta_t_secs,
+                    };
+                    let snapshot = StabilitySnapshot::Fsrs {
+                        s90_days: outcome.s90_days,
+                        instantaneous_r,
+                    };
+                    let _ = snap
+                        .mastery_by_lp
+                        .entry(rec.lp_id.clone())
+                        .or_default()
+                        .record(&mastery_cfg, &obs, snapshot);
                     if rating == Rating::Good && elapsed_days >= 1.0 {
                         let count = out
                             .delayed_recalls_by_lp
@@ -3904,7 +4144,7 @@ impl CoreSessionEngine {
                 map.insert("placement_active".to_owned(), json!(true));
                 map.insert("placement_offer".to_owned(), json!(false));
             }
-            let view = json!({
+            let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
                 "mode": SessionMode::Practice,
@@ -3923,6 +4163,10 @@ impl CoreSessionEngine {
                 "rubric_points": 0,
                 "prompt": prompt_obj,
             });
+            Self::attach_level_fields(
+                &mut view,
+                &self.compute_level_breakdown_for_snapshot(snap).progress,
+            );
             Ok(EngineOutput {
                 content_edition: edition_str,
                 events: out_events,
@@ -3948,7 +4192,13 @@ impl CoreSessionEngine {
                 map.insert("placement_active".to_owned(), json!(false));
                 map.insert("placement_offer".to_owned(), json!(false));
             }
-            let view = json!({
+            let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+            let after_snap =
+                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
+            let after_level = self
+                .compute_level_breakdown_for_snapshot(&after_snap)
+                .progress;
+            let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
                 "mode": SessionMode::Practice,
@@ -3963,6 +4213,7 @@ impl CoreSessionEngine {
                 "rubric_points": 0,
                 "prompt": null,
             });
+            Self::attach_level_transition_fields(&mut view, &before_level, &after_level, true);
             Ok(EngineOutput {
                 content_edition: edition_str,
                 events: out_events,
@@ -4020,7 +4271,7 @@ impl CoreSessionEngine {
                         input: None,
                     },
                 );
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "turn_id": deal.turn_id,
@@ -4040,6 +4291,10 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
+                if submit_mode {
+                    let cur = self.compute_level_breakdown_for_snapshot(snap).progress;
+                    Self::attach_level_transition_fields(&mut view, &cur, &cur, false);
+                }
                 return Ok(EngineOutput {
                     content_edition: edition_str,
                     events: vec![ev],
@@ -4059,7 +4314,7 @@ impl CoreSessionEngine {
                         input: None,
                     },
                 );
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "turn_id": deal.turn_id,
@@ -4080,6 +4335,10 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
+                if submit_mode {
+                    let cur = self.compute_level_breakdown_for_snapshot(snap).progress;
+                    Self::attach_level_transition_fields(&mut view, &cur, &cur, false);
+                }
                 return Ok(EngineOutput {
                     content_edition: edition_str,
                     events: vec![ev],
@@ -4117,7 +4376,13 @@ impl CoreSessionEngine {
                 map.insert("placement_active".to_owned(), json!(comp.is_none()));
                 map.insert("placement_offer".to_owned(), json!(false));
             }
-            let view = json!({
+            let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+            let after_snap =
+                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
+            let after_level = self
+                .compute_level_breakdown_for_snapshot(&after_snap)
+                .progress;
+            let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
                 "turn_id": deal.turn_id,
@@ -4142,6 +4407,12 @@ impl CoreSessionEngine {
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
+            Self::attach_level_transition_fields(
+                &mut view,
+                &before_level,
+                &after_level,
+                comp.is_some(),
+            );
             return Ok(EngineOutput {
                 content_edition: edition_str,
                 events: out_events,
@@ -4290,6 +4561,12 @@ impl CoreSessionEngine {
                 map.insert("placement_active".to_owned(), json!(comp.is_none()));
                 map.insert("placement_offer".to_owned(), json!(false));
             }
+            let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+            let after_snap =
+                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
+            let after_level = self
+                .compute_level_breakdown_for_snapshot(&after_snap)
+                .progress;
             let pack_meta = self.pack_meta.get(&active.prompt_id);
             let mut v = json!({
                 "session_id": session_id,
@@ -4316,6 +4593,12 @@ impl CoreSessionEngine {
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
+            Self::attach_level_transition_fields(
+                &mut v,
+                &before_level,
+                &after_level,
+                comp.is_some(),
+            );
             if let Some(meta) = pack_meta
                 && let Some(map) = v.as_object_mut()
             {
@@ -4361,6 +4644,10 @@ impl CoreSessionEngine {
             "symbolic_fixture": is_symbolic,
             "rubric_points": 0,
         });
+        if submit_mode {
+            let cur = self.compute_level_breakdown_for_snapshot(snap).progress;
+            Self::attach_level_transition_fields(&mut v, &cur, &cur, false);
+        }
         attach_register_fields(&mut v, required_register, active.locked_register());
         attach_register_mismatch(&mut v, reg_mismatch.as_ref());
         if let Some(meta) = self.pack_meta.get(&active.prompt_id)
@@ -4431,6 +4718,13 @@ impl CoreSessionEngine {
             map.insert("placement_offer".to_owned(), json!(false));
         }
 
+        let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+        let after_snap =
+            self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
+        let after_level = self
+            .compute_level_breakdown_for_snapshot(&after_snap)
+            .progress;
+
         let mut view = json!({
             "session_id": session_id,
             "session_rev": next_session_rev,
@@ -4450,6 +4744,11 @@ impl CoreSessionEngine {
             "symbolic_fixture": self.is_all_symbolic(),
             "rubric_points": 0,
         });
+        if comp.is_some() {
+            Self::attach_level_transition_fields(&mut view, &before_level, &after_level, true);
+        } else {
+            Self::attach_level_fields(&mut view, &after_level);
+        }
         if deal.is_vocab_standalone {
             if let Ok(vid) = VocabItemId::new(&deal.prompt_or_vocab_id)
                 && let Some(spec) = self.vocab_catalog.find(&vid)
@@ -4633,7 +4932,7 @@ impl CoreSessionEngine {
                         map.insert("placement_active".to_owned(), json!(true));
                         map.insert("placement_offer".to_owned(), json!(false));
                     }
-                    let view = json!({
+                    let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "mode": SessionMode::Practice,
@@ -4652,6 +4951,10 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                         "prompt": prompt_obj,
                     });
+                    Self::attach_level_fields(
+                        &mut view,
+                        &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                    );
                     Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -4677,7 +4980,17 @@ impl CoreSessionEngine {
                         map.insert("placement_active".to_owned(), json!(false));
                         map.insert("placement_offer".to_owned(), json!(false));
                     }
-                    let view = json!({
+                    let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                    let after_snap = self.snapshot_after_events(
+                        &snap,
+                        session_id,
+                        &out_events,
+                        server_timestamp_ms,
+                    );
+                    let after_level = self
+                        .compute_level_breakdown_for_snapshot(&after_snap)
+                        .progress;
+                    let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "mode": SessionMode::Practice,
@@ -4692,6 +5005,12 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                         "prompt": null,
                     });
+                    Self::attach_level_transition_fields(
+                        &mut view,
+                        &before_level,
+                        &after_level,
+                        true,
+                    );
                     Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -4798,7 +5117,13 @@ impl CoreSessionEngine {
                     map.insert("placement_active".to_owned(), json!(false));
                     map.insert("placement_offer".to_owned(), json!(false));
                 }
-                let view = json!({
+                let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                let after_snap =
+                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
+                let after_level = self
+                    .compute_level_breakdown_for_snapshot(&after_snap)
+                    .progress;
+                let mut view = json!({
                     "ok": true,
                     "session_id": session_id,
                     "session_rev": next_session_rev,
@@ -4810,6 +5135,7 @@ impl CoreSessionEngine {
                     "rubric_points": 0,
                     "prompt": null,
                 });
+                Self::attach_level_transition_fields(&mut view, &before_level, &after_level, true);
                 Ok(EngineOutput {
                     content_edition: edition_str,
                     events: out_events,
@@ -4894,10 +5220,13 @@ impl CoreSessionEngine {
                             None,
                             server_timestamp_ms,
                         );
+                        let level_progress =
+                            self.compute_level_breakdown_for_snapshot(&snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
                         }
+                        Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
                     }
                     VocabDealChoice::NoApprovedVocab => {
@@ -4912,10 +5241,13 @@ impl CoreSessionEngine {
                         );
                         let pacing =
                             self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        let level_progress =
+                            self.compute_level_breakdown_for_snapshot(&snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
                         }
+                        Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
                     }
                     VocabDealChoice::Sentence => {}
@@ -4980,10 +5312,13 @@ impl CoreSessionEngine {
                         };
                         let pacing =
                             self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        let level_progress =
+                            self.compute_level_breakdown_for_snapshot(&snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
                         }
+                        Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
                     }
                     let core_state = SessionState::new(self.edition.clone());
@@ -5021,7 +5356,7 @@ impl CoreSessionEngine {
                     }];
                     let pacing =
                         self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
-                    let view = json!({
+                    let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "mode": mode,
@@ -5035,6 +5370,10 @@ impl CoreSessionEngine {
                         "corpus_ticket_id": ticket_id,
                         "prompt": null,
                     });
+                    Self::attach_level_fields(
+                        &mut view,
+                        &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                    );
                     return Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -5080,7 +5419,7 @@ impl CoreSessionEngine {
                                 None,
                                 server_timestamp_ms,
                             );
-                            let view = json!({
+                            let mut view = json!({
                                 "session_id": session_id,
                                 "session_rev": next_session_rev,
                                 "mode": mode,
@@ -5094,6 +5433,10 @@ impl CoreSessionEngine {
                                 "status": "no_approved_content",
                                 "prompt": null,
                             });
+                            Self::attach_level_fields(
+                                &mut view,
+                                &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                            );
                             return Ok(EngineOutput {
                                 content_edition: edition_str,
                                 events: out_events,
@@ -5203,10 +5546,13 @@ impl CoreSessionEngine {
                                     None,
                                     server_timestamp_ms,
                                 );
+                                let level_progress =
+                                    self.compute_level_breakdown_for_snapshot(&snap).progress;
                                 if let Some(map) = out.view.as_object_mut() {
                                     map.insert("score".to_owned(), json!(snap.total_score));
                                     map.insert("pacing".to_owned(), pacing);
                                 }
+                                Self::attach_level_fields(&mut out.view, &level_progress);
                                 return Ok(out);
                             };
                             chosen_idx = fb_idx;
@@ -5252,10 +5598,13 @@ impl CoreSessionEngine {
                                 None,
                                 server_timestamp_ms,
                             );
+                            let level_progress =
+                                self.compute_level_breakdown_for_snapshot(&snap).progress;
                             if let Some(map) = out.view.as_object_mut() {
                                 map.insert("score".to_owned(), json!(snap.total_score));
                                 map.insert("pacing".to_owned(), pacing);
                             }
+                            Self::attach_level_fields(&mut out.view, &level_progress);
                             return Ok(out);
                         }
                     }
@@ -5435,6 +5784,10 @@ impl CoreSessionEngine {
                         map.insert("corpus_ticket_demand".to_owned(), json!(meta.ticket_demand));
                     }
                 }
+                Self::attach_level_fields(
+                    &mut view,
+                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                );
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -5689,6 +6042,7 @@ impl CoreSessionEngine {
                     );
                 }
                 if let Some(ref active_vocab) = vocab_state.active {
+                    let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
                     let mut out = handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
@@ -5710,6 +6064,26 @@ impl CoreSessionEngine {
                             json!(snap.total_score.saturating_add(delta)),
                         );
                     }
+                    let after_snap = self.snapshot_after_events(
+                        &snap,
+                        session_id,
+                        &out.events,
+                        server_timestamp_ms,
+                    );
+                    let after_level = self
+                        .compute_level_breakdown_for_snapshot(&after_snap)
+                        .progress;
+                    let completed = out
+                        .view
+                        .get("completed")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    Self::attach_level_transition_fields(
+                        &mut out.view,
+                        &before_level,
+                        &after_level,
+                        completed,
+                    );
                     return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -5798,6 +6172,8 @@ impl CoreSessionEngine {
                             )),
                         );
                     }
+                    let cur_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                    Self::attach_level_transition_fields(&mut view, &cur_level, &cur_level, false);
                     return Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -5929,7 +6305,18 @@ impl CoreSessionEngine {
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
                 let metrics = active.session.metrics();
-                let view = if completed {
+                let mut before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                if completed
+                    && let Some(&turn_start) = snap.turn_start_level_by_session.get(session_id)
+                {
+                    before_level.level = before_level.level.min(turn_start);
+                }
+                let after_snap =
+                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
+                let after_level = self
+                    .compute_level_breakdown_for_snapshot(&after_snap)
+                    .progress;
+                let mut view = if completed {
                     let raw_closure = map_evidence_for_turn(
                         active.origin_mode,
                         active.srs_update_eligible,
@@ -6025,6 +6412,12 @@ impl CoreSessionEngine {
                     }
                     v
                 };
+                Self::attach_level_transition_fields(
+                    &mut view,
+                    &before_level,
+                    &after_level,
+                    completed,
+                );
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -6182,9 +6575,19 @@ impl CoreSessionEngine {
                         active_vocab,
                         next_session_rev,
                     )?;
+                    let after_snap = self.snapshot_after_events(
+                        &snap,
+                        session_id,
+                        &out.events,
+                        server_timestamp_ms,
+                    );
+                    let after_level = self
+                        .compute_level_breakdown_for_snapshot(&after_snap)
+                        .progress;
                     if let Some(map) = out.view.as_object_mut() {
                         map.insert("score".to_owned(), json!(snap.total_score));
                     }
+                    Self::attach_level_fields(&mut out.view, &after_level);
                     return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -6250,6 +6653,12 @@ impl CoreSessionEngine {
                         map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
                     }
                 }
+                let after_snap =
+                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
+                let after_level = self
+                    .compute_level_breakdown_for_snapshot(&after_snap)
+                    .progress;
+                Self::attach_level_fields(&mut view, &after_level);
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -6307,7 +6716,7 @@ impl CoreSessionEngine {
                         ticket_id: ticket_id.clone(),
                         evidence: Vec::new(),
                     });
-                    let view = json!({
+                    let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "turn_id": tid,
@@ -6323,6 +6732,25 @@ impl CoreSessionEngine {
                         "symbolic_fixture": self.is_all_symbolic(),
                         "rubric_points": 0,
                     });
+                    if comp.is_some() {
+                        let before_level =
+                            self.compute_level_breakdown_for_snapshot(&snap).progress;
+                        let after_snap = self.snapshot_after_events(
+                            &snap,
+                            session_id,
+                            &out_events,
+                            server_timestamp_ms,
+                        );
+                        let after_level = self
+                            .compute_level_breakdown_for_snapshot(&after_snap)
+                            .progress;
+                        Self::attach_level_transition_fields(
+                            &mut view,
+                            &before_level,
+                            &after_level,
+                            true,
+                        );
+                    }
                     return Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -6640,6 +7068,10 @@ impl CoreSessionEngine {
                         );
                     }
                 }
+                Self::attach_level_fields(
+                    &mut view,
+                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                );
                 view
             }
             None => {
@@ -6651,7 +7083,7 @@ impl CoreSessionEngine {
                     None,
                     server_timestamp_ms,
                 );
-                json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": false,
@@ -6668,7 +7100,12 @@ impl CoreSessionEngine {
                     "pacing": pacing,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
-                })
+                });
+                Self::attach_level_fields(
+                    &mut view,
+                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                );
+                view
             }
         }
     }
@@ -6712,8 +7149,9 @@ impl CoreSessionEngine {
             None,
             server_timestamp_ms,
         );
+        let level_progress = self.compute_level_breakdown_for_snapshot(&snap).progress;
 
-        json!({
+        let mut view = json!({
             "profile_id": projection.profile_id,
             "content_edition": self.content_edition(),
             "symbolic_fixture": self.is_all_symbolic(),
@@ -6737,7 +7175,9 @@ impl CoreSessionEngine {
                 "vocab_tracked_lp_count": dual.standalone_records().len(),
                 "vocab_due_lp_count": vocab_due_count,
             },
-        })
+        });
+        Self::attach_level_fields(&mut view, &level_progress);
+        view
     }
 
     fn build_admin_srs_inspector_inner(
@@ -6927,6 +7367,7 @@ impl CoreSessionEngine {
         }
         let now_sec = now.as_secs();
         let organic_active_lps = self.organic_active_lps_count(&snap);
+        let level_info = self.compute_level_breakdown_for_snapshot(&snap);
 
         json!({
             "selection": selection,
@@ -6985,6 +7426,16 @@ impl CoreSessionEngine {
                 "verified_count": verified_count,
                 "demoted_count": demoted_count,
                 "rechecked_neighbors_count": snap.placement.rechecked_neighbors_count,
+            },
+            "level": {
+                "level": level_info.progress.level,
+                "high_water_level": level_info.progress.high_water_level,
+                "level_progress_bps": level_info.progress.level_progress_bps,
+                "durable_count": level_info.progress.durable_count,
+                "ever_durable_count": level_info.ever_durable_count,
+                "total_edition_lps": level_info.progress.total_edition_lps,
+                "edition_ratified": level_info.progress.edition_ratified,
+                "weighted_progress_sum": level_info.weighted_progress_sum,
             },
         })
     }

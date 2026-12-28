@@ -3,7 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use kg_contracts::{EvidenceChannel, StudyActivityMode};
 use kg_core::symbolic_vocab_catalog;
 use kg_schedule::{
-    ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION, DualTrackIngestor, Fsrs7,
+    ClockTick as ScheduleClockTick, DEFAULT_DESIRED_RETENTION, DualTrackIngestor, EvidenceEvent,
+    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, LevelLpInput,
+    LevelProgress, MasteryConfig, MasteryObservation, MasteryState, Scheduler, StabilitySnapshot,
+    compute_level_progress,
 };
 use kg_store::{
     EvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection, SessionProjection,
@@ -464,6 +467,214 @@ impl SymbolicFixtureEngine {
         })
     }
 
+    fn symbolic_edition_lp_ids() -> BTreeSet<String> {
+        let mut ids = BTreeSet::new();
+        for p in SYMBOLIC_PROMPTS {
+            for (_, lp_id, _) in p.slots {
+                ids.insert((*lp_id).to_owned());
+            }
+        }
+        for v in symbolic_vocab_catalog().eligible_items() {
+            ids.insert(v.lp_id.as_str().to_owned());
+        }
+        ids
+    }
+
+    fn to_schedule_evidence(kind: EvidenceKind) -> ScheduleEvidenceKind {
+        match kind {
+            EvidenceKind::UnaidedCorrect => ScheduleEvidenceKind::UnaidedCorrect,
+            EvidenceKind::UnaidedError => ScheduleEvidenceKind::UnaidedError,
+            EvidenceKind::AssistedOrHint => ScheduleEvidenceKind::AssistedOrHint,
+            EvidenceKind::ExposedOnly => ScheduleEvidenceKind::ExposedOnly,
+            EvidenceKind::Unobserved => ScheduleEvidenceKind::Unobserved,
+            EvidenceKind::AbstainUnseenAlt => ScheduleEvidenceKind::AbstainUnseenAlt,
+        }
+    }
+
+    fn replay_level(events: &[StoredEvent]) -> LevelProgress {
+        let edition_lps = Self::symbolic_edition_lp_ids();
+        let total = edition_lps.len() as u32;
+        let Ok(sched) = Fsrs7::new(DEFAULT_DESIRED_RETENTION) else {
+            return compute_level_progress(std::iter::empty(), total, false, 1);
+        };
+        let mastery_cfg = MasteryConfig::default();
+        let mut ingestor = EvidenceIngestor::new();
+        let mut mastery_by_lp: BTreeMap<String, MasteryState> = BTreeMap::new();
+        let mut last_tick_by_lp: BTreeMap<String, ScheduleClockTick> = BTreeMap::new();
+        let mut turn_counts: BTreeMap<String, u64> = BTreeMap::new();
+        let mut current_opp: BTreeMap<String, String> = BTreeMap::new();
+        let mut high_water = 1u32;
+
+        for ev in events_since_last_reset(events) {
+            let sid = &ev.session_id;
+            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
+            let (prompt_id, evidence): (&str, &[LpEvidenceRecord]) = match &ev.payload {
+                LearnerEventPayload::PromptAssigned { .. } => {
+                    let count = turn_counts.entry(sid.clone()).or_insert(0);
+                    *count += 1;
+                    current_opp.insert(sid.clone(), format!("{sid}:{}", format_turn_id(*count)));
+                    continue;
+                }
+                LearnerEventPayload::AttemptApplied {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::AttemptSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::PromptGivenUp {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::FeedbackSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => (prompt_id.as_str(), evidence.as_slice()),
+                _ => continue,
+            };
+            if evidence.is_empty() {
+                continue;
+            }
+            let opp = current_opp
+                .get(sid)
+                .cloned()
+                .unwrap_or_else(|| format!("{sid}:seq_{}", ev.seq));
+            for rec in evidence {
+                let prev_tick = last_tick_by_lp.get(&rec.lp_id).copied();
+                let sched_ev = EvidenceEvent {
+                    opportunity_id: opp.clone(),
+                    lp_id: rec.lp_id.clone(),
+                    kind: Self::to_schedule_evidence(rec.kind),
+                    tick,
+                };
+                if let Ok(IngestionOutcome::Updated { outcome, .. }) =
+                    ingestor.ingest(&sched, &sched_ev)
+                {
+                    last_tick_by_lp
+                        .entry(rec.lp_id.clone())
+                        .and_modify(|prev| {
+                            if tick > *prev {
+                                *prev = tick;
+                            }
+                        })
+                        .or_insert(tick);
+                    let dt = prev_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                    let inst_r = sched
+                        .current_retrievability(&outcome.state, 0.0)
+                        .unwrap_or(1.0);
+                    let obs = MasteryObservation {
+                        opportunity_id: opp.clone(),
+                        context_id: prompt_id.to_owned(),
+                        is_intro_context: prompt_id.ends_with("/intro"),
+                        kind: sched_ev.kind,
+                        tick,
+                        delta_t_secs: dt,
+                    };
+                    let _ = mastery_by_lp.entry(rec.lp_id.clone()).or_default().record(
+                        &mastery_cfg,
+                        &obs,
+                        StabilitySnapshot::Fsrs {
+                            s90_days: outcome.s90_days,
+                            instantaneous_r: inst_r,
+                        },
+                    );
+                }
+            }
+            let inputs: Vec<LevelLpInput> = edition_lps
+                .iter()
+                .map(|lp_id| {
+                    LevelLpInput::from_states(
+                        mastery_by_lp.get(lp_id),
+                        ingestor.record(lp_id),
+                        false,
+                        false,
+                    )
+                })
+                .collect();
+            let prog = compute_level_progress(&inputs, total, false, high_water);
+            high_water = high_water.max(prog.high_water_level);
+        }
+
+        let inputs: Vec<LevelLpInput> = edition_lps
+            .iter()
+            .map(|lp_id| {
+                LevelLpInput::from_states(
+                    mastery_by_lp.get(lp_id),
+                    ingestor.record(lp_id),
+                    false,
+                    false,
+                )
+            })
+            .collect();
+        compute_level_progress(&inputs, total, false, high_water)
+    }
+
+    fn attach_level_fields(view: &mut Value, progress: &LevelProgress) {
+        if let Some(map) = view.as_object_mut() {
+            map.insert("level".to_owned(), json!(progress.level));
+            map.insert(
+                "level_progress_bps".to_owned(),
+                json!(progress.level_progress_bps),
+            );
+            map.insert("durable_count".to_owned(), json!(progress.durable_count));
+            map.insert(
+                "total_edition_lps".to_owned(),
+                json!(progress.total_edition_lps),
+            );
+            map.insert(
+                "edition_ratified".to_owned(),
+                json!(progress.edition_ratified),
+            );
+        }
+    }
+
+    fn attach_level_transition_fields(
+        view: &mut Value,
+        before: &LevelProgress,
+        after: &LevelProgress,
+        transitioned: bool,
+    ) {
+        Self::attach_level_fields(view, after);
+        if let Some(map) = view.as_object_mut() {
+            let leveled_up = transitioned && after.level > before.level;
+            let previous_level = if transitioned {
+                before.level
+            } else {
+                after.level
+            };
+            map.insert("leveled_up".to_owned(), json!(leveled_up));
+            map.insert("previous_level".to_owned(), json!(previous_level));
+        }
+    }
+
+    fn append_synthetic_events(
+        events: &[StoredEvent],
+        session_id: &str,
+        out_events: &[LearnerEventPayload],
+        server_timestamp_ms: i64,
+    ) -> Vec<StoredEvent> {
+        let mut combined = events.to_vec();
+        let next_seq = combined.last().map_or(1, |e| e.seq + 1);
+        for (idx, payload) in out_events.iter().enumerate() {
+            combined.push(StoredEvent {
+                seq: next_seq.saturating_add(idx as u64),
+                profile_id: String::new(),
+                session_id: session_id.to_owned(),
+                session_rev: 0,
+                request_id: Uuid::nil(),
+                server_timestamp_ms,
+                content_edition: Self::EDITION.to_owned(),
+                payload: payload.clone(),
+            });
+        }
+        combined
+    }
+
     fn evaluate_inner(
         &self,
         projection: &ProfileProjection,
@@ -556,6 +767,7 @@ impl SymbolicFixtureEngine {
                         map.insert("score".to_owned(), json!(running_score));
                         map.insert("pacing".to_owned(), Self::symbolic_pacing(boost_today));
                     }
+                    Self::attach_level_fields(&mut out.view, &Self::replay_level(events));
                     return Ok(out);
                 }
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
@@ -586,7 +798,7 @@ impl SymbolicFixtureEngine {
                     is_symbolic_fixture: true,
                 });
 
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "mode": mode,
@@ -609,6 +821,7 @@ impl SymbolicFixtureEngine {
                         "hints_used": 0,
                     }
                 });
+                Self::attach_level_fields(&mut view, &Self::replay_level(events));
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
@@ -743,6 +956,7 @@ impl SymbolicFixtureEngine {
             EngineCommand::AttemptSubmit { session_id, input } => {
                 let vocab_state = replay_vocab_state(events, session_id);
                 if let Some(ref active_vocab) = vocab_state.active {
+                    let before_level = Self::replay_level(events);
                     let vocab_catalog = symbolic_vocab_catalog();
                     let mut out = handle_vocab_input(
                         &vocab_catalog,
@@ -765,6 +979,24 @@ impl SymbolicFixtureEngine {
                             json!(running_score.saturating_add(delta)),
                         );
                     }
+                    let combined = Self::append_synthetic_events(
+                        events,
+                        session_id,
+                        &out.events,
+                        server_timestamp_ms,
+                    );
+                    let after_level = Self::replay_level(&combined);
+                    let completed = out
+                        .view
+                        .get("completed")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    Self::attach_level_transition_fields(
+                        &mut out.view,
+                        &before_level,
+                        &after_level,
+                        completed,
+                    );
                     return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -830,7 +1062,15 @@ impl SymbolicFixtureEngine {
                     0
                 };
                 let new_score = running_score.saturating_add(score_delta);
-                let view = if completed {
+                let before_level = Self::replay_level(events);
+                let combined = Self::append_synthetic_events(
+                    events,
+                    session_id,
+                    &out_events,
+                    server_timestamp_ms,
+                );
+                let after_level = Self::replay_level(&combined);
+                let mut view = if completed {
                     let mut closure_evidence = hist.active_evidence;
                     closure_evidence.extend(evidence.iter().cloned());
                     json!({
@@ -870,6 +1110,12 @@ impl SymbolicFixtureEngine {
                         "rubric_points": 0,
                     })
                 };
+                Self::attach_level_transition_fields(
+                    &mut view,
+                    &before_level,
+                    &after_level,
+                    completed,
+                );
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
@@ -945,6 +1191,13 @@ impl SymbolicFixtureEngine {
                     if let Some(map) = out.view.as_object_mut() {
                         map.insert("score".to_owned(), json!(running_score));
                     }
+                    let combined = Self::append_synthetic_events(
+                        events,
+                        session_id,
+                        &out.events,
+                        server_timestamp_ms,
+                    );
+                    Self::attach_level_fields(&mut out.view, &Self::replay_level(&combined));
                     return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -992,7 +1245,7 @@ impl SymbolicFixtureEngine {
                     evidence: evidence.clone(),
                 }];
 
-                let view = json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
                     "turn_id": turn_id,
@@ -1007,6 +1260,13 @@ impl SymbolicFixtureEngine {
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                 });
+                let combined = Self::append_synthetic_events(
+                    events,
+                    session_id,
+                    &out_events,
+                    server_timestamp_ms,
+                );
+                Self::attach_level_fields(&mut view, &Self::replay_level(&combined));
 
                 Ok(EngineOutput {
                     content_edition: Self::EDITION.to_owned(),
@@ -1234,7 +1494,7 @@ impl SymbolicFixtureEngine {
                         })
                     })
                 };
-                json!({
+                let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
@@ -1247,22 +1507,28 @@ impl SymbolicFixtureEngine {
                     "pacing": pacing,
                     "symbolic_fixture": true,
                     "rubric_points": 0,
-                })
+                });
+                Self::attach_level_fields(&mut view, &Self::replay_level(events));
+                view
             }
-            None => json!({
-                "session_id": session_id,
-                "session_rev": current_session_rev,
-                "exists": false,
-                "activity_mode": StudyActivityMode::SentenceProduction,
-                "content_edition": Self::EDITION,
-                "active_prompt": null,
-                "prompts_completed": 0,
-                "given_up_count": 0,
-                "score": running_score,
-                "pacing": pacing,
-                "symbolic_fixture": true,
-                "rubric_points": 0,
-            }),
+            None => {
+                let mut view = json!({
+                    "session_id": session_id,
+                    "session_rev": current_session_rev,
+                    "exists": false,
+                    "activity_mode": StudyActivityMode::SentenceProduction,
+                    "content_edition": Self::EDITION,
+                    "active_prompt": null,
+                    "prompts_completed": 0,
+                    "given_up_count": 0,
+                    "score": running_score,
+                    "pacing": pacing,
+                    "symbolic_fixture": true,
+                    "rubric_points": 0,
+                });
+                Self::attach_level_fields(&mut view, &Self::replay_level(events));
+                view
+            }
         }
     }
 }
@@ -1361,7 +1627,8 @@ impl SessionEngine for SymbolicFixtureEngine {
                 dual.due_vocab_count(ScheduleClockTick::from_millis_floor(server_timestamp_ms))
             })
             .unwrap_or(0);
-        json!({
+        let level_progress = Self::replay_level(events);
+        let mut view = json!({
             "profile_id": projection.profile_id,
             "content_edition": Self::EDITION,
             "symbolic_fixture": true,
@@ -1377,6 +1644,8 @@ impl SessionEngine for SymbolicFixtureEngine {
             "vocab_due_count": vocab_due_count,
             "feedback_submitted": projection.feedback_submitted,
             "lp_evidence": projection.lp_evidence,
-        })
+        });
+        Self::attach_level_fields(&mut view, &level_progress);
+        view
     }
 }
