@@ -104,6 +104,9 @@ h2 {
 .teach-ex { display: grid; gap: .125em; }
 .ex-label, .ex-reading { color: var(--kg-text-2); }
 .ex-label { font-size: .875em; }
+.ask { display: grid; gap: .125em; overflow-wrap: anywhere; }
+.ask-label { color: var(--kg-text-2); font-size: .875em; }
+.ask-text { font-size: 1.25em; font-weight: 600; line-height: 1.35; }
 .badge {
   padding: 0 .625em;
   color: var(--kg-fg);
@@ -111,8 +114,8 @@ h2 {
   border-radius: 1em;
 }
 .cue { color: var(--kg-text-2); }
-.root[data-phase="teaching"] .fb:empty { min-height: 0; }
-.root[data-phase="teaching"] .fb:empty ~ .actions { margin-top: -1em; }
+.root[data-gated] .fb:empty { min-height: 0; }
+.root[data-gated] .fb:empty ~ .actions { margin-top: -1em; }
 .support {
   list-style: none;
   padding: 0;
@@ -129,6 +132,15 @@ h2 {
 .typed [lang="ja"] {
   font-size: 1.571em;
 }
+ruby { ruby-align: center; }
+rt {
+  color: var(--kg-text-2);
+  font-size: .55em;
+  font-weight: 400;
+  line-height: 1.2;
+  user-select: none;
+}
+[lang="ja"]:has(rt) { line-height: 2; }
 h2 .target { font-size: 1.6em; line-height: 1.4; }
 h2 .target-reading {
   color: var(--kg-text-2);
@@ -153,6 +165,7 @@ h2 .target-reading {
   overflow-wrap: anywhere;
 }
 .sofar .more { color: var(--kg-text-2); }
+.hint-live:has(> [hidden]) { margin-top: -1em; }
 .hints {
   list-style: none;
   padding: 0;
@@ -163,13 +176,7 @@ h2 .target-reading {
 .fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
 .fb[data-tone="differs"] { color: var(--kg-differs); }
-.entry {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: .5em;
-  align-items: end;
-}
-label { grid-column: 1 / -1; }
+.entry { display: grid; gap: .5em; }
 input {
   width: 100%;
   min-width: 0;
@@ -181,7 +188,6 @@ input {
   border-radius: 4px;
 }
 .typed {
-  grid-column: 1 / -1;
   color: var(--kg-text-2);
   font-size: .875em;
   min-height: 1.5em;
@@ -236,6 +242,7 @@ button:disabled {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: .25em 1em;
+  align-items: baseline;
   margin: 0;
 }
 .results dt { color: var(--kg-text-2); }
@@ -243,7 +250,6 @@ button:disabled {
 [hidden] { display: none !important; }
 @container (max-width: 352px) {
   .root { padding: .75em; }
-  .entry { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .placed-new { animation: kg-in .16s ease-out; }
@@ -261,8 +267,8 @@ const FEEDBACK = Object.freeze({
   resumed: ['', 'Welcome back. You were partway through this one.'],
   placed: ['placed', 'Placed.'],
   already_placed: ['', 'That part is already in your sentence.'],
-  register_differs: ['differs', 'The meaning fits, but this scene asks for a different register.'],
-  register_mix: ['differs', 'This mixes registers with what you placed.'],
+  register_differs: ['differs', 'The meaning fits, but this scene asks for a different tone.'],
+  register_mix: ['differs', 'That tone does not match what you already placed.'],
   not_matched: ['', 'Not placed. Your text is still here to edit.'],
   fragment: ['', 'Type this together with the word it attaches to.'],
   unfinished: ['', 'Some letters have not turned into kana yet. Nothing was checked.'],
@@ -280,9 +286,9 @@ const FEEDBACK = Object.freeze({
   REJECT_UNMATCHED_TOKEN: ['', 'Not placed. Your text is still here to edit.'],
   REJECT_REGISTER_MISMATCH: [
     'differs',
-    'The meaning fits, but this scene asks for a different register.',
+    'The meaning fits, but this scene asks for a different tone.',
   ],
-  REJECT_REGISTER_MIX: ['differs', 'This mixes registers with what you placed.'],
+  REJECT_REGISTER_MIX: ['differs', 'That tone does not match what you already placed.'],
   REJECT_LONE_FRAGMENT: ['', 'Type this together with the word it attaches to.'],
   NOOP_EMPTY_INPUT: ['', ''],
   NOOP_ALREADY_COMPLETED: ['', 'That part is already in your sentence.'],
@@ -303,6 +309,15 @@ const FEEDBACK = Object.freeze({
   VOCAB_NO_ELIGIBLE_ITEMS: ['', 'This installation has no approved lessons yet.'],
 });
 
+// Learner-facing names for the server's register values.
+const TONE_NAMES = Object.freeze({
+  kenjougo: 'humble',
+  sonkeigo: 'honorific',
+});
+
+// How long a correct answer stays on screen before the next item is dealt.
+const COMPLETE_BEAT_MS = 700;
+
 const VOCAB_QUIZ_LABELS = Object.freeze({
   meaning_to_surface: 'Vocab: type the word',
   surface_to_reading: 'Vocab: type the reading',
@@ -319,6 +334,9 @@ const ERR_UNAUTHORIZED = -32003;
 const FULLWIDTH_ZERO = 0xff10;
 const FULLWIDTH_NINE = 0xff19;
 const JP_TEXT_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
+const KANJI_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々]/;
+// Authored gloss such as `水 (みず)`: written form, then its kana reading.
+const GLOSS_RE = /^(\S+?)\s*[(（]([\u3040-\u30ff]+)[)）]$/;
 const ASCII_ALPHA_RE = /^[A-Za-z]$/;
 const ASCII_UPPER_RE = /^[A-Z]$/;
 
@@ -866,13 +884,143 @@ function splitCollapsedPartial(text) {
   return parts;
 }
 
+/** Returns validated `{ text, reading }` segments, or null when the server sent no usable ruby. */
+function normalizeRuby(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const out = [];
+  for (const seg of raw) {
+    if (!isPlainObject(seg) || typeof seg.text !== 'string') return null;
+    if (!seg.text) continue;
+    const reading = typeof seg.reading === 'string' ? seg.reading.trim() : '';
+    out.push({ text: seg.text, reading: reading === seg.text ? '' : reading });
+  }
+  return out.length > 0 ? out : null;
+}
+
+function rubyText(segments) {
+  return segments.map((seg) => seg.text).join('');
+}
+
+function hasReading(segments) {
+  return Array.isArray(segments) && segments.some((seg) => seg.reading);
+}
+
+/**
+ * Pairs each placed fragment with its ruby. The two texts can differ: a fragment is often plain
+ * kana (`あした`) whose ruby carries the kanji spelling (明日/あした).
+ */
+function extractPlacedRuby(source) {
+  if (!isPlainObject(source)) return null;
+  const { placed_fragments: fragments, placed_fragments_ruby: rubies } = source;
+  if (!Array.isArray(fragments) || !Array.isArray(rubies)) return null;
+  if (fragments.length !== rubies.length) return null;
+  return fragments
+    .map((fragment, index) => ({ text: fragment, segments: normalizeRuby(rubies[index]) }))
+    .filter(({ text, segments }) => typeof text === 'string' && text && segments);
+}
+
+/** Cuts `text` out of `segments`, or returns null when it is absent or would split a reading. */
+function sliceRuby(segments, text) {
+  const from = rubyText(segments).indexOf(text);
+  if (from === -1) return null;
+  const to = from + text.length;
+  const out = [];
+  let pos = 0;
+  for (const seg of segments) {
+    const end = pos + seg.text.length;
+    if (end > from && pos < to) {
+      const piece = seg.text.slice(Math.max(0, from - pos), to - pos);
+      if (seg.reading && piece !== seg.text) return null;
+      out.push({ text: piece, reading: seg.reading });
+    }
+    pos = end;
+  }
+  return out;
+}
+
+/** Joins closure labels into one row, taking furigana from ruby already sent for this item. */
+function labelRow(label, names, known) {
+  const ruby = [];
+  for (const name of names) {
+    if (ruby.length > 0) ruby.push({ text: ', ', reading: '' });
+    const match = known.map((segments) => sliceRuby(segments, name)).find(Boolean);
+    ruby.push(...(match ?? [{ text: name, reading: '' }]));
+  }
+  return { label, ruby };
+}
+
+/** Replaces every placed fragment found in `text` with its ruby; anything else stays plain. */
+function annotatePlaced(text, placedRuby) {
+  const known = [...placedRuby].sort((a, b) => b.text.length - a.text.length);
+  const out = [];
+  let plainFrom = 0;
+  let pos = 0;
+  const flushPlain = () => {
+    if (pos > plainFrom) out.push({ text: text.slice(plainFrom, pos), reading: '' });
+  };
+  while (pos < text.length) {
+    const match = known.find((run) => text.startsWith(run.text, pos));
+    if (match) {
+      flushPlain();
+      out.push(...match.segments);
+      pos += match.text.length;
+      plainFrom = pos;
+    } else {
+      pos += 1;
+    }
+  }
+  flushPlain();
+  return out;
+}
+
+/** Splits `飲む (のむ)` into 飲/の + む, or returns null when `entry` is not a kanji gloss. */
+function parseGloss(entry) {
+  const parts = GLOSS_RE.exec(entry.trim());
+  if (!parts || !KANJI_RE.test(parts[1])) return null;
+  let [, base, reading] = parts;
+  let head = '';
+  let tail = '';
+  while (base.length > 1 && reading.length > 1 && base[0] === reading[0]) {
+    head += base[0];
+    base = base.slice(1);
+    reading = reading.slice(1);
+  }
+  while (base.length > 1 && reading.length > 1 && base.at(-1) === reading.at(-1)) {
+    tail = base.at(-1) + tail;
+    base = base.slice(0, -1);
+    reading = reading.slice(0, -1);
+  }
+  return [
+    { text: head, reading: '' },
+    { text: base, reading },
+    { text: tail, reading: '' },
+  ].filter((seg) => seg.text);
+}
+
+function toneName(register) {
+  return TONE_NAMES[register] ?? register;
+}
+
+function registerMismatchText(expected, detected) {
+  if (expected === 'polite' && (detected === 'casual' || detected === 'plain')) {
+    return "That's casual — try the polite form here.";
+  }
+  if ((expected === 'casual' || expected === 'plain') && detected === 'polite') {
+    return `That's polite — try the ${expected} form here.`;
+  }
+  if (!expected) return '';
+  const name = toneName(expected);
+  const article = name === 'honorific' ? 'an' : 'a';
+  return `The meaning fits, but this scene asks for ${article} ${name} tone.`;
+}
+
 function extractRegister(prompt) {
   if (!isPlainObject(prompt)) return '';
   if (typeof prompt.register === 'string' && prompt.register.trim()) {
-    return prompt.register.trim();
+    return toneName(prompt.register.trim());
   }
   if (typeof prompt.required_register === 'string' && prompt.required_register.trim()) {
-    return `${prompt.required_register.trim()}, required`;
+    return toneName(prompt.required_register.trim());
   }
   if (Object.prototype.hasOwnProperty.call(prompt, 'required_register') && prompt.required_register === null) {
     return 'your choice';
@@ -902,6 +1050,8 @@ function extractTeaching(teaching) {
     exampleJa: trimmedField(teaching, 'example_ja'),
     exampleReading: trimmedField(teaching, 'example_reading'),
     exampleEn: trimmedField(teaching, 'example_en'),
+    targetRuby: normalizeRuby(teaching.target_ruby),
+    exampleRuby: normalizeRuby(teaching.example_ruby),
     examplePlain: '',
   };
   if (!card.exampleJa) {
@@ -982,7 +1132,7 @@ function extractServerFeedbackCode(result) {
   return null;
 }
 
-function extractClosureResults(result) {
+function extractClosureResults(result, knownRuby) {
   const rows = [];
   if (!isPlainObject(result)) return rows;
   const answer =
@@ -992,14 +1142,15 @@ function extractClosureResults(result) {
         ? result.completed_sentence.trim()
         : '';
   if (answer) {
-    rows.push({ label: 'One way to say it', value: answer, ja: true });
+    const ruby = normalizeRuby(result.answer_ruby) ?? [{ text: answer, reading: '' }];
+    rows.push({ label: 'One way to say it', ruby });
   }
   if (Array.isArray(result.results)) {
     for (const pair of result.results) {
       if (Array.isArray(pair) && pair.length >= 2) {
         const label = String(pair[0] ?? '').trim();
         const value = String(pair[1] ?? '').trim();
-        if (label && value) rows.push({ label, value, ja: false });
+        if (label && value) rows.push({ label, value });
       }
     }
     return rows;
@@ -1015,8 +1166,9 @@ function extractClosureResults(result) {
     const withHelp = [];
     const setAside = [];
     for (const rec of evidence) {
-      if (!isPlainObject(rec) || typeof rec.lp_id !== 'string' || !rec.lp_id.trim()) continue;
-      const name = typeof rec.label === 'string' && rec.label.trim() ? rec.label.trim() : rec.lp_id.trim();
+      // A record without a learner-facing label has only an internal ID, which is never shown.
+      const name = isPlainObject(rec) ? trimmedField(rec, 'label') : '';
+      if (!name || name.startsWith('lp:')) continue;
       if (rec.kind === 'unaided_correct' || rec.kind === 'vocab_standalone_recall') {
         firstTry.push(name);
       } else if (
@@ -1030,9 +1182,9 @@ function extractClosureResults(result) {
         setAside.push(name);
       }
     }
-    if (firstTry.length > 0) rows.push({ label: 'First try', value: firstTry.join(', '), ja: false });
-    if (withHelp.length > 0) rows.push({ label: 'With help', value: withHelp.join(', '), ja: false });
-    if (setAside.length > 0) rows.push({ label: 'Set aside', value: setAside.join(', '), ja: false });
+    if (firstTry.length > 0) rows.push(labelRow('First try', firstTry, knownRuby));
+    if (withHelp.length > 0) rows.push(labelRow('With help', withHelp, knownRuby));
+    if (setAside.length > 0) rows.push(labelRow('Set aside', setAside, knownRuby));
   }
   return rows;
 }
@@ -1064,10 +1216,14 @@ export class KgPlay extends HTMLElement {
   #promptText = '';
   #sceneText = '';
   #registerText = '';
+  #requiredRegister = '';
+  // English cue shown under the Teach card; empty when an older pack withholds it until practice.
+  #askText = '';
   #teaching = null;
   #support = [];
   #promptRef = null;
   #placed = [];
+  #placedRuby = [];
   #collapsedPartial = '';
   #newlyPlacedIndex = -1;
   #newlyPlacedText = '';
@@ -1087,6 +1243,10 @@ export class KgPlay extends HTMLElement {
   #composing = false;
   #retryState = null;
   #openPanel = null;
+  // True from a correct answer until the next item arrives, or until advancing is cancelled.
+  #advancing = false;
+  #advanceTimer = null;
+  #liveKeys = new Map();
   #inputEngine = new KgInputEngine();
   #engineActive = false;
   #committedRaw = [];
@@ -1112,6 +1272,7 @@ export class KgPlay extends HTMLElement {
   set transport(fn) {
     this.#connectionGen += 1;
     const gen = this.#connectionGen;
+    this.#cancelAdvance();
     this.#inFlight = false;
     this.#retryState = null;
     this.#openPanel = null;
@@ -1143,6 +1304,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionId = trimmed;
         this.#sessionRev = 0;
         this.#retryState = null;
+        this.#cancelAdvance();
         if (this.#transport && this.isConnected) {
           this.#connectionGen += 1;
           this.#inFlight = false;
@@ -1179,6 +1341,10 @@ export class KgPlay extends HTMLElement {
     this.#mo?.disconnect();
     this.#mo = null;
     this.#connectionGen += 1;
+    this.#cancelAdvance();
+    // The reply to a request sent before this point is ignored, so nothing else clears busy.
+    this.#setBusy(false);
+    this.#render();
   }
 
   /** Synchronizes host tokens with paired fallback and >= 4.5:1 text/surface/action contrast. */
@@ -1286,7 +1452,9 @@ export class KgPlay extends HTMLElement {
     n.channel = el('span', { className: 'channel' });
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
-    n.prompt = el('h2', { id: 'prompt', part: 'prompt' });
+    // Focus stays in the input between items, so new prompts are announced from these nodes.
+    n.prompt = el('h2', { id: 'prompt', part: 'prompt', 'aria-live': 'polite' });
+    n.ask = el('div', { className: 'ask', part: 'ask', 'aria-live': 'polite' });
     n.scene = el('p', { className: 'scene' });
     n.register = el('p', { className: 'register', part: 'register' });
     n.teachExp = el('p', { className: 'teach-exp' });
@@ -1305,6 +1473,7 @@ export class KgPlay extends HTMLElement {
       'aria-label': 'Your sentence so far',
     });
     n.hints = el('ul', { className: 'hints', 'aria-label': 'Hint' });
+    n.hintLive = el('div', { className: 'hint-live', 'aria-live': 'polite' }, n.hints);
     // Persistent live region node: never replaced so screen readers observe updates.
     n.fb = el('p', {
       id: 'fb',
@@ -1326,13 +1495,11 @@ export class KgPlay extends HTMLElement {
       'aria-describedby': 'typed',
     });
     n.typed = el('p', { id: 'typed', className: 'typed' });
-    n.place = el('button', { type: 'button', className: 'main', textContent: 'Place' });
     n.entry = el(
       'div',
       { className: 'entry' },
-      el('label', { htmlFor: 'in', textContent: 'Your answer, in romaji or kana' }),
+      el('label', { htmlFor: 'in', textContent: 'Type Japanese or romaji, press Enter' }),
       n.input,
-      n.place,
       n.typed
     );
     n.draft = el('div', { className: 'draft', hidden: true });
@@ -1362,13 +1529,14 @@ export class KgPlay extends HTMLElement {
       n.actionFgProbe,
       n.meta,
       n.prompt,
+      n.teach,
+      n.ask,
       n.scene,
       n.register,
-      n.teach,
       n.support,
       n.cue,
       n.sofar,
-      n.hints,
+      n.hintLive,
       n.fb,
       n.entry,
       n.draft,
@@ -1378,7 +1546,6 @@ export class KgPlay extends HTMLElement {
     );
     this.#root.append(n.section);
 
-    n.place.addEventListener('click', () => void this.#handlePlace());
     n.next.addEventListener('click', () => void this.#handleNext(true));
     n.resume.addEventListener('click', () => void this.#handleResumeClick());
     n.hint.addEventListener('click', () => void this.#handleHintRequest());
@@ -1391,6 +1558,7 @@ export class KgPlay extends HTMLElement {
 
     n.input.addEventListener('compositionstart', () => {
       this.#composing = true;
+      this.#advanceNow();
     });
     n.input.addEventListener('compositionend', () => {
       this.#composing = false;
@@ -1400,6 +1568,7 @@ export class KgPlay extends HTMLElement {
     });
     n.input.addEventListener('paste', (event) => {
       this.#handlePasteEvent(event);
+      this.#advanceNow();
     });
     n.input.addEventListener('input', (event) => {
       if (this.#openPanel === 'menu') {
@@ -1407,17 +1576,22 @@ export class KgPlay extends HTMLElement {
         this.#renderPanel();
       }
       this.#handleInputEvent(event);
+      this.#advanceNow();
     });
     n.input.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       if (this.#composing || event.isComposing || event.keyCode === 229 || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
-      if (this.#phase !== 'working') return;
+      if (this.#advancing) {
+        this.#advanceNow();
+        return;
+      }
+      if (!this.#canAnswer()) return;
       if (!n.input.value.trim()) {
         if (this.#inFlight) return;
-        if (this.#retryState && this.#retryState.method === 'attempt.submit') {
-          void this.#handlePlace();
+        if (this.#hasPendingFinalize()) {
+          void this.#submitAnswer();
           return;
         }
         if (this.#openPanel === 'menu') {
@@ -1428,7 +1602,7 @@ export class KgPlay extends HTMLElement {
         }
         return;
       }
-      void this.#handlePlace();
+      void this.#submitAnswer();
     });
 
     n.panel.addEventListener('keydown', (event) => {
@@ -1689,16 +1863,20 @@ export class KgPlay extends HTMLElement {
   }
 
   #resetDisconnected() {
+    this.#cancelAdvance();
     this.#phase = 'disconnected';
     this.#activityChannel = 'sentence_production';
     this.#vocabQuizKind = '';
     this.#promptText = '';
     this.#sceneText = '';
     this.#registerText = '';
+    this.#requiredRegister = '';
+    this.#askText = '';
     this.#teaching = null;
     this.#support = [];
     this.#promptRef = null;
     this.#placed = [];
+    this.#placedRuby = [];
     this.#collapsedPartial = '';
     this.#newlyPlacedIndex = -1;
     this.#newlyPlacedText = '';
@@ -1717,6 +1895,35 @@ export class KgPlay extends HTMLElement {
     this.#n.input.value = '';
     this.#resetInputEngine();
     this.#render();
+  }
+
+  /** True while the learner can type an answer, including straight from a Teach card. */
+  #canAnswer() {
+    return this.#phase === 'working' || (this.#phase === 'teaching' && this.#askText !== '');
+  }
+
+  #hasPendingFinalize() {
+    return this.#retryState?.method === 'attempt.submit' && this.#retryState.key === 'finalize';
+  }
+
+  #startAdvance() {
+    this.#cancelAdvance();
+    this.#advancing = true;
+    this.#advanceTimer = setTimeout(() => {
+      // Leave focus alone if the learner moved elsewhere on the page during the pause.
+      this.#advanceNow(this.#root.activeElement !== null);
+    }, COMPLETE_BEAT_MS);
+  }
+
+  #advanceNow(focusInput = true) {
+    if (!this.#advancing || this.#inFlight) return;
+    void this.#handleNext(focusInput);
+  }
+
+  #cancelAdvance() {
+    clearTimeout(this.#advanceTimer);
+    this.#advanceTimer = null;
+    this.#advancing = false;
   }
 
   #emit(name) {
@@ -1845,7 +2052,9 @@ export class KgPlay extends HTMLElement {
     const isTeaching =
       (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
       isPlainObject(prompt.teaching);
+    this.#cancelAdvance();
     this.#phase = isTeaching ? 'teaching' : 'working';
+    this.#askText = isTeaching ? trimmedField(prompt, 'prompt') : '';
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
@@ -1871,6 +2080,7 @@ export class KgPlay extends HTMLElement {
     this.#promptText = extractPromptText(prompt);
     this.#sceneText = typeof prompt.scene === 'string' ? prompt.scene.trim() : '';
     this.#registerText = extractRegister(prompt);
+    this.#requiredRegister = trimmedField(prompt, 'required_register');
     if (isTeaching) {
       this.#teaching = extractTeaching(prompt.teaching);
       this.#support = Array.isArray(prompt.teaching.support)
@@ -1884,29 +2094,36 @@ export class KgPlay extends HTMLElement {
     }
     this.#promptRef = extractOpaquePromptRef(prompt, extractOpaquePromptRef(result, null));
     this.#placed = extractPlacedFragments(prompt) ?? extractPlacedFragments(result) ?? [];
+    this.#placedRuby = extractPlacedRuby(prompt) ?? extractPlacedRuby(result) ?? [];
     this.#collapsedPartial =
       extractCollapsedPartial(prompt) ?? extractCollapsedPartial(result) ?? '';
     this.#hints = Array.isArray(prompt.hint_cues)
       ? prompt.hint_cues.filter((c) => typeof c === 'string' && c.trim())
       : [];
-    this.#feedbackCode = feedbackCode;
+    const partway =
+      this.#placed.length > 0 || this.#collapsedPartial.replaceAll('___', '').trim() !== '';
+    this.#feedbackCode = feedbackCode === 'resumed' && !partway ? 'none' : feedbackCode;
     this.#feedbackTextOverride = '';
     this.#render();
   }
 
   /**
-   * Lets Enter start practice before anything has focus, as on first load, without taking focus
+   * Lets Enter reach the player before anything has focus, as on first load, without taking focus
    * from the host page. A page with several players stays focus-driven so one key moves one player.
    */
   #handleDocumentKeydown(event) {
-    if (event.key !== 'Enter' || this.#phase !== 'teaching') return;
+    if (event.key !== 'Enter' || (this.#phase !== 'teaching' && !this.#canAnswer())) return;
     if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const focused = document.activeElement;
     if (focused && focused !== document.body && focused !== document.documentElement) return;
     if (document.querySelectorAll('kg-play').length !== 1) return;
     event.preventDefault();
-    void this.#handleBeginPractice();
+    if (this.#canAnswer()) {
+      this.#n.input.focus();
+    } else {
+      void this.#handleBeginPractice();
+    }
   }
 
   async #handleBeginPractice() {
@@ -1970,6 +2187,9 @@ export class KgPlay extends HTMLElement {
 
   async #handleNext(focusInput) {
     if (this.#inFlight || !this.#transport) return;
+    clearTimeout(this.#advanceTimer);
+    // Anything typed after a correct answer is the start of the next one, so it is kept.
+    const keepTyped = this.#advancing;
     if (this.#preservedDraft || this.#preservedDraftTyped) {
       this.#preservedDraft = '';
       this.#preservedDraftTyped = '';
@@ -1993,6 +2213,7 @@ export class KgPlay extends HTMLElement {
         gen
       );
       if (outcome.stale) return;
+      this.#cancelAdvance();
       const { response } = outcome;
       if (response.error) {
         await this.#handleRpcError(response.error, gen);
@@ -2012,15 +2233,19 @@ export class KgPlay extends HTMLElement {
             ? result.view.active_prompt
             : null;
       if (prompt) {
-        this.#n.input.value = '';
-        this.#resetInputEngine();
+        const typedAhead = keepTyped && (this.#composing || this.#n.input.value !== '');
+        if (!typedAhead) {
+          this.#n.input.value = '';
+          this.#resetInputEngine();
+        }
         this.#applyNewPrompt(result, prompt, 'none');
+        if (typedAhead && !this.#composing) this.#syncTypedFromEngine();
         this.#emitReadyOnce();
         if (focusInput) {
-          if (this.#phase === 'teaching') {
-            this.#n.resume.focus();
-          } else {
+          if (this.#canAnswer()) {
             this.#n.input.focus();
+          } else {
+            this.#n.resume.focus();
           }
         }
       } else {
@@ -2029,10 +2254,13 @@ export class KgPlay extends HTMLElement {
         this.#feedbackTextOverride = '';
         this.#results = [];
         this.#render();
+        if (focusInput) this.#n.next.focus();
         this.#emitReadyOnce();
       }
     } catch {
       if (gen !== this.#connectionGen) return;
+      const wasAdvancing = this.#advancing;
+      this.#cancelAdvance();
       if (this.#phase === 'disconnected') {
         this.#pauseOffline();
         return;
@@ -2040,6 +2268,10 @@ export class KgPlay extends HTMLElement {
       this.#feedbackCode = 'offline';
       this.#feedbackTextOverride = '';
       this.#render();
+      if (wasAdvancing && focusInput) {
+        this.#setBusy(false);
+        this.#n.next.focus();
+      }
     } finally {
       if (gen === this.#connectionGen) {
         this.#setBusy(false);
@@ -2047,9 +2279,9 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  async #handlePlace() {
-    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
-    if (this.#retryState && this.#retryState.method === 'attempt.submit') {
+  async #submitAnswer() {
+    if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
+    if (this.#hasPendingFinalize()) {
       await this.#finalizeSubmit(this.#connectionGen);
       return;
     }
@@ -2069,12 +2301,12 @@ export class KgPlay extends HTMLElement {
 
     this.#openPanel = null;
     const gen = this.#connectionGen;
-    const requestId = this.#requestIdFor('attempt.apply', trimmed);
+    const requestId = this.#requestIdFor('attempt.submit', `input:${trimmed}`);
     this.#setBusy(true);
     let shouldFinalize = false;
     try {
       const outcome = await this.#rpc(
-        'attempt.apply',
+        'attempt.submit',
         {
           request_id: requestId,
           session_rev: this.#sessionRev,
@@ -2124,6 +2356,16 @@ export class KgPlay extends HTMLElement {
       this.#promptRef = extractOpaquePromptRef(active, this.#promptRef);
     }
 
+    // Any graded answer leaves the Teach stage; the card itself stays up for the rest of the turn.
+    if (
+      this.#phase === 'teaching' &&
+      result.status !== 'teaching' &&
+      result.stage !== 'teaching'
+    ) {
+      this.#phase = 'working';
+    }
+
+    this.#placedRuby = extractPlacedRuby(active) ?? extractPlacedRuby(result) ?? this.#placedRuby;
     const serverPlaced = extractPlacedFragments(active) ?? extractPlacedFragments(result);
     const prevPlaced = this.#placed;
     const prevLen = prevPlaced.length;
@@ -2210,6 +2452,13 @@ export class KgPlay extends HTMLElement {
       if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
         this.#feedbackTextOverride =
           'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
+      } else if (code === 'register_differs' || code === 'REJECT_REGISTER_MISMATCH') {
+        this.#feedbackTextOverride = registerMismatchText(
+          trimmedField(result, 'expected_register') ||
+            trimmedField(result, 'required_register') ||
+            this.#requiredRegister,
+          trimmedField(result, 'detected_register')
+        );
       } else {
         this.#feedbackTextOverride = '';
       }
@@ -2242,7 +2491,7 @@ export class KgPlay extends HTMLElement {
 
   async #finalizeSubmit(gen) {
     if (this.#inFlight || !this.#transport) return;
-    const requestId = this.#requestIdFor('attempt.submit', '');
+    const requestId = this.#requestIdFor('attempt.submit', 'finalize');
     this.#setBusy(true);
     try {
       const outcome = await this.#rpc(
@@ -2297,8 +2546,14 @@ export class KgPlay extends HTMLElement {
     this.#n.section.setAttribute('aria-busy', 'false');
     this.#phase = 'complete';
     this.#openPanel = null;
-    this.#teaching = null;
-    this.#support = [];
+    // Only a correct answer moves on by itself; `Shown.` waits so the answer can be read.
+    const autoAdvance = feedbackCode === 'complete';
+    if (autoAdvance) {
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+      this.#typed = '';
+      this.#startAdvance();
+    }
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
     this.#preservedDraft = '';
@@ -2307,21 +2562,33 @@ export class KgPlay extends HTMLElement {
     if (doneCollapsed !== null) {
       this.#collapsedPartial = doneCollapsed;
     }
+    this.#placed = extractPlacedFragments(result) ?? this.#placed;
+    this.#placedRuby = extractPlacedRuby(result) ?? this.#placedRuby;
     this.#newlyPlacedIndex = -1;
     this.#newlyPlacedText = '';
-    this.#results = extractClosureResults(result);
+    const knownRuby = [
+      this.#teaching?.targetRuby,
+      normalizeRuby(result.answer_ruby),
+      ...this.#placedRuby.map(({ segments }) => segments),
+    ].filter(Boolean);
+    this.#results = extractClosureResults(result, knownRuby);
     this.#render();
-    this.#n.next.focus();
+    if (autoAdvance) {
+      this.#n.input.focus();
+    } else {
+      this.#n.next.focus();
+    }
     if (!wasComplete) {
       this.#emit('kg-item-closed');
     }
   }
 
   async #handleHintRequest() {
-    if (this.#inFlight || !this.#transport || this.#phase !== 'working' || this.#hintsExhausted) {
+    if (this.#inFlight || !this.#transport || !this.#canAnswer() || this.#hintsExhausted) {
       return;
     }
-    if (!this.#hintsConfirmed) {
+    // With the Teach card up the turn already counts as "with help", so there is nothing to confirm.
+    if (!this.#hintsConfirmed && !this.#teaching) {
       this.#openPanel = 'hint-confirm';
       this.#renderPanel(true);
       return;
@@ -2330,13 +2597,13 @@ export class KgPlay extends HTMLElement {
   }
 
   async #sendHint() {
-    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
-    this.#hintsConfirmed = true;
+    if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
     this.#openPanel = null;
     const gen = this.#connectionGen;
-    const requestId = this.#requestIdFor('session.hint', String(this.#hints.length));
     this.#setBusy(true);
     try {
+      if (this.#phase === 'teaching' && !(await this.#leaveTeachStage(gen))) return;
+      const requestId = this.#requestIdFor('session.hint', String(this.#hints.length));
       const outcome = await this.#rpc(
         'session.hint',
         {
@@ -2380,17 +2647,17 @@ export class KgPlay extends HTMLElement {
         this.#hints = cues.filter((c) => typeof c === 'string' && c.trim());
         this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = this.#hints[this.#hints.length - 1] || '';
+        this.#feedbackTextOverride = '';
       } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
         this.#hints = [...this.#hints, result.hint_text.trim()];
         this.#hintsExhausted = result.hints_exhausted === true;
         this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = result.hint_text.trim();
+        this.#feedbackTextOverride = '';
       } else if (Number.isFinite(result.hint_level)) {
         const label = `Hint ${Number(result.hint_level)}`;
         this.#hints = [...this.#hints, label];
         this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = label;
+        this.#feedbackTextOverride = '';
       }
       this.#render();
       this.#n.input.focus();
@@ -2406,8 +2673,34 @@ export class KgPlay extends HTMLElement {
     }
   }
 
+  /** The server gives hints only after practice begins; the card and any typed text stay put. */
+  async #leaveTeachStage(gen) {
+    const requestId = this.#requestIdFor('attempt.submit', 'begin');
+    const outcome = await this.#rpc(
+      'attempt.submit',
+      {
+        request_id: requestId,
+        session_rev: this.#sessionRev,
+        session_id: this.#sessionId,
+      },
+      gen
+    );
+    if (outcome.stale) return false;
+    const { response } = outcome;
+    if (response.error) {
+      await this.#handleRpcError(response.error, gen);
+      return false;
+    }
+    this.#retryState = null;
+    if (Number.isFinite(response.result?.session_rev)) {
+      this.#sessionRev = response.result.session_rev;
+    }
+    this.#phase = 'working';
+    return true;
+  }
+
   async #handleGiveUp() {
-    if (this.#inFlight || !this.#transport || this.#phase !== 'working') return;
+    if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
     this.#openPanel = null;
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('session.give_up', '');
@@ -2538,10 +2831,10 @@ export class KgPlay extends HTMLElement {
     }
     this.#connectionGen += 1;
     await this.#bootstrap(this.#connectionGen);
-    if (this.#phase === 'teaching' || this.#phase === 'paused') {
-      this.#n.resume.focus();
-    } else if (this.#phase === 'working') {
+    if (this.#canAnswer()) {
       this.#n.input.focus();
+    } else if (this.#phase === 'teaching' || this.#phase === 'paused') {
+      this.#n.resume.focus();
     }
   }
 
@@ -2585,7 +2878,7 @@ export class KgPlay extends HTMLElement {
       this.#inFlight = false;
       this.#n.section.setAttribute('aria-busy', 'false');
       this.#render();
-      if (this.#phase === 'working') {
+      if (this.#canAnswer()) {
         this.#n.input.focus();
       } else if (this.#phase === 'complete') {
         this.#n.next.focus();
@@ -2603,10 +2896,10 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#renderPanel(false);
     if (!restoreFocus) return;
-    if (this.#phase === 'teaching') {
-      this.#n.resume.focus();
-    } else if (this.#phase === 'working') {
+    if (this.#canAnswer()) {
       this.#n.input.focus();
+    } else if (this.#phase === 'teaching') {
+      this.#n.resume.focus();
     } else if (this.#phase === 'complete') {
       this.#n.next.focus();
     }
@@ -2628,7 +2921,7 @@ export class KgPlay extends HTMLElement {
 
   #renderDraft() {
     const showDraft =
-      this.#phase !== 'working' &&
+      !this.#canAnswer() &&
       this.#phase !== 'disconnected' &&
       this.#phase !== 'paused' &&
       Boolean(this.#preservedDraft);
@@ -2666,8 +2959,7 @@ export class KgPlay extends HTMLElement {
   }
 
   #renderActionStates() {
-    const busy = this.#inFlight;
-    this.#n.place.disabled = busy;
+    const busy = this.#inFlight || this.#advancing;
     this.#n.next.disabled = busy;
     this.#n.resume.disabled = busy;
     this.#n.hint.disabled = busy || this.#hintsExhausted;
@@ -2686,11 +2978,9 @@ export class KgPlay extends HTMLElement {
     panel.hidden = false;
 
     if (this.#openPanel === 'menu') {
-      const hasText = this.#n.input.value.trim().length > 0;
-      const canHint = this.#phase === 'working' && !this.#hintsExhausted;
-      const canShow = this.#phase === 'working';
+      const canHint = this.#canAnswer() && !this.#hintsExhausted;
+      const canShow = this.#canAnswer();
       const canChallenge = this.#canChallenge && Boolean(this.#lastRejectedInput) && Boolean(this.#promptRef);
-      const bPlace = el('button', { type: 'button', textContent: 'Place', disabled: !hasText });
       const bHint = el('button', { type: 'button', textContent: 'Hint', disabled: !canHint });
       const bShow = el('button', { type: 'button', textContent: 'Show answer', disabled: !canShow });
       const bValid = el('button', {
@@ -2699,19 +2989,21 @@ export class KgPlay extends HTMLElement {
         disabled: !canChallenge,
       });
       const bBack = el('button', { type: 'button', textContent: 'Go back' });
-      bPlace.addEventListener('click', () => void this.#handlePlace());
       bHint.addEventListener('click', () => void this.#handleHintRequest());
       bShow.addEventListener('click', () => void this.#handleGiveUp());
       bValid.addEventListener('click', () => this.#openChallengePanel());
       bBack.addEventListener('click', () => this.#closePanel(true));
-      panel.replaceChildren(el('div', { className: 'panel-actions' }, bPlace, bHint, bShow, bValid, bBack));
+      panel.replaceChildren(el('div', { className: 'panel-actions' }, bHint, bShow, bValid, bBack));
     } else if (this.#openPanel === 'hint-confirm') {
       const msg = el('p', {
         textContent: 'Using it marks the missing part as "with help". No points are lost.',
       });
       const bConfirm = el('button', { type: 'button', className: 'main', textContent: 'Show hint 1' });
       const bBack = el('button', { type: 'button', textContent: 'Go back' });
-      bConfirm.addEventListener('click', () => void this.#sendHint());
+      bConfirm.addEventListener('click', () => {
+        this.#hintsConfirmed = true;
+        void this.#sendHint();
+      });
       bBack.addEventListener('click', () => this.#closePanel(true));
       panel.replaceChildren(msg, el('div', { className: 'panel-actions' }, bConfirm, bBack));
     } else if (this.#openPanel === 'challenge-confirm') {
@@ -2753,32 +3045,97 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  #renderHeading(heading) {
+  /**
+   * Builds nodes for `segments`, wrapping kanji in <ruby>. `hits` marks the character ranges of a
+   * highlighted target, which may start or end inside a segment.
+   */
+  #rubyNodes(segments, hits = []) {
     const el = this.#el.bind(this);
-    const card = this.#phase === 'teaching' ? this.#teaching : null;
+    const out = [];
+    let openHit = null;
+    let pos = 0;
+    const isHit = (index) => hits.some(([from, to]) => index >= from && index < to);
+    const splitByHit = (text, base) => {
+      const runs = [];
+      for (let i = 0; i < text.length; i += 1) {
+        const hit = isHit(base + i);
+        const last = runs[runs.length - 1];
+        if (last && last.hit === hit) last.text += text[i];
+        else runs.push({ text: text[i], hit });
+      }
+      return runs;
+    };
+    const place = (node, hit) => {
+      if (!hit) {
+        openHit = null;
+        out.push(node);
+        return;
+      }
+      if (!openHit) {
+        openHit = el('span', { className: 'ex-hit' });
+        out.push(openHit);
+      }
+      openHit.append(node);
+    };
+    for (const seg of segments) {
+      const runs = splitByHit(seg.text, pos);
+      pos += seg.text.length;
+      if (!seg.reading) {
+        for (const run of runs) place(run.text, run.hit);
+        continue;
+      }
+      const rt = el('rt', { textContent: seg.reading });
+      if (runs.length === 1) {
+        place(el('ruby', {}, seg.text, rt), runs[0].hit);
+        continue;
+      }
+      const base = runs.map((run) =>
+        run.hit ? el('span', { className: 'ex-hit', textContent: run.text }) : run.text
+      );
+      place(el('ruby', {}, ...base, rt), false);
+    }
+    return out;
+  }
+
+  /** Fills an aria-live node only when its content changed, so re-renders are not re-announced. */
+  #renderLive(node, key, build) {
+    if (this.#liveKeys.get(node) === key) return;
+    this.#liveKeys.set(node, key);
+    node.replaceChildren(...build());
+  }
+
+  #renderHeading(heading, card) {
+    const el = this.#el.bind(this);
     if (!card?.targetSurface) {
-      this.#n.prompt.textContent = heading;
+      this.#renderLive(this.#n.prompt, `text:${heading}`, () => [heading]);
       return;
     }
-    const kids = [el('span', { className: 'target', lang: 'ja', textContent: card.targetSurface })];
-    if (card.targetReading && card.targetReading !== card.targetSurface) {
-      kids.push(
-        ' ',
-        el('span', { className: 'target-reading', lang: 'ja', textContent: card.targetReading })
-      );
-    }
-    this.#n.prompt.replaceChildren(...kids);
+    const ruby = card.targetRuby ?? [{ text: card.targetSurface, reading: '' }];
+    this.#renderLive(this.#n.prompt, `card:${JSON.stringify([ruby, card.targetReading])}`, () => {
+      const kids = [el('span', { className: 'target', lang: 'ja' }, ...this.#rubyNodes(ruby))];
+      if (!hasReading(ruby) && card.targetReading && card.targetReading !== card.targetSurface) {
+        kids.push(
+          ' ',
+          el('span', { className: 'target-reading', lang: 'ja', textContent: card.targetReading })
+        );
+      }
+      return kids;
+    });
   }
 
   #renderExample(card) {
     const el = this.#el.bind(this);
     const kids = [];
     if (card.exampleJa) {
-      const runs = splitTargetRuns(card.exampleJa, card.targetSurface).map((run) =>
-        run.hit ? el('span', { className: 'ex-hit', textContent: run.text }) : run.text
-      );
-      kids.push(el('p', { className: 'ex-ja', lang: 'ja' }, ...runs));
-      if (card.exampleReading) {
+      const ruby = card.exampleRuby ?? [{ text: card.exampleJa, reading: '' }];
+      const hits = [];
+      let pos = 0;
+      for (const run of splitTargetRuns(rubyText(ruby), card.targetSurface)) {
+        if (run.hit) hits.push([pos, pos + run.text.length]);
+        pos += run.text.length;
+      }
+      kids.push(el('p', { className: 'ex-ja', lang: 'ja' }, ...this.#rubyNodes(ruby, hits)));
+      if (card.exampleReading && !hasReading(ruby)) {
         kids.push(el('p', { className: 'ex-reading', lang: 'ja', textContent: card.exampleReading }));
       }
       if (card.exampleEn) {
@@ -2802,8 +3159,12 @@ export class KgPlay extends HTMLElement {
     const disconnected = this.#phase === 'disconnected';
     const paused = this.#phase === 'paused';
     const teaching = this.#phase === 'teaching';
-    const working = this.#phase === 'working';
     const complete = this.#phase === 'complete';
+    const advancing = this.#advancing;
+    // A correct answer keeps the item on screen until the next one replaces it.
+    const showItem = this.#canAnswer() || advancing;
+    const gated = teaching && !this.#canAnswer();
+    const card = gated || showItem ? this.#teaching : null;
 
     const kindLabel =
       this.#kind === 'new' ? 'New' : this.#kind === 'review' ? 'Review' : 'Practice';
@@ -2818,10 +3179,11 @@ export class KgPlay extends HTMLElement {
       promptHeading.trim().toLowerCase() === kindLabel.trim().toLowerCase();
 
     n.section.dataset.phase = this.#phase;
+    n.section.toggleAttribute('data-gated', gated);
     n.section.dataset.activityChannel = this.#activityChannel;
     n.meta.hidden = disconnected || paused || (duplicateTeachHeading && !countLabel);
     n.kind.textContent = duplicateTeachHeading ? '' : kindLabel;
-    n.kind.className = teaching && !duplicateTeachHeading ? 'badge' : '';
+    n.kind.className = card && !duplicateTeachHeading ? 'badge' : '';
     const isVocabTurn = this.#activityChannel === 'vocab_standalone';
     n.channel.hidden = !isVocabTurn;
     n.channel.textContent = isVocabTurn
@@ -2829,44 +3191,57 @@ export class KgPlay extends HTMLElement {
       : '';
     n.count.textContent = countLabel;
 
-    this.#renderHeading(promptHeading);
+    this.#renderHeading(promptHeading, card);
+    // Without a target to head the card, the cue is already the heading.
+    const ask = card?.targetSurface ? this.#askText : '';
+    n.ask.hidden = !ask;
+    this.#renderLive(n.ask, ask, () =>
+      ask
+        ? [
+            el('p', { className: 'ask-label', textContent: 'Your turn' }),
+            el('p', { className: 'ask-text', textContent: ask }),
+          ]
+        : []
+    );
     n.scene.hidden = disconnected || paused || !this.#sceneText;
     n.scene.textContent = this.#sceneText;
 
     n.register.hidden = disconnected || paused || !this.#registerText;
     if (!n.register.hidden) {
-      n.register.replaceChildren('Register: ', el('b', { textContent: this.#registerText }));
+      n.register.replaceChildren('Tone: ', el('b', { textContent: this.#registerText }));
     } else {
       n.register.replaceChildren();
     }
 
-    n.teach.hidden = !teaching || !this.#teaching;
-    if (!n.teach.hidden) {
-      n.teachExp.hidden = !this.#teaching.explanation;
-      n.teachExp.textContent = this.#teaching.explanation;
-      this.#renderExample(this.#teaching);
+    n.teach.hidden = !card;
+    if (card) {
+      n.teachExp.hidden = !card.explanation;
+      n.teachExp.textContent = card.explanation;
+      this.#renderExample(card);
     } else {
       n.teachExp.textContent = '';
       n.teachEx.replaceChildren();
     }
-    n.cue.hidden = !teaching;
+    n.cue.hidden = !gated;
 
-    // These readings belong to the coming question, so they wait for the practice screen.
-    n.support.hidden =
-      disconnected || paused || complete || teaching || this.#support.length === 0;
+    // These readings belong to the question, so they appear only alongside it.
+    n.support.hidden = !showItem || this.#support.length === 0;
     if (!n.support.hidden) {
       n.support.replaceChildren(
-        ...this.#support.map((entry) => el('li', { lang: 'ja', textContent: entry }))
+        ...this.#support.map((entry) => {
+          const ruby = parseGloss(entry) ?? [{ text: entry, reading: '' }];
+          return el('li', { lang: 'ja' }, ...this.#rubyNodes(ruby));
+        })
       );
     } else {
       n.support.replaceChildren();
     }
 
-    n.sofar.hidden = disconnected || paused || teaching;
+    n.sofar.hidden = disconnected || paused || gated;
     if (!n.sofar.hidden) {
       const display = this.#collapsedPartial
         ? this.#collapsedPartial
-        : working
+        : showItem && !advancing
           ? this.#placed.length > 0
             ? `${this.#placed.join('')}___`
             : '___'
@@ -2883,11 +3258,11 @@ export class KgPlay extends HTMLElement {
               ? seg.text.includes(this.#newlyPlacedText)
               : textSegIdx === this.#newlyPlacedIndex;
           chips.push(
-            el('span', {
-              lang: 'ja',
-              className: isNew ? 'placed-new' : '',
-              textContent: seg.text,
-            })
+            el(
+              'span',
+              { lang: 'ja', className: isNew ? 'placed-new' : '' },
+              ...this.#rubyNodes(annotatePlaced(seg.text, this.#placedRuby))
+            )
           );
           textSegIdx += 1;
         }
@@ -2897,12 +3272,11 @@ export class KgPlay extends HTMLElement {
       n.sofar.replaceChildren();
     }
 
-    n.hints.hidden = disconnected || paused || teaching || this.#hints.length === 0;
-    if (!n.hints.hidden) {
-      n.hints.replaceChildren(...this.#hints.map((cue) => el('li', { textContent: cue })));
-    } else {
-      n.hints.replaceChildren();
-    }
+    n.hints.hidden = disconnected || paused || gated || this.#hints.length === 0;
+    const hints = n.hints.hidden ? [] : this.#hints;
+    this.#renderLive(n.hints, JSON.stringify(hints), () =>
+      hints.map((cue) => el('li', { textContent: cue }))
+    );
 
     if (updateFeedback) {
       const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
@@ -2910,16 +3284,22 @@ export class KgPlay extends HTMLElement {
       n.fb.textContent = this.#feedbackTextOverride || defaultText;
     }
 
-    n.entry.hidden = !working;
+    n.entry.hidden = !showItem;
     this.#renderTyped();
     this.#renderDraft();
 
-    n.results.hidden = !complete || this.#results.length === 0;
+    n.results.hidden = !complete || advancing || this.#results.length === 0;
     if (!n.results.hidden) {
       n.results.replaceChildren(
         ...this.#results.flatMap((row) => [
           el('dt', { textContent: row.label }),
-          row.ja ? el('dd', { lang: 'ja', textContent: row.value }) : el('dd', { textContent: row.value }),
+          row.ruby
+            ? el(
+                'dd',
+                JP_TEXT_RE.test(rubyText(row.ruby)) ? { lang: 'ja' } : {},
+                ...this.#rubyNodes(row.ruby)
+              )
+            : el('dd', { textContent: row.value }),
         ])
       );
     } else {
@@ -2927,16 +3307,16 @@ export class KgPlay extends HTMLElement {
     }
 
     n.actions.hidden = disconnected;
-    n.next.hidden = !complete;
-    n.resume.hidden = !paused && !teaching;
-    n.resume.textContent = teaching ? 'Practice' : 'Keep going';
-    if (teaching) {
+    n.next.hidden = !complete || advancing;
+    n.resume.hidden = !paused && !gated;
+    n.resume.textContent = gated ? 'Practice' : 'Keep going';
+    if (gated) {
       n.resume.setAttribute('aria-describedby', 'cue');
     } else {
       n.resume.removeAttribute('aria-describedby');
     }
-    n.hint.hidden = !working;
-    n.show.hidden = !working;
+    n.hint.hidden = !showItem;
+    n.show.hidden = !showItem;
     n.challenge.hidden =
       disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;
 
