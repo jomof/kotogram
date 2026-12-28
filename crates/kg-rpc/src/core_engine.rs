@@ -177,6 +177,7 @@ struct PackItemMeta {
     support: Vec<String>,
     support_lps: Vec<String>,
     prereq_lps: Vec<String>,
+    prereq_any_of: Vec<Vec<String>>,
     hint: String,
     answer: String,
     answer_ruby: Vec<RubySegment>,
@@ -674,6 +675,7 @@ impl CoreSessionEngine {
                     support: item.support,
                     support_lps: item.support_lps,
                     prereq_lps: item.prereq_lps,
+                    prereq_any_of: item.prereq_any_of,
                     hint: item.hint,
                     answer: item.answer,
                     answer_ruby: item.answer_ruby,
@@ -1344,13 +1346,22 @@ impl CoreSessionEngine {
         {
             return false;
         }
-        if check_prereqs
-            && !meta
+        if check_prereqs {
+            if !meta
                 .prereq_lps
                 .iter()
                 .all(|lp| known_lps.contains(lp.as_str()))
-        {
-            return false;
+            {
+                return false;
+            }
+            if !meta.prereq_any_of.is_empty()
+                && !meta
+                    .prereq_any_of
+                    .iter()
+                    .any(|branch| branch.iter().all(|lp| known_lps.contains(lp.as_str())))
+            {
+                return false;
+            }
         }
         true
     }

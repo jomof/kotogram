@@ -173,6 +173,8 @@ pub struct CompiledPackItem {
     pub support_lps: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prereq_lps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prereq_any_of: Vec<Vec<String>>,
     pub hint: String,
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -851,7 +853,7 @@ pub fn compile_staged_dir(
             );
         }
         let primary_explanation = &rec.explanation;
-        let prereq_lps = extract_prereq_lps(&rec.prereqs_list, lid)?;
+        let prereq_any_of = extract_prereq_any_of(&rec.prereqs_list, lid)?;
         let accepted_sents: Vec<&StagedSentence> =
             rec.sent_entries.iter().map(|e| &e.sentence).collect();
 
@@ -886,7 +888,8 @@ pub fn compile_staged_dir(
                 prompt: sent.prompt_en.clone(),
                 support: extract_support_glosses(sent, lid),
                 support_lps,
-                prereq_lps: prereq_lps.clone(),
+                prereq_lps: Vec::new(),
+                prereq_any_of: prereq_any_of.clone(),
                 hint: make_hint(&entry.source_lp, sent)?,
                 answer: sent.japanese.clone(),
                 answer_ruby: sentence_ruby_segments(sent),
@@ -1534,21 +1537,35 @@ fn extract_sentence_support_lps(sent: &StagedSentence, target_lp: &str) -> Resul
     Ok(out.into_iter().collect())
 }
 
-/// Collect sorted, deduplicated non-target LP IDs from an LP's staged `prereqs`.
-fn extract_prereq_lps(prereqs_list: &[StagedPrereqs], target_lp: &str) -> Result<Vec<String>> {
-    let mut out = BTreeSet::new();
+/// Collect sorted, deduplicated DNF (`any_of` of `all_of`) non-target LP prerequisite branches.
+fn extract_prereq_any_of(
+    prereqs_list: &[StagedPrereqs],
+    target_lp: &str,
+) -> Result<Vec<Vec<String>>> {
+    let mut branches: BTreeSet<Vec<String>> = BTreeSet::new();
+    let mut any_raw = false;
     for prereqs in prereqs_list {
         for entry in &prereqs.any_of {
+            any_raw = true;
             let deps: Vec<&str> = match entry {
                 StagedPrereqEntry::Bundle { all_of } => all_of.iter().map(String::as_str).collect(),
                 StagedPrereqEntry::Single(s) => vec![s.as_str()],
             };
+            let mut branch = BTreeSet::new();
             for dep in deps {
-                insert_validated_non_target_lp(&mut out, dep, target_lp, "prereq")?;
+                insert_validated_non_target_lp(&mut branch, dep, target_lp, "prereq")?;
             }
+            if branch.is_empty() {
+                // An empty disjunctive branch is already satisfied with zero prerequisites.
+                return Ok(Vec::new());
+            }
+            branches.insert(branch.into_iter().collect());
         }
     }
-    Ok(out.into_iter().collect())
+    if !any_raw {
+        return Ok(Vec::new());
+    }
+    Ok(branches.into_iter().collect())
 }
 
 /// Collect `text (reading)` glosses for non-target CJK slots and subparts.

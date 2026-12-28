@@ -37,6 +37,7 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "lattice_id",
     "support_lps",
     "prereq_lps",
+    "prereq_any_of",
 ];
 
 fn assert_no_forbidden_keys(value: &Value, label: &str) {
@@ -2853,6 +2854,136 @@ fn pack_gating_blocks_untaught_support_and_prereqs_without_leaks() {
     assert_eq!(empty_res["status"], "no_approved_content");
     assert_eq!(empty_res["prompt"], Value::Null);
     assert_pre_close_clean(&empty_res, &["PROMPT_BLOCKED", "lp:sym.missing"], "blocked");
+}
+
+#[test]
+fn pack_gating_honors_dnf_prereq_any_of_without_deadlocking_split_branches() {
+    // Reject empty inner branch or whitespace-padded LpId inside prereq_any_of.
+    let mut bad_empty = synthetic_pack_json();
+    bad_empty["items"][0]["prereq_any_of"] = json!([[]]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_empty).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+    let mut bad_ws = synthetic_pack_json();
+    bad_ws["items"][0]["prereq_any_of"] = json!([[" lp:sym.bad "]]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_ws).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Build pack with:
+    // - lp:sym.root_a (0 prereqs)
+    // - lp:sym.root_b (0 prereqs)
+    // - lp:sym.split_or: prereq_any_of = [["lp:sym.root_a"], ["lp:sym.unstaged"]] -> unlocks on root_a alone
+    // - lp:sym.conj_or: prereq_any_of = [["lp:sym.root_a", "lp:sym.unstaged"], ["lp:sym.root_b"]] -> locked on root_a alone, unlocks on root_b
+    let mut split_item = make_gated_item(
+        "st:sym.split_or/intro",
+        "lp:sym.split_or",
+        "PROMPT_SPLIT_OR",
+        "ぷぺ",
+        &[],
+        &[],
+    );
+    split_item["prereq_any_of"] = json!([["lp:sym.root_a"], ["lp:sym.unstaged"]]);
+
+    let mut conj_item = make_gated_item(
+        "st:sym.conj_or/intro",
+        "lp:sym.conj_or",
+        "PROMPT_CONJ_OR",
+        "ぺぽ",
+        &[],
+        &[],
+    );
+    conj_item["prereq_any_of"] = json!([["lp:sym.root_a", "lp:sym.unstaged"], ["lp:sym.root_b"]]);
+
+    let mut pack = synthetic_pack_json();
+    pack["items"] = json!([
+        split_item,
+        conj_item,
+        make_gated_item(
+            "st:sym.root_a/intro",
+            "lp:sym.root_a",
+            "PROMPT_ROOT_A",
+            "ぱぴ",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:sym.root_b/intro",
+            "lp:sym.root_b",
+            "PROMPT_ROOT_B",
+            "ぴぷ",
+            &[],
+            &[]
+        ),
+    ]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("dnf.redb");
+    let auth = AuthContext::new("dnf-learner");
+    let t0 = 1_700_000_000_000i64;
+    let mut rev = 0u64;
+    let mut id = 1u64;
+    let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        params["request_id"] = json!(Uuid::new_v4());
+        params["session_rev"] = json!(rev);
+        params["session_id"] = json!("s1");
+        let res = rpc(&d, &auth, id, method, params).result.unwrap();
+        id += 1;
+        rev += 1;
+        res
+    };
+
+    let tokens: std::collections::BTreeMap<&str, (&str, &str)> = [
+        ("PROMPT_ROOT_A", ("lp:sym.root_a", "ぱぴ")),
+        ("PROMPT_ROOT_B", ("lp:sym.root_b", "ぴぷ")),
+        ("PROMPT_SPLIT_OR", ("lp:sym.split_or", "ぷぺ")),
+        ("PROMPT_CONJ_OR", ("lp:sym.conj_or", "ぺぽ")),
+    ]
+    .into_iter()
+    .collect();
+
+    let mut known = std::collections::BTreeSet::<String>::new();
+    let mut saw_split = false;
+    let mut saw_conj = false;
+    for turn in 0..8 {
+        let ts = t0 + (turn as i64) * 300_000;
+        let next = call_at(ts, METHOD_SESSION_NEXT, json!({}));
+        assert_pre_close_clean(&next, &["lp:sym.unstaged"], "dnf_next");
+        let prompt = next["prompt"]["prompt"].as_str().unwrap().to_owned();
+        if prompt == "PROMPT_SPLIT_OR" {
+            assert!(
+                known.contains("lp:sym.root_a"),
+                "split_or dealt before root_a"
+            );
+            saw_split = true;
+        }
+        if prompt == "PROMPT_CONJ_OR" {
+            assert!(
+                known.contains("lp:sym.root_b"),
+                "conj_or dealt before root_b"
+            );
+            saw_conj = true;
+        }
+        let (lp, tok) = tokens[prompt.as_str()];
+        let close = call_at(ts + 100, METHOD_ATTEMPT_SUBMIT, json!({ "input": tok }));
+        assert_eq!(close["completed"], true);
+        known.insert(lp.to_owned());
+    }
+    assert!(
+        saw_split,
+        "split-branch DNF LP should unlock once in-pack branch is known"
+    );
+    assert!(
+        saw_conj,
+        "multi-branch DNF LP should unlock once second branch is known"
+    );
 }
 
 #[test]

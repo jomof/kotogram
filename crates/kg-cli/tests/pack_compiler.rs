@@ -2103,7 +2103,7 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
     struct PromptGateMeta<'a> {
         target_lp: &'a str,
         support_lps: Vec<String>,
-        prereq_lps: Vec<String>,
+        prereq_any_of: Vec<Vec<String>>,
         answer: String,
     }
     let mut meta_by_prompt: BTreeMap<String, PromptGateMeta<'_>> = BTreeMap::new();
@@ -2118,37 +2118,86 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
             .and_then(Value::as_array)
             .map(|a| a.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
             .unwrap_or_default();
-        let pre: Vec<String> = item
-            .get("prereq_lps")
+        assert!(
+            item.get("prereq_lps").is_none(),
+            "{id} should emit DNF prereq_any_of rather than flat prereq_lps"
+        );
+        let pre_any_of: Vec<Vec<String>> = item
+            .get("prereq_any_of")
             .and_then(Value::as_array)
-            .map(|a| a.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+            .map(|branches| {
+                branches
+                    .iter()
+                    .map(|b| {
+                        b.as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|v| v.as_str().unwrap().to_owned())
+                            .collect()
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
 
         assert!(
             !sup.iter().any(|lp| lp == target_lp),
             "{id} self-blocked in support_lps"
         );
-        assert!(
-            !pre.iter().any(|lp| lp == target_lp),
-            "{id} self-blocked in prereq_lps"
-        );
+        for branch in &pre_any_of {
+            assert!(!branch.is_empty(), "{id} empty branch in prereq_any_of");
+            assert!(
+                !branch.iter().any(|lp| lp == target_lp),
+                "{id} self-blocked in prereq_any_of"
+            );
+            let mut sorted_branch = branch.clone();
+            sorted_branch.sort();
+            sorted_branch.dedup();
+            assert_eq!(
+                branch, &sorted_branch,
+                "{id} prereq_any_of branch not sorted/deduped"
+            );
+        }
         let mut sorted_sup = sup.clone();
         sorted_sup.sort();
         sorted_sup.dedup();
         assert_eq!(sup, sorted_sup, "{id} support_lps not sorted/deduped");
-        let mut sorted_pre = pre.clone();
+        let mut sorted_pre = pre_any_of.clone();
         sorted_pre.sort();
         sorted_pre.dedup();
-        assert_eq!(pre, sorted_pre, "{id} prereq_lps not sorted/deduped");
+        assert_eq!(
+            pre_any_of, sorted_pre,
+            "{id} prereq_any_of branches not sorted/deduped"
+        );
 
         item_by_id.insert(id.clone(), item);
         meta_by_prompt.entry(prompt).or_insert(PromptGateMeta {
             target_lp,
             support_lps: sup,
-            prereq_lps: pre,
+            prereq_any_of: pre_any_of,
             answer,
         });
     }
+
+    // DNF regression assertions on multi-branch and split-branch staged LPs.
+    assert_eq!(
+        item_by_id["st:gram.de-wa-nai.copula-negative/intro"]["prereq_any_of"],
+        json!([["lp:gram.da.plain-copula"], ["lp:gram.desu.polite-copula"]])
+    );
+    assert_eq!(
+        item_by_id["st:gram.ni.static-existence/intro"]["prereq_any_of"],
+        json!([
+            ["lp:exc.aru.negative", "lp:gram.ni.destination"],
+            ["lp:lex.aru.exist"]
+        ])
+    );
+    assert_eq!(
+        item_by_id["st:b7.lex.ittan.once-committed/intro"]["prereq_any_of"],
+        json!([["lp:gram.tara.if-when"], ["lp:gram.to.if-always"]])
+    );
+    assert_eq!(
+        item_by_id["st:b8.disc.nandemo.apparently/intro"]["prereq_any_of"],
+        json!([["lp:gram.rashii.apparently"], ["lp:gram.sou-da.hearsay"]])
+    );
 
     // Specific regression assertions on compiled 19-pack items.
     assert!(item_by_id["st:disc.konnichiwa/intro"]
@@ -2214,7 +2263,9 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
         rev += 1;
         let serialized = serde_json::to_string(&next).unwrap();
         assert!(
-            !serialized.contains("support_lps") && !serialized.contains("prereq_lps"),
+            !serialized.contains("support_lps")
+                && !serialized.contains("prereq_lps")
+                && !serialized.contains("prereq_any_of"),
             "pre-close leak on turn {turn}: {serialized}"
         );
 
@@ -2268,7 +2319,11 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
             );
             rev += 1;
             let p_ser = serde_json::to_string(&prac).unwrap();
-            assert!(!p_ser.contains("support_lps") && !p_ser.contains("prereq_lps"));
+            assert!(
+                !p_ser.contains("support_lps")
+                    && !p_ser.contains("prereq_lps")
+                    && !p_ser.contains("prereq_any_of")
+            );
             let prompt_str = prac["prompt"]["prompt"].as_str().unwrap();
             let meta = meta_by_prompt
                 .get(prompt_str)
@@ -2280,11 +2335,14 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
                     meta.target_lp
                 );
             }
-            for dep in &meta.prereq_lps {
+            if !meta.prereq_any_of.is_empty() {
                 assert!(
-                    known_lps.contains(dep),
-                    "turn {turn} ({}) required untaught prereq_lp {dep}",
-                    meta.target_lp
+                    meta.prereq_any_of
+                        .iter()
+                        .any(|branch| branch.iter().all(|dep| known_lps.contains(dep))),
+                    "turn {turn} ({}) had no satisfied prereq_any_of branch: {:?}",
+                    meta.target_lp,
+                    meta.prereq_any_of
                 );
             }
             let close = call_at(
@@ -2555,6 +2613,7 @@ fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
         if let Some(obj) = item.as_object_mut() {
             obj.remove("support_lps");
             obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
         }
         let mini_pack = json!({
             "schema": pack_doc["schema"],

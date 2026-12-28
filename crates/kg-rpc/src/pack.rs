@@ -358,6 +358,8 @@ pub struct PreviewPackItem {
     pub support_lps: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prereq_lps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prereq_any_of: Vec<Vec<String>>,
     pub hint: String,
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -460,6 +462,15 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         for entry in &item.prereq_lps {
             validate_non_empty_clean(entry)?;
             LpId::new(entry).map_err(|_| PackLoadError::InvalidField)?;
+        }
+        for branch in &item.prereq_any_of {
+            if branch.is_empty() {
+                return Err(PackLoadError::InvalidField);
+            }
+            for entry in branch {
+                validate_non_empty_clean(entry)?;
+                LpId::new(entry).map_err(|_| PackLoadError::InvalidField)?;
+            }
         }
         validate_lattice(&item.lattice)?;
     }
