@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::io::{self, BufRead, IsTerminal, Write};
+use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Once};
+use std::sync::{mpsc, Arc, Once};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
@@ -205,12 +206,11 @@ pub struct TerminalRestoreConfig {
 /// Cooperative, lock-free shutdown flag for exiting [`PreviewEngine`] cleanly
 /// (`CLI-03`).
 ///
-/// Rust `std` does not expose POSIX signal registration (`sigaction`), and
-/// `kg-cli` enforces `#![forbid(unsafe_code)]` with no signal-handling crate
-/// dependency. Callers in an embedding host or a future signal-crate adapter
-/// (such as `ctrlc` or `signal-hook`) can call [`ShutdownSignal::request`] from
-/// a `SIGINT`/`SIGTERM` handler so the preview loop exits through the same
-/// save-and-flush path as `/stop` and `Ctrl-D` (EOF).
+/// Interactive CLI sessions wire `SIGINT` and `SIGTERM` via pure-Rust
+/// `signal-hook` ([`spawn_stdin_signal_reader`]) to call
+/// [`ShutdownSignal::request`] and wake the input loop immediately even when
+/// `stdin` is blocked under `SA_RESTART`, while unit tests can call
+/// [`ShutdownSignal::request`] directly.
 #[derive(Debug, Clone, Default)]
 pub struct ShutdownSignal {
     requested: Arc<AtomicBool>,
@@ -230,6 +230,176 @@ impl ShutdownSignal {
     pub fn is_requested(&self) -> bool {
         self.requested.load(Ordering::Acquire)
     }
+}
+
+enum StdinEvent {
+    Line(String),
+    Eof,
+    IoError(io::Error),
+    Shutdown,
+}
+
+/// RAII guard that closes and unregisters the interactive `SIGINT`/`SIGTERM`
+/// signal listener when the interactive session exits (`CLI-03`, `CLI-23`).
+pub struct InteractiveSignalGuard {
+    #[cfg(unix)]
+    handle: Option<signal_hook::iterator::Handle>,
+    #[cfg(unix)]
+    watcher: Option<thread::JoinHandle<()>>,
+    #[cfg(not(unix))]
+    sig_ids: Vec<signal_hook::SigId>,
+}
+
+impl Drop for InteractiveSignalGuard {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        {
+            if let Some(handle) = self.handle.take() {
+                handle.close();
+            }
+            if let Some(watcher) = self.watcher.take() {
+                let _ = watcher.join();
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            for id in self.sig_ids.drain(..) {
+                signal_hook::low_level::unregister(id);
+            }
+        }
+    }
+}
+
+/// `BufRead` adapter fed by a dedicated `stdin` reader thread and woken
+/// immediately when `SIGINT` or `SIGTERM` triggers [`ShutdownSignal`] (`CLI-03`).
+pub struct StdinSignalReader {
+    rx: mpsc::Receiver<StdinEvent>,
+    signal: ShutdownSignal,
+}
+
+impl Read for StdinSignalReader {
+    fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+        Ok(0)
+    }
+}
+
+impl BufRead for StdinSignalReader {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        Ok(&[])
+    }
+
+    fn consume(&mut self, _amt: usize) {}
+
+    fn read_line(&mut self, buf: &mut String) -> io::Result<usize> {
+        if self.signal.is_requested() {
+            return Err(io::Error::from(io::ErrorKind::Interrupted));
+        }
+        match self.rx.recv() {
+            Ok(StdinEvent::Line(line)) => {
+                if self.signal.is_requested() {
+                    return Err(io::Error::from(io::ErrorKind::Interrupted));
+                }
+                buf.push_str(&line);
+                Ok(line.len())
+            }
+            Ok(StdinEvent::Eof) => Ok(0),
+            Ok(StdinEvent::IoError(err)) => Err(err),
+            Ok(StdinEvent::Shutdown) | Err(_) => {
+                if self.signal.is_requested() {
+                    Err(io::Error::from(io::ErrorKind::Interrupted))
+                } else {
+                    Ok(0)
+                }
+            }
+        }
+    }
+}
+
+/// Register pure-Rust `SIGINT`/`SIGTERM` handlers via `signal-hook` and spawn
+/// a `stdin` line-reader thread so interactive loops exit cleanly on signal
+/// delivery even when `SA_RESTART` keeps `read(0)` blocked (`CLI-03`, `CLI-23`).
+///
+/// The `stdin` reader thread is intentionally detached so returning from the
+/// main loop runs all `Drop` guards (`TerminalRestoreGuard`, `RedbEventStore`,
+/// `InteractiveSignalGuard`) and exits cleanly without blocking on an open TTY.
+pub fn spawn_stdin_signal_reader(
+    signal: ShutdownSignal,
+) -> Result<(StdinSignalReader, InteractiveSignalGuard)> {
+    let (tx, rx) = mpsc::channel::<StdinEvent>();
+
+    #[cfg(unix)]
+    let guard = {
+        use signal_hook::consts::signal::{SIGINT, SIGTERM};
+        use signal_hook::iterator::Signals;
+
+        let mut signals =
+            Signals::new([SIGINT, SIGTERM]).context("failed to register SIGINT/SIGTERM handler")?;
+        let handle = signals.handle();
+        let tx_sig = tx.clone();
+        let sig_flag = signal.clone();
+        let watcher = thread::Builder::new()
+            .name("kg-signal-watcher".to_owned())
+            .spawn(move || {
+                for _ in signals.forever() {
+                    sig_flag.request();
+                    if tx_sig.send(StdinEvent::Shutdown).is_err() {
+                        break;
+                    }
+                }
+            })
+            .context("failed to spawn signal watcher thread")?;
+        InteractiveSignalGuard {
+            handle: Some(handle),
+            watcher: Some(watcher),
+        }
+    };
+
+    #[cfg(not(unix))]
+    let guard = {
+        use signal_hook::consts::signal::{SIGINT, SIGTERM};
+
+        let sig_ids = vec![
+            signal_hook::flag::register(SIGINT, Arc::clone(&signal.requested))
+                .context("failed to register SIGINT flag")?,
+            signal_hook::flag::register(SIGTERM, Arc::clone(&signal.requested))
+                .context("failed to register SIGTERM flag")?,
+        ];
+        InteractiveSignalGuard { sig_ids }
+    };
+
+    let stdin_signal = signal.clone();
+    thread::Builder::new()
+        .name("kg-stdin-reader".to_owned())
+        .spawn(move || {
+            let stdin = io::stdin();
+            let mut reader = stdin.lock();
+            loop {
+                let mut line = String::new();
+                match reader.read_line(&mut line) {
+                    Ok(0) => {
+                        let _ = tx.send(StdinEvent::Eof);
+                        break;
+                    }
+                    Ok(_) => {
+                        if tx.send(StdinEvent::Line(line)).is_err() {
+                            break;
+                        }
+                    }
+                    Err(err) if err.kind() == io::ErrorKind::Interrupted => {
+                        if stdin_signal.is_requested() {
+                            break;
+                        }
+                    }
+                    Err(err) => {
+                        let _ = tx.send(StdinEvent::IoError(err));
+                        break;
+                    }
+                }
+            }
+        })
+        .context("failed to spawn stdin reader thread")?;
+
+    Ok((StdinSignalReader { rx, signal }, guard))
 }
 
 /// Returns `true` when an input line carries an in-band `Ctrl-C` (`0x03`, ETX)
@@ -762,8 +932,7 @@ pub fn run_interactive_with_terminal_options(
         None => None,
     };
 
-    let stdin = io::stdin();
-    let stdin_is_tty = stdin.is_terminal();
+    let stdin_is_tty = io::stdin().is_terminal();
     let stdout_is_tty = io::stdout().is_terminal();
     let track_tty_width = max_columns.is_none() && stdin_is_tty && stdout_is_tty;
     let initial_columns = if track_tty_width {
@@ -778,8 +947,8 @@ pub fn run_interactive_with_terminal_options(
     let restore_config =
         TerminalRestoreConfig::from_env_with_color(options, stdout_is_tty, color_disabled);
     let mut guard = TerminalRestoreGuard::for_stdout(restore_config);
-    let mut reader = stdin.lock();
     let signal = ShutdownSignal::new();
+    let (mut reader, _signal_guard) = spawn_stdin_signal_reader(signal.clone())?;
     let mut tty_width = tty_columns_from_stdin;
     let width_provider: Option<&mut dyn FnMut() -> Option<usize>> = if track_tty_width {
         Some(&mut tty_width)

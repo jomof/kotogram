@@ -576,9 +576,7 @@ fn cli_03_partial_stop_and_eof_exit_every_state_and_sigint_preserves_db() {
         assert!(out.status.success());
     }
 
-    // Note: safe Rust `std` has no SIGINT handler and Cargo.toml is frozen (no ctrlc/signal-hook),
-    // so SIGINT terminates via default signal without printing LBL_SAVED. Verify committed redb
-    // state still survives SIGINT intact (CLI-03 remains deferred/partial in summary.md).
+    // Verify SIGINT exits cleanly (rc == 0), emits LBL_SAVED, and preserves committed redb state (CLI-03).
     #[cfg(unix)]
     {
         let db = tmp.path().join("sigint.redb");
@@ -601,7 +599,17 @@ fn cli_03_partial_stop_and_eof_exit_every_state_and_sigint_preserves_db() {
         let pid = child.id().to_string();
         let kill_status = Command::new("kill").args(["-INT", &pid]).status().unwrap();
         assert!(kill_status.success());
-        let _ = child.wait().unwrap();
+        let status = child.wait().unwrap();
+        assert!(status.success(), "kg play should exit 0 on SIGINT");
+        use std::io::Read as _;
+        let mut tail = Vec::new();
+        stdout.read_to_end(&mut tail).unwrap();
+        captured.extend_from_slice(&tail);
+        let sigint_out = String::from_utf8(captured).unwrap();
+        assert!(
+            sigint_out.contains("LBL_SAVED"),
+            "SIGINT exit missing LBL_SAVED:\n{sigint_out}"
+        );
         drop(stdin);
 
         let resumed = run_kg_preview(&pack, Some(&db), &[], &[], "/stop\n");

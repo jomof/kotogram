@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use kg_cli::preview::{
-    is_interrupt_or_eof_line, load_and_validate_pack, parse_and_validate_pack_bytes,
-    parse_stty_size_columns, str_display_width, LoadedPack, PreviewClock, PreviewEngine,
-    PreviewOptions, PreviewStageSnapshot, ShutdownSignal, TerminalRestoreConfig,
+    install_terminal_restore_panic_hook, is_interrupt_or_eof_line, load_and_validate_pack,
+    parse_and_validate_pack_bytes, parse_stty_size_columns, str_display_width, LoadedPack,
+    PreviewClock, PreviewEngine, PreviewOptions, PreviewStageSnapshot, ShutdownSignal,
+    TerminalRestoreConfig, TerminalRestoreGuard, TERMINAL_RESTORE_SEQUENCE,
 };
 use kg_store::RedbEventStore;
 use serde_json::{json, Value};
@@ -444,7 +445,7 @@ kg_bin, pack, tmp_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 def set_winsize(fd, rows, cols):
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
 
-def read_until(fd, buf, needle, start=0, timeout=5.0):
+def read_until(fd, buf, needle, start=0, timeout=15.0):
     deadline = time.monotonic() + timeout
     while buf.find(needle, start) == -1:
         rem = deadline - time.monotonic()
@@ -531,7 +532,7 @@ for case in ("stop", "ctrl_d", "sigint_ctrl_c", "sigterm", "sigkill", "color_nev
             os.kill(proc.pid, signal.SIGTERM)
         elif case == "sigkill":
             os.kill(proc.pid, signal.SIGKILL)
-        rc = proc.wait(timeout=5)
+        rc = proc.wait(timeout=15)
         buf.extend(drain(master))
         out = bytes(buf)
         after = termios.tcgetattr(slave)
@@ -544,9 +545,152 @@ for case in ("stop", "ctrl_d", "sigint_ctrl_c", "sigterm", "sigkill", "color_nev
     finally:
         if proc.poll() is None:
             proc.kill()
-            proc.wait(timeout=5)
+            proc.wait(timeout=15)
         os.close(master)
         os.close(slave)
+
+# 1b. Multi-state real-PTY SIGINT (\x03) and SIGTERM across teach, practice, hint, menu, resolved, offer_optional.
+multi_state_results = {}
+for state_name in ("teach", "practice", "practice_after_hint", "practice_menu", "resolved", "offer_optional"):
+    for sig_name in ("sigint_ctrl_c", "sigterm"):
+        key = f"{state_name}_{sig_name}"
+        db = os.path.join(tmp_dir, f"ms_{key}.redb")
+        master, slave, before, proc = spawn_pty(db, ["--linear", "--color=never"], cols=80)
+        try:
+            buf = bytearray()
+            pos = read_until(master, buf, b"Answer: ", 0)
+            if state_name in ("practice", "practice_after_hint", "practice_menu", "resolved", "offer_optional"):
+                os.write(master, b"\n")
+                pos = read_until(master, buf, b"PROMPT_ONE_TWO", pos)
+                pos = read_until(master, buf, b"Answer: ", pos)
+            if state_name == "practice_after_hint":
+                os.write(master, b"/hint\n")
+                pos = read_until(master, buf, b"HINT_ONE_TWO", pos)
+                pos = read_until(master, buf, b"Answer: ", pos)
+            elif state_name == "practice_menu":
+                os.write(master, b"\n")
+                pos = read_until(master, buf, b"/stop", pos)
+                pos = read_until(master, buf, b"Answer: ", pos)
+            elif state_name in ("resolved", "offer_optional"):
+                os.write(master, b"papi\n")
+                pos = read_until(master, buf, b"Answer: ", pos)
+                os.write(master, b"\n")
+                pos = read_until(master, buf, b"LBL_PLACED", pos)
+                pos = read_until(master, buf, b"Answer: ", pos)
+                os.write(master, b"popa\n")
+                pos = read_until(master, buf, b"Answer: ", pos)
+                os.write(master, b"\n")
+                pos = read_until(master, buf, b"LBL_COMPLETE", pos)
+                pos = read_until(master, buf, b"Answer: ", pos)
+                if state_name == "offer_optional":
+                    os.write(master, b"/next\n")
+                    pos = read_until(master, buf, b"LBL_AGAIN", pos)
+                    pos = read_until(master, buf, b"Answer: ", pos)
+            if sig_name == "sigint_ctrl_c":
+                os.write(master, b"\x03")
+            else:
+                os.kill(proc.pid, signal.SIGTERM)
+            rc = proc.wait(timeout=15)
+            buf.extend(drain(master))
+            out = bytes(buf)
+            after = termios.tcgetattr(slave)
+            multi_state_results[key] = {
+                "rc": rc,
+                "termios_equal": before == after,
+                "has_esc": (0x1B in out) or (b"\xc2\x9b" in out),
+                "has_saved": b"LBL_SAVED" in out,
+            }
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=15)
+            os.close(master)
+            os.close(slave)
+results["multi_state"] = multi_state_results
+
+# 1c. Default TTY color mode (--color=auto, without --linear/--color=never) across /stop, Ctrl-D, SIGINT, SIGTERM,
+#     plus symbolic `kg play --seed 0` SIGINT/SIGTERM in a real PTY.
+auto_color_results = {}
+for case in ("stop", "ctrl_d", "sigint_ctrl_c", "sigterm"):
+    db = os.path.join(tmp_dir, f"auto_{case}.redb")
+    master, slave, before, proc = spawn_pty(db, [], cols=80)
+    try:
+        buf = bytearray()
+        pos = read_until(master, buf, b"> ", 0)
+        os.write(master, b"\n")
+        pos = read_until(master, buf, b"PROMPT_ONE_TWO", pos)
+        pos = read_until(master, buf, b"> ", pos)
+        os.write(master, b"popa\n")
+        pos = read_until(master, buf, b"LBL_PLACED", pos)
+        pos = read_until(master, buf, b"> ", pos)
+        if case == "stop":
+            os.write(master, b"/stop\n")
+        elif case == "ctrl_d":
+            os.write(master, b"\x04")
+        elif case == "sigint_ctrl_c":
+            os.write(master, b"\x03")
+        elif case == "sigterm":
+            os.kill(proc.pid, signal.SIGTERM)
+        rc = proc.wait(timeout=15)
+        buf.extend(drain(master))
+        out = bytes(buf)
+        after = termios.tcgetattr(slave)
+        auto_color_results[case] = {
+            "rc": rc,
+            "termios_equal": before == after,
+            "has_esc": (0x1B in out) or (b"\xc2\x9b" in out),
+            "has_saved": b"LBL_SAVED" in out,
+        }
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=15)
+        os.close(master)
+        os.close(slave)
+results["auto_color"] = auto_color_results
+
+symbolic_results = {}
+for sig_name in ("sigint_ctrl_c", "sigterm"):
+    master, slave = pty.openpty()
+    set_winsize(master, 24, 80)
+    before = termios.tcgetattr(slave)
+    env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "NO_COLOR", "KG_UI")}
+    env["TERM"] = "xterm-256color"
+    def preexec_sym():
+        os.setsid()
+        fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+    proc = subprocess.Popen(
+        [kg_bin, "play", "--seed", "0"],
+        stdin=slave,
+        stdout=slave,
+        stderr=slave,
+        env=env,
+        close_fds=True,
+        preexec_fn=preexec_sym,
+    )
+    try:
+        buf = bytearray()
+        read_until(master, buf, b"placed: ___", 0)
+        if sig_name == "sigint_ctrl_c":
+            os.write(master, b"\x03")
+        else:
+            os.kill(proc.pid, signal.SIGTERM)
+        rc = proc.wait(timeout=15)
+        buf.extend(drain(master))
+        out = bytes(buf)
+        after = termios.tcgetattr(slave)
+        symbolic_results[sig_name] = {
+            "rc": rc,
+            "termios_equal": before == after,
+            "has_esc": (0x1B in out) or (b"\xc2\x9b" in out),
+        }
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=15)
+        os.close(master)
+        os.close(slave)
+results["symbolic"] = symbolic_results
 
 # 2. SIGWINCH + TIOCSWINSZ resize (40 -> 80 -> 120 -> 40 -> 120) preserves typed text & updates width.
 db_resize = os.path.join(tmp_dir, "resize.redb")
@@ -578,7 +722,7 @@ try:
     hint_40 = bytes(buf[p3:p4])
     os.write(master, b"/stop\n")
     buf.extend(drain(master))
-    rc = proc.wait(timeout=5)
+    rc = proc.wait(timeout=15)
     after = termios.tcgetattr(slave)
     all_bytes = bytes(buf)
     results["resize"] = {
@@ -594,7 +738,7 @@ try:
 finally:
     if proc.poll() is None:
         proc.kill()
-        proc.wait(timeout=5)
+        proc.wait(timeout=15)
     os.close(master)
     os.close(slave)
 
@@ -617,15 +761,15 @@ print(json.dumps(results))
     );
     let parsed: Value = serde_json::from_slice(&output.stdout).expect("parse pty json");
 
-    for case in ["stop", "ctrl_d", "color_never"] {
+    for case in ["stop", "ctrl_d", "sigint_ctrl_c", "sigterm", "color_never"] {
         assert_eq!(parsed[case]["rc"], json!(0), "{case}: {parsed}");
         assert_eq!(parsed[case]["termios_equal"], json!(true), "{case}");
         assert_eq!(parsed[case]["has_esc"], json!(false), "{case}");
         assert_eq!(parsed[case]["has_saved"], json!(true), "{case}");
     }
+    assert_eq!(parsed["sigkill"]["termios_equal"], json!(true), "sigkill");
+    assert_eq!(parsed["sigkill"]["has_esc"], json!(false), "sigkill");
     for case in ["sigint_ctrl_c", "sigterm", "sigkill"] {
-        assert_eq!(parsed[case]["termios_equal"], json!(true), "{case}");
-        assert_eq!(parsed[case]["has_esc"], json!(false), "{case}");
         // Verify committed redb state survived the signal intact with `ぽぱ` placed.
         let db = tmp.path().join(format!("{case}.redb"));
         let store = RedbEventStore::open(&db).expect("reopen db");
@@ -640,6 +784,80 @@ print(json.dumps(results))
             }
             other => panic!("{case}: expected Practice stage after signal, got {other:?}"),
         }
+    }
+
+    for state_name in [
+        "teach",
+        "practice",
+        "practice_after_hint",
+        "practice_menu",
+        "resolved",
+        "offer_optional",
+    ] {
+        for sig_name in ["sigint_ctrl_c", "sigterm"] {
+            let key = format!("{state_name}_{sig_name}");
+            let entry = &parsed["multi_state"][&key];
+            assert_eq!(entry["rc"], json!(0), "multi_state/{key}: {entry}");
+            assert_eq!(
+                entry["termios_equal"],
+                json!(true),
+                "multi_state/{key}: {entry}"
+            );
+            assert_eq!(entry["has_esc"], json!(false), "multi_state/{key}: {entry}");
+            assert_eq!(
+                entry["has_saved"],
+                json!(true),
+                "multi_state/{key}: {entry}"
+            );
+        }
+    }
+
+    for case in ["stop", "ctrl_d", "sigint_ctrl_c", "sigterm"] {
+        let entry = &parsed["auto_color"][case];
+        assert_eq!(entry["rc"], json!(0), "auto_color/{case}: {entry}");
+        assert_eq!(
+            entry["termios_equal"],
+            json!(true),
+            "auto_color/{case}: {entry}"
+        );
+        assert_eq!(entry["has_esc"], json!(false), "auto_color/{case}: {entry}");
+        assert_eq!(
+            entry["has_saved"],
+            json!(true),
+            "auto_color/{case}: {entry}"
+        );
+        let db = tmp.path().join(format!("auto_{case}.redb"));
+        let store = RedbEventStore::open(&db).expect("reopen auto_color db");
+        let engine = PreviewEngine::open(
+            load_and_validate_pack(&pack).expect("load pack"),
+            Some(Box::new(store)),
+        )
+        .expect("replay auto_color engine");
+        match engine.stage_snapshot() {
+            PreviewStageSnapshot::Practice { view, .. } => {
+                assert_eq!(
+                    view.placed_fragments,
+                    vec!["ぽぱ".to_string()],
+                    "auto_color/{case}"
+                );
+            }
+            other => panic!("auto_color/{case}: expected Practice stage, got {other:?}"),
+        }
+    }
+
+    for sig_name in ["sigint_ctrl_c", "sigterm"] {
+        let entry = &parsed["symbolic"][sig_name];
+        assert_eq!(entry["rc"], json!(0), "symbolic/{sig_name}: {entry}");
+        assert_eq!(
+            entry["termios_equal"],
+            json!(true),
+            "symbolic/{sig_name}: {entry}"
+        );
+        assert_eq!(
+            entry["has_esc"],
+            json!(false),
+            "symbolic/{sig_name}: {entry}"
+        );
     }
 
     let resize = &parsed["resize"];
@@ -680,4 +898,47 @@ print(json.dumps(results))
             str_display_width(line)
         );
     }
+}
+
+#[test]
+fn cli_23_auto_color_tty_guard_restores_on_panic_while_linear_and_no_color_stay_escape_free() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+
+    install_terminal_restore_panic_hook();
+
+    let auto_tty = TerminalRestoreConfig {
+        linear: false,
+        no_color: false,
+        interactive_ansi: true,
+    };
+    assert!(auto_tty.allows_ansi_restore());
+    let mut ansi_buf = Vec::new();
+    let res = catch_unwind(AssertUnwindSafe(|| {
+        let mut guard = TerminalRestoreGuard::new(&mut ansi_buf, auto_tty);
+        guard.writer_mut().write_all(b"frame").expect("write");
+        panic!("simulated panic under auto tty");
+    }));
+    assert!(res.is_err());
+    assert_eq!(
+        ansi_buf,
+        format!("frame{TERMINAL_RESTORE_SEQUENCE}").as_bytes()
+    );
+
+    let linear_tty = TerminalRestoreConfig::from_env_with_color(
+        PreviewOptions {
+            linear_confirm: true,
+        },
+        true,
+        false,
+    );
+    assert!(!linear_tty.allows_ansi_restore());
+    let mut linear_buf = Vec::new();
+    let res_lin = catch_unwind(AssertUnwindSafe(|| {
+        let mut guard = TerminalRestoreGuard::new(&mut linear_buf, linear_tty);
+        guard.writer_mut().write_all(b"linear").expect("write");
+        panic!("simulated panic under linear tty");
+    }));
+    assert!(res_lin.is_err());
+    assert_eq!(linear_buf, b"linear");
+    assert_no_escapes(&linear_buf, "linear panic restore");
 }

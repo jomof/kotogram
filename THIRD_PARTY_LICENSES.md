@@ -10,7 +10,7 @@ in [`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md) §2 and §6
 before any future release or publication.
 
 This file records the verified Rust workspace dependency license inventory (all
-84 locked packages and the `x86_64-unknown-linux-gnu` breakdown), the verbatim
+86 locked packages and the `x86_64-unknown-linux-gnu` breakdown), the verbatim
 `BSD-3-Clause` license notice required for `fsrs`, and the boundary between
 this personal-use-only repository and external, non-bundled Japanese language
 resources cataloged for local personal-use ingestion (`PersonalUseCataloged`).
@@ -35,23 +35,23 @@ cargo metadata --offline --locked --format-version 1
 cargo metadata --offline --locked --filter-platform x86_64-unknown-linux-gnu --format-version 1
 ```
 
-- **Full `Cargo.lock` / unfiltered metadata total:** 84 packages (84
+- **Full `Cargo.lock` / unfiltered metadata total:** 86 packages (86
   `[[package]]` entries; exits 0 offline with zero unverified crates) — 11
   first-party workspace member crates (legacy `license = "MIT"` metadata
   superseded by root Personal-Use Only [`LICENSE`](LICENSE); see
   [`LICENSING_CONSIDERATIONS.md`](LICENSING_CONSIDERATIONS.md) §2), 1
   first-party excluded path crate (`kg-tempdir 0.1.0` at `tools/kg-tempdir`,
-  legacy `license = "MIT"`, `publish = false`, pure `std`, dev-only), and 72
-  external `crates.io` crates (69 resolved on `x86_64-unknown-linux-gnu` plus 3
+  legacy `license = "MIT"`, `publish = false`, pure `std`, dev-only), and 74
+  external `crates.io` crates (71 resolved on `x86_64-unknown-linux-gnu` plus 3
   target-gated non-Linux crates listed below). Contains **0** `*-sys` crates.
-  Running with `--all-features` yields the identical 84-package set.
-- **Resolved Linux total (`x86_64-unknown-linux-gnu`):** 81 packages — 11
+  Running with `--all-features` yields the identical 86-package set.
+- **Resolved Linux total (`x86_64-unknown-linux-gnu`):** 83 packages — 11
   first-party workspace crates, 1 first-party `kg-tempdir` dev-only path crate,
-  and 69 external crates (57 runtime, 12 build or proc-macro only, 0 external
-  dev-only). Running with `--all-features` yields the identical 81-package set.
+  and 71 external crates (59 runtime, 12 build or proc-macro only, 0 external
+  dev-only). Running with `--all-features` yields the identical 83-package set.
   Re-run `cargo metadata --locked --filter-platform <triple>` on each target
   platform before distributing non-Linux binaries.
-- **Apache-2.0 `NOTICE` files:** None of the 72 locked external crates (69
+- **Apache-2.0 `NOTICE` files:** None of the 74 locked external crates (71
   Linux-resolved and 3 non-Linux) contain a `NOTICE` file in their cached
   published crate archives.
 - **Node sidecar (`sidecar/sidecars/kotogram/package.json`):** Declares zero
@@ -130,7 +130,7 @@ vendored dependency tree or compiled proc-macro artifacts.
 
 ## Rust workspace dependency license breakdown
 
-Summary of all 69 external `crates.io` crates resolved for
+Summary of all 71 external `crates.io` crates resolved for
 `x86_64-unknown-linux-gnu`, grouped by the exact `package.license` expression
 declared in each crate's `Cargo.toml` (excluding the first-party dev-only path
 crate `kg-tempdir 0.1.0` at `tools/kg-tempdir`, declared `MIT`). Every external
@@ -141,17 +141,18 @@ two resolved versions (`cpufeatures` `0.2.17` and `0.3.2`; `syn` `2.0.119` and
 
 | Declared SPDX expression | Total | Runtime | Build / proc-macro | Dev-only | Crates |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| `MIT OR Apache-2.0` | 53 | 44 | 9 | 0 | See [complete inventory](#complete-linux-dependency-inventory-69) below |
+| `MIT OR Apache-2.0` | 54 | 45 | 9 | 0 | See [complete inventory](#complete-linux-dependency-inventory-71) below |
 | `Apache-2.0 OR MIT` | 3 | 2 | 1 | 0 | `ascii 1.1.0`, `autocfg 1.5.2`, `uuid 1.30.0` |
 | `MIT` | 3 | 3 | 0 | 0 | `generic-array 0.14.7`, `libm 0.2.16`, `zmij 1.0.23` |
 | `MIT/Apache-2.0` | 3 | 2 | 1 | 0 | `matrixmultiply 0.3.11`, `rawpointer 0.2.1`, `version_check 0.9.5` |
 | `Zlib OR Apache-2.0 OR MIT` | 3 | 3 | 0 | 0 | `bytemuck 1.25.2`, `tinyvec 1.11.0`, `wide 1.8.0` |
 | `(MIT OR Apache-2.0) AND Unicode-3.0` | 1 | 0 | 1 | 0 | `unicode-ident 1.0.27` |
+| `Apache-2.0/MIT` | 1 | 1 | 0 | 0 | `signal-hook 0.3.18` |
 | `BSD-3-Clause` | 1 | 1 | 0 | 0 | `fsrs 7.0.0` |
 | `MIT OR Apache-2.0 OR Zlib` | 1 | 1 | 0 | 0 | `tinyvec_macros 0.1.1` |
 | `Unlicense OR MIT` | 1 | 1 | 0 | 0 | `memchr 2.8.3` |
 
-### Direct external dependencies (13)
+### Direct external dependencies (14)
 
 `kg-cli`, `kg-corpus`, `kg-rpc`, `kg-sim`, and `kg-store` also depend in
 `[dev-dependencies]` on the first-party helper `kg-tempdir 0.1.0`
@@ -169,13 +170,14 @@ two resolved versions (`cpufeatures` `0.2.17` and `0.3.2`; `syn` `2.0.119` and
 | `serde` | `1.0.230` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-core`, `kg-corpus`, `kg-grade`, `kg-graph`, `kg-input`, `kg-rpc`, `kg-schedule`, `kg-sim`, `kg-store` |
 | `serde_json` | `1.0.157` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-core (dev)`, `kg-corpus`, `kg-grade (dev)`, `kg-graph`, `kg-input (dev)`, `kg-rpc`, `kg-schedule`, `kg-sim`, `kg-store` |
 | `sha2` | `0.10.9` | `MIT OR Apache-2.0` | `kg-cli`, `kg-contracts`, `kg-corpus`, `kg-store` |
+| `signal-hook` | `0.3.18` | `Apache-2.0/MIT` | `kg-cli` |
 | `thiserror` | `2.0.21` | `MIT OR Apache-2.0` | `kg-contracts`, `kg-core`, `kg-corpus`, `kg-rpc`, `kg-schedule`, `kg-store` |
 | `tiny_http` | `0.12.0` | `MIT OR Apache-2.0` | `kg-cli`, `kg-rpc` |
 | `unicode-normalization` | `0.1.25` | `MIT OR Apache-2.0` | `kg-grade`, `kg-input` |
 | `unicode-segmentation` | `1.13.3` | `MIT OR Apache-2.0` | `kg-input` |
 | `uuid` | `1.30.0` | `Apache-2.0 OR MIT` | `kg-cli`, `kg-rpc`, `kg-sim`, `kg-store` |
 
-### Complete Linux dependency inventory (69)
+### Complete Linux dependency inventory (71)
 
 External `crates.io` crates resolved for `x86_64-unknown-linux-gnu` (excludes
 the 11 first-party workspace members and the first-party `kg-tempdir 0.1.0`
@@ -235,6 +237,8 @@ path helper).
 | `serde_derive` | `1.0.230` | proc-macro | `MIT OR Apache-2.0` |
 | `serde_json` | `1.0.157` | runtime | `MIT OR Apache-2.0` |
 | `sha2` | `0.10.9` | runtime | `MIT OR Apache-2.0` |
+| `signal-hook` | `0.3.18` | runtime | `Apache-2.0/MIT` |
+| `signal-hook-registry` | `1.4.7` | runtime | `MIT OR Apache-2.0` |
 | `snafu` | `0.9.2` | runtime | `MIT OR Apache-2.0` |
 | `snafu-derive` | `0.9.2` | proc-macro | `MIT OR Apache-2.0` |
 | `syn` | `2.0.119` | proc-macro | `MIT OR Apache-2.0` |

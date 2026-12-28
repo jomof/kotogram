@@ -310,6 +310,9 @@ fn run_smoke(driver: &mut Driver, as_json: bool) -> Result<()> {
 }
 
 fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
+    let signal = crate::preview::ShutdownSignal::new();
+    let (mut reader, _signal_guard) = crate::preview::spawn_stdin_signal_reader(signal.clone())?;
+
     if !as_json {
         println!("[SYMBOLIC_FIXTURE] Cross-level smoke loop (0 rubric pts; opaque test tokens only, not Japanese lessons).");
         println!(
@@ -320,10 +323,25 @@ fn run_interactive(driver: &mut Driver, as_json: bool) -> Result<()> {
     let first = driver.dispatch(Command::SessionNext)?;
     print_view(&first.view, as_json)?;
 
-    let stdin = io::stdin();
     let mut stdout = io::stdout();
-    for line in stdin.lock().lines() {
-        let line = line?;
+    stdout.flush()?;
+    let mut line = String::new();
+    loop {
+        if signal.is_requested() {
+            break;
+        }
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => {
+                if signal.is_requested() {
+                    break;
+                }
+                continue;
+            }
+            Err(err) => return Err(err.into()),
+        }
         let raw = line.trim_end_matches(['\r', '\n']);
         if crate::preview::is_interrupt_or_eof_line(raw) {
             break;
