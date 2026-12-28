@@ -58,7 +58,17 @@ const B2_ACCEPTED_MERGE_TARGET: &str = "lp:gram.te-mo-nakute-mo.whether-or-not";
 const B2_PROMOTED_DESU_FILE: &str = "です (polite copula).yaml";
 const B2_PROMOTED_DESU_TARGET: &str = "lp:gram.desu.polite-copula";
 const B2_PROMOTED_DESU_RESOLVED_LP: &str = "lp:morph.na-adj.predicative";
-const B2_QUAR_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
+const B2_PROMOTED_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
+const B2_PROMOTED_PASSIVE_TARGET: &str = "lp:gram.passive.direct";
+const B16_GRAPH_REF: &str = "data/staged/batch16/lp-graph.json";
+const B16_GRAPH_SHA256: &str = "154209de83c2d34b324ea1b4908661dd243c9323aedaad1fa9b9ed0a2bc5d107";
+const B16_CONTENT_SHA256: &str = "ffdc64536be074b9dc4e9585e1379315354a9d204c0cc936af4021dab23d0974";
+const B16_SOURCE_CONTENT_SHA256: &str =
+    "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8";
+const B16_REVIEW_VERDICTS_SHA256: &str =
+    "60e7e738d8aaedfb02c2188286bbcaf5afc85829a97cb66bf4e45aabf69ac829";
+const B16_REVIEW_REPORT_SHA256: &str =
+    "57bf226374a49b69163d0f13a62ecdfc0b96b3d4febacfa868338fe018873023";
 const B2_QUAR_POTENTIAL_FILE: &str = "Verb[(ら)れる] (potential).yaml";
 const B2_QUAR_BAKARI_FILE: &str = "ばかり (only・just, often with nuance of excess).yaml";
 const B2_QUAR_KAGIRI_FILE: &str = "限り (limit・extent).yaml";
@@ -268,7 +278,10 @@ struct StagedTargetRef {
     review_verdicts_sha256: String,
     review_report_sha256: String,
     prompt_ids: Vec<String>,
+    #[serde(default)]
     canonical_desu_prompt_ids: Vec<String>,
+    #[serde(default)]
+    canonical_passive_prompt_ids: Vec<String>,
     formerly_owed: bool,
 }
 
@@ -469,8 +482,8 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 21);
-    assert_eq!(sum.quarantined, 4);
+    assert_eq!(sum.audited_dispositions, 22);
+    assert_eq!(sum.quarantined, 3);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
@@ -497,7 +510,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let mut split_acc = 0_u64;
     let mut split_quar = 0_u64;
     let mut merged_acc = 0_u64;
-    let mut merged_quar = 0_u64;
+    let merged_quar = 0_u64;
     let mut total_locks = 0_usize;
     let mut quarantined_files = BTreeSet::new();
     let valid_bands = BTreeSet::from(["N5", "N4", "N3", "N2", "N1"]);
@@ -525,7 +538,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         assert_eq!(entry.source_rights_notes.text_copied, "none");
         assert_eq!(entry.disposition_verdict, "accept");
         assert!(entry.exclusion_approval.is_none());
-        if entry.file != B2_PROMOTED_DESU_FILE {
+        if entry.file != B2_PROMOTED_DESU_FILE && entry.file != B2_PROMOTED_PASSIVE_FILE {
             assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
         }
         assert!(entry.descendant_lp_verdicts.values().all(|v| v == "accept"));
@@ -632,29 +645,52 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 "な-Adjective (predicate form).yaml"
                             );
                         }
-                        other => panic!("unexpected accepted merge {other}"),
-                    }
-                } else {
-                    merged_quar += 1;
-                    assert!(
-                        entry.merged_into_graph_ref.is_none(),
-                        "quarantined Verb[(ら)れる] (direct passive) retains merged_into_graph_ref=null"
-                    );
-                    assert_eq!(merge.target_pack_sha256, STARTER_V2_CONTENT_SHA256);
-                    assert!(entry.staged_target_refs.is_empty());
-                    match entry.file.as_str() {
-                        B2_QUAR_PASSIVE_FILE => {
-                            assert_eq!(target_lp, "lp:gram.passive.direct");
+                        B2_PROMOTED_PASSIVE_FILE => {
+                            assert_eq!(target_lp, B2_PROMOTED_PASSIVE_TARGET);
+                            assert_eq!(
+                                entry.merged_into_graph_ref.as_deref(),
+                                Some(STARTER_GRAPH_REF)
+                            );
+                            assert_eq!(merge.target_pack_sha256, STARTER_V2_CONTENT_SHA256);
                             assert_eq!(
                                 merge.target_form_lps,
                                 vec!["lp:morph.passive.godan", "lp:morph.passive.ichidan"]
                             );
-                            let reason = entry.quarantine_reason.as_deref().expect("reason");
-                            assert!(reason.contains("owed_descendant_lp_ids"));
-                            assert!(reason.contains("locked_to: null"));
+                            assert!(entry.owed_descendant_lp_ids.is_empty());
+                            assert_eq!(entry.staged_target_refs.len(), 2);
+                            let ref_lps: Vec<&str> = entry
+                                .staged_target_refs
+                                .iter()
+                                .map(|r| r.lp_id.as_str())
+                                .collect();
+                            assert_eq!(
+                                ref_lps,
+                                vec!["lp:morph.irreg-suru.voice", "lp:morph.irreg-kuru.voice"]
+                            );
+                            for tref in &entry.staged_target_refs {
+                                assert_eq!(tref.graph_ref, B16_GRAPH_REF);
+                                assert_eq!(tref.graph_sha256, B16_GRAPH_SHA256);
+                                assert_eq!(tref.content_sha256, B16_CONTENT_SHA256);
+                                assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
+                                assert_eq!(tref.review_verdict, "accept");
+                                assert_eq!(tref.reviewer_id, "review-b16");
+                                assert_eq!(tref.review_verdicts_sha256, B16_REVIEW_VERDICTS_SHA256);
+                                assert_eq!(tref.review_report_sha256, B16_REVIEW_REPORT_SHA256);
+                                assert_eq!(tref.prompt_ids.len(), 4);
+                                assert!(!tref.canonical_passive_prompt_ids.is_empty());
+                                for pid in &tref.canonical_passive_prompt_ids {
+                                    assert!(tref.prompt_ids.contains(pid), "missing {pid}");
+                                }
+                                assert!(tref.formerly_owed);
+                            }
                         }
-                        other => panic!("unexpected quarantined merge {other}"),
+                        other => panic!("unexpected accepted merge {other}"),
                     }
+                } else {
+                    panic!(
+                        "unexpected quarantined merge {} after direct passive promotion",
+                        entry.file
+                    );
                 }
             }
             other => panic!("unexpected disposition {other:?} on {}", entry.file),
@@ -669,19 +705,18 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 21);
-    assert_eq!(quarantined, 4);
+    assert_eq!(accepted, 22);
+    assert_eq!(quarantined, 3);
     assert_eq!(imported_acc, 15);
     assert_eq!(split_acc, 4);
     assert_eq!(split_quar, 3);
-    assert_eq!(merged_acc, 2);
-    assert_eq!(merged_quar, 1);
+    assert_eq!(merged_acc, 3);
+    assert_eq!(merged_quar, 0);
     assert_eq!(total_locks, 6);
     assert_eq!(seen_lps.len(), 33);
     assert_eq!(
         quarantined_files,
         BTreeSet::from([
-            B2_QUAR_PASSIVE_FILE,
             B2_QUAR_POTENTIAL_FILE,
             B2_QUAR_BAKARI_FILE,
             B2_QUAR_KAGIRI_FILE,
@@ -735,7 +770,7 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
         corpus_snapshot_digest: None,
     };
 
-    // Standalone Batch 2: 21 / 1374 = 0.05 pts.
+    // Standalone Batch 2: 22 / 1374 = 0.05 pts.
     let standalone_row1 = Row1DispositionEvidence {
         denominator: Some(sum.denominator),
         audited_dispositions: sum.audited_dispositions,
@@ -786,17 +821,17 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(21));
+    assert_eq!(r1.numerator, Some(22));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(4));
+    assert_eq!(r1.quarantined, Some(3));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 21 / 1374) = floor(7350 / 1374) = 5 centipoints = 0.05 pts.
+    // floor(350 * 22 / 1374) = floor(7700 / 1374) = 5 centipoints = 0.05 pts.
     assert!((r1.earned_points - 0.05).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
-    // Combined Batch 0 + Batch 1 + Batch 2: 69 / 1374 = 0.17 pts.
+    // Combined Batch 0 + Batch 1 + Batch 2: 70 / 1374 = 0.17 pts.
     let b0_raw = fs::read_to_string(root.join("data/dispositions/batch0.json")).expect("b0");
     let b1_raw = fs::read_to_string(root.join("data/dispositions/batch1.json")).expect("b1");
     let b0: PriorManifest = serde_json::from_str(&b0_raw).expect("parse b0");
@@ -818,8 +853,8 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     let combined_splits_complete = b0.summary.split_sources_complete
         + b1.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 69);
-    assert_eq!(combined_quarantined, 6);
+    assert_eq!(combined_audited, 70);
+    assert_eq!(combined_quarantined, 5);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 20);
@@ -895,12 +930,12 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(69));
+    assert_eq!(cr1.numerator, Some(70));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(6));
+    assert_eq!(cr1.quarantined, Some(5));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 69 / 1374) = floor(24150 / 1374) = 17 centipoints = 0.17 pts.
+    // floor(350 * 70 / 1374) = floor(24500 / 1374) = 17 centipoints = 0.17 pts.
     assert!((cr1.earned_points - 0.17).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1148,6 +1183,30 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
     }
 
     // Verify zero LP ID or prompt ID overlap across batch2, batch0, batch1, and p1.
+    let b16_graph = load_and_roundtrip_graph(&root.join(B16_GRAPH_REF));
+    let passive_entry = manifest
+        .files
+        .iter()
+        .find(|e| e.file == B2_PROMOTED_PASSIVE_FILE)
+        .expect("promoted direct passive entry");
+    assert_eq!(passive_entry.status, "accepted");
+    assert_eq!(passive_entry.staged_target_refs.len(), 2);
+    for tref in &passive_entry.staged_target_refs {
+        let lp_key = LpId::from(tref.lp_id.as_str());
+        assert!(
+            b16_graph.nodes.contains_key(&lp_key),
+            "missing Batch 16 resolved LP {}",
+            tref.lp_id
+        );
+        for pid in &tref.prompt_ids {
+            let prompt = b16_graph
+                .prompts
+                .get(&PromptId::from(pid.as_str()))
+                .unwrap_or_else(|| panic!("missing Batch 16 resolved prompt {pid}"));
+            assert_eq!(prompt.target_lp, lp_key, "{pid}");
+        }
+    }
+
     let b1_graph = load_and_roundtrip_graph(&root.join("data/staged/batch1/lp-graph.json"));
     let p1_graph = load_and_roundtrip_graph(&root.join("data/staged/p1/lp-graph.json"));
     for (label, prior) in [

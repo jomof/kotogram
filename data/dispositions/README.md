@@ -89,20 +89,22 @@ manifests.
 ## Staged batches
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
-digests across all committed `batch*.json` manifests. Combined across all `19` manifests
-(`batch0.json`–`batch11.json`, `batch19.json`, `batch20.json`, `batch22.json`, `batch29.json`,
-`batch38.json`, `batch39.json`, `batch46.json`): `475` legacy files dispositioned
-(`463/1,374` audited, `12` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
-`strict_imported_complete: 0`, `89` split sources; `1.17/5.00` Row 1 preview when independently
-verified), paired with `28` staged packs (`675` raw / `657` unique LPs, `2,660` prompts).
+digests across all committed `batch*.json` manifests. Combined across all `20` manifests
+(`batch0.json`–`batch11.json`, `batch16.json`, `batch19.json`, `batch20.json`, `batch22.json`,
+`batch29.json`, `batch38.json`, `batch39.json`, `batch46.json`): `500` legacy files dispositioned
+(`489/1,374` audited, `11` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+`strict_imported_complete: 0`, `95` split sources; `1.24/5.00` Row 1 preview when independently
+verified), paired with `29` staged packs (`715` raw / `697` unique LPs, `2,820` prompts).
 
-- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`115`
-  accepted, `10` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
+- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`116`
+  accepted, `9` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
   Batch 1 `Verb[えば]` resolves against `data/staged/morph-bridge/`, Batch 2 `です` resolves against
-  `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`), and Batch 3
-  (`21` accepted, `4` quarantined, `29` staged LPs / `116` prompts) includes promoted `Verb[よう]`
-  (against the `morph-bridge` volitional addon), `に (adverbializer)` (against `batch22`
-  `lp:gram.ni.purpose`), and `も〜ば〜も` (against `batch2`, `batch29`, and `batch46`).
+  `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`), Batch 2
+  `Verb[(ら)れる] (direct passive)` resolves against `data/staged/starter/` and `data/staged/batch16/`
+  (`lp:morph.irreg-suru.voice`, `lp:morph.irreg-kuru.voice`), and Batch 3 (`21` accepted, `4`
+  quarantined, `29` staged LPs / `116` prompts) includes promoted `Verb[よう]` (against the
+  `morph-bridge` volitional addon), `に (adverbializer)` (against `batch22` `lp:gram.ni.purpose`),
+  and `も〜ば〜も` (against `batch2`, `batch29`, and `batch46`).
 - **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files (`123`
   accepted: `25` in `batch5`, `25` in `batch6`, `25` in `batch7`, `25` in `batch8`, `23` in
   `batch9`; `2` `する` files quarantined in `batch9` on external `owed_descendant_lp_ids`). Batch 5
@@ -131,3 +133,9 @@ verified), paired with `28` staged packs (`675` raw / `657` unique LPs, `2,660` 
   waivers (`21` table rows, including Batch 20 `#505` `[Verb-て]いる` 7th waiver and co-staged
   `component_reviews` resolution against `#502`) countersigned by `kg-head-3`
   (`decision: "approved_d13_consensus"`).
+- **`batch16.json`**: `25` legacy files (`25/25` accepted, `0` quarantined; `40` staged LPs / `160`
+  prompts, including `lp:morph.irreg-suru.voice` and `lp:morph.irreg-kuru.voice`) staged under
+  cross-family D13 independent review (`review-b16`, `#719`) with its `1` concurred D13 §2.2 waiver
+  (`こそ (emphasis).yaml`, `2` rows) countersigned by `kg-head-3`
+  (`decision: "approved_d13_consensus"`), plus D13 §2.5 link renames in `data/staged/p2b/`
+  (`lp:lex.nani-mo.nothing`) and `data/staged/batch46/` (`lp:gram.tabi-ni.every-time`).

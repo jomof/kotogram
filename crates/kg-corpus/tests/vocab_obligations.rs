@@ -515,28 +515,28 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     assert_eq!(snap.rubric_points, 0);
     assert_eq!(
         snap.source_inventory_sha256,
-        "ac89aad8a158ef6a8329318a96248844075453d84b34e91ef473c1935921c990"
+        "cd9be24915dbdeb9693043c1a058ad91216b6293d87332c2cd58f598cb394139"
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
-    assert_eq!(live.pack_ids.len(), 28);
-    assert_eq!(snap.vocab_domain_total, 2929);
+    assert_eq!(live.pack_ids.len(), 29);
+    assert_eq!(snap.vocab_domain_total, 3014);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
-    assert_eq!(snap.vocab_authored, 197);
+    assert_eq!(snap.vocab_authored, 203);
     assert_eq!(snap.vocab_authored, live.vocab_authored);
-    assert_eq!(snap.vocab_owed_canonical, 2161);
+    assert_eq!(snap.vocab_owed_canonical, 2227);
     assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
-    assert_eq!(snap.vocab_owed_alt_confusable_only, 552);
+    assert_eq!(snap.vocab_owed_alt_confusable_only, 564);
     assert_eq!(
         snap.vocab_owed_alt_confusable_only,
         live.vocab_owed_alt_confusable_only
     );
-    assert_eq!(snap.vocab_owed_retired_crosswalk_only, 19);
+    assert_eq!(snap.vocab_owed_retired_crosswalk_only, 20);
     assert_eq!(
         snap.vocab_owed_retired_crosswalk_only,
         live.vocab_owed_retired_crosswalk_only
     );
-    assert_eq!(snap.vocab_lex_count, 2918);
+    assert_eq!(snap.vocab_lex_count, 3003);
     assert_eq!(snap.vocab_lex_count, live.vocab_lex_count);
     assert_eq!(snap.vocab_colloc_count, 10);
     assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
@@ -554,7 +554,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
     assert_eq!(snap.excluded_discourse_owed, 72);
     assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
-    assert_eq!(snap.repo_staged_vocab_count, 197);
+    assert_eq!(snap.repo_staged_vocab_count, 203);
     assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
     assert_eq!(snap.repo_staged_discourse_count, 31);
     assert_eq!(

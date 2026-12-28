@@ -267,7 +267,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         })
         .collect();
     staged_packs.sort();
-    assert_eq!(staged_packs.len(), 28);
+    assert_eq!(staged_packs.len(), 29);
     let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
     assert_eq!(
         snap_pack_ids,

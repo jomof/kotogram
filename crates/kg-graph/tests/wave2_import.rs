@@ -152,9 +152,9 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "dbd56533fd94afd45808d59e7d4c4c646425bb64960a1bd895eae0c1e2fd62ac",
         review_verdicts_sha256: "87e463c3a2bb00e697941e0df404fafab4f12a86a5d4da04ad00202eeca0d25d",
         review_report_sha256: "d05e96753e2d5b4e2b97a43b4e076c2daeab7e18d4d2dd58bb5036626b443b25",
-        content_sha256: "fd9d6b409d0b0ec20e1c5207ca344a80b610db885f72231755310c497d76c14d",
-        graph_sha256: "4ca5708b981851e7435e2e6e0eea78e4043eec064d4b9d1e933ebdc03a6fe349",
-        lps_sha256: "e69cdc472e72f80b97e833388a034d0962a970d4113dff69d87de54ed0964d9f",
+        content_sha256: "1a5251d82684756063844e8a580ab3c2ba3d83ee2a8fa80b9ac90bb357ebeccc",
+        graph_sha256: "4eac6c8e77a943b8d93d2dd19edfea97e4e95df29ad1c5cefad67babfc5bd446",
+        lps_sha256: "4505e03e043df0a9efb3d0cb4be81c9a2f9e90aaf73e54838d30dcdebb2205ea",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
         lp_count: 31,
@@ -275,7 +275,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 28);
+    assert_eq!(graph_cache.len(), 29);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -382,7 +382,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         );
         assert_eq!(prov["review_verdicts_sha256"], spec.review_verdicts_sha256);
         assert_eq!(prov["review_report_sha256"], spec.review_report_sha256);
-        assert_eq!(prov["verbatim_filter_only"], true);
+        assert_eq!(prov["verbatim_filter_only"], b != "batch46");
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
@@ -490,6 +490,16 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
     assert!(!b9_lps_str.contains("lp:gram.sai.on-the-occasion"));
     assert!(b9_lps_str.contains("lp:gram.sai-ni.when-formal"));
 
+    // Verify batch46 D13 §2.5 rename eliminated lp:gram.tabi-ni.each-time.
+    let b46_c_doc: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("data/staged/batch46/content.json"))
+            .expect("read batch46 content"),
+    )
+    .expect("parse batch46 content");
+    let b46_lps_str = serde_json::to_string(&b46_c_doc["learning_points"]).unwrap();
+    assert!(!b46_lps_str.contains("lp:gram.tabi-ni.each-time"));
+    assert!(b46_lps_str.contains("lp:gram.tabi-ni.every-time"));
+
     // Verify batch46 #1152 の中で promoted against co-staged batch38.
     let b46_doc: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/dispositions/batch46.json")).expect("read batch46"),
@@ -547,11 +557,11 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 675);
-    assert_eq!(unique_lps.len(), 657);
-    assert_eq!(prompt_owners.len(), 2_660);
+    assert_eq!(raw_lps, 715);
+    assert_eq!(unique_lps.len(), 697);
+    assert_eq!(prompt_owners.len(), 2_820);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
-    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged25");
+    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged29");
 }

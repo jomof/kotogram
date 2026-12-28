@@ -359,9 +359,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.nanika.something",
-        sha256: "13e160ebdae8a676a4e8efa83f5a4da2fd18fe35894f87ef1726487d4c820a74",
+        sha256: "5bc11c6514b3b58de32f3d2445cf32734eb471a3a9a3b3c1335ba1e8cbfff61d",
         strings: 632,
-        chars: 8831,
+        chars: 8832,
     },
     LpPin {
         id: "lp:lex.asobu.hang-out",
@@ -1009,9 +1009,9 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
-        expected_lps_sha256: "99dc8d1a489b48ce995a4c91ae9846d314df5d5ab55099d3ef2f589974c9ac05",
+        expected_lps_sha256: "80f1ef189410024457c5a34c9bc3d8279c18fb4e4d522fcc6be267d4570bc496",
         expected_total_strings: 12359,
-        expected_total_chars: 169036,
+        expected_total_chars: 169037,
         check_no_held_id_in_staged_body: false,
         pins: &P2B_PINS,
     };

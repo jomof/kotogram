@@ -91,7 +91,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 22,
   "sentences_count": 88,
-  "learning_points_canonical_sha256": "99dc8d1a489b48ce995a4c91ae9846d314df5d5ab55099d3ef2f589974c9ac05",
+  "learning_points_canonical_sha256": "80f1ef189410024457c5a34c9bc3d8279c18fb4e4d522fcc6be267d4570bc496",
   "rules_canonical_sha256": "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
   "per_lp_canonical_sha256": {
    "lp:lex.tsumetai.cold-touch": "b69d4b885fb57938c4ba2c6bd2a5b794cffcbbd07fdfdf7a3e92f21e5e802caa",
@@ -102,7 +102,7 @@
    "lp:gram.de.action-place": "2978ad697d780650d48e2f67b8bfcb4f78d180f99df96b3ed51cb3afa9c1da87",
    "lp:lex.nomu.take-medicine": "c7ae96a96f2dd937bcd1134e6f1fd1ded9cf455c167ee7d0bc8f6b7e41deb23a",
    "lp:lex.itsumo.always": "844bd1dd25ddd0c5c4af638f2e0294f93b412259c34741049086f9acb40a7f85",
-   "lp:lex.nanika.something": "13e160ebdae8a676a4e8efa83f5a4da2fd18fe35894f87ef1726487d4c820a74",
+   "lp:lex.nanika.something": "5bc11c6514b3b58de32f3d2445cf32734eb471a3a9a3b3c1335ba1e8cbfff61d",
    "lp:lex.asobu.hang-out": "7aa21ca93c6c8b146e47769137b26ab24ae55fe13a3c807faf5d7e43701ac56b",
    "lp:lex.utau.sing": "eb0cd1698e13fffbb41f47f584a25860e0adf6928a025430fc08885ad0536919",
    "lp:lex.kusuri.medicine": "04c038e21e9faf996507f60de9e3f81457673e4e35b0af02429cff72c7e4b893",
@@ -173,6 +173,23 @@
      "production_contrast.rivals": 1
     }
    }
+  },
+  "d13_nani_mo_rename": {
+   "applied_by": "stage-batch16",
+   "lease": "lse_280",
+   "board_seq": 720,
+   "ruling": "D13 §2.5 (review-b16 #719)",
+   "from_lp_id": "lp:lex.nanimo.nothing",
+   "to_lp_id": "lp:lex.nani-mo.nothing",
+   "target_lp": "lp:lex.nanika.something",
+   "content_refs_updated": 1,
+   "graph_refs_updated": 1,
+   "fields_updated": [
+    "learning_points[lp:lex.nanika.something].confusables[1]"
+   ],
+   "pre_rename_content_sha256": "48664610be1cd59ca5a9f20ebadae312537d4690a77877da18be8d6065407994",
+   "pre_rename_lp_graph_sha256": "d93ff0b0cfc80383c6508b7528ed498a91eddd0ca909fb00948d22327ead6198",
+   "prose_characters_edited": 0
   }
  },
  "rules": {
@@ -11716,7 +11733,7 @@
    },
    "confusables": [
     "lp:lex.nani.what",
-    "lp:lex.nanimo.nothing",
+    "lp:lex.nani-mo.nothing",
     "lp:lex.dareka.someone"
    ],
    "register_profile": {

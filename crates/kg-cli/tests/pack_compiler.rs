@@ -326,12 +326,12 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
     assert_eq!(summary["edition_id"], "unratified");
     assert_eq!(summary["pack_sha256"], expected_sha);
-    assert_eq!(summary["pack_count"], 28);
-    assert_eq!(summary["unique_lp_count"], 657);
-    assert_eq!(summary["item_count"], 2660);
-    assert_eq!(summary["vocab_item_count"], 161);
-    assert_eq!(summary["slot_count"], 11693);
-    assert_eq!(summary["verified_canonical_count"], 2660);
+    assert_eq!(summary["pack_count"], 29);
+    assert_eq!(summary["unique_lp_count"], 697);
+    assert_eq!(summary["item_count"], 2820);
+    assert_eq!(summary["vocab_item_count"], 167);
+    assert_eq!(summary["slot_count"], 12460);
+    assert_eq!(summary["verified_canonical_count"], 2820);
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["rubric_eligible"], false);
 
@@ -342,12 +342,12 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 2660);
+    assert_eq!(items.len(), 2820);
 
     let vocab_items = pack_doc["vocab_items"]
         .as_array()
         .expect("vocab_items array");
-    assert_eq!(vocab_items.len(), 161);
+    assert_eq!(vocab_items.len(), 167);
     let mut seen_vocab_lps = BTreeSet::new();
     let mut canon_by_lp: BTreeMap<String, String> = BTreeMap::new();
     for vi in vocab_items {
@@ -512,7 +512,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     }
     let loaded_engine =
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
-    assert_eq!(loaded_engine.vocab_catalog().len(), 161);
+    assert_eq!(loaded_engine.vocab_catalog().len(), 167);
 
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
@@ -551,7 +551,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(unique_lps.len(), 657);
+    assert_eq!(unique_lps.len(), 697);
     assert_eq!(optional_in_bindings, 0);
     assert_eq!(soft_punct_surfaces, 0);
 
@@ -594,7 +594,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(expected_prose_by_sid.len(), 2660);
+    assert_eq!(expected_prose_by_sid.len(), 2820);
     assert!(
         !expected_prose_by_sid.contains_key("st:lex.sensei/probe_atomic"),
         "held st:lex.sensei/probe_atomic must remain excluded from compiled pack"
@@ -811,7 +811,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
     assert_eq!(check_json["ok"], true);
     assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(check_json["items"], 2660);
+    assert_eq!(check_json["items"], 2820);
     assert_eq!(check_json["rubric_points"], 0);
     assert_eq!(check_json["sha256"], expected_sha);
 
@@ -951,7 +951,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
 }
 
-const CANONICAL_BATCHES: [&str; 28] = [
+const CANONICAL_BATCHES: [&str; 29] = [
     "starter",
     "p1",
     "p2a",
@@ -972,6 +972,7 @@ const CANONICAL_BATCHES: [&str; 28] = [
     "batch9",
     "batch10",
     "batch11",
+    "batch16",
     "batch19",
     "batch20",
     "batch22",
@@ -1051,7 +1052,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 2660);
+    assert_eq!(items.len(), 2820);
 
     let mut forbidden_by_sid: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for batch in CANONICAL_BATCHES {
@@ -1070,7 +1071,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
             }
         }
     }
-    assert_eq!(forbidden_by_sid.len(), 2660);
+    assert_eq!(forbidden_by_sid.len(), 2820);
 
     let mut items_with_support = 0usize;
     let mut saw_mizu_intro = false;
@@ -1604,9 +1605,9 @@ fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
     assert_eq!(summary["manifest_sha256"], expected_sha);
     assert_eq!(summary["obligation_count"], 0);
     assert_eq!(summary["staged_dir_verified"], true);
-    assert_eq!(summary["staged_pack_count"], 28);
+    assert_eq!(summary["staged_pack_count"], 29);
     assert_eq!(summary["dispositions_dir_verified"], true);
-    assert_eq!(summary["disposition_batch_count"], 19);
+    assert_eq!(summary["disposition_batch_count"], 20);
     assert_eq!(summary["vocab_boundary_verified"], true);
 }
 
@@ -2501,7 +2502,7 @@ fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse summary");
-    assert_eq!(summary["item_count"], 2660);
+    assert_eq!(summary["item_count"], 2820);
     assert_eq!(summary["false_nm_completions"], 0);
 
     let raw_bytes = fs::read(&out_path).expect("read compiled pack");

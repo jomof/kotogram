@@ -318,18 +318,18 @@
   "reviewed_at": "2026-12-27T23:50:12Z",
   "prior_reviewer_id": "review-b46",
   "prior_review_board_seq": 611,
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 31,
   "sentences_count": 124,
-  "learning_points_canonical_sha256": "e69cdc472e72f80b97e833388a034d0962a970d4113dff69d87de54ed0964d9f",
+  "learning_points_canonical_sha256": "4505e03e043df0a9efb3d0cb4be81c9a2f9e90aaf73e54838d30dcdebb2205ea",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
    "lp:gram.nara.if-so": "c05b11b83c6022a335859572d614521e6b3d515932f7125282d83c15ce614a98",
    "lp:lex.sorezore.each": "14c1065927da2c577a1591a5238c4a368dd066d12385e0d716776886311e4ca9",
-   "lp:lex.tabitabi.time-and-again": "f976750ead0c6c9631bc23a746c49a5d40cb64298b2d81d8cd063f7046e64c8a",
+   "lp:lex.tabitabi.time-and-again": "ba57a48d10772533ffb5579ee056f8097aa526db6c048535b9956474fec43474",
    "lp:disc.jaa.well-then": "3c8f7e41989df5e1e257d2f892e1b587ef7d56ff506f37def0baf3ccc02b6273",
    "lp:disc.dewa.well-then-polite": "84c2af862e29d2fb154f8e22311dae66f529e3f98ab642153b8a30e05bf93843",
    "lp:gram.to-iu-koto-wa.which-means": "2896b516bf28437777f49c29f2f77e04151822c071099d897d905c64eb2e7c84",
@@ -374,6 +374,24 @@
    "edition_normalized_from": "unratified-batch46",
    "edition_normalized_to": "unratified",
    "note": "built_against pins preserved verbatim from reviewed batch-content.json; on base commit 9523ab4, data/staged/{starter,p1}/content.json include D14 5d33448 prompt-clarity updates with unchanged LP/prompt IDs."
+  },
+  "d13_tabi_ni_rename": {
+   "applied_by": "stage-batch16",
+   "lease": "lse_280",
+   "board_seq": 720,
+   "ruling": "D13 §2.5 (review-b16 #719)",
+   "from_lp_id": "lp:gram.tabi-ni.each-time",
+   "to_lp_id": "lp:gram.tabi-ni.every-time",
+   "target_lp": "lp:lex.tabitabi.time-and-again",
+   "content_refs_updated": 2,
+   "graph_refs_updated": 1,
+   "fields_updated": [
+    "learning_points[lp:lex.tabitabi.time-and-again].confusables[3].lp",
+    "learning_points[lp:lex.tabitabi.time-and-again].contrast_near_misses[0].confused_with"
+   ],
+   "pre_rename_content_sha256": "fd9d6b409d0b0ec20e1c5207ca344a80b610db885f72231755310c497d76c14d",
+   "pre_rename_lp_graph_sha256": "4ca5708b981851e7435e2e6e0eea78e4043eec064d4b9d1e933ebdc03a6fe349",
+   "prose_characters_edited": 0
   }
  },
  "rules": {
@@ -4937,7 +4955,7 @@
      "axis": "often_versus_now_and_then"
     },
     {
-     "lp": "lp:gram.tabi-ni.each-time",
+     "lp": "lp:gram.tabi-ni.every-time",
      "relation": "false_friend",
      "axis": "stands_alone_versus_needs_an_event"
     }
@@ -6495,7 +6513,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b46.lex.tabitabi.time-and-again/intro",
-     "confused_with": "lp:gram.tabi-ni.each-time",
+     "confused_with": "lp:gram.tabi-ni.every-time",
      "blame_lp_id": "lp:lex.tabitabi.time-and-again",
      "fails_lps": [
       "lp:lex.tabitabi.time-and-again"
