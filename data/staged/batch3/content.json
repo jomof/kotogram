@@ -5,20 +5,15 @@
  "edition": "unratified",
  "rubric_eligible": false,
  "staging_status": "draft_staged_ai_triaged_not_ratified",
- "staging_filter_policy": "strict_accepted_file_dispositions_only_24_of_33",
+ "staging_filter_policy": "strict_accepted_file_dispositions_only_29_of_33",
  "graph_ref": "data/staged/batch3/lp-graph.json",
  "dispositions_ref": "data/dispositions/batch3.json",
  "excluded_held_lp_ids": [],
  "excluded_quarantined_file_lp_ids": [
   "lp:gram.ni-suru.decide-on",
   "lp:gram.ni-suru.make-into",
-  "lp:gram.ni.given-as",
-  "lp:gram.ni.result-of-change",
   "lp:lex.mottomo.most",
-  "lp:lex.shiru.know",
-  "lp:morph.na-adj.adverbial-ni",
-  "lp:morph.volitional.godan",
-  "lp:morph.volitional.ichidan"
+  "lp:lex.shiru.know"
  ],
  "quarantined_file_lps": [
   {
@@ -42,24 +37,6 @@
    "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:gram.koto-ni-suru.decide-to-do, lp:gram.you-ni-suru.make-sure-to) are authored."
   },
   {
-   "id": "lp:gram.ni.given-as",
-   "review_verdict": "accept",
-   "source_file": "に (adverbializer).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.ni.purpose"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:gram.ni.purpose) are authored."
-  },
-  {
-   "id": "lp:gram.ni.result-of-change",
-   "review_verdict": "accept",
-   "source_file": "に (adverbializer).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.ni.purpose"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:gram.ni.purpose) are authored."
-  },
-  {
    "id": "lp:lex.mottomo.most",
    "review_verdict": "accept",
    "source_file": "もっとも (most, extremely).yaml",
@@ -76,35 +53,6 @@
     "lp:exc.shitteiru.neg-shiranai"
    ],
    "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:exc.shitteiru.neg-shiranai) are authored."
-  },
-  {
-   "id": "lp:morph.na-adj.adverbial-ni",
-   "review_verdict": "accept",
-   "source_file": "に (adverbializer).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.ni.purpose"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:gram.ni.purpose) are authored."
-  },
-  {
-   "id": "lp:morph.volitional.godan",
-   "review_verdict": "accept",
-   "source_file": "Verb[よう] (volitional).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:morph.irreg-suru.core",
-    "lp:morph.irreg-kuru.core"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core) are authored."
-  },
-  {
-   "id": "lp:morph.volitional.ichidan",
-   "review_verdict": "accept",
-   "source_file": "Verb[よう] (volitional).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:morph.irreg-suru.core",
-    "lp:morph.irreg-kuru.core"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1/2 convention until owed_descendant_lp_ids (lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core) are authored."
   }
  ],
  "provenance": {
@@ -184,13 +132,18 @@
   "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 24,
-  "sentences_count": 96,
-  "learning_points_canonical_sha256": "b0fea7f113c06027c022f1152e3bb1aa99022d1f17c2f7e0a718098a97555b26",
+  "learning_points_count": 29,
+  "sentences_count": 116,
+  "learning_points_canonical_sha256": "7d87d05d79431eacc0d0e33ce8052f4ff8b45cf2ad4bc2a38f80a6a30eff1824",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "564a017de6bb593c9a522e6b7d866b103cfd13924ce50fe77fb401e6ecb5cfab",
   "per_lp_canonical_sha256": {
    "lp:lex.dore.which-one": "ea75aca2a69b9211b3b8af9737570b1c8f14fbecef2d13397cc1e346c08605ef",
+   "lp:morph.volitional.godan": "7973169dd081c43bace88d0f7064808f7e79c94189f6858a71b18709bad7d2fe",
+   "lp:morph.volitional.ichidan": "8b9fdd4c357154198d37192d9ca9104a41261b48be63ba4908a797967c37b4f7",
+   "lp:morph.na-adj.adverbial-ni": "5e23099ca4f39ae95f5a874e79499843a83123a99132abb86468df6bf8dd8a82",
+   "lp:gram.ni.result-of-change": "1be4099c80f1f690f988219f114c16b2a843b147c491d2ba22f74934eff8a5ac",
+   "lp:gram.ni.given-as": "9164254259d16d291360cbd86e0ccf03f80cfbe51f74a310554ef4b21b0c6297",
    "lp:gram.ni.frequency-ratio": "2996ed33abf1df5537ce881ac788c9a1d303e8c46fbf4a5d071be10d3de549e6",
    "lp:gram.yori.formal-from": "2ba583085fe5e6b9eab15a01eccc89c0d04c1e11c1f09e230f7df51f8a326aa4",
    "lp:gram.yori.reference-boundary": "35d672788684f8fc73c71f34dbbfbba764d1dc2cb0a25a63febb1c371c779f53",
@@ -218,7 +171,7 @@
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "author_id_note": "Individual LP intro_spec.author_id remains unchanged verbatim from batch3-content-v2.json ('curator-b4 (opus-5.6-high)') for zero-edit parity, including on the two introductions edited by curator-b3-fix; provenance.author_ids lists both curator-b4 and curator-b3-fix (matching review-b3-fixes section 2 #6).",
   "renyou_stem_note": "Batch 3 v2 already migrated verb stems onto lp:morph.renyou.stem.{godan,ichidan} (and lp:exc.gozaru.defective) before review-b3-fixes, so no post-staging mechanical migration was applied (verbatim_filter_only remains true).",
-  "quarantined_lp_reference_note": "The 9 excluded quarantined-file LP objects (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 24 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch3/lp-graph.json.",
+  "quarantined_lp_reference_note": "The 4 remaining excluded quarantined-file LP objects (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 29 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch3/lp-graph.json.",
   "id_drift_reconciliation": {
    "applied_by": "apply-id-drift-reconcile",
    "lease": "lse_136",
@@ -273,6 +226,38 @@
     "pw_b8_1_dec_1_graph_prompt_refs": 3,
     "pw_b8_1_dec_1_graph_top_edits": 1
    }
+  },
+  "stage_wave2_promotions": {
+   "applied_by": "stage-wave2",
+   "lease": "lse_252",
+   "fence": 252,
+   "board_seq": 642,
+   "promoted_files": [
+    "Verb[よう] (volitional).yaml",
+    "に (adverbializer).yaml",
+    "も〜ば〜も (sometimes this・sometimes that).yaml"
+   ],
+   "promoted_lp_ids": [
+    "lp:gram.ni.given-as",
+    "lp:gram.ni.result-of-change",
+    "lp:morph.na-adj.adverbial-ni",
+    "lp:morph.volitional.godan",
+    "lp:morph.volitional.ichidan"
+   ],
+   "review_b9_dec3_alt_refs_migrated": {
+    "from": "lp:gram.te-morau.have-done",
+    "to": "lp:gram.juju.te-morau-itadaku",
+    "count": 6,
+    "lps": [
+     "lp:gram.ni.result-of-change",
+     "lp:gram.ni.given-as"
+    ],
+    "parity_with_commit": "4f8d2ce"
+   },
+   "prior_content_sha256": "0a9805b60e8ae5516552f7c849ec27bc7afe0a98bfa81fc12c9a2be53ff26c4c",
+   "prior_lp_graph_sha256": "cf4c133c90b246abf1d63342c83bc135c91760f2864d5fefbb36fd5a7b897e5f",
+   "prior_learning_points_canonical_sha256": "b0fea7f113c06027c022f1152e3bb1aa99022d1f17c2f7e0a718098a97555b26",
+   "prose_characters_edited": 0
   }
  },
  "rules": {
@@ -2106,6 +2091,8649 @@
      ],
      "why": "Points at one map and asks for a yes or no.",
      "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:morph.volitional.godan",
+   "kind": "morphology_rule",
+   "domain": "grammar",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "Verb[よう] (volitional).yaml",
+    "sha256": "0583cbcfd0da40aac2a6bcbbb8c85ac949c1c47bdae6adb99100815275469d69",
+    "legacy_band": "N5",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Moving the last sound to the お row and lengthening it, as opposed to adding よう.",
+    "contrast_axis": "morphological",
+    "target_choice_tag": "o_row_plus_u",
+    "default_or_distractor_tags": [
+     "ichidan_you",
+     "dictionary_form",
+     "wish_tai"
+    ],
+    "falsifiable_criterion": "the_last_sound_is_not_moved_to_the_o_row"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.dict.godan"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.volitional.ichidan",
+     "relation": "false_friend",
+     "axis": "verb_class"
+    },
+    {
+     "lp": "lp:morph.polite-vol.mashou",
+     "relation": "register_mismatch",
+     "axis": "plain_versus_polite"
+    },
+    {
+     "lp": "lp:morph.chain.desiderative-tai",
+     "relation": "false_friend",
+     "axis": "proposing_versus_wishing"
+    },
+    {
+     "lp": "lp:morph.dict.godan",
+     "relation": "false_friend",
+     "axis": "proposing_versus_stating"
+    }
+   ],
+   "register_profile": {
+    "politeness": "plain",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:godan_k:vol",
+    "morph:godan_m:vol",
+    "morph:godan_s:vol",
+    "morph:godan_r:vol"
+   ],
+   "ending_coverage": {
+    "role": "parent rule for all nine う-verb endings",
+    "covered": [
+     "k",
+     "m",
+     "r",
+     "s"
+    ],
+    "deferred": [
+     "g",
+     "t",
+     "n",
+     "b",
+     "w"
+    ],
+    "deferred_to": "a morphology coverage pack that nobody has scheduled yet",
+    "refined_by": [
+     {
+      "lp": "lp:morph.volitional.godan-k",
+      "shown_by": [
+       "st:b3.morph.volitional.godan/intro"
+      ]
+     },
+     {
+      "lp": "lp:morph.volitional.godan-g",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.volitional.godan-s",
+      "shown_by": [
+       "st:b3.morph.volitional.godan/delayed_1"
+      ]
+     },
+     {
+      "lp": "lp:morph.volitional.godan-t",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.volitional.godan-n",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.volitional.godan-b",
+      "shown_by": []
+     },
+     {
+      "lp": "lp:morph.volitional.godan-m",
+      "shown_by": [
+       "st:b3.morph.volitional.godan/probe"
+      ]
+     },
+     {
+      "lp": "lp:morph.volitional.godan-r",
+      "shown_by": [
+       "st:b3.morph.volitional.godan/delayed_2"
+      ]
+     },
+     {
+      "lp": "lp:morph.volitional.godan-w",
+      "shown_by": []
+     }
+    ],
+    "rule": "Credit here covers only the endings the learner has produced. It never fills the other endings' LPs."
+   },
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "VERB",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": false
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": false,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "行こう alone is a complete casual suggestion, so it may earn credit without a host."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "う-verbs make this form by moving the last sound to the お row and lengthening it: 行く to 行こう, 話す to 話そう, 待つ to 待とう. With friends it means \"let's\". Said to yourself or written in a diary, it means \"I think I'll\". The polite version is ましょう. する becomes しよう, and 来る becomes 来よう.",
+    "author_id": "curator-b4 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b3.morph.volitional.godan/intro",
+     "role": "intro",
+     "prompt_en": "The rain has stopped and the buses are packed. Casually suggest to your friend that you walk to the station.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "駅まで歩こうよ。",
+     "reading": "えきまであるこうよ",
+     "has_katakana": false,
+     "idiomatic_en": "Let's walk to the station.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "駅",
+       "reading": "えき",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.eki.station"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "まで",
+       "reading": "まで",
+       "span": [
+        1,
+        3
+       ],
+       "lps": [
+        "lp:gram.made.limit"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "歩こう",
+       "reading": "あるこう",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.aruku.walk",
+        "lp:morph.volitional.godan"
+       ],
+       "furigana": [
+        [
+         "歩",
+         "ある"
+        ]
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:disc.yo.pressing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        3,
+        6
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.pressing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.made.limit",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:lex.aruku.walk",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.eki.station",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "駅まで歩こうか？",
+       "reading": "えきまであるこうか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Shall we walk?\" A softer way to suggest it.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅",
+         "reading": "えき",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.eki.station"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "まで",
+         "reading": "まで",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.made.limit"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "歩こう",
+         "reading": "あるこう",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.volitional.godan"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.volitional-ka.shall-we"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.volitional-ka.shall-we"
+       ]
+      },
+      {
+       "japanese": "駅まで歩かない？",
+       "reading": "えきまであるかない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we walk?\" Just as natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅",
+         "reading": "えき",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.eki.station"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "まで",
+         "reading": "まで",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.made.limit"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "歩かない",
+         "reading": "あるかない",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.plain-neg.godan-k"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.godan-k"
+       ]
+      },
+      {
+       "japanese": "駅まで歩きましょう。",
+       "reading": "えきまであるきましょう",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite form. The meaning is the same, but this LP is about the plain one.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅",
+         "reading": "えき",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.eki.station"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "まで",
+         "reading": "まで",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.made.limit"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "歩き",
+         "reading": "あるき",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ましょう",
+         "reading": "ましょう",
+         "span": [
+          5,
+          9
+         ],
+         "lps": [
+          "lp:morph.polite-vol.mashou"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-vol.mashou",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.godan/probe",
+     "role": "probe",
+     "prompt_en": "You and a friend are hiking in the heat, and there's one big tree ahead. Casually suggest resting under that tree.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "あの木の下で休もう。",
+     "reading": "あのきのしたでやすもう",
+     "has_katakana": false,
+     "idiomatic_en": "Let's rest under that tree.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "あの",
+       "reading": "あの",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ano.that-over-there"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "木",
+       "reading": "き",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:lex.ki.tree"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "下",
+       "reading": "した",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:lex.shita.under"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.de.action-place"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "休もう",
+       "reading": "やすもう",
+       "span": [
+        6,
+        9
+       ],
+       "lps": [
+        "lp:lex.yasumu.rest",
+        "lp:morph.volitional.godan"
+       ],
+       "furigana": [
+        [
+         "休",
+         "やす"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        6,
+        9
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.action-place",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.ano.that-over-there",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.ki.tree",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shita.under",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.yasumu.rest",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "あの木の下でちょっと休もう。",
+       "reading": "あのきのしたでちょっとやすもう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Adds \"for a bit\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "あの",
+         "reading": "あの",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ano.that-over-there"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "木",
+         "reading": "き",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.ki.tree"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "下",
+         "reading": "した",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:lex.shita.under"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.de.action-place"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ちょっと",
+         "reading": "ちょっと",
+         "span": [
+          6,
+          10
+         ],
+         "lps": [
+          "lp:lex.chotto.a-bit"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "休もう",
+         "reading": "やすもう",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.yasumu.rest",
+          "lp:morph.volitional.godan"
+         ],
+         "furigana": [
+          [
+           "休",
+           "やす"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.chotto.a-bit"
+       ]
+      },
+      {
+       "japanese": "あの木の下で休まない？",
+       "reading": "あのきのしたでやすまない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we rest?\" Just as natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "あの",
+         "reading": "あの",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ano.that-over-there"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "木",
+         "reading": "き",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.ki.tree"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "下",
+         "reading": "した",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:lex.shita.under"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.de.action-place"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "休まない",
+         "reading": "やすまない",
+         "span": [
+          6,
+          10
+         ],
+         "lps": [
+          "lp:lex.yasumu.rest",
+          "lp:morph.plain-neg.godan-m"
+         ],
+         "furigana": [
+          [
+           "休",
+           "やす"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.godan-m"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.godan/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "An overdue library book is still on your desk. In your diary, in plain style, tell yourself that tomorrow for sure you'll return it to the library.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "明日こそ図書館に本を返そう。",
+     "reading": "あしたこそとしょかんにほんをかえそう",
+     "has_katakana": false,
+     "idiomatic_en": "Tomorrow I'll return that book to the library for sure.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "明日",
+       "reading": "あした",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ashita.tomorrow"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "こそ",
+       "reading": "こそ",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:gram.koso.emphasis"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "図書館",
+       "reading": "としょかん",
+       "span": [
+        4,
+        7
+       ],
+       "lps": [
+        "lp:lex.toshokan.library"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:gram.ni.destination"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "本",
+       "reading": "ほん",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:lex.hon.book"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "返そう",
+       "reading": "かえそう",
+       "span": [
+        10,
+        13
+       ],
+       "lps": [
+        "lp:lex.kaesu.return-something",
+        "lp:morph.volitional.godan"
+       ],
+       "furigana": [
+        [
+         "返",
+         "かえ"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        10,
+        13
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.koso.emphasis",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:gram.ni.destination",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.ashita.tomorrow",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.hon.book",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.kaesu.return-something",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.toshokan.library",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "明日こそ図書館に本を返そうと思う。",
+       "reading": "あしたこそとしょかんにほんをかえそうとおもう",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"I think I'll return it\". It sounds like a plan more than a promise.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "こそ",
+         "reading": "こそ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.koso.emphasis"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "図書館",
+         "reading": "としょかん",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.toshokan.library"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "返そう",
+         "reading": "かえそう",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.kaesu.return-something",
+          "lp:morph.volitional.godan"
+         ],
+         "furigana": [
+          [
+           "返",
+           "かえ"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.to-omou.think"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "思う",
+         "reading": "おもう",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.omou.think"
+         ],
+         "furigana": [
+          [
+           "思",
+           "おも"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to-omou.think",
+        "lp:lex.omou.think"
+       ]
+      },
+      {
+       "japanese": "明日こそ図書館に本を返す。",
+       "reading": "あしたこそとしょかんにほんをかえす",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "A flat statement. Correct, but the note to yourself is gone.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "こそ",
+         "reading": "こそ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.koso.emphasis"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "図書館",
+         "reading": "としょかん",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.toshokan.library"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "返す",
+         "reading": "かえす",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.kaesu.return-something",
+          "lp:morph.dict.godan"
+         ],
+         "furigana": [
+          [
+           "返",
+           "かえ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.dict.godan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.godan/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You and three friends have reached the top of the mountain. Casually suggest that you all take a photo together.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "みんなで写真を撮ろう！",
+     "reading": "みんなでしゃしんをとろう",
+     "has_katakana": false,
+     "idiomatic_en": "Let's all take a photo together!",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "みんな",
+       "reading": "みんな",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.minna.everyone"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.de.manner"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "写真",
+       "reading": "しゃしん",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.shashin.photo"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "撮ろう",
+       "reading": "とろう",
+       "span": [
+        7,
+        10
+       ],
+       "lps": [
+        "lp:lex.toru.photograph",
+        "lp:morph.volitional.godan"
+       ],
+       "furigana": [
+        [
+         "撮",
+         "と"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        7,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.manner",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.minna.everyone",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shashin.photo",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:lex.toru.photograph",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "みんなで写真を撮ろうよ！",
+       "reading": "みんなでしゃしんをとろうよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "よ makes it a bit more eager.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "みんな",
+         "reading": "みんな",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.minna.everyone"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.de.manner"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "撮ろう",
+         "reading": "とろう",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.toru.photograph",
+          "lp:morph.volitional.godan"
+         ],
+         "furigana": [
+          [
+           "撮",
+           "と"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:disc.yo.pressing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:disc.yo.pressing"
+       ]
+      },
+      {
+       "japanese": "みんなで写真を撮らない？",
+       "reading": "みんなでしゃしんをとらない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we take one?\" Natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "みんな",
+         "reading": "みんな",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.minna.everyone"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.de.manner"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "撮らない",
+         "reading": "とらない",
+         "span": [
+          7,
+          11
+         ],
+         "lps": [
+          "lp:lex.toru.photograph",
+          "lp:morph.plain-neg.godan-r"
+         ],
+         "furigana": [
+          [
+           "撮",
+           "と"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.godan-r"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "駅まで歩きようよ。",
+     "reading": "えきまであるきようよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.volitional.godan/intro",
+     "confused_with": "lp:morph.volitional.ichidan",
+     "blame_lp_id": "lp:morph.volitional.godan",
+     "fails_lps": [
+      "lp:morph.volitional.godan"
+     ],
+     "why": "よう is only for る-verbs. 歩く becomes 歩こう.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "あの木の下で休ろう。",
+     "reading": "あのきのしたでやすろう",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.volitional.godan/probe",
+     "confused_with": null,
+     "blame_lp_id": "lp:morph.volitional.godan",
+     "fails_lps": [
+      "lp:morph.volitional.godan"
+     ],
+     "why": "Only verbs in る end in ろう. 休む becomes 休もう.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "みんなで写真を撮りたい！",
+     "reading": "みんなでしゃしんをとりたい",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b3.morph.volitional.godan/delayed_2",
+     "confused_with": "lp:morph.chain.desiderative-tai",
+     "blame_lp_id": "lp:morph.volitional.godan",
+     "fails_lps": [
+      "lp:morph.volitional.godan"
+     ],
+     "why": "Says what you want, and doesn't suggest it to the others.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "あの木の下では休まないで。",
+     "reading": "あのきのしたではやすまないで",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b3.morph.volitional.godan/probe",
+     "confused_with": "lp:morph.neg-te.naide",
+     "blame_lp_id": "lp:morph.neg-te.naide",
+     "fails_lps": [
+      "lp:morph.neg-te.naide"
+     ],
+     "why": "Asks your friend not to rest there.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:morph.volitional.ichidan",
+   "kind": "morphology_rule",
+   "domain": "grammar",
+   "band": "N5",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "Verb[よう] (volitional).yaml",
+    "sha256": "0583cbcfd0da40aac2a6bcbbb8c85ac949c1c47bdae6adb99100815275469d69",
+    "legacy_band": "N5",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Dropping る and adding よう, as opposed to changing the last sound.",
+    "contrast_axis": "morphological",
+    "target_choice_tag": "drop_ru_add_you",
+    "default_or_distractor_tags": [
+     "godan_o_row",
+     "dictionary_form_plus_you",
+     "wish_tai"
+    ],
+    "falsifiable_criterion": "ru_is_kept_or_changed_to_rou"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.dict.ichidan"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.volitional.godan",
+     "relation": "false_friend",
+     "axis": "verb_class"
+    },
+    {
+     "lp": "lp:morph.polite-vol.mashou",
+     "relation": "register_mismatch",
+     "axis": "plain_versus_polite"
+    },
+    {
+     "lp": "lp:morph.chain.desiderative-tai",
+     "relation": "false_friend",
+     "axis": "proposing_versus_wishing"
+    },
+    {
+     "lp": "lp:gram.you.way-of-doing",
+     "relation": "homophone",
+     "axis": "proposing_versus_way_of_doing"
+    }
+   ],
+   "register_profile": {
+    "politeness": "plain",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:ichidan_kami:vol",
+    "morph:ichidan_shimo:vol"
+   ],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "VERB",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": false
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": false,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "寝よう alone is a complete casual suggestion, so it may earn credit without a host."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "る-verbs drop る and add よう: 見る to 見よう, 寝る to 寝よう. The meaning is the same as for う-verbs: \"let's\" with friends, and \"I think I'll\" to yourself. Watch for verbs like 降りる: the form is 降りよう, because 降ろう belongs to a different verb.",
+    "author_id": "curator-b4 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b3.morph.volitional.ichidan/intro",
+     "role": "intro",
+     "prompt_en": "Your bus has been stuck in traffic for ten minutes and your stop is just ahead. Casually suggest to your friend that you get off here.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "ここで降りよう。",
+     "reading": "ここでおりよう",
+     "has_katakana": false,
+     "idiomatic_en": "Let's get off here.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "ここ",
+       "reading": "ここ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.koko.here"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.de.action-place"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "降りよう",
+       "reading": "おりよう",
+       "span": [
+        3,
+        7
+       ],
+       "lps": [
+        "lp:lex.oriru.get-off",
+        "lp:morph.volitional.ichidan"
+       ],
+       "furigana": [
+        [
+         "降",
+         "お"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        3,
+        7
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.action-place",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:lex.koko.here",
+       "delivery": "on_screen_gloss",
+       "source": "batch2"
+      },
+      {
+       "lp": "lp:lex.oriru.get-off",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "ここで降りようか？",
+       "reading": "ここでおりようか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Shall we get off here?\" A softer way to suggest it.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "ここ",
+         "reading": "ここ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.koko.here"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.action-place"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "降りよう",
+         "reading": "おりよう",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:lex.oriru.get-off",
+          "lp:morph.volitional.ichidan"
+         ],
+         "furigana": [
+          [
+           "降",
+           "お"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.volitional-ka.shall-we"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.volitional-ka.shall-we"
+       ]
+      },
+      {
+       "japanese": "ここで降りない？",
+       "reading": "ここでおりない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we get off here?\" Natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "ここ",
+         "reading": "ここ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.koko.here"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.action-place"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "降りない",
+         "reading": "おりない",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:lex.oriru.get-off",
+          "lp:morph.plain-neg.ichidan"
+         ],
+         "furigana": [
+          [
+           "降",
+           "お"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.ichidan"
+       ]
+      },
+      {
+       "japanese": "ここで降りましょう。",
+       "reading": "ここでおりましょう",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite form. The meaning is the same, but this LP is about the plain one.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "ここ",
+         "reading": "ここ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.koko.here"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.action-place"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "降り",
+         "reading": "おり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.oriru.get-off",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "furigana": [
+          [
+           "降",
+           "お"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ましょう",
+         "reading": "ましょう",
+         "span": [
+          5,
+          9
+         ],
+         "lps": [
+          "lp:morph.polite-vol.mashou"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-vol.mashou",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.ichidan/probe",
+     "role": "probe",
+     "prompt_en": "It's two in the morning and you and your flatmate are still playing cards. Casually suggest that you go to bed already.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "もう寝ようよ。",
+     "reading": "もうねようよ",
+     "has_katakana": false,
+     "idiomatic_en": "Come on, let's go to bed.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "もう",
+       "reading": "もう",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.mou.already"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "寝よう",
+       "reading": "ねよう",
+       "span": [
+        2,
+        5
+       ],
+       "lps": [
+        "lp:lex.neru.sleep",
+        "lp:morph.volitional.ichidan"
+       ],
+       "furigana": [
+        [
+         "寝",
+         "ね"
+        ]
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:disc.yo.pressing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        2,
+        5
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.pressing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.mou.already",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.neru.sleep",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "そろそろ寝ようよ。",
+       "reading": "そろそろねようよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"It's about time\". A gentler hint.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "そろそろ",
+         "reading": "そろそろ",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.sorosoro.about-time"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "寝よう",
+         "reading": "ねよう",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.neru.sleep",
+          "lp:morph.volitional.ichidan"
+         ],
+         "furigana": [
+          [
+           "寝",
+           "ね"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:disc.yo.pressing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.sorosoro.about-time"
+       ]
+      },
+      {
+       "japanese": "もう寝ない？",
+       "reading": "もうねない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we go to bed?\" Natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もう",
+         "reading": "もう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.mou.already"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "寝ない",
+         "reading": "ねない",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.neru.sleep",
+          "lp:morph.plain-neg.ichidan"
+         ],
+         "furigana": [
+          [
+           "寝",
+           "ね"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.ichidan/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You were late four times this month. In your diary, in plain style, tell yourself that you'll get up early from next month.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "来月から早く起きよう。",
+     "reading": "らいげつからはやくおきよう",
+     "has_katakana": false,
+     "idiomatic_en": "I'll get up early from next month.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "来月",
+       "reading": "らいげつ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.raigetsu.next-month"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "から",
+       "reading": "から",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:gram.kara.starting-time"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "早く",
+       "reading": "はやく",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.hayaku.early"
+       ],
+       "furigana": [
+        [
+         "早",
+         "はや"
+        ]
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "起きよう",
+       "reading": "おきよう",
+       "span": [
+        6,
+        10
+       ],
+       "lps": [
+        "lp:lex.okiru.get-up",
+        "lp:morph.volitional.ichidan"
+       ],
+       "furigana": [
+        [
+         "起",
+         "お"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        6,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.kara.starting-time",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.hayaku.early",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.okiru.get-up",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.raigetsu.next-month",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "来月から早く起きようと思う。",
+       "reading": "らいげつからはやくおきようとおもう",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"I think I'll get up early\". It sounds like a plan more than a promise.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "来月",
+         "reading": "らいげつ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.raigetsu.next-month"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.kara.starting-time"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "早く",
+         "reading": "はやく",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.hayaku.early"
+         ],
+         "furigana": [
+          [
+           "早",
+           "はや"
+          ]
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "起きよう",
+         "reading": "おきよう",
+         "span": [
+          6,
+          10
+         ],
+         "lps": [
+          "lp:lex.okiru.get-up",
+          "lp:morph.volitional.ichidan"
+         ],
+         "furigana": [
+          [
+           "起",
+           "お"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "と",
+         "reading": "と",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.to-omou.think"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "思う",
+         "reading": "おもう",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.omou.think"
+         ],
+         "furigana": [
+          [
+           "思",
+           "おも"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to-omou.think",
+        "lp:lex.omou.think"
+       ]
+      },
+      {
+       "japanese": "来月から早く起きる。",
+       "reading": "らいげつからはやくおきる",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "A flat statement. Correct, but the note to yourself is gone.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "来月",
+         "reading": "らいげつ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.raigetsu.next-month"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.kara.starting-time"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "早く",
+         "reading": "はやく",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.hayaku.early"
+         ],
+         "furigana": [
+          [
+           "早",
+           "はや"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "起きる",
+         "reading": "おきる",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.okiru.get-up",
+          "lp:morph.dict.ichidan"
+         ],
+         "furigana": [
+          [
+           "起",
+           "お"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.dict.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.volitional.ichidan/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "It's a summer evening, and you can hear buzzing outside. Casually suggest to your friend that you close the door, because mosquitoes will get in.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "蚊が入るから、ドアを閉めよう。",
+     "reading": "かがはいるからどあをしめよう",
+     "has_katakana": true,
+     "idiomatic_en": "Let's close the door, or the mosquitoes will get in.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "蚊",
+       "reading": "か",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.ka.mosquito"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        1,
+        2
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "入る",
+       "reading": "はいる",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:lex.hairu.go-in",
+        "lp:morph.dict.godan"
+       ],
+       "furigana": [
+        [
+         "入",
+         "はい"
+        ]
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "から",
+       "reading": "から",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:gram.kara.because"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "ドア",
+       "reading": "どあ",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:lex.doa.door"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "閉めよう",
+       "reading": "しめよう",
+       "span": [
+        10,
+        14
+       ],
+       "lps": [
+        "lp:lex.shimeru.close-something",
+        "lp:morph.volitional.ichidan"
+       ],
+       "furigana": [
+        [
+         "閉",
+         "し"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        10,
+        14
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.kara.because",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.doa.door",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:lex.hairu.go-in",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:lex.ka.mosquito",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shimeru.close-something",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.dict.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "蚊が入るし、ドアを閉めよう。",
+       "reading": "かがはいるしどあをしめよう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "し gives the mosquitoes as one reason among others.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "蚊",
+         "reading": "か",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ka.mosquito"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "入る",
+         "reading": "はいる",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.hairu.go-in",
+          "lp:morph.dict.godan"
+         ],
+         "furigana": [
+          [
+           "入",
+           "はい"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "し",
+         "reading": "し",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.shi.and-besides"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "ドア",
+         "reading": "どあ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.doa.door"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "閉めよう",
+         "reading": "しめよう",
+         "span": [
+          9,
+          13
+         ],
+         "lps": [
+          "lp:lex.shimeru.close-something",
+          "lp:morph.volitional.ichidan"
+         ],
+         "furigana": [
+          [
+           "閉",
+           "し"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.shi.and-besides"
+       ]
+      },
+      {
+       "japanese": "蚊が入るから、ドアを閉めない？",
+       "reading": "かがはいるからどあをしめない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Why don't we close it?\" Natural, but a different form.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "蚊",
+         "reading": "か",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ka.mosquito"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "入る",
+         "reading": "はいる",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.hairu.go-in",
+          "lp:morph.dict.godan"
+         ],
+         "furigana": [
+          [
+           "入",
+           "はい"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:gram.kara.because"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "ドア",
+         "reading": "どあ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.doa.door"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "閉めない",
+         "reading": "しめない",
+         "span": [
+          10,
+          14
+         ],
+         "lps": [
+          "lp:lex.shimeru.close-something",
+          "lp:morph.plain-neg.ichidan"
+         ],
+         "furigana": [
+          [
+           "閉",
+           "し"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-neg.ichidan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "ここで降ろう。",
+     "reading": "ここでおろう",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.volitional.ichidan/intro",
+     "confused_with": "lp:morph.volitional.godan",
+     "blame_lp_id": "lp:morph.volitional.ichidan",
+     "fails_lps": [
+      "lp:morph.volitional.ichidan"
+     ],
+     "why": "降りる is a る-verb, so る drops out and よう follows.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "蚊が入るから、ドアを閉めるよう。",
+     "reading": "かがはいるからどあをしめるよう",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.volitional.ichidan/delayed_2",
+     "confused_with": "lp:morph.dict.ichidan",
+     "blame_lp_id": "lp:morph.volitional.ichidan",
+     "fails_lps": [
+      "lp:morph.volitional.ichidan"
+     ],
+     "why": "る has to go before よう.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "もう寝たいよ。",
+     "reading": "もうねたいよ",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b3.morph.volitional.ichidan/probe",
+     "confused_with": "lp:morph.chain.desiderative-tai",
+     "blame_lp_id": "lp:morph.volitional.ichidan",
+     "fails_lps": [
+      "lp:morph.volitional.ichidan"
+     ],
+     "why": "Says that you're longing for bed, and doesn't suggest it to your flatmate.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "蚊が入るから、ドアを開けよう。",
+     "reading": "かがはいるからどあをあけよう",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b3.morph.volitional.ichidan/delayed_2",
+     "confused_with": "lp:lex.akeru.open-something",
+     "blame_lp_id": "lp:lex.shimeru.close-something",
+     "fails_lps": [
+      "lp:lex.shimeru.close-something"
+     ],
+     "why": "Suggests opening the door, which would let them in.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:morph.na-adj.adverbial-ni",
+   "kind": "morphology_rule",
+   "domain": "grammar",
+   "band": "N4",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "に (adverbializer).yaml",
+    "sha256": "cf2d05ca1931f0e87fdea97e1ad22930486b8e1bd9cedeb6c758e28c299e3bf7",
+    "legacy_band": "N4",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Describing how something is done, as opposed to describing a noun.",
+    "contrast_axis": "morphological",
+    "target_choice_tag": "na_adjective_describes_how",
+    "default_or_distractor_tags": [
+     "i_adjective_ku",
+     "attributive_na",
+     "linking_de"
+    ],
+    "falsifiable_criterion": "ku_or_na_or_de_comes_before_the_verb"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.na-adj.attributive"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.i-adj.adv-ku",
+     "relation": "false_friend",
+     "axis": "adjective_class"
+    },
+    {
+     "lp": "lp:morph.na-adj.attributive",
+     "relation": "false_friend",
+     "axis": "before_a_verb_versus_before_a_noun"
+    },
+    {
+     "lp": "lp:morph.na-adj.te-de",
+     "relation": "false_friend",
+     "axis": "manner_versus_linking"
+    },
+    {
+     "lp": "lp:gram.ni.result-of-change",
+     "relation": "morphological_syncretism",
+     "axis": "manner_versus_end_result"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:na_adj:adv"
+   ],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "ADJ",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "NI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "ACTION",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs an action to describe."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "A な-adjective describes a noun with な and an action with に: 静かな部屋, but 静かに話す. English often adds -ly for this. い-adjectives use く instead, so check which kind you have: きれい and 嫌い look like い-adjectives but are な-adjectives.",
+    "author_id": "curator-b4 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b3.morph.na-adj.adverbial-ni/intro",
+     "role": "intro",
+     "prompt_en": "You're in a library and your friend is telling you about the weekend at full volume. Casually ask them to talk more quietly.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "もっと静かに話して。",
+     "reading": "もっとしずかにはなして",
+     "has_katakana": false,
+     "idiomatic_en": "Talk more quietly.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "もっと",
+       "reading": "もっと",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.motto.more"
+       ]
+      },
+      {
+       "slot": "ADJ",
+       "text": "静か",
+       "reading": "しずか",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.shizuka.quiet"
+       ],
+       "furigana": [
+        [
+         "静",
+         "しず"
+        ]
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:morph.na-adj.adverbial-ni"
+       ]
+      },
+      {
+       "slot": "ACTION",
+       "text": "話し",
+       "reading": "はなし",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.hanasu.speak",
+        "lp:morph.te-form.godan-su"
+       ],
+       "furigana": [
+        [
+         "話",
+         "はな"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "て",
+       "reading": "て",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:gram.te.casual-request"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ADJ",
+       "span_kind": "continuous",
+       "slots": [
+        "ADJ"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        5,
+        6
+       ]
+      },
+      {
+       "role": "ACTION",
+       "span_kind": "continuous",
+       "slots": [
+        "ACTION"
+       ],
+       "span": [
+        6,
+        8
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.te.casual-request",
+       "delivery": "on_screen_gloss",
+       "source": "batch0"
+      },
+      {
+       "lp": "lp:lex.hanasu.speak",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      },
+      {
+       "lp": "lp:lex.motto.more",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.shizuka.quiet",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-su",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "もっと小さい声で話して。",
+       "reading": "もっとちいさいこえではなして",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"In a smaller voice\". Natural, but it uses a noun and で.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もっと",
+         "reading": "もっと",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.motto.more"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "小さい",
+         "reading": "ちいさい",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.chiisai.small"
+         ],
+         "furigana": [
+          [
+           "小",
+           "ちい"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "声",
+         "reading": "こえ",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.koe.voice"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.de.means-instrument"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "話し",
+         "reading": "はなし",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.hanasu.speak",
+          "lp:morph.te-form.godan-su"
+         ],
+         "furigana": [
+          [
+           "話",
+           "はな"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.te.casual-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.de.means-instrument",
+        "lp:lex.chiisai.small",
+        "lp:lex.koe.voice"
+       ]
+      },
+      {
+       "japanese": "もっと静かに話してください。",
+       "reading": "もっとしずかにはなしてください",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "もっと",
+         "reading": "もっと",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.motto.more"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "静か",
+         "reading": "しずか",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.shizuka.quiet"
+         ],
+         "furigana": [
+          [
+           "静",
+           "しず"
+          ]
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "話し",
+         "reading": "はなし",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.hanasu.speak",
+          "lp:morph.te-form.godan-su"
+         ],
+         "furigana": [
+          [
+           "話",
+           "はな"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ください",
+         "reading": "ください",
+         "span": [
+          9,
+          13
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.na-adj.adverbial-ni/probe",
+     "role": "probe",
+     "prompt_en": "A colleague dreads the forms at the town hall. Politely tell them that the person at reception kindly showed you how to do it.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "受付の人が親切に教えてくれました。",
+     "reading": "うけつけのひとがしんせつにおしえてくれました",
+     "has_katakana": false,
+     "idiomatic_en": "The person at reception kindly showed me how.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "受付",
+       "reading": "うけつけ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.uketsuke.reception"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "人",
+       "reading": "ひと",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:lex.hito.person"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "ADJ",
+       "text": "親切",
+       "reading": "しんせつ",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:lex.shinsetsu.kind-helpful"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:morph.na-adj.adverbial-ni"
+       ]
+      },
+      {
+       "slot": "ACTION",
+       "text": "教え",
+       "reading": "おしえ",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.oshieru.teach",
+        "lp:morph.te-form.ichidan"
+       ],
+       "furigana": [
+        [
+         "教",
+         "おし"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "て",
+       "reading": "て",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:gram.te-kureru.favour"
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "くれ",
+       "reading": "くれ",
+       "span": [
+        11,
+        13
+       ],
+       "lps": [
+        "lp:gram.te-kureru.favour",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      },
+      {
+       "slot": "S10",
+       "text": "ました",
+       "reading": "ました",
+       "span": [
+        13,
+        16
+       ],
+       "lps": [
+        "lp:morph.polite-past.mashita"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ADJ",
+       "span_kind": "continuous",
+       "slots": [
+        "ADJ"
+       ],
+       "span": [
+        5,
+        7
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        7,
+        8
+       ]
+      },
+      {
+       "role": "ACTION",
+       "span_kind": "continuous",
+       "slots": [
+        "ACTION"
+       ],
+       "span": [
+        8,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.te-kureru.favour",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.hito.person",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.oshieru.teach",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.shinsetsu.kind-helpful",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.uketsuke.reception",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-past.mashita",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_pack"
+      },
+      {
+       "lp": "lp:morph.te-form.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "受付の人が丁寧に教えてくれました。",
+       "reading": "うけつけのひとがていねいにおしえてくれました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Carefully\" or \"politely\". It praises the explanation a bit more than the person.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "受付",
+         "reading": "うけつけ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.uketsuke.reception"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "人",
+         "reading": "ひと",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.hito.person"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "丁寧",
+         "reading": "ていねい",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.teinei.polite-careful"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "教え",
+         "reading": "おしえ",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.oshieru.teach",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "教",
+           "おし"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.te-kureru.favour"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "くれ",
+         "reading": "くれ",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:gram.te-kureru.favour",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.teinei.polite-careful"
+       ]
+      },
+      {
+       "japanese": "受付の人が親切に教えてくれたよ。",
+       "reading": "うけつけのひとがしんせつにおしえてくれたよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_register_missed",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Plain style. The prompt asks for polite.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "受付",
+         "reading": "うけつけ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.uketsuke.reception"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "人",
+         "reading": "ひと",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.hito.person"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "親切",
+         "reading": "しんせつ",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.shinsetsu.kind-helpful"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "教え",
+         "reading": "おしえ",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.oshieru.teach",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "教",
+           "おし"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.te-kureru.favour"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "くれた",
+         "reading": "くれた",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:gram.te-kureru.favour",
+          "lp:morph.plain-past.ichidan"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:disc.yo.informing",
+        "lp:morph.plain-past.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.na-adj.adverbial-ni/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're writing a factory report in plain style. Say that the new machine lines up the boxes accurately.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "新しい機械は箱を正確に並べる。",
+     "reading": "あたらしいきかいははこをせいかくにならべる",
+     "has_katakana": false,
+     "idiomatic_en": "The new machine lines up the boxes accurately.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "新しい",
+       "reading": "あたらしい",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.atarashii.new"
+       ],
+       "furigana": [
+        [
+         "新",
+         "あたら"
+        ]
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "機械",
+       "reading": "きかい",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.kikai.machine"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "箱",
+       "reading": "はこ",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:lex.hako.box"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "ADJ",
+       "text": "正確",
+       "reading": "せいかく",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.seikaku.accurate"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:morph.na-adj.adverbial-ni"
+       ]
+      },
+      {
+       "slot": "ACTION",
+       "text": "並べる",
+       "reading": "ならべる",
+       "span": [
+        11,
+        14
+       ],
+       "lps": [
+        "lp:lex.naraberu.line-up",
+        "lp:morph.dict.ichidan"
+       ],
+       "furigana": [
+        [
+         "並",
+         "なら"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ADJ",
+       "span_kind": "continuous",
+       "slots": [
+        "ADJ"
+       ],
+       "span": [
+        8,
+        10
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        10,
+        11
+       ]
+      },
+      {
+       "role": "ACTION",
+       "span_kind": "continuous",
+       "slots": [
+        "ACTION"
+       ],
+       "span": [
+        11,
+        14
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.atarashii.new",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.hako.box",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:lex.kikai.machine",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.naraberu.line-up",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.seikaku.accurate",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:morph.dict.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "新しい機械は箱をきれいに並べる。",
+       "reading": "あたらしいきかいははこをきれいにならべる",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Neatly\". Fine if looks matter more than precision.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "新しい",
+         "reading": "あたらしい",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.atarashii.new"
+         ],
+         "furigana": [
+          [
+           "新",
+           "あたら"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "機械",
+         "reading": "きかい",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.kikai.machine"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "箱",
+         "reading": "はこ",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.hako.box"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "きれい",
+         "reading": "きれい",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.kirei.clean"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "並べる",
+         "reading": "ならべる",
+         "span": [
+          12,
+          15
+         ],
+         "lps": [
+          "lp:lex.naraberu.line-up",
+          "lp:morph.dict.ichidan"
+         ],
+         "furigana": [
+          [
+           "並",
+           "なら"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.kirei.clean"
+       ]
+      },
+      {
+       "japanese": "新しい機械は箱を正確に並べます。",
+       "reading": "あたらしいきかいははこをせいかくにならべます",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "新しい",
+         "reading": "あたらしい",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.atarashii.new"
+         ],
+         "furigana": [
+          [
+           "新",
+           "あたら"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "機械",
+         "reading": "きかい",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.kikai.machine"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "箱",
+         "reading": "はこ",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.hako.box"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "正確",
+         "reading": "せいかく",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.seikaku.accurate"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "並べ",
+         "reading": "ならべ",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.naraberu.line-up",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "furigana": [
+          [
+           "並",
+           "なら"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-nonpast.ichidan",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.morph.na-adj.adverbial-ni/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "Your friend is about to throw out a bicycle with a loose chain. Casually say that you can fix this bicycle easily.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "この自転車、簡単に直せるよ。",
+     "reading": "このじてんしゃかんたんになおせるよ",
+     "has_katakana": false,
+     "idiomatic_en": "I can fix this bike easily.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "この",
+       "reading": "この",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kono.this"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "自転車",
+       "reading": "じてんしゃ",
+       "span": [
+        2,
+        5
+       ],
+       "lps": [
+        "lp:lex.jitensha.bicycle"
+       ]
+      },
+      {
+       "slot": "ADJ",
+       "text": "簡単",
+       "reading": "かんたん",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.kantan.easy"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:morph.na-adj.adverbial-ni"
+       ]
+      },
+      {
+       "slot": "ACTION",
+       "text": "直せる",
+       "reading": "なおせる",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:lex.naosu.fix",
+        "lp:morph.potential.godan"
+       ],
+       "furigana": [
+        [
+         "直",
+         "なお"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ADJ",
+       "span_kind": "continuous",
+       "slots": [
+        "ADJ"
+       ],
+       "span": [
+        6,
+        8
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        8,
+        9
+       ]
+      },
+      {
+       "role": "ACTION",
+       "span_kind": "continuous",
+       "slots": [
+        "ACTION"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      },
+      {
+       "lp": "lp:lex.jitensha.bicycle",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:lex.kantan.easy",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.kono.this",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.naosu.fix",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.potential.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch2"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "この自転車、楽に直せるよ。",
+       "reading": "このじてんしゃらくになおせるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Without any effort\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "自転車",
+         "reading": "じてんしゃ",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.jitensha.bicycle"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "楽",
+         "reading": "らく",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.raku.easy"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "直せる",
+         "reading": "なおせる",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.naosu.fix",
+          "lp:morph.potential.godan"
+         ],
+         "furigana": [
+          [
+           "直",
+           "なお"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.raku.easy"
+       ]
+      },
+      {
+       "japanese": "この自転車、簡単に直せますよ。",
+       "reading": "このじてんしゃかんたんになおせますよ",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "自転車",
+         "reading": "じてんしゃ",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:lex.jitensha.bicycle"
+         ]
+        },
+        {
+         "slot": "ADJ",
+         "text": "簡単",
+         "reading": "かんたん",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kantan.easy"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:morph.na-adj.adverbial-ni"
+         ]
+        },
+        {
+         "slot": "ACTION",
+         "text": "直せ",
+         "reading": "なおせ",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.naosu.fix",
+          "lp:morph.potential.godan",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "furigana": [
+          [
+           "直",
+           "なお"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-nonpast.ichidan",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "もっと静かく話して。",
+     "reading": "もっとしずかくはなして",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.na-adj.adverbial-ni/intro",
+     "confused_with": "lp:morph.i-adj.adv-ku",
+     "blame_lp_id": "lp:morph.na-adj.adverbial-ni",
+     "fails_lps": [
+      "lp:morph.na-adj.adverbial-ni"
+     ],
+     "why": "く is for い-adjectives. 静か takes に.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "もっと静かな話して。",
+     "reading": "もっとしずかなはなして",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.na-adj.adverbial-ni/intro",
+     "confused_with": "lp:morph.na-adj.attributive",
+     "blame_lp_id": "lp:morph.na-adj.adverbial-ni",
+     "fails_lps": [
+      "lp:morph.na-adj.adverbial-ni"
+     ],
+     "why": "な goes before a noun, not before an action.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "新しい機械は箱を正確で並べる。",
+     "reading": "あたらしいきかいははこをせいかくでならべる",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.morph.na-adj.adverbial-ni/delayed_1",
+     "confused_with": "lp:morph.na-adj.te-de",
+     "blame_lp_id": "lp:morph.na-adj.adverbial-ni",
+     "fails_lps": [
+      "lp:morph.na-adj.adverbial-ni"
+     ],
+     "why": "で links two descriptions. To say how it's done, use に.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "受付の人は親切に教えてくれませんでした。",
+     "reading": "うけつけのひとはしんせつにおしえてくれませんでした",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b3.morph.na-adj.adverbial-ni/probe",
+     "confused_with": "lp:morph.polite-neg-past.masendeshita",
+     "blame_lp_id": "lp:morph.polite-neg-past.masendeshita",
+     "fails_lps": [
+      "lp:morph.polite-neg-past.masendeshita"
+     ],
+     "why": "Says that the person didn't show you.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.ni.result-of-change",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N4",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "に (adverbializer).yaml",
+    "sha256": "cf2d05ca1931f0e87fdea97e1ad22930486b8e1bd9cedeb6c758e28c299e3bf7",
+    "legacy_band": "N4",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "What something ends up as, as opposed to how much of it or by what means.",
+    "contrast_axis": "syntactic",
+    "target_choice_tag": "noun_marks_the_end_result_of_an_action",
+    "default_or_distractor_tags": [
+     "amount_without_ni",
+     "means_de",
+     "object_wo"
+    ],
+    "falsifiable_criterion": "de_or_wo_or_nothing_follows_the_result"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.na-adj.adverbial-ni",
+       "lp:gram.ni.destination"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:morph.na-adj.adverbial-ni",
+     "relation": "morphological_syncretism",
+     "axis": "end_result_versus_manner"
+    },
+    {
+     "lp": "lp:gram.ni-suru.make-into",
+     "relation": "morphological_syncretism",
+     "axis": "other_verbs_versus_suru"
+    },
+    {
+     "lp": "lp:gram.de.means-instrument",
+     "relation": "false_friend",
+     "axis": "result_versus_means"
+    },
+    {
+     "lp": "lp:gram.ni.destination",
+     "relation": "homophone",
+     "axis": "result_versus_place"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [
+    "morph:particles:ni_result"
+   ],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "RESULT",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "NI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "VERB",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs the verb that brings the result about."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "に can mark what something ends up as. It works with verbs that cut, divide, arrange, dye or translate: 半分に切る is \"cut in half\", and 三つに分ける is \"divide into three\". Think of に as an arrow pointing at the result. Leave it out and the meaning shifts: 半分切る can mean that you cut only half of it.",
+    "author_id": "curator-b4 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b3.gram.ni.result-of-change/intro",
+     "role": "intro",
+     "prompt_en": "The watermelon at the greengrocer's won't fit in your bag. Politely ask the shopkeeper to cut it in half.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "すいかを半分に切ってください。",
+     "reading": "すいかをはんぶんにきってください",
+     "has_katakana": false,
+     "idiomatic_en": "Please cut the watermelon in half.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "すいか",
+       "reading": "すいか",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.suika.watermelon"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "半分",
+       "reading": "はんぶん",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.hanbun.half"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.ni.result-of-change"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "切っ",
+       "reading": "きっ",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:lex.kiru.cut",
+        "lp:morph.te-form.godan-u-tsu-ru"
+       ],
+       "furigana": [
+        [
+         "切",
+         "き"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "て",
+       "reading": "て",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "ください",
+       "reading": "ください",
+       "span": [
+        10,
+        14
+       ],
+       "lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESULT",
+       "span_kind": "continuous",
+       "slots": [
+        "RESULT"
+       ],
+       "span": [
+        4,
+        6
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        6,
+        7
+       ]
+      },
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        7,
+        9
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.te-kudasai.polite-request",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.hanbun.half",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.kiru.cut",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.suika.watermelon",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-u-tsu-ru",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "すいかを二つに切ってください。",
+       "reading": "すいかをふたつにきってください",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"In two\". Just as natural.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "すいか",
+         "reading": "すいか",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.suika.watermelon"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "二つ",
+         "reading": "ふたつ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.futatsu.two"
+         ],
+         "furigana": [
+          [
+           "二",
+           "ふた"
+          ]
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "切っ",
+         "reading": "きっ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.kiru.cut",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "furigana": [
+          [
+           "切",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "ください",
+         "reading": "ください",
+         "span": [
+          10,
+          14
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.futatsu.two"
+       ]
+      },
+      {
+       "japanese": "すいかを半分に切ってもらえますか？",
+       "reading": "すいかをはんぶんにきってもらえますか",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Could you cut it in half?\" A softer way to ask.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "すいか",
+         "reading": "すいか",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.suika.watermelon"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "半分",
+         "reading": "はんぶん",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.hanbun.half"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "切っ",
+         "reading": "きっ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.kiru.cut",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "furigana": [
+          [
+           "切",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "もらえ",
+         "reading": "もらえ",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku",
+          "lp:morph.potential.godan",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          15,
+          16
+         ],
+         "lps": [
+          "lp:gram.ka.question"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.juju.te-morau-itadaku",
+        "lp:gram.ka.question",
+        "lp:morph.polite-nonpast.ichidan",
+        "lp:morph.potential.godan",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.result-of-change/probe",
+     "role": "probe",
+     "prompt_en": "Your boss asks what became of the thank-you letter from the French office. Politely say that you translated the letter into Japanese.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "手紙を日本語に訳しました。",
+     "reading": "てがみをにほんごにやくしました",
+     "has_katakana": false,
+     "idiomatic_en": "I translated the letter into Japanese.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "手紙",
+       "reading": "てがみ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.tegami.letter"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "日本語",
+       "reading": "にほんご",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.nihongo.japanese-language"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.ni.result-of-change"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "訳し",
+       "reading": "やくし",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:lex.yakusu.translate",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "furigana": [
+        [
+         "訳",
+         "やく"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "ました",
+       "reading": "ました",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:morph.polite-past.mashita"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESULT",
+       "span_kind": "continuous",
+       "slots": [
+        "RESULT"
+       ],
+       "span": [
+        3,
+        6
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        6,
+        7
+       ]
+      },
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        7,
+        9
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.nihongo.japanese-language",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.tegami.letter",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.yakusu.translate",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-past.mashita",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "手紙を日本語に翻訳しました。",
+       "reading": "てがみをにほんごにほんやくしました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "A more official word for translating.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "手紙",
+         "reading": "てがみ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tegami.letter"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "日本語",
+         "reading": "にほんご",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.nihongo.japanese-language"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "翻訳し",
+         "reading": "ほんやくし",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.honyaku-suru.translate-formal",
+          "lp:morph.irreg-suru.core"
+         ],
+         "furigana": [
+          [
+           "翻訳",
+           "ほんやく"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.honyaku-suru.translate-formal",
+        "lp:morph.irreg-suru.core"
+       ]
+      },
+      {
+       "japanese": "手紙は日本語に訳しました。",
+       "reading": "てがみはにほんごにやくしました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "は picks up the letter your boss asked about.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "手紙",
+         "reading": "てがみ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tegami.letter"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "日本語",
+         "reading": "にほんご",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.nihongo.japanese-language"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "訳し",
+         "reading": "やくし",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.yakusu.translate",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "訳",
+           "やく"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.wa.topic"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.result-of-change/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're about to take the class photo and everyone is crowding together. Casually tell your classmates to line up in three rows.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "三列に並んで。",
+     "reading": "さんれつにならんで",
+     "has_katakana": false,
+     "idiomatic_en": "Line up in three rows.",
+     "slots": [
+      {
+       "slot": "RESULT",
+       "text": "三列",
+       "reading": "さんれつ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.number-retsu.rows"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.result-of-change"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "並ん",
+       "reading": "ならん",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.narabu.stand-in-line",
+        "lp:morph.te-form.godan-nu-bu-mu"
+       ],
+       "furigana": [
+        [
+         "並",
+         "なら"
+        ]
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.te.casual-request"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESULT",
+       "span_kind": "continuous",
+       "slots": [
+        "RESULT"
+       ],
+       "span": [
+        0,
+        2
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        2,
+        3
+       ]
+      },
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.te.casual-request",
+       "delivery": "on_screen_gloss",
+       "source": "batch0"
+      },
+      {
+       "lp": "lp:lex.narabu.stand-in-line",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.number-retsu.rows",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-nu-bu-mu",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "三列で並んで。",
+       "reading": "さんれつでならんで",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Also heard. It describes how you line up, not the shape you end up in.",
+       "slots": [
+        {
+         "slot": "RESULT",
+         "text": "三列",
+         "reading": "さんれつ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-retsu.rows"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.manner"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "並ん",
+         "reading": "ならん",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.narabu.stand-in-line",
+          "lp:morph.te-form.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "並",
+           "なら"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.te.casual-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.de.manner"
+       ]
+      },
+      {
+       "japanese": "三列に並んでください。",
+       "reading": "さんれつにならんでください",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "RESULT",
+         "text": "三列",
+         "reading": "さんれつ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.number-retsu.rows"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "並ん",
+         "reading": "ならん",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.narabu.stand-in-line",
+          "lp:morph.te-form.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "並",
+           "なら"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "ください",
+         "reading": "ください",
+         "span": [
+          6,
+          10
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.result-of-change/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're writing a company history in plain style. Say that the company divided its employees into four teams.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "会社は社員を四つのチームに分けた。",
+     "reading": "かいしゃはしゃいんをよっつのちーむにわけた",
+     "has_katakana": true,
+     "idiomatic_en": "The company divided its employees into four teams.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "会社",
+       "reading": "かいしゃ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kaisha.company"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "社員",
+       "reading": "しゃいん",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.shain.employee"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "四つ",
+       "reading": "よっつ",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.yottsu.four"
+       ],
+       "furigana": [
+        [
+         "四",
+         "よっ"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "RESULT",
+       "text": "チーム",
+       "reading": "ちーむ",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:lex.chiimu.team"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:gram.ni.result-of-change"
+       ]
+      },
+      {
+       "slot": "VERB",
+       "text": "分けた",
+       "reading": "わけた",
+       "span": [
+        13,
+        16
+       ],
+       "lps": [
+        "lp:lex.wakeru.divide",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "furigana": [
+        [
+         "分",
+         "わ"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESULT",
+       "span_kind": "continuous",
+       "slots": [
+        "RESULT"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        12,
+        13
+       ]
+      },
+      {
+       "role": "VERB",
+       "span_kind": "continuous",
+       "slots": [
+        "VERB"
+       ],
+       "span": [
+        13,
+        16
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.chiimu.team",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:lex.kaisha.company",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.shain.employee",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.wakeru.divide",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.yottsu.four",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "会社は社員を四チームに分けた。",
+       "reading": "かいしゃはしゃいんをよんちーむにわけた",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Shorter, and common in reports.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "会社",
+         "reading": "かいしゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kaisha.company"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "社員",
+         "reading": "しゃいん",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.shain.employee"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "四",
+         "reading": "よん",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.yon.four"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "チーム",
+         "reading": "ちーむ",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.chiimu.team"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "分けた",
+         "reading": "わけた",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:lex.wakeru.divide",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.yon.four"
+       ]
+      },
+      {
+       "japanese": "会社は社員を四つのチームに分けました。",
+       "reading": "かいしゃはしゃいんをよっつのちーむにわけました",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "会社",
+         "reading": "かいしゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kaisha.company"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "社員",
+         "reading": "しゃいん",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.shain.employee"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "四つ",
+         "reading": "よっつ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.yottsu.four"
+         ],
+         "furigana": [
+          [
+           "四",
+           "よっ"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "RESULT",
+         "text": "チーム",
+         "reading": "ちーむ",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.chiimu.team"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.ni.result-of-change"
+         ]
+        },
+        {
+         "slot": "VERB",
+         "text": "分け",
+         "reading": "わけ",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:lex.wakeru.divide",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "furigana": [
+          [
+           "分",
+           "わ"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          15,
+          18
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-past.mashita",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "すいかを半分切ってください。",
+     "reading": "すいかをはんぶんきってください",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_sense",
+     "against": "st:b3.gram.ni.result-of-change/intro",
+     "confused_with": "lp:lex.hanbun.half",
+     "blame_lp_id": "lp:gram.ni.result-of-change",
+     "fails_lps": [
+      "lp:gram.ni.result-of-change"
+     ],
+     "why": "Without に, it can mean \"cut half of the watermelon\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "手紙を日本語で訳しました。",
+     "reading": "てがみをにほんごでやくしました",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b3.gram.ni.result-of-change/probe",
+     "confused_with": "lp:gram.de.means-instrument",
+     "blame_lp_id": "lp:gram.ni.result-of-change",
+     "fails_lps": [
+      "lp:gram.ni.result-of-change"
+     ],
+     "why": "で says which language you used as a tool. The result takes に.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "会社は四つのチームを社員に分けた。",
+     "reading": "かいしゃはよっつのちーむをしゃいんにわけた",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_sense",
+     "against": "st:b3.gram.ni.result-of-change/delayed_2",
+     "confused_with": "lp:gram.ni.recipient",
+     "blame_lp_id": "lp:gram.ni.result-of-change",
+     "fails_lps": [
+      "lp:gram.ni.result-of-change"
+     ],
+     "why": "The wrong way round. It hands four teams out to the employees.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "三列に並ばないで。",
+     "reading": "さんれつにならばないで",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b3.gram.ni.result-of-change/delayed_1",
+     "confused_with": "lp:morph.neg-te.naide",
+     "blame_lp_id": "lp:morph.neg-te.naide",
+     "fails_lps": [
+      "lp:morph.neg-te.naide"
+     ],
+     "why": "Tells them not to line up in three rows.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "すいかを半分に。",
+     "reading": "すいかをはんぶんに",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b3.gram.ni.result-of-change/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:gram.ni.result-of-change",
+     "fails_lps": [
+      "lp:gram.ni.result-of-change"
+     ],
+     "why": "What the shopkeeper should do is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.ni.given-as",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N4",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "に (adverbializer).yaml",
+    "sha256": "cf2d05ca1931f0e87fdea97e1ad22930486b8e1bd9cedeb6c758e28c299e3bf7",
+    "legacy_band": "N4",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "What something is meant as, such as a gift or a thank-you, as opposed to who gets it.",
+    "contrast_axis": "semantic",
+    "target_choice_tag": "noun_says_what_the_action_counts_as",
+    "default_or_distractor_tags": [
+     "role_to_shite",
+     "recipient_ni",
+     "means_de"
+    ],
+    "falsifiable_criterion": "a_receiver_or_object_particle_replaces_ni_or_ni_marks_the_thing_itself"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:gram.wo.direct-object",
+       "lp:gram.ni.recipient"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.to-shite.in-the-role-of",
+     "relation": "near_synonym",
+     "axis": "light_versus_explicit"
+    },
+    {
+     "lp": "lp:gram.ni.recipient",
+     "relation": "homophone",
+     "axis": "meant_as_versus_receiver"
+    },
+    {
+     "lp": "lp:gram.ni.purpose",
+     "relation": "homophone",
+     "axis": "noun_versus_verb_stem"
+    },
+    {
+     "lp": "lp:gram.de.means-instrument",
+     "relation": "false_friend",
+     "axis": "meant_as_versus_means"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "ROLE",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "NI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs the action that the souvenir, thank-you or reference belongs to."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "Some nouns take に to say what an action is meant as: お土産に is \"as a souvenir\", お礼に is \"as a thank-you\", and 参考に is \"for reference\". The thing itself still takes を, and the person who gets it can take a に of their own. として also works, but it's heavier. Only nouns that name a purpose like these fit.",
+    "author_id": "curator-b4 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b3.gram.ni.given-as/intro",
+     "role": "intro",
+     "prompt_en": "You're back from the coast, and a colleague asks what's in the heavy bag. Politely say that you bought salt as a souvenir.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "お土産に塩を買いました。",
+     "reading": "おみやげにしおをかいました",
+     "has_katakana": false,
+     "idiomatic_en": "I bought some salt as a souvenir.",
+     "slots": [
+      {
+       "slot": "ROLE",
+       "text": "お土産",
+       "reading": "おみやげ",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.omiyage.souvenir"
+       ],
+       "furigana": [
+        [
+         "土産",
+         "みやげ"
+        ]
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.ni.given-as"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "塩",
+       "reading": "しお",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:lex.shio.salt"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "買い",
+       "reading": "かい",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.kau.buy",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "furigana": [
+        [
+         "買",
+         "か"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "ました",
+       "reading": "ました",
+       "span": [
+        8,
+        11
+       ],
+       "lps": [
+        "lp:morph.polite-past.mashita"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ROLE",
+       "span_kind": "continuous",
+       "slots": [
+        "ROLE"
+       ],
+       "span": [
+        0,
+        3
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        3,
+        4
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.kau.buy",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.omiyage.souvenir",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shio.salt",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-past.mashita",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "お土産として塩を買いました。",
+       "reading": "おみやげとしてしおをかいました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Heavier and more explicit. Fine, but a different pattern.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "お土産",
+         "reading": "おみやげ",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.omiyage.souvenir"
+         ],
+         "furigana": [
+          [
+           "土産",
+           "みやげ"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "として",
+         "reading": "として",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:gram.to-shite.in-the-role-of"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "塩",
+         "reading": "しお",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.shio.salt"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "買い",
+         "reading": "かい",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.kau.buy",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "買",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to-shite.in-the-role-of"
+       ]
+      },
+      {
+       "japanese": "お土産に塩を買ってきました。",
+       "reading": "おみやげにしおをかってきました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Adds that you brought it back with you. Very natural here.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "お土産",
+         "reading": "おみやげ",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.omiyage.souvenir"
+         ],
+         "furigana": [
+          [
+           "土産",
+           "みやげ"
+          ]
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "塩",
+         "reading": "しお",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:lex.shio.salt"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "買っ",
+         "reading": "かっ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kau.buy",
+          "lp:morph.te-form.godan-u-tsu-ru"
+         ],
+         "furigana": [
+          [
+           "買",
+           "か"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.te-kuru.go-and-do"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "き",
+         "reading": "き",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.te-kuru.go-and-do",
+          "lp:morph.irreg-kuru.core"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.te-kuru.go-and-do",
+        "lp:morph.irreg-kuru.core",
+        "lp:morph.te-form.godan-u-tsu-ru"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.given-as/probe",
+     "role": "probe",
+     "prompt_en": "Your friend has just helped you carry a sofa up five floors. Casually say that you'll treat them to lunch as a thank-you.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "お礼に昼ご飯をおごるよ。",
+     "reading": "おれいにひるごはんをおごるよ",
+     "has_katakana": false,
+     "idiomatic_en": "I'll buy you lunch as a thank-you.",
+     "slots": [
+      {
+       "slot": "ROLE",
+       "text": "お礼",
+       "reading": "おれい",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.orei.thanks"
+       ],
+       "furigana": [
+        [
+         "礼",
+         "れい"
+        ]
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.given-as"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "昼ご飯",
+       "reading": "ひるごはん",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.hirugohan.lunch"
+       ],
+       "furigana": [
+        [
+         "昼",
+         "ひる"
+        ],
+        [
+         "飯",
+         "はん"
+        ]
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "おごる",
+       "reading": "おごる",
+       "span": [
+        7,
+        10
+       ],
+       "lps": [
+        "lp:lex.ogoru.treat-to-meal",
+        "lp:morph.dict.godan"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ROLE",
+       "span_kind": "continuous",
+       "slots": [
+        "ROLE"
+       ],
+       "span": [
+        0,
+        2
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        2,
+        3
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.hirugohan.lunch",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.ogoru.treat-to-meal",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.orei.thanks",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.dict.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "お礼にお昼をおごるよ。",
+       "reading": "おれいにおひるをおごるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Another everyday word for lunch.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "お礼",
+         "reading": "おれい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.orei.thanks"
+         ],
+         "furigana": [
+          [
+           "礼",
+           "れい"
+          ]
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "お昼",
+         "reading": "おひる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.ohiru.lunch"
+         ],
+         "furigana": [
+          [
+           "昼",
+           "ひる"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "おごる",
+         "reading": "おごる",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.ogoru.treat-to-meal",
+          "lp:morph.dict.godan"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.ohiru.lunch"
+       ]
+      },
+      {
+       "japanese": "お礼として昼ご飯をおごるよ。",
+       "reading": "おれいとしてひるごはんをおごるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Heavier, so it sounds a little stiff between friends.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "お礼",
+         "reading": "おれい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.orei.thanks"
+         ],
+         "furigana": [
+          [
+           "礼",
+           "れい"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "として",
+         "reading": "として",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:gram.to-shite.in-the-role-of"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "昼ご飯",
+         "reading": "ひるごはん",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.hirugohan.lunch"
+         ],
+         "furigana": [
+          [
+           "昼",
+           "ひる"
+          ],
+          [
+           "飯",
+           "はん"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "おごる",
+         "reading": "おごる",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.ogoru.treat-to-meal",
+          "lp:morph.dict.godan"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to-shite.in-the-role-of"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.given-as/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're planning this year's summer party. Politely ask a colleague to show you last year's photos for reference.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "参考に、去年の写真を見せてください。",
+     "reading": "さんこうにきょねんのしゃしんをみせてください",
+     "has_katakana": false,
+     "idiomatic_en": "Please show me last year's photos for reference.",
+     "slots": [
+      {
+       "slot": "ROLE",
+       "text": "参考",
+       "reading": "さんこう",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.sankou.reference"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.given-as"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "去年",
+       "reading": "きょねん",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.kyonen.last-year"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "写真",
+       "reading": "しゃしん",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:lex.shashin.photo"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "見せ",
+       "reading": "みせ",
+       "span": [
+        10,
+        12
+       ],
+       "lps": [
+        "lp:lex.miseru.show",
+        "lp:morph.te-form.ichidan"
+       ],
+       "furigana": [
+        [
+         "見",
+         "み"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "て",
+       "reading": "て",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "ください",
+       "reading": "ください",
+       "span": [
+        13,
+        17
+       ],
+       "lps": [
+        "lp:gram.te-kudasai.polite-request"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ROLE",
+       "span_kind": "continuous",
+       "slots": [
+        "ROLE"
+       ],
+       "span": [
+        0,
+        2
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        2,
+        3
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.te-kudasai.polite-request",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.kyonen.last-year",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.miseru.show",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.sankou.reference",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shashin.photo",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "morph_a_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "参考に、去年の写真を見せてもらえますか？",
+       "reading": "さんこうにきょねんのしゃしんをみせてもらえますか",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Could you show me?\" A softer way to ask.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "参考",
+         "reading": "さんこう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sankou.reference"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "去年",
+         "reading": "きょねん",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.kyonen.last-year"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "見せ",
+         "reading": "みせ",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.miseru.show",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "もらえ",
+         "reading": "もらえ",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:gram.juju.te-morau-itadaku",
+          "lp:morph.potential.godan",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          16,
+          18
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        },
+        {
+         "slot": "S11",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          18,
+          19
+         ],
+         "lps": [
+          "lp:gram.ka.question"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.juju.te-morau-itadaku",
+        "lp:gram.ka.question",
+        "lp:morph.polite-nonpast.ichidan",
+        "lp:morph.potential.godan",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      },
+      {
+       "japanese": "参考までに、去年の写真を見せてください。",
+       "reading": "さんこうまでにきょねんのしゃしんをみせてください",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Just for reference\". Polite and modest, but a different pattern.",
+       "slots": [
+        {
+         "slot": "ROLE",
+         "text": "参考",
+         "reading": "さんこう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sankou.reference"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "まで",
+         "reading": "まで",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.made-ni.just-as"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.made-ni.just-as"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "去年",
+         "reading": "きょねん",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kyonen.last-year"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "見せ",
+         "reading": "みせ",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.miseru.show",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "て",
+         "reading": "て",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ください",
+         "reading": "ください",
+         "span": [
+          15,
+          19
+         ],
+         "lps": [
+          "lp:gram.te-kudasai.polite-request"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.made-ni.just-as"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b3.gram.ni.given-as/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're writing in your diary, in plain style. Say that your grandfather gave you a clock as a birthday present.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "誕生日のプレゼントに、祖父が時計をくれた。",
+     "reading": "たんじょうびのぷれぜんとにそふがとけいをくれた",
+     "has_katakana": true,
+     "idiomatic_en": "My grandfather gave me a clock as a birthday present.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "誕生日",
+       "reading": "たんじょうび",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.tanjoubi.birthday"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        3,
+        4
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "ROLE",
+       "text": "プレゼント",
+       "reading": "ぷれぜんと",
+       "span": [
+        4,
+        9
+       ],
+       "lps": [
+        "lp:lex.purezento.present"
+       ]
+      },
+      {
+       "slot": "NI",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.ni.given-as"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "祖父",
+       "reading": "そふ",
+       "span": [
+        11,
+        13
+       ],
+       "lps": [
+        "lp:lex.sofu.my-grandfather"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "時計",
+       "reading": "とけい",
+       "span": [
+        14,
+        16
+       ],
+       "lps": [
+        "lp:lex.tokei.clock"
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        16,
+        17
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "くれた",
+       "reading": "くれた",
+       "span": [
+        17,
+        20
+       ],
+       "lps": [
+        "lp:lex.kureru.give-me",
+        "lp:morph.plain-past.ichidan"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "ROLE",
+       "span_kind": "continuous",
+       "slots": [
+        "ROLE"
+       ],
+       "span": [
+        4,
+        9
+       ]
+      },
+      {
+       "role": "NI",
+       "span_kind": "continuous",
+       "slots": [
+        "NI"
+       ],
+       "span": [
+        9,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "prerequisite",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.kureru.give-me",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.purezento.present",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.sofu.my-grandfather",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.tanjoubi.birthday",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.tokei.clock",
+       "delivery": "on_screen_gloss",
+       "source": "batch2_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "誕生日のプレゼントとして、祖父が時計をくれた。",
+       "reading": "たんじょうびのぷれぜんととしてそふがとけいをくれた",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "Heavier and more explicit. Fine, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "誕生日",
+         "reading": "たんじょうび",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.tanjoubi.birthday"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "ROLE",
+         "text": "プレゼント",
+         "reading": "ぷれぜんと",
+         "span": [
+          4,
+          9
+         ],
+         "lps": [
+          "lp:lex.purezento.present"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "として",
+         "reading": "として",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:gram.to-shite.in-the-role-of"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "祖父",
+         "reading": "そふ",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:lex.sofu.my-grandfather"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          15,
+          16
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "時計",
+         "reading": "とけい",
+         "span": [
+          16,
+          18
+         ],
+         "lps": [
+          "lp:lex.tokei.clock"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          18,
+          19
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "くれた",
+         "reading": "くれた",
+         "span": [
+          19,
+          22
+         ],
+         "lps": [
+          "lp:lex.kureru.give-me",
+          "lp:morph.plain-past.ichidan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.to-shite.in-the-role-of"
+       ]
+      },
+      {
+       "japanese": "誕生日のプレゼントに、祖父が時計をくれました。",
+       "reading": "たんじょうびのぷれぜんとにそふがとけいをくれました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Some people keep a diary in polite style.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "誕生日",
+         "reading": "たんじょうび",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.tanjoubi.birthday"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "ROLE",
+         "text": "プレゼント",
+         "reading": "ぷれぜんと",
+         "span": [
+          4,
+          9
+         ],
+         "lps": [
+          "lp:lex.purezento.present"
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.ni.given-as"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "祖父",
+         "reading": "そふ",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.sofu.my-grandfather"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "時計",
+         "reading": "とけい",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.tokei.clock"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          16,
+          17
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "くれ",
+         "reading": "くれ",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:lex.kureru.give-me",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          19,
+          22
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-past.mashita",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "お土産へ塩を買いました。",
+     "reading": "おみやげへしおをかいました",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b3.gram.ni.given-as/intro",
+     "confused_with": "lp:gram.e.direction",
+     "blame_lp_id": "lp:gram.ni.given-as",
+     "fails_lps": [
+      "lp:gram.ni.given-as"
+     ],
+     "why": "へ points to a place or a person, so the souvenir would be the one getting the salt.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "お土産を塩に買いました。",
+     "reading": "おみやげをしおにかいました",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.gram.ni.given-as/intro",
+     "confused_with": "lp:gram.wo.direct-object",
+     "blame_lp_id": "lp:gram.ni.given-as",
+     "fails_lps": [
+      "lp:gram.ni.given-as"
+     ],
+     "why": "The two particles have swapped places.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "誕生日のプレゼントの、祖父が時計をくれた。",
+     "reading": "たんじょうびのぷれぜんとのそふがとけいをくれた",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b3.gram.ni.given-as/delayed_2",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.ni.given-as",
+     "fails_lps": [
+      "lp:gram.ni.given-as"
+     ],
+     "why": "の ties the present to your grandfather. It takes に.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "お礼に昼ご飯はおごらないよ。",
+     "reading": "おれいにひるごはんはおごらないよ",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b3.gram.ni.given-as/probe",
+     "confused_with": "lp:morph.plain-neg.godan-r",
+     "blame_lp_id": "lp:morph.plain-neg.godan-r",
+     "fails_lps": [
+      "lp:morph.plain-neg.godan-r"
+     ],
+     "why": "Says that you won't buy them lunch.",
+     "expected_target_evidence": "unobserved",
      "expected_blamed_evidence": "unaided_error",
      "expected_view": "not_placed"
     }

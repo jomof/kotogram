@@ -55,7 +55,7 @@ const B1_EXCLUDED_FILE: &str = "い-Adjective[stem] (stem).yaml";
 
 const MORPH_BRIDGE_GRAPH_REF: &str = "data/staged/morph-bridge/lp-graph.json";
 const MORPH_BRIDGE_GRAPH_SHA256: &str =
-    "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd";
+    "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6";
 const MORPH_BRIDGE_SOURCE_CONTENT_SHA256: &str =
     "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19";
 const MORPH_BRIDGE_REVIEW_VERDICTS_SHA256: &str =
@@ -658,7 +658,7 @@ fn batch1_dispositions_manifest_invariants_and_zero_overlap_with_batch0() {
                             MORPH_BRIDGE_REVIEW_VERDICTS_SHA256
                         );
                         assert_eq!(tref.review_report_sha256, MORPH_BRIDGE_REVIEW_REPORT_SHA256);
-                        assert_eq!(tref.prompt_ids.len(), 4);
+                        assert_eq!(tref.prompt_ids.len(), 5);
                         assert!(tref.prompt_ids.contains(&tref.canonical_ba_prompt_id));
                         assert!(tref.formerly_owed);
                     }

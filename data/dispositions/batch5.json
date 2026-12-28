@@ -25,13 +25,29 @@
     "source_content_sha256": "08ab87233fb9bcfc78451a8410eb0feef3d423768bbe21dbee1ef5b7e5f202ab",
     "source_manifest_sha256": "15b0283afb28bf86ea7bc1631858710af4c22e59b3b2cd3cf78697a18ccde771",
     "authorization_scope": "independent_ai_triage_for_staged_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "stage_wave2_promotions": {
+      "applied_by": "stage-wave2",
+      "lease": "lse_252",
+      "fence": 252,
+      "board_seq": 642,
+      "prior_batch5_dispositions_sha256": "9ab77f18cea4b1e3170ddb447806833b9c304164b9e488d13db357513f6b22a5",
+      "promoted_files": [
+        "[な-Adjective]に (adverbial form).yaml"
+      ],
+      "target_lp_id": "lp:morph.na-adj.adverbial-ni",
+      "merged_into_graph_ref": "data/staged/batch3/lp-graph.json",
+      "staged_target_graph_sha256": "dc8af73c28ae68e1a49ef2aa0202b63a9420fdf068ede5697de46b0e61d06019",
+      "staged_target_content_sha256": "5c10763b7e22d6521022f7f57039fac1e04b10d6fd27171fc378869d980b5102",
+      "remaining_quarantined_files": [],
+      "prose_characters_edited": 0
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 24,
-    "quarantined": 1,
+    "audited_dispositions": 25,
+    "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
@@ -54,13 +70,13 @@
     "counts_by_disposition_accepted": {
       "imported": 17,
       "split_imported": 6,
-      "merged_into": 1,
+      "merged_into": 2,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 0,
       "split_imported": 0,
-      "merged_into": 1,
+      "merged_into": 0,
       "excluded_redundant": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 5 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 5). Under strict Option A, 24/25 zero-defect files are accepted (17 imported, 6 split_imported -> 30 LPs / 120 sentences, plus 1 merged_into てもかまわない resolving to data/staged/batch2/lp-graph.json lp:gram.te-mo-kamawanai.dont-mind under ruling #4 with 0 new co-staging). 1/25 file ([な-Adjective]に (adverbial form).yaml) is honestly quarantined citing review-b5-fixes (#359, lse_134): its accepted target lp:morph.na-adj.adverbial-ni sits under quarantined_file_lps in data/staged/batch3/content.json and is absent from data/staged/batch3/lp-graph.json while parent に (adverbializer).yaml owes lp:gram.ni.purpose."
@@ -74,7 +90,7 @@
       "jlpt": "N5",
       "disposition": "merged_into",
       "merged_into_lp_id": "lp:morph.na-adj.adverbial-ni",
-      "merged_into_graph_ref": null,
+      "merged_into_graph_ref": "data/staged/batch3/lp-graph.json",
       "merge": {
         "target_lp": "lp:morph.na-adj.adverbial-ni",
         "target_pack": "curator-b3-fix/batch3-content-v2.json",
@@ -101,10 +117,10 @@
         "covers_whole_table": true,
         "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
       },
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b5-fixes (#359, lse_134): merged_into target lp:morph.na-adj.adverbial-ni sits under quarantined_file_lps in data/staged/batch3/content.json and is absent from data/staged/batch3/lp-graph.json because parent file に (adverbializer).yaml is quarantined awaiting owed_descendant_lp_ids ['lp:gram.ni.purpose']; zero defects in Batch 5.",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
       "owed_descendant_lp_ids": [],
       "covered_by_files": [],
@@ -122,7 +138,35 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:morph.na-adj.adverbial-ni",
+          "pack": "batch3",
+          "graph_ref": "data/staged/batch3/lp-graph.json",
+          "graph_sha256": "dc8af73c28ae68e1a49ef2aa0202b63a9420fdf068ede5697de46b0e61d06019",
+          "content_ref": "data/staged/batch3/content.json",
+          "content_sha256": "5c10763b7e22d6521022f7f57039fac1e04b10d6fd27171fc378869d980b5102",
+          "lp_canonical_sha256": "5e23099ca4f39ae95f5a874e79499843a83123a99132abb86468df6bf8dd8a82",
+          "source_content_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
+          "author_ids": [
+            "curator-b4",
+            "curator-b3-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b3-fixes",
+          "review_lease": "lse_98",
+          "review_fence": 98,
+          "review_verdicts_sha256": "ccfcf693040254dafc773930b2a410a34cb77955d016a5647655782a18a6b777",
+          "review_report_sha256": "98ebdf6ae5c60d0af243f0b406c87400307d58a1446e3a8d3414388c8d6b0d86",
+          "prompt_ids": [
+            "st:b3.morph.na-adj.adverbial-ni/delayed_1",
+            "st:b3.morph.na-adj.adverbial-ni/delayed_2",
+            "st:b3.morph.na-adj.adverbial-ni/intro",
+            "st:b3.morph.na-adj.adverbial-ni/probe"
+          ]
+        }
+      ]
     },
     {
       "file": "い-Adjective[かった] (past tense).yaml",
@@ -175,7 +219,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "ちょっと (adverb).yaml",
@@ -213,7 +258,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "とても (very・extremely).yaml",
@@ -258,7 +304,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "もっと (degree).yaml",
@@ -294,7 +341,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "で (by time).yaml",
@@ -332,7 +380,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "だいたい (in the first place).yaml",
@@ -368,7 +417,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "だいたい (approximation).yaml",
@@ -404,7 +454,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "さ (nominalizer).yaml",
@@ -467,7 +518,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "で (for).yaml",
@@ -512,7 +564,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "さ (interjection).yaml",
@@ -550,7 +603,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "てもかまわない (no objection).yaml",
@@ -621,7 +675,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "さ (casual assertion).yaml",
@@ -657,7 +712,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "さ (casual emphasis).yaml",
@@ -695,7 +751,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "さ (filler).yaml",
@@ -731,7 +788,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "抜く (do completely).yaml",
@@ -767,7 +825,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "活かす (to make good use of).yaml",
@@ -812,7 +871,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "〜だけあって・〜だけに・〜だけのことはある (as expected・precisely because).yaml",
@@ -852,7 +912,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "てはいられない (cannot afford to).yaml",
@@ -888,7 +949,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "に反して (contrary to).yaml",
@@ -924,7 +986,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "に堪えない (unbearable).yaml",
@@ -962,7 +1025,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "に足りない (not worthy or sufficient).yaml",
@@ -998,7 +1062,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "を踏まえて (based on).yaml",
@@ -1034,7 +1099,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "びる (to seem like).yaml",
@@ -1070,7 +1136,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "まくる (excessive action).yaml",
@@ -1106,7 +1173,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     }
   ]
 }

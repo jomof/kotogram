@@ -89,26 +89,39 @@ manifests.
 ## Staged batches
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
-digests across all committed `batch*.json` manifests. Combined across `batch0.json`–`batch9.json`:
-`250` legacy files dispositioned (`234/1,374` audited, `16` quarantined, `1` approved exclusion ->
-`required_import_total: 1,373`, `strict_imported_complete: 0`, `47` split sources; `0.59/5.00` Row 1
-preview when independently verified).
+digests across all committed `batch*.json` manifests. Combined across all `16` manifests
+(`batch0.json`–`batch11.json`, `batch22.json`, `batch29.json`, `batch38.json`, `batch46.json`):
+`400` legacy files dispositioned (`388/1,374` audited, `12` quarantined, `1` approved exclusion ->
+`required_import_total: 1,373`, `strict_imported_complete: 0`, `78` split sources; `0.98/5.00` Row 1
+preview when independently verified), paired with `25` staged packs (`582` raw / `564` unique LPs,
+`2,288` prompts).
 
-- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`112`
-  accepted, `13` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`), with
-  Batch 1 `Verb[えば]` resolved against `data/staged/morph-bridge/` and Batch 2 `です` resolved
-  against `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`).
-- **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files staged under
-  strict Option A and Principal Ruling D13 (`122` accepted: `24` in `batch5`, `25` in `batch6`, `25`
-  in `batch7`, `25` in `batch8`, `23` in `batch9`; `3` quarantined strictly on external
-  `owed_descendant_lp_ids` or blocked merge target: `1` in `batch5` and `2` `する` files in
-  `batch9`). `batch6.json` (`28` LPs) stages `lp:disc.datte.excuse` and `lp:gram.demo.any-at-all`
-  (clearing `だって (because・since).yaml` against `data/staged/batch7/lp-graph.json`); `batch7.json`
-  (`25` file-descendant LPs plus standalone `lp:gram.datte.echo-disbelief` = `26` staged LPs) pins
-  `だって (but, however).yaml` `merged_into_graph_ref` to `data/staged/batch6/lp-graph.json` and
-  co-stages `Verb[ておく・とく]` (`lp:morph.contraction.teku-toku`) alongside Batch 8
-  `lp:gram.te-oku.preparatory`; `batch8.json` (`24` LPs) accepts `何でも (anything・everything).yaml`
-  against `data/staged/batch6/lp-graph.json` (`lp:gram.demo.any-at-all`, preserving the D13
-  `'everything'` waiver); `batch9.json` (`23` LPs) accepts `代わりに (instead of・in exchange for).yaml`
-  under D13 §2.2 `DEC-1` (concurred by `review-b9-fixes`) and preserves the two accepted `する`
-  descendants under `quarantined_file_lps` in `content.json` (excluded from `lp-graph.json`).
+- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`115`
+  accepted, `10` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
+  Batch 1 `Verb[えば]` resolves against `data/staged/morph-bridge/`, Batch 2 `です` resolves against
+  `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`), and Batch 3
+  (`21` accepted, `4` quarantined, `29` staged LPs / `116` prompts) includes promoted `Verb[よう]`
+  (against the `morph-bridge` volitional addon), `に (adverbializer)` (against `batch22`
+  `lp:gram.ni.purpose`), and `も〜ば〜も` (against `batch2`, `batch29`, and `batch46`).
+- **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files (`123`
+  accepted: `25` in `batch5`, `25` in `batch6`, `25` in `batch7`, `25` in `batch8`, `23` in
+  `batch9`; `2` `する` files quarantined in `batch9` on external `owed_descendant_lp_ids`). Batch 5
+  `[な-Adjective]に` resolves against `data/staged/batch3/lp-graph.json`
+  (`lp:morph.na-adj.adverbial-ni`). `batch6.json` (`28` LPs) stages `lp:disc.datte.excuse` and
+  `lp:gram.demo.any-at-all` (clearing `だって (because・since).yaml` against
+  `data/staged/batch7/lp-graph.json`); `batch7.json` (`25` file-descendant LPs plus standalone
+  `lp:gram.datte.echo-disbelief` = `26` staged LPs) pins `だって (but, however).yaml`
+  `merged_into_graph_ref` to `data/staged/batch6/lp-graph.json` and co-stages `Verb[ておく・とく]`
+  (`lp:morph.contraction.teku-toku`) alongside Batch 8 `lp:gram.te-oku.preparatory`; `batch8.json`
+  (`24` LPs) accepts `何でも (anything・everything).yaml` against `data/staged/batch6/lp-graph.json`
+  (`lp:gram.demo.any-at-all`, preserving the D13 `'everything'` waiver); `batch9.json` (`23` LPs)
+  accepts `代わりに (instead of・in exchange for).yaml` under D13 §2.2 `DEC-1` (concurred by
+  `review-b9-fixes`), preserves the two accepted `する` descendants under `quarantined_file_lps` in
+  `content.json` (excluded from `lp-graph.json`), and normalizes `lp:gram.sai.on-the-occasion` to
+  `lp:gram.sai-ni.when-formal` under D13 §2.5.
+- **`batch10.json`, `batch11.json`, `batch22.json`, `batch29.json`, `batch38.json`,
+  `batch46.json`**: `150` legacy files (`25/25` accepted in every batch, `0` quarantined; `182`
+  staged LPs / `728` prompts) staged under cross-family D13 independent review with all `24`
+  concurred D13 §2.2 waivers (`38` table rows) countersigned by `kg-head-3`
+  (`decision: "approved_d13_consensus"`). Batch 46 `の中で (in, among, within).yaml` resolves
+  against co-staged `data/staged/batch38/lp-graph.json` (`lp:gram.no-naka-de.within`).

@@ -429,7 +429,7 @@ fn renyou_stem_has_zero_collisions_and_prereq_patches_stay_deferred() {
         }
     }
 
-    assert_eq!(raw_lp_records, 395);
-    assert_eq!(lp_owners.len(), 377);
-    assert_eq!(prompt_count, 1538);
+    assert_eq!(raw_lp_records, 400);
+    assert_eq!(lp_owners.len(), 382);
+    assert_eq!(prompt_count, 1560);
 }

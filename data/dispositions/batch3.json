@@ -25,24 +25,50 @@
     "source_content_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
     "source_manifest_sha256": "6626cda7c5b6a2ded6a50ec95929f0e4852d1e6af7e5c8390da48df1601f25cd",
     "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "stage_wave2_promotions": {
+      "applied_by": "stage-wave2",
+      "lease": "lse_252",
+      "fence": 252,
+      "board_seq": 642,
+      "prior_batch3_dispositions_sha256": "f405845cd6f077a81869b5c125ac3c723b75e6405b03ddef6569008a59fff219",
+      "promoted_files": [
+        "Verb[よう] (volitional).yaml",
+        "に (adverbializer).yaml",
+        "も〜ば〜も (sometimes this・sometimes that).yaml"
+      ],
+      "promoted_lp_ids": [
+        "lp:gram.ni.given-as",
+        "lp:gram.ni.result-of-change",
+        "lp:morph.na-adj.adverbial-ni",
+        "lp:morph.volitional.godan",
+        "lp:morph.volitional.ichidan"
+      ],
+      "remaining_quarantined_files": [
+        "と (with).yaml",
+        "にする (to decide or make).yaml",
+        "知る (to know or find out).yaml",
+        "もっとも (most, extremely).yaml"
+      ],
+      "prose_characters_edited": 0
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 18,
-    "quarantined": 7,
+    "audited_dispositions": 21,
+    "quarantined": 4,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 8,
     "split_sources_complete": 0,
-    "accepted_lp_count": 24,
-    "staged_lp_count": 24,
+    "accepted_lp_count": 29,
+    "staged_lp_count": 29,
     "review_accepted_lp_count": 33,
-    "quarantined_file_accepted_lp_count": 9,
+    "quarantined_file_accepted_lp_count": 4,
     "held_lp_count": 0,
-    "accepted_sentence_count": 96,
+    "accepted_sentence_count": 116,
     "review_accepted_sentence_count": 132,
     "counts_by_disposition": {
       "imported": 15,
@@ -52,14 +78,14 @@
     },
     "counts_by_disposition_accepted": {
       "imported": 13,
-      "split_imported": 5,
-      "merged_into": 0,
+      "split_imported": 7,
+      "merged_into": 1,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 2,
-      "split_imported": 3,
-      "merged_into": 2,
+      "split_imported": 1,
+      "merged_into": 1,
       "excluded_redundant": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 3 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 3). All 7 quarantined files passed review with 0 defects and 0 holds under uniform Option A (owed_descendant_lp_ids == []): 2 imported, 3 split_imported, and 2 merged_into files carry unauthored owed_descendant_lp_ids (10 total owed slots). Both merged_into targets already resolve in committed staged graphs (data/staged/p2a/lp-graph.json and data/staged/batch2/lp-graph.json)."
@@ -100,7 +126,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "と (with).yaml",
@@ -162,7 +189,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "にする (to decide or make).yaml",
@@ -203,7 +231,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "知る (to know or find out).yaml",
@@ -241,7 +270,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "Verb[よう] (volitional).yaml",
@@ -252,18 +282,15 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 2 unauthored owed_descendant_lp_ids: lp:morph.irreg-suru.core, lp:morph.irreg-kuru.core",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:morph.volitional.godan",
         "lp:morph.volitional.ichidan"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:morph.irreg-suru.core",
-        "lp:morph.irreg-kuru.core"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -282,7 +309,77 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:morph.irreg-suru.core",
+          "pack": "morph-bridge",
+          "graph_ref": "data/staged/morph-bridge/lp-graph.json",
+          "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+          "content_ref": "data/staged/morph-bridge/content.json",
+          "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
+          "lp_canonical_sha256": "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
+          "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+          "author_ids": [
+            "curator-morph-a",
+            "curator-morph-a-fix",
+            "curator-b3-volitional"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-morph-a-fixes",
+          "review_lease": "lse_105",
+          "review_fence": 105,
+          "review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d",
+          "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
+          "prompt_ids": [
+            "st:morph.irreg-suru.core/delayed_1",
+            "st:morph.irreg-suru.core/delayed_2",
+            "st:morph.irreg-suru.core/intro",
+            "st:morph.irreg-suru.core/probe",
+            "st:morph.irreg-suru.core/volitional"
+          ],
+          "canonical_vol_prompt_id": "st:morph.irreg-suru.core/volitional",
+          "addon_sha256": "cf9a61a687b46e89fa6edcb21b6e3f54d3b817f327771d267cda44cc91c57c02",
+          "addon_reviewer_id": "review-b3-volitional",
+          "addon_review_lease": "lse_218",
+          "addon_review_verdicts_sha256": "ca9122649a7ffe94cf69ac7e9f3dcb4ed3a574562b08283c77c74972772c6762",
+          "formerly_owed": true
+        },
+        {
+          "lp_id": "lp:morph.irreg-kuru.core",
+          "pack": "morph-bridge",
+          "graph_ref": "data/staged/morph-bridge/lp-graph.json",
+          "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+          "content_ref": "data/staged/morph-bridge/content.json",
+          "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
+          "lp_canonical_sha256": "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
+          "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
+          "author_ids": [
+            "curator-morph-a",
+            "curator-morph-a-fix",
+            "curator-b3-volitional"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-morph-a-fixes",
+          "review_lease": "lse_105",
+          "review_fence": 105,
+          "review_verdicts_sha256": "dbdc92438e496d939a29b697dd87ee9a887a575ef58f0977a04510a3f0923d3d",
+          "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
+          "prompt_ids": [
+            "st:morph.irreg-kuru.core/delayed_1",
+            "st:morph.irreg-kuru.core/delayed_2",
+            "st:morph.irreg-kuru.core/intro",
+            "st:morph.irreg-kuru.core/probe",
+            "st:morph.irreg-kuru.core/volitional"
+          ],
+          "canonical_vol_prompt_id": "st:morph.irreg-kuru.core/volitional",
+          "addon_sha256": "cf9a61a687b46e89fa6edcb21b6e3f54d3b817f327771d267cda44cc91c57c02",
+          "addon_reviewer_id": "review-b3-volitional",
+          "addon_review_lease": "lse_218",
+          "addon_review_verdicts_sha256": "ca9122649a7ffe94cf69ac7e9f3dcb4ed3a574562b08283c77c74972772c6762",
+          "formerly_owed": true
+        }
+      ]
     },
     {
       "file": "に (adverbializer).yaml",
@@ -293,18 +390,16 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 1 unauthored owed_descendant_lp_ids: lp:gram.ni.purpose",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:morph.na-adj.adverbial-ni",
         "lp:gram.ni.result-of-change",
         "lp:gram.ni.given-as"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:gram.ni.purpose"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -332,6 +427,35 @@
           "proposal": "Duplicate topic. merged_into:lp:morph.na-adj.adverbial-ni once audited.",
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
+        }
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.ni.purpose",
+          "pack": "batch22",
+          "graph_ref": "data/staged/batch22/lp-graph.json",
+          "graph_sha256": "ba6033adf99ef0b313f80fc6a7e8c4f541713f0f3214cd9aa5b37574de472584",
+          "content_ref": "data/staged/batch22/content.json",
+          "content_sha256": "c8ac087df2b222dd52322faa01403af9a26e6ce2fc66d0fef68fc8dee299642d",
+          "lp_canonical_sha256": "71120159c8d0f5c054571ee30472f65d3b234c7a53c4400a68619c9b57efcd32",
+          "source_content_sha256": "0565aa7ab5d357feaea06d65433897f441e5f318c57a464b2f0df1afaf2124e8",
+          "author_ids": [
+            "curator-b22",
+            "curator-b22-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b22-fix",
+          "review_lease": "lse_233",
+          "review_fence": 233,
+          "review_verdicts_sha256": "7a1ba7d81e017a0542430b29c78710454aac545e9de284872d77b981d0e705f6",
+          "review_report_sha256": "f8fc32c20736bdb012dacce43ea228d2af54e9fe1ccf81b50d9942bb65a5ff88",
+          "prompt_ids": [
+            "st:b22.gram.ni.purpose/delayed_1",
+            "st:b22.gram.ni.purpose/delayed_2",
+            "st:b22.gram.ni.purpose/intro",
+            "st:b22.gram.ni.purpose/probe"
+          ],
+          "formerly_owed": true
         }
       ]
     },
@@ -369,7 +493,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "より (from・extent・range).yaml",
@@ -407,7 +532,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "より (comparative).yaml",
@@ -443,7 +569,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "自分・じぶん (self - independent action).yaml",
@@ -481,7 +608,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "真上 (directly above).yaml",
@@ -517,7 +645,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "[Verb-stem]にくい (difficult to do).yaml",
@@ -553,7 +682,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "て仕方がない (uncontrollably feels・unbearably).yaml",
@@ -598,7 +728,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "お〜ください (polite request).yaml",
@@ -636,7 +767,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "相変わらず (as ever・as usual).yaml",
@@ -672,7 +804,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "なお (still; even; yet; still more).yaml",
@@ -710,7 +843,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "なお (supplementary information).yaml",
@@ -746,7 +880,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "も〜ば〜も (if x then y also).yaml",
@@ -782,7 +917,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "も〜ば〜も (sometimes this・sometimes that).yaml",
@@ -827,15 +963,12 @@
         ],
         "rule": "The merge covers only what the target's sentences practise. If a locked file or an owed LP drops its part, this merge goes back to review."
       },
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "merged_into has 2 unauthored owed_descendant_lp_ids: lp:morph.i-adj.conditional-ba, lp:gram.nara.if-so",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [],
-      "owed_descendant_lp_ids": [
-        "lp:morph.i-adj.conditional-ba",
-        "lp:gram.nara.if-so"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {},
@@ -869,6 +1002,89 @@
           "rule": "The merge covers only what the target's sentences practise. If a locked file or an owed LP drops its part, this merge goes back to review.",
           "verified_on_disk_and_plan": true,
           "source_field": "merge.not_practised"
+        }
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.mo-ba-mo.some-and-others",
+          "pack": "batch2",
+          "graph_ref": "data/staged/batch2/lp-graph.json",
+          "graph_sha256": "38fa87017ddf2cf80233c0591ebe43baeedd352f61490a47f08779d7868e3744",
+          "content_ref": "data/staged/batch2/content.json",
+          "content_sha256": "032576ef9873a7b118c15a0d74cc16131cadd2ea97abc5f068ead49c8853343a",
+          "lp_canonical_sha256": "ddafa3ef981afe49d27d02b0021355323a4e735c272f8b2aa4679c2e949ae8ad",
+          "source_content_sha256": "b5ed82416753fe6130d8251d9f8e918315cd97042a21e1e967c64b50f9bd674d",
+          "author_ids": [
+            "curator-b3",
+            "curator-b2-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b2-fixes",
+          "review_lease": "lse_75",
+          "review_fence": 75,
+          "review_verdicts_sha256": "6ff4cfb1ccfd440475528fbe33e2a235285a19aecf264ac017f94ca004db7fc9",
+          "review_report_sha256": "b03fe859e7406b566d7f056013a46c79e6335f0f7e5ed1218dc311a6d2d0f220",
+          "prompt_ids": [
+            "st:b2.gram.mo-ba-mo.some-and-others/delayed_1",
+            "st:b2.gram.mo-ba-mo.some-and-others/delayed_2",
+            "st:b2.gram.mo-ba-mo.some-and-others/intro",
+            "st:b2.gram.mo-ba-mo.some-and-others/probe"
+          ],
+          "formerly_owed": false
+        },
+        {
+          "lp_id": "lp:morph.i-adj.conditional-ba",
+          "pack": "batch29",
+          "graph_ref": "data/staged/batch29/lp-graph.json",
+          "graph_sha256": "ccc70494d2f939900eb77a0c542f2359835e335c146fbb71a8f24a6098db8cc4",
+          "content_ref": "data/staged/batch29/content.json",
+          "content_sha256": "91865f271e62413076fd7d9e9b24872e8715d21a715debe7dc53599c87fb665d",
+          "lp_canonical_sha256": "1aa397bc23ad41f5a733242682a34354429e8e29cf89b1e2ced3d46a5a3435f3",
+          "source_content_sha256": "c968382ed82314896e0ff2b5ff094526a835747a47416ca01233b5717efb4f76",
+          "author_ids": [
+            "curator-b29",
+            "curator-b29-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b29-fix",
+          "review_lease": "lse_243",
+          "review_fence": 243,
+          "review_verdicts_sha256": "f33b8e14df87e951c3f974f4dcd09ccf7eb610454645611495a182ec3ccd5c0e",
+          "review_report_sha256": "379ba3ad66cf68506b9aaa07c41066b6bff57c339ded5cf8802f2783e1cd92e1",
+          "prompt_ids": [
+            "st:b29.morph.i-adj.conditional-ba/delayed_1",
+            "st:b29.morph.i-adj.conditional-ba/delayed_2",
+            "st:b29.morph.i-adj.conditional-ba/intro",
+            "st:b29.morph.i-adj.conditional-ba/probe"
+          ],
+          "formerly_owed": true
+        },
+        {
+          "lp_id": "lp:gram.nara.if-so",
+          "pack": "batch46",
+          "graph_ref": "data/staged/batch46/lp-graph.json",
+          "graph_sha256": "4ca5708b981851e7435e2e6e0eea78e4043eec064d4b9d1e933ebdc03a6fe349",
+          "content_ref": "data/staged/batch46/content.json",
+          "content_sha256": "fd9d6b409d0b0ec20e1c5207ca344a80b610db885f72231755310c497d76c14d",
+          "lp_canonical_sha256": "c05b11b83c6022a335859572d614521e6b3d515932f7125282d83c15ce614a98",
+          "source_content_sha256": "8b62be5a8c66a6ff1cb0fc95c95e419738f75bb7362ba2e8ee1eade0905131da",
+          "author_ids": [
+            "curator-b46",
+            "curator-b46-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b46-fix",
+          "review_lease": "lse_248",
+          "review_fence": 248,
+          "review_verdicts_sha256": "87e463c3a2bb00e697941e0df404fafab4f12a86a5d4da04ad00202eeca0d25d",
+          "review_report_sha256": "d05e96753e2d5b4e2b97a43b4e076c2daeab7e18d4d2dd58bb5036626b443b25",
+          "prompt_ids": [
+            "st:b46.gram.nara.if-so/delayed_1",
+            "st:b46.gram.nara.if-so/delayed_2",
+            "st:b46.gram.nara.if-so/intro",
+            "st:b46.gram.nara.if-so/probe"
+          ],
+          "formerly_owed": true
         }
       ]
     },
@@ -915,7 +1131,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "もっとも (most, extremely).yaml",
@@ -953,7 +1170,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "ままに (as desired).yaml",
@@ -989,7 +1207,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "以前 (fundamental prerequisite).yaml",
@@ -1025,7 +1244,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     },
     {
       "file": "なり〜なり (either... or).yaml",
@@ -1070,7 +1290,8 @@
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
         }
-      ]
+      ],
+      "staged_target_refs": []
     },
     {
       "file": "あげる・やる (to give, outward).yaml",
@@ -1110,7 +1331,8 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": []
     }
   ]
 }

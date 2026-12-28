@@ -1885,6 +1885,19 @@
       ],
       "scaffolds_target": false
     },
+    "st:morph.irreg-kuru.core/volitional": {
+      "id": "st:morph.irreg-kuru.core/volitional",
+      "target_lp": "lp:morph.irreg-kuru.core",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:lex.ashita.tomorrow"
+      ],
+      "scaffolds_target": false
+    },
     "st:morph.irreg-suru.core/delayed_1": {
       "id": "st:morph.irreg-suru.core/delayed_1",
       "target_lp": "lp:morph.irreg-suru.core",
@@ -1943,6 +1956,19 @@
         "ext:lp:lex.nanika.something",
         "ext:lp:lex.sobo.my-grandmother",
         "ext:lp:morph.polite-nonpast.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:morph.irreg-suru.core/volitional": {
+      "id": "st:morph.irreg-suru.core/volitional",
+      "target_lp": "lp:morph.irreg-suru.core",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:lex.ocha.tea"
       ],
       "scaffolds_target": false
     },

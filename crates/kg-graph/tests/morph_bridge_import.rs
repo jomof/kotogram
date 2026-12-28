@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "f087f37a1d970356543fc6a61d26c359ea6c228e401820a8a9d888bc91614ae4";
+    "4fc51c4d6a17fa86adb354ee8a399e34c08d13be908f00358ed4a24bc6628943";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -118,15 +118,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:morph.irreg-suru.core",
-        sha256: "34f24a684ad8cb9e12518cd5a0c3a8be0701ad84a20b353e1d8f55fe5ec0e664",
-        strings: 720,
-        chars: 10018,
+        sha256: "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
+        strings: 890,
+        chars: 12284,
     },
     LpPin {
         id: "lp:morph.irreg-kuru.core",
-        sha256: "d36572619f5d1628d123236f9ec6e7504ab776512505c85ca16579361ee715f3",
-        strings: 756,
-        chars: 10053,
+        sha256: "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
+        strings: 930,
+        chars: 12568,
     },
     LpPin {
         id: "lp:morph.i-adj.te-form",
@@ -277,7 +277,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert!(graph.edition_digest.is_none());
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 13);
-    assert_eq!(graph.prompts.len(), 52);
+    assert_eq!(graph.prompts.len(), 54);
     assert_eq!(graph.external_scaffolds.len(), 64);
     assert_no_held_sentences(&graph_raw, "morph-bridge lp-graph.json");
 
@@ -373,8 +373,8 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
             .filter(|p| p.target_lp == lp_id && p.status == ApprovalStatus::Draft)
             .map(|p| &p.id)
             .collect();
-        assert_eq!(matching_prompts.len(), 4, "{target_id} draft prompt count");
-        for role in ["intro", "probe", "delayed_1", "delayed_2"] {
+        assert_eq!(matching_prompts.len(), 5, "{target_id} draft prompt count");
+        for role in ["intro", "probe", "delayed_1", "delayed_2", "volitional"] {
             let pid = PromptId::from(format!("st:{slug}/{role}").as_str());
             assert!(graph.prompts.contains_key(&pid), "missing prompt {pid}");
         }
@@ -590,7 +590,11 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(prov["review_report_sha256"], REVIEW_REPORT_SHA256);
     assert_eq!(
         prov["author_ids"],
-        json!(["curator-morph-a", "curator-morph-a-fix"])
+        json!([
+            "curator-morph-a",
+            "curator-morph-a-fix",
+            "curator-b3-volitional"
+        ])
     );
     assert_eq!(prov["reviewer_id"], "review-morph-a-fixes");
     assert_eq!(prov["reviewer_worker_role"], "review-morph-a-v2");
@@ -600,7 +604,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 13);
-    assert_eq!(prov["sentences_count"], 52);
+    assert_eq!(prov["sentences_count"], 54);
 
     let staged_upstream_shas: Vec<String> = ["starter", "p1", "p2a", "p2b", "p3"]
         .iter()
@@ -653,7 +657,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&doc["learning_points"]),
-        (10429, 137979)
+        (10773, 142760)
     );
 
     let mut content_lp_ids = BTreeSet::new();
@@ -788,7 +792,7 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         support_held += c["excluded_held_lp_ids"].as_array().expect("held").len();
     }
     assert_eq!(support_lps.len(), 112);
-    assert_eq!(support_prompts, 448);
+    assert_eq!(support_prompts, 450);
     assert_eq!(support_held, 16);
 
     let mut lp_owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -821,7 +825,7 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         prompt_collisions.is_empty(),
         "prompt collisions across 11 graphs: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 888);
+    assert_eq!(prompt_owners.len(), 910);
 
     // Only the 4 pre-existing declared Batch 0 sentence-pooling overlaps remain.
     let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
@@ -839,6 +843,6 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 222);
-    assert_eq!(lp_owners.len(), 218);
+    assert_eq!(raw_lp_records, 227);
+    assert_eq!(lp_owners.len(), 223);
 }

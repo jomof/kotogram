@@ -319,12 +319,12 @@
   "review_lease": "lse_213",
   "review_fence": 213,
   "reviewed_at": "2026-12-27T22:46:24Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 23,
   "sentences_count": 92,
-  "learning_points_canonical_sha256": "985c9073afb94a46eebd5b9a95c74fbb8b80e07812c91524eedc33214116a7b7",
+  "learning_points_canonical_sha256": "81e2fe4a5ac9fc59bbfca848342fe03ce0a12a68b0dc1a535b23c3bba6a2e382",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
@@ -343,7 +343,7 @@
    "lp:gram.ni-tsuke.whenever-feel": "c25695dddb55cb03a9eca2b2caf5249281ab6daf4203fe7870e61a8052960a21",
    "lp:gram.mono-no.although": "c0e5d855f9a3c67bc2918974acb0c0b03568a44767bcdb4c44ab00b8e77e6a1e",
    "lp:gram.koto-dakara.knowing-them": "34bd3cbdb4fc5922ff825f22f09475dddf05b3d02216dcd1eda93437e398067e",
-   "lp:lex.man-ga-ichi.by-any-chance": "36809b95e6a256c05aad8b7df141866ef0853a1df15544145aa3967a6cb3ceba",
+   "lp:lex.man-ga-ichi.by-any-chance": "a4966ee7aaa3ff9548195601ad8df336a47689147e22a7802893c1a4f0e01edf",
    "lp:gram.te-demo.even-if-it-takes": "0d5b47a287fcfa6d5d4fbc57a698a660f5ec49e097f912f61a3eddf0627d6d10",
    "lp:gram.ni-itatte.only-when-it-came-to": "2b137872b35e9a50fcd36b5bcec6cd16faa8d02063f915c9b0154c9392fa1807",
    "lp:gram.wo-motte.by-means-of": "c959ebd23e2eb563784ccdc68993e5d416d713192a1e3957f4e8d2bf7a8a50d8",
@@ -380,6 +380,26 @@
     "lp:lex.chuui-suru.warn"
    ],
    "unchanged_staged_lp_count": 19,
+   "prose_characters_edited": 0
+  },
+  "d13_sai_ni_rename": {
+   "applied_by": "stage-wave2",
+   "lease": "lse_252",
+   "fence": 252,
+   "board_seq": 642,
+   "ruling": "D13 §2.5 (review-b38 #601 Adjudication #5)",
+   "from_lp_id": "lp:gram.sai.on-the-occasion",
+   "to_lp_id": "lp:gram.sai-ni.when-formal",
+   "target_lp": "lp:lex.man-ga-ichi.by-any-chance",
+   "target_sentence_alt": "st:b9.lex.man-ga-ichi.by-any-chance/delayed_1#alt[0]",
+   "refs_updated": 2,
+   "fields_updated": [
+    "slots[EVENT.4].lps[0]",
+    "extra_support_lps[0]"
+   ],
+   "prior_content_sha256": "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001",
+   "prior_learning_points_canonical_sha256": "985c9073afb94a46eebd5b9a95c74fbb8b80e07812c91524eedc33214116a7b7",
+   "prior_lp_canonical_sha256": "36809b95e6a256c05aad8b7df141866ef0853a1df15544145aa3967a6cb3ceba",
    "prose_characters_edited": 0
   }
  },
@@ -38721,7 +38741,7 @@
           11
          ],
          "lps": [
-          "lp:gram.sai.on-the-occasion"
+          "lp:gram.sai-ni.when-formal"
          ],
          "form_lps": [],
          "group": "EVENT"
@@ -38800,7 +38820,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:gram.sai.on-the-occasion"
+        "lp:gram.sai-ni.when-formal"
        ],
        "form_only_lps": []
       },

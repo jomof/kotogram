@@ -267,7 +267,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         })
         .collect();
     staged_packs.sort();
-    assert_eq!(staged_packs.len(), 19);
+    assert_eq!(staged_packs.len(), 25);
     let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
     assert_eq!(
         snap_pack_ids,
@@ -483,7 +483,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         disp_strict
     );
 
-    // Strict 19-pack cross-row consistency with `data/obligations/vocab-v1.json`.
+    // Strict 25-pack cross-row consistency with `data/obligations/vocab-v1.json`.
     let vsnap = vocab
         .staging_inventory_snapshot
         .as_ref()

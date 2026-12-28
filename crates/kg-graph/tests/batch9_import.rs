@@ -39,7 +39,7 @@ const B9_REVIEW_REPORT_SHA256: &str =
 const B9_GRAPH_REF: &str = "data/staged/batch9/lp-graph.json";
 const B9_GRAPH_SHA256: &str = "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994";
 const B9_CONTENT_REF: &str = "data/staged/batch9/content.json";
-const B9_CONTENT_SHA256: &str = "752ab0b5cf0361238470a8e516093e88eb6ca9e490b42aa9396779aaea057001";
+const B9_CONTENT_SHA256: &str = "d97f0774ecb3d8f85eafd185ad1ab1988300521a9e1a3ce5965bd07a40f06f89";
 const B9_SOURCE_MANIFEST_SHA256: &str =
     "4df741e1fb953911d9140546e3a873476035cbe595460df619d0982fc6d479f7";
 
@@ -107,7 +107,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B9_LEARNING_POINTS_SHA256: &str =
-    "985c9073afb94a46eebd5b9a95c74fbb8b80e07812c91524eedc33214116a7b7";
+    "81e2fe4a5ac9fc59bbfca848342fe03ce0a12a68b0dc1a535b23c3bba6a2e382";
 const EXPECTED_B9_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B9_ID_CROSSWALK_SHA256: &str =
@@ -213,9 +213,9 @@ const EXPECTED_B9_LP_PINS: [LpPin; 23] = [
     },
     LpPin {
         id: "lp:lex.man-ga-ichi.by-any-chance",
-        sha256: "36809b95e6a256c05aad8b7df141866ef0853a1df15544145aa3967a6cb3ceba",
+        sha256: "a4966ee7aaa3ff9548195601ad8df336a47689147e22a7802893c1a4f0e01edf",
         strings: 1_004,
-        chars: 12_223,
+        chars: 12_221,
     },
     LpPin {
         id: "lp:gram.te-demo.even-if-it-takes",
@@ -1270,8 +1270,8 @@ fn batch9_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + b8.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 160);
-    assert_eq!(combined_quarantined, 15);
+    assert_eq!(combined_audited, 163);
+    assert_eq!(combined_quarantined, 12);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 35);
@@ -1363,13 +1363,13 @@ fn batch9_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(160));
+    assert_eq!(cr1.numerator, Some(163));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(15));
+    assert_eq!(cr1.quarantined, Some(12));
     assert_eq!(cr1.excluded_approved, Some(1));
     // floor(350 * 160 / 1374) = floor(56000 / 1374) = 40 centipoints = 0.40 pts.
-    assert!((cr1.earned_points - 0.40).abs() < 1e-12);
+    assert!((cr1.earned_points - 0.41).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1693,9 +1693,9 @@ fn batch9_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 295);
-    assert_eq!(unique_lps.len(), 291);
-    assert_eq!(unique_prompts.len(), 1180);
+    assert_eq!(raw_lp_count, 300);
+    assert_eq!(unique_lps.len(), 296);
+    assert_eq!(unique_prompts.len(), 1202);
 
     let mut all_14_packs = staged_graphs.clone();
     all_14_packs.insert("batch9", graph.clone());
@@ -1705,8 +1705,8 @@ fn batch9_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_14_packs, policy);
-        assert_eq!(merged.nodes.len(), 291, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1180, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 296, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1202, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 14-pack graph ({label}) has draft structural cycles"
@@ -1728,8 +1728,8 @@ fn batch9_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-14-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 291,
-        "simulated-approved joined 14-pack graph should bootstrap 291/291 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 296,
+        "simulated-approved joined 14-pack graph should bootstrap 296/296 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();
@@ -1954,7 +1954,7 @@ fn batch9_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
     assert_eq!(prov["review_verdicts_sha256"], B9_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B9_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 23);
@@ -1988,7 +1988,7 @@ fn batch9_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 22_833);
-    assert_eq!(char_count, 280_721);
+    assert_eq!(char_count, 280_719);
 
     let lps = doc["learning_points"]
         .as_array()

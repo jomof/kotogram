@@ -47,7 +47,7 @@ const B3_REVIEW_REPORT_SHA256: &str =
     "98ebdf6ae5c60d0af243f0b406c87400307d58a1446e3a8d3414388c8d6b0d86";
 
 const B5_MERGE_KAMAWANAI_FILE: &str = "てもかまわない (no objection).yaml";
-const B5_QUAR_NA_ADJ_NI_FILE: &str = "[な-Adjective]に (adverbial form).yaml";
+const B5_MERGE_NA_ADJ_NI_FILE: &str = "[な-Adjective]に (adverbial form).yaml";
 const B5_SA_CASUAL_EMPHASIS_FILE: &str = "さ (casual emphasis).yaml";
 const B5_SA_CASUAL_ASSERTION_FILE: &str = "さ (casual assertion).yaml";
 
@@ -677,8 +677,8 @@ fn batch5_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 24);
-    assert_eq!(sum.quarantined, 1);
+    assert_eq!(sum.audited_dispositions, 25);
+    assert_eq!(sum.quarantined, 0);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
@@ -705,8 +705,8 @@ fn batch5_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let mut imported_acc = 0_u64;
     let mut split_acc = 0_u64;
     let mut merged_acc = 0_u64;
-    let mut merged_quar = 0_u64;
-    let mut quarantined_files = BTreeSet::new();
+    let merged_quar = 0_u64;
+    let mut quarantined_files: BTreeSet<&str> = BTreeSet::new();
     let mut seen_locks: BTreeSet<(&str, u64, &str)> = BTreeSet::new();
     let valid_bands = BTreeSet::from(["N5", "N4", "N3", "N2", "N1"]);
 
@@ -810,13 +810,16 @@ fn batch5_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         assert_eq!(merge.target_review.sha256, B2_REVIEW_REPORT_SHA256);
                         merged_acc += 1;
                     }
-                    B5_QUAR_NA_ADJ_NI_FILE => {
-                        assert_eq!(entry.status, "quarantined");
+                    B5_MERGE_NA_ADJ_NI_FILE => {
+                        assert_eq!(entry.status, "accepted");
                         assert_eq!(target_lp, "lp:morph.na-adj.adverbial-ni");
-                        assert!(entry.merged_into_graph_ref.is_none());
+                        assert_eq!(
+                            entry.merged_into_graph_ref.as_deref(),
+                            Some("data/staged/batch3/lp-graph.json")
+                        );
                         assert_eq!(merge.target_pack_sha256, B3_SOURCE_CONTENT_SHA256);
                         assert_eq!(merge.target_review.sha256, B3_REVIEW_REPORT_SHA256);
-                        merged_quar += 1;
+                        merged_acc += 1;
                     }
                     other => panic!("unexpected merged_into entry {other}"),
                 }
@@ -837,14 +840,14 @@ fn batch5_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 24);
-    assert_eq!(quarantined, 1);
+    assert_eq!(accepted, 25);
+    assert_eq!(quarantined, 0);
     assert_eq!(imported_acc, 17);
     assert_eq!(split_acc, 6);
-    assert_eq!(merged_acc, 1);
-    assert_eq!(merged_quar, 1);
+    assert_eq!(merged_acc, 2);
+    assert_eq!(merged_quar, 0);
     assert_eq!(seen_lps.len(), 30);
-    assert_eq!(quarantined_files, BTreeSet::from([B5_QUAR_NA_ADJ_NI_FILE]));
+    assert!(quarantined_files.is_empty());
     assert_eq!(
         seen_locks,
         BTreeSet::from([
@@ -996,12 +999,12 @@ fn batch5_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(24));
+    assert_eq!(r1.numerator, Some(25));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(1));
+    assert_eq!(r1.quarantined, Some(0));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 24 / 1374) = floor(8400 / 1374) = 6 centipoints = 0.06 pts.
+    // floor(350 * 25 / 1374) = floor(8750 / 1374) = 6 centipoints = 0.06 pts.
     assert!((r1.earned_points - 0.06).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
@@ -1064,8 +1067,8 @@ fn batch5_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + sum.split_sources_complete
         + b8.summary.split_sources_complete;
-    assert_eq!(combined_audited, 161);
-    assert_eq!(combined_quarantined, 14);
+    assert_eq!(combined_audited, 165);
+    assert_eq!(combined_quarantined, 10);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 38);
@@ -1157,13 +1160,13 @@ fn batch5_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(161));
+    assert_eq!(cr1.numerator, Some(165));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(14));
+    assert_eq!(cr1.quarantined, Some(10));
     assert_eq!(cr1.excluded_approved, Some(1));
     // floor(350 * 161 / 1374) = floor(56350 / 1374) = 41 centipoints = 0.41 pts.
-    assert!((cr1.earned_points - 0.41).abs() < 1e-12);
+    assert!((cr1.earned_points - 0.42).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1445,9 +1448,9 @@ fn batch5_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 302);
-    assert_eq!(unique_lps.len(), 298);
-    assert_eq!(unique_prompts.len(), 1_208);
+    assert_eq!(raw_lp_count, 307);
+    assert_eq!(unique_lps.len(), 303);
+    assert_eq!(unique_prompts.len(), 1_230);
 
     let mut all_14_packs = staged_graphs.clone();
     all_14_packs.insert("batch5", graph.clone());
@@ -1457,8 +1460,8 @@ fn batch5_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_14_packs, policy);
-        assert_eq!(merged.nodes.len(), 298, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1_208, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 303, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1_230, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 14-pack graph ({label}) has draft structural cycles"
@@ -1480,8 +1483,8 @@ fn batch5_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-14-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 298,
-        "simulated-approved joined 14-pack graph should bootstrap 298/298 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 303,
+        "simulated-approved joined 14-pack graph should bootstrap 303/303 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();
@@ -1546,35 +1549,48 @@ fn batch5_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
     let na_adj_ni_entry = manifest
         .files
         .iter()
-        .find(|e| e.file == B5_QUAR_NA_ADJ_NI_FILE)
+        .find(|e| e.file == B5_MERGE_NA_ADJ_NI_FILE)
         .expect("[な-Adjective]に entry");
-    assert_eq!(na_adj_ni_entry.status, "quarantined");
-    assert!(na_adj_ni_entry.merged_into_graph_ref.is_none());
-    let b3_graph = &staged_graphs["batch3"];
-    assert!(
-        !b3_graph
-            .nodes
-            .contains_key(&LpId::from("lp:morph.na-adj.adverbial-ni")),
-        "lp:morph.na-adj.adverbial-ni must be absent from data/staged/batch3/lp-graph.json"
+    assert_eq!(na_adj_ni_entry.status, "accepted");
+    assert_eq!(
+        na_adj_ni_entry.merged_into_graph_ref.as_deref(),
+        Some("data/staged/batch3/lp-graph.json")
     );
+    let b3_graph = &staged_graphs["batch3"];
+    let na_adj_ni_lp = LpId::from("lp:morph.na-adj.adverbial-ni");
+    assert!(
+        b3_graph.nodes.contains_key(&na_adj_ni_lp),
+        "lp:morph.na-adj.adverbial-ni must be present in data/staged/batch3/lp-graph.json"
+    );
+    for sid in &na_adj_ni_entry
+        .merge
+        .as_ref()
+        .expect("merge")
+        .target_sentences
+    {
+        let prompt = b3_graph
+            .prompts
+            .get(&PromptId::from(sid.as_str()))
+            .unwrap_or_else(|| panic!("missing Batch 3 merge target prompt {sid}"));
+        assert_eq!(prompt.target_lp, na_adj_ni_lp);
+    }
     let b3_content_val: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/batch3/content.json")).expect("read b3 content"),
     )
     .expect("parse b3 content");
     assert!(
-        !b3_content_val["learning_points"]
+        b3_content_val["learning_points"]
             .as_array()
             .expect("b3 learning_points")
             .iter()
             .any(|lp| lp["id"] == "lp:morph.na-adj.adverbial-ni")
     );
     assert!(
-        b3_content_val["quarantined_file_lps"]
+        !b3_content_val["quarantined_file_lps"]
             .as_array()
             .expect("b3 quarantined_file_lps")
             .iter()
-            .any(|item| item["id"] == "lp:morph.na-adj.adverbial-ni"
-                && item["source_file"] == "に (adverbializer).yaml")
+            .any(|item| item["id"] == "lp:morph.na-adj.adverbial-ni")
     );
     let b3_manifest = load_prior_manifest(&root, "data/dispositions/batch3.json");
     let b3_parent = b3_manifest
@@ -1582,11 +1598,8 @@ fn batch5_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         .iter()
         .find(|e| e.file == "に (adverbializer).yaml")
         .expect("batch3 に (adverbializer) entry");
-    assert_eq!(b3_parent.status, "quarantined");
-    assert_eq!(
-        b3_parent.owed_descendant_lp_ids,
-        vec!["lp:gram.ni.purpose".to_owned()]
-    );
+    assert_eq!(b3_parent.status, "accepted");
+    assert!(b3_parent.owed_descendant_lp_ids.is_empty());
 }
 
 #[test]

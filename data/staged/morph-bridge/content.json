@@ -67,7 +67,8 @@
   "review_report_sha256": "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d",
   "author_ids": [
    "curator-morph-a",
-   "curator-morph-a-fix"
+   "curator-morph-a-fix",
+   "curator-b3-volitional"
   ],
   "reviewer_id": "review-morph-a-fixes",
   "reviewer_worker_role": "review-morph-a-v2",
@@ -78,8 +79,8 @@
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 13,
-  "sentences_count": 52,
-  "learning_points_canonical_sha256": "f087f37a1d970356543fc6a61d26c359ea6c228e401820a8a9d888bc91614ae4",
+  "sentences_count": 54,
+  "learning_points_canonical_sha256": "4fc51c4d6a17fa86adb354ee8a399e34c08d13be908f00358ed4a24bc6628943",
   "rules_canonical_sha256": "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004",
   "per_lp_canonical_sha256": {
    "lp:morph.te-form.ichidan": "5cfc8a720d0eb74a81253959f0def93e3bb07ee0ccbe4c275da82851005ecff1",
@@ -88,8 +89,8 @@
    "lp:morph.te-form.godan-ku": "63e4d58613a263dac5ef36754added819c3c549914432298f331e494d2c453bf",
    "lp:lex.hanasu.speak": "b19033015318f6445c4464404d9e8e09170b59aac7ce671763fafdad2592146f",
    "lp:morph.te-form.godan-su": "7d9f983b81bc15e875bdd27ed9b8db480cb8d1dbf9a685d64dd14238887ac84d",
-   "lp:morph.irreg-suru.core": "34f24a684ad8cb9e12518cd5a0c3a8be0701ad84a20b353e1d8f55fe5ec0e664",
-   "lp:morph.irreg-kuru.core": "d36572619f5d1628d123236f9ec6e7504ab776512505c85ca16579361ee715f3",
+   "lp:morph.irreg-suru.core": "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
+   "lp:morph.irreg-kuru.core": "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
    "lp:morph.i-adj.te-form": "9a44d52b60836f7c83a6c9f25634d9121367b37f3ff7cfe1c07ad0aa8b25d6c0",
    "lp:exc.aru.negative": "3de1d59c65277749bd13f1920e56d2052059c8028f45cf4534bb6f13537e86e5",
    "lp:disc.yo.informing": "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
@@ -103,8 +104,8 @@
    "lp:morph.te-form.godan-ku": 789,
    "lp:lex.hanasu.speak": 697,
    "lp:morph.te-form.godan-su": 965,
-   "lp:morph.irreg-suru.core": 720,
-   "lp:morph.irreg-kuru.core": 756,
+   "lp:morph.irreg-suru.core": 890,
+   "lp:morph.irreg-kuru.core": 930,
    "lp:morph.i-adj.te-form": 827,
    "lp:exc.aru.negative": 905,
    "lp:disc.yo.informing": 683,
@@ -117,7 +118,36 @@
    "owed_support_used",
    "new_support_debt",
    "unresolved_confusables"
-  ]
+  ],
+  "b3_volitional_addon": {
+   "applied_by": "stage-wave2",
+   "lease": "lse_252",
+   "fence": 252,
+   "board_seq": 642,
+   "addon_author": "curator-b3-volitional",
+   "addon_model": "opus-5.6-high",
+   "addon_sha256": "cf9a61a687b46e89fa6edcb21b6e3f54d3b817f327771d267cda44cc91c57c02",
+   "reviewer_id": "review-b3-volitional",
+   "reviewer_model": "gemini-4-neon-2-high",
+   "review_lease": "lse_218",
+   "review_fence": 218,
+   "review_board_seq": 570,
+   "reviewed_at": "2026-12-27T22:52:00Z",
+   "review_report_sha256": "a22c8f35e5d3762b12d89be19eef50410a78dc300e527db33f8b4231251b2368",
+   "review_verdicts_sha256": "ca9122649a7ffe94cf69ac7e9f3dcb4ed3a574562b08283c77c74972772c6762",
+   "added_prompt_ids": [
+    "st:morph.irreg-suru.core/volitional",
+    "st:morph.irreg-kuru.core/volitional"
+   ],
+   "prior_content_sha256": "792289db4f57d31b04bcb3e3f0cc44fcd85bc8cbeb69a124abedd4df1fc6eb86",
+   "prior_graph_sha256": "cb51d55fc7ecd2b23a6d4a1722825fdc001cd37054c607b6994c190422a946fd",
+   "prose_characters_edited": 0,
+   "non_blocking_human_flags": [
+    "alt_bypasses_vol_cell",
+    "human_jp_confirm_bare_without_mata",
+    "human_jp_confirm_ashita_ikou_abstain"
+   ]
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -14575,6 +14605,390 @@
        "note": "\"It's fine to do it tomorrow.\" Right form, but too polite for a flatmate."
       }
      ]
+    },
+    {
+     "id": "st:morph.irreg-suru.core/volitional",
+     "role": "delayed_2",
+     "prompt_en": "You and a friend have been shopping all morning, and your feet ache. Casually suggest going for tea.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "お茶しよう。",
+     "reading": "おちゃしよう",
+     "katakana_in_reading": false,
+     "literal": "Let's do tea.",
+     "idiomatic": "Let's go for tea.",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:lex.ocha.tea",
+       "source": "p2a_support",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "OBJ.N",
+       "text": "お茶",
+       "reading": "おちゃ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ocha.tea"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED",
+       "text": "しよう",
+       "reading": "しよう",
+       "span": [
+        2,
+        5
+       ],
+       "lps": [
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt1",
+       "japanese": "お茶しようよ。",
+       "reading": "おちゃしようよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "しよう",
+         "reading": "しよう",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:disc.yo.informing": "unobserved"
+       },
+       "note": "よ gives it a little push."
+      },
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt2",
+       "japanese": "お茶しようか。",
+       "reading": "おちゃしようか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "しよう",
+         "reading": "しよう",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.ka.question"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:gram.ka.question": "unobserved"
+       },
+       "note": "\"Shall we go for tea?\" Softer than しよう alone."
+      },
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt3",
+       "japanese": "お茶しない？",
+       "reading": "おちゃしない",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "しない",
+         "reading": "しない",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unaided_correct"
+       },
+       "note": "\"Don't you want to go for tea?\" A very common way to invite a friend."
+      },
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt4",
+       "japanese": "お茶する？",
+       "reading": "おちゃする",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "する",
+         "reading": "する",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unaided_correct"
+       },
+       "note": "\"Want to go for tea?\" The plain form, asked as a question."
+      },
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt5",
+       "japanese": "お茶はどう？",
+       "reading": "おちゃはどう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "どう",
+         "reading": "どう",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:morph.irreg-suru.core": "unobserved"
+       },
+       "note": "\"How about tea?\" Natural, but it doesn't use する."
+      },
+      {
+       "id": "st:morph.irreg-suru.core/volitional#alt6",
+       "japanese": "お茶しましょう。",
+       "reading": "おちゃしましょう",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "し",
+         "reading": "し",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ましょう",
+         "reading": "ましょう",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unaided_correct"
+       },
+       "note": "Right word, but too polite for a friend."
+      }
+     ]
     }
    ],
    "contrast_near_misses": [
@@ -14607,15 +15021,37 @@
       "lp:morph.irreg-suru.core"
      ],
      "why": "する keeps its す here: すれば."
+    },
+    {
+     "japanese": "お茶すよう。",
+     "reading": "おちゃすよう",
+     "role": "negative_invalid",
+     "applies_to": "st:morph.irreg-suru.core/volitional",
+     "fails_lps": [
+      "lp:morph.irreg-suru.core"
+     ],
+     "why": "する changes to し before よう: しよう."
+    },
+    {
+     "japanese": "お茶した。",
+     "reading": "おちゃした",
+     "role": "contrast_near_miss",
+     "applies_to": "st:morph.irreg-suru.core/volitional",
+     "fails_lps": [
+      "lp:morph.irreg-suru.core"
+     ],
+     "why": "\"I went for tea.\" That's already happened, so it suggests nothing."
     }
    ],
    "adjudication_notes": [
     "This pays the すれば that the Batch 1 file for Verb[えば] still owes. That file explains it and has no sentence for it.",
     "Batches also use lex.suru.do for the word itself. That is still owed, so nothing here is tagged with it.",
-    "The four sentences show する, して, した and すれば. しよう and します appear in alternatives, and しない only in the explanation. Nothing here covers しろ or せよ.",
+    "The five sentences show する, して, した, すれば and しよう. します and しない have no model answer here, only alternatives and the explanation. Nothing here covers しろ or せよ.",
     "明日すればどうですか isn't listed. Before どうですか, people normally use たら. If a learner types it, it should get abstain_unseen_alt, not an error.",
     "明日すれば？ is a light nudge, so the flatmate in the prompt is asking for an opinion. To someone who hasn't asked, it could sound offhand.",
-    "すれば on its own covers \"if\" for this verb. No separate \"if\" entry exists, and Batch 1's ば entries work the same way."
+    "すれば on its own covers \"if\" for this verb. No separate \"if\" entry exists, and Batch 1's ば entries work the same way.",
+    "This gives the Batch 3 file for Verb[よう] its しよう model answer.",
+    "お茶しない？ and お茶する？ answer the prompt with する, so they earn full credit for this entry. They don't show that the learner can form しよう."
    ]
   },
   {
@@ -16475,6 +16911,401 @@
        "note": "Right form in the middle, but the prompt asks for polite."
       }
      ]
+    },
+    {
+     "id": "st:morph.irreg-kuru.core/volitional",
+     "role": "delayed_2",
+     "prompt_en": "You and a friend are standing outside the aquarium, but it's closed today. Casually suggest coming tomorrow.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none",
+      "policy": "required"
+     },
+     "japanese": "明日来よう。",
+     "reading": "あしたこよう",
+     "katakana_in_reading": false,
+     "literal": "Tomorrow, let's come.",
+     "idiomatic": "Let's come tomorrow.",
+     "evidence": {
+      "target_slots": [
+       "PRED"
+      ],
+      "host_slots": []
+     },
+     "support_lps": [
+      {
+       "lp": "lp:lex.ashita.tomorrow",
+       "source": "p2a_support",
+       "use": "evidence",
+       "gloss_needed": false
+      }
+     ],
+     "slots": [
+      {
+       "slot": "TIME",
+       "text": "明日",
+       "reading": "あした",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ashita.tomorrow"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "PRED",
+       "text": "来よう",
+       "reading": "こよう",
+       "span": [
+        2,
+        5
+       ],
+       "lps": [
+        "lp:morph.irreg-kuru.core"
+       ],
+       "form_lps": []
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt1",
+       "japanese": "明日こよう。",
+       "reading": "あしたこよう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "こよう",
+         "reading": "こよう",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct"
+       },
+       "note": "The same answer in kana. The kanji is more usual."
+      },
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt2",
+       "japanese": "また明日来よう。",
+       "reading": "またあしたこよう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ADV",
+         "text": "また",
+         "reading": "また",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [],
+         "form_lps": []
+        },
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "来よう",
+         "reading": "こよう",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct"
+       },
+       "note": "また means \"again\". Very natural here, since you're already at the door."
+      },
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt3",
+       "japanese": "明日来ようよ。",
+       "reading": "あしたこようよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "来よう",
+         "reading": "こよう",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SFP",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:disc.yo.informing": "unobserved"
+       },
+       "note": "よ gives it a little push."
+      },
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt4",
+       "japanese": "明日来ようか。",
+       "reading": "あしたこようか",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "来よう",
+         "reading": "こよう",
+         "span": [
+          2,
+          5
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.ka.question"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:gram.ka.question": "unobserved"
+       },
+       "note": "\"Shall we come tomorrow?\" Softer than 来よう alone."
+      },
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt5",
+       "japanese": "明日はどう？",
+       "reading": "あしたはどう",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "どう",
+         "reading": "どう",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:morph.irreg-kuru.core": "unobserved"
+       },
+       "note": "\"How about tomorrow?\" Natural, but it doesn't use 来る."
+      },
+      {
+       "id": "st:morph.irreg-kuru.core/volitional#alt6",
+       "japanese": "明日来ましょう。",
+       "reading": "あしたきましょう",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_only",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "来",
+         "reading": "き",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ましょう",
+         "reading": "ましょう",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct"
+       },
+       "note": "Right word, but too polite for a friend."
+      }
+     ]
     }
    ],
    "contrast_near_misses": [
@@ -16507,13 +17338,36 @@
       "lp:morph.irreg-kuru.core"
      ],
      "why": "Before ない, 来 is read こ: こない."
+    },
+    {
+     "japanese": "明日きよう。",
+     "reading": "あしたきよう",
+     "role": "negative_invalid",
+     "applies_to": "st:morph.irreg-kuru.core/volitional",
+     "fails_lps": [
+      "lp:morph.irreg-kuru.core"
+     ],
+     "why": "Before よう, 来 is read こ: こよう. きよう is 着よう, \"let's wear it\"."
+    },
+    {
+     "japanese": "明日来て。",
+     "reading": "あしたきて",
+     "role": "contrast_near_miss",
+     "applies_to": "st:morph.irreg-kuru.core/volitional",
+     "fails_lps": [
+      "lp:morph.irreg-kuru.core"
+     ],
+     "why": "\"Come tomorrow.\" That tells your friend to come and leaves you out."
     }
    ],
    "adjudication_notes": [
     "This pays the くれば that the Batch 1 file for Verb[えば] still owes. 来られる, owed by the Batch 2 file for Verb[(ら)れる], belongs to morph.irreg-kuru.voice and stays owed.",
     "Batches also use lex.kuru.come for the word itself. That is still owed, so nothing here is tagged with it.",
-    "The four sentences show 来る, 来ました, 来れば and 来ない, which cover all three readings. 来て, 来よう, 来い and 来ず have no model answer here.",
-    "Two near misses are written in kana because the mistake is in the reading. A learner who types kanji can't make it."
+    "The five sentences show 来る, 来ました, 来れば, 来ない and 来よう, which cover all three readings. 来て, 来い and 来ず have no model answer here.",
+    "Three near misses are written in kana because the mistake is in the reading. A learner who types kanji can't make it.",
+    "This gives the Batch 3 file for Verb[よう] its 来よう model answer.",
+    "明日行こう isn't listed. The two of you are already there, so 来る is expected, but a reviewer should decide how strict to be. Until then it should get abstain_unseen_alt, not an error.",
+    "また明日来よう may be the likeliest thing to say. The model answer leaves また out because no entry teaches it yet."
    ]
   },
   {
