@@ -91,11 +91,14 @@
       "data/dispositions/batch1.json",
       "data/dispositions/batch10.json",
       "data/dispositions/batch11.json",
+      "data/dispositions/batch19.json",
       "data/dispositions/batch2.json",
+      "data/dispositions/batch20.json",
       "data/dispositions/batch22.json",
       "data/dispositions/batch29.json",
       "data/dispositions/batch3.json",
       "data/dispositions/batch38.json",
+      "data/dispositions/batch39.json",
       "data/dispositions/batch4.json",
       "data/dispositions/batch46.json",
       "data/dispositions/batch5.json",
@@ -104,7 +107,7 @@
       "data/dispositions/batch8.json",
       "data/dispositions/batch9.json"
     ],
-    "dispositioned_files_accepted": 388,
+    "dispositioned_files_accepted": 463,
     "dispositioned_files_quarantined": 12,
     "dispositioned_files_excluded_approved": 1,
     "required_import_total": 1373,
@@ -155,12 +158,28 @@
         "vocab_domain_nodes": 3
       },
       {
+        "pack_id": "batch19",
+        "lp_graph_ref": "data/staged/batch19/lp-graph.json",
+        "lp_graph_sha256": "89c1c9d20c09160c68a8c063d80c7dab1b1dff8bd115d862a42aba0f876c8d06",
+        "total_nodes": 23,
+        "grammar_domain_nodes": 17,
+        "vocab_domain_nodes": 6
+      },
+      {
         "pack_id": "batch2",
         "lp_graph_ref": "data/staged/batch2/lp-graph.json",
         "lp_graph_sha256": "38fa87017ddf2cf80233c0591ebe43baeedd352f61490a47f08779d7868e3744",
         "total_nodes": 24,
         "grammar_domain_nodes": 15,
         "vocab_domain_nodes": 9
+      },
+      {
+        "pack_id": "batch20",
+        "lp_graph_ref": "data/staged/batch20/lp-graph.json",
+        "lp_graph_sha256": "c5e929ba42cdaf7f1f3629cfdd2c1c2b6d6e9c0ff30b79c629c966b97fcee4bc",
+        "total_nodes": 36,
+        "grammar_domain_nodes": 34,
+        "vocab_domain_nodes": 2
       },
       {
         "pack_id": "batch22",
@@ -193,6 +212,14 @@
         "total_nodes": 33,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 10
+      },
+      {
+        "pack_id": "batch39",
+        "lp_graph_ref": "data/staged/batch39/lp-graph.json",
+        "lp_graph_sha256": "7292b2f06cc84c734cb5c7fec06da611d7084d949fa12adc3363761aeb4d9a5e",
+        "total_nodes": 34,
+        "grammar_domain_nodes": 21,
+        "vocab_domain_nodes": 13
       },
       {
         "pack_id": "batch4",
@@ -315,32 +342,32 @@
         "vocab_domain_nodes": 3
       }
     ],
-    "unique_total_nodes": 564,
+    "unique_total_nodes": 657,
     "cross_pack_overlap_nodes": 18,
-    "grammar_domain_total": 388,
+    "grammar_domain_total": 460,
     "grammar_by_kind": {
-      "grammar": 309,
-      "morphology_rule": 45,
-      "lexical_exception": 4,
+      "grammar": 356,
+      "morphology_rule": 67,
+      "lexical_exception": 5,
       "register_choice": 1,
-      "discourse": 29
+      "discourse": 31
     },
     "grammar_by_stratum": {
-      "n5": 78,
-      "n4": 89,
-      "n3": 68,
-      "n2": 78,
-      "n1": 75,
+      "n5": 94,
+      "n4": 107,
+      "n3": 80,
+      "n2": 90,
+      "n1": 89,
       "cross_extra": 0,
-      "total_g": 388
+      "total_g": 460
     },
-    "excluded_vocab_row3_total": 176,
-    "overlap_with_morph_skeleton_lps": 58,
-    "staged_nodes_with_morph_refs": 62,
-    "staged_unique_morph_cells": 101,
-    "staged_unique_legacy_sha256s": 277,
+    "excluded_vocab_row3_total": 197,
+    "overlap_with_morph_skeleton_lps": 84,
+    "staged_nodes_with_morph_refs": 88,
+    "staged_unique_morph_cells": 135,
+    "staged_unique_legacy_sha256s": 331,
     "id_reconciliation_pending_count": 10,
-    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (10 staged across 25 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
+    "note": "Empty unratified Row 2 staging manifest; obligations stay empty pending ID reconciliation (10 staged across 28 packs, 14 skeleton), morphology/crosswalk closure, and principal ratification."
   },
   "obligations": [],
   "expansion_register": {

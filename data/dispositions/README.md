@@ -89,12 +89,12 @@ manifests.
 ## Staged batches
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
-digests across all committed `batch*.json` manifests. Combined across all `16` manifests
-(`batch0.json`–`batch11.json`, `batch22.json`, `batch29.json`, `batch38.json`, `batch46.json`):
-`400` legacy files dispositioned (`388/1,374` audited, `12` quarantined, `1` approved exclusion ->
-`required_import_total: 1,373`, `strict_imported_complete: 0`, `78` split sources; `0.98/5.00` Row 1
-preview when independently verified), paired with `25` staged packs (`582` raw / `564` unique LPs,
-`2,288` prompts).
+digests across all committed `batch*.json` manifests. Combined across all `19` manifests
+(`batch0.json`–`batch11.json`, `batch19.json`, `batch20.json`, `batch22.json`, `batch29.json`,
+`batch38.json`, `batch39.json`, `batch46.json`): `475` legacy files dispositioned
+(`463/1,374` audited, `12` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+`strict_imported_complete: 0`, `89` split sources; `1.17/5.00` Row 1 preview when independently
+verified), paired with `28` staged packs (`675` raw / `657` unique LPs, `2,660` prompts).
 
 - **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`115`
   accepted, `10` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
@@ -125,3 +125,9 @@ preview when independently verified), paired with `25` staged packs (`582` raw /
   concurred D13 §2.2 waivers (`38` table rows) countersigned by `kg-head-3`
   (`decision: "approved_d13_consensus"`). Batch 46 `の中で (in, among, within).yaml` resolves
   against co-staged `data/staged/batch38/lp-graph.json` (`lp:gram.no-naka-de.within`).
+- **`batch19.json`, `batch20.json`, `batch39.json`**: `75` legacy files (`25/25` accepted in every
+  batch, `0` quarantined; `93` staged LPs / `372` prompts) staged under cross-family D13 independent
+  review (`review-b19`, `review-b20-fix`, `review-b39-fix`) with all `15` concurred D13 §2.2
+  waivers (`21` table rows, including Batch 20 `#505` `[Verb-て]いる` 7th waiver and co-staged
+  `component_reviews` resolution against `#502`) countersigned by `kg-head-3`
+  (`decision: "approved_d13_consensus"`).

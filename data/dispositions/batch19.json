@@ -1,0 +1,1620 @@
+{
+  "schema": "kotogram-legacy-dispositions/v1",
+  "batch": "batch19",
+  "edition": "unratified",
+  "staged_content_rubric_eligible": false,
+  "provenance": {
+    "author_ids": [
+      "curator-b19"
+    ],
+    "author_models": [
+      "claude_opus"
+    ],
+    "reviewer_id": "review-b19",
+    "reviewer_model": "hydrogen-l-tf-high",
+    "reviewer_is_human_native_jp": false,
+    "reviewer_is_blind_to_keys": false,
+    "review_lease": "lse_254",
+    "review_fence": 254,
+    "reviewed_at": "2026-12-28T00:26:00Z",
+    "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+    "review_report_sha256": "f93bdca8c6dcc53caacee19b50b5726d584eadab0af2a2ac96602d09b3bc4576",
+    "source_dispositions_sha256": "bac4b89834a8ce1ce470d7caeb6015b8cc45796753751fbd2fe6f2d55c8780a5",
+    "source_content_sha256": "2e88236e6a334b23c429e6d44cede831ce73bf9d2d3a00eb516509911776c8a1",
+    "source_manifest_sha256": "f78b86f6a370fd941449fbb65dc02df150a72f0f8c74ffcf13c8478172955646",
+    "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
+    "legacy_prose_copied": false,
+    "d13_waivers_countersigned": {
+      "signed_by": "kg-head-3",
+      "decision": "approved_d13_consensus",
+      "file_count": 4,
+      "row_count": 5,
+      "waivers": [
+        {
+          "file": "行く (to go).yaml",
+          "file_sha256": "5faf100e233872000de2d4b5c72243f29a31b683f1caf13c527df02a716463ba",
+          "row_count": 2,
+          "rows": [
+            "[目的] に + 行く",
+            "[手段] で + 行く"
+          ],
+          "signed_by": "kg-head-3",
+          "decision": "approved_d13_consensus"
+        },
+        {
+          "file": "な-Adjective[そう] (appearance).yaml",
+          "file_sha256": "ec584a44a995a82d63896864eaa0cc8abbaba4a58e9a56afb70666bc8fc59bd2",
+          "row_count": 1,
+          "rows": [
+            "な-Adjective stem + そうに + Verb"
+          ],
+          "signed_by": "kg-head-3",
+          "decision": "approved_d13_consensus"
+        },
+        {
+          "file": "[Verb-よう]にする (to make an effort to establish a habit).yaml",
+          "file_sha256": "62b33d824cf00d8bdcdd1432e57ee1afe33e98884068e6b11e3c6b5a56c72fbb",
+          "row_count": 1,
+          "rows": [
+            "Verb[volitional form] + にする"
+          ],
+          "signed_by": "kg-head-3",
+          "decision": "approved_d13_consensus"
+        },
+        {
+          "file": "かのようだ・かのように (as if).yaml",
+          "file_sha256": "49a10096dab8467ba373bd50c80b65bcf920f61603242397266a50a17f4cde7d",
+          "row_count": 1,
+          "rows": [
+            "Noun + かのようだ/かのように/かのような (often with まるで/あたかも)"
+          ],
+          "signed_by": "kg-head-3",
+          "decision": "approved_d13_consensus"
+        }
+      ]
+    },
+    "stage_wave3a": {
+      "applied_by": "stage-wave3a",
+      "lease": "lse_270",
+      "fence": 270,
+      "item": 282,
+      "board_seq": 696,
+      "repo_base_commit": "3aee8cb",
+      "repo_base_commit_full": "3aee8cb80701ab277be2c4c464df24364dbe9d1c",
+      "author_lease": "lse_250",
+      "author_fence": 250,
+      "review_item": 141,
+      "review_board_seq": 655,
+      "prose_characters_edited": 0
+    }
+  },
+  "summary": {
+    "denominator": 1374,
+    "batch_files_total": 25,
+    "audited_dispositions": 25,
+    "quarantined": 0,
+    "excluded_approved": 0,
+    "required_import_total": 1374,
+    "strict_imported_complete": 0,
+    "split_sources_total": 1,
+    "split_sources_complete": 0,
+    "accepted_lp_count": 23,
+    "staged_lp_count": 23,
+    "review_accepted_lp_count": 23,
+    "quarantined_file_accepted_lp_count": 0,
+    "held_lp_count": 0,
+    "defect_lp_count": 0,
+    "accepted_sentence_count": 92,
+    "review_accepted_sentence_count": 92,
+    "counts_by_disposition": {
+      "imported": 21,
+      "split_imported": 1,
+      "merged_into": 3,
+      "excluded_redundant": 0
+    },
+    "counts_by_disposition_accepted": {
+      "imported": 21,
+      "split_imported": 1,
+      "merged_into": 3,
+      "excluded_redundant": 0
+    },
+    "counts_by_disposition_quarantined": {
+      "imported": 0,
+      "split_imported": 0,
+      "merged_into": 0,
+      "excluded_redundant": 0
+    },
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch19 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b19 (lse_254, #655) with 4 concurred D13 §2.2 waiver(s) (5 row(s)) countersigned by kg-head-3, all 25/25 files are accepted (21 imported, 1 split_imported, 3 merged_into; 23 staged LPs / 92 sentences)."
+  },
+  "exclusions": [],
+  "files": [
+    {
+      "file": "使う (to use).yaml",
+      "rel_path": "prior/data/grammar/使う (to use).yaml",
+      "sha256": "3514bdba27dcb4b4285dffd496baf1d21bd594d8fdc432e421602b5ed2e3068f",
+      "jlpt": "N5",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.tsukau.use"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:lex.tsukau.use": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "悪い (bad).yaml",
+      "rel_path": "prior/data/grammar/悪い (bad).yaml",
+      "sha256": "c8bef9830ee70ac80f4b0574be513e997f46fb141c37357c5c0b77007dd45979",
+      "jlpt": "N5",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.warui.bad"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:lex.warui.bad": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "決める (to decide).yaml",
+      "rel_path": "prior/data/grammar/決める (to decide).yaml",
+      "sha256": "6088b947082a91ef751bc38b5d246190e31442b20559a71821fdab99629fdb10",
+      "jlpt": "N5",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.kimeru.decide"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:lex.kimeru.decide": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "行く (to go).yaml",
+      "rel_path": "prior/data/grammar/行く (to go).yaml",
+      "sha256": "5faf100e233872000de2d4b5c72243f29a31b683f1caf13c527df02a716463ba",
+      "jlpt": "N5",
+      "disposition": "merged_into",
+      "merged_into_lp_id": "lp:lex.iku.go",
+      "merged_into_graph_ref": "data/staged/p1/lp-graph.json",
+      "merge": {
+        "target_lp": "lp:lex.iku.go",
+        "staged_target_ref": {
+          "lp_id": "lp:lex.iku.go",
+          "pack": "p1",
+          "graph_ref": "data/staged/p1/lp-graph.json",
+          "graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
+          "content_ref": "data/staged/p1/content.json",
+          "content_sha256": "1d7663f5c39c20faccef40e0f86ef5b1d5223b298ee425eedaa8e1d84ba87600",
+          "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+        },
+        "target_pack": "curator-p1-v3/p1-pack-v3.json",
+        "target_pack_sha256": "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37",
+        "target_sentences": [
+          "st:lex.iku.go/intro",
+          "st:lex.iku.go/probe",
+          "st:lex.iku.go/delayed_1",
+          "st:lex.iku.go/delayed_2"
+        ],
+        "target_review": {
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-p1-v3/review-report.md",
+          "sha256": "de8e67d33bef1899c9b74fe09111f610b30df71e1a19bc32851c5f5fbdfaa7bc"
+        },
+        "not_practised": [
+          {
+            "part": "The second table row, a purpose with に.",
+            "owner": "lp:gram.ni.purpose, written in Batch 22 and not staged at 5d8884f.",
+            "in_legacy_table": true
+          },
+          {
+            "part": "The third table row, a means of transport with で.",
+            "owner": "lp:gram.de.means-instrument, written in Batch 11 and not staged at 5d8884f.",
+            "in_legacy_table": true
+          },
+          {
+            "part": "行って, the irregular て form.",
+            "owner": "lp:exc.iku.te-form in the morphology bridge. One of its four sentences is held for a native speaker, so the LP is quarantined and isn't in the staged graph.",
+            "in_legacy_table": false
+          }
+        ],
+        "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
+      },
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:exc.iku.plain-past",
+          "covers": "行った, the irregular past.",
+          "staged_target_ref": {
+            "lp_id": "lp:exc.iku.plain-past",
+            "pack": "starter",
+            "graph_ref": "data/staged/starter/lp-graph.json",
+            "graph_sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+            "content_ref": "data/staged/starter/content.json",
+            "content_sha256": "0b66942d4b0ec4673c6b944c6dfeda44c384591627e15611acc78a5cf46eca4b",
+            "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+          },
+          "pack": "curator-starter-patch/revised-starter-pack-v2.json",
+          "pack_sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+          "sentences": [
+            "st:exc.iku.plain-past/intro",
+            "st:exc.iku.plain-past/probe",
+            "st:exc.iku.plain-past/delayed_1",
+            "st:exc.iku.plain-past/delayed_2"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "review-starter-patch/review-report.md",
+            "sha256": "698fc82e503490b417bc720dd19c3499fece2146ec701ccce0c5c0c4d4c0c816"
+          }
+        },
+        {
+          "lp": "lp:gram.ni.destination",
+          "covers": "The first table row, a place with に. Two of its sentences use 行く.",
+          "staged_target_ref": {
+            "lp_id": "lp:gram.ni.destination",
+            "pack": "p2b",
+            "graph_ref": "data/staged/p2b/lp-graph.json",
+            "graph_sha256": "d93ff0b0cfc80383c6508b7528ed498a91eddd0ca909fb00948d22327ead6198",
+            "content_ref": "data/staged/p2b/content.json",
+            "content_sha256": "16dfbeedd7a780fdaca96de65c76bc067ad6a743149bfcb47f0875b8b23ce832",
+            "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+          },
+          "pack": "curator-p2b-fix/p2b-support-pack-v2.json",
+          "pack_sha256": "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66",
+          "sentences": [
+            "st:gram.ni.destination/intro",
+            "st:gram.ni.destination/probe",
+            "st:gram.ni.destination/delayed_1",
+            "st:gram.ni.destination/delayed_2"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "review-p2b-fixes/review-report.md",
+            "sha256": "10a77f5fc94f38005e20ea89024c6422e0e82256cc395458e5ede413c3e60037"
+          }
+        }
+      ],
+      "other_lps_covering_part_graph_refs": {
+        "lp:exc.iku.plain-past": "data/staged/starter/lp-graph.json",
+        "lp:gram.ni.destination": "data/staged/p2b/lp-graph.json"
+      },
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:lex.iku.go",
+          "pack": "p1",
+          "graph_ref": "data/staged/p1/lp-graph.json",
+          "graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
+          "content_ref": "data/staged/p1/content.json",
+          "content_sha256": "1d7663f5c39c20faccef40e0f86ef5b1d5223b298ee425eedaa8e1d84ba87600",
+          "lp_canonical_sha256": "23e0ee2a5f176edf11f51c64c203bc7ab429a4b776a70103429c789185d04f4f",
+          "source_content_sha256": "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37",
+          "author_ids": [
+            "curator-support-a",
+            "curator-p1-fix",
+            "curator-p1-v3"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-p1-v3",
+          "review_lease": "lse_215",
+          "review_fence": 215,
+          "review_verdicts_sha256": "d731e06b9a85ceb3e38747e59ff4a896bd00db58b9f47c19658fe5eb28843e96",
+          "review_report_sha256": "de8e67d33bef1899c9b74fe09111f610b30df71e1a19bc32851c5f5fbdfaa7bc",
+          "prompt_ids": [
+            "st:lex.iku.go/delayed_1",
+            "st:lex.iku.go/delayed_2",
+            "st:lex.iku.go/intro",
+            "st:lex.iku.go/probe"
+          ]
+        },
+        {
+          "lp_id": "lp:exc.iku.plain-past",
+          "pack": "starter",
+          "graph_ref": "data/staged/starter/lp-graph.json",
+          "graph_sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+          "content_ref": "data/staged/starter/content.json",
+          "content_sha256": "0b66942d4b0ec4673c6b944c6dfeda44c384591627e15611acc78a5cf46eca4b",
+          "lp_canonical_sha256": "820b1c9755008a22311aee18d27c866742ada7125645bbccf3326976c16f7f8d",
+          "source_content_sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
+          "author_ids": [
+            "curator",
+            "curator-fixes-a",
+            "curator-starter-patch"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-starter-patch",
+          "review_lease": "lse_50",
+          "review_fence": 50,
+          "review_verdicts_sha256": "f562f966d9f871057d142542e4df01d93eb96fb60d9c0f3addde2d79207f9cbb",
+          "review_report_sha256": "698fc82e503490b417bc720dd19c3499fece2146ec701ccce0c5c0c4d4c0c816",
+          "prompt_ids": [
+            "st:exc.iku.plain-past/delayed_1",
+            "st:exc.iku.plain-past/delayed_2",
+            "st:exc.iku.plain-past/intro",
+            "st:exc.iku.plain-past/probe"
+          ]
+        },
+        {
+          "lp_id": "lp:gram.ni.destination",
+          "pack": "p2b",
+          "graph_ref": "data/staged/p2b/lp-graph.json",
+          "graph_sha256": "d93ff0b0cfc80383c6508b7528ed498a91eddd0ca909fb00948d22327ead6198",
+          "content_ref": "data/staged/p2b/content.json",
+          "content_sha256": "16dfbeedd7a780fdaca96de65c76bc067ad6a743149bfcb47f0875b8b23ce832",
+          "lp_canonical_sha256": "ef348c63b40f63a57d0c4d24cf9292ae4a2e59a7f078c51193b53da4c2f2f940",
+          "source_content_sha256": "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66",
+          "author_ids": [
+            "curator-support-c",
+            "curator-p2b-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-p2b-fixes",
+          "review_lease": "lse_89",
+          "review_fence": 89,
+          "review_verdicts_sha256": "f4b91b39628ef5e97286d99f2037fc91a25161fe3902377bbb881a53e25a16bb",
+          "review_report_sha256": "10a77f5fc94f38005e20ea89024c6422e0e82256cc395458e5ede413c3e60037",
+          "prompt_ids": [
+            "st:gram.ni.destination/delayed_1",
+            "st:gram.ni.destination/delayed_2",
+            "st:gram.ni.destination/intro",
+            "st:gram.ni.destination/probe"
+          ]
+        }
+      ],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {},
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "kg-head-3",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus (signed_by kg-head-3 via stage-wave3a, lse_270, #696)",
+        "reviewer_concurrence": "review-b19 (#655, lse_254) recommends D13 §2.2 approval",
+        "legacy_attestation": "The purpose row in 1 of 10 examples (4). The transport row in 1 of 10 (1). Counted by index, first line of each example, starting from 0.",
+        "precedent": "data/dispositions/batch9.json, と (quotation marker).yaml, DEC-3",
+        "rows": [
+          "[目的] に + 行く",
+          "[手段] で + 行く"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "Both rows are about a particle, not about 行く, and Batches 22 and 11 have written the LPs for them. No new LP is needed.",
+        "follow_up": "Pin both LPs here when Batches 11 and 22 are staged. The waiver can lapse then.",
+        "countersigned_via": {
+          "worker": "stage-wave3a",
+          "lease": "lse_270",
+          "fence": 270,
+          "board_seq": 696,
+          "review_worker": "review-b19",
+          "review_board_seq": 655,
+          "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009"
+        }
+      }
+    },
+    {
+      "file": "要る・いる (need).yaml",
+      "rel_path": "prior/data/grammar/要る・いる (need).yaml",
+      "sha256": "1c98f8f969eb0b235dd1d4ce45c056ef22cbf27551480b46e5daf4e61558bc0f",
+      "jlpt": "N5",
+      "disposition": "split_imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.iru-need.need",
+        "lp:exc.godan-r-traps.iru-need"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:exc.godan-r-traps.iru-need": "accept",
+        "lp:lex.iru-need.need": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "な-Adjective[すぎる] (excessive).yaml",
+      "rel_path": "prior/data/grammar/な-Adjective[すぎる] (excessive).yaml",
+      "sha256": "42c6a7fef3fe0d711e136548a0e5f7b20f0004b9b999fcf4c7f62a2c509c4a4c",
+      "jlpt": "N4",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:morph.chain.excess-sugiru"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:morph.chain.excess-sugiru": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [
+        {
+          "file": "すぎる (too much・excessive).yaml",
+          "batch": 15,
+          "sha256": "2990e6d3287a64b2610c4ce1930d476aa3ea6d5b208b5f5712d6276c9a2786e4",
+          "proposal": "Duplicate topic: its verb and な-adjective rows are this LP. merged_into:lp:morph.chain.excess-sugiru. Its い-adjective row belongs to lp:morph.i-adj.excess-sugiru, which is Batch 23's.",
+          "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
+          "verified_on_disk_and_plan": true
+        }
+      ]
+    },
+    {
+      "file": "な-Adjective[そう] (appearance).yaml",
+      "rel_path": "prior/data/grammar/な-Adjective[そう] (appearance).yaml",
+      "sha256": "ec584a44a995a82d63896864eaa0cc8abbaba4a58e9a56afb70666bc8fc59bd2",
+      "jlpt": "N4",
+      "disposition": "merged_into",
+      "merged_into_lp_id": "lp:gram.sou-da.appearance",
+      "merged_into_graph_ref": "data/staged/batch1/lp-graph.json",
+      "merge": {
+        "target_lp": "lp:gram.sou-da.appearance",
+        "staged_target_ref": {
+          "lp_id": "lp:gram.sou-da.appearance",
+          "pack": "batch1",
+          "graph_ref": "data/staged/batch1/lp-graph.json",
+          "graph_sha256": "868ea8e2c79d4d0cb661fe3fea18802dacc33cb43adf16e1e0d4919e718949ee",
+          "content_ref": "data/staged/batch1/content.json",
+          "content_sha256": "569f799d13d0751f114734b5a4f2a237f048a755082f4880ffee97285ec86bfe",
+          "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+        },
+        "target_pack": "curator-b1-fix/batch1-content-v2.json",
+        "target_pack_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
+        "target_sentences": [
+          "st:b1.gram.sou-da.appearance/intro",
+          "st:b1.gram.sou-da.appearance/probe",
+          "st:b1.gram.sou-da.appearance/delayed_1",
+          "st:b1.gram.sou-da.appearance/delayed_2"
+        ],
+        "target_review": {
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-b1-fixes/review-report.md",
+          "sha256": "b16c599fe5f55342ebc490cc562e86a6488b248b678a50b82c648ca547dbb4c8"
+        },
+        "not_practised": [
+          {
+            "part": "The second table row, そうに before a verb.",
+            "owner": "lp:gram.sou-da.appearance, in a later version. One of its accepted answers already uses it (退屈そうに見える).",
+            "in_legacy_table": true
+          }
+        ],
+        "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
+      },
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.sou-da.appearance",
+          "pack": "batch1",
+          "graph_ref": "data/staged/batch1/lp-graph.json",
+          "graph_sha256": "868ea8e2c79d4d0cb661fe3fea18802dacc33cb43adf16e1e0d4919e718949ee",
+          "content_ref": "data/staged/batch1/content.json",
+          "content_sha256": "569f799d13d0751f114734b5a4f2a237f048a755082f4880ffee97285ec86bfe",
+          "lp_canonical_sha256": "0d636b36cab0653716d39ab4bb50a3591ef1beacdcb4d2825484b033a10c42ed",
+          "source_content_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
+          "author_ids": [
+            "curator-b2",
+            "curator-b1-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b1-fixes",
+          "review_lease": "lse_63",
+          "review_fence": 63,
+          "review_verdicts_sha256": "46145e920ed0c60da20d44f09f462dd151073723dcff1b2c9c6fe48a8d3e9266",
+          "review_report_sha256": "b16c599fe5f55342ebc490cc562e86a6488b248b678a50b82c648ca547dbb4c8",
+          "prompt_ids": [
+            "st:b1.gram.sou-da.appearance/delayed_1",
+            "st:b1.gram.sou-da.appearance/delayed_2",
+            "st:b1.gram.sou-da.appearance/intro",
+            "st:b1.gram.sou-da.appearance/probe"
+          ]
+        }
+      ],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {},
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "kg-head-3",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus (signed_by kg-head-3 via stage-wave3a, lse_270, #696)",
+        "reviewer_concurrence": "review-b19 (#655, lse_254) recommends D13 §2.2 approval",
+        "legacy_attestation": "2 of 11 examples (6, 9). Counted by index, starting from 0.",
+        "precedent": "data/dispositions/batch9.json, と (quotation marker).yaml, DEC-3",
+        "rows": [
+          "な-Adjective stem + そうに + Verb"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "It's the same ending with a different last step. The target accepts it as a full answer, but none of its sentences asks for it.",
+        "follow_up": "One そうに sentence in the next version of the target.",
+        "countersigned_via": {
+          "worker": "stage-wave3a",
+          "lease": "lse_270",
+          "fence": 270,
+          "board_seq": 696,
+          "review_worker": "review-b19",
+          "review_board_seq": 655,
+          "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009"
+        }
+      }
+    },
+    {
+      "file": "な-Adjective[ではなかった・じゃなかった] (plain past negative).yaml",
+      "rel_path": "prior/data/grammar/な-Adjective[ではなかった・じゃなかった] (plain past negative).yaml",
+      "sha256": "d78497f39290cc2e41f09cda34f52798a6e8f14659e1655b16ffe26211c7e68f",
+      "jlpt": "N4",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.de-wa-nakatta.copula-past-negative"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.de-wa-nakatta.copula-past-negative": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [
+        {
+          "file": "じゃなかった (was not).yaml",
+          "batch": 28,
+          "sha256": "9ffd4f3eb637d10a3aa784c0eb8aaf11003f577ffe99e04cc36a16b2eb21bbf1",
+          "proposal": "Duplicate topic: a noun or な-adjective with じゃなかった. merged_into:lp:gram.de-wa-nakatta.copula-past-negative. Its third row, a question phrase with じゃなかった, isn't practised here.",
+          "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
+          "verified_on_disk_and_plan": true
+        }
+      ]
+    },
+    {
+      "file": "に気がつく (to notice・realize).yaml",
+      "rel_path": "prior/data/grammar/に気がつく (to notice・realize).yaml",
+      "sha256": "6f4d82dbbe1052d05725ce2fa84ca058a330ebba951a1e2b264eb1eb5ba466c6",
+      "jlpt": "N4",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.ki-ga-tsuku.notice"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:lex.ki-ga-tsuku.notice": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "[Noun]が下手 (unskillful at).yaml",
+      "rel_path": "prior/data/grammar/[Noun]が下手 (unskillful at).yaml",
+      "sha256": "c79bf29571a158c6b4f99680670e32044c10f495b9d240ae1dc0582ea2c71ca4",
+      "jlpt": "N4",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:lex.heta.bad-at"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:lex.heta.bad-at": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "[Verb-stem]やすい (easy to do).yaml",
+      "rel_path": "prior/data/grammar/[Verb-stem]やすい (easy to do).yaml",
+      "sha256": "121cf5bdead51f849a7aeb9a8be534279561c054f3d0288fea4e81db339207ad",
+      "jlpt": "N3",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:gram.nikui.hard-to-do",
+          "covers": "The second table row, にくい.",
+          "staged_target_ref": {
+            "lp_id": "lp:gram.nikui.hard-to-do",
+            "pack": "batch3",
+            "graph_ref": "data/staged/batch3/lp-graph.json",
+            "graph_sha256": "dc8af73c28ae68e1a49ef2aa0202b63a9420fdf068ede5697de46b0e61d06019",
+            "content_ref": "data/staged/batch3/content.json",
+            "content_sha256": "5c10763b7e22d6521022f7f57039fac1e04b10d6fd27171fc378869d980b5102",
+            "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+          },
+          "pack": "curator-b3-fix/batch3-content-v2.json",
+          "pack_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
+          "sentences": [
+            "st:b3.gram.nikui.hard-to-do/intro",
+            "st:b3.gram.nikui.hard-to-do/probe",
+            "st:b3.gram.nikui.hard-to-do/delayed_1",
+            "st:b3.gram.nikui.hard-to-do/delayed_2"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "review-b3-fixes/review-report.md",
+            "sha256": "98ebdf6ae5c60d0af243f0b406c87400307d58a1446e3a8d3414388c8d6b0d86"
+          }
+        }
+      ],
+      "other_lps_covering_part_graph_refs": {
+        "lp:gram.nikui.hard-to-do": "data/staged/batch3/lp-graph.json"
+      },
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.yasui.easy-to-do"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.nikui.hard-to-do",
+          "pack": "batch3",
+          "graph_ref": "data/staged/batch3/lp-graph.json",
+          "graph_sha256": "dc8af73c28ae68e1a49ef2aa0202b63a9420fdf068ede5697de46b0e61d06019",
+          "content_ref": "data/staged/batch3/content.json",
+          "content_sha256": "5c10763b7e22d6521022f7f57039fac1e04b10d6fd27171fc378869d980b5102",
+          "lp_canonical_sha256": "ad611924bfab58315f1da3100f0021c7962ad52e390d2912e8f98e6539a6a693",
+          "source_content_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
+          "author_ids": [
+            "curator-b4",
+            "curator-b3-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b3-fixes",
+          "review_lease": "lse_98",
+          "review_fence": 98,
+          "review_verdicts_sha256": "ccfcf693040254dafc773930b2a410a34cb77955d016a5647655782a18a6b777",
+          "review_report_sha256": "98ebdf6ae5c60d0af243f0b406c87400307d58a1446e3a8d3414388c8d6b0d86",
+          "prompt_ids": [
+            "st:b3.gram.nikui.hard-to-do/delayed_1",
+            "st:b3.gram.nikui.hard-to-do/delayed_2",
+            "st:b3.gram.nikui.hard-to-do/intro",
+            "st:b3.gram.nikui.hard-to-do/probe"
+          ]
+        }
+      ],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.yasui.easy-to-do": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "[Verb-よう]にする (to make an effort to establish a habit).yaml",
+      "rel_path": "prior/data/grammar/[Verb-よう]にする (to make an effort to establish a habit).yaml",
+      "sha256": "62b33d824cf00d8bdcdd1432e57ee1afe33e98884068e6b11e3c6b5a56c72fbb",
+      "jlpt": "N3",
+      "disposition": "merged_into",
+      "merged_into_lp_id": "lp:gram.you-ni-suru.make-sure-to",
+      "merged_into_graph_ref": "data/staged/batch9/lp-graph.json",
+      "merge": {
+        "target_lp": "lp:gram.you-ni-suru.make-sure-to",
+        "staged_target_ref": {
+          "lp_id": "lp:gram.you-ni-suru.make-sure-to",
+          "pack": "batch9",
+          "graph_ref": "data/staged/batch9/lp-graph.json",
+          "graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+          "content_ref": "data/staged/batch9/content.json",
+          "content_sha256": "d97f0774ecb3d8f85eafd185ad1ab1988300521a9e1a3ce5965bd07a40f06f89",
+          "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+        },
+        "target_pack": "curator-b9-fix/batch9-content-v2.json",
+        "target_pack_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+        "target_sentences": [
+          "st:b9.gram.you-ni-suru.make-sure-to/intro",
+          "st:b9.gram.you-ni-suru.make-sure-to/probe",
+          "st:b9.gram.you-ni-suru.make-sure-to/delayed_1",
+          "st:b9.gram.you-ni-suru.make-sure-to/delayed_2"
+        ],
+        "target_review": {
+          "verdict": "accept",
+          "sentences": "4 accepted, 0 held, 0 defects",
+          "report": "review-b9-fixes/review-report.md",
+          "sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a"
+        },
+        "not_practised": [
+          {
+            "part": "The only table row, the volitional form with にする.",
+            "owner": "Nobody. It isn't standard Japanese. The pattern is the dictionary form or ない with ようにする, and the target practises that.",
+            "in_legacy_table": true
+          }
+        ],
+        "rule": "The merge covers only what the target's sentences practise. If the target LP changes, re-pin it and send this merge back to review."
+      },
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.you-ni-suru.make-sure-to",
+          "pack": "batch9",
+          "graph_ref": "data/staged/batch9/lp-graph.json",
+          "graph_sha256": "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994",
+          "content_ref": "data/staged/batch9/content.json",
+          "content_sha256": "d97f0774ecb3d8f85eafd185ad1ab1988300521a9e1a3ce5965bd07a40f06f89",
+          "lp_canonical_sha256": "48f80a26143df567f28ca3139ef01aef4e23115305c786a43714ea223a4b0189",
+          "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
+          "author_ids": [
+            "curator-b10",
+            "curator-b9-fixes"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b9-fixes",
+          "review_lease": "lse_213",
+          "review_fence": 213,
+          "review_verdicts_sha256": "032e896499a4b228920121abb2bd0be13fb8953a642e7a8cc2c17f03e0e7599d",
+          "review_report_sha256": "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a",
+          "prompt_ids": [
+            "st:b9.gram.you-ni-suru.make-sure-to/delayed_1",
+            "st:b9.gram.you-ni-suru.make-sure-to/delayed_2",
+            "st:b9.gram.you-ni-suru.make-sure-to/intro",
+            "st:b9.gram.you-ni-suru.make-sure-to/probe"
+          ]
+        }
+      ],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {},
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "kg-head-3",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus (signed_by kg-head-3 via stage-wave3a, lse_270, #696)",
+        "reviewer_concurrence": "review-b19 (#655, lse_254) recommends D13 §2.2 approval",
+        "legacy_attestation": "10 of 10 examples (0 to 9). Counted by index, starting from 0.",
+        "precedent": "data/dispositions/batch9.json, と (quotation marker).yaml, DEC-3",
+        "rows": [
+          "Verb[volitional form] + にする"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "The row is a mistake in the legacy file, and so are the examples: every one puts a volitional form before にする. Teaching it would teach an error.",
+        "follow_up": "None. If anyone reuses the legacy examples for something else, leave this file out.",
+        "countersigned_via": {
+          "worker": "stage-wave3a",
+          "lease": "lse_270",
+          "fence": 270,
+          "board_seq": 696,
+          "review_worker": "review-b19",
+          "review_board_seq": 655,
+          "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009"
+        }
+      }
+    },
+    {
+      "file": "〜のは〜の方だ (it is X that).yaml",
+      "rel_path": "prior/data/grammar/〜のは〜の方だ (it is X that).yaml",
+      "sha256": "f757e85985125c72ecc9587eeaccbe13a17f9d4ee39b555dded3ab14e3417d22",
+      "jlpt": "N3",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.no-wa-no-hou-da.the-one-of-the-two"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.no-wa-no-hou-da.the-one-of-the-two": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "い-Adjective[がる] (showing signs of).yaml",
+      "rel_path": "prior/data/grammar/い-Adjective[がる] (showing signs of).yaml",
+      "sha256": "04eef84c7b3ee23e3902f3991e2b2cad81b09c794f944ce4eeb8b05a06378cc3",
+      "jlpt": "N3",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.garu.show-signs"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.garu.show-signs": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [
+        {
+          "file": "[い-Adjective-stem]がる・[な-Adjective]がる (to show signs of feeling).yaml",
+          "batch": 48,
+          "sha256": "d547532a3744b599435610cc7673fc845f87810179e3777413f5fb27366b19dc",
+          "proposal": "Duplicate topic: its い-adjective row is this LP. merged_into:lp:gram.garu.show-signs. Its な-adjective row should go with な-Adjective[がる] in Batch 28.",
+          "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
+          "verified_on_disk_and_plan": true
+        }
+      ]
+    },
+    {
+      "file": "がたい (hard to do).yaml",
+      "rel_path": "prior/data/grammar/がたい (hard to do).yaml",
+      "sha256": "075b4c01fa60fc7575ebd7c0b20065b912cbcdf463d9ecf1542d15c050131802",
+      "jlpt": "N3",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.gatai.hard-to-bring-oneself"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.gatai.hard-to-bring-oneself": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "かのようだ・かのように (as if).yaml",
+      "rel_path": "prior/data/grammar/かのようだ・かのように (as if).yaml",
+      "sha256": "49a10096dab8467ba373bd50c80b65bcf920f61603242397266a50a17f4cde7d",
+      "jlpt": "N2",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.ka-no-you-ni.as-though"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.ka-no-you-ni.as-though": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": [],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "kg-head-3",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus (signed_by kg-head-3 via stage-wave3a, lse_270, #696)",
+        "reviewer_concurrence": "review-b19 (#655, lse_254) recommends D13 §2.2 approval",
+        "legacy_attestation": "2 of 10 examples (1, 6). Counted by index, starting from 0.",
+        "precedent": "data/dispositions/batch9.json, と (quotation marker).yaml, DEC-3",
+        "rows": [
+          "Noun + かのようだ/かのように/かのような (often with まるで/あたかも)"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "The other four rows are practised. This one is a shorter variant of the noun row with である, and careful writing prefers the longer form.",
+        "follow_up": "Accept the short form as an answer in the next version, once a native speaker has said how natural it is.",
+        "countersigned_via": {
+          "worker": "stage-wave3a",
+          "lease": "lse_270",
+          "fence": 270,
+          "board_seq": 696,
+          "review_worker": "review-b19",
+          "review_board_seq": 655,
+          "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009"
+        }
+      }
+    },
+    {
+      "file": "ことになっている (expected to; scheduled to).yaml",
+      "rel_path": "prior/data/grammar/ことになっている (expected to; scheduled to).yaml",
+      "sha256": "391f2661ceeadf81d858503d48bdc8234949dd40afad1e3e0d44fc583b2e583f",
+      "jlpt": "N2",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.koto-ni-natte-iru.supposed-to"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.koto-ni-natte-iru.supposed-to": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "ことにはならない (doesn't mean).yaml",
+      "rel_path": "prior/data/grammar/ことにはならない (doesn't mean).yaml",
+      "sha256": "1b1ed77fbd3e87a3a3ddb2862f206b97dc54f056038fca580985aa5981aa016b",
+      "jlpt": "N2",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.koto-ni-wa-naranai.doesnt-mean"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.koto-ni-wa-naranai.doesnt-mean": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "ことによる (cause reason).yaml",
+      "rel_path": "prior/data/grammar/ことによる (cause reason).yaml",
+      "sha256": "45f81d10221b592b0196510e4ac881db728249f5c3ee5df02607ba35f3cc0564",
+      "jlpt": "N2",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.koto-ni-yoru.due-to"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.koto-ni-yoru.due-to": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "しい (emotional suffix).yaml",
+      "rel_path": "prior/data/grammar/しい (emotional suffix).yaml",
+      "sha256": "140731f9ea56d9e0bf06b2d84d96d465bc177b65dc3f651acb2ea2251d3727c0",
+      "jlpt": "N2",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.shii.feeling-word"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.shii.feeling-word": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "ときたら・と来たら (when it comes to).yaml",
+      "rel_path": "prior/data/grammar/ときたら・と来たら (when it comes to).yaml",
+      "sha256": "ba85895c87469ba3104d8a2013197cd48c2197b94a7c0cc10480fb9a630723d8",
+      "jlpt": "N1",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.to-kitara.when-it-comes-to"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.to-kitara.when-it-comes-to": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "とくれば (if it comes to).yaml",
+      "rel_path": "prior/data/grammar/とくれば (if it comes to).yaml",
+      "sha256": "7a6432620dfe077f5cb5377f21a94cc471b18b592130579b7de3cf9fedab3194",
+      "jlpt": "N1",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.to-kureba.naturally-follows"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.to-kureba.naturally-follows": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "とは比較にならない (is incomparable).yaml",
+      "rel_path": "prior/data/grammar/とは比較にならない (is incomparable).yaml",
+      "sha256": "8919562f837b276ee82f93a0867e4ddfdb435fc626f306528e4b948ba740152a",
+      "jlpt": "N1",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.to-wa-hikaku-ni-naranai.no-comparison-formal"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.to-wa-hikaku-ni-naranai.no-comparison-formal": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "ともすると (tendency to).yaml",
+      "rel_path": "prior/data/grammar/ともすると (tendency to).yaml",
+      "sha256": "8756ef6366c529033c73beda13f6876c3e8af29b14ede475bc6a21ba0661ac5e",
+      "jlpt": "N1",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [],
+      "other_lps_covering_part_graph_refs": {},
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.tomosuruto.apt-to"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.tomosuruto.apt-to": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    },
+    {
+      "file": "ともなく (unintended action or unknown source).yaml",
+      "rel_path": "prior/data/grammar/ともなく (unintended action or unknown source).yaml",
+      "sha256": "aa91aac3f43b4166e7a144996f5ea5ae5323d60b065d4c1509c1c7d2810c04b2",
+      "jlpt": "N1",
+      "disposition": "imported",
+      "merged_into_lp_id": null,
+      "merged_into_graph_ref": null,
+      "merge": null,
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:gram.tomo-naku.absentmindedly",
+          "covers": "The first table row, a verb with ともなく.",
+          "staged_target_ref": {
+            "lp_id": "lp:gram.tomo-naku.absentmindedly",
+            "pack": "batch7",
+            "graph_ref": "data/staged/batch7/lp-graph.json",
+            "graph_sha256": "b530d1650f52afacc22e6153160cd7a2970328b61528eda8d8504efa275a78d8",
+            "content_ref": "data/staged/batch7/content.json",
+            "content_sha256": "0bd497e5a33c7eeca9d610447b1a49556652efbb1bde9c06dd147b83b2f2f624",
+            "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
+          },
+          "pack": "curator-b7-fix/batch7-content-v2.json",
+          "pack_sha256": "73e1198d9005f24382399e88dbf4437f0e1578d33b52271130e6628214aec0af",
+          "sentences": [
+            "st:b7.gram.tomo-naku.absentmindedly/intro",
+            "st:b7.gram.tomo-naku.absentmindedly/probe",
+            "st:b7.gram.tomo-naku.absentmindedly/delayed_1",
+            "st:b7.gram.tomo-naku.absentmindedly/delayed_2"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "review-b7-fixes/review-report.md",
+            "sha256": "56a5f6da24b378eec66e9a5a0e8065a5dcf4aecbc36027e3d003746b19a960b5"
+          }
+        }
+      ],
+      "other_lps_covering_part_graph_refs": {
+        "lp:gram.tomo-naku.absentmindedly": "data/staged/batch7/lp-graph.json"
+      },
+      "status": "accepted",
+      "disposition_verdict": "accept",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
+      "descendant_lp_ids": [
+        "lp:gram.tomo-naku.from-no-clear-source"
+      ],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.tomo-naku.absentmindedly",
+          "pack": "batch7",
+          "graph_ref": "data/staged/batch7/lp-graph.json",
+          "graph_sha256": "b530d1650f52afacc22e6153160cd7a2970328b61528eda8d8504efa275a78d8",
+          "content_ref": "data/staged/batch7/content.json",
+          "content_sha256": "0bd497e5a33c7eeca9d610447b1a49556652efbb1bde9c06dd147b83b2f2f624",
+          "lp_canonical_sha256": "cbddda0b79b576d9eb1bcf9f7ea756aaa58956cacd9131e0850e3b4871223d25",
+          "source_content_sha256": "73e1198d9005f24382399e88dbf4437f0e1578d33b52271130e6628214aec0af",
+          "author_ids": [
+            "curator-b8",
+            "curator-b7-fixes"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b7-fixes",
+          "review_lease": "lse_212",
+          "review_fence": 212,
+          "review_verdicts_sha256": "dc2c315240d266cd7fed2797337f810a8e46cdefba09a922600eeeec431003d8",
+          "review_report_sha256": "56a5f6da24b378eec66e9a5a0e8065a5dcf4aecbc36027e3d003746b19a960b5",
+          "prompt_ids": [
+            "st:b7.gram.tomo-naku.absentmindedly/delayed_1",
+            "st:b7.gram.tomo-naku.absentmindedly/delayed_2",
+            "st:b7.gram.tomo-naku.absentmindedly/intro",
+            "st:b7.gram.tomo-naku.absentmindedly/probe"
+          ]
+        }
+      ],
+      "covered_by_files": [],
+      "exclusion_approval": null,
+      "descendant_lp_verdicts": {
+        "lp:gram.tomo-naku.from-no-clear-source": "accept"
+      },
+      "author_ids": [
+        "curator-b19"
+      ],
+      "reviewer_id": "review-b19",
+      "review_verdicts_sha256": "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, formation-table row labels, and planned-splits.md. Example lines were only counted by pattern, by a script that prints indexes and a few characters around the pattern",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "merge_locks": []
+    }
+  ]
+}
