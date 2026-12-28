@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
+  chmodSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -1359,6 +1360,58 @@ describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => 
     } finally {
       await bridge.close();
       assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
+    }
+  });
+
+  test('close() waits for OS reap after SIGKILL escalation when child ignores EOF and SIGTERM', async () => {
+    const scratch = makeScratchDir('kg-reap-race-');
+    const dataDir = join(scratch, 'data');
+    const dbPath = join(resolve(dataDir), 'learner.redb');
+    const stubBin = join(scratch, 'stub-kg.mjs');
+    writeFileSync(
+      stubBin,
+      `#!${process.execPath}
+import { createInterface } from 'node:readline';
+process.on('SIGTERM', () => {});
+process.stdin.resume();
+const keepAlive = setInterval(() => {}, 10_000);
+const rl = createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  const req = JSON.parse(line);
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { profile_id: 'reap-user' } }) + '\\n');
+});
+rl.on('close', () => {
+  // Intentionally refuse to exit on stdin EOF so bridge must escalate SIGTERM -> SIGKILL.
+  void keepAlive;
+});
+`
+    );
+    chmodSync(stubBin, 0o755);
+
+    const bridge = new KgRpcBridge({
+      binaryPath: stubBin,
+      dataDir,
+      profileId: 'reap-user',
+      shutdownGraceMs: 25,
+    });
+
+    try {
+      const res = await bridge.call('profile.summary', {});
+      assert.equal(res.result.profile_id, 'reap-user');
+      const pids = findDirectChildPids(process.pid, dbPath);
+      assert.equal(pids.length, 1);
+      const childPid = pids[0];
+
+      await bridge.close();
+      assert.deepEqual(
+        findDirectChildPids(process.pid, dbPath),
+        [],
+        'child PID must be fully reaped before bridge.close() resolves after SIGKILL'
+      );
+      assert.throws(() => process.kill(childPid, 0), { code: 'ESRCH' });
+    } finally {
+      await bridge.close();
     }
   });
 });

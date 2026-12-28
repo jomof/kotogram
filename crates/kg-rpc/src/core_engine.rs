@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use kg_contracts::{
     ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
@@ -190,7 +190,7 @@ struct LpLapseState {
     backoff_active: bool,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct ProfilePedagogy {
     introduced_lps: BTreeSet<String>,
     last_graded_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
@@ -284,6 +284,7 @@ impl ProfilePedagogy {
     }
 }
 
+#[derive(Clone)]
 struct ActivePedagogyTurn {
     turn_id: String,
     target_lp: String,
@@ -413,14 +414,6 @@ impl ReplayedSession {
             .values()
             .any(|(pid, closed)| *closed && pid == prompt_id)
     }
-
-    fn close_active(&mut self) {
-        if let Some(active) = self.active.take()
-            && let Some(entry) = self.turns.get_mut(&active.turn_id)
-        {
-            entry.1 = true;
-        }
-    }
 }
 
 /// Real [`SessionEngine`] adapter wiring `kg-core`, `kg-grade`, and `kg-schedule`.
@@ -428,13 +421,78 @@ impl ReplayedSession {
 /// Reconstructs per-attempt grading state and FSRS-7 scheduling state purely from the
 /// append-only `kg-store` event log so crash/restart replay is deterministic with zero
 /// client trust and zero pre-close answer-structure leaks.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct ReplayedDualState {
     dual: DualTrackIngestor,
     prod_first_seen_ms: BTreeMap<String, i64>,
     vocab_first_seen_ms: BTreeMap<String, i64>,
     delayed_recalls_by_lp: BTreeMap<String, u32>,
     last_prod_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+}
+
+#[derive(Clone, Default)]
+struct CachedReplaySnapshot {
+    profile_id: String,
+    prefix_len: usize,
+    first_seq: u64,
+    first_request_id: Uuid,
+    last_seq: u64,
+    last_request_id: Uuid,
+    replayed_dual: ReplayedDualState,
+    dual_session_turn_counts: BTreeMap<String, u64>,
+    dual_session_opportunity: BTreeMap<String, String>,
+    pedagogy: ProfilePedagogy,
+    pedagogy_served_seq: u64,
+    pedagogy_session_turn_counts: BTreeMap<String, u64>,
+    pedagogy_active_by_session: BTreeMap<String, ActivePedagogyTurn>,
+}
+
+#[derive(Default)]
+struct ReplayPrefixCache(Mutex<Option<Arc<CachedReplaySnapshot>>>);
+
+impl fmt::Debug for ReplayPrefixCache {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReplayPrefixCache").finish()
+    }
+}
+
+impl Clone for ReplayPrefixCache {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+struct CatalogIndices {
+    prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
+    catalog_anchors: BTreeSet<String>,
+    anchor_order: Vec<(String, usize)>,
+}
+
+fn build_catalog_indices(catalog: &PromptCatalog, seed: Seed) -> CatalogIndices {
+    let len = catalog.len();
+    let shift = if len == 0 {
+        0
+    } else {
+        (seed.value() % (len as u64)) as usize
+    };
+    let mut prompts_by_anchor_lp: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    let mut catalog_anchors = BTreeSet::new();
+    let mut anchor_order = Vec::new();
+    for (idx, spec) in catalog.prompts.iter().enumerate() {
+        let lp_id = spec.anchor_lp.as_str();
+        prompts_by_anchor_lp
+            .entry(lp_id.to_owned())
+            .or_default()
+            .push(idx);
+        if catalog_anchors.insert(lp_id.to_owned()) {
+            anchor_order.push((lp_id.to_owned(), (idx + len - shift) % len));
+        }
+    }
+    CatalogIndices {
+        prompts_by_anchor_lp,
+        catalog_anchors,
+        anchor_order,
+    }
 }
 
 enum VocabDealChoice<'a> {
@@ -458,6 +516,9 @@ pub struct CoreSessionEngine {
     selector_config: SelectorConfig,
     interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
+    prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
+    catalog_anchors: BTreeSet<String>,
+    anchor_order: Vec<(String, usize)>,
     pack_meta: BTreeMap<String, PackItemMeta>,
     lp_labels: BTreeMap<String, String>,
     pack_labels: Option<PreviewPackLabels>,
@@ -467,6 +528,7 @@ pub struct CoreSessionEngine {
     live_corpus_extra_lps: BTreeSet<String>,
     live_corpus_forbidden_lps: BTreeSet<String>,
     live_corpus_co_targets: bool,
+    replay_cache: ReplayPrefixCache,
 }
 
 impl Default for CoreSessionEngine {
@@ -515,6 +577,7 @@ impl CoreSessionEngine {
         let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION).map_err(|_| {
             EngineError::InvalidInput("failed to initialize FSRS-7 scheduler".to_owned())
         })?;
+        let indices = build_catalog_indices(&catalog, seed);
 
         Ok(Self {
             core: CoreEngine::new(catalog),
@@ -525,6 +588,9 @@ impl CoreSessionEngine {
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
+            prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
+            catalog_anchors: indices.catalog_anchors,
+            anchor_order: indices.anchor_order,
             pack_meta: BTreeMap::new(),
             lp_labels: BTreeMap::new(),
             pack_labels: None,
@@ -534,6 +600,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            replay_cache: ReplayPrefixCache::default(),
         })
     }
 
@@ -626,6 +693,8 @@ impl CoreSessionEngine {
         }
 
         let catalog = PromptCatalog { prompts };
+        let seed_val = Seed(seed);
+        let indices = build_catalog_indices(&catalog, seed_val);
         let core = CoreEngine::with_lattices(catalog, core_lattices)
             .map_err(|_| PackLoadError::InvalidLattice)?;
         let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
@@ -637,11 +706,14 @@ impl CoreSessionEngine {
                 items: pack.vocab_items,
             },
             edition,
-            seed: Seed(seed),
+            seed: seed_val,
             scheduler,
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
+            prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
+            catalog_anchors: indices.catalog_anchors,
+            anchor_order: indices.anchor_order,
             pack_meta,
             lp_labels,
             pack_labels: Some(pack.labels),
@@ -651,6 +723,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            replay_cache: ReplayPrefixCache::default(),
         })
     }
 
@@ -804,7 +877,10 @@ impl CoreSessionEngine {
 
     fn replay_session(&self, events: &[StoredEvent], session_id: &str) -> ReplayedSession {
         let mut state = ReplayedSession::default();
-        for ev in events_since_last_reset(events) {
+        let recent = events_since_last_reset(events);
+        let mut active_meta: Option<(String, String, usize)> = None;
+
+        for (idx, ev) in recent.iter().enumerate() {
             if ev.session_id != session_id {
                 continue;
             }
@@ -819,164 +895,352 @@ impl CoreSessionEngine {
                     state
                         .last_served_turn_by_prompt
                         .insert(prompt_id.clone(), state.turn_count);
-                    state.active = self.new_active_turn(turn_id, prompt_id);
+                    active_meta = self
+                        .lattices
+                        .contains_key(prompt_id.as_str())
+                        .then(|| (turn_id, prompt_id.clone(), idx));
                 }
-                LearnerEventPayload::AttemptApplied { display_mask, .. } => {
-                    if let Some(active) = state.active.as_mut()
-                        && let Some(entry) = CoreJournalEntry::decode(display_mask)
+                LearnerEventPayload::AttemptSubmitted { completed, .. } => {
+                    if *completed
+                        && let Some((turn_id, _, _)) = active_meta.take()
+                        && let Some(entry) = state.turns.get_mut(&turn_id)
                     {
-                        apply_journal_entry(active, &entry);
-                    }
-                }
-                LearnerEventPayload::AttemptSubmitted {
-                    completed,
-                    display_mask,
-                    ..
-                } => {
-                    if let Some(active) = state.active.as_mut()
-                        && let Some(entry) = CoreJournalEntry::decode(display_mask)
-                    {
-                        apply_journal_entry(active, &entry);
-                    }
-                    if *completed {
-                        state.close_active();
-                    }
-                }
-                LearnerEventPayload::HintIssued { hint_level, .. } => {
-                    if let Some(active) = state.active.as_mut() {
-                        if self.pack_meta.contains_key(&active.prompt_id) {
-                            if *hint_level > 0 {
-                                let _ = active.apply_pack_hint();
-                            }
-                        } else {
-                            while active.hints_used < *hint_level {
-                                if !active.apply_next_hint() {
-                                    active.hints_used = *hint_level;
-                                    break;
-                                }
-                            }
-                        }
+                        entry.1 = true;
                     }
                 }
                 LearnerEventPayload::PromptGivenUp { .. } => {
-                    if let Some(active) = state.active.as_mut() {
-                        let _ = active.session.give_up();
+                    if let Some((turn_id, _, _)) = active_meta.take()
+                        && let Some(entry) = state.turns.get_mut(&turn_id)
+                    {
+                        entry.1 = true;
                     }
-                    state.close_active();
                 }
                 LearnerEventPayload::FeedbackSubmitted {
                     kind, ticket_id, ..
                 } => {
                     if kind == FeedbackKind::UnseenAltChallenge.as_str()
-                        && let Some(active) = state.active.as_mut()
-                        && ticket_matches_turn(ticket_id, &active.turn_id)
+                        && let Some((ref turn_id, _, _)) = active_meta
+                        && ticket_matches_turn(ticket_id, turn_id)
                     {
-                        let _ = active.session.challenge_unseen_alt(None);
-                        state.close_active();
+                        let (turn_id, _, _) = active_meta.take().expect("checked Some above");
+                        if let Some(entry) = state.turns.get_mut(&turn_id) {
+                            entry.1 = true;
+                        }
+                    }
+                }
+                LearnerEventPayload::PreviewCommand { action, .. } => {
+                    if action == ACTION_VOCAB_DEAL
+                        && let Some((turn_id, _, _)) = active_meta.take()
+                        && let Some(entry) = state.turns.get_mut(&turn_id)
+                    {
+                        entry.1 = true;
+                    }
+                }
+                LearnerEventPayload::AttemptApplied { .. }
+                | LearnerEventPayload::HintIssued { .. }
+                | LearnerEventPayload::SessionStarted { .. }
+                | LearnerEventPayload::ProfileReset { .. } => {}
+            }
+        }
+
+        if let Some((turn_id, prompt_id, start_idx)) = active_meta {
+            let mut active = self.new_active_turn(turn_id, &prompt_id);
+            if let Some(ref mut turn) = active {
+                for ev in &recent[start_idx + 1..] {
+                    if ev.session_id != session_id {
+                        continue;
+                    }
+                    match &ev.payload {
+                        LearnerEventPayload::AttemptApplied { display_mask, .. }
+                        | LearnerEventPayload::AttemptSubmitted { display_mask, .. } => {
+                            if let Some(entry) = CoreJournalEntry::decode(display_mask) {
+                                apply_journal_entry(turn, &entry);
+                            }
+                        }
+                        LearnerEventPayload::HintIssued { hint_level, .. } => {
+                            if self.pack_meta.contains_key(&turn.prompt_id) {
+                                if *hint_level > 0 {
+                                    let _ = turn.apply_pack_hint();
+                                }
+                            } else {
+                                while turn.hints_used < *hint_level {
+                                    if !turn.apply_next_hint() {
+                                        turn.hints_used = *hint_level;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        LearnerEventPayload::PreviewCommand {
+                            action, argument, ..
+                        } => {
+                            if action == CORE_DEAL_ACTION
+                                && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
+                            {
+                                turn.origin_mode = mode;
+                                turn.in_teach_card = mode == DealMode::Teach;
+                            }
+                        }
+                        LearnerEventPayload::PromptAssigned { .. }
+                        | LearnerEventPayload::PromptGivenUp { .. }
+                        | LearnerEventPayload::FeedbackSubmitted { .. }
+                        | LearnerEventPayload::SessionStarted { .. }
+                        | LearnerEventPayload::ProfileReset { .. } => {}
+                    }
+                }
+            }
+            state.active = active;
+        }
+
+        state
+    }
+
+    fn apply_events_to_snapshot(&self, snap: &mut CachedReplaySnapshot, events: &[StoredEvent]) {
+        for ev in events {
+            let sid = ev.session_id.as_str();
+            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
+            match &ev.payload {
+                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    let count = snap
+                        .dual_session_turn_counts
+                        .entry(ev.session_id.clone())
+                        .or_insert(0);
+                    *count += 1;
+                    snap.dual_session_opportunity.insert(
+                        ev.session_id.clone(),
+                        format!("{sid}:{}", format_turn_id(*count)),
+                    );
+
+                    snap.pedagogy_served_seq = snap.pedagogy_served_seq.saturating_add(1);
+                    let ped_count = snap
+                        .pedagogy_session_turn_counts
+                        .entry(ev.session_id.clone())
+                        .or_insert(0);
+                    *ped_count = ped_count.saturating_add(1);
+                    let turn_id = format_turn_id(*ped_count);
+                    snap.pedagogy
+                        .last_served_seq_by_prompt
+                        .insert(prompt_id.clone(), snap.pedagogy_served_seq);
+                    if let Some(meta) = self.pack_meta.get(prompt_id) {
+                        snap.pedagogy
+                            .last_served_seq_by_lp
+                            .insert(meta.target_lp.clone(), snap.pedagogy_served_seq);
+                        snap.pedagogy_active_by_session.insert(
+                            ev.session_id.clone(),
+                            ActivePedagogyTurn {
+                                turn_id,
+                                target_lp: meta.target_lp.clone(),
+                                origin_mode: DealMode::Practice,
+                                in_teach_card: false,
+                                error_lps: BTreeSet::new(),
+                                unaided_correct_lps: BTreeSet::new(),
+                            },
+                        );
+                    } else {
+                        snap.pedagogy_active_by_session.remove(sid);
                     }
                 }
                 LearnerEventPayload::PreviewCommand {
                     action, argument, ..
                 } => {
                     if action == CORE_DEAL_ACTION
-                        && let Some(active) = state.active.as_mut()
+                        && let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid)
                         && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
                     {
-                        active.origin_mode = mode;
-                        active.in_teach_card = mode == DealMode::Teach;
-                    } else if action == ACTION_VOCAB_DEAL {
-                        state.close_active();
+                        turn.origin_mode = mode;
+                        turn.in_teach_card = mode == DealMode::Teach;
                     }
                 }
-                LearnerEventPayload::SessionStarted { .. }
-                | LearnerEventPayload::ProfileReset { .. } => {}
-            }
-        }
-        state
-    }
-
-    fn replay_scheduler(
-        &self,
-        events: &[StoredEvent],
-    ) -> (EvidenceIngestor, BTreeMap<String, i64>) {
-        let replayed = self.replay_dual_scheduler(events);
-        (
-            replayed.dual.production().clone(),
-            replayed.prod_first_seen_ms,
-        )
-    }
-
-    fn replay_dual_scheduler(&self, events: &[StoredEvent]) -> ReplayedDualState {
-        let mut out = ReplayedDualState::default();
-        let mut session_turn_counts: BTreeMap<&str, u64> = BTreeMap::new();
-        let mut session_opportunity: BTreeMap<&str, String> = BTreeMap::new();
-
-        for ev in events_since_last_reset(events) {
-            let sid = ev.session_id.as_str();
-            match &ev.payload {
-                LearnerEventPayload::PromptAssigned { .. } => {
-                    let count = session_turn_counts.entry(sid).or_insert(0);
-                    *count += 1;
-                    session_opportunity.insert(sid, format!("{sid}:{}", format_turn_id(*count)));
-                }
-                LearnerEventPayload::AttemptApplied { evidence, .. }
-                | LearnerEventPayload::AttemptSubmitted { evidence, .. }
-                | LearnerEventPayload::PromptGivenUp { evidence, .. }
-                | LearnerEventPayload::FeedbackSubmitted { evidence, .. } => {
-                    let opp = session_opportunity
-                        .get(sid)
-                        .cloned()
-                        .unwrap_or_else(|| format!("{sid}:seq_{}", ev.seq));
-                    let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
-                    for rec in evidence {
-                        let sched_ev = EvidenceEvent {
-                            opportunity_id: opp.clone(),
-                            lp_id: rec.lp_id.clone(),
-                            kind: store_to_schedule_evidence(rec.kind),
-                            tick,
-                        };
-                        if let Ok(IngestionOutcome::Updated {
-                            rating,
-                            elapsed_days,
-                            ..
-                        }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
-                        {
-                            out.prod_first_seen_ms
-                                .entry(rec.lp_id.clone())
-                                .or_insert(ev.server_timestamp_ms);
-                            out.last_prod_tick_by_lp
-                                .entry(rec.lp_id.clone())
-                                .and_modify(|prev| {
-                                    if tick > *prev {
-                                        *prev = tick;
-                                    }
-                                })
-                                .or_insert(tick);
-                            if rating == Rating::Good && elapsed_days >= 1.0 {
-                                let count = out
-                                    .delayed_recalls_by_lp
-                                    .entry(rec.lp_id.clone())
-                                    .or_insert(0);
-                                *count = count.saturating_add(1);
-                            }
+                LearnerEventPayload::AttemptApplied {
+                    display_mask,
+                    evidence,
+                    ..
+                } => {
+                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                        if matches!(
+                            CoreJournalEntry::decode(display_mask),
+                            Some(CoreJournalEntry::Input { .. })
+                        ) {
+                            turn.in_teach_card = false;
                         }
+                        record_turn_evidence(turn, evidence);
+                    }
+                }
+                LearnerEventPayload::AttemptSubmitted {
+                    completed,
+                    display_mask,
+                    evidence,
+                    ..
+                } => {
+                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                        if matches!(
+                            CoreJournalEntry::decode(display_mask),
+                            Some(CoreJournalEntry::BeginPractice | CoreJournalEntry::Input { .. })
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        record_turn_evidence(turn, evidence);
+                    }
+                    if *completed && let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                        snap.pedagogy.record_completed(&turn, tick);
+                    }
+                }
+                LearnerEventPayload::PromptGivenUp { evidence, .. } => {
+                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                        snap.pedagogy.record_given_up(&turn, tick);
+                    }
+                }
+                LearnerEventPayload::FeedbackSubmitted {
+                    kind,
+                    ticket_id,
+                    evidence,
+                    ..
+                } => {
+                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    if kind == FeedbackKind::UnseenAltChallenge.as_str()
+                        && snap
+                            .pedagogy_active_by_session
+                            .get(sid)
+                            .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
+                        && let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
+                    {
+                        snap.pedagogy.record_abstained(&turn);
                     }
                 }
                 LearnerEventPayload::SessionStarted { .. }
                 | LearnerEventPayload::HintIssued { .. }
-                | LearnerEventPayload::ProfileReset { .. }
-                | LearnerEventPayload::PreviewCommand { .. } => {}
+                | LearnerEventPayload::ProfileReset { .. } => {}
             }
         }
 
         replay_vocab_into_dual_ingestor_with_meta(
             events,
             &self.scheduler,
-            &mut out.dual,
-            &mut out.vocab_first_seen_ms,
-            &mut out.delayed_recalls_by_lp,
+            &mut snap.replayed_dual.dual,
+            &mut snap.replayed_dual.vocab_first_seen_ms,
+            &mut snap.replayed_dual.delayed_recalls_by_lp,
         );
-        out
+    }
+
+    fn ingest_production_evidence(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        ev: &StoredEvent,
+        evidence: &[LpEvidenceRecord],
+        tick: ScheduleClockTick,
+    ) {
+        if evidence.is_empty() {
+            return;
+        }
+        let sid = ev.session_id.as_str();
+        let opp = snap
+            .dual_session_opportunity
+            .get(sid)
+            .cloned()
+            .unwrap_or_else(|| format!("{sid}:seq_{}", ev.seq));
+        let out = &mut snap.replayed_dual;
+        for rec in evidence {
+            let sched_ev = EvidenceEvent {
+                opportunity_id: opp.clone(),
+                lp_id: rec.lp_id.clone(),
+                kind: store_to_schedule_evidence(rec.kind),
+                tick,
+            };
+            if let Ok(IngestionOutcome::Updated {
+                rating,
+                elapsed_days,
+                ..
+            }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
+            {
+                out.prod_first_seen_ms
+                    .entry(rec.lp_id.clone())
+                    .or_insert(ev.server_timestamp_ms);
+                out.last_prod_tick_by_lp
+                    .entry(rec.lp_id.clone())
+                    .and_modify(|prev| {
+                        if tick > *prev {
+                            *prev = tick;
+                        }
+                    })
+                    .or_insert(tick);
+                if rating == Rating::Good && elapsed_days >= 1.0 {
+                    let count = out
+                        .delayed_recalls_by_lp
+                        .entry(rec.lp_id.clone())
+                        .or_insert(0);
+                    *count = count.saturating_add(1);
+                }
+            }
+        }
+    }
+
+    fn replay_snapshot(&self, events: &[StoredEvent]) -> Arc<CachedReplaySnapshot> {
+        let Some(first) = events.first() else {
+            return Arc::new(CachedReplaySnapshot::default());
+        };
+        let Some(last) = events.last() else {
+            return Arc::new(CachedReplaySnapshot::default());
+        };
+
+        let cached = self
+            .replay_cache
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+
+        if let Some(ref snap) = cached {
+            let n = snap.prefix_len;
+            let prefix_matches = n > 0
+                && events.len() >= n
+                && first.profile_id == snap.profile_id
+                && first.seq == snap.first_seq
+                && first.request_id == snap.first_request_id
+                && events[n - 1].seq == snap.last_seq
+                && events[n - 1].request_id == snap.last_request_id
+                && !events[n..]
+                    .iter()
+                    .any(|ev| matches!(ev.payload, LearnerEventPayload::ProfileReset { .. }));
+            if prefix_matches {
+                if events.len() == n {
+                    return Arc::clone(snap);
+                }
+                let mut next_snap = (**snap).clone();
+                self.apply_events_to_snapshot(&mut next_snap, &events[n..]);
+                next_snap.prefix_len = events.len();
+                next_snap.last_seq = last.seq;
+                next_snap.last_request_id = last.request_id;
+                let arc = Arc::new(next_snap);
+                *self
+                    .replay_cache
+                    .0
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+                return arc;
+            }
+        }
+
+        let mut fresh = CachedReplaySnapshot {
+            profile_id: first.profile_id.clone(),
+            prefix_len: events.len(),
+            first_seq: first.seq,
+            first_request_id: first.request_id,
+            last_seq: last.seq,
+            last_request_id: last.request_id,
+            ..CachedReplaySnapshot::default()
+        };
+        let recent = events_since_last_reset(events);
+        self.apply_events_to_snapshot(&mut fresh, recent);
+        let arc = Arc::new(fresh);
+        *self
+            .replay_cache
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+        arc
     }
 
     fn combined_debt_budget(
@@ -1025,7 +1289,7 @@ impl CoreSessionEngine {
     fn combined_new_introduced_today(
         &self,
         replayed: &ReplayedDualState,
-        catalog_anchors: &BTreeSet<&str>,
+        catalog_anchors: &BTreeSet<String>,
         today: i64,
     ) -> u32 {
         let vocab_lps: BTreeSet<&str> = self
@@ -1053,114 +1317,6 @@ impl CoreSessionEngine {
             .values()
             .filter(|&&ts| ts.div_euclid(MS_PER_DAY) == today)
             .count() as u32
-    }
-
-    fn replay_profile_pedagogy(&self, events: &[StoredEvent]) -> ProfilePedagogy {
-        let mut pedagogy = ProfilePedagogy::default();
-        let mut served_seq = 0u64;
-        let mut session_turn_counts: BTreeMap<&str, u64> = BTreeMap::new();
-        let mut active_by_session: BTreeMap<&str, ActivePedagogyTurn> = BTreeMap::new();
-
-        for ev in events_since_last_reset(events) {
-            let sid = ev.session_id.as_str();
-            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
-            match &ev.payload {
-                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
-                    served_seq = served_seq.saturating_add(1);
-                    let count = session_turn_counts.entry(sid).or_insert(0);
-                    *count = count.saturating_add(1);
-                    let turn_id = format_turn_id(*count);
-                    pedagogy
-                        .last_served_seq_by_prompt
-                        .insert(prompt_id.clone(), served_seq);
-                    if let Some(meta) = self.pack_meta.get(prompt_id) {
-                        pedagogy
-                            .last_served_seq_by_lp
-                            .insert(meta.target_lp.clone(), served_seq);
-                        active_by_session.insert(
-                            sid,
-                            ActivePedagogyTurn {
-                                turn_id,
-                                target_lp: meta.target_lp.clone(),
-                                origin_mode: DealMode::Practice,
-                                in_teach_card: false,
-                                error_lps: BTreeSet::new(),
-                                unaided_correct_lps: BTreeSet::new(),
-                            },
-                        );
-                    } else {
-                        active_by_session.remove(sid);
-                    }
-                }
-                LearnerEventPayload::PreviewCommand {
-                    action, argument, ..
-                } => {
-                    if action == CORE_DEAL_ACTION
-                        && let Some(turn) = active_by_session.get_mut(sid)
-                        && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
-                    {
-                        turn.origin_mode = mode;
-                        turn.in_teach_card = mode == DealMode::Teach;
-                    }
-                }
-                LearnerEventPayload::AttemptApplied {
-                    display_mask,
-                    evidence,
-                    ..
-                } => {
-                    if let Some(turn) = active_by_session.get_mut(sid) {
-                        if matches!(
-                            CoreJournalEntry::decode(display_mask),
-                            Some(CoreJournalEntry::Input { .. })
-                        ) {
-                            turn.in_teach_card = false;
-                        }
-                        record_turn_evidence(turn, evidence);
-                    }
-                }
-                LearnerEventPayload::AttemptSubmitted {
-                    completed,
-                    display_mask,
-                    evidence,
-                    ..
-                } => {
-                    if let Some(turn) = active_by_session.get_mut(sid) {
-                        if matches!(
-                            CoreJournalEntry::decode(display_mask),
-                            Some(CoreJournalEntry::BeginPractice | CoreJournalEntry::Input { .. })
-                        ) {
-                            turn.in_teach_card = false;
-                        }
-                        record_turn_evidence(turn, evidence);
-                    }
-                    if *completed && let Some(turn) = active_by_session.remove(sid) {
-                        pedagogy.record_completed(&turn, tick);
-                    }
-                }
-                LearnerEventPayload::PromptGivenUp { .. } => {
-                    if let Some(turn) = active_by_session.remove(sid) {
-                        pedagogy.record_given_up(&turn, tick);
-                    }
-                }
-                LearnerEventPayload::FeedbackSubmitted {
-                    kind, ticket_id, ..
-                } => {
-                    if kind == FeedbackKind::UnseenAltChallenge.as_str()
-                        && active_by_session
-                            .get(sid)
-                            .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
-                        && let Some(turn) = active_by_session.remove(sid)
-                    {
-                        pedagogy.record_abstained(&turn);
-                    }
-                }
-                LearnerEventPayload::SessionStarted { .. }
-                | LearnerEventPayload::HintIssued { .. }
-                | LearnerEventPayload::ProfileReset { .. } => {}
-            }
-        }
-
-        pedagogy
     }
 
     fn compute_known_lps(
@@ -1205,16 +1361,18 @@ impl CoreSessionEngine {
         known_lps: &BTreeSet<String>,
         check_prereqs: bool,
     ) -> bool {
-        self.catalog().prompts.iter().any(|p| {
-            p.anchor_lp.as_str() == lp_id
-                && self.is_pack_prompt_eligible(p.prompt_id.as_str(), known_lps, check_prereqs)
+        let Some(indices) = self.prompts_by_anchor_lp.get(lp_id) else {
+            return false;
+        };
+        let prompts = &self.catalog().prompts;
+        indices.iter().any(|&idx| {
+            self.is_pack_prompt_eligible(prompts[idx].prompt_id.as_str(), known_lps, check_prereqs)
         })
     }
 
-    fn has_any_eligible_pack_sentence(&self, events: &[StoredEvent]) -> bool {
-        let replayed_dual = self.replay_dual_scheduler(events);
-        let pedagogy = self.replay_profile_pedagogy(events);
-        let known_lps = Self::compute_known_lps(&pedagogy, replayed_dual.dual.production());
+    fn has_any_eligible_pack_sentence(&self, snap: &CachedReplaySnapshot) -> bool {
+        let known_lps =
+            Self::compute_known_lps(&snap.pedagogy, snap.replayed_dual.dual.production());
         self.catalog().prompts.iter().any(|p| {
             let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
             self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
@@ -1223,29 +1381,20 @@ impl CoreSessionEngine {
 
     fn select_next_pack_prompt(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         mode: SessionMode,
         server_timestamp_ms: i64,
     ) -> Result<Option<(usize, DealMode)>, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
-        let replayed_dual = self.replay_dual_scheduler(events);
+        let replayed_dual = &snap.replayed_dual;
         let dual = &replayed_dual.dual;
         let ingestor = dual.production();
-        let pedagogy = self.replay_profile_pedagogy(events);
-        let known_lps = Self::compute_known_lps(&pedagogy, ingestor);
+        let pedagogy = &snap.pedagogy;
+        let known_lps = Self::compute_known_lps(pedagogy, ingestor);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let shift = (self.seed.value() % (len as u64)) as usize;
-
-        let mut catalog_anchors: BTreeSet<&str> = BTreeSet::new();
-        let mut anchor_order: Vec<(&str, usize)> = Vec::new();
-        for (idx, spec) in catalog.prompts.iter().enumerate() {
-            let lp_id = spec.anchor_lp.as_str();
-            if catalog_anchors.insert(lp_id) {
-                anchor_order.push((lp_id, (idx + len - shift) % len));
-            }
-        }
 
         let eligible_prompt_count = catalog
             .prompts
@@ -1258,7 +1407,7 @@ impl CoreSessionEngine {
 
         let mut active_lps = Vec::new();
         for (lp_id, rec) in ingestor.records() {
-            if !catalog_anchors.contains(lp_id.as_str())
+            if !self.catalog_anchors.contains(lp_id.as_str())
                 || !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, false)
             {
                 continue;
@@ -1279,7 +1428,9 @@ impl CoreSessionEngine {
 
         let mut eligible_new_lps = Vec::new();
         let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> = None;
-        for &(lp_id, rot_idx) in &anchor_order {
+        for (lp_id, rot_idx) in &self.anchor_order {
+            let lp_id = lp_id.as_str();
+            let rot_idx = *rot_idx;
             if ingestor.record(lp_id).is_some() {
                 continue;
             }
@@ -1324,7 +1475,7 @@ impl CoreSessionEngine {
 
         let debt_budget = self.combined_debt_budget(dual, now, mode);
         let new_introduced_today =
-            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1355,18 +1506,18 @@ impl CoreSessionEngine {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
                     (Some(due_lp), true)
                 } else {
-                    let fallback = anchor_order
+                    let fallback = self
+                        .anchor_order
                         .iter()
-                        .copied()
-                        .filter(|&(lp_id, _)| {
-                            let check_prereqs = !known_lps.contains(lp_id);
+                        .filter(|(lp_id, _)| {
+                            let check_prereqs = !known_lps.contains(lp_id.as_str());
                             self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, check_prereqs)
                         })
-                        .min_by_key(|&(lp_id, rot_idx)| {
+                        .min_by_key(|(lp_id, rot_idx)| {
                             let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
-                            (unseen_rank, pedagogy.last_served_lp(lp_id), rot_idx)
+                            (unseen_rank, pedagogy.last_served_lp(lp_id), *rot_idx)
                         })
-                        .map(|(lp_id, _)| lp_id.to_owned());
+                        .map(|(lp_id, _)| lp_id.clone());
                     (fallback, false)
                 }
             }
@@ -1387,16 +1538,20 @@ impl CoreSessionEngine {
             DealMode::Practice
         };
 
-        let Some((idx, _)) = catalog
-            .prompts
+        let Some(indices) = self.prompts_by_anchor_lp.get(lp_id.as_str()) else {
+            return Ok(None);
+        };
+        let Some(&idx) = indices
             .iter()
-            .enumerate()
-            .filter(|(_, p)| {
-                p.anchor_lp.as_str() == lp_id
-                    && self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+            .filter(|&&i| {
+                self.is_pack_prompt_eligible(
+                    catalog.prompts[i].prompt_id.as_str(),
+                    &known_lps,
+                    check_prereqs,
+                )
             })
-            .min_by_key(|(i, p)| {
-                let pid = p.prompt_id.as_str();
+            .min_by_key(|&&i| {
+                let pid = catalog.prompts[i].prompt_id.as_str();
                 let is_intro = pid.ends_with("/intro");
                 let role_rank = if deal_mode == DealMode::Teach {
                     u8::from(!is_intro)
@@ -1418,28 +1573,22 @@ impl CoreSessionEngine {
 
     fn select_next_prompt_index(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         session: &ReplayedSession,
         mode: SessionMode,
         server_timestamp_ms: i64,
     ) -> Result<usize, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
-        let replayed_dual = self.replay_dual_scheduler(events);
+        let replayed_dual = &snap.replayed_dual;
         let dual = &replayed_dual.dual;
         let ingestor = dual.production();
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
 
-        let catalog_anchors: BTreeSet<&str> = catalog
-            .prompts
-            .iter()
-            .map(|p| p.anchor_lp.as_str())
-            .collect();
-
         let mut active_lps = Vec::new();
         for (lp_id, rec) in ingestor.records() {
-            if !catalog_anchors.contains(lp_id.as_str()) {
+            if !self.catalog_anchors.contains(lp_id.as_str()) {
                 continue;
             }
             let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
@@ -1481,7 +1630,7 @@ impl CoreSessionEngine {
 
         let debt_budget = self.combined_debt_budget(dual, now, mode);
         let new_introduced_today =
-            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -1505,23 +1654,20 @@ impl CoreSessionEngine {
             ScheduledAction::DeploymentMisconfigured { .. } => None,
         };
 
-        if let Some(lp_id) = target_lp {
-            let matching_anchor = catalog
-                .prompts
-                .iter()
-                .enumerate()
-                .filter(|(_, p)| p.anchor_lp.as_str() == lp_id)
-                .min_by_key(|(idx, p)| {
-                    (
-                        session
-                            .last_served_turn_by_prompt
-                            .get(p.prompt_id.as_str())
-                            .copied()
-                            .unwrap_or(0),
-                        (idx + len - shift) % len,
-                    )
-                })
-                .map(|(idx, _)| idx);
+        if let Some(lp_id) = target_lp
+            && let Some(indices) = self.prompts_by_anchor_lp.get(lp_id.as_str())
+        {
+            let matching_anchor = indices.iter().copied().min_by_key(|&idx| {
+                let p = &catalog.prompts[idx];
+                (
+                    session
+                        .last_served_turn_by_prompt
+                        .get(p.prompt_id.as_str())
+                        .copied()
+                        .unwrap_or(0),
+                    (idx + len - shift) % len,
+                )
+            });
             if let Some(idx) = matching_anchor {
                 return Ok(idx);
             }
@@ -1536,20 +1682,16 @@ impl CoreSessionEngine {
 
     fn build_live_corpus_request(
         &self,
+        snap: &CachedReplaySnapshot,
         events: &[StoredEvent],
         anchor_lp: &str,
         required_formality: Option<RegisterFormality>,
         server_timestamp_ms: i64,
     ) -> LiveCorpusRequest {
-        let (ingestor, _) = self.replay_scheduler(events);
+        let ingestor = snap.replayed_dual.dual.production();
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
 
-        let mut allowed_support: BTreeSet<String> = self
-            .catalog()
-            .prompts
-            .iter()
-            .map(|p| p.anchor_lp.as_str().to_owned())
-            .collect();
+        let mut allowed_support = self.catalog_anchors.clone();
         for lp_id in ingestor.records().keys() {
             allowed_support.insert(lp_id.clone());
         }
@@ -1662,13 +1804,13 @@ impl CoreSessionEngine {
 
     fn next_pending_extra_lp(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         current_anchor: &str,
     ) -> Option<String> {
         if self.live_corpus_extra_lps.is_empty() {
             return None;
         }
-        let (ingestor, _) = self.replay_scheduler(events);
+        let ingestor = snap.replayed_dual.dual.production();
         if !ingestor.records().contains_key(current_anchor) {
             return None;
         }
@@ -1683,18 +1825,18 @@ impl CoreSessionEngine {
 
     fn recompute_pack_deal_mode(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         idx: usize,
         mode: SessionMode,
         server_timestamp_ms: i64,
     ) -> DealMode {
-        let pedagogy = self.replay_profile_pedagogy(events);
+        let pedagogy = &snap.pedagogy;
         let target_lp = self.catalog().prompts[idx].anchor_lp.as_str();
         if !pedagogy.introduced_lps.contains(target_lp) || pedagogy.is_pending_reteach(target_lp) {
             return DealMode::Teach;
         }
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
-        let (ingestor, _) = self.replay_scheduler(events);
+        let ingestor = snap.replayed_dual.dual.production();
         let is_due = ingestor.record(target_lp).is_some_and(|rec| {
             let next_eligible = pedagogy
                 .cooldown_ready_tick(target_lp)
@@ -1712,7 +1854,7 @@ impl CoreSessionEngine {
 
     fn select_vocab_for_session_next(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         mode: SessionMode,
         effective_mode: StudyActivityMode,
         vocab_state: &ReplayedVocabState,
@@ -1724,7 +1866,7 @@ impl CoreSessionEngine {
 
         let eligible = self.vocab_catalog.eligible_items();
         let sentence_available = if self.is_pack_backed() {
-            self.has_any_eligible_pack_sentence(events)
+            self.has_any_eligible_pack_sentence(snap)
         } else {
             !self.catalog().is_empty()
         };
@@ -1738,27 +1880,17 @@ impl CoreSessionEngine {
             );
         }
 
-        let replayed_dual = self.replay_dual_scheduler(events);
+        let replayed_dual = &snap.replayed_dual;
         let dual = &replayed_dual.dual;
-        let pedagogy = if self.is_pack_backed() {
-            Some(self.replay_profile_pedagogy(events))
-        } else {
-            None
-        };
+        let pedagogy = self.is_pack_backed().then_some(&snap.pedagogy);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let len = eligible.len();
         let shift = (self.seed.value() % (len as u64)) as usize;
 
-        let catalog_anchors: BTreeSet<&str> = self
-            .catalog()
-            .prompts
-            .iter()
-            .map(|p| p.anchor_lp.as_str())
-            .collect();
         let combined_debt_budget = self.combined_debt_budget(dual, now, mode);
         let combined_new_introduced_today =
-            self.combined_new_introduced_today(&replayed_dual, &catalog_anchors, today);
+            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
         let damping = self.selector_config.debt.evaluate(&combined_debt_budget);
         let intake_paused = damping.new_cap == 0 || damping.backlog_recovery;
 
@@ -2169,8 +2301,9 @@ impl CoreSessionEngine {
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 let effective_mode =
                     activity_override.unwrap_or_else(|| self.effective_activity_mode(&vocab_state));
+                let snap = self.replay_snapshot(events);
                 match self.select_vocab_for_session_next(
-                    events,
+                    &snap,
                     *mode,
                     effective_mode,
                     &vocab_state,
@@ -2221,6 +2354,7 @@ impl CoreSessionEngine {
                             .cloned()
                             .unwrap_or_else(|| "sym.lp.bootstrap".to_owned());
                         let req = self.build_live_corpus_request(
+                            &snap,
                             events,
                             &anchor,
                             None,
@@ -2318,7 +2452,7 @@ impl CoreSessionEngine {
                 }
 
                 let (mut chosen_idx, mut deal_mode) = if self.is_pack_backed() {
-                    match self.select_next_pack_prompt(events, *mode, server_timestamp_ms)? {
+                    match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
                         Some(choice) => choice,
                         None => {
                             let out_events = if existing.is_some() {
@@ -2356,7 +2490,7 @@ impl CoreSessionEngine {
                 } else {
                     (
                         self.select_next_prompt_index(
-                            events,
+                            &snap,
                             &replayed,
                             *mode,
                             server_timestamp_ms,
@@ -2369,7 +2503,7 @@ impl CoreSessionEngine {
                 if let Some(ref selector) = self.live_corpus {
                     let chosen_spec = &self.catalog().prompts[chosen_idx];
                     let extra_anchor =
-                        self.next_pending_extra_lp(events, chosen_spec.anchor_lp.as_str());
+                        self.next_pending_extra_lp(&snap, chosen_spec.anchor_lp.as_str());
                     let (req_anchor, req_formality) = match extra_anchor {
                         Some(ref extra) => (extra.as_str(), None),
                         None => (
@@ -2378,6 +2512,7 @@ impl CoreSessionEngine {
                         ),
                     };
                     let req = self.build_live_corpus_request(
+                        &snap,
                         events,
                         req_anchor,
                         req_formality,
@@ -2403,7 +2538,7 @@ impl CoreSessionEngine {
                                 chosen_idx = idx;
                                 if self.is_pack_backed() {
                                     deal_mode = self.recompute_pack_deal_mode(
-                                        events,
+                                        &snap,
                                         idx,
                                         *mode,
                                         server_timestamp_ms,
@@ -2445,7 +2580,7 @@ impl CoreSessionEngine {
                             };
                             chosen_idx = fb_idx;
                             if self.is_pack_backed() {
-                                let pedagogy = self.replay_profile_pedagogy(events);
+                                let pedagogy = &snap.pedagogy;
                                 let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
                                 deal_mode = if !pedagogy.introduced_lps.contains(fb_lp)
                                     || pedagogy.is_pending_reteach(fb_lp)
@@ -2680,6 +2815,7 @@ impl CoreSessionEngine {
                     delta,
                     journal,
                     typed_echo,
+                    reg_mismatch,
                 ) = if !is_pack && is_symbolic_lone_fragment(input) {
                     (
                         false,
@@ -2688,6 +2824,7 @@ impl CoreSessionEngine {
                         Vec::new(),
                         Vec::new(),
                         CoreJournalEntry::LoneFragment,
+                        None,
                         None,
                     )
                 } else if active.ready_to_submit() {
@@ -2698,6 +2835,7 @@ impl CoreSessionEngine {
                         Vec::new(),
                         Vec::new(),
                         CoreJournalEntry::NoOp,
+                        None,
                         None,
                     )
                 } else {
@@ -2710,6 +2848,7 @@ impl CoreSessionEngine {
                             Vec::new(),
                             CoreJournalEntry::UnfinishedInput,
                             Some(text),
+                            None,
                         ),
                         ConvertedInput::Ready {
                             text: normalized_input,
@@ -2741,6 +2880,7 @@ impl CoreSessionEngine {
                             } else {
                                 None
                             };
+                            let mismatch = outcome_register_mismatch(&turn.outcome);
                             (
                                 acc,
                                 dup,
@@ -2751,6 +2891,7 @@ impl CoreSessionEngine {
                                     input: normalized_input,
                                 },
                                 echo,
+                                mismatch,
                             )
                         }
                     }
@@ -2809,6 +2950,7 @@ impl CoreSessionEngine {
                     "rubric_points": 0,
                 });
                 attach_register_fields(&mut view, required_register, active.locked_register());
+                attach_register_mismatch(&mut view, reg_mismatch.as_ref());
                 if let Some(meta) = pack_meta
                     && let Some(map) = view.as_object_mut()
                 {
@@ -2944,7 +3086,9 @@ impl CoreSessionEngine {
 
                 let mut out_events = Vec::new();
                 let mut typed_echo: Option<String> = None;
-                let (feedback_code, delta) = if active.ready_to_submit() {
+                let (accepted, duplicate_noop, feedback_code, delta, reg_mismatch) = if active
+                    .ready_to_submit()
+                {
                     out_events.push(LearnerEventPayload::AttemptSubmitted {
                         session_id: session_id.clone(),
                         prompt_id: active.prompt_id.clone(),
@@ -2952,7 +3096,7 @@ impl CoreSessionEngine {
                         display_mask: String::new(),
                         evidence: Vec::new(),
                     });
-                    ("ATTEMPT_COMPLETED", Vec::new())
+                    (true, false, "ATTEMPT_COMPLETED", Vec::new(), None)
                 } else if let Some(raw) = input
                     && !raw.trim().is_empty()
                 {
@@ -2964,7 +3108,7 @@ impl CoreSessionEngine {
                             display_mask: CoreJournalEntry::LoneFragment.encode(),
                             evidence: Vec::new(),
                         });
-                        ("REJECT_LONE_FRAGMENT", Vec::new())
+                        (false, false, "REJECT_LONE_FRAGMENT", Vec::new(), None)
                     } else {
                         match self.convert_pack_input(is_pack, raw) {
                             ConvertedInput::Unfinished { text } => {
@@ -2976,7 +3120,7 @@ impl CoreSessionEngine {
                                     display_mask: CoreJournalEntry::UnfinishedInput.encode(),
                                     evidence: Vec::new(),
                                 });
-                                ("unfinished", Vec::new())
+                                (false, false, "unfinished", Vec::new(), None)
                             }
                             ConvertedInput::Ready {
                                 text: normalized_input,
@@ -2995,6 +3139,15 @@ impl CoreSessionEngine {
                                     input: normalized_input.clone(),
                                 }
                                 .encode();
+
+                                let (acc, dup, mismatch) = match &turn.outcome {
+                                    TurnOutcome::Filled { .. } => (true, false, None),
+                                    TurnOutcome::AlreadyFilledNoOp { .. }
+                                    | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                        (false, true, None)
+                                    }
+                                    _ => (false, false, outcome_register_mismatch(&turn.outcome)),
+                                };
 
                                 if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
                                     for (idx, sid) in filled_slots.iter().enumerate() {
@@ -3036,7 +3189,7 @@ impl CoreSessionEngine {
                                 } else {
                                     outcome_feedback_code(&turn.outcome)
                                 };
-                                (code, delta)
+                                (acc, dup, code, delta, mismatch)
                             }
                         }
                     }
@@ -3048,7 +3201,7 @@ impl CoreSessionEngine {
                         display_mask: CoreJournalEntry::NoOp.encode(),
                         evidence: Vec::new(),
                     });
-                    ("INCOMPLETE_ATTEMPT", Vec::new())
+                    (false, false, "INCOMPLETE_ATTEMPT", Vec::new(), None)
                 };
 
                 let completed = active.ready_to_submit();
@@ -3065,6 +3218,7 @@ impl CoreSessionEngine {
                         "session_rev": next_session_rev,
                         "turn_id": active.turn_id,
                         "prompt_id": active.prompt_id,
+                        "accepted": true,
                         "completed": true,
                         "status": "completed",
                         "feedback_code": feedback_code,
@@ -3107,6 +3261,8 @@ impl CoreSessionEngine {
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "turn_id": active.turn_id,
+                        "accepted": accepted,
+                        "duplicate_noop": duplicate_noop,
                         "completed": false,
                         "status": if active.in_teach_card { "teaching" } else { "in_progress" },
                         "feedback_code": feedback_code,
@@ -3118,6 +3274,7 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                     });
                     attach_register_fields(&mut v, required_register, active.locked_register());
+                    attach_register_mismatch(&mut v, reg_mismatch.as_ref());
                     if let Some(meta) = pack_meta
                         && let Some(map) = v.as_object_mut()
                     {
@@ -3596,8 +3753,8 @@ impl CoreSessionEngine {
             .values()
             .map(|s| s.prompts_completed)
             .sum();
-        let replayed_dual = self.replay_dual_scheduler(events);
-        let dual = &replayed_dual.dual;
+        let snap = self.replay_snapshot(events);
+        let dual = &snap.replayed_dual.dual;
         let ingestor = dual.production();
         let vocab_state = replay_vocab_state_with_catalog(events, "", Some(&self.vocab_catalog));
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
@@ -3750,9 +3907,10 @@ fn build_pre_close_prompt_json(
             ) {
                 card.extend(parts);
             }
-            return json!({
+            let mut obj = json!({
                 "turn_id": turn_id,
                 "cue_code": ctx.teach_heading,
+                "prompt": ctx.meta.prompt,
                 "activity_channel": EvidenceChannel::SentenceProduction,
                 "status": "teaching",
                 "deal_mode": DealMode::Teach,
@@ -3768,6 +3926,8 @@ fn build_pre_close_prompt_json(
                 "fixture_kind": spec.fixture_kind,
                 "rubric_points_eligible": false,
             });
+            attach_register_fields(&mut obj, required_register, locked_register);
+            return obj;
         }
         let mut obj = json!({
             "turn_id": turn_id,
@@ -3836,6 +3996,33 @@ fn attach_register_fields(obj: &mut Value, required: Option<&str>, locked: Optio
     }
     if let Some(reg) = locked {
         map.insert("locked_register".to_owned(), json!(reg));
+    }
+}
+
+fn outcome_register_mismatch(outcome: &TurnOutcome) -> Option<(String, String)> {
+    match outcome {
+        TurnOutcome::RejectedRegisterMismatch {
+            required, actual, ..
+        } => Some((
+            required.as_branch_value().to_owned(),
+            actual.as_branch_value().to_owned(),
+        )),
+        TurnOutcome::RejectedBranchConflict {
+            branch_key,
+            locked_value,
+            attempted_value,
+            ..
+        } if branch_key == "register" => Some((locked_value.clone(), attempted_value.clone())),
+        _ => None,
+    }
+}
+
+fn attach_register_mismatch(obj: &mut Value, mismatch: Option<&(String, String)>) {
+    if let Some((expected, detected)) = mismatch
+        && let Some(map) = obj.as_object_mut()
+    {
+        map.insert("expected_register".to_owned(), json!(expected));
+        map.insert("detected_register".to_owned(), json!(detected));
     }
 }
 

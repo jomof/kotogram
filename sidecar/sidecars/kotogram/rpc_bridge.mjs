@@ -29,6 +29,7 @@ export const ALLOWED_RPC_METHODS = new Set([
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 1_500;
 const SIGTERM_WAIT_MS = 500;
+const SIGKILL_WAIT_MS = 1_000;
 const MAX_PENDING_REQUESTS = 32;
 
 /** Maximum single NDJSON stdout line accepted from `kg rpc` (1 MiB, matches `kg-rpc`). */
@@ -46,6 +47,28 @@ function isPlainObject(value) {
   }
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Escalate to SIGKILL if `child` is still alive, then wait for `'exit'`/`'error'`
+ * (bounded by `SIGKILL_WAIT_MS`) so callers never observe a live child PID after resolve.
+ */
+function escalateSigkillAndWait(child, finish) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    finish();
+    return null;
+  }
+  try {
+    child.kill('SIGKILL');
+  } catch {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      finish();
+      return null;
+    }
+  }
+  const killTimer = setTimeout(finish, SIGKILL_WAIT_MS);
+  killTimer.unref?.();
+  return killTimer;
 }
 
 export class KgRpcBridge {
@@ -259,11 +282,13 @@ export class KgRpcBridge {
     const waitPromise = new Promise((resolveWait) => {
       let settled = false;
       let timer = null;
+      let killTimer = null;
 
       const finish = () => {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
+        if (killTimer) clearTimeout(killTimer);
         child.off('exit', finish);
         child.off('error', finish);
         if (this.#child === child) {
@@ -279,14 +304,7 @@ export class KgRpcBridge {
       child.once('error', finish);
 
       timer = setTimeout(() => {
-        if (child.exitCode === null && child.signalCode === null) {
-          try {
-            child.kill('SIGKILL');
-          } catch {
-            // Child already exited before timeout escalation.
-          }
-        }
-        finish();
+        killTimer = escalateSigkillAndWait(child, finish);
       }, SIGTERM_WAIT_MS);
       timer.unref?.();
     });
@@ -316,12 +334,14 @@ export class KgRpcBridge {
       let settled = false;
       let graceTimer = null;
       let termTimer = null;
+      let killTimer = null;
 
       const finish = () => {
         if (settled) return;
         settled = true;
         if (graceTimer) clearTimeout(graceTimer);
         if (termTimer) clearTimeout(termTimer);
+        if (killTimer) clearTimeout(killTimer);
         child.off('exit', finish);
         child.off('error', finish);
         if (this.#child === child) {
@@ -350,14 +370,7 @@ export class KgRpcBridge {
             // Child already exited between check and kill.
           }
           termTimer = setTimeout(() => {
-            if (child.exitCode === null && child.signalCode === null) {
-              try {
-                child.kill('SIGKILL');
-              } catch {
-                // Child already exited before SIGKILL escalation.
-              }
-            }
-            finish();
+            killTimer = escalateSigkillAndWait(child, finish);
           }, SIGTERM_WAIT_MS);
           termTimer.unref?.();
         } else {

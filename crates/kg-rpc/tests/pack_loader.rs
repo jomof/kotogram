@@ -3207,3 +3207,442 @@ fn pack_ruby_segments_and_closure_evidence_labels_on_sentence_and_vocab_turns() 
         json!([{ "text": "水", "reading": "みず" }])
     );
 }
+
+#[test]
+fn pack_teach_card_inline_prompt_register_and_direct_submit_replay() {
+    let bytes = synthetic_pack_bytes();
+    let auth = AuthContext::new("teach-inline-learner");
+    let t0 = 1_700_000_000_000i64;
+
+    // 1. Teach card exposes inline `prompt` and `required_register` without leaking answers,
+    // while `session.hint` remains rejected until practice begins.
+    let tmp_rej = TempDir::new().unwrap();
+    let db_rej = tmp_rej.path().join("teach_rej.redb");
+    {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_rej).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0),
+        );
+        let next = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(next["deal_mode"], "teach");
+        assert_eq!(next["stage"], "teaching");
+        assert_eq!(next["prompt"]["status"], "teaching");
+        assert_eq!(next["prompt"]["stage"], "teaching");
+        assert_eq!(next["prompt"]["prompt"], "PROMPT_A1");
+        assert_eq!(next["prompt"]["required_register"], "polite");
+        assert_pre_close_clean(&next, ALL_INTERNAL_SECRETS, "teach inline prompt");
+
+        let early_hint = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_HINT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+        );
+        assert_eq!(early_hint.error.unwrap().code, ERR_INVALID_PARAMS);
+
+        // Direct rejected input from Teach transitions out of `teaching`.
+        let rej = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "input": "unknown_tok"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(rej["completed"], false);
+        assert_eq!(rej["accepted"], false);
+        assert_eq!(rej["duplicate_noop"], false);
+        assert_eq!(rej["status"], "in_progress");
+        assert_eq!(rej["stage"], "practice");
+        assert_eq!(rej["deal_mode"], "practice");
+        assert_eq!(rej["scaffolded"], true);
+        assert_eq!(rej["feedback_code"], "REJECT_UNMATCHED_TOKEN");
+    }
+    // Restart + rebuild derived tables must NOT bounce back into `teaching`.
+    {
+        let store = RedbEventStore::open(&db_rej).unwrap();
+        store.rebuild_derived_tables_from_logs().unwrap();
+        let d = RpcDispatcher::new(
+            store,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0 + 1_000),
+        );
+        let resumed = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(resumed["deal_mode"], "practice");
+        assert_eq!(resumed["stage"], "practice");
+        assert_eq!(resumed["active_prompt"]["status"], "in_progress");
+        assert!(resumed["active_prompt"].get("teaching").is_none());
+    }
+
+    // 2. Direct partial placement from Teach transitions to practice and persists on resume.
+    let tmp_part = TempDir::new().unwrap();
+    let db_part = tmp_part.path().join("teach_part.redb");
+    {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_part).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0),
+        );
+        let _ = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let part = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "input": "ぱぴ"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(part["completed"], false);
+        assert_eq!(part["accepted"], true);
+        assert_eq!(part["duplicate_noop"], false);
+        assert_eq!(part["status"], "in_progress");
+        assert_eq!(part["stage"], "practice");
+        assert_eq!(part["deal_mode"], "practice");
+        assert_eq!(part["scaffolded"], true);
+        assert_eq!(part["feedback_code"], "SLOT_FILLED");
+        assert_eq!(part["placed_fragments"], json!(["ぱぴ"]));
+        assert_eq!(part["more_needed"], true);
+        assert_eq!(part["ready_to_submit"], false);
+        assert_eq!(part["required_register"], "polite");
+    }
+    {
+        let store = RedbEventStore::open(&db_part).unwrap();
+        store.rebuild_derived_tables_from_logs().unwrap();
+        let d = RpcDispatcher::new(
+            store,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0 + 1_000),
+        );
+        let resumed = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(resumed["deal_mode"], "practice");
+        assert_eq!(resumed["stage"], "practice");
+        assert_eq!(
+            resumed["active_prompt"]["placed_fragments"],
+            json!(["ぱぴ"])
+        );
+        assert!(resumed["active_prompt"].get("teaching").is_none());
+    }
+
+    // 3. Direct single-shot completion from Teach closes the turn cleanly.
+    let d_shot = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    );
+    let _ = rpc(
+        &d_shot,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let done = rpc(
+        &d_shot,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "input": "ぱぴ ぽぱ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(done["completed"], true);
+    assert_eq!(done["accepted"], true);
+    assert_eq!(done["feedback_code"], "ATTEMPT_COMPLETED");
+    assert_eq!(done["completed_sentence"], "ぱぴ ぽぱ。");
+    assert_eq!(done["deal_mode"], "practice");
+    assert_eq!(done["scaffolded"], true);
+}
+
+#[test]
+fn pack_single_shot_submit_superset_partial_duplicate_and_register_mismatch_fields() {
+    let bytes = synthetic_pack_bytes();
+    let d = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_000),
+    );
+    let auth = AuthContext::new("submit-superset-learner");
+
+    let _ = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    // Register mismatch on `attempt.apply` emits expected_register & detected_register.
+    let apply_reg = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_ATTEMPT_APPLY,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "input": "ぷぺ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(apply_reg["accepted"], false);
+    assert_eq!(apply_reg["duplicate_noop"], false);
+    assert_eq!(apply_reg["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(apply_reg["expected_register"], "polite");
+    assert_eq!(apply_reg["detected_register"], "plain");
+
+    // Register mismatch on `attempt.submit({ input })` also emits expected_register & detected_register.
+    let submit_reg = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "input": "ぷぺ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(submit_reg["completed"], false);
+    assert_eq!(submit_reg["accepted"], false);
+    assert_eq!(submit_reg["duplicate_noop"], false);
+    assert_eq!(submit_reg["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(submit_reg["expected_register"], "polite");
+    assert_eq!(submit_reg["detected_register"], "plain");
+    assert_eq!(submit_reg["required_register"], "polite");
+
+    // Partial placement via `attempt.submit({ input })`.
+    let partial = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "input": "ぱぴ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(partial["completed"], false);
+    assert_eq!(partial["accepted"], true);
+    assert_eq!(partial["duplicate_noop"], false);
+    assert_eq!(partial["feedback_code"], "SLOT_FILLED");
+    assert_eq!(partial["placed_fragments"], json!(["ぱぴ"]));
+    assert_eq!(partial["more_needed"], true);
+    assert_eq!(partial["ready_to_submit"], false);
+
+    // Duplicate already-filled slot via `attempt.submit({ input })`.
+    let dup = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 4,
+            "session_id": "s1",
+            "input": "ぱぴ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(dup["completed"], false);
+    assert_eq!(dup["accepted"], false);
+    assert_eq!(dup["duplicate_noop"], true);
+    assert_eq!(dup["feedback_code"], "NOOP_ALREADY_FILLED");
+
+    // Final completion via `attempt.submit({ input })`.
+    let done = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 5,
+            "session_id": "s1",
+            "input": "ぽぱ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(done["completed"], true);
+    assert_eq!(done["accepted"], true);
+    assert_eq!(done["feedback_code"], "ATTEMPT_COMPLETED");
+    assert_eq!(done["completed_sentence"], "ぱぴ ぽぱ。");
+    assert_eq!(done["deal_mode"], "practice");
+    assert_eq!(done["scaffolded"], true);
+}
+
+#[test]
+fn pack_cached_replay_matches_fresh_engine_and_disk_rebuild() {
+    let bytes = serde_json::to_vec(&synthetic_vocab_pack_json()).unwrap();
+    let auth = AuthContext::new("cache-equiv-learner");
+    let t0 = 1_700_000_000_000i64;
+
+    let tmp_cached = TempDir::new().unwrap();
+    let db_cached = tmp_cached.path().join("cached.redb");
+    let d_cached = RpcDispatcher::new(
+        RedbEventStore::open(&db_cached).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    );
+
+    let tmp_fresh = TempDir::new().unwrap();
+    let db_fresh = tmp_fresh.path().join("fresh.redb");
+    let _ = RedbEventStore::open(&db_fresh).unwrap();
+
+    let mut rev = 0u64;
+    let steps: Vec<(&str, Value)> = vec![
+        (METHOD_SESSION_NEXT, json!({ "session_id": "s1" })),
+        (
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": "ぱぴ ぽぱ" }),
+        ),
+        (METHOD_SESSION_NEXT, json!({ "session_id": "s1" })),
+        (
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": "ぬね ぴぽ" }),
+        ),
+        (METHOD_SESSION_NEXT, json!({ "session_id": "s1" })),
+        (
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": "ぱぴ" }),
+        ),
+        (METHOD_SESSION_HINT, json!({ "session_id": "s1" })),
+        (METHOD_SESSION_GIVE_UP, json!({ "session_id": "s1" })),
+        (
+            METHOD_SESSION_NEXT,
+            json!({ "session_id": "s1", "activity_override": "vocab_standalone" }),
+        ),
+        (
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "session_id": "s1", "input": "sym_a" }),
+        ),
+        (METHOD_SESSION_NEXT, json!({ "session_id": "s1" })),
+    ];
+
+    for (idx, (method, mut base_params)) in steps.into_iter().enumerate() {
+        let seq_id = (idx as u64) + 1;
+        let req_id = Uuid::from_u128(seq_id as u128);
+        base_params["request_id"] = json!(req_id);
+        base_params["session_rev"] = json!(rev);
+
+        let res_cached = rpc(&d_cached, &auth, seq_id, method, base_params.clone())
+            .result
+            .unwrap();
+
+        let store_fresh = RedbEventStore::open(&db_fresh).unwrap();
+        store_fresh.rebuild_derived_tables_from_logs().unwrap();
+        let d_fresh = RpcDispatcher::new(
+            store_fresh,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0),
+        );
+        let res_fresh = rpc(&d_fresh, &auth, seq_id, method, base_params)
+            .result
+            .unwrap();
+
+        assert_eq!(
+            res_cached, res_fresh,
+            "cached replay diverged from fresh rebuild on step {seq_id} ({method})"
+        );
+        rev = res_cached["session_rev"].as_u64().unwrap();
+    }
+
+    let sum_cached = rpc(&d_cached, &auth, 100, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    let store_fresh = RedbEventStore::open(&db_fresh).unwrap();
+    let d_fresh = RpcDispatcher::new(
+        store_fresh,
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    );
+    let sum_fresh = rpc(&d_fresh, &auth, 100, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(sum_cached, sum_fresh);
+
+    let res_resume_cached = rpc(
+        &d_cached,
+        &auth,
+        101,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let res_resume_fresh = rpc(
+        &d_fresh,
+        &auth,
+        101,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(res_resume_cached, res_resume_fresh);
+}
