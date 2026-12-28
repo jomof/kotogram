@@ -5,6 +5,7 @@ pub mod dispatcher;
 pub mod engine;
 pub mod http;
 pub mod pack;
+pub mod placement;
 pub mod protocol;
 pub mod stdio;
 pub mod trust;
@@ -28,8 +29,10 @@ pub use protocol::{
     ERR_SESSION_REV_CONFLICT, ERR_STORE, ERR_UNAUTHORIZED, FeedbackKind, JSONRPC_VERSION,
     JsonRpcError, JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR,
     METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
+    METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT, METHOD_PLACEMENT_START,
     METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP,
     METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    PLACEMENT_METHODS, PlacementDismissOfferParams, PlacementExitParams, PlacementStartParams,
     ProfileBoostDailyNewParams, SUPPORTED_METHODS, SessionMode,
 };
 pub use stdio::{MAX_STDIO_LINE_BYTES, serve_stdio};

@@ -72,6 +72,7 @@ pub mod error;
 pub mod eval;
 pub mod ingestion;
 pub mod mastery;
+pub mod placement;
 pub mod policy;
 pub mod ranking;
 pub mod replay;
@@ -107,6 +108,19 @@ pub use kg_contracts::{
 };
 pub use mastery::{
     MasteryConfig, MasteryObservation, MasteryState, MasteryStatus, StabilitySnapshot,
+};
+pub use placement::{
+    NeighborRecheckCandidate, NeighborRecheckPull, PLACEMENT_DAG_DIFFICULTY,
+    PLACEMENT_DAG_S90_MAX_DAYS, PLACEMENT_DAG_S90_MIN_DAYS, PLACEMENT_DAG_SF_RATIO,
+    PLACEMENT_DIRECT_DIFFICULTY, PLACEMENT_DIRECT_S90_MAX_DAYS, PLACEMENT_DIRECT_S90_MIN_DAYS,
+    PLACEMENT_DIRECT_SF_RATIO, PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS,
+    PLACEMENT_MIN_RECHECK_DUE_SECS, PLACEMENT_NEIGHBOR_RECHECK_MAX, PLACEMENT_SOLVER_STEPS,
+    PLACEMENT_STRATUM_DIFFICULTY, PLACEMENT_STRATUM_LARGE_THRESHOLD,
+    PLACEMENT_STRATUM_S90_MAX_DAYS, PLACEMENT_STRATUM_S90_MIN_DAYS,
+    PLACEMENT_STRATUM_S90_SMALL_MAX_DAYS, PLACEMENT_STRATUM_SF_RATIO, PlacementEvidenceKind,
+    PlacementLineageOp, ScheduleEvidenceChannel, StaggeredTarget, apply_placement_lineage,
+    assign_staggered_placement_targets, build_placed_lp_record, placement_unit_hash,
+    select_neighbor_rechecks, solve_fsrs7_state_for_s90,
 };
 pub use policy::{
     ActiveLp, CandidateNewLp, ConsolidationReason, DebtBudget, DebtDamping, DebtDampingConfig,

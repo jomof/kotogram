@@ -30,9 +30,20 @@ pub const METHOD_SESSION_SET_MODE: &str = "session.set_mode";
 pub const METHOD_FEEDBACK_SUBMIT: &str = "feedback.submit";
 pub const METHOD_PROFILE_SUMMARY: &str = "profile.summary";
 pub const METHOD_PROFILE_BOOST_DAILY_NEW: &str = "profile.boost_daily_new";
+/// Placement lifecycle RPCs (dispatched by [`crate::RpcDispatcher`]; intentionally excluded
+/// from [`SUPPORTED_METHODS`] until the follow-up JS/UX PR adds them to sidecar `ALLOWED_RPC_METHODS`).
+pub const METHOD_PLACEMENT_START: &str = "placement.start";
+pub const METHOD_PLACEMENT_DISMISS_OFFER: &str = "placement.dismiss_offer";
+pub const METHOD_PLACEMENT_EXIT: &str = "placement.exit";
 /// Internal admin-only method; intentionally excluded from [`SUPPORTED_METHODS`]
 /// and sidecar `ALLOWED_RPC_METHODS` so `/api/rpc` never exposes it.
 pub const METHOD_ADMIN_SRS_INSPECTOR: &str = "admin.srs_inspector";
+
+pub const PLACEMENT_METHODS: &[&str] = &[
+    METHOD_PLACEMENT_START,
+    METHOD_PLACEMENT_DISMISS_OFFER,
+    METHOD_PLACEMENT_EXIT,
+];
 
 pub const SUPPORTED_METHODS: &[&str] = &[
     METHOD_SESSION_NEXT,
@@ -248,4 +259,30 @@ pub struct ProfileBoostDailyNewParams {
 pub struct AdminSrsInspectorParams {
     #[serde(default)]
     pub session_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacementStartParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    #[serde(default)]
+    pub confirm_rerun: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacementDismissOfferParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacementExitParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
 }

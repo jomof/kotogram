@@ -260,6 +260,25 @@ impl DualTrackIngestor {
         &self.standalone_records
     }
 
+    /// Seed a placed Track P record only if `lp_id` has no existing organic record.
+    pub fn seed_placement_production(&mut self, lp_id: &str, record: LpRecord) -> bool {
+        self.production.seed_placed_record_if_absent(lp_id, record)
+    }
+
+    /// Seed a placed Track L standalone vocab record only if `lp_id` has no existing organic record.
+    pub fn seed_placement_vocab(&mut self, lp_id: &str, record: LpRecord) -> bool {
+        if self.standalone_records.contains_key(lp_id) {
+            return false;
+        }
+        self.standalone_records.insert(lp_id.to_owned(), record);
+        true
+    }
+
+    /// Pull `raw_due_at` forward on Track P for bounded placement neighbor re-check.
+    pub fn pull_production_due_forward(&mut self, lp_id: &str, new_raw_due_at: ClockTick) -> bool {
+        self.production.pull_due_forward(lp_id, new_raw_due_at)
+    }
+
     /// Return the first recorded standalone vocab evidence kind for `(opportunity_id, lp_id)`.
     pub fn seen_vocab_kind(&self, opportunity_id: &str, lp_id: &str) -> Option<VocabEvidenceKind> {
         self.seen_vocab

@@ -9,8 +9,8 @@ use kg_contracts::{
     Seed, SessionRev, StudyActivityMode, VocabItemId, VocabQuizKind,
 };
 use kg_core::{
-    CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, VocabItemSpec,
-    symbolic_smoke_catalog, symbolic_vocab_catalog,
+    CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, VocabGradeOutcome,
+    VocabItemSpec, grade_vocab_input, symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
     EvidenceKind as GradeEvidenceKind, GradeSession, LpId as GradeLpId, LpSpanBinding, Realization,
@@ -23,10 +23,11 @@ use kg_schedule::{
     DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
     DebtBudget, DualTrackIngestor, EvidenceEvent, EvidenceIngestor,
     EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, InterleaveConfig,
-    InterleaveVocabInput, LpMacroKind, Rating, ScheduledAction, Scheduler, SelectorConfig,
-    TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard, VocabSelectionInput,
-    is_blocked_by_confusable_spacing, select_action, select_interleaved_vocab_action,
-    select_vocab_action,
+    InterleaveVocabInput, LpMacroKind, NeighborRecheckCandidate,
+    PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind, Rating, ScheduledAction,
+    Scheduler, SelectorConfig, TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard,
+    VocabSelectionInput, build_placed_lp_record, is_blocked_by_confusable_spacing, select_action,
+    select_interleaved_vocab_action, select_neighbor_rechecks, select_vocab_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -44,6 +45,15 @@ use crate::engine::{
 use crate::pack::{
     LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment, TeachExampleParts,
     load_preview_pack, parse_preview_pack_bytes, validate_vocab_items,
+};
+use crate::placement::{
+    ActivePlacementDeal, PLACEMENT_ACTION_COMPLETED, PLACEMENT_ACTION_DEAL,
+    PLACEMENT_ACTION_EXITED, PLACEMENT_ACTION_INPUT, PLACEMENT_ACTION_OFFER_DISMISSED,
+    PLACEMENT_ACTION_STARTED, PLACEMENT_ACTION_TURN_RECORDED, PLACEMENT_DISMISS_COOLDOWN_SECS,
+    PLACEMENT_RERUN_CONFIRM_THRESHOLD, PlacedItemMeta, PlacementCompletedPayload,
+    PlacementCurriculum, PlacementDealPayload, PlacementDomain, PlacementExitedPayload,
+    PlacementInputPayload, PlacementOfferDismissedPayload, PlacementProfileState,
+    PlacementPromptInput, PlacementRunState, PlacementStartedPayload, PlacementTurnRecordedPayload,
 };
 use crate::protocol::{FeedbackKind, SessionMode};
 use crate::vocab_rpc::{
@@ -130,6 +140,8 @@ pub enum DealMode {
     Practice,
     /// Delayed retrieval review turn with teaching card and scaffold omitted.
     Review,
+    /// Blind adaptive placement turn with zero teaching, scaffold, or hint leakage.
+    Placement,
 }
 
 impl DealMode {
@@ -138,6 +150,7 @@ impl DealMode {
             Self::Teach => "teach",
             Self::Practice => "practice",
             Self::Review => "review",
+            Self::Placement => "placement",
         }
     }
 
@@ -146,6 +159,7 @@ impl DealMode {
             "teach" => Some(Self::Teach),
             "practice" => Some(Self::Practice),
             "review" => Some(Self::Review),
+            "placement" => Some(Self::Placement),
             _ => None,
         }
     }
@@ -484,6 +498,8 @@ impl ActiveTurn {
     fn stage_str(&self) -> &'static str {
         if self.in_teach_card {
             "teaching"
+        } else if self.origin_mode == DealMode::Placement {
+            "placement"
         } else {
             "practice"
         }
@@ -494,6 +510,7 @@ impl ActiveTurn {
             DealMode::Teach => "new",
             DealMode::Review => "review",
             DealMode::Practice => "practice",
+            DealMode::Placement => "placement",
         }
     }
 
@@ -589,6 +606,8 @@ struct CachedReplaySnapshot {
     active_deal_by_session: BTreeMap<String, ActiveDealMeta>,
     recent_deals: VecDeque<RecentDealEntry>,
     next_deal_seq: u64,
+    placement: PlacementProfileState,
+    placement_sentence_turns_by_session: BTreeMap<String, ActiveTurn>,
 }
 
 impl CachedReplaySnapshot {
@@ -722,6 +741,7 @@ pub struct CoreSessionEngine {
     live_corpus_extra_lps: BTreeSet<String>,
     live_corpus_forbidden_lps: BTreeSet<String>,
     live_corpus_co_targets: bool,
+    placement_curriculum: PlacementCurriculum,
     replay_cache: ReplayPrefixCache,
 }
 
@@ -772,10 +792,12 @@ impl CoreSessionEngine {
             EngineError::InvalidInput("failed to initialize FSRS-7 scheduler".to_owned())
         })?;
         let indices = build_catalog_indices(&catalog, seed);
+        let vocab_catalog = VocabCatalog::empty();
+        let placement_curriculum = PlacementCurriculum::build(&catalog, &vocab_catalog, &[]);
 
         Ok(Self {
             core: CoreEngine::new(catalog),
-            vocab_catalog: VocabCatalog::empty(),
+            vocab_catalog,
             edition,
             seed,
             scheduler,
@@ -794,6 +816,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            placement_curriculum,
             replay_cache: ReplayPrefixCache::default(),
         })
     }
@@ -822,8 +845,9 @@ impl CoreSessionEngine {
         let mut lattices = BTreeMap::new();
         let mut pack_meta = BTreeMap::new();
         let mut lp_labels = BTreeMap::new();
+        let mut placement_inputs = Vec::with_capacity(pack.items.len());
 
-        for item in pack.items {
+        for (pack_order_idx, item) in pack.items.into_iter().enumerate() {
             item.lattice
                 .validate()
                 .map_err(|_| PackLoadError::InvalidLattice)?;
@@ -831,7 +855,7 @@ impl CoreSessionEngine {
             let anchor_lp = LpId::new(&item.target_lp).map_err(|_| PackLoadError::InvalidField)?;
             let mut spec = PromptSpec::from_lattice(
                 prompt_id.clone(),
-                JlptBand::Unbanded,
+                item.band.unwrap_or(JlptBand::Unbanded),
                 anchor_lp,
                 item.prompt.clone(),
                 &item.lattice,
@@ -854,6 +878,19 @@ impl CoreSessionEngine {
                     .entry(item.target_lp.clone())
                     .or_insert_with(|| surface.clone());
             }
+
+            placement_inputs.push(PlacementPromptInput {
+                prompt_id: item.id.clone(),
+                target_lp: item.target_lp.clone(),
+                pack_order_idx,
+                domain: item.domain,
+                band: item.band,
+                role: item.role,
+                is_holdout: item.is_holdout.unwrap_or(false),
+                support_lps: item.support_lps.clone(),
+                prereq_lps: item.prereq_lps.clone(),
+                prereq_any_of: item.prereq_any_of.clone(),
+            });
 
             core_lattices.insert(prompt_id, item.lattice.clone());
             lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
@@ -892,6 +929,11 @@ impl CoreSessionEngine {
         let catalog = PromptCatalog { prompts };
         let seed_val = Seed(seed);
         let indices = build_catalog_indices(&catalog, seed_val);
+        let vocab_catalog = VocabCatalog {
+            items: pack.vocab_items,
+        };
+        let placement_curriculum =
+            PlacementCurriculum::build(&catalog, &vocab_catalog, &placement_inputs);
         let core = CoreEngine::with_lattices(catalog, core_lattices)
             .map_err(|_| PackLoadError::InvalidLattice)?;
         let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
@@ -899,9 +941,7 @@ impl CoreSessionEngine {
 
         Ok(Self {
             core,
-            vocab_catalog: VocabCatalog {
-                items: pack.vocab_items,
-            },
+            vocab_catalog,
             edition,
             seed: seed_val,
             scheduler,
@@ -920,6 +960,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            placement_curriculum,
             replay_cache: ReplayPrefixCache::default(),
         })
     }
@@ -946,6 +987,10 @@ impl CoreSessionEngine {
     /// Attach a standalone vocabulary catalog (`VocabStandalone` / `MixedInterleaved`).
     pub fn with_vocab_catalog(mut self, vocab_catalog: VocabCatalog) -> Self {
         self.vocab_catalog = vocab_catalog;
+        if self.pack_meta.is_empty() {
+            self.placement_curriculum =
+                PlacementCurriculum::build(self.core.catalog(), &self.vocab_catalog, &[]);
+        }
         self
     }
 
@@ -1213,6 +1258,11 @@ impl CoreSessionEngine {
             let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
                 LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    snap.placement
+                        .last_organic_turn_start_ms_by_session
+                        .insert(ev.session_id.clone(), ev.server_timestamp_ms);
+                    snap.placement.organic_turn_had_error_by_session.remove(sid);
+                    snap.placement.organic_turn_hints_by_session.remove(sid);
                     if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
                         snap.update_recent_deal(prev_deal.deal_seq, |entry| {
                             if entry.outcome == "in_progress" {
@@ -1468,16 +1518,195 @@ impl CoreSessionEngine {
                                 });
                             }
                         }
+                        replay_vocab_into_dual_ingestor_with_meta(
+                            std::slice::from_ref(ev),
+                            &self.scheduler,
+                            &mut snap.replayed_dual.dual,
+                            &mut snap.replayed_dual.vocab_first_seen_ms,
+                            &mut snap.replayed_dual.delayed_recalls_by_lp,
+                        );
                     }
+                    PLACEMENT_ACTION_STARTED => {
+                        if let Some(started) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<PlacementStartedPayload>(s).ok())
+                        {
+                            snap.pedagogy_active_by_session.remove(sid);
+                            snap.score_turns_by_session.remove(sid);
+                            snap.placement_sentence_turns_by_session.remove(sid);
+                            if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
+                                snap.update_recent_deal(prev_deal.deal_seq, |entry| {
+                                    if entry.outcome == "in_progress" {
+                                        entry.outcome = "superseded";
+                                    }
+                                });
+                            }
+                            let mut run = PlacementRunState::new(
+                                started.placement_id,
+                                started.seed_salt,
+                                self.placement_curriculum.grammar_order.len(),
+                                self.placement_curriculum.vocab_order.len(),
+                            );
+                            run.max_turns = started.max_turns;
+                            snap.placement
+                                .active_run_by_session
+                                .insert(ev.session_id.clone(), run);
+                        }
+                    }
+                    PLACEMENT_ACTION_DEAL => {
+                        if let Some(deal) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<PlacementDealPayload>(s).ok())
+                        {
+                            if let Some(run) = snap.placement.active_run_by_session.get_mut(sid) {
+                                run.apply_deal(&deal, ev.server_timestamp_ms);
+                            }
+                            if !deal.is_vocab_standalone
+                                && let Some(mut turn) = self
+                                    .new_active_turn(deal.turn_id.clone(), &deal.prompt_or_vocab_id)
+                            {
+                                turn.origin_mode = DealMode::Placement;
+                                turn.in_teach_card = false;
+                                turn.srs_update_eligible = false;
+                                snap.placement_sentence_turns_by_session
+                                    .insert(ev.session_id.clone(), turn);
+                            } else {
+                                snap.placement_sentence_turns_by_session.remove(sid);
+                            }
+                        }
+                    }
+                    PLACEMENT_ACTION_INPUT => {
+                        if let Some(inp) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<PlacementInputPayload>(s).ok())
+                        {
+                            if let Some(run) = snap.placement.active_run_by_session.get_mut(sid)
+                                && let Some(ref mut deal) = run.active_deal
+                                && deal.turn_id == inp.turn_id
+                            {
+                                deal.had_error |= inp.had_error;
+                            }
+                            if let Some(ref text) = inp.input
+                                && let Some(turn) =
+                                    snap.placement_sentence_turns_by_session.get_mut(sid)
+                                && turn.turn_id == inp.turn_id
+                            {
+                                let _ = turn.session.submit(text);
+                            }
+                        }
+                    }
+                    PLACEMENT_ACTION_TURN_RECORDED => {
+                        if let Some(rec) = argument.as_deref().and_then(|s| {
+                            serde_json::from_str::<PlacementTurnRecordedPayload>(s).ok()
+                        }) {
+                            snap.placement_sentence_turns_by_session.remove(sid);
+                            if let Some(run) = snap.placement.active_run_by_session.get_mut(sid) {
+                                run.apply_turn_outcome(&self.placement_curriculum, &rec);
+                            }
+                        }
+                    }
+                    PLACEMENT_ACTION_COMPLETED => {
+                        if let Some(comp) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<PlacementCompletedPayload>(s).ok())
+                        {
+                            snap.placement.active_run_by_session.remove(sid);
+                            snap.placement_sentence_turns_by_session.remove(sid);
+                            snap.placement.placement_completed = true;
+                            snap.placement.completed_runs =
+                                snap.placement.completed_runs.saturating_add(1);
+                            snap.placement.last_turns_spent = comp.turns_spent;
+                            snap.placement.last_grammar_lo = comp.grammar_lo;
+                            snap.placement.last_vocab_lo = comp.vocab_lo;
+                            snap.placement.prs_streak = 0;
+                            for entry in comp.items {
+                                if !entry.tier.grants_memory() {
+                                    continue;
+                                }
+                                if let Ok(lp_rec) = build_placed_lp_record(
+                                    &self.scheduler,
+                                    entry.tier,
+                                    entry.target_s90_days,
+                                    tick,
+                                ) {
+                                    let seeded = if entry.track_p_eligible {
+                                        let ok = snap
+                                            .replayed_dual
+                                            .dual
+                                            .seed_placement_production(&entry.lp_id, lp_rec);
+                                        if ok {
+                                            snap.pedagogy
+                                                .introduced_lps
+                                                .insert(entry.lp_id.clone());
+                                        }
+                                        ok
+                                    } else {
+                                        snap.replayed_dual
+                                            .dual
+                                            .seed_placement_vocab(&entry.lp_id, lp_rec)
+                                    };
+                                    if seeded {
+                                        snap.placement.placed_items.insert(
+                                            entry.lp_id,
+                                            PlacedItemMeta {
+                                                tier: entry.tier,
+                                                domain: entry.domain,
+                                                band_rank: entry.band_rank,
+                                                verified: entry.tier
+                                                    == PlacementEvidenceKind::PlacementDirectPass
+                                                    || entry.tier
+                                                        == PlacementEvidenceKind::PlacementVocabPass,
+                                                demoted: false,
+                                            },
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    PLACEMENT_ACTION_OFFER_DISMISSED => {
+                        let dismissed_at_secs = argument
+                            .as_deref()
+                            .and_then(|s| {
+                                serde_json::from_str::<PlacementOfferDismissedPayload>(s).ok()
+                            })
+                            .map(|p| {
+                                ScheduleClockTick::from_millis_floor(p.dismissed_at_ms).as_secs()
+                            })
+                            .unwrap_or_else(|| tick.as_secs());
+                        snap.placement.prs_streak = 0;
+                        snap.placement.dismiss_count =
+                            snap.placement.dismiss_count.saturating_add(1);
+                        snap.placement.turns_since_dismiss = 0;
+                        snap.placement.cooldown_until_sec =
+                            dismissed_at_secs.saturating_add(PLACEMENT_DISMISS_COOLDOWN_SECS);
+                    }
+                    PLACEMENT_ACTION_EXITED => {}
                     _ => {}
                 },
                 LearnerEventPayload::AttemptApplied {
+                    accepted,
                     display_mask,
                     evidence,
                     ..
                 } => {
-                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let srs_eligible = snap
+                        .active_deal_by_session
+                        .get(sid)
+                        .is_none_or(|d| d.srs_update_eligible);
+                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
                     let decoded = CoreJournalEntry::decode(display_mask);
+                    if !*accepted
+                        && !matches!(
+                            decoded,
+                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput)
+                        )
+                    {
+                        snap.placement
+                            .organic_turn_had_error_by_session
+                            .insert(ev.session_id.clone(), true);
+                        snap.placement.prs_streak = 0;
+                    }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         if matches!(decoded, Some(CoreJournalEntry::Input { .. })) {
                             turn.in_teach_card = false;
@@ -1496,13 +1725,36 @@ impl CoreSessionEngine {
                     }
                 }
                 LearnerEventPayload::AttemptSubmitted {
+                    prompt_id,
                     completed,
                     display_mask,
                     evidence,
                     ..
                 } => {
-                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let srs_eligible = snap
+                        .active_deal_by_session
+                        .get(sid)
+                        .is_none_or(|d| d.srs_update_eligible);
+                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
                     let decoded = CoreJournalEntry::decode(display_mask);
+                    if matches!(decoded, Some(CoreJournalEntry::BeginPractice)) {
+                        snap.placement
+                            .last_organic_turn_start_ms_by_session
+                            .insert(ev.session_id.clone(), ev.server_timestamp_ms);
+                    } else if !*completed
+                        && !matches!(
+                            decoded,
+                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput)
+                        )
+                        && evidence
+                            .iter()
+                            .any(|e| e.kind == StoreEvidenceKind::UnaidedError)
+                    {
+                        snap.placement
+                            .organic_turn_had_error_by_session
+                            .insert(ev.session_id.clone(), true);
+                        snap.placement.prs_streak = 0;
+                    }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         if matches!(
                             decoded,
@@ -1513,22 +1765,70 @@ impl CoreSessionEngine {
                         record_turn_evidence(turn, evidence);
                     }
                     if *completed {
-                        if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
+                        let ped_turn = snap.pedagogy_active_by_session.remove(sid);
+                        if let Some(ref turn) = ped_turn
                             && turn.srs_update_eligible
                         {
                             snap.pedagogy
-                                .record_completed(&turn, tick, ev.server_timestamp_ms);
+                                .record_completed(turn, tick, ev.server_timestamp_ms);
                         }
-                        let score_delta = snap
-                            .score_turns_by_session
-                            .remove(sid)
-                            .map(|mut turn| {
-                                if let Some(ref entry) = decoded {
-                                    apply_journal_entry(&mut turn, entry);
+                        let completed_turn = snap.score_turns_by_session.remove(sid);
+                        let (score_delta, one_shot_complete, hints_used, origin_mode, turn_err) =
+                            match completed_turn {
+                                Some(mut turn) => {
+                                    if let Some(ref entry) = decoded {
+                                        apply_journal_entry(&mut turn, entry);
+                                    }
+                                    let metrics = turn.session.metrics();
+                                    let had_err = ped_turn
+                                        .as_ref()
+                                        .is_some_and(|pt| !pt.error_lps.is_empty())
+                                        || evidence
+                                            .iter()
+                                            .any(|e| e.kind == StoreEvidenceKind::UnaidedError);
+                                    (
+                                        metrics.effective_score,
+                                        metrics.one_shot_complete,
+                                        turn.hints_used,
+                                        turn.origin_mode,
+                                        had_err,
+                                    )
                                 }
-                                turn.session.metrics().effective_score
-                            })
-                            .unwrap_or(0);
+                                None => (0, false, 0, DealMode::Practice, false),
+                            };
+                        if matches!(origin_mode, DealMode::Teach | DealMode::Practice) {
+                            snap.placement.note_organic_turn_completed(
+                                sid,
+                                one_shot_complete,
+                                hints_used,
+                                turn_err,
+                                ev.server_timestamp_ms,
+                            );
+                        } else if snap.placement.dismiss_count > 0 {
+                            snap.placement.turns_since_dismiss =
+                                snap.placement.turns_since_dismiss.saturating_add(1);
+                        }
+                        if one_shot_complete
+                            && hints_used == 0
+                            && !turn_err
+                            && srs_eligible
+                            && origin_mode != DealMode::Teach
+                            && origin_mode != DealMode::Placement
+                            && let Some(meta) = self.pack_meta.get(prompt_id)
+                        {
+                            for sup_lp in &meta.support_lps {
+                                if let Some(pmeta) = snap.placement.placed_items.get_mut(sup_lp)
+                                    && pmeta.tier.is_implicit_credit()
+                                    && !pmeta.verified
+                                    && let Some(rec) =
+                                        snap.replayed_dual.dual.production().record(sup_lp)
+                                    && tick.elapsed_secs_since(rec.last_review_at)
+                                        >= PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS
+                                {
+                                    pmeta.verified = true;
+                                }
+                            }
+                        }
                         snap.total_score = snap.total_score.saturating_add(u64::from(score_delta));
                         if let Some(deal) = snap.active_deal_by_session.remove(sid) {
                             snap.update_recent_deal(deal.deal_seq, |entry| {
@@ -1548,6 +1848,13 @@ impl CoreSessionEngine {
                     }
                 }
                 LearnerEventPayload::HintIssued { hint_level, .. } => {
+                    let h = snap
+                        .placement
+                        .organic_turn_hints_by_session
+                        .entry(ev.session_id.clone())
+                        .or_insert(0);
+                    *h = (*h).max(*hint_level).max(1);
+                    snap.placement.prs_streak = 0;
                     if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
                         if self.pack_meta.contains_key(&turn.prompt_id) {
                             if *hint_level > 0 {
@@ -1564,7 +1871,12 @@ impl CoreSessionEngine {
                     }
                 }
                 LearnerEventPayload::PromptGivenUp { evidence, .. } => {
-                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let srs_eligible = snap
+                        .active_deal_by_session
+                        .get(sid)
+                        .is_none_or(|d| d.srs_update_eligible);
+                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
+                    snap.placement.note_organic_turn_interrupted(sid, true);
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
                         && turn.srs_update_eligible
                     {
@@ -1585,7 +1897,11 @@ impl CoreSessionEngine {
                     evidence,
                     ..
                 } => {
-                    self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let srs_eligible = snap
+                        .active_deal_by_session
+                        .get(sid)
+                        .is_none_or(|d| d.srs_update_eligible);
+                    self.ingest_production_evidence(snap, ev, evidence, tick, srs_eligible);
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() {
                         if snap
                             .pedagogy_active_by_session
@@ -1614,14 +1930,6 @@ impl CoreSessionEngine {
                 | LearnerEventPayload::ProfileReset { .. } => {}
             }
         }
-
-        replay_vocab_into_dual_ingestor_with_meta(
-            events,
-            &self.scheduler,
-            &mut snap.replayed_dual.dual,
-            &mut snap.replayed_dual.vocab_first_seen_ms,
-            &mut snap.replayed_dual.delayed_recalls_by_lp,
-        );
     }
 
     fn ingest_production_evidence(
@@ -1630,6 +1938,7 @@ impl CoreSessionEngine {
         ev: &StoredEvent,
         evidence: &[LpEvidenceRecord],
         tick: ScheduleClockTick,
+        srs_eligible: bool,
     ) {
         if evidence.is_empty() {
             return;
@@ -1640,37 +1949,79 @@ impl CoreSessionEngine {
             .get(sid)
             .cloned()
             .unwrap_or_else(|| format!("{sid}:seq_{}", ev.seq));
-        let out = &mut snap.replayed_dual;
-        for rec in evidence {
-            let sched_ev = EvidenceEvent {
-                opportunity_id: opp.clone(),
-                lp_id: rec.lp_id.clone(),
-                kind: store_to_schedule_evidence(rec.kind),
-                tick,
-            };
-            if let Ok(IngestionOutcome::Updated {
-                rating,
-                elapsed_days,
-                ..
-            }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
-            {
-                out.prod_first_seen_ms
-                    .entry(rec.lp_id.clone())
-                    .or_insert(ev.server_timestamp_ms);
-                out.last_prod_tick_by_lp
-                    .entry(rec.lp_id.clone())
-                    .and_modify(|prev| {
-                        if tick > *prev {
-                            *prev = tick;
-                        }
-                    })
-                    .or_insert(tick);
-                if rating == Rating::Good && elapsed_days >= 1.0 {
-                    let count = out
-                        .delayed_recalls_by_lp
+        let mut trigger_rechecks: Vec<(PlacementDomain, u8)> = Vec::new();
+        {
+            let out = &mut snap.replayed_dual;
+            for rec in evidence {
+                let sched_ev = EvidenceEvent {
+                    opportunity_id: opp.clone(),
+                    lp_id: rec.lp_id.clone(),
+                    kind: store_to_schedule_evidence(rec.kind),
+                    tick,
+                };
+                if let Ok(IngestionOutcome::Updated {
+                    rating,
+                    elapsed_days,
+                    ..
+                }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
+                {
+                    out.prod_first_seen_ms
                         .entry(rec.lp_id.clone())
-                        .or_insert(0);
-                    *count = count.saturating_add(1);
+                        .or_insert(ev.server_timestamp_ms);
+                    out.last_prod_tick_by_lp
+                        .entry(rec.lp_id.clone())
+                        .and_modify(|prev| {
+                            if tick > *prev {
+                                *prev = tick;
+                            }
+                        })
+                        .or_insert(tick);
+                    if rating == Rating::Good && elapsed_days >= 1.0 {
+                        let count = out
+                            .delayed_recalls_by_lp
+                            .entry(rec.lp_id.clone())
+                            .or_insert(0);
+                        *count = count.saturating_add(1);
+                    }
+                    if srs_eligible
+                        && rating == Rating::Again
+                        && let Some(pmeta) = snap.placement.placed_items.get_mut(&rec.lp_id)
+                        && pmeta.tier.is_implicit_credit()
+                        && !pmeta.verified
+                        && !pmeta.demoted
+                    {
+                        pmeta.demoted = true;
+                        pmeta.verified = true;
+                        trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
+                    }
+                }
+            }
+        }
+        for (domain, band_rank) in trigger_rechecks {
+            let candidates: Vec<NeighborRecheckCandidate> = snap
+                .placement
+                .placed_items
+                .iter()
+                .filter_map(|(lp_id, pmeta)| {
+                    let rec = snap.replayed_dual.dual.production().record(lp_id)?;
+                    Some(NeighborRecheckCandidate {
+                        lp_id: lp_id.clone(),
+                        domain_key: pmeta.domain.key(),
+                        band_rank: pmeta.band_rank,
+                        tier: pmeta.tier,
+                        verified: pmeta.verified,
+                        raw_due_at: rec.raw_due_at,
+                    })
+                })
+                .collect();
+            for pull in select_neighbor_rechecks(tick, domain.key(), band_rank, &candidates) {
+                if snap
+                    .replayed_dual
+                    .dual
+                    .pull_production_due_forward(&pull.lp_id, pull.new_raw_due_at)
+                {
+                    snap.placement.rechecked_neighbors_count =
+                        snap.placement.rechecked_neighbors_count.saturating_add(1);
                 }
             }
         }
@@ -1902,9 +2253,49 @@ impl CoreSessionEngine {
         (new_introduced_today, damping, daily_new_cap)
     }
 
+    fn organic_active_lps_count(&self, snap: &CachedReplaySnapshot) -> usize {
+        let dual = &snap.replayed_dual.dual;
+        let mut active: BTreeSet<&str> = BTreeSet::new();
+        for (lp, rec) in dual.production().records() {
+            if rec.review_count > 0 || !snap.placement.placed_items.contains_key(lp) {
+                active.insert(lp.as_str());
+            }
+        }
+        for (lp, rec) in dual.standalone_records() {
+            if rec.review_count > 0 || !snap.placement.placed_items.contains_key(lp) {
+                active.insert(lp.as_str());
+            }
+        }
+        for lp in &snap.pedagogy.introduced_lps {
+            if !snap.placement.placed_items.contains_key(lp) {
+                active.insert(lp.as_str());
+            }
+        }
+        active.len()
+    }
+
     fn build_pacing_json(
         &self,
         snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<(u32, Option<u32>)>,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        self.build_pacing_json_for_session(
+            snap,
+            None,
+            mode,
+            early_consolidation,
+            boost_override,
+            server_timestamp_ms,
+        )
+    }
+
+    fn build_pacing_json_for_session(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: Option<&str>,
         mode: SessionMode,
         early_consolidation: bool,
         boost_override: Option<(u32, Option<u32>)>,
@@ -1923,6 +2314,21 @@ impl CoreSessionEngine {
         );
         let daily_new_cap_reached = new_introduced_today >= daily_new_cap;
         let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
+        let now_sec = ScheduleClockTick::from_millis_floor(server_timestamp_ms).as_secs();
+        let organic_active = self.organic_active_lps_count(snap);
+        let placement_active =
+            session_id.is_some_and(|sid| snap.placement.active_run_by_session.contains_key(sid));
+        let placement_offer = session_id
+            .map(|sid| {
+                snap.placement
+                    .is_offer_eligible(sid, organic_active, now_sec)
+            })
+            .unwrap_or_else(|| {
+                snap.placement.active_run_by_session.is_empty()
+                    && snap
+                        .placement
+                        .is_offer_eligible("", organic_active, now_sec)
+            });
 
         json!({
             "early_consolidation": early_consolidation,
@@ -1932,6 +2338,8 @@ impl CoreSessionEngine {
             "daily_new_boost_today": daily_new_boost_today,
             "next_due_at_ms": next_due_at_ms,
             "next_due_in_ms": next_due_in_ms,
+            "placement_offer": placement_offer,
+            "placement_active": placement_active,
         })
     }
 
@@ -3127,6 +3535,817 @@ impl CoreSessionEngine {
         Ok(())
     }
 
+    fn placement_preview_event(
+        &self,
+        session_id: &str,
+        action: &str,
+        payload: &impl Serialize,
+    ) -> LearnerEventPayload {
+        LearnerEventPayload::PreviewCommand {
+            session_id: session_id.to_owned(),
+            pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+            action: action.to_owned(),
+            argument: serde_json::to_string(payload).ok(),
+        }
+    }
+
+    fn placement_seed_salt(&self, session_id: &str, completed_runs: u32) -> u64 {
+        let mut h = 0xcbf2_9ce4_8422_2325_u64 ^ self.seed.value();
+        for b in session_id.as_bytes() {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+        h ^ (u64::from(completed_runs).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+    }
+
+    fn build_placement_prompt_json(
+        &self,
+        turn_id: &str,
+        prompt_or_vocab_id: &str,
+        is_vocab_standalone: bool,
+        active_turn: Option<&ActiveTurn>,
+    ) -> Result<Value, EngineError> {
+        if is_vocab_standalone {
+            let vid = VocabItemId::new(prompt_or_vocab_id).map_err(|_| {
+                EngineError::InvalidInput("invalid placement vocab_item_id".to_owned())
+            })?;
+            let spec = self.vocab_catalog.find(&vid).ok_or_else(|| {
+                EngineError::InvalidInput("placement vocab item unavailable".to_owned())
+            })?;
+            let mut obj = build_pre_close_vocab_prompt_json(turn_id, spec, 0, &[]);
+            if let Some(map) = obj.as_object_mut() {
+                map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                map.insert("stage".to_owned(), json!("placement"));
+                map.insert("scaffolded".to_owned(), json!(false));
+            }
+            return Ok(obj);
+        }
+
+        let spec = self.prompt_spec(prompt_or_vocab_id).ok_or_else(|| {
+            EngineError::InvalidInput("placement prompt unavailable in catalog".to_owned())
+        })?;
+        let required_register = self.required_register_str(prompt_or_vocab_id);
+        let (placed_fragments, more_needed, collapsed_partial, locked_register) =
+            if let Some(turn) = active_turn {
+                let lv = turn.session.learner_view();
+                let ready = turn.ready_to_submit();
+                (
+                    lv.placed_fragments,
+                    !ready,
+                    lv.collapsed_partial,
+                    turn.locked_register().map(ToOwned::to_owned),
+                )
+            } else {
+                let more = !spec.slots.is_empty();
+                let partial = if more { "___" } else { "" };
+                (Vec::new(), more, partial.to_owned(), None)
+            };
+
+        let mut obj = if let Some(meta) = self.pack_meta.get(prompt_or_vocab_id) {
+            let mut o = json!({
+                "turn_id": turn_id,
+                "cue_code": meta.prompt,
+                "prompt": meta.prompt,
+                "activity_channel": EvidenceChannel::SentenceProduction,
+                "status": if more_needed { "in_progress" } else { "ready_to_submit" },
+                "deal_mode": DealMode::Placement,
+                "stage": "placement",
+                "scaffolded": false,
+                "placed_fragments": placed_fragments,
+                "collapsed_partial": collapsed_partial,
+                "more_needed": more_needed,
+                "ready_to_submit": !more_needed,
+                "hints_used": 0,
+                "band": spec.band,
+                "fixture_kind": spec.fixture_kind,
+                "rubric_points_eligible": false,
+            });
+            if !meta.slot_ruby.is_empty()
+                && let Some(map) = o.as_object_mut()
+            {
+                map.insert(
+                    "placed_fragments_ruby".to_owned(),
+                    json!(build_placed_fragments_ruby(
+                        &meta.slot_ruby,
+                        &placed_fragments
+                    )),
+                );
+            }
+            attach_register_fields(&mut o, required_register, locked_register.as_deref());
+            o
+        } else {
+            let mut o = build_pre_close_prompt_json(
+                turn_id,
+                spec,
+                &placed_fragments,
+                more_needed,
+                &collapsed_partial,
+                0,
+                required_register,
+                locked_register.as_deref(),
+                None,
+            );
+            if let Some(map) = o.as_object_mut() {
+                map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                map.insert("stage".to_owned(), json!("placement"));
+                map.insert("scaffolded".to_owned(), json!(false));
+            }
+            o
+        };
+        if let Some(map) = obj.as_object_mut() {
+            map.remove("support");
+            map.remove("teaching");
+            map.remove("hint_cues");
+            map.remove("hint_cues_ruby");
+        }
+        Ok(obj)
+    }
+
+    fn build_placement_status_json(
+        run: Option<&PlacementRunState>,
+        completed: Option<&PlacementCompletedPayload>,
+    ) -> Value {
+        if let Some(comp) = completed {
+            return json!({
+                "active": false,
+                "completed": true,
+                "reason": comp.reason,
+                "turns_spent": comp.turns_spent,
+                "grammar_lo": comp.grammar_lo,
+                "vocab_lo": comp.vocab_lo,
+                "placed_count": comp.items.len(),
+            });
+        }
+        if let Some(r) = run {
+            return json!({
+                "active": true,
+                "completed": false,
+                "track": r.track.as_str(),
+                "turns_spent": r.turns_spent,
+                "max_turns": r.max_turns,
+            });
+        }
+        json!({
+            "active": false,
+            "completed": false,
+        })
+    }
+
+    fn finalize_placement_turn(
+        &self,
+        run: &mut PlacementRunState,
+        deal: &ActivePlacementDeal,
+        outcome: PlacementEvidenceKind,
+        session_id: &str,
+        out_events: &mut Vec<LearnerEventPayload>,
+    ) -> Option<PlacementCompletedPayload> {
+        let rec_payload = PlacementTurnRecordedPayload {
+            turn_id: deal.turn_id.clone(),
+            track: deal.track,
+            pos: deal.pos,
+            lp_id: deal.lp_id.clone(),
+            prompt_or_vocab_id: deal.prompt_or_vocab_id.clone(),
+            is_vocab_standalone: deal.is_vocab_standalone,
+            is_spot_check: deal.is_spot_check,
+            outcome,
+        };
+        out_events.push(self.placement_preview_event(
+            session_id,
+            PLACEMENT_ACTION_TURN_RECORDED,
+            &rec_payload,
+        ));
+        run.apply_turn_outcome(&self.placement_curriculum, &rec_payload);
+        if run.is_finished() {
+            let reason = run.completion_reason();
+            let comp = run.build_completed_payload(&self.placement_curriculum, reason);
+            out_events.push(self.placement_preview_event(
+                session_id,
+                PLACEMENT_ACTION_COMPLETED,
+                &comp,
+            ));
+            Some(comp)
+        } else {
+            None
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn handle_placement_next(
+        &self,
+        projection: &ProfileProjection,
+        snap: &CachedReplaySnapshot,
+        session_id: &str,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        let edition_str = self.content_edition().to_owned();
+        let mut run = snap
+            .placement
+            .active_run_by_session
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| EngineError::InvalidInput("no active placement session".to_owned()))?;
+        if run.active_deal.is_some() {
+            return Err(EngineError::InvalidInput(
+                "complete or give up the active placement prompt first".to_owned(),
+            ));
+        }
+        let mut out_events = Vec::new();
+        if !projection.sessions.contains_key(session_id) {
+            out_events.push(LearnerEventPayload::SessionStarted {
+                session_id: session_id.to_owned(),
+                content_edition: edition_str.clone(),
+            });
+        }
+        if let Some(deal) = run.next_probe_spec(&self.placement_curriculum, &self.vocab_catalog) {
+            out_events.push(self.placement_preview_event(session_id, PLACEMENT_ACTION_DEAL, &deal));
+            run.apply_deal(&deal, server_timestamp_ms);
+            let prompt_obj = self.build_placement_prompt_json(
+                &deal.turn_id,
+                &deal.prompt_or_vocab_id,
+                deal.is_vocab_standalone,
+                None,
+            )?;
+            let mut pacing = self.build_pacing_json_for_session(
+                snap,
+                Some(session_id),
+                SessionMode::Practice,
+                false,
+                None,
+                server_timestamp_ms,
+            );
+            if let Some(map) = pacing.as_object_mut() {
+                map.insert("placement_active".to_owned(), json!(true));
+                map.insert("placement_offer".to_owned(), json!(false));
+            }
+            let view = json!({
+                "session_id": session_id,
+                "session_rev": next_session_rev,
+                "mode": SessionMode::Practice,
+                "deal_mode": DealMode::Placement,
+                "stage": "placement",
+                "activity_channel": if deal.is_vocab_standalone {
+                    EvidenceChannel::VocabStandalone
+                } else {
+                    EvidenceChannel::SentenceProduction
+                },
+                "content_edition": edition_str,
+                "score": snap.total_score,
+                "pacing": pacing,
+                "placement": Self::build_placement_status_json(Some(&run), None),
+                "symbolic_fixture": self.is_all_symbolic(),
+                "rubric_points": 0,
+                "prompt": prompt_obj,
+            });
+            Ok(EngineOutput {
+                content_edition: edition_str,
+                events: out_events,
+                view,
+            })
+        } else {
+            let reason = run.completion_reason();
+            let comp = run.build_completed_payload(&self.placement_curriculum, reason);
+            out_events.push(self.placement_preview_event(
+                session_id,
+                PLACEMENT_ACTION_COMPLETED,
+                &comp,
+            ));
+            let mut pacing = self.build_pacing_json_for_session(
+                snap,
+                Some(session_id),
+                SessionMode::Practice,
+                false,
+                None,
+                server_timestamp_ms,
+            );
+            if let Some(map) = pacing.as_object_mut() {
+                map.insert("placement_active".to_owned(), json!(false));
+                map.insert("placement_offer".to_owned(), json!(false));
+            }
+            let view = json!({
+                "session_id": session_id,
+                "session_rev": next_session_rev,
+                "mode": SessionMode::Practice,
+                "deal_mode": DealMode::Placement,
+                "stage": "placement",
+                "status": "placement_completed",
+                "content_edition": edition_str,
+                "score": snap.total_score,
+                "pacing": pacing,
+                "placement": Self::build_placement_status_json(None, Some(&comp)),
+                "symbolic_fixture": self.is_all_symbolic(),
+                "rubric_points": 0,
+                "prompt": null,
+            });
+            Ok(EngineOutput {
+                content_edition: edition_str,
+                events: out_events,
+                view,
+            })
+        }
+    }
+
+    fn handle_placement_attempt_input(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: &str,
+        raw_input: &str,
+        submit_mode: bool,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        let edition_str = self.content_edition().to_owned();
+        let mut run = snap
+            .placement
+            .active_run_by_session
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| EngineError::NoActivePrompt {
+                session_id: session_id.to_owned(),
+            })?;
+        let deal = run
+            .active_deal
+            .clone()
+            .ok_or_else(|| EngineError::NoActivePrompt {
+                session_id: session_id.to_owned(),
+            })?;
+
+        if deal.is_vocab_standalone {
+            let vid = VocabItemId::new(&deal.prompt_or_vocab_id).map_err(|_| {
+                EngineError::InvalidInput("invalid placement vocab_item_id".to_owned())
+            })?;
+            let spec = self.vocab_catalog.find(&vid).ok_or_else(|| {
+                EngineError::InvalidInput("placement vocab item unavailable".to_owned())
+            })?;
+            let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+            let trimmed = raw_input.trim();
+            let candidate = if !is_symbolic && let Some(conv) = self.input_converter {
+                conv(trimmed)
+            } else {
+                trimmed.to_owned()
+            };
+            if candidate.is_empty() {
+                let ev = self.placement_preview_event(
+                    session_id,
+                    PLACEMENT_ACTION_INPUT,
+                    &PlacementInputPayload {
+                        turn_id: deal.turn_id.clone(),
+                        had_error: false,
+                        input: None,
+                    },
+                );
+                let view = json!({
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "turn_id": deal.turn_id,
+                    "deal_mode": DealMode::Placement,
+                    "activity_channel": EvidenceChannel::VocabStandalone,
+                    "accepted": false,
+                    "completed": false,
+                    "status": "in_progress",
+                    "feedback_code": "NOOP_EMPTY_INPUT",
+                    "placed_fragments": [],
+                    "collapsed_partial": "___",
+                    "more_needed": true,
+                    "ready_to_submit": false,
+                    "score_delta": 0,
+                    "score": snap.total_score,
+                    "placement": Self::build_placement_status_json(Some(&run), None),
+                    "symbolic_fixture": is_symbolic,
+                    "rubric_points": 0,
+                });
+                return Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: vec![ev],
+                    view,
+                });
+            }
+            if !is_symbolic
+                && self.input_converter.is_some()
+                && candidate.chars().any(|c| c.is_ascii_alphabetic())
+            {
+                let ev = self.placement_preview_event(
+                    session_id,
+                    PLACEMENT_ACTION_INPUT,
+                    &PlacementInputPayload {
+                        turn_id: deal.turn_id.clone(),
+                        had_error: false,
+                        input: None,
+                    },
+                );
+                let view = json!({
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "turn_id": deal.turn_id,
+                    "deal_mode": DealMode::Placement,
+                    "activity_channel": EvidenceChannel::VocabStandalone,
+                    "accepted": false,
+                    "completed": false,
+                    "status": "in_progress",
+                    "feedback_code": "unfinished",
+                    "typed": candidate,
+                    "placed_fragments": [],
+                    "collapsed_partial": "___",
+                    "more_needed": true,
+                    "ready_to_submit": false,
+                    "score_delta": 0,
+                    "score": snap.total_score,
+                    "placement": Self::build_placement_status_json(Some(&run), None),
+                    "symbolic_fixture": is_symbolic,
+                    "rubric_points": 0,
+                });
+                return Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: vec![ev],
+                    view,
+                });
+            }
+            let outcome_kind = match grade_vocab_input(spec, &candidate) {
+                VocabGradeOutcome::Matched => {
+                    if deal.had_error {
+                        PlacementEvidenceKind::PlacementDirectMiss
+                    } else {
+                        PlacementEvidenceKind::PlacementVocabPass
+                    }
+                }
+                _ => PlacementEvidenceKind::PlacementDirectMiss,
+            };
+            let clean_pass = outcome_kind == PlacementEvidenceKind::PlacementVocabPass;
+            let mut out_events = Vec::new();
+            let comp = self.finalize_placement_turn(
+                &mut run,
+                &deal,
+                outcome_kind,
+                session_id,
+                &mut out_events,
+            );
+            let mut pacing = self.build_pacing_json_for_session(
+                snap,
+                Some(session_id),
+                SessionMode::Practice,
+                false,
+                None,
+                server_timestamp_ms,
+            );
+            if let Some(map) = pacing.as_object_mut() {
+                map.insert("placement_active".to_owned(), json!(comp.is_none()));
+                map.insert("placement_offer".to_owned(), json!(false));
+            }
+            let view = json!({
+                "session_id": session_id,
+                "session_rev": next_session_rev,
+                "turn_id": deal.turn_id,
+                "deal_mode": DealMode::Placement,
+                "activity_channel": EvidenceChannel::VocabStandalone,
+                "accepted": clean_pass,
+                "completed": true,
+                "status": "completed",
+                "feedback_code": if clean_pass { "VOCAB_RECALL_CORRECT" } else { "VOCAB_RECALL_ERROR" },
+                "canonical_display": spec.canonical_display,
+                "placed_fragments": if clean_pass { vec![spec.canonical_display.clone()] } else { Vec::new() },
+                "collapsed_partial": if clean_pass { spec.canonical_display.clone() } else { String::new() },
+                "more_needed": false,
+                "one_shot_complete": clean_pass,
+                "score_delta": 0,
+                "score": snap.total_score,
+                "pacing": pacing,
+                "placement": Self::build_placement_status_json(
+                    comp.is_none().then_some(&run),
+                    comp.as_ref(),
+                ),
+                "symbolic_fixture": is_symbolic,
+                "rubric_points": 0,
+            });
+            return Ok(EngineOutput {
+                content_edition: edition_str,
+                events: out_events,
+                view,
+            });
+        }
+
+        let mut active = snap
+            .placement_sentence_turns_by_session
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| EngineError::NoActivePrompt {
+                session_id: session_id.to_owned(),
+            })?;
+        let spec = self.prompt_spec(&active.prompt_id).ok_or_else(|| {
+            EngineError::InvalidInput("placement prompt unavailable in catalog".to_owned())
+        })?;
+        let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+        let is_pack = self.pack_meta.contains_key(&active.prompt_id);
+        let required_register = self.required_register_str(&active.prompt_id);
+
+        let mut out_events = Vec::new();
+        let mut had_error = deal.had_error;
+        let mut typed_echo = None;
+        let mut reg_mismatch = None;
+        let (accepted, duplicate_noop, feedback_code) = if active.ready_to_submit() {
+            (true, false, "ATTEMPT_COMPLETED")
+        } else if raw_input.trim().is_empty() {
+            out_events.push(self.placement_preview_event(
+                session_id,
+                PLACEMENT_ACTION_INPUT,
+                &PlacementInputPayload {
+                    turn_id: deal.turn_id.clone(),
+                    had_error: false,
+                    input: None,
+                },
+            ));
+            (false, false, "INCOMPLETE_ATTEMPT")
+        } else if !is_pack && is_symbolic_lone_fragment(raw_input) {
+            had_error = true;
+            out_events.push(self.placement_preview_event(
+                session_id,
+                PLACEMENT_ACTION_INPUT,
+                &PlacementInputPayload {
+                    turn_id: deal.turn_id.clone(),
+                    had_error: true,
+                    input: None,
+                },
+            ));
+            (false, false, "REJECT_LONE_FRAGMENT")
+        } else {
+            match self.convert_pack_input(is_pack, raw_input) {
+                ConvertedInput::Unfinished { text } => {
+                    typed_echo = Some(text);
+                    out_events.push(self.placement_preview_event(
+                        session_id,
+                        PLACEMENT_ACTION_INPUT,
+                        &PlacementInputPayload {
+                            turn_id: deal.turn_id.clone(),
+                            had_error: false,
+                            input: None,
+                        },
+                    ));
+                    (false, false, "unfinished")
+                }
+                ConvertedInput::Ready {
+                    text: normalized_input,
+                    converted_from_romaji,
+                } => {
+                    let before = active.session.damped_srs_evidence();
+                    let turn = active.session.submit(&normalized_input);
+                    let after = active.session.damped_srs_evidence();
+                    let delta = evidence_delta(&before, &after);
+                    let (acc, dup) = match &turn.outcome {
+                        TurnOutcome::Filled { .. } => (true, false),
+                        TurnOutcome::AlreadyFilledNoOp { .. }
+                        | TurnOutcome::SessionAlreadyFinalized { .. } => (false, true),
+                        _ => (false, false),
+                    };
+                    let step_err = (!acc && !dup)
+                        || delta
+                            .iter()
+                            .any(|e| e.kind == StoreEvidenceKind::UnaidedError);
+                    had_error |= step_err;
+                    if !acc {
+                        reg_mismatch = outcome_register_mismatch(&turn.outcome);
+                        if converted_from_romaji {
+                            typed_echo = Some(normalized_input.clone());
+                        }
+                    }
+                    out_events.push(self.placement_preview_event(
+                        session_id,
+                        PLACEMENT_ACTION_INPUT,
+                        &PlacementInputPayload {
+                            turn_id: deal.turn_id.clone(),
+                            had_error: step_err,
+                            input: Some(normalized_input),
+                        },
+                    ));
+                    let code = if active.ready_to_submit() {
+                        "ATTEMPT_COMPLETED"
+                    } else {
+                        outcome_feedback_code(&turn.outcome)
+                    };
+                    (acc, dup, code)
+                }
+            }
+        };
+
+        let ready = active.ready_to_submit();
+        let completed = submit_mode && (ready || (had_error && !raw_input.trim().is_empty()));
+        let lv = active.session.learner_view();
+        if completed {
+            let metrics = active.session.metrics();
+            let has_err_ev = active
+                .session
+                .damped_srs_evidence()
+                .values()
+                .any(|k| *k == GradeEvidenceKind::UnaidedError);
+            let clean_pass = ready
+                && !had_error
+                && !has_err_ev
+                && metrics.one_shot_complete
+                && active.hints_used == 0;
+            let outcome_kind = if clean_pass {
+                PlacementEvidenceKind::PlacementDirectPass
+            } else {
+                PlacementEvidenceKind::PlacementDirectMiss
+            };
+            let comp = self.finalize_placement_turn(
+                &mut run,
+                &deal,
+                outcome_kind,
+                session_id,
+                &mut out_events,
+            );
+            let mut pacing = self.build_pacing_json_for_session(
+                snap,
+                Some(session_id),
+                SessionMode::Practice,
+                false,
+                None,
+                server_timestamp_ms,
+            );
+            if let Some(map) = pacing.as_object_mut() {
+                map.insert("placement_active".to_owned(), json!(comp.is_none()));
+                map.insert("placement_offer".to_owned(), json!(false));
+            }
+            let pack_meta = self.pack_meta.get(&active.prompt_id);
+            let mut v = json!({
+                "session_id": session_id,
+                "session_rev": next_session_rev,
+                "turn_id": active.turn_id,
+                "prompt_id": active.prompt_id,
+                "deal_mode": DealMode::Placement,
+                "accepted": clean_pass,
+                "completed": true,
+                "status": "completed",
+                "feedback_code": if clean_pass { "ATTEMPT_COMPLETED" } else { feedback_code },
+                "placed_fragments": lv.placed_fragments,
+                "collapsed_partial": lv.collapsed_partial,
+                "completed_sentence": lv.completed_sentence.unwrap_or_else(|| active.session.render_partial_display()),
+                "more_needed": false,
+                "one_shot_complete": clean_pass,
+                "score_delta": 0,
+                "score": snap.total_score,
+                "pacing": pacing,
+                "placement": Self::build_placement_status_json(
+                    comp.is_none().then_some(&run),
+                    comp.as_ref(),
+                ),
+                "symbolic_fixture": is_symbolic,
+                "rubric_points": 0,
+            });
+            if let Some(meta) = pack_meta
+                && let Some(map) = v.as_object_mut()
+            {
+                if !meta.slot_ruby.is_empty() {
+                    map.insert(
+                        "placed_fragments_ruby".to_owned(),
+                        json!(build_placed_fragments_ruby(
+                            &meta.slot_ruby,
+                            &lv.placed_fragments
+                        )),
+                    );
+                }
+                if !meta.answer_ruby.is_empty() {
+                    map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                }
+            }
+            return Ok(EngineOutput {
+                content_edition: edition_str,
+                events: out_events,
+                view: v,
+            });
+        }
+
+        let mut v = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "turn_id": active.turn_id,
+            "deal_mode": DealMode::Placement,
+            "stage": "placement",
+            "scaffolded": false,
+            "accepted": accepted,
+            "duplicate_noop": duplicate_noop,
+            "completed": false,
+            "status": if ready { "ready_to_submit" } else { "in_progress" },
+            "feedback_code": feedback_code,
+            "placed_fragments": lv.placed_fragments,
+            "collapsed_partial": lv.collapsed_partial,
+            "more_needed": !ready,
+            "ready_to_submit": ready,
+            "score_delta": 0,
+            "score": snap.total_score,
+            "placement": Self::build_placement_status_json(Some(&run), None),
+            "symbolic_fixture": is_symbolic,
+            "rubric_points": 0,
+        });
+        attach_register_fields(&mut v, required_register, active.locked_register());
+        attach_register_mismatch(&mut v, reg_mismatch.as_ref());
+        if let Some(meta) = self.pack_meta.get(&active.prompt_id)
+            && !meta.slot_ruby.is_empty()
+            && let Some(map) = v.as_object_mut()
+        {
+            map.insert(
+                "placed_fragments_ruby".to_owned(),
+                json!(build_placed_fragments_ruby(
+                    &meta.slot_ruby,
+                    &lv.placed_fragments
+                )),
+            );
+        }
+        if let Some(typed) = typed_echo
+            && let Some(map) = v.as_object_mut()
+        {
+            map.insert("typed".to_owned(), json!(typed));
+        }
+        Ok(EngineOutput {
+            content_edition: edition_str,
+            events: out_events,
+            view: v,
+        })
+    }
+
+    fn handle_placement_give_up(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: &str,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        let edition_str = self.content_edition().to_owned();
+        let mut run = snap
+            .placement
+            .active_run_by_session
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| EngineError::NoActivePrompt {
+                session_id: session_id.to_owned(),
+            })?;
+        let deal = run
+            .active_deal
+            .clone()
+            .ok_or_else(|| EngineError::NoActivePrompt {
+                session_id: session_id.to_owned(),
+            })?;
+
+        let mut out_events = Vec::new();
+        let comp = self.finalize_placement_turn(
+            &mut run,
+            &deal,
+            PlacementEvidenceKind::PlacementDirectMiss,
+            session_id,
+            &mut out_events,
+        );
+        let mut pacing = self.build_pacing_json_for_session(
+            snap,
+            Some(session_id),
+            SessionMode::Practice,
+            false,
+            None,
+            server_timestamp_ms,
+        );
+        if let Some(map) = pacing.as_object_mut() {
+            map.insert("placement_active".to_owned(), json!(comp.is_none()));
+            map.insert("placement_offer".to_owned(), json!(false));
+        }
+
+        let mut view = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "turn_id": deal.turn_id,
+            "prompt_id": deal.prompt_or_vocab_id,
+            "deal_mode": DealMode::Placement,
+            "given_up": true,
+            "status": "given_up",
+            "feedback_code": "ATTEMPT_GIVEN_UP",
+            "score_delta": 0,
+            "score": snap.total_score,
+            "pacing": pacing,
+            "placement": Self::build_placement_status_json(
+                comp.is_none().then_some(&run),
+                comp.as_ref(),
+            ),
+            "symbolic_fixture": self.is_all_symbolic(),
+            "rubric_points": 0,
+        });
+        if deal.is_vocab_standalone {
+            if let Ok(vid) = VocabItemId::new(&deal.prompt_or_vocab_id)
+                && let Some(spec) = self.vocab_catalog.find(&vid)
+                && let Some(map) = view.as_object_mut()
+            {
+                map.insert("accepted_answer".to_owned(), json!(spec.canonical_display));
+            }
+        } else if let Some(meta) = self.pack_meta.get(&deal.prompt_or_vocab_id)
+            && let Some(map) = view.as_object_mut()
+        {
+            map.insert("accepted_answer".to_owned(), json!(meta.answer));
+            if !meta.answer_ruby.is_empty() {
+                map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+            }
+        }
+        Ok(EngineOutput {
+            content_edition: edition_str,
+            events: out_events,
+            view,
+        })
+    }
+
     fn evaluate_inner(
         &self,
         projection: &ProfileProjection,
@@ -3206,6 +4425,262 @@ impl CoreSessionEngine {
                 })
             }
 
+            EngineCommand::PlacementStart {
+                session_id,
+                confirm_rerun,
+            } => {
+                let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .contains_key(session_id)
+                {
+                    return Err(EngineError::InvalidInput(
+                        "placement is already active in this session".to_owned(),
+                    ));
+                }
+                let organic_active = self.organic_active_lps_count(&snap);
+                let has_prior_placement =
+                    snap.placement.placement_completed || !snap.placement.placed_items.is_empty();
+                if has_prior_placement
+                    && organic_active > PLACEMENT_RERUN_CONFIRM_THRESHOLD
+                    && !*confirm_rerun
+                {
+                    return Err(EngineError::InvalidInput(
+                        "placement rerun requires confirm_rerun when active_lps_count > 50"
+                            .to_owned(),
+                    ));
+                }
+
+                let seed_salt = self.placement_seed_salt(session_id, snap.placement.completed_runs);
+                let placement_id =
+                    format!("plc_{}_{}", snap.placement.completed_runs + 1, request_id);
+                let mut run = PlacementRunState::new(
+                    placement_id.clone(),
+                    seed_salt,
+                    self.placement_curriculum.grammar_order.len(),
+                    self.placement_curriculum.vocab_order.len(),
+                );
+                let mut out_events = Vec::new();
+                if !projection.sessions.contains_key(session_id) {
+                    out_events.push(LearnerEventPayload::SessionStarted {
+                        session_id: session_id.clone(),
+                        content_edition: edition_str.clone(),
+                    });
+                }
+                out_events.push(self.placement_preview_event(
+                    session_id,
+                    PLACEMENT_ACTION_STARTED,
+                    &PlacementStartedPayload {
+                        placement_id,
+                        seed_salt,
+                        max_turns: run.max_turns,
+                        grammar_len: self.placement_curriculum.grammar_order.len(),
+                        vocab_len: self.placement_curriculum.vocab_order.len(),
+                    },
+                ));
+
+                if let Some(deal) =
+                    run.next_probe_spec(&self.placement_curriculum, &self.vocab_catalog)
+                {
+                    out_events.push(self.placement_preview_event(
+                        session_id,
+                        PLACEMENT_ACTION_DEAL,
+                        &deal,
+                    ));
+                    run.apply_deal(&deal, server_timestamp_ms);
+                    let prompt_obj = self.build_placement_prompt_json(
+                        &deal.turn_id,
+                        &deal.prompt_or_vocab_id,
+                        deal.is_vocab_standalone,
+                        None,
+                    )?;
+                    let mut pacing = self.build_pacing_json_for_session(
+                        &snap,
+                        Some(session_id),
+                        SessionMode::Practice,
+                        false,
+                        None,
+                        server_timestamp_ms,
+                    );
+                    if let Some(map) = pacing.as_object_mut() {
+                        map.insert("placement_active".to_owned(), json!(true));
+                        map.insert("placement_offer".to_owned(), json!(false));
+                    }
+                    let view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "mode": SessionMode::Practice,
+                        "deal_mode": DealMode::Placement,
+                        "stage": "placement",
+                        "activity_channel": if deal.is_vocab_standalone {
+                            EvidenceChannel::VocabStandalone
+                        } else {
+                            EvidenceChannel::SentenceProduction
+                        },
+                        "content_edition": edition_str,
+                        "score": snap.total_score,
+                        "pacing": pacing,
+                        "placement": Self::build_placement_status_json(Some(&run), None),
+                        "symbolic_fixture": self.is_all_symbolic(),
+                        "rubric_points": 0,
+                        "prompt": prompt_obj,
+                    });
+                    Ok(EngineOutput {
+                        content_edition: edition_str,
+                        events: out_events,
+                        view,
+                    })
+                } else {
+                    let comp =
+                        run.build_completed_payload(&self.placement_curriculum, "empty_curriculum");
+                    out_events.push(self.placement_preview_event(
+                        session_id,
+                        PLACEMENT_ACTION_COMPLETED,
+                        &comp,
+                    ));
+                    let mut pacing = self.build_pacing_json_for_session(
+                        &snap,
+                        Some(session_id),
+                        SessionMode::Practice,
+                        false,
+                        None,
+                        server_timestamp_ms,
+                    );
+                    if let Some(map) = pacing.as_object_mut() {
+                        map.insert("placement_active".to_owned(), json!(false));
+                        map.insert("placement_offer".to_owned(), json!(false));
+                    }
+                    let view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "mode": SessionMode::Practice,
+                        "deal_mode": DealMode::Placement,
+                        "stage": "placement",
+                        "status": "placement_completed",
+                        "content_edition": edition_str,
+                        "score": snap.total_score,
+                        "pacing": pacing,
+                        "placement": Self::build_placement_status_json(None, Some(&comp)),
+                        "symbolic_fixture": self.is_all_symbolic(),
+                        "rubric_points": 0,
+                        "prompt": null,
+                    });
+                    Ok(EngineOutput {
+                        content_edition: edition_str,
+                        events: out_events,
+                        view,
+                    })
+                }
+            }
+
+            EngineCommand::PlacementDismissOffer { session_id } => {
+                let snap = self.replay_snapshot(events);
+                let mut out_events = Vec::new();
+                if !projection.sessions.contains_key(session_id) {
+                    out_events.push(LearnerEventPayload::SessionStarted {
+                        session_id: session_id.clone(),
+                        content_edition: edition_str.clone(),
+                    });
+                }
+                out_events.push(self.placement_preview_event(
+                    session_id,
+                    PLACEMENT_ACTION_OFFER_DISMISSED,
+                    &PlacementOfferDismissedPayload {
+                        dismissed_at_ms: server_timestamp_ms,
+                    },
+                ));
+                let now_sec = ScheduleClockTick::from_millis_floor(server_timestamp_ms).as_secs();
+                let new_dismiss_count = snap.placement.dismiss_count.saturating_add(1);
+                let cooldown_until_ms = ScheduleClockTick::from_secs(
+                    now_sec.saturating_add(PLACEMENT_DISMISS_COOLDOWN_SECS),
+                )
+                .as_millis_saturating();
+                let mut pacing = self.build_pacing_json_for_session(
+                    &snap,
+                    Some(session_id),
+                    SessionMode::Practice,
+                    false,
+                    None,
+                    server_timestamp_ms,
+                );
+                if let Some(map) = pacing.as_object_mut() {
+                    map.insert("placement_offer".to_owned(), json!(false));
+                }
+                let view = json!({
+                    "ok": true,
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "pacing": pacing,
+                    "placement": {
+                        "dismissed": true,
+                        "dismiss_count": new_dismiss_count,
+                        "cooldown_until_ms": cooldown_until_ms,
+                    },
+                    "score": snap.total_score,
+                    "symbolic_fixture": self.is_all_symbolic(),
+                    "rubric_points": 0,
+                });
+                Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: out_events,
+                    view,
+                })
+            }
+
+            EngineCommand::PlacementExit { session_id } => {
+                let snap = self.replay_snapshot(events);
+                let mut run = snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .cloned()
+                    .ok_or_else(|| {
+                        EngineError::InvalidInput("no active placement session".to_owned())
+                    })?;
+                let comp = run.build_completed_payload(&self.placement_curriculum, "user_exit");
+                let out_events = vec![
+                    self.placement_preview_event(
+                        session_id,
+                        PLACEMENT_ACTION_EXITED,
+                        &PlacementExitedPayload {
+                            placement_id: run.placement_id.clone(),
+                            reason: "user_exit".to_owned(),
+                        },
+                    ),
+                    self.placement_preview_event(session_id, PLACEMENT_ACTION_COMPLETED, &comp),
+                ];
+                let mut pacing = self.build_pacing_json_for_session(
+                    &snap,
+                    Some(session_id),
+                    SessionMode::Practice,
+                    false,
+                    None,
+                    server_timestamp_ms,
+                );
+                if let Some(map) = pacing.as_object_mut() {
+                    map.insert("placement_active".to_owned(), json!(false));
+                    map.insert("placement_offer".to_owned(), json!(false));
+                }
+                let view = json!({
+                    "ok": true,
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "status": "placement_exited",
+                    "pacing": pacing,
+                    "placement": Self::build_placement_status_json(None, Some(&comp)),
+                    "score": snap.total_score,
+                    "symbolic_fixture": self.is_all_symbolic(),
+                    "rubric_points": 0,
+                    "prompt": null,
+                });
+                Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: out_events,
+                    view,
+                })
+            }
+
             EngineCommand::SessionSetActivityMode {
                 session_id,
                 activity_mode,
@@ -3231,6 +4706,19 @@ impl CoreSessionEngine {
                 let effective_mode =
                     activity_override.unwrap_or_else(|| self.effective_activity_mode(&vocab_state));
                 let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .contains_key(session_id)
+                {
+                    return self.handle_placement_next(
+                        projection,
+                        &snap,
+                        session_id,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 match self.select_vocab_for_session_next(
                     &snap,
                     *mode,
@@ -3782,6 +5270,7 @@ impl CoreSessionEngine {
                         DealMode::Teach => "new",
                         DealMode::Review => "review",
                         DealMode::Practice => "practice",
+                        DealMode::Placement => "placement",
                     };
                     let stage = if in_teach_card {
                         "teaching"
@@ -3819,6 +5308,22 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
+                let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .is_some_and(|r| r.active_deal.is_some())
+                {
+                    return self.handle_placement_attempt_input(
+                        &snap,
+                        session_id,
+                        input,
+                        false,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
@@ -4032,6 +5537,21 @@ impl CoreSessionEngine {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .is_some_and(|r| r.active_deal.is_some())
+                {
+                    return self.handle_placement_attempt_input(
+                        &snap,
+                        session_id,
+                        input.as_deref().unwrap_or(""),
+                        true,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 if let Some(ref active_vocab) = vocab_state.active {
                     let mut out = handle_vocab_input(
                         &self.vocab_catalog,
@@ -4378,6 +5898,17 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
+                let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .is_some_and(|r| r.active_deal.is_some())
+                {
+                    return Err(EngineError::InvalidInput(
+                        "hints are disabled during placement".to_owned(),
+                    ));
+                }
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 if let Some(ref active_vocab) = vocab_state.active {
@@ -4493,6 +6024,19 @@ impl CoreSessionEngine {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 let snap = self.replay_snapshot(events);
+                if snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .is_some_and(|r| r.active_deal.is_some())
+                {
+                    return self.handle_placement_give_up(
+                        &snap,
+                        session_id,
+                        next_session_rev,
+                        server_timestamp_ms,
+                    );
+                }
                 if let Some(ref active_vocab) = vocab_state.active {
                     let mut out = handle_vocab_give_up(
                         &self.vocab_catalog,
@@ -4571,6 +6115,108 @@ impl CoreSessionEngine {
                     }
                 }
 
+                Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: out_events,
+                    view,
+                })
+            }
+
+            EngineCommand::FeedbackSubmit {
+                session_id,
+                turn_id,
+                prompt_id: _,
+                kind,
+                note: _,
+            } if turn_id.as_deref().is_some_and(|tid| {
+                self.replay_snapshot(events)
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .is_some_and(|r| {
+                        r.active_deal.as_ref().is_some_and(|d| d.turn_id == tid)
+                            || r.closed_turns.contains_key(tid)
+                    })
+            }) =>
+            {
+                let snap = self.replay_snapshot(events);
+                let mut run = snap
+                    .placement
+                    .active_run_by_session
+                    .get(session_id)
+                    .cloned()
+                    .ok_or_else(|| EngineError::InvalidInput("unknown turn_id".to_owned()))?;
+                let tid = turn_id.as_deref().unwrap_or("");
+                let ticket_id = format!("tkt_{tid}_{server_timestamp_ms}");
+                if let Some(deal) = run.active_deal.clone()
+                    && deal.turn_id == tid
+                {
+                    let mut out_events = Vec::new();
+                    let abstained = *kind == FeedbackKind::UnseenAltChallenge;
+                    let comp = if abstained {
+                        self.finalize_placement_turn(
+                            &mut run,
+                            &deal,
+                            PlacementEvidenceKind::PlacementAbstain,
+                            session_id,
+                            &mut out_events,
+                        )
+                    } else {
+                        None
+                    };
+                    out_events.push(LearnerEventPayload::FeedbackSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: deal.prompt_or_vocab_id,
+                        kind: kind.as_str().to_owned(),
+                        ticket_id: ticket_id.clone(),
+                        evidence: Vec::new(),
+                    });
+                    let view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": tid,
+                        "deal_mode": DealMode::Placement,
+                        "kind": kind,
+                        "ticket_id": ticket_id,
+                        "neutral_abstain_recorded": abstained,
+                        "abstained": abstained,
+                        "placement": Self::build_placement_status_json(
+                            comp.is_none().then_some(&run),
+                            comp.as_ref(),
+                        ),
+                        "symbolic_fixture": self.is_all_symbolic(),
+                        "rubric_points": 0,
+                    });
+                    return Ok(EngineOutput {
+                        content_edition: edition_str,
+                        events: out_events,
+                        view,
+                    });
+                }
+                let pid = run
+                    .closed_turns
+                    .get(tid)
+                    .cloned()
+                    .ok_or_else(|| EngineError::InvalidInput("unknown turn_id".to_owned()))?;
+                let out_events = vec![LearnerEventPayload::FeedbackSubmitted {
+                    session_id: session_id.clone(),
+                    prompt_id: pid,
+                    kind: kind.as_str().to_owned(),
+                    ticket_id: ticket_id.clone(),
+                    evidence: Vec::new(),
+                }];
+                let view = json!({
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "turn_id": tid,
+                    "deal_mode": DealMode::Placement,
+                    "kind": kind,
+                    "ticket_id": ticket_id,
+                    "neutral_abstain_recorded": *kind == FeedbackKind::UnseenAltChallenge,
+                    "abstained": false,
+                    "symbolic_fixture": self.is_all_symbolic(),
+                    "rubric_points": 0,
+                });
                 Ok(EngineOutput {
                     content_edition: edition_str,
                     events: out_events,
@@ -4738,7 +6384,19 @@ impl CoreSessionEngine {
                     .active
                     .as_ref()
                     .and_then(|av| av.deal_mode.clone());
-                let active_prompt = if let Some(ref av) = vocab_state.active {
+                let active_placement_run = snap.placement.active_run_by_session.get(session_id);
+                let active_prompt = if let Some(run) = active_placement_run {
+                    run.active_deal.as_ref().and_then(|deal| {
+                        let sturn = snap.placement_sentence_turns_by_session.get(session_id);
+                        self.build_placement_prompt_json(
+                            &deal.turn_id,
+                            &deal.prompt_or_vocab_id,
+                            deal.is_vocab_standalone,
+                            sturn,
+                        )
+                        .ok()
+                    })
+                } else if let Some(ref av) = vocab_state.active {
                     VocabItemId::new(&av.vocab_item_id)
                         .ok()
                         .and_then(|id| self.vocab_catalog.find(&id))
@@ -4785,15 +6443,17 @@ impl CoreSessionEngine {
                         ))
                     })
                 };
-                let early_consolidation = active_prompt.is_some()
+                let early_consolidation = active_placement_run.is_none()
+                    && active_prompt.is_some()
                     && snap
                         .active_deal_by_session
                         .get(session_id)
                         .is_some_and(|d| {
                             d.stop_cue || d.action == SelectionReason::EarlyConsolidation
                         });
-                let pacing = self.build_pacing_json(
+                let pacing = self.build_pacing_json_for_session(
                     &snap,
+                    Some(session_id),
                     SessionMode::Practice,
                     early_consolidation,
                     None,
@@ -4813,7 +6473,16 @@ impl CoreSessionEngine {
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
-                if let Some((deal_mode, stage, kind)) = active_pack_meta
+                if let Some(run) = active_placement_run
+                    && let Some(map) = view.as_object_mut()
+                {
+                    map.insert("deal_mode".to_owned(), json!(DealMode::Placement));
+                    map.insert("stage".to_owned(), json!("placement"));
+                    map.insert(
+                        "placement".to_owned(),
+                        Self::build_placement_status_json(Some(run), None),
+                    );
+                } else if let Some((deal_mode, stage, kind)) = active_pack_meta
                     && let Some(map) = view.as_object_mut()
                 {
                     map.insert("deal_mode".to_owned(), json!(deal_mode));
@@ -4838,8 +6507,9 @@ impl CoreSessionEngine {
                 view
             }
             None => {
-                let pacing = self.build_pacing_json(
+                let pacing = self.build_pacing_json_for_session(
                     &snap,
+                    Some(session_id),
                     SessionMode::Practice,
                     false,
                     None,
@@ -5097,6 +6767,31 @@ impl CoreSessionEngine {
                 .effective_daily_new_cap(&damping, new_introduced_today)
         };
 
+        let placement_active_run = snap.placement.active_run_by_session.get(session_id);
+        let mut direct_pass_count = 0usize;
+        let mut dag_credit_count = 0usize;
+        let mut stratum_credit_count = 0usize;
+        let mut vocab_standalone_count = 0usize;
+        let mut verified_count = 0usize;
+        let mut demoted_count = 0usize;
+        for pmeta in snap.placement.placed_items.values() {
+            match pmeta.tier {
+                PlacementEvidenceKind::PlacementDirectPass => direct_pass_count += 1,
+                PlacementEvidenceKind::PlacementDagCredit => dag_credit_count += 1,
+                PlacementEvidenceKind::PlacementStratumCredit => stratum_credit_count += 1,
+                PlacementEvidenceKind::PlacementVocabPass => vocab_standalone_count += 1,
+                _ => {}
+            }
+            if pmeta.verified {
+                verified_count += 1;
+            }
+            if pmeta.demoted {
+                demoted_count += 1;
+            }
+        }
+        let now_sec = now.as_secs();
+        let organic_active_lps = self.organic_active_lps_count(&snap);
+
         json!({
             "selection": selection,
             "daily_budget": {
@@ -5132,6 +6827,29 @@ impl CoreSessionEngine {
             },
             "active_lp_fsrs": active_lp_fsrs,
             "recent_deals": recent_deals,
+            "placement": {
+                "active": placement_active_run.is_some(),
+                "active_track": placement_active_run.map(|r| r.track.as_str()),
+                "active_turns_spent": placement_active_run.map(|r| r.turns_spent),
+                "completed": snap.placement.placement_completed,
+                "completed_runs": snap.placement.completed_runs,
+                "last_turns_spent": snap.placement.last_turns_spent,
+                "last_grammar_lo": snap.placement.last_grammar_lo,
+                "last_vocab_lo": snap.placement.last_vocab_lo,
+                "prs_streak": snap.placement.prs_streak,
+                "offer_eligible": snap.placement.is_offer_eligible(session_id, organic_active_lps, now_sec),
+                "dismiss_count": snap.placement.dismiss_count,
+                "turns_since_dismiss": snap.placement.turns_since_dismiss,
+                "cooldown_until_ms": ScheduleClockTick::from_secs(snap.placement.cooldown_until_sec).as_millis_saturating(),
+                "placed_count": snap.placement.placed_items.len(),
+                "direct_pass_count": direct_pass_count,
+                "dag_credit_count": dag_credit_count,
+                "stratum_credit_count": stratum_credit_count,
+                "vocab_standalone_count": vocab_standalone_count,
+                "verified_count": verified_count,
+                "demoted_count": demoted_count,
+                "rechecked_neighbors_count": snap.placement.rechecked_neighbors_count,
+            },
         })
     }
 }

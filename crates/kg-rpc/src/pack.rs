@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use kg_contracts::{LpId, PromptId, VocabItemId};
+use kg_contracts::{JlptBand, LpId, PromptId, VocabItemId};
 use kg_core::VocabItemSpec;
 use kg_grade::{RealizationLattice, RegisterPolicy};
 use serde::{Deserialize, Serialize};
@@ -370,6 +370,14 @@ pub struct PreviewPackItem {
     pub answer_ruby: Vec<RubySegment>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub band: Option<JlptBand>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_holdout: Option<bool>,
     pub lattice: RealizationLattice,
 }
 
@@ -461,6 +469,12 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         for (surf, segs) in &item.slot_ruby {
             validate_non_empty_clean(surf)?;
             validate_ruby_segments(segs)?;
+        }
+        if let Some(domain) = &item.domain {
+            validate_non_empty_clean(domain)?;
+        }
+        if let Some(role) = &item.role {
+            validate_non_empty_clean(role)?;
         }
         for entry in &item.support {
             validate_non_empty_clean(entry)?;

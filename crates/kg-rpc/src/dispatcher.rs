@@ -12,9 +12,11 @@ use crate::protocol::{
     ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE, ERR_SESSION_REV_CONFLICT, ERR_STORE,
     ERR_UNAUTHORIZED, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse,
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
-    METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
+    METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
+    METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
     METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
-    METHOD_SESSION_SET_MODE, ProfileBoostDailyNewParams, ProfileSummaryParams, SessionGiveUpParams,
+    METHOD_SESSION_SET_MODE, PlacementDismissOfferParams, PlacementExitParams,
+    PlacementStartParams, ProfileBoostDailyNewParams, ProfileSummaryParams, SessionGiveUpParams,
     SessionHintParams, SessionMode, SessionNextParams, SessionResumeParams, SessionSetModeParams,
     is_valid_rpc_id,
 };
@@ -398,6 +400,64 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     EngineCommand::ProfileBoostDailyNew {
                         session_id: p.session_id.clone(),
                         delta,
+                    },
+                )
+            }
+
+            METHOD_PLACEMENT_START => {
+                let p: PlacementStartParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_PLACEMENT_START,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::PlacementStart {
+                        session_id: p.session_id.clone(),
+                        confirm_rerun: p.confirm_rerun.unwrap_or(false),
+                    },
+                )
+            }
+
+            METHOD_PLACEMENT_DISMISS_OFFER => {
+                let p: PlacementDismissOfferParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_PLACEMENT_DISMISS_OFFER,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::PlacementDismissOffer {
+                        session_id: p.session_id.clone(),
+                    },
+                )
+            }
+
+            METHOD_PLACEMENT_EXIT => {
+                let p: PlacementExitParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_PLACEMENT_EXIT,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::PlacementExit {
+                        session_id: p.session_id.clone(),
                     },
                 )
             }

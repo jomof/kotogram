@@ -149,6 +149,28 @@ impl EvidenceIngestor {
         &self.records
     }
 
+    /// Seed a placed LP record only when `lp_id` has no existing organic record
+    /// (`organic-wins` invariant: never overwrites organic memory).
+    pub fn seed_placed_record_if_absent(&mut self, lp_id: &str, record: LpRecord) -> bool {
+        if self.records.contains_key(lp_id) {
+            return false;
+        }
+        self.records.insert(lp_id.to_owned(), record);
+        true
+    }
+
+    /// Pull `raw_due_at` forward for an existing placed LP during bounded neighbor re-check.
+    pub fn pull_due_forward(&mut self, lp_id: &str, new_raw_due_at: ClockTick) -> bool {
+        let Some(rec) = self.records.get_mut(lp_id) else {
+            return false;
+        };
+        if new_raw_due_at < rec.raw_due_at {
+            rec.raw_due_at = new_raw_due_at;
+            return true;
+        }
+        false
+    }
+
     /// Number of distinct `(opportunity_id, lp_id)` keys seen.
     pub fn seen_count(&self) -> usize {
         self.seen.len()

@@ -19,7 +19,7 @@ use std::collections::BTreeSet;
 use kg_contracts::EvidenceChannel;
 use serde::{Deserialize, Serialize};
 
-use crate::{ClockTick, EvidenceKind, ScheduleError};
+use crate::{ClockTick, EvidenceKind, ScheduleError, ScheduleEvidenceChannel};
 
 const DAY_SECS: i64 = 86_400;
 
@@ -159,7 +159,22 @@ impl MasteryState {
         obs: &MasteryObservation,
         snapshot: StabilitySnapshot,
     ) -> Result<MasteryStatus, ScheduleError> {
-        if channel == EvidenceChannel::VocabStandalone {
+        self.record_for_schedule_channel(config, channel.into(), obs, snapshot)
+    }
+
+    /// Record one observation under [`ScheduleEvidenceChannel`], ignoring both
+    /// `VocabStandalone` and `Placement` so neither grants `Durable` mastery.
+    pub fn record_for_schedule_channel(
+        &mut self,
+        config: &MasteryConfig,
+        channel: ScheduleEvidenceChannel,
+        obs: &MasteryObservation,
+        snapshot: StabilitySnapshot,
+    ) -> Result<MasteryStatus, ScheduleError> {
+        if matches!(
+            channel,
+            ScheduleEvidenceChannel::VocabStandalone | ScheduleEvidenceChannel::Placement
+        ) {
             config.validate()?;
             return Ok(self.status);
         }

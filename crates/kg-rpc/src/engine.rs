@@ -102,6 +102,16 @@ pub enum EngineCommand {
         session_id: String,
         delta: u32,
     },
+    PlacementStart {
+        session_id: String,
+        confirm_rerun: bool,
+    },
+    PlacementDismissOffer {
+        session_id: String,
+    },
+    PlacementExit {
+        session_id: String,
+    },
 }
 
 /// Deterministic reducer output: events to commit + client-safe view payload.
@@ -501,6 +511,11 @@ impl SymbolicFixtureEngine {
                     view,
                 })
             }
+            EngineCommand::PlacementStart { .. }
+            | EngineCommand::PlacementDismissOffer { .. }
+            | EngineCommand::PlacementExit { .. } => Err(EngineError::InvalidInput(
+                "adaptive placement requires CoreSessionEngine".to_owned(),
+            )),
             EngineCommand::SessionSetActivityMode {
                 session_id,
                 activity_mode,
