@@ -1440,10 +1440,13 @@ rl.on('close', () => {
     const dataDir = join(scratch, 'data');
     const packPath = join(scratch, 'multi-lp-pack.json');
     const base = syntheticCanaryPack();
-    const syllables = ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ', 'ば', 'び', 'ぶ', 'べ', 'ぼ'];
-    const tokenFor = (i) => `${syllables[i % 10]}${syllables[(i * 3 + 1) % 10]}`;
+    const syllables = [
+      'ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ', 'ば', 'び', 'ぶ', 'べ', 'ぼ',
+      'ま', 'み', 'む', 'め', 'も', 'な', 'に', 'ぬ', 'ね', 'の',
+    ];
+    const tokenFor = (i) => `${syllables[i % 20]}${syllables[(i * 7 + 3) % 20]}`;
     const vocab_items = [];
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 17; i += 1) {
       const tok = tokenFor(i);
       vocab_items.push({
         vocab_item_id: `vocab:canary_${i}`,
@@ -1485,7 +1488,8 @@ rl.on('close', () => {
       assert.equal(setMode.status, 200);
       let rev = setMode.json.result.session_rev;
 
-      for (let step = 0; step < 5; step += 1) {
+      for (let step = 0; step < 15; step += 1) {
+        const expectedCap = step < 5 ? 5 : step < 8 ? 8 : step < 11 ? 11 : step < 14 ? 14 : 15;
         const next = await sidecar.rpc('session.next', {
           request_id: randomUUID(),
           session_rev: rev,
@@ -1494,6 +1498,7 @@ rl.on('close', () => {
         assert.equal(next.status, 200);
         assert.equal(next.json.result.activity_channel, 'vocab_standalone');
         assert.equal(next.json.result.pacing.early_consolidation, false);
+        assert.equal(next.json.result.pacing.daily_new_cap, expectedCap);
         rev = next.json.result.session_rev;
 
         const idx = Number(next.json.result.prompt.cue_code.replace('PROMPT_VOCAB_', ''));
@@ -1508,7 +1513,7 @@ rl.on('close', () => {
         rev = done.json.result.session_rev;
       }
 
-      // 6th new LP hits the daily cap of 5 -> EarlyConsolidation.
+      // 16th new LP hits the Option C hard daily auto-cap of 15 -> EarlyConsolidation.
       const ecNext = await sidecar.rpc('session.next', {
         request_id: randomUUID(),
         session_rev: rev,
@@ -1517,9 +1522,9 @@ rl.on('close', () => {
       assert.equal(ecNext.status, 200);
       assert.equal(ecNext.json.result.pacing.early_consolidation, true);
       assert.equal(ecNext.json.result.pacing.daily_new_cap_reached, true);
-      assert.equal(ecNext.json.result.pacing.new_introduced_today, 5);
-      assert.equal(ecNext.json.result.pacing.daily_new_cap, 5);
-      assert.equal(ecNext.json.result.score, 50);
+      assert.equal(ecNext.json.result.pacing.new_introduced_today, 15);
+      assert.equal(ecNext.json.result.pacing.daily_new_cap, 15);
+      assert.equal(ecNext.json.result.score, 150);
       rev = ecNext.json.result.session_rev;
 
       // /api/rpc must STILL reject admin.srs_inspector even when admin is enabled.
@@ -1538,12 +1543,14 @@ rl.on('close', () => {
       assert.equal(insp.ok, true);
       assert.equal(insp.selection.reason, 'EarlyConsolidation');
       assert.equal(insp.selection.activity_channel, 'vocab_standalone');
-      assert.equal(insp.daily_budget.new_introduced_today, 5);
-      assert.equal(insp.daily_budget.new_cap, 5);
-      assert.equal(insp.counts.tracked_vocab, 5);
+      assert.equal(insp.daily_budget.new_introduced_today, 15);
+      assert.equal(insp.daily_budget.new_cap, 15);
+      assert.equal(insp.daily_budget.base_new_cap, 5);
+      assert.equal(insp.daily_budget.auto_overflow_enabled, true);
+      assert.equal(insp.counts.tracked_vocab, 15);
       assert.ok(insp.active_lp_fsrs && insp.active_lp_fsrs.track === 'vocab');
       assert.ok(typeof insp.active_lp_fsrs.stability === 'number');
-      assert.ok(insp.recent_deals.length >= 6);
+      assert.ok(insp.recent_deals.length >= 10);
 
       // Give up on active EarlyConsolidation turn and boost daily new cap over /api/rpc.
       const gu = await sidecar.rpc('session.give_up', {
@@ -1552,7 +1559,7 @@ rl.on('close', () => {
         session_id: 'local-main',
       });
       assert.equal(gu.json.result.score_delta, 0);
-      assert.equal(gu.json.result.score, 50);
+      assert.equal(gu.json.result.score, 150);
       rev = gu.json.result.session_rev;
 
       const boost = await sidecar.rpc('profile.boost_daily_new', {
@@ -1564,7 +1571,7 @@ rl.on('close', () => {
       assert.equal(boost.status, 200);
       assert.equal(boost.json.result.ok, true);
       assert.equal(boost.json.result.daily_new_boost_today, 2);
-      assert.equal(boost.json.result.daily_new_cap, 7);
+      assert.equal(boost.json.result.daily_new_cap, 17);
       assert.equal(boost.json.result.pacing.daily_new_cap_reached, false);
       rev = boost.json.result.session_rev;
 
@@ -1575,7 +1582,7 @@ rl.on('close', () => {
       });
       assert.equal(unlocked.status, 200);
       assert.equal(unlocked.json.result.pacing.early_consolidation, false);
-      assert.equal(unlocked.json.result.pacing.daily_new_cap, 7);
+      assert.equal(unlocked.json.result.pacing.daily_new_cap, 17);
     } finally {
       const exitInfo = await sidecar.stop();
       assert.equal(exitInfo?.code, 0);

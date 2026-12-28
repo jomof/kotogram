@@ -19,13 +19,14 @@ use kg_grade::{
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
-    ConfusableStatus, ConsolidationReason, DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS,
-    DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DebtBudget, DualTrackIngestor, EvidenceEvent,
-    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
-    InterleaveConfig, InterleaveVocabInput, LpMacroKind, Rating, ScheduledAction, Scheduler,
-    SelectorConfig, TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard,
-    VocabSelectionInput, is_blocked_by_confusable_spacing, select_action,
-    select_interleaved_vocab_action, select_vocab_action,
+    ConfusableStatus, ConsolidationReason, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
+    DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
+    DebtBudget, DualTrackIngestor, EvidenceEvent, EvidenceIngestor,
+    EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, InterleaveConfig,
+    InterleaveVocabInput, LpMacroKind, Rating, ScheduledAction, Scheduler, SelectorConfig,
+    TailFairnessCursor, VocabCadenceMeta, VocabConfusableGuard, VocabSelectionInput,
+    is_blocked_by_confusable_spacing, select_action, select_interleaved_vocab_action,
+    select_vocab_action,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -37,8 +38,8 @@ use uuid::Uuid;
 
 use crate::engine::{
     CORE_BOOST_DAILY_NEW_ACTION, EngineCommand, EngineError, EngineOutput, SessionEngine,
-    decode_boost_daily_new_arg, encode_boost_daily_new_arg, events_since_last_reset,
-    format_turn_id, ticket_matches_turn,
+    decode_boost_daily_new_arg_with_floor, encode_boost_daily_new_arg_with_floor,
+    events_since_last_reset, format_turn_id, ticket_matches_turn,
 };
 use crate::pack::{
     LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment, TeachExampleParts,
@@ -65,7 +66,7 @@ const LEECH_RETEACH_THRESHOLD: u32 = 2;
 const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
 const DEFAULT_DAILY_BUDGET_MIN: f64 = 15.0;
 const DEFAULT_LAPSE_COST_MULTIPLIER: f64 = 1.0;
-const DEFAULT_EXPECTED_ACTIVE_SECS: f64 = 12.0;
+const DEFAULT_EXPECTED_ACTIVE_SECS: f64 = DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS;
 const LAPSE_PRIOR_RATE: f64 = 0.10;
 const LAPSE_PRIOR_PSEUDOCOUNT: f64 = 10.0;
 const MS_PER_DAY: i64 = 86_400_000;
@@ -582,6 +583,7 @@ struct CachedReplaySnapshot {
     total_score: u64,
     score_turns_by_session: BTreeMap<String, ActiveTurn>,
     daily_new_boosts_by_day: BTreeMap<i64, u32>,
+    daily_new_boost_floors_by_day: BTreeMap<i64, u32>,
     active_deal_by_session: BTreeMap<String, ActiveDealMeta>,
     recent_deals: VecDeque<RecentDealEntry>,
     next_deal_seq: u64,
@@ -593,6 +595,10 @@ impl CachedReplaySnapshot {
             .get(&day_bucket)
             .copied()
             .unwrap_or(0)
+    }
+
+    fn daily_new_boost_floor_for_day(&self, day_bucket: i64) -> Option<u32> {
+        self.daily_new_boost_floors_by_day.get(&day_bucket).copied()
     }
 
     fn push_recent_deal(&mut self, entry: RecentDealEntry) {
@@ -936,6 +942,12 @@ impl CoreSessionEngine {
     /// Attach a standalone vocabulary catalog (`VocabStandalone` / `MixedInterleaved`).
     pub fn with_vocab_catalog(mut self, vocab_catalog: VocabCatalog) -> Self {
         self.vocab_catalog = vocab_catalog;
+        self
+    }
+
+    /// Override the scheduling [`SelectorConfig`] (e.g. for strict vs Option C tests).
+    pub fn with_selector_config(mut self, selector_config: SelectorConfig) -> Self {
+        self.selector_config = selector_config;
         self
     }
 
@@ -1348,11 +1360,18 @@ impl CoreSessionEngine {
                         }
                     }
                     CORE_BOOST_DAILY_NEW_ACTION => {
-                        if let Some((day, delta)) =
-                            argument.as_deref().and_then(decode_boost_daily_new_arg)
+                        if let Some((day, delta, floor)) = argument
+                            .as_deref()
+                            .and_then(decode_boost_daily_new_arg_with_floor)
                         {
                             let entry = snap.daily_new_boosts_by_day.entry(day).or_insert(0);
                             *entry = entry.saturating_add(delta);
+                            if let Some(floor_cap) = floor {
+                                snap.daily_new_boost_floors_by_day
+                                    .entry(day)
+                                    .and_modify(|prev| *prev = (*prev).max(floor_cap))
+                                    .or_insert(floor_cap);
+                            }
                         }
                     }
                     ACTION_VOCAB_DEAL => {
@@ -1736,6 +1755,7 @@ impl CoreSessionEngine {
         now: ScheduleClockTick,
         mode: SessionMode,
         daily_new_boost_today: u32,
+        daily_new_boost_floor_today: Option<u32>,
     ) -> DebtBudget {
         let projected_7d_debt_min = dual
             .project_combined_7d_debt_minutes(
@@ -1764,8 +1784,10 @@ impl CoreSessionEngine {
             .max(smoothed_lapse_rate(dual.standalone_records()));
         let new_base_override = match mode {
             SessionMode::Practice => (daily_new_boost_today > 0).then(|| {
-                self.default_daily_new_base()
-                    .saturating_add(daily_new_boost_today)
+                let added = self
+                    .default_daily_new_base()
+                    .saturating_add(daily_new_boost_today);
+                daily_new_boost_floor_today.map_or(added, |floor| added.max(floor))
             }),
             SessionMode::Review | SessionMode::Consolidation => Some(0),
         };
@@ -1834,20 +1856,30 @@ impl CoreSessionEngine {
         }
     }
 
-    fn build_pacing_json(
+    fn compute_pacing_state(
         &self,
         snap: &CachedReplaySnapshot,
         mode: SessionMode,
         early_consolidation: bool,
-        boost_override: Option<u32>,
+        boost_override: Option<(u32, Option<u32>)>,
         server_timestamp_ms: i64,
-    ) -> Value {
+    ) -> (u32, kg_schedule::DebtDamping, u32) {
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
-        let daily_new_boost_today =
-            boost_override.unwrap_or_else(|| snap.daily_new_boost_for_day(today));
-        let debt_budget =
-            self.combined_debt_budget(&snap.replayed_dual.dual, now, mode, daily_new_boost_today);
+        let (daily_new_boost_today, daily_new_boost_floor_today) = match boost_override {
+            Some((b, f)) => (b, f),
+            None => (
+                snap.daily_new_boost_for_day(today),
+                snap.daily_new_boost_floor_for_day(today),
+            ),
+        };
+        let debt_budget = self.combined_debt_budget(
+            &snap.replayed_dual.dual,
+            now,
+            mode,
+            daily_new_boost_today,
+            daily_new_boost_floor_today,
+        );
         let damping = self.selector_config.debt.evaluate(&debt_budget);
         let new_introduced_today = self.combined_new_introduced_today(
             &snap.replayed_dual,
@@ -1855,7 +1887,35 @@ impl CoreSessionEngine {
             &self.catalog_anchors,
             today,
         );
-        let daily_new_cap = damping.new_cap;
+        let daily_new_cap = if early_consolidation {
+            self.selector_config
+                .effective_daily_new_cap_at_consolidation(&damping, new_introduced_today)
+        } else {
+            self.selector_config
+                .effective_daily_new_cap(&damping, new_introduced_today)
+        };
+        (new_introduced_today, damping, daily_new_cap)
+    }
+
+    fn build_pacing_json(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<(u32, Option<u32>)>,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let daily_new_boost_today = boost_override
+            .map(|(b, _)| b)
+            .unwrap_or_else(|| snap.daily_new_boost_for_day(today));
+        let (new_introduced_today, _, daily_new_cap) = self.compute_pacing_state(
+            snap,
+            mode,
+            early_consolidation,
+            boost_override,
+            server_timestamp_ms,
+        );
         let daily_new_cap_reached = new_introduced_today >= daily_new_cap;
         let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
 
@@ -2068,8 +2128,13 @@ impl CoreSessionEngine {
             });
         }
 
-        let debt_budget =
-            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
+        let debt_budget = self.combined_debt_budget(
+            dual,
+            now,
+            mode,
+            snap.daily_new_boost_for_day(today),
+            snap.daily_new_boost_floor_for_day(today),
+        );
         let new_introduced_today = self.combined_new_introduced_today(
             replayed_dual,
             pedagogy,
@@ -2343,8 +2408,13 @@ impl CoreSessionEngine {
             });
         }
 
-        let debt_budget =
-            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
+        let debt_budget = self.combined_debt_budget(
+            dual,
+            now,
+            mode,
+            snap.daily_new_boost_for_day(today),
+            snap.daily_new_boost_floor_for_day(today),
+        );
         let new_introduced_today = self.combined_new_introduced_today(
             replayed_dual,
             &snap.pedagogy,
@@ -2652,8 +2722,13 @@ impl CoreSessionEngine {
         let len = eligible.len();
         let shift = (self.seed.value() % (len as u64)) as usize;
 
-        let combined_debt_budget =
-            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
+        let combined_debt_budget = self.combined_debt_budget(
+            dual,
+            now,
+            mode,
+            snap.daily_new_boost_for_day(today),
+            snap.daily_new_boost_floor_for_day(today),
+        );
         let combined_new_introduced_today = self.combined_new_introduced_today(
             replayed_dual,
             &snap.pedagogy,
@@ -3064,6 +3139,21 @@ impl CoreSessionEngine {
                 let clamped = (*delta).clamp(1, 20);
                 let snap = self.replay_snapshot(events);
                 let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+                let early_consolidation = snap
+                    .active_deal_by_session
+                    .get(session_id.as_str())
+                    .is_some_and(|d| d.stop_cue || d.action == SelectionReason::EarlyConsolidation);
+                let (pre_introduced, _, pre_cap) = self.compute_pacing_state(
+                    &snap,
+                    SessionMode::Practice,
+                    early_consolidation,
+                    None,
+                    server_timestamp_ms,
+                );
+                let target_floor = pre_cap.max(pre_introduced).saturating_add(clamped);
+                let new_floor_today = snap
+                    .daily_new_boost_floor_for_day(today)
+                    .map_or(target_floor, |prev| prev.max(target_floor));
                 let mut out_events = Vec::new();
                 if !projection.sessions.contains_key(session_id) {
                     out_events.push(LearnerEventPayload::SessionStarted {
@@ -3075,18 +3165,18 @@ impl CoreSessionEngine {
                     session_id: session_id.clone(),
                     pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
                     action: CORE_BOOST_DAILY_NEW_ACTION.to_owned(),
-                    argument: Some(encode_boost_daily_new_arg(today, clamped)),
+                    argument: Some(encode_boost_daily_new_arg_with_floor(
+                        today,
+                        clamped,
+                        new_floor_today,
+                    )),
                 });
                 let new_boost_today = snap.daily_new_boost_for_day(today).saturating_add(clamped);
-                let early_consolidation = snap
-                    .active_deal_by_session
-                    .get(session_id.as_str())
-                    .is_some_and(|d| d.action == SelectionReason::EarlyConsolidation);
                 let pacing = self.build_pacing_json(
                     &snap,
                     SessionMode::Practice,
                     early_consolidation,
-                    Some(new_boost_today),
+                    Some((new_boost_today, Some(new_floor_today))),
                     server_timestamp_ms,
                 );
                 let daily_new_cap = pacing["daily_new_cap"].as_u64().unwrap_or(0);
@@ -4841,8 +4931,13 @@ impl CoreSessionEngine {
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let daily_new_boost_today = snap.daily_new_boost_for_day(today);
-        let debt_budget =
-            self.combined_debt_budget(dual, now, SessionMode::Practice, daily_new_boost_today);
+        let debt_budget = self.combined_debt_budget(
+            dual,
+            now,
+            SessionMode::Practice,
+            daily_new_boost_today,
+            snap.daily_new_boost_floor_for_day(today),
+        );
         let damping = self.selector_config.debt.evaluate(&debt_budget);
         let new_introduced_today = self.combined_new_introduced_today(
             &snap.replayed_dual,
@@ -4977,18 +5072,36 @@ impl CoreSessionEngine {
             })
             .collect();
 
+        let early_consolidation = active_deal
+            .is_some_and(|d| d.stop_cue || d.action == SelectionReason::EarlyConsolidation);
+        let effective_new_cap = if early_consolidation {
+            self.selector_config
+                .effective_daily_new_cap_at_consolidation(&damping, new_introduced_today)
+        } else {
+            self.selector_config
+                .effective_daily_new_cap(&damping, new_introduced_today)
+        };
+
         json!({
             "selection": selection,
             "daily_budget": {
                 "new_introduced_today": new_introduced_today,
-                "new_cap": damping.new_cap,
+                "new_cap": effective_new_cap,
+                "base_new_cap": damping.new_cap,
                 "new_base": damping.new_base,
                 "daily_new_boost_today": daily_new_boost_today,
                 "daily_budget_min": debt_budget.daily_budget_min,
                 "recent_lapse_rate": debt_budget.recent_lapse_rate,
                 "projected_7d_debt_min": debt_budget.projected_7d_debt_min,
+                "projected_7d_debt_rho": damping.rho,
                 "damping_multiplier": damping.damping_multiplier,
                 "backlog_recovery": damping.backlog_recovery,
+                "auto_overflow_enabled": self.selector_config.hybrid_overflow.enabled,
+                "auto_overflow_active": self.selector_config.can_auto_overflow(&damping, new_introduced_today),
+                "auto_overflow_used": effective_new_cap.saturating_sub(damping.new_cap),
+                "auto_overflow_soft_rho": self.selector_config.hybrid_overflow.soft_rho_limit,
+                "auto_overflow_hard_cap": self.selector_config.hybrid_overflow.hard_daily_cap,
+                "auto_overflow_batch_size": self.selector_config.hybrid_overflow.batch_size,
             },
             "counts": {
                 "tracked_production": ingestor.records().len(),

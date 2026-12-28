@@ -28,11 +28,31 @@ pub(crate) fn encode_boost_daily_new_arg(day_bucket: i64, delta: u32) -> String 
     format!("{day_bucket}:{delta}")
 }
 
+pub(crate) fn encode_boost_daily_new_arg_with_floor(
+    day_bucket: i64,
+    delta: u32,
+    floor_cap: u32,
+) -> String {
+    format!("{day_bucket}:{delta}:{floor_cap}")
+}
+
 pub(crate) fn decode_boost_daily_new_arg(raw: &str) -> Option<(i64, u32)> {
-    let (day_str, delta_str) = raw.split_once(':')?;
-    let day = day_str.parse::<i64>().ok()?;
-    let delta = delta_str.parse::<u32>().ok()?;
+    let (day, delta, _) = decode_boost_daily_new_arg_with_floor(raw)?;
     Some((day, delta))
+}
+
+pub(crate) fn decode_boost_daily_new_arg_with_floor(raw: &str) -> Option<(i64, u32, Option<u32>)> {
+    let mut parts = raw.split(':');
+    let day = parts.next()?.parse::<i64>().ok()?;
+    let delta = parts.next()?.parse::<u32>().ok()?;
+    let floor = match parts.next() {
+        Some(raw_floor) => Some(raw_floor.parse::<u32>().ok()?),
+        None => None,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((day, delta, floor))
 }
 
 /// Errors produced by a [`SessionEngine`] during pure state evaluation.

@@ -110,8 +110,8 @@ pub use mastery::{
 };
 pub use policy::{
     ActiveLp, CandidateNewLp, ConsolidationReason, DebtBudget, DebtDamping, DebtDampingConfig,
-    DueDebtItem, MisconfigurationReason, ScheduledAction, SelectionInput, SelectionResult,
-    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+    DueDebtItem, HybridOverflowConfig, MisconfigurationReason, ScheduledAction, SelectionInput,
+    SelectionResult, SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
 };
 pub use ranking::{
     ConfusableEdge, ConfusableSiblingState, ConfusableStatus, DependentBundle,

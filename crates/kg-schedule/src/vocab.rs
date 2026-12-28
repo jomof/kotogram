@@ -25,8 +25,12 @@ use crate::{
 /// Empirical expected active seconds per standalone vocabulary turn (`5.0 s [prov]`).
 pub const DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS: f64 = 5.0;
 
-/// Empirical expected active seconds per contextual sentence turn (`12.0 s [prov]`).
-pub const DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS: f64 = 12.0;
+/// Calibrated expected active seconds per contextual sentence turn (`24.0 s [prov]`, D16).
+///
+/// Replaces the uncalibrated `12.0 s` placeholder so `D_7` and `rho` track realistic
+/// 22–30 s Japanese production turn durations (with multi-LP piggybacking) and engage
+/// `DebtDampingConfig` (`rho_warn = 0.55`, Option C `rho < 0.70`) on 15–20 min/day learners.
+pub const DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS: f64 = 24.0;
 
 /// Minimum contextual-to-standalone deduplication suppression window (`24 h [prov]`).
 pub const DEFAULT_DEDUP_MIN_SUPPRESSION_SECS: i64 = 86_400;
@@ -439,6 +443,10 @@ pub struct VocabSelectionResult {
     /// Exact unmodified contextual `TailFairnessCursor` (standalone vocab never consumes it).
     pub contextual_tail_cursor: TailFairnessCursor,
     pub damping: DebtDamping,
+    /// Effective daily new-LP cap after Option C hybrid overflow.
+    pub effective_new_cap: u32,
+    /// True when Option C hybrid overflow admitted this turn past `damping.new_cap`.
+    pub auto_overflow_active: bool,
 }
 
 /// Deterministically select the next standalone vocabulary action on Track L without
@@ -507,6 +515,8 @@ pub fn select_vocab_action<S: Scheduler + ?Sized>(
         optional_practice,
         contextual_tail_cursor: input.contextual_tail_cursor,
         damping: result.damping,
+        effective_new_cap: result.effective_new_cap,
+        auto_overflow_active: result.auto_overflow_active,
     })
 }
 

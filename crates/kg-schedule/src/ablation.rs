@@ -24,9 +24,9 @@ use crate::mastery::{
 };
 use crate::{
     ActiveLp, ArmId, CandidateNewLp, ClockTick, DEFAULT_DESIRED_RETENTION, DebtBudget,
-    DebtDampingConfig, DueDebtItem, Fsrs6, Fsrs7, LpMacroKind, Rating, SECONDS_PER_DAY,
-    ScheduleError, ScheduledAction, Scheduler, SchedulerState, SelectionInput, SelectorConfig,
-    TailFairnessCursor, project_7d_debt_minutes, select_action,
+    DebtDampingConfig, DueDebtItem, Fsrs6, Fsrs7, HybridOverflowConfig, LpMacroKind, Rating,
+    SECONDS_PER_DAY, ScheduleError, ScheduledAction, Scheduler, SchedulerState, SelectionInput,
+    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
 };
 
 const DAY_SECS: i64 = 86_400;
@@ -544,7 +544,10 @@ fn simulate_debt_damping_arm(
 ) -> Result<DebtDampingRunSummary, ScheduleError> {
     let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION)?;
     let selector_cfg = if damping_enabled {
-        SelectorConfig::default()
+        SelectorConfig {
+            hybrid_overflow: HybridOverflowConfig::disabled(),
+            ..SelectorConfig::default()
+        }
     } else {
         SelectorConfig {
             debt: DebtDampingConfig {
@@ -554,6 +557,7 @@ fn simulate_debt_damping_arm(
                 lambda_warn: 1_000.0,
                 lambda_stop: 2_000.0,
             },
+            hybrid_overflow: HybridOverflowConfig::disabled(),
             ..SelectorConfig::default()
         }
     };

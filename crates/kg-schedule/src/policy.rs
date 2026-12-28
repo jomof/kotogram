@@ -171,6 +171,54 @@ impl TailFairnessCursor {
     }
 }
 
+/// Configuration for Option C steady-state hybrid new-LP overflow (`srs-scheduler.md` §4.1 / §7.1, `[prov]`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct HybridOverflowConfig {
+    /// Enable Option C auto-overflow when `EarlyConsolidation` would otherwise fire.
+    pub enabled: bool,
+    /// Soft 7-day projected debt ratio ceiling (`rho < soft_rho_limit`, `0.70 [prov]`).
+    pub soft_rho_limit: f64,
+    /// Batch increment for auto-admitted overflow steps (`3 [prov]`).
+    pub batch_size: u32,
+    /// Hard daily auto-admission ceiling (`15 [prov]`); manual boosts above this still apply.
+    pub hard_daily_cap: u32,
+}
+
+impl Default for HybridOverflowConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            soft_rho_limit: 0.70,
+            batch_size: 3,
+            hard_daily_cap: 15,
+        }
+    }
+}
+
+impl HybridOverflowConfig {
+    /// Strict non-overflow policy (`EarlyConsolidation` fires immediately at `damping.new_cap`).
+    pub const fn disabled() -> Self {
+        Self {
+            enabled: false,
+            soft_rho_limit: 0.70,
+            batch_size: 3,
+            hard_daily_cap: 15,
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), ScheduleError> {
+        if !self.soft_rho_limit.is_finite() || self.soft_rho_limit < 0.0 {
+            return Err(ScheduleError::InvalidConfig {
+                reason: format!(
+                    "hybrid_overflow.soft_rho_limit must be finite and >= 0, got {}",
+                    self.soft_rho_limit
+                ),
+            });
+        }
+        Ok(())
+    }
+}
+
 /// Configuration for the minimal deterministic action selector.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SelectorConfig {
@@ -186,6 +234,9 @@ pub struct SelectorConfig {
     pub voluntary_refresh_min_srs_secs: i64,
     /// Recoverability threshold in backlog triage (`0.25 [prov]`).
     pub recoverable_min_r: f32,
+    /// Option C steady-state hybrid overflow policy (`C_soft70_cap15`, batch `3`).
+    #[serde(default)]
+    pub hybrid_overflow: HybridOverflowConfig,
 }
 
 impl Default for SelectorConfig {
@@ -198,6 +249,7 @@ impl Default for SelectorConfig {
             early_consolidation_max_r: 0.98,
             voluntary_refresh_min_srs_secs: 6 * 3_600,
             recoverable_min_r: 0.25,
+            hybrid_overflow: HybridOverflowConfig::default(),
         }
     }
 }
@@ -205,6 +257,7 @@ impl Default for SelectorConfig {
 impl SelectorConfig {
     pub fn validate(&self) -> Result<(), ScheduleError> {
         self.debt.validate()?;
+        self.hybrid_overflow.validate()?;
         if self.t_min_same_day_secs < 0 {
             return Err(ScheduleError::InvalidCooldown {
                 seconds: self.t_min_same_day_secs,
@@ -229,6 +282,51 @@ impl SelectorConfig {
             });
         }
         Ok(())
+    }
+
+    /// Returns `true` when Option C hybrid overflow is permitted to admit a batch beyond `damping.new_cap`.
+    pub fn can_auto_overflow(&self, damping: &DebtDamping, new_introduced_today: u32) -> bool {
+        self.hybrid_overflow.enabled
+            && self.hybrid_overflow.batch_size > 0
+            && damping.new_cap > 0
+            && damping.new_base > 0
+            && damping.f_lapse > 0.0
+            && damping.rho < self.hybrid_overflow.soft_rho_limit
+            && new_introduced_today < self.hybrid_overflow.hard_daily_cap
+    }
+
+    /// Effective daily new-LP cap accounting for Option C (`C_soft70_cap15`, batch `3`)
+    /// and upward manual boosts above `hard_daily_cap`.
+    pub fn effective_daily_new_cap(&self, damping: &DebtDamping, new_introduced_today: u32) -> u32 {
+        let base_cap = damping.new_cap;
+        if !self.hybrid_overflow.enabled || base_cap == 0 {
+            return base_cap;
+        }
+        if new_introduced_today < base_cap {
+            return base_cap;
+        }
+        if self.can_auto_overflow(damping, new_introduced_today) {
+            let batch = self.hybrid_overflow.batch_size;
+            let step = (new_introduced_today - base_cap) / batch + 1;
+            return base_cap
+                .saturating_add(step.saturating_mul(batch))
+                .min(self.hybrid_overflow.hard_daily_cap);
+        }
+        base_cap.max(new_introduced_today.min(self.hybrid_overflow.hard_daily_cap))
+    }
+
+    /// Effective daily new-LP cap when `EarlyConsolidation` was selected (for example when
+    /// `rho >= soft_rho_limit`, `new_introduced_today >= hard_daily_cap`, or no new LPs exist).
+    pub fn effective_daily_new_cap_at_consolidation(
+        &self,
+        damping: &DebtDamping,
+        new_introduced_today: u32,
+    ) -> u32 {
+        let base_cap = damping.new_cap;
+        if !self.hybrid_overflow.enabled || base_cap == 0 {
+            return base_cap;
+        }
+        base_cap.max(new_introduced_today.min(self.hybrid_overflow.hard_daily_cap))
     }
 }
 
@@ -317,6 +415,11 @@ pub struct SelectionResult {
     pub action: ScheduledAction,
     pub next_cursor: TailFairnessCursor,
     pub damping: DebtDamping,
+    /// Effective daily new-LP cap after Option C hybrid overflow (equals `damping.new_cap` when
+    /// overflow is disabled or paused).
+    pub effective_new_cap: u32,
+    /// True when Option C hybrid overflow admitted this `IntroduceNew` turn past `damping.new_cap`.
+    pub auto_overflow_active: bool,
 }
 
 /// Deterministically select the next action without reading any wall clock or
@@ -326,8 +429,10 @@ pub struct SelectionResult {
 /// - `DeploymentMisconfigured` when `approved_content_count == 0` (or when no
 ///   active or candidate LPs exist to schedule).
 /// - `DueReview` for overdue/due active LPs past `t_min_same_day` cooldown.
-/// - `IntroduceNew` (at most 1 LP) when `new_introduced_today < damping.new_cap`,
-///   applying safe-slot deficit-round-robin tail fairness with `G`/`V` alternation.
+/// - `IntroduceNew` (at most 1 LP) when `new_introduced_today < effective_new_cap`
+///   (where Option C advances `effective_new_cap` in batches of `3` up to `15` while
+///   `rho < 0.70`, `new_base > 0`, and `f_lapse > 0`), applying safe-slot
+///   deficit-round-robin tail fairness with `G`/`V` alternation.
 /// - `EarlyConsolidation` no-idle fallback (with `stop_cue = true`).
 pub fn select_action<S: Scheduler + ?Sized>(
     scheduler: &S,
@@ -337,6 +442,7 @@ pub fn select_action<S: Scheduler + ?Sized>(
     config.validate()?;
     let damping = config.debt.evaluate(&input.debt_budget);
     let cursor = sanitize_cursor(input.tail_cursor);
+    let effective_new_cap = config.effective_daily_new_cap(&damping, input.new_introduced_today);
 
     if input.approved_content_count == 0 {
         return Ok(SelectionResult {
@@ -345,6 +451,8 @@ pub fn select_action<S: Scheduler + ?Sized>(
             },
             next_cursor: cursor,
             damping,
+            effective_new_cap,
+            auto_overflow_active: false,
         });
     }
 
@@ -355,6 +463,8 @@ pub fn select_action<S: Scheduler + ?Sized>(
             },
             next_cursor: cursor,
             damping,
+            effective_new_cap,
+            auto_overflow_active: false,
         });
     }
 
@@ -367,23 +477,32 @@ pub fn select_action<S: Scheduler + ?Sized>(
             },
             next_cursor: cursor,
             damping,
+            effective_new_cap,
+            auto_overflow_active: false,
         });
     }
 
-    if input.new_introduced_today < damping.new_cap && !input.eligible_new_lps.is_empty() {
+    if input.new_introduced_today < effective_new_cap && !input.eligible_new_lps.is_empty() {
+        let auto_overflow_active = input.new_introduced_today >= damping.new_cap;
         let (action, next_cursor) = pick_introduce_new(config, input, cursor);
         return Ok(SelectionResult {
             action,
             next_cursor,
             damping,
+            effective_new_cap,
+            auto_overflow_active,
         });
     }
 
+    let consolidation_cap =
+        config.effective_daily_new_cap_at_consolidation(&damping, input.new_introduced_today);
     let fallback = pick_early_consolidation(scheduler, config, input)?;
     Ok(SelectionResult {
         action: fallback,
         next_cursor: cursor,
         damping,
+        effective_new_cap: consolidation_cap,
+        auto_overflow_active: false,
     })
 }
 
@@ -645,7 +764,7 @@ fn finite_non_neg(value: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ControlExpanding, ExpandingState};
+    use crate::{ControlExpanding, ExpandingState, Rating};
 
     #[test]
     fn default_new_base_clamps_to_spec_bounds() {
@@ -823,5 +942,234 @@ mod tests {
                 reason: MisconfigurationReason::NoActiveOrCandidateLps,
             }
         );
+    }
+
+    #[test]
+    fn hybrid_overflow_strict_disabled_vs_c_soft70_cap15_and_guards() {
+        let ctrl = ControlExpanding::new();
+        let t0 = ClockTick::from_secs(10_000);
+        let init = ctrl.schedule(None, Rating::Good, 0.0, t0).unwrap();
+        let active = [ActiveLp {
+            lp_id: "sym.active.0".to_string(),
+            state: init.state,
+            last_review_at: t0,
+            raw_due_at: init.raw_due_at,
+            next_eligible_at: init.next_eligible_at,
+            utility: 1.0,
+        }];
+        let cands = [CandidateNewLp {
+            lp_id: "sym.new.1".to_string(),
+            macro_kind: LpMacroKind::Grammar,
+            utility: 1.0,
+            is_tail: false,
+            unlocked_at: t0,
+        }];
+
+        // Strict disabled mode stops at base cap 5.
+        let strict_cfg = SelectorConfig {
+            hybrid_overflow: HybridOverflowConfig::disabled(),
+            ..SelectorConfig::default()
+        };
+        let healthy = DebtBudget {
+            projected_7d_debt_min: 10.0,
+            daily_budget_min: 15.0,
+            recent_lapse_rate: 0.08,
+            new_base_override: None,
+        };
+        let strict_res = select_action(
+            &ctrl,
+            &strict_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 10,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: healthy,
+                new_introduced_today: 5,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(strict_res.effective_new_cap, 5);
+        assert!(!strict_res.auto_overflow_active);
+        assert!(matches!(
+            strict_res.action,
+            ScheduledAction::EarlyConsolidation { stop_cue: true, .. }
+        ));
+
+        // Default C_soft70_cap15 advances 5 -> 8 -> 11 -> 14 -> 15 while rho < 0.70, then stops at 15.
+        let default_cfg = SelectorConfig::default();
+        let expected_caps = [
+            (0_u32, 5_u32, false),
+            (4, 5, false),
+            (5, 8, true),
+            (7, 8, true),
+            (8, 11, true),
+            (11, 14, true),
+            (14, 15, true),
+        ];
+        for (introduced, expected_cap, expected_overflow) in expected_caps {
+            let res = select_action(
+                &ctrl,
+                &default_cfg,
+                &SelectionInput {
+                    now: t0.add_secs(300),
+                    approved_content_count: 20,
+                    active_lps: &active,
+                    eligible_new_lps: &cands,
+                    debt_budget: healthy,
+                    new_introduced_today: introduced,
+                    tail_cursor: TailFairnessCursor::new(),
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                res.effective_new_cap, expected_cap,
+                "introduced={introduced}"
+            );
+            assert_eq!(
+                res.auto_overflow_active, expected_overflow,
+                "introduced={introduced}"
+            );
+            assert!(
+                matches!(res.action, ScheduledAction::IntroduceNew { .. }),
+                "expected IntroduceNew at introduced={introduced}, got {:?}",
+                res.action
+            );
+        }
+
+        // At hard cap 15, EarlyConsolidation fires with stop_cue = true.
+        let at_cap15 = select_action(
+            &ctrl,
+            &default_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 20,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: healthy,
+                new_introduced_today: 15,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(at_cap15.effective_new_cap, 15);
+        assert!(!at_cap15.auto_overflow_active);
+        assert!(matches!(
+            at_cap15.action,
+            ScheduledAction::EarlyConsolidation { stop_cue: true, .. }
+        ));
+
+        // Soft debt ceiling rho >= 0.70 halts auto-overflow cleanly before 15.
+        let rho_70 = DebtBudget {
+            projected_7d_debt_min: 73.5, // 73.5 / 105 = 0.70
+            daily_budget_min: 15.0,
+            recent_lapse_rate: 0.08,
+            new_base_override: None,
+        };
+        let stopped_by_rho = select_action(
+            &ctrl,
+            &default_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 20,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: rho_70,
+                new_introduced_today: 8,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(stopped_by_rho.effective_new_cap, 8);
+        assert!(!stopped_by_rho.auto_overflow_active);
+        assert!(matches!(
+            stopped_by_rho.action,
+            ScheduledAction::EarlyConsolidation { stop_cue: true, .. }
+        ));
+
+        // Mode-disabled (new_base_override = Some(0)) keeps 0 new intros even when rho < 0.70.
+        let mode_zero = DebtBudget {
+            projected_7d_debt_min: 10.0,
+            daily_budget_min: 15.0,
+            recent_lapse_rate: 0.08,
+            new_base_override: Some(0),
+        };
+        let res_mode_zero = select_action(
+            &ctrl,
+            &default_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 20,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: mode_zero,
+                new_introduced_today: 0,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(res_mode_zero.effective_new_cap, 0);
+        assert!(matches!(
+            res_mode_zero.action,
+            ScheduledAction::EarlyConsolidation { stop_cue: true, .. }
+        ));
+
+        // Profile E safety: severe lapse spike (lambda >= 0.30, f_lapse == 0.0) keeps 0 new intros.
+        let profile_e = DebtBudget {
+            projected_7d_debt_min: 50.0,
+            daily_budget_min: 30.0,
+            recent_lapse_rate: 0.32,
+            new_base_override: None,
+        };
+        let res_profile_e = select_action(
+            &ctrl,
+            &default_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 20,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: profile_e,
+                new_introduced_today: 0,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(res_profile_e.damping.f_lapse, 0.0);
+        assert_eq!(res_profile_e.effective_new_cap, 0);
+        assert!(matches!(
+            res_profile_e.action,
+            ScheduledAction::EarlyConsolidation { stop_cue: true, .. }
+        ));
+
+        // Manual upward boost beyond 15 (base 5 + 15 boost = 20) takes precedence above hard cap 15.
+        let boosted_20 = DebtBudget {
+            projected_7d_debt_min: 10.0,
+            daily_budget_min: 15.0,
+            recent_lapse_rate: 0.08,
+            new_base_override: Some(20),
+        };
+        let res_boosted = select_action(
+            &ctrl,
+            &default_cfg,
+            &SelectionInput {
+                now: t0.add_secs(300),
+                approved_content_count: 25,
+                active_lps: &active,
+                eligible_new_lps: &cands,
+                debt_budget: boosted_20,
+                new_introduced_today: 15,
+                tail_cursor: TailFairnessCursor::new(),
+            },
+        )
+        .unwrap();
+        assert_eq!(res_boosted.damping.new_cap, 20);
+        assert_eq!(res_boosted.effective_new_cap, 20);
+        assert!(!res_boosted.auto_overflow_active);
+        assert!(matches!(
+            res_boosted.action,
+            ScheduledAction::IntroduceNew { .. }
+        ));
     }
 }
