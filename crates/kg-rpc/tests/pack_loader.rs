@@ -5841,7 +5841,7 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
         PackLoadError::InvalidField
     );
 
-    let mut bad_kana = pack;
+    let mut bad_kana = pack.clone();
     bad_kana["items"][0]["explanation_ruby"] = json!([
         { "text": "Use " },
         { "text": "食", "reading": "ta" },
@@ -5849,6 +5849,30 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
     ]);
     assert_eq!(
         parse_preview_pack_bytes(&serde_json::to_vec(&bad_kana).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut non_kanji_expl_reading = pack.clone();
+    non_kanji_expl_reading["items"][0]["explanation_ruby"] = json!([
+        { "text": "Use ", "reading": "ゆーず" },
+        { "text": "食", "reading": "た" },
+        { "text": "べる cleanly." }
+    ]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&non_kanji_expl_reading).unwrap())
+            .unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut non_kanji_hint_reading = pack;
+    non_kanji_hint_reading["items"][0]["hint_ruby"] = json!([
+        { "text": "Look at " },
+        { "text": "行", "reading": "い" },
+        { "text": "った.", "reading": "った" }
+    ]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&non_kanji_hint_reading).unwrap())
+            .unwrap_err(),
         PackLoadError::InvalidField
     );
 }

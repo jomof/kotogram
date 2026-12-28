@@ -3564,3 +3564,230 @@ fn build_pack_with_prose_ruby_fails_closed_on_missing_malformed_or_stale_entries
         "nonexistent --prose-ruby",
     );
 }
+
+#[test]
+fn build_pack_with_prose_ruby_fails_closed_on_unconsumed_or_explanation_scoped_contextual_overrides(
+) {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let mut base_pack = minimal_unratified_content_pack();
+    let expl = "Use 飛ぶ here.";
+    base_pack["learning_points"][0]["explanation"] = json!(expl);
+    write_minimal_staged_pack(&staged_dir, "synth", &base_pack);
+
+    let out_path = tmp.path().join("pack.json");
+    let expl_sha = sha256_hex(expl.as_bytes());
+    let fly_entry = json!([
+        { "text": "飛", "reading": "と" },
+        { "text": "ぶ" }
+    ]);
+
+    // 1. Contextual override targeting unknown lp_id fails closed after compile pass.
+    let unknown_lp_pr = tmp.path().join("unknown-lp.json");
+    fs::write(
+        &unknown_lp_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": { "飛ぶ": fly_entry },
+            "contextual": {
+                "lp:lex.synth.typo": [{
+                    "field": "explanation",
+                    "item_id": null,
+                    "sha256": expl_sha,
+                    "surface": "飛ぶ",
+                    "segments": fly_entry
+                }]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err_lp = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                unknown_lp_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "unknown lp_id contextual override",
+    );
+    assert!(err_lp.contains("unconsumed contextual"), "stderr={err_lp}");
+    assert!(err_lp.contains("lp:lex.synth.typo"), "stderr={err_lp}");
+    assert!(err_lp.contains("飛ぶ"), "stderr={err_lp}");
+
+    // 2. Contextual override targeting unknown item_id fails closed after compile pass.
+    let unknown_item_pr = tmp.path().join("unknown-item.json");
+    fs::write(
+        &unknown_item_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": { "飛ぶ": fly_entry },
+            "contextual": {
+                "lp:lex.synth.alpha": [{
+                    "field": "hint",
+                    "item_id": "st:synth/nonexistent",
+                    "sha256": expl_sha,
+                    "surface": "飛ぶ",
+                    "segments": fly_entry
+                }]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err_item = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                unknown_item_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "unknown item_id contextual override",
+    );
+    assert!(
+        err_item.contains("unconsumed contextual"),
+        "stderr={err_item}"
+    );
+    assert!(
+        err_item.contains("st:synth/nonexistent"),
+        "stderr={err_item}"
+    );
+    assert!(err_item.contains("飛ぶ"), "stderr={err_item}");
+
+    // 3. Contextual explanation override carrying item_id != null fails at load/validation time.
+    let expl_with_item_pr = tmp.path().join("expl-with-item.json");
+    fs::write(
+        &expl_with_item_pr,
+        serde_json::to_vec(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": { "飛ぶ": fly_entry },
+            "contextual": {
+                "lp:lex.synth.alpha": [{
+                    "field": "explanation",
+                    "item_id": "st:synth/1",
+                    "sha256": expl_sha,
+                    "surface": "飛ぶ",
+                    "segments": fly_entry
+                }]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let err_expl_item = assert_fail_closed_single_line(
+        &run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                staged_dir.to_str().unwrap(),
+                "--prose-ruby",
+                expl_with_item_pr.to_str().unwrap(),
+                "--out",
+                out_path.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        ),
+        "explanation override with item_id",
+    );
+    assert!(
+        err_expl_item.contains("must not specify item_id"),
+        "stderr={err_expl_item}"
+    );
+}
+
+#[test]
+fn build_pack_with_prose_ruby_occurrence_aware_blocks_unused_override() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let mut base_pack = minimal_unratified_content_pack();
+    // Run 0 is "直し方" (should resolve via `entries["直し方"]` without being blocked),
+    // Run 1 is standalone "方" (occ 0 via `entries["方"]`),
+    // Run 2 is standalone "方" (occ 1 via contextual override without char_span/run_occurrence_idx).
+    let expl = "Compare 直し方 with 方 and 方.";
+    base_pack["learning_points"][0]["explanation"] = json!(expl);
+    write_minimal_staged_pack(&staged_dir, "synth", &base_pack);
+
+    let expl_sha = sha256_hex(expl.as_bytes());
+    let prose_ruby = json!({
+        "schema": "kotogram-prose-ruby/v1",
+        "entries": {
+            "直し方": [
+                { "text": "直", "reading": "なお" },
+                { "text": "し" },
+                { "text": "方", "reading": "かた" }
+            ],
+            "方": [
+                { "text": "方", "reading": "ほう" }
+            ]
+        },
+        "contextual": {
+            "lp:lex.synth.alpha": [{
+                "field": "explanation",
+                "item_id": null,
+                "sha256": expl_sha,
+                "occurrence": 1,
+                "surface": "方",
+                "segments": [{ "text": "方", "reading": "かた" }]
+            }]
+        }
+    });
+    let pr_path = tmp.path().join("occ-aware.json");
+    fs::write(&pr_path, serde_json::to_vec_pretty(&prose_ruby).unwrap()).unwrap();
+
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--prose-ruby",
+            pr_path.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let compiled: Value = serde_json::from_slice(&fs::read(&out_path).unwrap()).unwrap();
+    assert_eq!(
+        compiled["items"][0]["explanation_ruby"],
+        json!([
+            { "text": "Compare " },
+            { "text": "直", "reading": "なお" },
+            { "text": "し" },
+            { "text": "方", "reading": "かた" },
+            { "text": " with " },
+            { "text": "方", "reading": "ほう" },
+            { "text": " and " },
+            { "text": "方", "reading": "かた" },
+            { "text": "." }
+        ])
+    );
+}

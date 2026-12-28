@@ -510,7 +510,11 @@ fn validate_prose_ruby_segments(
     validate_ruby_segments(segments)?;
     let mut concatenated = String::new();
     for seg in segments {
-        if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+        let has_kanji = seg.text.chars().any(is_kanji_for_ruby);
+        if seg.reading.is_none() && has_kanji {
+            return Err(PackLoadError::InvalidField);
+        }
+        if seg.reading.is_some() && !has_kanji {
             return Err(PackLoadError::InvalidField);
         }
         concatenated.push_str(&seg.text);

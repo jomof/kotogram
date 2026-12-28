@@ -604,7 +604,7 @@ pub fn compile_staged_dir(
     staged_dir: &Path,
     options: &BuildPackOptions,
 ) -> Result<CompiledPackArtifact> {
-    let prose_ruby_table =
+    let mut prose_ruby_table =
         load_optional_prose_ruby_table(staged_dir, options.prose_ruby_path.as_deref())?;
 
     let discovered = discover_staged_content_packs(staged_dir)?;
@@ -860,7 +860,7 @@ pub fn compile_staged_dir(
         }
         let primary_explanation = &rec.explanation;
         let explanation_ruby = prose_ruby_table
-            .as_ref()
+            .as_mut()
             .map(|table| table.resolve(lid, None, "explanation", primary_explanation))
             .transpose()?
             .flatten();
@@ -890,7 +890,7 @@ pub fn compile_staged_dir(
             let support_lps = extract_sentence_support_lps(sent, lid)?;
             let hint = make_hint(&entry.source_lp, sent)?;
             let hint_ruby = prose_ruby_table
-                .as_ref()
+                .as_mut()
                 .map(|table| table.resolve(lid, Some(sid), "hint", &hint))
                 .transpose()?
                 .flatten();
@@ -921,6 +921,10 @@ pub fn compile_staged_dir(
                 raw_near_misses: nms_for_sent.to_vec(),
             });
         }
+    }
+
+    if let Some(table) = &prose_ruby_table {
+        table.verify_all_contextual_consumed()?;
     }
 
     let mut slot_count = 0usize;
@@ -4243,6 +4247,7 @@ struct ContextualOverrideRaw {
 
 #[derive(Debug, Clone)]
 struct ContextualOverride {
+    id: usize,
     lp_id: String,
     field: String,
     item_id: Option<String>,
@@ -4259,6 +4264,7 @@ struct ContextualOverride {
 struct ProseRubyTable {
     entries: BTreeMap<String, Vec<RubySegment>>,
     contextual: BTreeMap<String, Vec<ContextualOverride>>,
+    consumed_contextual: Vec<bool>,
 }
 
 fn is_valid_sha256_hex(s: &str) -> bool {
@@ -4301,6 +4307,7 @@ fn validate_prose_ruby_entry(surface: &str, segments: &[RubySegment], label: &st
 }
 
 fn normalize_contextual_override(
+    id: usize,
     bucket_key: &str,
     raw: ContextualOverrideRaw,
     default_field: Option<&str>,
@@ -4322,6 +4329,13 @@ fn normalize_contextual_override(
     if !matches!(field, "explanation" | "hint") {
         bail!("prose-ruby contextual entry for {lp_id:?} has unsupported field {field:?}");
     }
+    let item_id = raw.item_id.filter(|s| !s.trim().is_empty());
+    if field == "explanation" && item_id.is_some() {
+        bail!(
+            "prose-ruby contextual entry for {lp_id:?} (explanation) must not specify item_id ({:?})",
+            item_id.as_deref().unwrap_or("")
+        );
+    }
     let sha256 = raw
         .sha256
         .as_deref()
@@ -4336,9 +4350,10 @@ fn normalize_contextual_override(
     let label = format!("prose-ruby:contextual:{lp_id}:{field}:{}", raw.surface);
     validate_prose_ruby_entry(&raw.surface, &raw.segments, &label)?;
     Ok(ContextualOverride {
+        id,
         lp_id,
         field: field.to_owned(),
-        item_id: raw.item_id.filter(|s| !s.trim().is_empty()),
+        item_id,
         sha256: sha256.to_owned(),
         run_occurrence_idx: raw.run_occurrence_idx,
         surface_occurrence_idx: raw.surface_occurrence_idx,
@@ -4404,16 +4419,26 @@ fn load_optional_prose_ruby_table(
     }
 
     let mut contextual: BTreeMap<String, Vec<ContextualOverride>> = BTreeMap::new();
+    let mut next_override_id = 0usize;
     for (bucket_key, bucket) in doc.contextual {
         match bucket {
             ContextualBucket::List(list) => {
                 for item in list {
-                    let norm = normalize_contextual_override(&bucket_key, item, None, None)?;
+                    let norm = normalize_contextual_override(
+                        next_override_id,
+                        &bucket_key,
+                        item,
+                        None,
+                        None,
+                    )?;
+                    next_override_id += 1;
                     contextual.entry(norm.lp_id.clone()).or_default().push(norm);
                 }
             }
             ContextualBucket::Single(item) => {
-                let norm = normalize_contextual_override(&bucket_key, item, None, None)?;
+                let norm =
+                    normalize_contextual_override(next_override_id, &bucket_key, item, None, None)?;
+                next_override_id += 1;
                 contextual.entry(norm.lp_id.clone()).or_default().push(norm);
             }
             ContextualBucket::Group {
@@ -4429,11 +4454,13 @@ fn load_optional_prose_ruby_table(
                 let default_sha = explanation_sha256.as_deref().or(sha256.as_deref());
                 for item in overrides {
                     let norm = normalize_contextual_override(
+                        next_override_id,
                         &bucket_key,
                         item,
                         default_field,
                         default_sha,
                     )?;
+                    next_override_id += 1;
                     contextual.entry(norm.lp_id.clone()).or_default().push(norm);
                 }
             }
@@ -4443,6 +4470,7 @@ fn load_optional_prose_ruby_table(
     Ok(Some(ProseRubyTable {
         entries: doc.entries,
         contextual,
+        consumed_contextual: vec![false; next_override_id],
     }))
 }
 
@@ -4461,8 +4489,38 @@ struct KanjiRunSpan<'a> {
 }
 
 impl ProseRubyTable {
+    fn verify_all_contextual_consumed(&self) -> Result<()> {
+        let mut unconsumed: Vec<&ContextualOverride> = self
+            .contextual
+            .values()
+            .flatten()
+            .filter(|ov| !self.consumed_contextual[ov.id])
+            .collect();
+        if unconsumed.is_empty() {
+            return Ok(());
+        }
+        unconsumed.sort_by(|a, b| {
+            (&a.lp_id, &a.field, &a.item_id, &a.surface, a.id)
+                .cmp(&(&b.lp_id, &b.field, &b.item_id, &b.surface, b.id))
+        });
+        let summary: Vec<String> = unconsumed
+            .iter()
+            .map(|ov| {
+                format!(
+                    "(lp_id={:?}, field={:?}, item_id={:?}, surface={:?})",
+                    ov.lp_id, ov.field, ov.item_id, ov.surface
+                )
+            })
+            .collect();
+        bail!(
+            "prose-ruby table has {} unconsumed contextual override(s): {}",
+            unconsumed.len(),
+            summary.join(", ")
+        );
+    }
+
     fn resolve(
-        &self,
+        &mut self,
         lp_id: &str,
         item_id: Option<&str>,
         field: &str,
@@ -4590,14 +4648,19 @@ impl ProseRubyTable {
             });
         }
 
+        let mut consumed_ids = Vec::with_capacity(active_overrides.len());
         for (idx, used) in used_overrides.iter().enumerate() {
+            let ov = active_overrides[idx];
             if !used {
-                let ov = active_overrides[idx];
                 bail!(
                     "prose-ruby contextual override did not match any span for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}",
                     ov.surface
                 );
             }
+            consumed_ids.push(ov.id);
+        }
+        for id in consumed_ids {
+            self.consumed_contextual[id] = true;
         }
 
         let merged = merge_ruby_segments(out_segments);
@@ -4757,7 +4820,21 @@ impl ProseRubyTable {
                                     && c1 <= abs_q
                                     && !(c0 == abs_st && c1 == abs_q);
                             }
-                            sub.contains(&ov.surface) && ov.surface.chars().count() < q - st
+                            if !(sub.contains(&ov.surface) && ov.surface.chars().count() < q - st) {
+                                return false;
+                            }
+                            let ov_sub_occ = *sub_occ_seen.get(ov.surface.as_str()).unwrap_or(&0);
+                            let hits = sub.matches(&ov.surface).count();
+                            let surf_ok = if ov.run_occurrence_idx.is_some() {
+                                ov.surface_occurrence_idx.is_none_or(|s| s == surf_occ_idx)
+                            } else {
+                                ov.surface_occurrence_idx
+                                    .is_none_or(|s| (ov_sub_occ..ov_sub_occ + hits).contains(&s))
+                            };
+                            let occ_ok = ov
+                                .occurrence
+                                .is_none_or(|o| (ov_sub_occ..ov_sub_occ + hits).contains(&o));
+                            surf_ok && occ_ok
                         });
                     if blocks_unused_override {
                         continue;
