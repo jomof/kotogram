@@ -2168,7 +2168,7 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
     assert!(conflict_block.contains("this.#retryState = null;"));
     assert!(
         conflict_block.contains(
-            "const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;"
+            "const hasPreservedDraft = !this.#canAnswer() && preservedBuffer.trim().length > 0;"
         ),
         "WEB-18 polish static: remote-close conflict must surface non-empty draft read-only"
     );

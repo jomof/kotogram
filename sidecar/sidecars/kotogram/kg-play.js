@@ -3037,7 +3037,7 @@ export class KgPlay extends HTMLElement {
       }
       this.#n.input.value = preservedBuffer;
       this.#typed = preservedTyped;
-      const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;
+      const hasPreservedDraft = !this.#canAnswer() && preservedBuffer.trim().length > 0;
       this.#preservedDraft = hasPreservedDraft ? preservedBuffer : '';
       this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
       this.#inFlight = false;
@@ -3111,7 +3111,7 @@ export class KgPlay extends HTMLElement {
         this.#n.input.value = preservedBuffer;
         this.#typed = preservedTyped;
         if (committed) {
-          const hasPreservedDraft = this.#phase !== 'working' && preservedBuffer.trim().length > 0;
+          const hasPreservedDraft = !this.#canAnswer() && preservedBuffer.trim().length > 0;
           this.#preservedDraft = hasPreservedDraft ? preservedBuffer : '';
           this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
         }

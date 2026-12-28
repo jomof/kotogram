@@ -1375,6 +1375,7 @@ impl CoreSessionEngine {
                         }
                     }
                     ACTION_VOCAB_DEAL => {
+                        snap.pedagogy_active_by_session.remove(sid);
                         snap.score_turns_by_session.remove(sid);
                         if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
                             snap.update_recent_deal(prev_deal.deal_seq, |entry| {
@@ -5702,5 +5703,153 @@ fn prompt_spec_to_lattice(spec: &PromptSpec) -> RealizationLattice {
         slots,
         ordering: Vec::new(),
         lp_bindings,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn action_vocab_deal_clears_pedagogy_active_across_incremental_and_full_replay() {
+        let pack_bytes = serde_json::to_vec(&json!({
+            "schema": "kotogram-dev-preview/v1",
+            "edition_id": "unratified",
+            "rubric_eligible": false,
+            "author": "test",
+            "rubric_points": 0,
+            "labels": {
+                "preview": "p", "teach": "t", "example": "e", "practice": "pr",
+                "so_far": "s", "more_needed": "m", "placed": "pl", "not_placed": "np",
+                "duplicate": "d", "bind": "b", "register_mismatch": "rm", "order": "o",
+                "complete": "c", "hint": "h", "answer": "a", "challenge": "ch",
+                "actions": "ac", "continue": "co", "stop": "st", "again": "ag",
+                "saved": "sv", "review": "rv"
+            },
+            "items": [{
+                "id": "st:nb4/intro",
+                "target_lp": "lp:lex.a.one",
+                "explanation": "EXP_A",
+                "example": "あ (あ) \"A\"",
+                "prompt": "Say A",
+                "support": [],
+                "hint": "HINT_A",
+                "answer": "あ",
+                "lattice": {
+                    "lattice_id": "preview:st:nb4/intro",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "",
+                    "slots": [{
+                        "id": "SLOT_A",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "R_A",
+                            "accepted_surfaces": ["あ"],
+                            "canonical_display": "あ",
+                            "probed_lps": ["lp:lex.a.one"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }],
+            "vocab_items": [{
+                "vocab_item_id": "vocab:lex.a.one",
+                "lp_id": "lp:lex.a.one",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "One",
+                "accepted_surfaces": ["あ"],
+                "canonical_display": "あ",
+                "accepted_readings": ["あ"],
+                "hint_cues": [],
+                "confusables": [],
+                "is_holdout": false,
+                "is_root": true
+            }]
+        }))
+        .unwrap();
+
+        let events = vec![
+            StoredEvent {
+                seq: 1,
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                session_rev: 1,
+                request_id: Uuid::from_u128(1),
+                server_timestamp_ms: 1_000,
+                content_edition: "unratified".to_owned(),
+                payload: LearnerEventPayload::SessionStarted {
+                    session_id: "s1".to_owned(),
+                    content_edition: "unratified".to_owned(),
+                },
+            },
+            StoredEvent {
+                seq: 2,
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                session_rev: 2,
+                request_id: Uuid::from_u128(2),
+                server_timestamp_ms: 2_000,
+                content_edition: "unratified".to_owned(),
+                payload: LearnerEventPayload::PromptAssigned {
+                    session_id: "s1".to_owned(),
+                    prompt_id: "st:nb4/intro".to_owned(),
+                    target_lp_ids: vec!["lp:lex.a.one".to_owned()],
+                    is_symbolic_fixture: false,
+                },
+            },
+            StoredEvent {
+                seq: 3,
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                session_rev: 3,
+                request_id: Uuid::from_u128(3),
+                server_timestamp_ms: 3_000,
+                content_edition: "unratified".to_owned(),
+                payload: LearnerEventPayload::PreviewCommand {
+                    session_id: "s1".to_owned(),
+                    pack_sha256: "test_sha".to_owned(),
+                    action: ACTION_VOCAB_DEAL.to_owned(),
+                    argument: Some(
+                        json!({
+                            "turn_id": "vturn_1",
+                            "vocab_item_id": "vocab:lex.a.one",
+                            "lp_id": "lp:lex.a.one",
+                            "deal_mode": "review"
+                        })
+                        .to_string(),
+                    ),
+                },
+            },
+        ];
+
+        // Incremental ReplayPrefixCache: prime on prefix [0..2], then extend with ACTION_VOCAB_DEAL.
+        let incremental_engine = CoreSessionEngine::from_preview_pack_bytes(&pack_bytes).unwrap();
+        let prefix_snap = incremental_engine.replay_snapshot(&events[..2]);
+        assert!(prefix_snap.pedagogy_active_by_session.contains_key("s1"));
+        let inc_snap = incremental_engine.replay_snapshot(&events);
+        assert!(
+            !inc_snap.pedagogy_active_by_session.contains_key("s1"),
+            "incremental replay must clear pedagogy_active_by_session on ACTION_VOCAB_DEAL"
+        );
+        assert!(!inc_snap.score_turns_by_session.contains_key("s1"));
+
+        // Full rebuild on fresh engine must match incremental snapshot identically.
+        let fresh_engine = CoreSessionEngine::from_preview_pack_bytes(&pack_bytes).unwrap();
+        let full_snap = fresh_engine.replay_snapshot(&events);
+        assert!(!full_snap.pedagogy_active_by_session.contains_key("s1"));
+        assert!(!full_snap.score_turns_by_session.contains_key("s1"));
+        assert_eq!(
+            inc_snap.pedagogy_active_by_session.len(),
+            full_snap.pedagogy_active_by_session.len()
+        );
     }
 }

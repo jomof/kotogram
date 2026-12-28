@@ -841,16 +841,13 @@ pub fn compile_staged_dir(
     let mut items = Vec::new();
     let mut check_inputs = Vec::new();
     let mut source_prose_hashes: BTreeMap<String, ProseHashes> = BTreeMap::new();
-    let mut vocab_prose_hashes: BTreeMap<String, String> = BTreeMap::new();
+    let mut vocab_prose_hashes: BTreeMap<String, VocabProseSources> = BTreeMap::new();
     let mut seen_item_ids: BTreeSet<String> = BTreeSet::new();
 
     for rec in &ordered {
         let lid = &rec.id;
         if rec.vocab_kind.is_some() && !rec.production_contrast_summary.trim().is_empty() {
-            vocab_prose_hashes.insert(
-                lid.clone(),
-                sha256_hex(rec.production_contrast_summary.as_bytes()),
-            );
+            vocab_prose_hashes.insert(lid.clone(), VocabProseSources::from_record(rec));
         }
         let primary_explanation = &rec.explanation;
         let prereq_any_of = extract_prereq_any_of(&rec.prereqs_list, lid)?;
@@ -961,10 +958,10 @@ pub fn compile_staged_dir(
 
     let vocab_items = compile_vocab_items(&ordered)?;
     for spec in &vocab_items {
-        let expected_hash = vocab_prose_hashes
+        let expected = vocab_prose_hashes
             .get(spec.lp_id.as_str())
             .ok_or_else(|| anyhow!("missing vocab prose hash for {}", spec.vocab_item_id))?;
-        if sha256_hex(spec.prompt_token.as_bytes()) != *expected_hash {
+        if !expected.matches_prompt_and_hints(&spec.prompt_token, &spec.hint_cues) {
             bail!(
                 "prose mutation detected on vocab item {}",
                 spec.vocab_item_id
@@ -2272,7 +2269,6 @@ fn slot_lex_slug(sl: &StagedSlot) -> Option<&str> {
 
 const NON_I_ADJ_HIRAGANA_I: &[&str] = &[
     "いっぱい",
-    "くらい",
     "きれい",
     "きらい",
     "さいわい",
@@ -2285,7 +2281,33 @@ const NON_I_ADJ_HIRAGANA_I: &[&str] = &[
     "まちがい",
     "やさい",
     "とけい",
+    "ゆうめい",
+    "がくせい",
+    "もんだい",
+    "けいたい",
+    "かんけい",
+    "せつめい",
+    "ふめい",
+    "しだい",
+    "みたい",
+    "ちがい",
+    "ばあい",
+    "ぐあい",
+    "てつだい",
+    "しりあい",
+    "つきあい",
+    "ぜったい",
+    "たいがい",
 ];
+
+fn is_non_i_adj_hiragana_i(prev: &StagedSlot) -> bool {
+    // Disambiguate `くらい` (grammatical extent particle/noun) from `暗い` (i-adj "dark"),
+    // which shares the reading `くらい`.
+    if prev.text == "くらい" {
+        return true;
+    }
+    NON_I_ADJ_HIRAGANA_I.contains(&prev.reading.as_str())
+}
 
 fn is_i_adj_before_desu(core: &[&StagedSlot], idx: usize) -> bool {
     let prev = core[idx];
@@ -2300,14 +2322,13 @@ fn is_i_adj_before_desu(core: &[&StagedSlot], idx: usize) -> bool {
     if prev.text.ends_with("くない")
         || prev.text.ends_with("くなかった")
         || prev.text.ends_with("かった")
-        || prev.text.ends_with("たい")
         || prev.text.ends_with("にくい")
         || prev.text.ends_with("やすい")
         || prev.text.ends_with("極まりない")
     {
         return true;
     }
-    prev.text.ends_with('い') && !NON_I_ADJ_HIRAGANA_I.contains(&prev.reading.as_str())
+    prev.text.ends_with('い') && !is_non_i_adj_hiragana_i(prev)
 }
 
 fn godan_i_to_plain(ch: char, kind: &str) -> Option<&'static str> {
@@ -3653,6 +3674,143 @@ struct VocabDraft {
     has_slug_reading: bool,
 }
 
+struct VocabProseSources {
+    raw_pc_sha256: String,
+    concise_pc_sha256: Option<String>,
+    intro_lit_sha256: Option<String>,
+}
+
+impl VocabProseSources {
+    fn from_record(rec: &MergedLpRecord) -> Self {
+        Self {
+            raw_pc_sha256: sha256_hex(rec.production_contrast_summary.as_bytes()),
+            concise_pc_sha256: extract_contrast_head_raw(&rec.production_contrast_summary)
+                .map(|s| sha256_hex(s.as_bytes())),
+            intro_lit_sha256: single_slot_intro_gloss(rec).map(|s| sha256_hex(s.as_bytes())),
+        }
+    }
+
+    fn matches_prompt_and_hints(&self, prompt_token: &str, hint_cues: &[String]) -> bool {
+        let prompt_hash = sha256_hex(prompt_token.as_bytes());
+        let prompt_ok = prompt_hash == self.raw_pc_sha256
+            || self.concise_pc_sha256.as_deref() == Some(prompt_hash.as_str())
+            || self.intro_lit_sha256.as_deref() == Some(prompt_hash.as_str());
+        let hints_ok = hint_cues
+            .iter()
+            .all(|cue| sha256_hex(cue.as_bytes()) == self.raw_pc_sha256);
+        prompt_ok && hints_ok
+    }
+}
+
+fn single_slot_intro_gloss(rec: &MergedLpRecord) -> Option<String> {
+    let intro = rec
+        .sent_entries
+        .iter()
+        .map(|e| &e.sentence)
+        .find(|s| s.role == "intro" && s.is_holdout != Some(true))?;
+    if intro.slots.len() != 1 || !group_lps(&[&intro.slots[0]]).contains(&rec.id) {
+        return None;
+    }
+    let raw_lit = intro
+        .literal
+        .as_deref()
+        .or(intro.literal_en.as_deref())
+        .filter(|s| !s.is_empty() && *s == s.trim())?;
+    let cleaned = raw_lit.trim_end_matches(['.', '?']).trim_end();
+    if cleaned.is_empty()
+        || cleaned.contains(',')
+        || cleaned.split_whitespace().count() > 4
+        || cleaned.chars().any(char::is_control)
+    {
+        return None;
+    }
+    Some(cleaned.to_owned())
+}
+
+fn extract_contrast_head_raw(raw_pc: &str) -> Option<String> {
+    if raw_pc.is_empty() || raw_pc != raw_pc.trim() {
+        return None;
+    }
+    let mut head = raw_pc
+        .split_once(". ")
+        .map_or(raw_pc, |(first, _)| first)
+        .trim_end();
+    for sep in [
+        ", as opposed to ",
+        " as opposed to ",
+        ", with no particle needed",
+    ] {
+        if let Some((prefix, _)) = head.split_once(sep) {
+            head = prefix.trim_end();
+        }
+    }
+    let head = head.strip_suffix('.').unwrap_or(head).trim_end();
+    (!head.is_empty()).then(|| head.to_owned())
+}
+
+fn is_explanatory_contrast_summary(pc: &str) -> bool {
+    pc.contains(". ")
+        || pc.contains(", as opposed to ")
+        || pc.contains(" as opposed to ")
+        || pc.contains(", even when ")
+        || pc.contains(", with no particle needed")
+}
+
+fn passes_vocab_text_guards(text: &str, rec_slug: Option<&str>, rec: &MergedLpRecord) -> bool {
+    if text.is_empty() || text.chars().any(char::is_control) || contains_japanese_script(text) {
+        return false;
+    }
+    if let Some(romaji_slug) = rec_slug {
+        if romaji_slug
+            .bytes()
+            .all(|b| b.is_ascii_alphabetic() || b == b'-')
+            && contains_ascii_word_ci(text, romaji_slug)
+        {
+            return false;
+        }
+    }
+    let lower = text.to_ascii_lowercase();
+    let leaks_nm = rec.nms_by_sid.values().flatten().any(|nm| {
+        [norm_no_punct(&nm.japanese), norm_no_punct(&nm.reading)]
+            .into_iter()
+            .filter(|t| !t.is_empty())
+            .any(|t| lower.contains(&t.to_ascii_lowercase()))
+    });
+    !leaks_nm
+}
+
+fn select_vocab_prompt_and_hints(
+    rec: &MergedLpRecord,
+    rec_slug: Option<&str>,
+) -> Option<(String, Vec<String>)> {
+    let raw_pc = rec.production_contrast_summary.trim();
+    if !passes_vocab_text_guards(raw_pc, rec_slug, rec) {
+        return None;
+    }
+
+    let sense_slug = rec.id.split('.').nth(2).unwrap_or("");
+    let preserves_qualifier = !sense_slug.ends_with("-touch") && !sense_slug.ends_with("-weather");
+
+    let concise_gloss = if is_explanatory_contrast_summary(raw_pc) {
+        single_slot_intro_gloss(rec)
+            .filter(|g| preserves_qualifier && passes_vocab_text_guards(g, rec_slug, rec))
+            .or_else(|| {
+                extract_contrast_head_raw(rec.production_contrast_summary.as_str())
+                    .filter(|g| passes_vocab_text_guards(g, rec_slug, rec))
+            })
+            .unwrap_or_else(|| raw_pc.to_owned())
+    } else {
+        raw_pc.to_owned()
+    };
+
+    let hint_cues = if concise_gloss != raw_pc.trim_end_matches('.') {
+        vec![raw_pc.to_owned()]
+    } else {
+        Vec::new()
+    };
+    Some((concise_gloss, hint_cues))
+}
+
 /// Deterministically compile standalone vocabulary items for eligible staged `V` LPs
 /// (`lexeme_sense`, `collocation`, `orthography`; non-holdout, non-quarantined) using strictly
 /// existing staged LP metadata with zero invented learner prose and zero pre-close leakage.
@@ -3747,35 +3905,10 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
         if !draft.has_slug_reading {
             continue;
         }
-        let prompt_token = rec.production_contrast_summary.trim();
-        if prompt_token.is_empty()
-            || prompt_token.chars().any(char::is_control)
-            || contains_japanese_script(prompt_token)
-        {
-            continue;
-        }
-        // Guard against leaking the LP's romaji slug segment (e.g. `mizu` in `lp:lex.mizu.water`).
         let rec_slug = lp_romaji_slug(&rec.id);
-        if let Some(romaji_slug) = rec_slug {
-            if romaji_slug
-                .bytes()
-                .all(|b| b.is_ascii_alphabetic() || b == b'-')
-                && contains_ascii_word_ci(prompt_token, romaji_slug)
-            {
-                continue;
-            }
-        }
-        // Guard against leaking any raw contrast near-miss form into the pre-close cue.
-        let prompt_lower = prompt_token.to_ascii_lowercase();
-        let leaks_nm = rec.nms_by_sid.values().flatten().any(|nm| {
-            [norm_no_punct(&nm.japanese), norm_no_punct(&nm.reading)]
-                .into_iter()
-                .filter(|t| !t.is_empty())
-                .any(|t| prompt_lower.contains(&t.to_ascii_lowercase()))
-        });
-        if leaks_nm {
+        let Some((prompt_token, hint_cues)) = select_vocab_prompt_and_hints(rec, rec_slug) else {
             continue;
-        }
+        };
 
         let mut confusables = Vec::new();
         for (sib_id, rel) in &rec.confusables {
@@ -3825,12 +3958,12 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             rubric_points_eligible: false,
             band: parse_jlpt_band(&rec.band),
             quiz_kind: VocabQuizKind::MeaningToSurface,
-            prompt_token: prompt_token.to_owned(),
+            prompt_token,
             required_register: None,
             accepted_surfaces: draft.accepted_surfaces.clone(),
             canonical_display: draft.canonical_display.clone(),
             accepted_readings: draft.accepted_readings.clone(),
-            hint_cues: Vec::new(),
+            hint_cues,
             confusables,
             is_holdout: false,
             is_root: rec.root,

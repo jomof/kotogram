@@ -5273,3 +5273,179 @@ fn pack_inline_teach_completions_count_toward_daily_new_cap_and_consolidate_with
         "first unscaffolded Review on day 1 must not double-count LP introduced on day 0"
     );
 }
+
+#[test]
+fn nb4_vocab_deal_interrupting_unclosed_sentence_turn_matches_incremental_and_full_replay() {
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join("events.redb");
+    let bytes = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "edition_id": "unratified",
+        "rubric_eligible": false,
+        "author": "test",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "p", "teach": "t", "example": "e", "practice": "pr",
+            "so_far": "s", "more_needed": "m", "placed": "pl", "not_placed": "np",
+            "duplicate": "d", "bind": "b", "register_mismatch": "rm", "order": "o",
+            "complete": "c", "hint": "h", "answer": "a", "challenge": "ch",
+            "actions": "ac", "continue": "co", "stop": "st", "again": "ag",
+            "saved": "sv", "review": "rv"
+        },
+        "items": [{
+            "id": "st:nb4/intro",
+            "target_lp": "lp:lex.a.one",
+            "explanation": "EXP_A",
+            "example": "あ (あ) \"A\"",
+            "prompt": "Say A",
+            "support": [],
+            "hint": "HINT_A",
+            "answer": "あ",
+            "lattice": {
+                "lattice_id": "preview:st:nb4/intro",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "",
+                "slots": [{
+                    "id": "SLOT_A",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "R_A",
+                        "accepted_surfaces": ["あ"],
+                        "canonical_display": "あ",
+                        "probed_lps": ["lp:lex.a.one"]
+                    }]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        }],
+        "vocab_items": [{
+            "vocab_item_id": "vocab:lex.a.one",
+            "lp_id": "lp:lex.a.one",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "One",
+            "accepted_surfaces": ["あ"],
+            "canonical_display": "あ",
+            "accepted_readings": ["あ"],
+            "hint_cues": [],
+            "confusables": [],
+            "is_holdout": false,
+            "is_root": true
+        }]
+    }))
+    .unwrap();
+
+    let t0 = 1_750_000_000_000i64;
+    let d_inc = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    )
+    .with_admin_inspector(true);
+    let auth = AuthContext::new("nb4_test");
+
+    // Start an unclosed sentence turn on s1 (`lp:lex.a.one`).
+    let first = rpc(
+        &d_inc,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(first["deal_mode"], "teach");
+    let mut rev = first["session_rev"].as_u64().unwrap();
+
+    // Interrupt the unclosed sentence turn with vocab_standalone + session.next (ACTION_VOCAB_DEAL).
+    let mode_res = rpc(
+        &d_inc,
+        &auth,
+        2,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "activity_mode": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    rev = mode_res["session_rev"].as_u64().unwrap();
+
+    let vocab_deal = rpc(
+        &d_inc,
+        &auth,
+        3,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vocab_deal["activity_channel"], "vocab_standalone");
+    rev = vocab_deal["session_rev"].as_u64().unwrap();
+
+    let vocab_done = rpc(
+        &d_inc,
+        &auth,
+        4,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": "あ"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vocab_done["completed"], true);
+
+    let insp_inc = rpc(
+        &d_inc,
+        &auth,
+        5,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    // Full rebuild on a fresh engine must produce the exact same inspector & resume state.
+    let d_full = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    )
+    .with_admin_inspector(true);
+    let insp_full = rpc(
+        &d_full,
+        &auth,
+        6,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    assert_eq!(insp_inc, insp_full);
+    assert_eq!(insp_inc["counts"]["tracked_production"], 0);
+    assert_eq!(insp_inc["counts"]["tracked_vocab"], 1);
+}

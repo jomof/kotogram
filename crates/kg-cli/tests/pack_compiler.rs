@@ -349,7 +349,10 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         .expect("vocab_items array");
     assert_eq!(vocab_items.len(), 167);
     let mut seen_vocab_lps = BTreeSet::new();
+    let mut seen_prompt_tokens = BTreeSet::new();
     let mut canon_by_lp: BTreeMap<String, String> = BTreeMap::new();
+    let mut prompt_by_lp: BTreeMap<String, String> = BTreeMap::new();
+    let mut hints_by_lp: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for vi in vocab_items {
         let vid = vi["vocab_item_id"].as_str().unwrap();
         let lid = vi["lp_id"].as_str().unwrap();
@@ -357,9 +360,24 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             seen_vocab_lps.insert(lid.to_owned()),
             "duplicate vocab LP {lid}"
         );
+        let prompt = vi["prompt_token"].as_str().unwrap();
+        assert!(
+            seen_prompt_tokens.insert(prompt.to_ascii_lowercase()),
+            "duplicate concise vocab prompt_token {prompt:?} on {vid} ({lid})"
+        );
         canon_by_lp.insert(
             lid.to_owned(),
             vi["canonical_display"].as_str().unwrap().to_owned(),
+        );
+        prompt_by_lp.insert(lid.to_owned(), prompt.to_owned());
+        hints_by_lp.insert(
+            lid.to_owned(),
+            vi["hint_cues"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap().to_owned())
+                .collect(),
         );
         assert!(matches!(
             vi["lp_kind"].as_str().unwrap(),
@@ -510,6 +528,22 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             "canonical_display mismatch for {lid}"
         );
     }
+    assert_eq!(
+        prompt_by_lp.get("lp:lex.mizu.water").map(String::as_str),
+        Some("Water")
+    );
+    assert_eq!(
+        hints_by_lp.get("lp:lex.mizu.water"),
+        Some(&vec![
+            "Cool or room-temperature water. Hot water has its own word.".to_owned()
+        ])
+    );
+    assert_eq!(
+        prompt_by_lp
+            .get("lp:lex.tsumetai.cold-touch")
+            .map(String::as_str),
+        Some("Cold when you touch or drink it")
+    );
     let loaded_engine =
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
     assert_eq!(loaded_engine.vocab_catalog().len(), 167);
@@ -2982,4 +3016,131 @@ fn teach_headline_expands_bound_stems_and_te_prefixes() {
         renyou_probe["target_ruby"],
         json!([{ "text": "食", "reading": "た" }, { "text": "べ" }])
     );
+}
+
+#[test]
+fn build_pack_desu_casual_distinguishes_hiragana_non_i_adj_from_true_i_adj() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let make_desu_sent = |sid: &str, lp_id: &str, text: &str, reading: &str| -> Value {
+        json!({
+            "id": sid,
+            "role": "intro",
+            "japanese": format!("{text}です。"),
+            "reading": format!("{reading}です。"),
+            "prompt_en": format!("PROMPT_{sid}"),
+            "idiomatic": format!("IDIOM_{sid}"),
+            "literal": format!("LIT_{sid}"),
+            "register": {
+                "honorific": "none",
+                "channel": "spoken",
+                "formality": "neutral",
+                "politeness": "polite",
+                "policy": "required"
+            },
+            "evidence": { "optional_slots": [], "target_slots": ["PRED"], "host_slots": ["COP"] },
+            "slots": [
+                {
+                    "slot": "PRED",
+                    "text": text,
+                    "reading": reading,
+                    "span": [0, text.chars().count()],
+                    "lps": [lp_id],
+                    "form_lps": []
+                },
+                {
+                    "slot": "COP",
+                    "text": "です",
+                    "reading": "です",
+                    "span": [text.chars().count(), text.chars().count() + 2],
+                    "lps": ["lp:gram.desu.polite-copula"],
+                    "form_lps": []
+                }
+            ],
+            "valid_alternatives": []
+        })
+    };
+
+    let pack = json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "synth-nb3",
+        "edition": "unratified",
+        "rubric_eligible": false,
+        "staging_status": "draft_staged_ai_triaged_not_ratified",
+        "learning_points": [
+            {
+                "id": "lp:lex.kirei.pretty",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": "EXP",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    make_desu_sent("st:nb3/kirei", "lp:lex.kirei.pretty", "きれい", "きれい"),
+                    make_desu_sent("st:nb3/kirai", "lp:lex.kirei.pretty", "嫌い", "きらい"),
+                    make_desu_sent("st:nb3/keitai", "lp:lex.kirei.pretty", "けいたい", "けいたい"),
+                    make_desu_sent("st:nb3/butai", "lp:lex.kirei.pretty", "ぶたい", "ぶたい"),
+                    make_desu_sent("st:nb3/sensei", "lp:lex.kirei.pretty", "せんせい", "せんせい"),
+                    make_desu_sent("st:nb3/kurai_part", "lp:lex.kirei.pretty", "くらい", "くらい"),
+                    make_desu_sent("st:nb3/kurai_adj", "lp:lex.kirei.pretty", "暗い", "くらい"),
+                    make_desu_sent("st:nb3/tsumetai", "lp:lex.kirei.pretty", "冷たい", "つめたい")
+                ]
+            }
+        ]
+    });
+    write_minimal_staged_pack(&staged_dir, "synth-nb3", &pack);
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let compiled: Value =
+        serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
+    let items = compiled["items"].as_array().unwrap();
+    let opp_surfaces = |sid: &str| -> Vec<String> {
+        let item = items.iter().find(|i| i["id"] == sid).unwrap();
+        let mut out = Vec::new();
+        for slot in item["lattice"]["slots"].as_array().unwrap() {
+            for real in slot["realizations"].as_array().unwrap() {
+                if real["register"].as_str() == Some("casual") {
+                    for s in real["accepted_surfaces"].as_array().unwrap() {
+                        out.push(s.as_str().unwrap().to_owned());
+                    }
+                }
+            }
+        }
+        out
+    };
+
+    for (sid, expected) in [
+        ("st:nb3/kirei", "きれいだ"),
+        ("st:nb3/kirai", "嫌いだ"),
+        ("st:nb3/keitai", "けいたいだ"),
+        ("st:nb3/butai", "ぶたいだ"),
+        ("st:nb3/sensei", "せんせいだ"),
+        ("st:nb3/kurai_part", "くらいだ"),
+        ("st:nb3/kurai_adj", "暗い"),
+        ("st:nb3/tsumetai", "冷たい"),
+    ] {
+        let surfs = opp_surfaces(sid);
+        assert!(
+            surfs.iter().any(|s| s == expected),
+            "{sid}: expected casual opposite-register surface {expected:?}, got {surfs:?}"
+        );
+    }
 }
