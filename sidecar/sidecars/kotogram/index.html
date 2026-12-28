@@ -18,6 +18,14 @@
     </span>
     <span id="admin-status" class="admin-status" role="status" aria-live="polite"></span>
   </footer>
+  <details id="admin-inspector" class="admin-inspector" hidden>
+    <summary>Scheduling inspector</summary>
+    <div class="inspector-bar">
+      <button id="inspector-refresh-btn" type="button">Refresh</button>
+      <span id="inspector-status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="inspector-body"></div>
+  </details>
   <script type="module" src="/kg-play.js"></script>
   <script type="module">
     const root = document.documentElement;
@@ -51,6 +59,186 @@
     const confirmBtn = document.getElementById('admin-confirm-btn');
     const cancelBtn = document.getElementById('admin-cancel-btn');
     const adminStatus = document.getElementById('admin-status');
+    const inspector = document.getElementById('admin-inspector');
+    const inspectorBody = document.getElementById('inspector-body');
+    const inspectorStatus = document.getElementById('inspector-status');
+    const inspectorRefreshBtn = document.getElementById('inspector-refresh-btn');
+
+    const make = (tag, props = {}, ...kids) => {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...kids);
+      return node;
+    };
+    const show = (value) => {
+      if (value === null || value === undefined || value === '') return '—';
+      if (typeof value === 'boolean') return value ? 'yes' : 'no';
+      if (typeof value === 'number' && !Number.isInteger(value)) return value.toFixed(2);
+      return String(value);
+    };
+    const percent = (value) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
+    const when = (ms) => {
+      if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return '—';
+      const minutes = Math.round(Math.abs(ms - Date.now()) / 60000);
+      const span =
+        minutes < 60
+          ? `${minutes}m`
+          : minutes < 48 * 60
+            ? `${Math.round(minutes / 60)}h`
+            : `${Math.round(minutes / 1440)}d`;
+      const relative = minutes < 1 ? 'now' : ms > Date.now() ? `in ${span}` : `${span} ago`;
+      return `${relative} (${new Date(ms).toISOString()})`;
+    };
+    const section = (title, ...kids) =>
+      make('section', {}, make('h3', { textContent: title }), ...kids);
+    const facts = (rows) =>
+      make(
+        'dl',
+        {},
+        ...rows.flatMap(([name, value]) => [
+          make('dt', { textContent: name }),
+          make('dd', { textContent: show(value) }),
+        ])
+      );
+
+    function dealsTable(deals) {
+      if (deals.length === 0) return make('p', { textContent: 'No deals yet' });
+      const headings = ['Prompt', 'Mode', 'Action', 'Time', 'Outcome', 'Score'];
+      const row = (tag, cells, props = {}) =>
+        make('tr', {}, ...cells.map((c) => make(tag, { textContent: show(c), ...props })));
+      const table = make(
+        'table',
+        {},
+        make('thead', {}, row('th', headings, { scope: 'col' })),
+        make(
+          'tbody',
+          {},
+          ...deals.map((d) =>
+            row('td', [
+              d.prompt_id,
+              d.deal_mode,
+              d.action,
+              when(d.timestamp_ms),
+              d.outcome,
+              Number.isFinite(d.score_delta) ? `+${d.score_delta}` : null,
+            ])
+          )
+        )
+      );
+      const wrap = make('div', { className: 'inspector-table', tabIndex: 0 }, table);
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'Recent deals');
+      return wrap;
+    }
+
+    function renderInspector(data) {
+      const sel = data.selection ?? {};
+      const budget = data.daily_budget ?? {};
+      const counts = data.counts ?? {};
+      const lp = data.active_lp_fsrs;
+      const selection = [['Reason', sel.reason]];
+      if (sel.early_consolidation_reason) {
+        selection.push(['Early consolidation reason', sel.early_consolidation_reason]);
+      }
+      if (typeof sel.srs_update_eligible === 'boolean') {
+        selection.push(['Updates schedule', sel.srs_update_eligible]);
+      }
+      selection.push(
+        ['Deal mode', sel.deal_mode],
+        ['Channel', sel.activity_channel],
+        ['Prompt', sel.active_prompt_id],
+        ['LP', sel.active_lp_id]
+      );
+      inspectorBody.replaceChildren(
+        section('Selection', facts(selection)),
+        section(
+          'Daily budget',
+          facts([
+            [
+              'New today / cap',
+              `${show(budget.new_introduced_today)} / ${show(budget.new_cap)} ` +
+                `(base ${show(budget.new_base)}, incl. +${show(budget.daily_new_boost_today)} boost)`,
+            ],
+            ['Budget (min)', budget.daily_budget_min],
+            ['Recent lapse rate', percent(budget.recent_lapse_rate)],
+            ['Projected 7d debt (min)', budget.projected_7d_debt_min],
+            ['Damping multiplier', budget.damping_multiplier],
+            ['Backlog recovery', budget.backlog_recovery],
+          ])
+        ),
+        section(
+          'Counts',
+          facts([
+            [
+              'Production tracked / due',
+              `${show(counts.tracked_production)} / ${show(counts.due_production)}`,
+            ],
+            ['Vocab tracked / due', `${show(counts.tracked_vocab)} / ${show(counts.due_vocab)}`],
+            ['Next due', when(counts.next_due_at_ms)],
+            [
+              'Prompts eligible / total',
+              `${show(counts.eligible_prompts)} / ${show(counts.total_prompts)} ` +
+                `(${show(counts.gated_prompts)} gated)`,
+            ],
+          ])
+        ),
+        section(
+          'Active LP (FSRS-7)',
+          lp
+            ? facts([
+                ['LP', lp.lp_id],
+                ['Track', lp.track],
+                ['State', lp.state],
+                ['Stability (days)', lp.stability],
+                ['Difficulty', lp.difficulty],
+                ['Retrievability', percent(lp.retrievability)],
+                ['Reviews / lapses', `${show(lp.reviews)} / ${show(lp.lapses)}`],
+                ['Last review', when(lp.last_review_at_ms)],
+                ['Next due', when(lp.next_due_at_ms)],
+                ['Cooldown until', when(lp.cooldown_until_ms)],
+              ])
+            : make('p', { textContent: 'Not yet tracked' })
+        ),
+        section(
+          'Recent deals',
+          dealsTable(Array.isArray(data.recent_deals) ? data.recent_deals : [])
+        )
+      );
+    }
+
+    let inspectorSeq = 0;
+    let inspectorTimer = null;
+    async function loadInspector() {
+      if (!inspector || inspector.hidden || !inspector.open) return;
+      const seq = ++inspectorSeq;
+      let failure = '';
+      try {
+        const res = await window.sidecar.fetch('/api/admin/inspector', {
+          method: 'POST',
+          body: JSON.stringify({ session_id: 'local-main' }),
+        });
+        const body = await res.json();
+        if (seq !== inspectorSeq) return;
+        if (res.ok && body?.ok === true) {
+          renderInspector(body);
+        } else {
+          failure = typeof body?.error === 'string' ? body.error : 'Inspector failed.';
+        }
+      } catch {
+        if (seq !== inspectorSeq) return;
+        failure = 'Inspector failed.';
+      }
+      inspectorStatus.textContent = failure;
+    }
+    // One turn can cause several triggers at once, so they share a single request.
+    function queueInspector() {
+      if (!inspector?.open) return;
+      clearTimeout(inspectorTimer);
+      inspectorTimer = setTimeout(() => void loadInspector(), 50);
+    }
+    inspector?.addEventListener('toggle', queueInspector);
+    inspectorRefreshBtn?.addEventListener('click', queueInspector);
+    kg?.addEventListener('kg-ready', queueInspector);
+    kg?.addEventListener('kg-item-closed', queueInspector);
 
     if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
       const transportFn = async (req) => {
@@ -59,6 +247,8 @@
           body: JSON.stringify(req),
         });
         const text = await res.text();
+        // The player has no event for a newly dealt item, so watch its requests instead.
+        queueInspector();
         if (!text) return null;
         return JSON.parse(text);
       };
@@ -115,6 +305,12 @@
               adminRev.textContent = caps.buildRev;
             }
             adminBar.hidden = false;
+          }
+          if (
+            inspector &&
+            (caps?.adminInspectorEnabled === true || caps?.adminResetEnabled === true)
+          ) {
+            inspector.hidden = false;
           }
         }
       } catch {

@@ -77,13 +77,17 @@ const CSS = `
 .surface-probe { background-color: var(--kg-surface); }
 .action-probe { background-color: var(--kg-action); }
 .action-fg-probe { background-color: var(--kg-action-fg); }
-.meta {
+.head {
   display: flex;
-  justify-content: space-between;
-  gap: 1em;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25em 1em;
   color: var(--kg-text-2);
   font-size: .875em;
 }
+.meta { display: flex; flex-wrap: wrap; gap: .25em 1em; }
+.tally { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.delta { margin-inline-end: .5em; color: var(--kg-placed); }
 h2, p, ul { margin: 0; }
 h2 {
   font-size: 1.25em;
@@ -238,6 +242,15 @@ button:disabled {
   gap: .5em;
 }
 .panel-actions { display: flex; flex-wrap: wrap; gap: .5em; }
+.pacing {
+  border-top: 1px solid var(--kg-hairline);
+  padding-top: .75em;
+  display: grid;
+  justify-items: start;
+  gap: .5em;
+  color: var(--kg-text-2);
+  font-size: .875em;
+}
 .results {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -253,8 +266,10 @@ button:disabled {
 }
 @media (prefers-reduced-motion: no-preference) {
   .placed-new { animation: kg-in .16s ease-out; }
+  .delta { animation: kg-fade .16s ease-out; }
 }
 @keyframes kg-in { from { transform: translateY(-3px); } }
+@keyframes kg-fade { from { opacity: 0; } }
 @media (forced-colors: active) {
   button.main { border-color: ButtonText; }
 }
@@ -280,6 +295,7 @@ const FEEDBACK = Object.freeze({
   shown: ['', 'Shown.'],
   offline: ['', 'Not sent yet. Your text is safe; retrying.'],
   unreachable: ['', "Can't connect right now. Press Keep going to try again."],
+  boosted: ['', '5 more new items are ready. They start after this one.'],
   conflict: ['', 'This session continued in another window. Your text is still here.'],
   SLOT_FILLED: ['placed', 'Placed.'],
   NOOP_ALREADY_FILLED: ['', 'That part is already in your sentence.'],
@@ -317,6 +333,9 @@ const TONE_NAMES = Object.freeze({
 
 // How long a correct answer stays on screen before the next item is dealt.
 const COMPLETE_BEAT_MS = 700;
+
+// How many extra new items one press of the pace button asks for.
+const BOOST_DELTA = 5;
 
 const VOCAB_QUIZ_LABELS = Object.freeze({
   meaning_to_surface: 'Vocab: type the word',
@@ -1189,6 +1208,27 @@ function extractClosureResults(result, knownRuby) {
   return rows;
 }
 
+function nextReviewText(ms) {
+  if (!Number.isFinite(ms)) return '';
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return ' Next review soon.';
+  if (minutes < 60) return ` Next review in about ${minutes}m.`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return ` Next review in about ${hours}h.`;
+  return ` Next review in about ${Math.round(hours / 24)} days.`;
+}
+
+/** Explains why familiar items are coming up once the day's new items are used up. */
+function pacingText(pacing) {
+  const done = Number(pacing.new_introduced_today);
+  const cap = Number(pacing.daily_new_cap);
+  const why =
+    cap > 0 && done >= cap
+      ? `Today's new-item goal is done (${done}/${cap}) — reviewing recent items.`
+      : 'No new items right now — reviewing recent items.';
+  return why + nextReviewText(pacing.next_due_in_ms);
+}
+
 function menuDigitFromKey(key) {
   if (typeof key !== 'string' || key.length !== 1) return null;
   const code = key.charCodeAt(0);
@@ -1213,6 +1253,10 @@ export class KgPlay extends HTMLElement {
   #kind = 'practice';
   #index = null;
   #about = null;
+  // Score, delta and pacing are only ever copied from server replies.
+  #score = null;
+  #scoreDelta = 0;
+  #pacing = null;
   #promptText = '';
   #sceneText = '';
   #registerText = '';
@@ -1452,6 +1496,10 @@ export class KgPlay extends HTMLElement {
     n.channel = el('span', { className: 'channel' });
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
+    n.delta = el('span', { className: 'delta' });
+    n.score = el('span', { className: 'score' });
+    n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.score);
+    n.head = el('div', { className: 'head' }, n.meta, n.tally);
     // Focus stays in the input between items, so new prompts are announced from these nodes.
     n.prompt = el('h2', { id: 'prompt', part: 'prompt', 'aria-live': 'polite' });
     n.ask = el('div', { className: 'ask', part: 'ask', 'aria-live': 'polite' });
@@ -1519,6 +1567,13 @@ export class KgPlay extends HTMLElement {
       n.challenge
     );
     n.panel = el('div', { className: 'panel', role: 'region', 'aria-label': 'Options' });
+    n.pacingNote = el('p', { id: 'pacing-note' });
+    n.boost = el('button', {
+      type: 'button',
+      textContent: `Learn ${BOOST_DELTA} more new items`,
+      'aria-describedby': 'pacing-note',
+    });
+    n.pacing = el('div', { className: 'pacing', part: 'pacing' }, n.pacingNote, n.boost);
     n.section = el(
       'section',
       { className: 'root', 'aria-labelledby': 'prompt' },
@@ -1527,7 +1582,7 @@ export class KgPlay extends HTMLElement {
       n.surfaceProbe,
       n.actionProbe,
       n.actionFgProbe,
-      n.meta,
+      n.head,
       n.prompt,
       n.teach,
       n.ask,
@@ -1542,7 +1597,8 @@ export class KgPlay extends HTMLElement {
       n.draft,
       n.results,
       n.actions,
-      n.panel
+      n.panel,
+      n.pacing
     );
     this.#root.append(n.section);
 
@@ -1551,6 +1607,7 @@ export class KgPlay extends HTMLElement {
     n.hint.addEventListener('click', () => void this.#handleHintRequest());
     n.show.addEventListener('click', () => void this.#handleGiveUp());
     n.challenge.addEventListener('click', () => this.#openChallengePanel());
+    n.boost.addEventListener('click', () => void this.#handleBoost());
     // A held Enter must not click through a card the learner has not seen yet.
     n.actions.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault();
@@ -1865,6 +1922,9 @@ export class KgPlay extends HTMLElement {
   #resetDisconnected() {
     this.#cancelAdvance();
     this.#phase = 'disconnected';
+    this.#score = null;
+    this.#scoreDelta = 0;
+    this.#pacing = null;
     this.#activityChannel = 'sentence_production';
     this.#vocabQuizKind = '';
     this.#promptText = '';
@@ -1991,6 +2051,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       const active = isPlainObject(result.active_prompt)
         ? result.active_prompt
         : isPlainObject(result.view?.active_prompt)
@@ -2018,6 +2079,20 @@ export class KgPlay extends HTMLElement {
       this.#readyEmitted = true;
       this.#emit('kg-ready');
     }
+  }
+
+  #syncProgress(result) {
+    if (Number.isFinite(result.score)) this.#score = result.score;
+    if (isPlainObject(result.pacing)) this.#pacing = result.pacing;
+  }
+
+  #showsPacing() {
+    return (
+      this.#phase !== 'disconnected' &&
+      this.#phase !== 'paused' &&
+      this.#pacing?.early_consolidation === true &&
+      this.#pacing.daily_new_cap_reached === true
+    );
   }
 
   #syncActivityMeta(result, prompt) {
@@ -2049,6 +2124,8 @@ export class KgPlay extends HTMLElement {
 
   #applyNewPrompt(result, prompt, feedbackCode) {
     this.#syncActivityMeta(result, prompt);
+    this.#syncProgress(result);
+    this.#scoreDelta = 0;
     const isTeaching =
       (prompt.status === 'teaching' || prompt.stage === 'teaching' || result.stage === 'teaching') &&
       isPlainObject(prompt.teaching);
@@ -2157,6 +2234,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       const prompt = isPlainObject(result.prompt)
         ? result.prompt
         : isPlainObject(result.active_prompt)
@@ -2213,10 +2291,16 @@ export class KgPlay extends HTMLElement {
         gen
       );
       if (outcome.stale) return;
+      const wasAdvancing = this.#advancing;
       this.#cancelAdvance();
       const { response } = outcome;
       if (response.error) {
         await this.#handleRpcError(response.error, gen);
+        if (gen !== this.#connectionGen) return;
+        if (wasAdvancing && focusInput && this.#phase === 'complete') {
+          this.#setBusy(false);
+          this.#n.next.focus();
+        }
         return;
       }
       this.#retryState = null;
@@ -2225,6 +2309,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       const prompt = isPlainObject(result.prompt)
         ? result.prompt
         : isPlainObject(result.active_prompt)
@@ -2341,6 +2426,7 @@ export class KgPlay extends HTMLElement {
   }
 
   #applyAttemptResult(result, submittedInput) {
+    this.#syncProgress(result);
     if (Number.isFinite(result.session_rev)) {
       this.#sessionRev = result.session_rev;
     }
@@ -2515,6 +2601,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       if (result.completed === true || result.phase === 'complete') {
         this.#enterComplete(result, 'complete');
       } else {
@@ -2542,6 +2629,7 @@ export class KgPlay extends HTMLElement {
 
   #enterComplete(result, feedbackCode) {
     const wasComplete = this.#phase === 'complete';
+    this.#scoreDelta = Number.isFinite(result.score_delta) ? result.score_delta : 0;
     this.#inFlight = false;
     this.#n.section.setAttribute('aria-busy', 'false');
     this.#phase = 'complete';
@@ -2625,6 +2713,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       const hintCode = extractServerFeedbackCode(result);
       const noMoreHints =
         hintCode === 'NOOP_NO_MORE_HINTS' ||
@@ -2727,6 +2816,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       this.#enterComplete(result, 'shown');
     } catch {
       if (gen !== this.#connectionGen) return;
@@ -2737,6 +2827,78 @@ export class KgPlay extends HTMLElement {
       if (gen === this.#connectionGen) {
         this.#setBusy(false);
       }
+    }
+  }
+
+  /** Raises today's new-item limit, then deals from it unless that would drop work in progress. */
+  async #handleBoost() {
+    if (this.#inFlight || this.#advancing || !this.#transport || !this.#showsPacing()) return;
+    this.#openPanel = null;
+    const gen = this.#connectionGen;
+    const requestId = this.#requestIdFor('profile.boost_daily_new', String(BOOST_DELTA));
+    this.#setBusy(true);
+    let boosted = false;
+    try {
+      const outcome = await this.#rpc(
+        'profile.boost_daily_new',
+        {
+          request_id: requestId,
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          delta: BOOST_DELTA,
+        },
+        gen
+      );
+      if (outcome.stale) return;
+      const { response } = outcome;
+      if (response.error) {
+        await this.#handleRpcError(response.error, gen);
+      } else {
+        this.#retryState = null;
+        const result = isPlainObject(response.result) ? response.result : {};
+        if (Number.isFinite(result.session_rev)) {
+          this.#sessionRev = result.session_rev;
+        }
+        this.#syncProgress(result);
+        boosted = true;
+      }
+    } catch {
+      if (gen !== this.#connectionGen) return;
+      this.#feedbackCode = 'offline';
+      this.#feedbackTextOverride = '';
+      this.#render();
+    } finally {
+      if (gen === this.#connectionGen) {
+        this.#setBusy(false);
+      }
+    }
+    if (gen !== this.#connectionGen) return;
+    if (boosted) {
+      const partway =
+        this.#canAnswer() &&
+        (this.#placed.length > 0 ||
+          this.#collapsedPartial.replaceAll('___', '').trim() !== '' ||
+          this.#composing ||
+          this.#n.input.value !== '');
+      if (partway) {
+        this.#feedbackCode = 'boosted';
+        this.#feedbackTextOverride = '';
+        this.#render();
+      } else {
+        await this.#handleNext(true);
+        if (gen !== this.#connectionGen) return;
+      }
+    }
+    // The pressed button was disabled while busy, which drops focus.
+    if (this.#root.activeElement !== null) return;
+    if (!boosted && this.#showsPacing()) {
+      this.#n.boost.focus();
+    } else if (this.#canAnswer()) {
+      this.#n.input.focus();
+    } else if (this.#phase === 'complete') {
+      this.#n.next.focus();
+    } else {
+      this.#n.resume.focus();
     }
   }
 
@@ -2780,6 +2942,7 @@ export class KgPlay extends HTMLElement {
         this.#sessionRev = result.session_rev;
       }
       this.#syncActivityMeta(result, null);
+      this.#syncProgress(result);
       this.#canChallenge = false;
       this.#lastRejectedInput = '';
       if (result.abstained === true) {
@@ -2857,6 +3020,7 @@ export class KgPlay extends HTMLElement {
         const result = isPlainObject(resync.response?.result) ? resync.response.result : null;
         if (result && Number.isFinite(result.session_rev)) {
           this.#sessionRev = result.session_rev;
+          this.#syncProgress(result);
           const active = isPlainObject(result.active_prompt) ? result.active_prompt : null;
           if (active) {
             this.#applyNewPrompt(result, active, 'conflict');
@@ -2965,6 +3129,8 @@ export class KgPlay extends HTMLElement {
     this.#n.hint.disabled = busy || this.#hintsExhausted;
     this.#n.show.disabled = busy;
     this.#n.challenge.disabled = busy;
+    // Boosting would drop the saved request ID that a pending finalize must reuse.
+    this.#n.boost.disabled = busy || this.#hasPendingFinalize();
   }
 
   #renderPanel(focusFirst = false) {
@@ -3190,6 +3356,12 @@ export class KgPlay extends HTMLElement {
       ? (VOCAB_QUIZ_LABELS[this.#vocabQuizKind] ?? 'Vocab')
       : '';
     n.count.textContent = countLabel;
+    n.count.hidden = !countLabel;
+    n.tally.hidden = this.#score === null;
+    n.score.textContent = this.#score === null ? '' : `Score ${this.#score}`;
+    n.delta.hidden = !(complete && this.#scoreDelta > 0);
+    n.delta.textContent = n.delta.hidden ? '' : `+${this.#scoreDelta}`;
+    n.head.hidden = disconnected || paused || (n.meta.hidden && n.tally.hidden);
 
     this.#renderHeading(promptHeading, card);
     // Without a target to head the card, the cue is already the heading.
@@ -3319,6 +3491,9 @@ export class KgPlay extends HTMLElement {
     n.show.hidden = !showItem;
     n.challenge.hidden =
       disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;
+
+    n.pacing.hidden = !this.#showsPacing();
+    n.pacingNote.textContent = n.pacing.hidden ? '' : pacingText(this.#pacing);
 
     this.#renderActionStates();
     this.#renderPanel(false);

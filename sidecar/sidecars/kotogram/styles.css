@@ -70,3 +70,97 @@ body {
 .admin-status {
   min-height: 1em;
 }
+
+.admin-inspector {
+  box-sizing: border-box;
+  max-width: 704px;
+  margin-inline: auto;
+  padding: 0 1em 1em;
+  font: 400 0.8125em/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--kg-fg);
+}
+
+.admin-inspector[hidden] {
+  display: none !important;
+}
+
+.admin-inspector summary {
+  width: fit-content;
+  padding: 0.35em 0;
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+  cursor: pointer;
+}
+
+.admin-inspector :focus-visible {
+  outline: 2px solid var(--kg-fg);
+  outline-offset: 2px;
+}
+
+.inspector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.75em;
+  margin-block: 0.5em;
+}
+
+.admin-inspector button {
+  padding: 0.35em 0.7em;
+  border: 1px solid color-mix(in oklab, var(--kg-fg) 62%, var(--kg-bg));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kg-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-inspector h3 {
+  margin: 1em 0 0.35em;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.admin-inspector p {
+  margin: 0;
+}
+
+.admin-inspector dl {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 0.2em 1em;
+  margin: 0;
+}
+
+.admin-inspector dt,
+.admin-inspector th {
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+  font-weight: 400;
+}
+
+.admin-inspector dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-inspector dd,
+.admin-inspector td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The table scrolls inside its own box so a narrow pane never scrolls sideways. */
+.inspector-table {
+  overflow-x: auto;
+}
+
+.admin-inspector table {
+  border-collapse: collapse;
+  min-width: 44em;
+}
+
+.admin-inspector th,
+.admin-inspector td {
+  padding: 0.25em 0.75em 0.25em 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
+  text-align: start;
+  vertical-align: top;
+}
