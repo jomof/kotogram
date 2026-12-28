@@ -11,11 +11,12 @@ use kg_rpc::http::MAX_HTTP_BODY_BYTES;
 use kg_rpc::{
     AuthContext, ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS,
     ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE,
-    ERR_SESSION_REV_CONFLICT, FixedClock, HttpRpcConfig, HttpRpcServer, HttpServerError,
-    JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, MAX_STDIO_LINE_BYTES, METHOD_ATTEMPT_APPLY,
-    METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP,
-    METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
-    RpcDispatcher, SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
+    ERR_SESSION_REV_CONFLICT, ERR_UNAUTHORIZED, FixedClock, HttpRpcConfig, HttpRpcServer,
+    HttpServerError, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, MAX_STDIO_LINE_BYTES,
+    METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
+    METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
+    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
+    METHOD_SESSION_SET_MODE, RpcDispatcher, SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
 };
 use kg_store::{
     Checkpoint, CommitInput, CommitOutcome, EventStore, ProfileExport, ProfileProjection,
@@ -154,6 +155,12 @@ fn valid_params_for(method: &str, request_id: Uuid, session_rev: u64, session_id
             "note": "symbolic"
         }),
         METHOD_PROFILE_SUMMARY => json!({}),
+        METHOD_PROFILE_BOOST_DAILY_NEW => json!({
+            "request_id": request_id,
+            "session_rev": session_rev,
+            "session_id": session_id,
+            "delta": 5
+        }),
         other => panic!("unexpected method {other}"),
     }
 }
@@ -1756,4 +1763,17 @@ fn http_transport_hardening_edge_cases() {
     assert!(big_resp.starts_with("HTTP/1.1 413"));
 
     server.shutdown();
+}
+
+#[test]
+fn admin_srs_inspector_is_fail_closed_and_excluded_from_supported_methods() {
+    assert!(!SUPPORTED_METHODS.contains(&METHOD_ADMIN_SRS_INSPECTOR));
+
+    let d_disabled = new_mem_dispatcher(1_700_000_000_000);
+    assert!(!d_disabled.admin_inspector_enabled());
+    let auth = AuthContext::new("adm-disabled");
+    let err = call_mem(&d_disabled, &auth, 1, METHOD_ADMIN_SRS_INSPECTOR, json!({}))
+        .error
+        .expect("admin.srs_inspector must fail when disabled");
+    assert_eq!(err.code, ERR_UNAUTHORIZED);
 }

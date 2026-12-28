@@ -6,13 +6,13 @@ use std::process::{Command, Stdio};
 use kg_contracts::{EditionRef, Seed};
 use kg_core::PromptCatalog;
 use kg_rpc::{
-    AuthContext, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_NO_ACTIVE_PROMPT, FixedClock,
-    JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
-    METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT,
-    METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, RpcDispatcher, SessionEngine,
-    SymbolicFixtureEngine,
+    AuthContext, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_NO_ACTIVE_PROMPT, ERR_UNAUTHORIZED,
+    FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR,
+    METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_SUMMARY,
+    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
+    METHOD_SESSION_SET_MODE, RpcDispatcher, SessionEngine, SymbolicFixtureEngine,
 };
-use kg_store::RedbEventStore;
+use kg_store::{CommitInput, EventStore, LearnerEventPayload, RedbEventStore};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -1188,4 +1188,251 @@ fn stdio_binary_core_engine_persists_with_zero_stderr_and_zero_pre_close_leaks()
     assert!(!bad_out.status.success());
     let stderr_str = String::from_utf8_lossy(&bad_out.stderr);
     assert!(!stderr_str.contains("secret-repo-name"));
+}
+
+#[test]
+fn running_score_accumulates_sentence_and_vocab_idempotently_and_resets_cleanly() {
+    let store = RedbEventStore::in_memory().unwrap();
+    let d = RpcDispatcher::new(
+        store,
+        CoreSessionEngine::with_seed(3), // starts on sym.prompt.n1.discont_clause_01 (30 pts one-shot)
+        FixedClock::new(1_700_000_000_000),
+    )
+    .with_admin_inspector(true);
+    let auth = AuthContext::new("score-user");
+
+    let s0 = rpc(&d, &auth, 1, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(s0["score"], 0);
+    assert_eq!(s0["pacing"]["next_due_at_ms"], Value::Null);
+    assert_eq!(s0["pacing"]["next_due_in_ms"], Value::Null);
+
+    // Sentence one-shot completion -> +30 score.
+    let n1 = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(n1["score"], 0);
+
+    let sub_req = Uuid::new_v4();
+    let sub_params = json!({
+        "request_id": sub_req,
+        "session_rev": 1,
+        "session_id": "s1",
+        "input": "sym_clause_head sym_span_mid sym_span_tail"
+    });
+    let sub1 = rpc(&d, &auth, 3, METHOD_ATTEMPT_SUBMIT, sub_params.clone())
+        .result
+        .unwrap();
+    assert_eq!(sub1["completed"], true);
+    assert_eq!(sub1["score_delta"], 30);
+    assert_eq!(sub1["score"], 30);
+
+    // Idempotent retry must NOT double-add score.
+    let sub1_retry = rpc(&d, &auth, 4, METHOD_ATTEMPT_SUBMIT, sub_params)
+        .result
+        .unwrap();
+    assert_eq!(sub1_retry["idempotent_replay"], true);
+    assert_eq!(sub1_retry["score"], 30);
+
+    // Switch to vocab_standalone -> unaided vocab (+10), assisted vocab (+5), give_up (+0).
+    let mode_res = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "activity_mode": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(mode_res["session_rev"], 3);
+
+    let vn1 = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 3, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vn1["score"], 30);
+    let vocab_ans1 = match vn1["prompt"]["cue_code"].as_str().unwrap() {
+        "[SYM:VOCAB:N5:001]" => "sym_word_a",
+        "[SYM:VOCAB:N5:002]" => "sym_reading_b",
+        "[SYM:VOCAB:N4:003]" => "sym_word_c",
+        other => panic!("unexpected vocab cue {other}"),
+    };
+    let vsub1 = rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 4,
+            "session_id": "s1",
+            "input": vocab_ans1
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vsub1["completed"], true);
+    assert_eq!(vsub1["score_delta"], 10);
+    assert_eq!(vsub1["score"], 40);
+
+    // Second vocab turn with hint -> assisted (+5).
+    let vn2 = rpc(
+        &d,
+        &auth,
+        8,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 5, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let vocab_ans2 = match vn2["prompt"]["cue_code"].as_str().unwrap() {
+        "[SYM:VOCAB:N5:001]" => "sym_word_a",
+        "[SYM:VOCAB:N5:002]" => "sym_reading_b",
+        "[SYM:VOCAB:N4:003]" => "sym_word_c",
+        other => panic!("unexpected vocab cue {other}"),
+    };
+    let _ = rpc(
+        &d,
+        &auth,
+        9,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 6, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let vsub2 = rpc(
+        &d,
+        &auth,
+        10,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 7,
+            "session_id": "s1",
+            "input": vocab_ans2
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vsub2["completed"], true);
+    assert_eq!(vsub2["score_delta"], 5);
+    assert_eq!(vsub2["score"], 45);
+
+    // Give up on a third vocab turn -> score_delta 0, running score remains 45.
+    let vn3 = rpc(
+        &d,
+        &auth,
+        11,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 8, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vn3["score"], 45);
+
+    // Inspect admin.srs_inspector while active!
+    let insp = rpc(
+        &d,
+        &auth,
+        12,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp["selection"]["activity_channel"], "vocab_standalone");
+    assert!(insp["selection"]["active_prompt_id"].is_string());
+    assert!(insp["selection"]["active_lp_id"].is_string());
+    assert!(insp["daily_budget"]["new_cap"].as_u64().unwrap() >= 5);
+    assert_eq!(insp["counts"]["tracked_production"], 2);
+    assert_eq!(insp["counts"]["tracked_vocab"], 1);
+    let recent = insp["recent_deals"].as_array().unwrap();
+    assert_eq!(recent.len(), 4);
+    assert_eq!(recent[0]["outcome"], "in_progress");
+    assert_eq!(recent[1]["outcome"], "completed");
+    assert_eq!(recent[1]["score_delta"], 5);
+    assert_eq!(recent[2]["score_delta"], 10);
+    assert_eq!(recent[3]["score_delta"], 30);
+
+    let gu = rpc(
+        &d,
+        &auth,
+        13,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 9, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(gu["score_delta"], 0);
+    assert_eq!(gu["score"], 45);
+
+    let resumed = rpc(
+        &d,
+        &auth,
+        14,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resumed["score"], 45);
+
+    let sum = rpc(&d, &auth, 15, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(sum["score"], 45);
+
+    // ProfileReset clears running score back to 0.
+    let reset_rev = d.store().session_rev(&auth.profile_id, "s1").unwrap();
+    d.store()
+        .commit_command(CommitInput {
+            profile_id: auth.profile_id.clone(),
+            session_id: "s1".to_owned(),
+            request_id: Uuid::new_v4(),
+            method: "profile.reset".to_owned(),
+            request_hash: "test_reset".to_owned(),
+            expected_session_rev: reset_rev,
+            server_timestamp_ms: 1_700_000_001_000,
+            content_edition: "unratified".to_owned(),
+            events: vec![LearnerEventPayload::ProfileReset {
+                reason: "test_reset".to_owned(),
+            }],
+            response_json: json!({ "reset": true }),
+        })
+        .unwrap();
+    let sum_after_reset = rpc(&d, &auth, 16, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(sum_after_reset["score"], 0);
+}
+
+#[test]
+fn core_engine_admin_inspector_rejects_when_disabled() {
+    let d = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        CoreSessionEngine::symbolic_smoke(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("no-admin");
+    let err = rpc(&d, &auth, 1, METHOD_ADMIN_SRS_INSPECTOR, json!({}))
+        .error
+        .expect("admin.srs_inspector must be rejected when disabled");
+    assert_eq!(err.code, ERR_UNAUTHORIZED);
 }

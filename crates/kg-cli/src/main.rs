@@ -62,12 +62,14 @@ fn run_rpc_with_pack(args: rpc_cmd::RpcArgs, pack_path: &Path) -> Result<(), &'s
     if args.engine != serve::EngineKind::Core {
         return Err("--pack requires --engine core");
     }
+    let admin_inspector = rpc_cmd::admin_inspector_opt_in(args.enable_admin_inspector);
     let engine = serve::load_pack_engine(pack_path).map_err(PackLoadError::static_message)?;
     let store = RedbEventStore::open(&args.state_db).map_err(|_| "failed to open state store")?;
     let auth = AuthContext::new(profile_id);
     let stdin = io::stdin();
     let stdout = io::stdout();
-    let dispatcher = RpcDispatcher::new(store, engine, SystemClock);
+    let dispatcher =
+        RpcDispatcher::new(store, engine, SystemClock).with_admin_inspector(admin_inspector);
     serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         .map_err(|_| "stdio transport I/O error")
 }

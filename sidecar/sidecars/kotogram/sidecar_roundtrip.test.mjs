@@ -1267,6 +1267,7 @@ describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => 
       assert.equal(capRes.status, 200);
       const caps = await capRes.json();
       assert.equal(caps.adminResetEnabled, false);
+      assert.equal(caps.adminInspectorEnabled, false);
 
       const resetRes = await fetch(`${sidecar.baseUrl}/api/admin/reset`, {
         method: 'POST',
@@ -1276,6 +1277,19 @@ describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => 
       assert.equal(resetRes.status, 403);
       const body = await resetRes.json();
       assert.equal(body.ok, false);
+
+      const inspRes = await fetch(`${sidecar.baseUrl}/api/admin/inspector`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ session_id: 'local-main' }),
+      });
+      assert.equal(inspRes.status, 403);
+      const inspBody = await inspRes.json();
+      assert.equal(inspBody.ok, false);
+
+      const rpcInsp = await sidecar.rpc('admin.srs_inspector', { session_id: 'local-main' }, { id: 99 });
+      assert.equal(rpcInsp.status, 400);
+      assert.equal(rpcInsp.json.error.code, -32601);
     } finally {
       const exitInfo = await sidecar.stop();
       assert.equal(exitInfo?.code, 0);
@@ -1303,6 +1317,12 @@ describe(`Kotogram live Node v24 sidecar round-trip (sdk=${SDK.source})`, () => 
       assert.equal(capRes.status, 200);
       const caps = await capRes.json();
       assert.equal(caps.adminResetEnabled, true);
+      assert.equal(caps.adminInspectorEnabled, true);
+
+      // Even with admin enabled, /api/rpc must NEVER expose admin.srs_inspector.
+      const rpcInsp = await sidecar.rpc('admin.srs_inspector', { session_id: 'local-main' }, { id: 98 });
+      assert.equal(rpcInsp.status, 400);
+      assert.equal(rpcInsp.json.error.code, -32601);
 
       const r1 = await sidecar.rpc('session.next', {
         request_id: randomUUID(),
@@ -1412,6 +1432,154 @@ rl.on('close', () => {
       assert.throws(() => process.kill(childPid, 0), { code: 'ESRCH' });
     } finally {
       await bridge.close();
+    }
+  });
+
+  test('admin inspector returns all 5 sections when enabled and profile.boost_daily_new unlocks new items over /api/rpc', async () => {
+    const scratch = makeScratchDir('kg-insp-pace-');
+    const dataDir = join(scratch, 'data');
+    const packPath = join(scratch, 'multi-lp-pack.json');
+    const base = syntheticCanaryPack();
+    const syllables = ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ', 'ば', 'び', 'ぶ', 'べ', 'ぼ'];
+    const tokenFor = (i) => `${syllables[i % 10]}${syllables[(i * 3 + 1) % 10]}`;
+    const vocab_items = [];
+    for (let i = 0; i < 7; i += 1) {
+      const tok = tokenFor(i);
+      vocab_items.push({
+        vocab_item_id: `vocab:canary_${i}`,
+        lp_id: `lp:CANARY_PACE_${i}`,
+        lp_kind: 'lexeme_sense',
+        fixture_kind: 'production',
+        rubric_points_eligible: false,
+        band: 'N5',
+        quiz_kind: 'meaning_to_surface',
+        prompt_token: `PROMPT_VOCAB_${i}`,
+        required_register: null,
+        accepted_surfaces: [tok],
+        canonical_display: tok,
+        accepted_readings: [tok],
+        hint_cues: [`HINT_VOCAB_${i}`],
+        confusables: [],
+        is_holdout: false,
+        is_root: true,
+      });
+    }
+    writeFileSync(packPath, JSON.stringify({ ...base, vocab_items }));
+
+    const token = `insp-on-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token,
+      dataDir,
+      profileId: 'insp-pace-user',
+      packPath,
+      adminReset: true,
+    });
+
+    try {
+      const setMode = await sidecar.rpc('session.set_mode', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+        activity_mode: 'vocab_standalone',
+      });
+      assert.equal(setMode.status, 200);
+      let rev = setMode.json.result.session_rev;
+
+      for (let step = 0; step < 5; step += 1) {
+        const next = await sidecar.rpc('session.next', {
+          request_id: randomUUID(),
+          session_rev: rev,
+          session_id: 'local-main',
+        });
+        assert.equal(next.status, 200);
+        assert.equal(next.json.result.activity_channel, 'vocab_standalone');
+        assert.equal(next.json.result.pacing.early_consolidation, false);
+        rev = next.json.result.session_rev;
+
+        const idx = Number(next.json.result.prompt.cue_code.replace('PROMPT_VOCAB_', ''));
+        const done = await sidecar.rpc('attempt.submit', {
+          request_id: randomUUID(),
+          session_rev: rev,
+          session_id: 'local-main',
+          input: tokenFor(idx),
+        });
+        assert.equal(done.json.result.completed, true);
+        assert.equal(done.json.result.score_delta, 10);
+        rev = done.json.result.session_rev;
+      }
+
+      // 6th new LP hits the daily cap of 5 -> EarlyConsolidation.
+      const ecNext = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+      });
+      assert.equal(ecNext.status, 200);
+      assert.equal(ecNext.json.result.pacing.early_consolidation, true);
+      assert.equal(ecNext.json.result.pacing.daily_new_cap_reached, true);
+      assert.equal(ecNext.json.result.pacing.new_introduced_today, 5);
+      assert.equal(ecNext.json.result.pacing.daily_new_cap, 5);
+      assert.equal(ecNext.json.result.score, 50);
+      rev = ecNext.json.result.session_rev;
+
+      // /api/rpc must STILL reject admin.srs_inspector even when admin is enabled.
+      const rpcBlocked = await sidecar.rpc('admin.srs_inspector', { session_id: 'local-main' });
+      assert.equal(rpcBlocked.status, 400);
+      assert.equal(rpcBlocked.json.error.code, -32601);
+
+      // /api/admin/inspector returns 200 with all 5 sections populated.
+      const inspRes = await fetch(`${sidecar.baseUrl}/api/admin/inspector`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ session_id: 'local-main' }),
+      });
+      assert.equal(inspRes.status, 200);
+      const insp = await inspRes.json();
+      assert.equal(insp.ok, true);
+      assert.equal(insp.selection.reason, 'EarlyConsolidation');
+      assert.equal(insp.selection.activity_channel, 'vocab_standalone');
+      assert.equal(insp.daily_budget.new_introduced_today, 5);
+      assert.equal(insp.daily_budget.new_cap, 5);
+      assert.equal(insp.counts.tracked_vocab, 5);
+      assert.ok(insp.active_lp_fsrs && insp.active_lp_fsrs.track === 'vocab');
+      assert.ok(typeof insp.active_lp_fsrs.stability === 'number');
+      assert.ok(insp.recent_deals.length >= 6);
+
+      // Give up on active EarlyConsolidation turn and boost daily new cap over /api/rpc.
+      const gu = await sidecar.rpc('session.give_up', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+      });
+      assert.equal(gu.json.result.score_delta, 0);
+      assert.equal(gu.json.result.score, 50);
+      rev = gu.json.result.session_rev;
+
+      const boost = await sidecar.rpc('profile.boost_daily_new', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+        delta: 2,
+      });
+      assert.equal(boost.status, 200);
+      assert.equal(boost.json.result.ok, true);
+      assert.equal(boost.json.result.daily_new_boost_today, 2);
+      assert.equal(boost.json.result.daily_new_cap, 7);
+      assert.equal(boost.json.result.pacing.daily_new_cap_reached, false);
+      rev = boost.json.result.session_rev;
+
+      const unlocked = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+      });
+      assert.equal(unlocked.status, 200);
+      assert.equal(unlocked.json.result.pacing.early_consolidation, false);
+      assert.equal(unlocked.json.result.pacing.daily_new_cap, 7);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(sidecar.kgChildPids(), []);
     }
   });
 });

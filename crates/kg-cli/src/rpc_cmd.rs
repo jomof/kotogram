@@ -21,6 +21,14 @@ pub struct RpcArgs {
     /// Session engine backend (`core` or `symbolic`).
     #[arg(long, value_enum, value_name = "ENGINE", default_value_t = EngineKind::Core)]
     pub engine: EngineKind,
+
+    /// Opt in to internal `admin.srs_inspector` stdio RPC (fail-closed by default).
+    #[arg(long)]
+    pub enable_admin_inspector: bool,
+}
+
+pub fn admin_inspector_opt_in(flag: bool) -> bool {
+    flag || std::env::var("KOTOGRAM_ADMIN_INSPECTOR").is_ok_and(|v| v == "1")
 }
 
 /// Runs the stdio NDJSON JSON-RPC 2.0 loop.
@@ -36,17 +44,20 @@ pub fn run(args: RpcArgs) -> Result<(), &'static str> {
         return Err("profile id must not be empty");
     }
 
+    let admin_inspector = admin_inspector_opt_in(args.enable_admin_inspector);
     let store = RedbEventStore::open(&args.state_db).map_err(|_| "failed to open state store")?;
     let auth = AuthContext::new(profile_id);
     let stdin = io::stdin();
     let stdout = io::stdout();
     match args.engine {
         EngineKind::Core => {
-            let dispatcher = RpcDispatcher::new(store, CoreSessionEngine::default(), SystemClock);
+            let dispatcher = RpcDispatcher::new(store, CoreSessionEngine::default(), SystemClock)
+                .with_admin_inspector(admin_inspector);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
         EngineKind::Symbolic => {
-            let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock);
+            let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock)
+                .with_admin_inspector(admin_inspector);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
     }

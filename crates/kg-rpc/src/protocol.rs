@@ -29,6 +29,10 @@ pub const METHOD_SESSION_RESUME: &str = "session.resume";
 pub const METHOD_SESSION_SET_MODE: &str = "session.set_mode";
 pub const METHOD_FEEDBACK_SUBMIT: &str = "feedback.submit";
 pub const METHOD_PROFILE_SUMMARY: &str = "profile.summary";
+pub const METHOD_PROFILE_BOOST_DAILY_NEW: &str = "profile.boost_daily_new";
+/// Internal admin-only method; intentionally excluded from [`SUPPORTED_METHODS`]
+/// and sidecar `ALLOWED_RPC_METHODS` so `/api/rpc` never exposes it.
+pub const METHOD_ADMIN_SRS_INSPECTOR: &str = "admin.srs_inspector";
 
 pub const SUPPORTED_METHODS: &[&str] = &[
     METHOD_SESSION_NEXT,
@@ -40,6 +44,7 @@ pub const SUPPORTED_METHODS: &[&str] = &[
     METHOD_SESSION_SET_MODE,
     METHOD_FEEDBACK_SUBMIT,
     METHOD_PROFILE_SUMMARY,
+    METHOD_PROFILE_BOOST_DAILY_NEW,
 ];
 
 /// Inbound JSON-RPC 2.0 request envelope.
@@ -227,3 +232,20 @@ pub struct FeedbackSubmitParams {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProfileSummaryParams {}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileBoostDailyNewParams {
+    pub request_id: Uuid,
+    pub session_rev: u64,
+    pub session_id: String,
+    #[serde(default)]
+    pub delta: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminSrsInspectorParams {
+    #[serde(default)]
+    pub session_id: Option<String>,
+}

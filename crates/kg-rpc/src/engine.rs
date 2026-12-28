@@ -17,8 +17,23 @@ use crate::protocol::{FeedbackKind, SessionMode};
 use crate::vocab_rpc::{
     build_pre_close_vocab_prompt_json, handle_set_activity_mode, handle_vocab_feedback,
     handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next,
-    replay_vocab_into_dual_ingestor, replay_vocab_state, should_deal_vocab,
+    replay_vocab_into_dual_ingestor, replay_vocab_score, replay_vocab_state, should_deal_vocab,
 };
+
+pub(crate) const CORE_BOOST_DAILY_NEW_ACTION: &str = "core:boost_daily_new";
+pub(crate) const MS_PER_DAY_UTC: i64 = 86_400_000;
+const SYMBOLIC_DEFAULT_DAILY_NEW_CAP: u32 = 5;
+
+pub(crate) fn encode_boost_daily_new_arg(day_bucket: i64, delta: u32) -> String {
+    format!("{day_bucket}:{delta}")
+}
+
+pub(crate) fn decode_boost_daily_new_arg(raw: &str) -> Option<(i64, u32)> {
+    let (day_str, delta_str) = raw.split_once(':')?;
+    let day = day_str.parse::<i64>().ok()?;
+    let delta = delta_str.parse::<u32>().ok()?;
+    Some((day, delta))
+}
 
 /// Errors produced by a [`SessionEngine`] during pure state evaluation.
 #[derive(Debug, Error)]
@@ -62,6 +77,10 @@ pub enum EngineCommand {
         prompt_id: Option<String>,
         kind: FeedbackKind,
         note: Option<String>,
+    },
+    ProfileBoostDailyNew {
+        session_id: String,
+        delta: u32,
     },
 }
 
@@ -119,6 +138,17 @@ pub trait SessionEngine: Send + Sync {
         self.build_resume_view(projection, session_id, current_session_rev)
     }
 
+    fn build_resume_view_with_events_at(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+        _server_timestamp_ms: i64,
+    ) -> Value {
+        self.build_resume_view_with_events(projection, events, session_id, current_session_rev)
+    }
+
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value;
 
     fn build_profile_summary_with_events(
@@ -128,6 +158,17 @@ pub trait SessionEngine: Send + Sync {
         _server_timestamp_ms: i64,
     ) -> Value {
         self.build_profile_summary(projection)
+    }
+
+    /// Build the admin-only SRS inspector payload (`None` if unsupported by this engine).
+    fn build_admin_srs_inspector(
+        &self,
+        _projection: &ProfileProjection,
+        _events: &[StoredEvent],
+        _session_id: &str,
+        _server_timestamp_ms: i64,
+    ) -> Option<Value> {
+        None
     }
 }
 
@@ -342,6 +383,57 @@ impl SymbolicFixtureEngine {
         out
     }
 
+    fn replay_score_and_boost(events: &[StoredEvent], today: i64) -> (u64, u32) {
+        let mut score = replay_vocab_score(events);
+        let mut boost_today = 0u32;
+        let mut hints_by_session: BTreeMap<String, u32> = BTreeMap::new();
+        for ev in events_since_last_reset(events) {
+            match &ev.payload {
+                LearnerEventPayload::PromptAssigned { .. } => {
+                    hints_by_session.insert(ev.session_id.clone(), 0);
+                }
+                LearnerEventPayload::HintIssued { hint_level, .. } => {
+                    hints_by_session.insert(ev.session_id.clone(), *hint_level);
+                }
+                LearnerEventPayload::AttemptSubmitted { completed, .. } => {
+                    if *completed {
+                        let hints = hints_by_session.remove(&ev.session_id).unwrap_or(0);
+                        let delta = if hints > 0 { 5u64 } else { 10u64 };
+                        score = score.saturating_add(delta);
+                    }
+                }
+                LearnerEventPayload::PromptGivenUp { .. } => {
+                    hints_by_session.remove(&ev.session_id);
+                }
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } if action == CORE_BOOST_DAILY_NEW_ACTION => {
+                    if let Some((day, delta)) =
+                        argument.as_deref().and_then(decode_boost_daily_new_arg)
+                        && day == today
+                    {
+                        boost_today = boost_today.saturating_add(delta);
+                    }
+                }
+                _ => {}
+            }
+        }
+        (score, boost_today)
+    }
+
+    fn symbolic_pacing(boost_today: u32) -> Value {
+        let cap = SYMBOLIC_DEFAULT_DAILY_NEW_CAP.saturating_add(boost_today);
+        json!({
+            "early_consolidation": false,
+            "daily_new_cap_reached": false,
+            "new_introduced_today": 0,
+            "daily_new_cap": cap,
+            "daily_new_boost_today": boost_today,
+            "next_due_at_ms": null,
+            "next_due_in_ms": null,
+        })
+    }
+
     fn evaluate_inner(
         &self,
         projection: &ProfileProjection,
@@ -350,7 +442,45 @@ impl SymbolicFixtureEngine {
         next_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY_UTC);
+        let (running_score, boost_today) = Self::replay_score_and_boost(events, today);
         match cmd {
+            EngineCommand::ProfileBoostDailyNew { session_id, delta } => {
+                let clamped = (*delta).clamp(1, 20);
+                let mut out_events = Vec::new();
+                if !projection.sessions.contains_key(session_id) {
+                    out_events.push(LearnerEventPayload::SessionStarted {
+                        session_id: session_id.clone(),
+                        content_edition: Self::EDITION.to_owned(),
+                    });
+                }
+                out_events.push(LearnerEventPayload::PreviewCommand {
+                    session_id: session_id.clone(),
+                    pack_sha256: String::new(),
+                    action: CORE_BOOST_DAILY_NEW_ACTION.to_owned(),
+                    argument: Some(encode_boost_daily_new_arg(today, clamped)),
+                });
+                let new_boost_today = boost_today.saturating_add(clamped);
+                let new_cap = SYMBOLIC_DEFAULT_DAILY_NEW_CAP.saturating_add(new_boost_today);
+                let view = json!({
+                    "ok": true,
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "delta": clamped,
+                    "daily_new_boost_today": new_boost_today,
+                    "daily_new_cap": new_cap,
+                    "new_introduced_today": 0,
+                    "pacing": Self::symbolic_pacing(new_boost_today),
+                    "score": running_score,
+                    "symbolic_fixture": true,
+                    "rubric_points": 0,
+                });
+                Ok(EngineOutput {
+                    content_edition: Self::EDITION.to_owned(),
+                    events: out_events,
+                    view,
+                })
+            }
             EngineCommand::SessionSetActivityMode {
                 session_id,
                 activity_mode,
@@ -375,7 +505,7 @@ impl SymbolicFixtureEngine {
                 let effective_mode = activity_override.unwrap_or(vocab_state.activity_mode);
                 let vocab_catalog = symbolic_vocab_catalog();
                 if should_deal_vocab(effective_mode, &vocab_state, &vocab_catalog, false) {
-                    return Ok(handle_vocab_next(
+                    let mut out = handle_vocab_next(
                         &vocab_catalog,
                         Self::EDITION,
                         0,
@@ -386,7 +516,12 @@ impl SymbolicFixtureEngine {
                         &vocab_state,
                         next_session_rev,
                         true,
-                    ));
+                    );
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert("score".to_owned(), json!(running_score));
+                        map.insert("pacing".to_owned(), Self::symbolic_pacing(boost_today));
+                    }
+                    return Ok(out);
                 }
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
                 let existing = projection.sessions.get(session_id);
@@ -423,6 +558,8 @@ impl SymbolicFixtureEngine {
                     "activity_mode": effective_mode,
                     "activity_channel": EvidenceChannel::SentenceProduction,
                     "content_edition": Self::EDITION,
+                    "score": running_score,
+                    "pacing": Self::symbolic_pacing(boost_today),
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                     "prompt": {
@@ -572,7 +709,7 @@ impl SymbolicFixtureEngine {
                 let vocab_state = replay_vocab_state(events, session_id);
                 if let Some(ref active_vocab) = vocab_state.active {
                     let vocab_catalog = symbolic_vocab_catalog();
-                    return handle_vocab_input(
+                    let mut out = handle_vocab_input(
                         &vocab_catalog,
                         Self::EDITION,
                         session_id,
@@ -581,7 +718,19 @@ impl SymbolicFixtureEngine {
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
                         None,
-                    );
+                    )?;
+                    let delta = out
+                        .view
+                        .get("score_delta")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0);
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert(
+                            "score".to_owned(),
+                            json!(running_score.saturating_add(delta)),
+                        );
+                    }
+                    return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
@@ -640,6 +789,12 @@ impl SymbolicFixtureEngine {
                     evidence: evidence.clone(),
                 }];
 
+                let score_delta: u64 = if completed {
+                    if sess.hints_used_on_active > 0 { 5 } else { 10 }
+                } else {
+                    0
+                };
+                let new_score = running_score.saturating_add(score_delta);
                 let view = if completed {
                     let mut closure_evidence = hist.active_evidence;
                     closure_evidence.extend(evidence.iter().cloned());
@@ -655,6 +810,8 @@ impl SymbolicFixtureEngine {
                         "collapsed_partial": collapsed,
                         "completed_sentence": placed.join(" "),
                         "more_needed": false,
+                        "score_delta": score_delta,
+                        "score": new_score,
                         "recorded_evidence": evidence,
                         "closure_evidence": closure_evidence,
                         "symbolic_fixture": true,
@@ -672,6 +829,8 @@ impl SymbolicFixtureEngine {
                         "collapsed_partial": collapsed,
                         "more_needed": true,
                         "ready_to_submit": false,
+                        "score_delta": 0,
+                        "score": running_score,
                         "symbolic_fixture": true,
                         "rubric_points": 0,
                     })
@@ -740,14 +899,18 @@ impl SymbolicFixtureEngine {
                 let vocab_state = replay_vocab_state(events, session_id);
                 if let Some(ref active_vocab) = vocab_state.active {
                     let vocab_catalog = symbolic_vocab_catalog();
-                    return handle_vocab_give_up(
+                    let mut out = handle_vocab_give_up(
                         &vocab_catalog,
                         Self::EDITION,
                         session_id,
                         vocab_state.activity_mode,
                         active_vocab,
                         next_session_rev,
-                    );
+                    )?;
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert("score".to_owned(), json!(running_score));
+                    }
+                    return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
@@ -802,6 +965,8 @@ impl SymbolicFixtureEngine {
                     "given_up": true,
                     "status": "given_up",
                     "feedback_code": "ATTEMPT_GIVEN_UP",
+                    "score_delta": 0,
+                    "score": running_score,
                     "recorded_evidence": evidence,
                     "closure_evidence": closure_evidence,
                     "symbolic_fixture": true,
@@ -990,7 +1155,11 @@ impl SymbolicFixtureEngine {
         events: &[StoredEvent],
         session_id: &str,
         current_session_rev: u64,
+        server_timestamp_ms: i64,
     ) -> Value {
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY_UTC);
+        let (running_score, boost_today) = Self::replay_score_and_boost(events, today);
+        let pacing = Self::symbolic_pacing(boost_today);
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let hist = SymbolicSessionHistory::from_events(events, session_id);
@@ -1039,6 +1208,8 @@ impl SymbolicFixtureEngine {
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
                     "given_up_count": sess.given_up_count,
+                    "score": running_score,
+                    "pacing": pacing,
                     "symbolic_fixture": true,
                     "rubric_points": 0,
                 })
@@ -1052,6 +1223,8 @@ impl SymbolicFixtureEngine {
                 "active_prompt": null,
                 "prompts_completed": 0,
                 "given_up_count": 0,
+                "score": running_score,
+                "pacing": pacing,
                 "symbolic_fixture": true,
                 "rubric_points": 0,
             }),
@@ -1098,7 +1271,7 @@ impl SessionEngine for SymbolicFixtureEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, &[], session_id, current_session_rev)
+        self.resume_inner(projection, &[], session_id, current_session_rev, 0)
     }
 
     fn build_resume_view_with_events(
@@ -1108,7 +1281,24 @@ impl SessionEngine for SymbolicFixtureEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, events, session_id, current_session_rev)
+        self.resume_inner(projection, events, session_id, current_session_rev, 0)
+    }
+
+    fn build_resume_view_with_events_at(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        self.resume_inner(
+            projection,
+            events,
+            session_id,
+            current_session_rev,
+            server_timestamp_ms,
+        )
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {
@@ -1126,6 +1316,8 @@ impl SessionEngine for SymbolicFixtureEngine {
             .values()
             .map(|s| s.prompts_completed)
             .sum();
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY_UTC);
+        let (running_score, boost_today) = Self::replay_score_and_boost(events, today);
         let vocab_state = replay_vocab_state(events, "");
         let vocab_due_count = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
             .map(|sched| {
@@ -1139,6 +1331,8 @@ impl SessionEngine for SymbolicFixtureEngine {
             "content_edition": Self::EDITION,
             "symbolic_fixture": true,
             "rubric_points": 0,
+            "score": running_score,
+            "pacing": Self::symbolic_pacing(boost_today),
             "last_event_seq": projection.last_event_seq,
             "total_events": projection.total_events,
             "session_count": projection.sessions.len(),

@@ -7,12 +7,14 @@ use uuid::Uuid;
 
 use crate::engine::{EngineCommand, EngineError, SessionEngine};
 use crate::protocol::{
-    AttemptApplyParams, AttemptSubmitParams, ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL,
-    ERR_INVALID_PARAMS, ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE,
-    ERR_SESSION_REV_CONFLICT, ERR_STORE, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest,
-    JsonRpcResponse, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
-    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, ProfileSummaryParams, SessionGiveUpParams,
+    AdminSrsInspectorParams, AttemptApplyParams, AttemptSubmitParams,
+    ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,
+    ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE, ERR_SESSION_REV_CONFLICT, ERR_STORE,
+    ERR_UNAUTHORIZED, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse,
+    METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
+    METHOD_FEEDBACK_SUBMIT, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
+    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
+    METHOD_SESSION_SET_MODE, ProfileBoostDailyNewParams, ProfileSummaryParams, SessionGiveUpParams,
     SessionHintParams, SessionMode, SessionNextParams, SessionResumeParams, SessionSetModeParams,
     is_valid_rpc_id,
 };
@@ -24,6 +26,7 @@ pub struct RpcDispatcher<S, E, C> {
     store: S,
     engine: E,
     clock: C,
+    admin_inspector_enabled: bool,
 }
 
 impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
@@ -32,7 +35,18 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             store,
             engine,
             clock,
+            admin_inspector_enabled: false,
         }
+    }
+
+    /// Enable the internal `admin.srs_inspector` RPC method (fail-closed by default).
+    pub fn with_admin_inspector(mut self, enabled: bool) -> Self {
+        self.admin_inspector_enabled = enabled;
+        self
+    }
+
+    pub fn admin_inspector_enabled(&self) -> bool {
+        self.admin_inspector_enabled
     }
 
     pub fn store(&self) -> &S {
@@ -328,11 +342,12 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                             Ok(evs) => evs,
                             Err(err) => return map_store_error(id, err),
                         };
-                        let view = self.engine.build_resume_view_with_events(
+                        let view = self.engine.build_resume_view_with_events_at(
                             &proj,
                             &events,
                             &p.session_id,
                             rev,
+                            self.clock.now_ms(),
                         );
                         JsonRpcResponse::ok(id, view)
                     }
@@ -361,6 +376,79 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                                 self.clock.now_ms(),
                             ),
                         )
+                    }
+                    Err(err) => map_store_error(id, err),
+                }
+            }
+
+            METHOD_PROFILE_BOOST_DAILY_NEW => {
+                let p: ProfileBoostDailyNewParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                let delta = p.delta.unwrap_or(5).clamp(1, 20);
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_PROFILE_BOOST_DAILY_NEW,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::ProfileBoostDailyNew {
+                        session_id: p.session_id.clone(),
+                        delta,
+                    },
+                )
+            }
+
+            METHOD_ADMIN_SRS_INSPECTOR => {
+                if !self.admin_inspector_enabled {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_UNAUTHORIZED,
+                        "Admin SRS inspector is disabled",
+                        None,
+                    );
+                }
+                let p: AdminSrsInspectorParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                let session_id = match p.session_id {
+                    Some(ref sid) if sid.trim().is_empty() => {
+                        return JsonRpcResponse::err(
+                            id,
+                            ERR_INVALID_PARAMS,
+                            "session_id must not be empty",
+                            None,
+                        );
+                    }
+                    Some(sid) => sid.trim().to_owned(),
+                    None => "local-main".to_owned(),
+                };
+                match self.store.load_projection(&auth.profile_id) {
+                    Ok(proj) => {
+                        let events = match self
+                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
+                        {
+                            Ok(evs) => evs,
+                            Err(err) => return map_store_error(id, err),
+                        };
+                        match self.engine.build_admin_srs_inspector(
+                            &proj,
+                            &events,
+                            &session_id,
+                            self.clock.now_ms(),
+                        ) {
+                            Some(payload) => JsonRpcResponse::ok(id, payload),
+                            None => JsonRpcResponse::err(
+                                id,
+                                ERR_METHOD_NOT_FOUND,
+                                "Admin SRS inspector unavailable for current engine",
+                                None,
+                            ),
+                        }
                     }
                     Err(err) => map_store_error(id, err),
                 }

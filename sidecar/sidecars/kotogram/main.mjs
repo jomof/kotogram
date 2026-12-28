@@ -61,6 +61,7 @@ const bridge = new KgRpcBridge({
   dataDir,
   profileId: process.env.KOTOGRAM_PROFILE_ID || 'local',
   packPath: (process.env.KOTOGRAM_PACK || '').trim() || undefined,
+  adminInspectorEnabled: adminResetEnabled,
 });
 
 const app = new SidecarApp();
@@ -203,6 +204,7 @@ app.api(
   '/api/admin/capabilities',
   () => ({
     adminResetEnabled,
+    adminInspectorEnabled: adminResetEnabled,
     buildRev,
     packLoaded: bridge.hasPack(),
   }),
@@ -227,6 +229,65 @@ app.api(
     }
     await bridge.resetStore();
     return { ok: true, reset: true };
+  },
+  'POST'
+);
+
+// POST-only opt-in admin SRS inspector (never exposed via /api/rpc).
+app.api(
+  '/api/admin/inspector',
+  async (data) => {
+    if (!adminResetEnabled) {
+      return new Response(JSON.stringify({ ok: false, error: 'Admin inspector disabled' }), {
+        contentType: 'application/json; charset=utf-8',
+        status: 403,
+      });
+    }
+    if (data !== undefined && data !== null && !isPlainObject(data)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid request body' }), {
+        contentType: 'application/json; charset=utf-8',
+        status: 400,
+      });
+    }
+    const rawSessionId = data?.session_id;
+    if (
+      rawSessionId !== undefined &&
+      (typeof rawSessionId !== 'string' || !rawSessionId.trim())
+    ) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid session_id' }), {
+        contentType: 'application/json; charset=utf-8',
+        status: 400,
+      });
+    }
+    const sessionId = rawSessionId ? rawSessionId.trim() : 'local-main';
+    try {
+      const rpcResponse = await bridge.callAdmin('admin.srs_inspector', {
+        session_id: sessionId,
+      });
+      if (!isPlainObject(rpcResponse) || rpcResponse.error || !isPlainObject(rpcResponse.result)) {
+        const errMsg = rpcResponse?.error?.message || 'Admin inspector failed';
+        const status = rpcResponse?.error?.code === -32003 ? 403 : 502;
+        return new Response(JSON.stringify({ ok: false, error: errMsg }), {
+          contentType: 'application/json; charset=utf-8',
+          status,
+        });
+      }
+      return {
+        ok: true,
+        ...rpcResponse.result,
+      };
+    } catch (err) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: `Admin inspector transport error: ${err?.message || 'unknown error'}`,
+        }),
+        {
+          contentType: 'application/json; charset=utf-8',
+          status: 502,
+        }
+      );
+    }
   },
   'POST'
 );

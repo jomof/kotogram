@@ -24,6 +24,7 @@ export const ALLOWED_RPC_METHODS = new Set([
   'session.set_mode',
   'feedback.submit',
   'profile.summary',
+  'profile.boost_daily_new',
 ]);
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -76,6 +77,7 @@ export class KgRpcBridge {
   #dbPath;
   #profileId;
   #packPath;
+  #adminInspectorEnabled;
   #timeoutMs;
   #shutdownGraceMs;
   #child = null;
@@ -94,6 +96,7 @@ export class KgRpcBridge {
     dataDir,
     profileId = 'local',
     packPath,
+    adminInspectorEnabled = false,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     shutdownGraceMs = DEFAULT_SHUTDOWN_GRACE_MS,
   }) {
@@ -110,6 +113,7 @@ export class KgRpcBridge {
     this.#profileId = String(profileId);
     const explicitPack = packPath ? String(packPath).trim() || null : null;
     this.#packPath = explicitPack || (existsSync(defaultPackPath) ? defaultPackPath : null);
+    this.#adminInspectorEnabled = adminInspectorEnabled === true;
     this.#timeoutMs = timeoutMs;
     this.#shutdownGraceMs = shutdownGraceMs;
   }
@@ -142,6 +146,32 @@ export class KgRpcBridge {
   call(method, params = {}) {
     if (typeof method !== 'string' || !ALLOWED_RPC_METHODS.has(method)) {
       return Promise.reject(new Error(`RPC method not allowlisted: ${String(method)}`));
+    }
+    if (params !== undefined && !isPlainObject(params)) {
+      const err = new Error('Invalid params: expected a plain JSON object');
+      err.code = -32602;
+      return Promise.reject(err);
+    }
+    if (this.#closing) {
+      return Promise.reject(new Error('kg rpc bridge shutting down'));
+    }
+    if (this.#pending.size >= MAX_PENDING_REQUESTS) {
+      return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
+    }
+
+    return this.#callWithRestart(method, params, true);
+  }
+
+  /**
+   * Forward an internal admin-only JSON-RPC call when admin inspector mode is enabled.
+   * Never exposed on `/api/rpc`.
+   */
+  callAdmin(method, params = {}) {
+    if (!this.#adminInspectorEnabled) {
+      return Promise.reject(new Error('Admin inspector disabled'));
+    }
+    if (method !== 'admin.srs_inspector') {
+      return Promise.reject(new Error(`Admin RPC method not allowed: ${String(method)}`));
     }
     if (params !== undefined && !isPlainObject(params)) {
       const err = new Error('Invalid params: expected a plain JSON object');
@@ -419,6 +449,9 @@ export class KgRpcBridge {
     const args = ['rpc', '--db', this.#dbPath, '--profile', this.#profileId];
     if (this.#packPath) {
       args.push('--engine', 'core', '--pack', this.#packPath);
+    }
+    if (this.#adminInspectorEnabled) {
+      args.push('--enable-admin-inspector');
     }
 
     const child = spawn(this.#binaryPath, args, {

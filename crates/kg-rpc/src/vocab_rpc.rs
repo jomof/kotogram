@@ -55,6 +55,10 @@ struct DealRecord {
     optional_practice: bool,
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     srs_update_eligible: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selection_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    consolidation_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -71,6 +75,95 @@ struct GradedRecord {
     completed: bool,
     given_up: bool,
     abstained: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    score_delta: Option<u32>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DecodedVocabDeal {
+    pub vocab_item_id: String,
+    pub lp_id: Option<String>,
+    pub deal_mode: Option<String>,
+    pub optional_practice: bool,
+    pub selection_reason: Option<String>,
+    pub consolidation_reason: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DecodedVocabGraded {
+    pub completed: bool,
+    pub given_up: bool,
+    pub abstained: bool,
+    pub score_delta: u32,
+}
+
+pub const VOCAB_RECALL_SCORE_DELTA: u32 = 10;
+pub const VOCAB_ASSISTED_SCORE_DELTA: u32 = 5;
+
+pub fn vocab_graded_score_delta(
+    evidence: VocabEvidenceKind,
+    completed: bool,
+    given_up: bool,
+    abstained: bool,
+    stored_delta: Option<u32>,
+) -> u32 {
+    if !completed || given_up || abstained {
+        return 0;
+    }
+    if let Some(delta) = stored_delta {
+        return delta;
+    }
+    match evidence {
+        VocabEvidenceKind::VocabStandaloneRecall => VOCAB_RECALL_SCORE_DELTA,
+        VocabEvidenceKind::VocabStandaloneAssisted => VOCAB_ASSISTED_SCORE_DELTA,
+        VocabEvidenceKind::VocabStandaloneExposed
+        | VocabEvidenceKind::VocabStandaloneError
+        | VocabEvidenceKind::VocabStandaloneAbstain => 0,
+    }
+}
+
+pub fn decode_vocab_deal(raw: &str) -> Option<DecodedVocabDeal> {
+    let rec: DealRecord = serde_json::from_str(raw).ok()?;
+    Some(DecodedVocabDeal {
+        vocab_item_id: rec.vocab_item_id,
+        lp_id: rec.lp_id,
+        deal_mode: rec.deal_mode,
+        optional_practice: rec.optional_practice,
+        selection_reason: rec.selection_reason,
+        consolidation_reason: rec.consolidation_reason,
+    })
+}
+
+pub fn decode_vocab_graded(raw: &str) -> Option<DecodedVocabGraded> {
+    let rec: GradedRecord = serde_json::from_str(raw).ok()?;
+    let score_delta = vocab_graded_score_delta(
+        rec.evidence,
+        rec.completed,
+        rec.given_up,
+        rec.abstained,
+        rec.score_delta,
+    );
+    Some(DecodedVocabGraded {
+        completed: rec.completed,
+        given_up: rec.given_up,
+        abstained: rec.abstained,
+        score_delta,
+    })
+}
+
+pub fn replay_vocab_score(events: &[StoredEvent]) -> u64 {
+    let mut score = 0u64;
+    for ev in events_since_last_reset(events) {
+        if let LearnerEventPayload::PreviewCommand {
+            action, argument, ..
+        } = &ev.payload
+            && action == ACTION_VOCAB_GRADED
+            && let Some(decoded) = argument.as_deref().and_then(decode_vocab_graded)
+        {
+            score = score.saturating_add(u64::from(decoded.score_delta));
+        }
+    }
+    score
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -490,6 +583,8 @@ pub fn handle_vocab_next(
         None,
         false,
         true,
+        None,
+        None,
     )
 }
 
@@ -544,6 +639,8 @@ pub fn handle_vocab_next_spec(
     deal_mode: Option<&str>,
     optional_practice: bool,
     srs_update_eligible: bool,
+    selection_reason: Option<&str>,
+    consolidation_reason: Option<&str>,
 ) -> EngineOutput {
     let mut events = Vec::new();
     if !session_exists {
@@ -561,6 +658,8 @@ pub fn handle_vocab_next_spec(
         deal_mode: deal_mode.map(ToOwned::to_owned),
         optional_practice,
         srs_update_eligible,
+        selection_reason: selection_reason.map(ToOwned::to_owned),
+        consolidation_reason: consolidation_reason.map(ToOwned::to_owned),
     };
     events.push(preview_ev(
         session_id,
@@ -636,6 +735,7 @@ pub fn handle_vocab_input(
             "collapsed_partial": "___",
             "more_needed": true,
             "ready_to_submit": false,
+            "score_delta": 0,
             "symbolic_fixture": is_symbolic,
             "rubric_points": 0,
         });
@@ -664,6 +764,7 @@ pub fn handle_vocab_input(
             "collapsed_partial": "___",
             "more_needed": true,
             "ready_to_submit": false,
+            "score_delta": 0,
             "symbolic_fixture": is_symbolic,
             "rubric_points": 0,
         });
@@ -689,6 +790,11 @@ pub fn handle_vocab_input(
             } else {
                 FEEDBACK_VOCAB_RECALL_CORRECT
             };
+            let score_delta = if assisted {
+                VOCAB_ASSISTED_SCORE_DELTA
+            } else {
+                VOCAB_RECALL_SCORE_DELTA
+            };
             let rec = GradedRecord {
                 turn_id: active.turn_id.clone(),
                 lp_id: spec.lp_id.as_str().to_owned(),
@@ -696,6 +802,7 @@ pub fn handle_vocab_input(
                 completed: true,
                 given_up: false,
                 abstained: false,
+                score_delta: Some(score_delta),
             };
             let events = vec![preview_ev(
                 session_id,
@@ -720,6 +827,7 @@ pub fn handle_vocab_input(
                 "ready_to_submit": false,
                 "first_attempt_clean": !assisted,
                 "assisted": assisted,
+                "score_delta": score_delta,
                 "evidence_channel": EvidenceChannel::VocabStandalone,
                 "closure_evidence": [{
                     "lp_id": spec.lp_id.as_str(),
@@ -768,6 +876,7 @@ pub fn handle_vocab_input(
                 "collapsed_partial": "___",
                 "more_needed": true,
                 "ready_to_submit": false,
+                "score_delta": 0,
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
@@ -796,6 +905,7 @@ pub fn handle_vocab_input(
                         completed: false,
                         given_up: false,
                         abstained: false,
+                        score_delta: None,
                     })
                     .ok(),
                 ));
@@ -831,6 +941,7 @@ pub fn handle_vocab_input(
                 "collapsed_partial": "___",
                 "more_needed": true,
                 "ready_to_submit": false,
+                "score_delta": 0,
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
@@ -938,6 +1049,7 @@ pub fn handle_vocab_give_up(
         completed: true,
         given_up: true,
         abstained: false,
+        score_delta: Some(0),
     };
     let events = vec![preview_ev(
         session_id,
@@ -954,6 +1066,7 @@ pub fn handle_vocab_give_up(
         "given_up": true,
         "status": "given_up",
         "feedback_code": "ATTEMPT_GIVEN_UP",
+        "score_delta": 0,
         "accepted_answer": spec.canonical_display,
         "closure_evidence": [{
             "lp_id": spec.lp_id.as_str(),
@@ -1029,6 +1142,7 @@ pub fn handle_vocab_feedback(
                 completed: true,
                 given_up: false,
                 abstained: true,
+                score_delta: Some(0),
             })
             .ok(),
         ));

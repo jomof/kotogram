@@ -38,6 +38,8 @@ fn run() -> Result<(), &'static str> {
     let mut profile_id =
         std::env::var("KOTOGRAM_PROFILE_ID").unwrap_or_else(|_| "local".to_owned());
     let mut engine_kind = EngineKind::Symbolic;
+    let mut enable_admin_inspector =
+        std::env::var("KOTOGRAM_ADMIN_INSPECTOR").is_ok_and(|v| v == "1");
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -57,6 +59,9 @@ fn run() -> Result<(), &'static str> {
                     "core" => EngineKind::Core,
                     _ => return Err("invalid --engine value (expected 'symbolic' or 'core')"),
                 };
+            }
+            "--enable-admin-inspector" => {
+                enable_admin_inspector = true;
             }
             _ => {
                 return Err("unknown argument");
@@ -80,12 +85,14 @@ fn run() -> Result<(), &'static str> {
     let stdout = io::stdout();
     match engine_kind {
         EngineKind::Symbolic => {
-            let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock);
+            let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock)
+                .with_admin_inspector(enable_admin_inspector);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
         EngineKind::Core => {
             let dispatcher =
-                RpcDispatcher::new(store, CoreSessionEngine::symbolic_smoke(), SystemClock);
+                RpcDispatcher::new(store, CoreSessionEngine::symbolic_smoke(), SystemClock)
+                    .with_admin_inspector(enable_admin_inspector);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
     }

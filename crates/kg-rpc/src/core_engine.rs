@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -19,7 +19,7 @@ use kg_grade::{
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
-    ConfusableStatus, DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS,
+    ConfusableStatus, ConsolidationReason, DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS,
     DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DebtBudget, DualTrackIngestor, EvidenceEvent,
     EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
     InterleaveConfig, InterleaveVocabInput, LpMacroKind, Rating, ScheduledAction, Scheduler,
@@ -36,7 +36,8 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::engine::{
-    EngineCommand, EngineError, EngineOutput, SessionEngine, events_since_last_reset,
+    CORE_BOOST_DAILY_NEW_ACTION, EngineCommand, EngineError, EngineOutput, SessionEngine,
+    decode_boost_daily_new_arg, encode_boost_daily_new_arg, events_since_last_reset,
     format_turn_id, ticket_matches_turn,
 };
 use crate::pack::{
@@ -45,16 +46,20 @@ use crate::pack::{
 };
 use crate::protocol::{FeedbackKind, SessionMode};
 use crate::vocab_rpc::{
-    ACTION_VOCAB_DEAL, ReplayedVocabState, build_pre_close_vocab_prompt_json,
-    handle_set_activity_mode, handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint,
-    handle_vocab_input, handle_vocab_next_empty, handle_vocab_next_spec,
-    replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
+    ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
+    decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode, handle_vocab_feedback,
+    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next_empty,
+    handle_vocab_next_spec, replay_vocab_into_dual_ingestor_with_meta,
+    replay_vocab_state_with_catalog,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
 const CORE_DEAL_ACTION: &str = "core_deal";
+const CORE_SELECTION_META_ACTION: &str = "core:selection_meta";
 const CORE_CORPUS_WAIT_ACTION: &str = "corpus_wait";
 const CORE_CORPUS_MISCONFIG_ACTION: &str = "corpus_misconfigured";
+const MAX_RECENT_DEALS_HISTORY: usize = 32;
+const ADMIN_RECENT_DEALS_LIMIT: usize = 10;
 const MAX_LIVE_CORPUS_CO_TARGETS: usize = 2;
 const LEECH_RETEACH_THRESHOLD: u32 = 2;
 const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
@@ -305,6 +310,76 @@ enum ConvertedInput {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+enum SelectionReason {
+    DueReview,
+    IntroduceNew,
+    EarlyConsolidation,
+    Fallback,
+    None,
+}
+
+impl SelectionReason {
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::DueReview => "DueReview",
+            Self::IntroduceNew => "IntroduceNew",
+            Self::EarlyConsolidation => "EarlyConsolidation",
+            Self::Fallback => "Fallback",
+            Self::None => "None",
+        }
+    }
+
+    fn parse(raw: &str) -> Self {
+        match raw {
+            "DueReview" => Self::DueReview,
+            "IntroduceNew" => Self::IntroduceNew,
+            "EarlyConsolidation" => Self::EarlyConsolidation,
+            "Fallback" => Self::Fallback,
+            _ => Self::None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct SelectionMetaRecord {
+    reason: SelectionReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    early_consolidation_reason: Option<ConsolidationReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    deal_mode: Option<DealMode>,
+}
+
+impl SelectionMetaRecord {
+    fn encode(&self) -> Option<String> {
+        serde_json::to_string(self).ok()
+    }
+
+    fn decode(raw: &str) -> Option<Self> {
+        serde_json::from_str(raw).ok()
+    }
+}
+
+fn parse_consolidation_reason(raw: &str) -> Option<ConsolidationReason> {
+    match raw {
+        "low_retrievability" => Some(ConsolidationReason::LowRetrievability),
+        "voluntary_refresh" => Some(ConsolidationReason::VoluntaryRefresh),
+        "cooldown_refresh" => Some(ConsolidationReason::CooldownRefresh),
+        "exposure_only_while_paused" => Some(ConsolidationReason::ExposureOnlyWhilePaused),
+        _ => None,
+    }
+}
+
+fn consolidation_reason_str(reason: ConsolidationReason) -> &'static str {
+    match reason {
+        ConsolidationReason::LowRetrievability => "low_retrievability",
+        ConsolidationReason::VoluntaryRefresh => "voluntary_refresh",
+        ConsolidationReason::CooldownRefresh => "cooldown_refresh",
+        ConsolidationReason::ExposureOnlyWhilePaused => "exposure_only_while_paused",
+    }
+}
+
+#[derive(Clone)]
 struct ActiveTurn {
     turn_id: String,
     prompt_id: String,
@@ -431,6 +506,29 @@ struct ReplayedDualState {
     last_prod_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
 }
 
+#[derive(Clone)]
+struct ActiveDealMeta {
+    prompt_id: String,
+    lp_id: String,
+    deal_mode: Option<String>,
+    action: SelectionReason,
+    early_consolidation_reason: Option<ConsolidationReason>,
+    activity_channel: EvidenceChannel,
+    deal_seq: u64,
+}
+
+#[derive(Clone)]
+struct RecentDealEntry {
+    deal_seq: u64,
+    prompt_id: String,
+    lp_id: String,
+    deal_mode: Option<String>,
+    action: SelectionReason,
+    timestamp_ms: i64,
+    outcome: &'static str,
+    score_delta: u32,
+}
+
 #[derive(Clone, Default)]
 struct CachedReplaySnapshot {
     profile_id: String,
@@ -446,6 +544,39 @@ struct CachedReplaySnapshot {
     pedagogy_served_seq: u64,
     pedagogy_session_turn_counts: BTreeMap<String, u64>,
     pedagogy_active_by_session: BTreeMap<String, ActivePedagogyTurn>,
+    total_score: u64,
+    score_turns_by_session: BTreeMap<String, ActiveTurn>,
+    daily_new_boosts_by_day: BTreeMap<i64, u32>,
+    active_deal_by_session: BTreeMap<String, ActiveDealMeta>,
+    recent_deals: VecDeque<RecentDealEntry>,
+    next_deal_seq: u64,
+}
+
+impl CachedReplaySnapshot {
+    fn daily_new_boost_for_day(&self, day_bucket: i64) -> u32 {
+        self.daily_new_boosts_by_day
+            .get(&day_bucket)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn push_recent_deal(&mut self, entry: RecentDealEntry) {
+        if self.recent_deals.len() >= MAX_RECENT_DEALS_HISTORY {
+            self.recent_deals.pop_front();
+        }
+        self.recent_deals.push_back(entry);
+    }
+
+    fn update_recent_deal(&mut self, deal_seq: u64, f: impl FnOnce(&mut RecentDealEntry)) {
+        if let Some(entry) = self
+            .recent_deals
+            .iter_mut()
+            .rev()
+            .find(|e| e.deal_seq == deal_seq)
+        {
+            f(entry);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -496,6 +627,13 @@ fn build_catalog_indices(catalog: &PromptCatalog, seed: Seed) -> CatalogIndices 
     }
 }
 
+struct PackPromptSelection {
+    idx: usize,
+    deal_mode: DealMode,
+    reason: SelectionReason,
+    consolidation_reason: Option<ConsolidationReason>,
+}
+
 enum VocabDealChoice<'a> {
     Sentence,
     Vocab {
@@ -503,6 +641,8 @@ enum VocabDealChoice<'a> {
         deal_mode: Option<&'static str>,
         optional_practice: bool,
         srs_update_eligible: bool,
+        selection_reason: SelectionReason,
+        consolidation_reason: Option<ConsolidationReason>,
     },
     NoApprovedVocab,
 }
@@ -1003,6 +1143,14 @@ impl CoreSessionEngine {
             let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
                 LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
+                        snap.update_recent_deal(prev_deal.deal_seq, |entry| {
+                            if entry.outcome == "in_progress" {
+                                entry.outcome = "superseded";
+                            }
+                        });
+                    }
+
                     let count = snap
                         .dual_session_turn_counts
                         .entry(ev.session_id.clone())
@@ -1030,7 +1178,7 @@ impl CoreSessionEngine {
                         snap.pedagogy_active_by_session.insert(
                             ev.session_id.clone(),
                             ActivePedagogyTurn {
-                                turn_id,
+                                turn_id: turn_id.clone(),
                                 target_lp: meta.target_lp.clone(),
                                 origin_mode: DealMode::Practice,
                                 in_teach_card: false,
@@ -1041,32 +1189,206 @@ impl CoreSessionEngine {
                     } else {
                         snap.pedagogy_active_by_session.remove(sid);
                     }
+
+                    if let Some(active_turn) = self.new_active_turn(turn_id.clone(), prompt_id) {
+                        snap.score_turns_by_session
+                            .insert(ev.session_id.clone(), active_turn);
+                    } else {
+                        snap.score_turns_by_session.remove(sid);
+                    }
+
+                    let lp_id = self
+                        .pack_meta
+                        .get(prompt_id)
+                        .map(|m| m.target_lp.clone())
+                        .or_else(|| {
+                            self.prompt_spec(prompt_id)
+                                .map(|s| s.anchor_lp.as_str().to_owned())
+                        })
+                        .unwrap_or_default();
+                    let deal_seq = snap.next_deal_seq;
+                    snap.next_deal_seq = snap.next_deal_seq.saturating_add(1);
+                    let default_deal_mode = self
+                        .pack_meta
+                        .contains_key(prompt_id)
+                        .then(|| "practice".to_owned());
+                    snap.active_deal_by_session.insert(
+                        ev.session_id.clone(),
+                        ActiveDealMeta {
+                            prompt_id: prompt_id.clone(),
+                            lp_id: lp_id.clone(),
+                            deal_mode: default_deal_mode.clone(),
+                            action: SelectionReason::None,
+                            early_consolidation_reason: None,
+                            activity_channel: EvidenceChannel::SentenceProduction,
+                            deal_seq,
+                        },
+                    );
+                    snap.push_recent_deal(RecentDealEntry {
+                        deal_seq,
+                        prompt_id: prompt_id.clone(),
+                        lp_id,
+                        deal_mode: default_deal_mode,
+                        action: SelectionReason::None,
+                        timestamp_ms: ev.server_timestamp_ms,
+                        outcome: "in_progress",
+                        score_delta: 0,
+                    });
                 }
                 LearnerEventPayload::PreviewCommand {
                     action, argument, ..
-                } => {
-                    if action == CORE_DEAL_ACTION
-                        && let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid)
-                        && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
-                    {
-                        turn.origin_mode = mode;
-                        turn.in_teach_card = mode == DealMode::Teach;
+                } => match action.as_str() {
+                    CORE_DEAL_ACTION => {
+                        if let Some(mode) = argument.as_deref().and_then(DealMode::parse) {
+                            if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                                turn.origin_mode = mode;
+                                turn.in_teach_card = mode == DealMode::Teach;
+                            }
+                            if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
+                                turn.origin_mode = mode;
+                                turn.in_teach_card = mode == DealMode::Teach;
+                            }
+                            if let Some(deal) = snap.active_deal_by_session.get_mut(sid) {
+                                let dm = Some(mode.as_str().to_owned());
+                                deal.deal_mode = dm.clone();
+                                let seq = deal.deal_seq;
+                                snap.update_recent_deal(seq, |entry| {
+                                    entry.deal_mode = dm;
+                                });
+                            }
+                        }
                     }
-                }
+                    CORE_SELECTION_META_ACTION => {
+                        if let Some(meta) =
+                            argument.as_deref().and_then(SelectionMetaRecord::decode)
+                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        {
+                            deal.action = meta.reason;
+                            deal.early_consolidation_reason = meta.early_consolidation_reason;
+                            if let Some(dm) = meta.deal_mode {
+                                deal.deal_mode = Some(dm.as_str().to_owned());
+                            }
+                            let seq = deal.deal_seq;
+                            let dm_clone = deal.deal_mode.clone();
+                            snap.update_recent_deal(seq, |entry| {
+                                entry.action = meta.reason;
+                                if dm_clone.is_some() {
+                                    entry.deal_mode = dm_clone;
+                                }
+                            });
+                        }
+                    }
+                    CORE_BOOST_DAILY_NEW_ACTION => {
+                        if let Some((day, delta)) =
+                            argument.as_deref().and_then(decode_boost_daily_new_arg)
+                        {
+                            let entry = snap.daily_new_boosts_by_day.entry(day).or_insert(0);
+                            *entry = entry.saturating_add(delta);
+                        }
+                    }
+                    ACTION_VOCAB_DEAL => {
+                        snap.score_turns_by_session.remove(sid);
+                        if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
+                            snap.update_recent_deal(prev_deal.deal_seq, |entry| {
+                                if entry.outcome == "in_progress" {
+                                    entry.outcome = "superseded";
+                                }
+                            });
+                        }
+                        if let Some(rec) = argument.as_deref().and_then(decode_vocab_deal) {
+                            let resolved_lp = rec
+                                .lp_id
+                                .or_else(|| {
+                                    VocabItemId::new(&rec.vocab_item_id)
+                                        .ok()
+                                        .and_then(|id| self.vocab_catalog.find(&id))
+                                        .map(|spec| spec.lp_id.as_str().to_owned())
+                                })
+                                .unwrap_or_default();
+                            let reason = rec
+                                .selection_reason
+                                .as_deref()
+                                .map(SelectionReason::parse)
+                                .unwrap_or(if rec.optional_practice {
+                                    SelectionReason::EarlyConsolidation
+                                } else {
+                                    SelectionReason::None
+                                });
+                            let consolidation_reason = rec
+                                .consolidation_reason
+                                .as_deref()
+                                .and_then(parse_consolidation_reason);
+                            let deal_seq = snap.next_deal_seq;
+                            snap.next_deal_seq = snap.next_deal_seq.saturating_add(1);
+                            snap.active_deal_by_session.insert(
+                                ev.session_id.clone(),
+                                ActiveDealMeta {
+                                    prompt_id: rec.vocab_item_id.clone(),
+                                    lp_id: resolved_lp.clone(),
+                                    deal_mode: rec.deal_mode.clone(),
+                                    action: reason,
+                                    early_consolidation_reason: consolidation_reason,
+                                    activity_channel: EvidenceChannel::VocabStandalone,
+                                    deal_seq,
+                                },
+                            );
+                            snap.push_recent_deal(RecentDealEntry {
+                                deal_seq,
+                                prompt_id: rec.vocab_item_id,
+                                lp_id: resolved_lp,
+                                deal_mode: rec.deal_mode,
+                                action: reason,
+                                timestamp_ms: ev.server_timestamp_ms,
+                                outcome: "in_progress",
+                                score_delta: 0,
+                            });
+                        }
+                    }
+                    ACTION_VOCAB_GRADED => {
+                        if let Some(rec) = argument.as_deref().and_then(decode_vocab_graded) {
+                            snap.total_score =
+                                snap.total_score.saturating_add(u64::from(rec.score_delta));
+                            if rec.completed
+                                && let Some(deal) = snap.active_deal_by_session.remove(sid)
+                            {
+                                let outcome = if rec.abstained {
+                                    "abstained"
+                                } else if rec.given_up {
+                                    "given_up"
+                                } else {
+                                    "completed"
+                                };
+                                snap.update_recent_deal(deal.deal_seq, |entry| {
+                                    entry.outcome = outcome;
+                                    entry.score_delta = rec.score_delta;
+                                });
+                            }
+                        }
+                    }
+                    _ => {}
+                },
                 LearnerEventPayload::AttemptApplied {
                     display_mask,
                     evidence,
                     ..
                 } => {
                     self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let decoded = CoreJournalEntry::decode(display_mask);
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
-                        if matches!(
-                            CoreJournalEntry::decode(display_mask),
-                            Some(CoreJournalEntry::Input { .. })
-                        ) {
+                        if matches!(decoded, Some(CoreJournalEntry::Input { .. })) {
                             turn.in_teach_card = false;
                         }
                         record_turn_evidence(turn, evidence);
+                    }
+                    if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
+                        && let Some(ref entry) = decoded
+                    {
+                        apply_journal_entry(turn, entry);
+                        if !turn.in_teach_card
+                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        {
+                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
+                        }
                     }
                 }
                 LearnerEventPayload::AttemptSubmitted {
@@ -1076,23 +1398,75 @@ impl CoreSessionEngine {
                     ..
                 } => {
                     self.ingest_production_evidence(snap, ev, evidence, tick);
+                    let decoded = CoreJournalEntry::decode(display_mask);
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         if matches!(
-                            CoreJournalEntry::decode(display_mask),
+                            decoded,
                             Some(CoreJournalEntry::BeginPractice | CoreJournalEntry::Input { .. })
                         ) {
                             turn.in_teach_card = false;
                         }
                         record_turn_evidence(turn, evidence);
                     }
-                    if *completed && let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
-                        snap.pedagogy.record_completed(&turn, tick);
+                    if *completed {
+                        if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                            snap.pedagogy.record_completed(&turn, tick);
+                        }
+                        let score_delta = snap
+                            .score_turns_by_session
+                            .remove(sid)
+                            .map(|mut turn| {
+                                if let Some(ref entry) = decoded {
+                                    apply_journal_entry(&mut turn, entry);
+                                }
+                                turn.session.metrics().effective_score
+                            })
+                            .unwrap_or(0);
+                        snap.total_score = snap.total_score.saturating_add(u64::from(score_delta));
+                        if let Some(deal) = snap.active_deal_by_session.remove(sid) {
+                            snap.update_recent_deal(deal.deal_seq, |entry| {
+                                entry.outcome = "completed";
+                                entry.score_delta = score_delta;
+                            });
+                        }
+                    } else if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
+                        && let Some(ref entry) = decoded
+                    {
+                        apply_journal_entry(turn, entry);
+                        if !turn.in_teach_card
+                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        {
+                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
+                        }
+                    }
+                }
+                LearnerEventPayload::HintIssued { hint_level, .. } => {
+                    if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
+                        if self.pack_meta.contains_key(&turn.prompt_id) {
+                            if *hint_level > 0 {
+                                let _ = turn.apply_pack_hint();
+                            }
+                        } else {
+                            while turn.hints_used < *hint_level {
+                                if !turn.apply_next_hint() {
+                                    turn.hints_used = *hint_level;
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
                 LearnerEventPayload::PromptGivenUp { evidence, .. } => {
                     self.ingest_production_evidence(snap, ev, evidence, tick);
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
                         snap.pedagogy.record_given_up(&turn, tick);
+                    }
+                    snap.score_turns_by_session.remove(sid);
+                    if let Some(deal) = snap.active_deal_by_session.remove(sid) {
+                        snap.update_recent_deal(deal.deal_seq, |entry| {
+                            entry.outcome = "given_up";
+                            entry.score_delta = 0;
+                        });
                     }
                 }
                 LearnerEventPayload::FeedbackSubmitted {
@@ -1102,18 +1476,31 @@ impl CoreSessionEngine {
                     ..
                 } => {
                     self.ingest_production_evidence(snap, ev, evidence, tick);
-                    if kind == FeedbackKind::UnseenAltChallenge.as_str()
-                        && snap
+                    if kind == FeedbackKind::UnseenAltChallenge.as_str() {
+                        if snap
                             .pedagogy_active_by_session
                             .get(sid)
                             .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
-                        && let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
-                    {
-                        snap.pedagogy.record_abstained(&turn);
+                            && let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
+                        {
+                            snap.pedagogy.record_abstained(&turn);
+                        }
+                        if snap
+                            .score_turns_by_session
+                            .get(sid)
+                            .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
+                        {
+                            snap.score_turns_by_session.remove(sid);
+                            if let Some(deal) = snap.active_deal_by_session.remove(sid) {
+                                snap.update_recent_deal(deal.deal_seq, |entry| {
+                                    entry.outcome = "abstained";
+                                    entry.score_delta = 0;
+                                });
+                            }
+                        }
                     }
                 }
                 LearnerEventPayload::SessionStarted { .. }
-                | LearnerEventPayload::HintIssued { .. }
                 | LearnerEventPayload::ProfileReset { .. } => {}
             }
         }
@@ -1245,11 +1632,24 @@ impl CoreSessionEngine {
         arc
     }
 
+    fn default_daily_new_base(&self) -> u32 {
+        self.selector_config
+            .debt
+            .evaluate(&DebtBudget {
+                projected_7d_debt_min: 0.0,
+                daily_budget_min: DEFAULT_DAILY_BUDGET_MIN,
+                recent_lapse_rate: 0.0,
+                new_base_override: None,
+            })
+            .new_base
+    }
+
     fn combined_debt_budget(
         &self,
         dual: &DualTrackIngestor,
         now: ScheduleClockTick,
         mode: SessionMode,
+        daily_new_boost_today: u32,
     ) -> DebtBudget {
         let projected_7d_debt_min = dual
             .project_combined_7d_debt_minutes(
@@ -1277,7 +1677,10 @@ impl CoreSessionEngine {
         let recent_lapse_rate = smoothed_lapse_rate(dual.production().records())
             .max(smoothed_lapse_rate(dual.standalone_records()));
         let new_base_override = match mode {
-            SessionMode::Practice => None,
+            SessionMode::Practice => (daily_new_boost_today > 0).then(|| {
+                self.default_daily_new_base()
+                    .saturating_add(daily_new_boost_today)
+            }),
             SessionMode::Review | SessionMode::Consolidation => Some(0),
         };
         DebtBudget {
@@ -1286,6 +1689,82 @@ impl CoreSessionEngine {
             recent_lapse_rate,
             new_base_override,
         }
+    }
+
+    fn compute_next_due(
+        &self,
+        snap: &CachedReplaySnapshot,
+        server_timestamp_ms: i64,
+    ) -> (Option<i64>, Option<i64>) {
+        let dual = &snap.replayed_dual.dual;
+        let prod = dual.production().records();
+        let vocab = dual.standalone_records();
+        if prod.is_empty() && vocab.is_empty() {
+            return (None, None);
+        }
+
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let mut earliest_ms: Option<i64> = None;
+
+        for (lp_id, rec) in prod {
+            let mut eligible = rec.raw_due_at.max(rec.next_eligible_at);
+            if let Some(cd) = snap.pedagogy.cooldown_ready_tick(lp_id) {
+                eligible = eligible.max(cd);
+            }
+            if now >= eligible {
+                return (None, None);
+            }
+            let ms = eligible.as_millis_saturating();
+            earliest_ms = Some(earliest_ms.map_or(ms, |cur| cur.min(ms)));
+        }
+
+        for rec in vocab.values() {
+            let eligible = rec.raw_due_at.max(rec.next_eligible_at);
+            if now >= eligible {
+                return (None, None);
+            }
+            let ms = eligible.as_millis_saturating();
+            earliest_ms = Some(earliest_ms.map_or(ms, |cur| cur.min(ms)));
+        }
+
+        match earliest_ms {
+            Some(ms) if ms > server_timestamp_ms => {
+                (Some(ms), Some(ms.saturating_sub(server_timestamp_ms)))
+            }
+            _ => (None, None),
+        }
+    }
+
+    fn build_pacing_json(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<u32>,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let daily_new_boost_today =
+            boost_override.unwrap_or_else(|| snap.daily_new_boost_for_day(today));
+        let debt_budget =
+            self.combined_debt_budget(&snap.replayed_dual.dual, now, mode, daily_new_boost_today);
+        let damping = self.selector_config.debt.evaluate(&debt_budget);
+        let new_introduced_today =
+            self.combined_new_introduced_today(&snap.replayed_dual, &self.catalog_anchors, today);
+        let daily_new_cap = damping.new_cap;
+        let daily_new_cap_reached = new_introduced_today >= daily_new_cap;
+        let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
+
+        json!({
+            "early_consolidation": early_consolidation,
+            "daily_new_cap_reached": daily_new_cap_reached,
+            "new_introduced_today": new_introduced_today,
+            "daily_new_cap": daily_new_cap,
+            "daily_new_boost_today": daily_new_boost_today,
+            "next_due_at_ms": next_due_at_ms,
+            "next_due_in_ms": next_due_in_ms,
+        })
     }
 
     fn combined_new_introduced_today(
@@ -1395,7 +1874,7 @@ impl CoreSessionEngine {
         snap: &CachedReplaySnapshot,
         mode: SessionMode,
         server_timestamp_ms: i64,
-    ) -> Result<Option<(usize, DealMode)>, EngineError> {
+    ) -> Result<Option<PackPromptSelection>, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
         let replayed_dual = &snap.replayed_dual;
@@ -1484,7 +1963,8 @@ impl CoreSessionEngine {
             });
         }
 
-        let debt_budget = self.combined_debt_budget(dual, now, mode);
+        let debt_budget =
+            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
         let new_introduced_today =
             self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
 
@@ -1503,19 +1983,32 @@ impl CoreSessionEngine {
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
 
-        let (chosen_lp, is_due) = match selection.action {
-            ScheduledAction::DueReview { lp_id, .. } => (Some(lp_id), true),
-            ScheduledAction::IntroduceNew { lp_id, .. }
-            | ScheduledAction::EarlyConsolidation { lp_id, .. } => {
+        let (chosen_lp, is_due, selection_reason, consolidation_reason) = match selection.action {
+            ScheduledAction::DueReview { lp_id, .. } => {
+                (Some(lp_id), true, SelectionReason::DueReview, None)
+            }
+            ScheduledAction::IntroduceNew { lp_id, .. } => {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (Some(due_lp), true)
+                    (Some(due_lp), true, SelectionReason::DueReview, None)
                 } else {
-                    (Some(lp_id), false)
+                    (Some(lp_id), false, SelectionReason::IntroduceNew, None)
+                }
+            }
+            ScheduledAction::EarlyConsolidation { lp_id, reason, .. } => {
+                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
+                    (Some(due_lp), true, SelectionReason::DueReview, None)
+                } else {
+                    (
+                        Some(lp_id),
+                        false,
+                        SelectionReason::EarlyConsolidation,
+                        Some(reason),
+                    )
                 }
             }
             ScheduledAction::DeploymentMisconfigured { .. } => {
                 if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (Some(due_lp), true)
+                    (Some(due_lp), true, SelectionReason::DueReview, None)
                 } else {
                     let fallback = self
                         .anchor_order
@@ -1529,7 +2022,12 @@ impl CoreSessionEngine {
                             (unseen_rank, pedagogy.last_served_lp(lp_id), *rot_idx)
                         })
                         .map(|(lp_id, _)| lp_id.clone());
-                    (fallback, false)
+                    let reason = if fallback.is_some() {
+                        SelectionReason::Fallback
+                    } else {
+                        SelectionReason::None
+                    };
+                    (fallback, false, reason, None)
                 }
             }
         };
@@ -1579,7 +2077,12 @@ impl CoreSessionEngine {
             return Ok(None);
         };
 
-        Ok(Some((idx, deal_mode)))
+        Ok(Some(PackPromptSelection {
+            idx,
+            deal_mode,
+            reason: selection_reason,
+            consolidation_reason,
+        }))
     }
 
     fn select_next_prompt_index(
@@ -1588,7 +2091,7 @@ impl CoreSessionEngine {
         session: &ReplayedSession,
         mode: SessionMode,
         server_timestamp_ms: i64,
-    ) -> Result<usize, EngineError> {
+    ) -> Result<(usize, SelectionReason, Option<ConsolidationReason>), EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
         let replayed_dual = &snap.replayed_dual;
@@ -1639,7 +2142,8 @@ impl CoreSessionEngine {
             });
         }
 
-        let debt_budget = self.combined_debt_budget(dual, now, mode);
+        let debt_budget =
+            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
         let new_introduced_today =
             self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
 
@@ -1658,11 +2162,21 @@ impl CoreSessionEngine {
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
 
-        let target_lp = match selection.action {
-            ScheduledAction::DueReview { lp_id, .. }
-            | ScheduledAction::IntroduceNew { lp_id, .. }
-            | ScheduledAction::EarlyConsolidation { lp_id, .. } => Some(lp_id),
-            ScheduledAction::DeploymentMisconfigured { .. } => None,
+        let (target_lp, selection_reason, consolidation_reason) = match selection.action {
+            ScheduledAction::DueReview { lp_id, .. } => {
+                (Some(lp_id), SelectionReason::DueReview, None)
+            }
+            ScheduledAction::IntroduceNew { lp_id, .. } => {
+                (Some(lp_id), SelectionReason::IntroduceNew, None)
+            }
+            ScheduledAction::EarlyConsolidation { lp_id, reason, .. } => (
+                Some(lp_id),
+                SelectionReason::EarlyConsolidation,
+                Some(reason),
+            ),
+            ScheduledAction::DeploymentMisconfigured { .. } => {
+                (None, SelectionReason::Fallback, None)
+            }
         };
 
         if let Some(lp_id) = target_lp
@@ -1680,15 +2194,16 @@ impl CoreSessionEngine {
                 )
             });
             if let Some(idx) = matching_anchor {
-                return Ok(idx);
+                return Ok((idx, selection_reason, consolidation_reason));
             }
         }
 
-        Ok((self
+        let fallback_idx = (self
             .seed
             .value()
             .wrapping_add(session.prompts_served_in_session)
-            % (len as u64)) as usize)
+            % (len as u64)) as usize;
+        Ok((fallback_idx, SelectionReason::Fallback, None))
     }
 
     fn build_live_corpus_request(
@@ -1899,7 +2414,8 @@ impl CoreSessionEngine {
         let len = eligible.len();
         let shift = (self.seed.value() % (len as u64)) as usize;
 
-        let combined_debt_budget = self.combined_debt_budget(dual, now, mode);
+        let combined_debt_budget =
+            self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
         let combined_new_introduced_today =
             self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
         let damping = self.selector_config.debt.evaluate(&combined_debt_budget);
@@ -2149,6 +2665,8 @@ impl CoreSessionEngine {
                             deal_mode: is_pack.then_some("review"),
                             optional_practice: false,
                             srs_update_eligible: true,
+                            selection_reason: SelectionReason::DueReview,
+                            consolidation_reason: None,
                         },
                     )),
                     ScheduledAction::IntroduceNew { lp_id, .. } => Ok(pick_spec(&lp_id).map_or(
@@ -2158,10 +2676,13 @@ impl CoreSessionEngine {
                             deal_mode: None,
                             optional_practice: false,
                             srs_update_eligible: true,
+                            selection_reason: SelectionReason::IntroduceNew,
+                            consolidation_reason: None,
                         },
                     )),
                     ScheduledAction::EarlyConsolidation {
                         lp_id,
+                        reason,
                         srs_update_eligible,
                         ..
                     } => Ok(
@@ -2171,6 +2692,8 @@ impl CoreSessionEngine {
                                 deal_mode: None,
                                 optional_practice: result.optional_practice,
                                 srs_update_eligible,
+                                selection_reason: SelectionReason::EarlyConsolidation,
+                                consolidation_reason: Some(reason),
                             }
                         }),
                     ),
@@ -2231,6 +2754,8 @@ impl CoreSessionEngine {
                                 deal_mode: is_pack.then_some("review"),
                                 optional_practice: false,
                                 srs_update_eligible: true,
+                                selection_reason: SelectionReason::DueReview,
+                                consolidation_reason: None,
                             }
                         }))
                     }
@@ -2241,11 +2766,14 @@ impl CoreSessionEngine {
                                 deal_mode: None,
                                 optional_practice: false,
                                 srs_update_eligible: true,
+                                selection_reason: SelectionReason::IntroduceNew,
+                                consolidation_reason: None,
                             }
                         }))
                     }
                     ScheduledAction::EarlyConsolidation {
                         lp_id,
+                        reason,
                         srs_update_eligible,
                         ..
                     } => Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
@@ -2254,6 +2782,8 @@ impl CoreSessionEngine {
                             deal_mode: None,
                             optional_practice: sel.optional_practice,
                             srs_update_eligible,
+                            selection_reason: SelectionReason::EarlyConsolidation,
+                            consolidation_reason: Some(reason),
                         }
                     })),
                     ScheduledAction::DeploymentMisconfigured { .. } => Ok(fallback_choice),
@@ -2288,6 +2818,57 @@ impl CoreSessionEngine {
         let edition_str = self.content_edition().to_owned();
 
         match cmd {
+            EngineCommand::ProfileBoostDailyNew { session_id, delta } => {
+                let clamped = (*delta).clamp(1, 20);
+                let snap = self.replay_snapshot(events);
+                let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+                let mut out_events = Vec::new();
+                if !projection.sessions.contains_key(session_id) {
+                    out_events.push(LearnerEventPayload::SessionStarted {
+                        session_id: session_id.clone(),
+                        content_edition: edition_str.clone(),
+                    });
+                }
+                out_events.push(LearnerEventPayload::PreviewCommand {
+                    session_id: session_id.clone(),
+                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                    action: CORE_BOOST_DAILY_NEW_ACTION.to_owned(),
+                    argument: Some(encode_boost_daily_new_arg(today, clamped)),
+                });
+                let new_boost_today = snap.daily_new_boost_for_day(today).saturating_add(clamped);
+                let early_consolidation = snap
+                    .active_deal_by_session
+                    .get(session_id.as_str())
+                    .is_some_and(|d| d.action == SelectionReason::EarlyConsolidation);
+                let pacing = self.build_pacing_json(
+                    &snap,
+                    SessionMode::Practice,
+                    early_consolidation,
+                    Some(new_boost_today),
+                    server_timestamp_ms,
+                );
+                let daily_new_cap = pacing["daily_new_cap"].as_u64().unwrap_or(0);
+                let new_introduced_today = pacing["new_introduced_today"].as_u64().unwrap_or(0);
+                let view = json!({
+                    "ok": true,
+                    "session_id": session_id,
+                    "session_rev": next_session_rev,
+                    "delta": clamped,
+                    "daily_new_boost_today": new_boost_today,
+                    "daily_new_cap": daily_new_cap,
+                    "new_introduced_today": new_introduced_today,
+                    "pacing": pacing,
+                    "score": snap.total_score,
+                    "symbolic_fixture": self.is_all_symbolic(),
+                    "rubric_points": 0,
+                });
+                Ok(EngineOutput {
+                    content_edition: edition_str,
+                    events: out_events,
+                    view,
+                })
+            }
+
             EngineCommand::SessionSetActivityMode {
                 session_id,
                 activity_mode,
@@ -2325,8 +2906,10 @@ impl CoreSessionEngine {
                         deal_mode,
                         optional_practice,
                         srs_update_eligible,
+                        selection_reason,
+                        consolidation_reason,
                     } => {
-                        return Ok(handle_vocab_next_spec(
+                        let mut out = handle_vocab_next_spec(
                             spec,
                             &edition_str,
                             session_id,
@@ -2338,10 +2921,26 @@ impl CoreSessionEngine {
                             deal_mode,
                             optional_practice,
                             srs_update_eligible,
-                        ));
+                            Some(selection_reason.as_str()),
+                            consolidation_reason.map(consolidation_reason_str),
+                        );
+                        let early_consolidation =
+                            selection_reason == SelectionReason::EarlyConsolidation;
+                        let pacing = self.build_pacing_json(
+                            &snap,
+                            *mode,
+                            early_consolidation,
+                            None,
+                            server_timestamp_ms,
+                        );
+                        if let Some(map) = out.view.as_object_mut() {
+                            map.insert("score".to_owned(), json!(snap.total_score));
+                            map.insert("pacing".to_owned(), pacing);
+                        }
+                        return Ok(out);
                     }
                     VocabDealChoice::NoApprovedVocab => {
-                        return Ok(handle_vocab_next_empty(
+                        let mut out = handle_vocab_next_empty(
                             &edition_str,
                             session_id,
                             projection.sessions.contains_key(session_id),
@@ -2349,7 +2948,14 @@ impl CoreSessionEngine {
                             effective_mode,
                             next_session_rev,
                             self.is_all_symbolic(),
-                        ));
+                        );
+                        let pacing =
+                            self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        if let Some(map) = out.view.as_object_mut() {
+                            map.insert("score".to_owned(), json!(snap.total_score));
+                            map.insert("pacing".to_owned(), pacing);
+                        }
+                        return Ok(out);
                     }
                     VocabDealChoice::Sentence => {}
                 }
@@ -2374,13 +2980,13 @@ impl CoreSessionEngine {
                         let outcome = selector
                             .select_or_request(&req)
                             .map_err(EngineError::InvalidInput)?;
-                        return match outcome {
+                        let mut out = match outcome {
                             LiveCorpusOutcome::Miss {
                                 ticket_id,
                                 ticket_created,
                                 demand_count,
                                 ..
-                            } => Ok(self.build_corpus_wait_output(
+                            } => self.build_corpus_wait_output(
                                 session_id,
                                 *mode,
                                 edition_str,
@@ -2391,8 +2997,8 @@ impl CoreSessionEngine {
                                 Some(ticket_id),
                                 Some(ticket_created),
                                 Some(demand_count),
-                            )),
-                            LiveCorpusOutcome::MisconfiguredZeroContent => Ok(self
+                            ),
+                            LiveCorpusOutcome::MisconfiguredZeroContent => self
                                 .build_corpus_wait_output(
                                     session_id,
                                     *mode,
@@ -2404,11 +3010,20 @@ impl CoreSessionEngine {
                                     None,
                                     None,
                                     None,
-                                )),
-                            LiveCorpusOutcome::Hit { .. } => Err(EngineError::InvalidInput(
-                                "live corpus returned hit with empty prompt catalog".to_owned(),
-                            )),
+                                ),
+                            LiveCorpusOutcome::Hit { .. } => {
+                                return Err(EngineError::InvalidInput(
+                                    "live corpus returned hit with empty prompt catalog".to_owned(),
+                                ));
+                            }
                         };
+                        let pacing =
+                            self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        if let Some(map) = out.view.as_object_mut() {
+                            map.insert("score".to_owned(), json!(snap.total_score));
+                            map.insert("pacing".to_owned(), pacing);
+                        }
+                        return Ok(out);
                     }
                     let core_state = SessionState::new(self.edition.clone());
                     let req = RequestId::new(request_id.to_string()).map_err(|_| {
@@ -2443,11 +3058,15 @@ impl CoreSessionEngine {
                         session_id: session_id.clone(),
                         content_edition: edition_str.clone(),
                     }];
+                    let pacing =
+                        self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
                     let view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "mode": mode,
                         "content_edition": edition_str,
+                        "score": snap.total_score,
+                        "pacing": pacing,
                         "symbolic_fixture": true,
                         "rubric_points": 0,
                         "status": "no_approved_content",
@@ -2462,53 +3081,66 @@ impl CoreSessionEngine {
                     });
                 }
 
-                let (mut chosen_idx, mut deal_mode) = if self.is_pack_backed() {
-                    match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
-                        Some(choice) => choice,
-                        None => {
-                            let out_events = if existing.is_some() {
-                                vec![LearnerEventPayload::PreviewCommand {
-                                    session_id: session_id.clone(),
-                                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
-                                    action: CORE_CORPUS_MISCONFIG_ACTION.to_owned(),
-                                    argument: None,
-                                }]
-                            } else {
-                                vec![LearnerEventPayload::SessionStarted {
-                                    session_id: session_id.clone(),
-                                    content_edition: edition_str.clone(),
-                                }]
-                            };
-                            let view = json!({
-                                "session_id": session_id,
-                                "session_rev": next_session_rev,
-                                "mode": mode,
-                                "activity_mode": effective_mode,
-                                "activity_channel": EvidenceChannel::SentenceProduction,
-                                "content_edition": edition_str,
-                                "symbolic_fixture": self.is_all_symbolic(),
-                                "rubric_points": 0,
-                                "status": "no_approved_content",
-                                "prompt": null,
-                            });
-                            return Ok(EngineOutput {
-                                content_edition: edition_str,
-                                events: out_events,
-                                view,
-                            });
+                let (mut chosen_idx, mut deal_mode, mut selection_reason, mut consolidation_reason) =
+                    if self.is_pack_backed() {
+                        match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
+                            Some(choice) => (
+                                choice.idx,
+                                choice.deal_mode,
+                                choice.reason,
+                                choice.consolidation_reason,
+                            ),
+                            None => {
+                                let out_events = if existing.is_some() {
+                                    vec![LearnerEventPayload::PreviewCommand {
+                                        session_id: session_id.clone(),
+                                        pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                                        action: CORE_CORPUS_MISCONFIG_ACTION.to_owned(),
+                                        argument: None,
+                                    }]
+                                } else {
+                                    vec![LearnerEventPayload::SessionStarted {
+                                        session_id: session_id.clone(),
+                                        content_edition: edition_str.clone(),
+                                    }]
+                                };
+                                let pacing = self.build_pacing_json(
+                                    &snap,
+                                    *mode,
+                                    false,
+                                    None,
+                                    server_timestamp_ms,
+                                );
+                                let view = json!({
+                                    "session_id": session_id,
+                                    "session_rev": next_session_rev,
+                                    "mode": mode,
+                                    "activity_mode": effective_mode,
+                                    "activity_channel": EvidenceChannel::SentenceProduction,
+                                    "content_edition": edition_str,
+                                    "score": snap.total_score,
+                                    "pacing": pacing,
+                                    "symbolic_fixture": self.is_all_symbolic(),
+                                    "rubric_points": 0,
+                                    "status": "no_approved_content",
+                                    "prompt": null,
+                                });
+                                return Ok(EngineOutput {
+                                    content_edition: edition_str,
+                                    events: out_events,
+                                    view,
+                                });
+                            }
                         }
-                    }
-                } else {
-                    (
-                        self.select_next_prompt_index(
+                    } else {
+                        let (idx, reason, cons_reason) = self.select_next_prompt_index(
                             &snap,
                             &replayed,
                             *mode,
                             server_timestamp_ms,
-                        )?,
-                        DealMode::Practice,
-                    )
-                };
+                        )?;
+                        (idx, DealMode::Practice, reason, cons_reason)
+                    };
 
                 let mut live_corpus_meta: Option<LiveCorpusMeta> = None;
                 if let Some(ref selector) = self.live_corpus {
@@ -2576,7 +3208,7 @@ impl CoreSessionEngine {
                                     .position(|p| p.prompt_id.as_str() == sid)
                             });
                             let Some(fb_idx) = fallback_idx else {
-                                return Ok(self.build_corpus_wait_output(
+                                let mut out = self.build_corpus_wait_output(
                                     session_id,
                                     *mode,
                                     edition_str,
@@ -2587,9 +3219,23 @@ impl CoreSessionEngine {
                                     Some(ticket_id),
                                     Some(ticket_created),
                                     Some(demand_count),
-                                ));
+                                );
+                                let pacing = self.build_pacing_json(
+                                    &snap,
+                                    *mode,
+                                    false,
+                                    None,
+                                    server_timestamp_ms,
+                                );
+                                if let Some(map) = out.view.as_object_mut() {
+                                    map.insert("score".to_owned(), json!(snap.total_score));
+                                    map.insert("pacing".to_owned(), pacing);
+                                }
+                                return Ok(out);
                             };
                             chosen_idx = fb_idx;
+                            selection_reason = SelectionReason::Fallback;
+                            consolidation_reason = None;
                             if self.is_pack_backed() {
                                 let pedagogy = &snap.pedagogy;
                                 let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
@@ -2609,7 +3255,7 @@ impl CoreSessionEngine {
                             });
                         }
                         LiveCorpusOutcome::MisconfiguredZeroContent => {
-                            return Ok(self.build_corpus_wait_output(
+                            let mut out = self.build_corpus_wait_output(
                                 session_id,
                                 *mode,
                                 edition_str,
@@ -2620,7 +3266,19 @@ impl CoreSessionEngine {
                                 None,
                                 None,
                                 None,
-                            ));
+                            );
+                            let pacing = self.build_pacing_json(
+                                &snap,
+                                *mode,
+                                false,
+                                None,
+                                server_timestamp_ms,
+                            );
+                            if let Some(map) = out.view.as_object_mut() {
+                                map.insert("score".to_owned(), json!(snap.total_score));
+                                map.insert("pacing".to_owned(), pacing);
+                            }
+                            return Ok(out);
                         }
                     }
                 }
@@ -2701,6 +3359,19 @@ impl CoreSessionEngine {
                         argument: Some(deal_mode.as_str().to_owned()),
                     });
                 }
+                let selection_meta = SelectionMetaRecord {
+                    reason: selection_reason,
+                    early_consolidation_reason: consolidation_reason,
+                    deal_mode: pack_meta.map(|_| deal_mode),
+                };
+                if let Some(encoded_meta) = selection_meta.encode() {
+                    out_events.push(LearnerEventPayload::PreviewCommand {
+                        session_id: session_id.clone(),
+                        pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                        action: CORE_SELECTION_META_ACTION.to_owned(),
+                        argument: Some(encoded_meta),
+                    });
+                }
 
                 let more_needed = core_view
                     .active_prompt
@@ -2728,6 +3399,14 @@ impl CoreSessionEngine {
                     None,
                     pack_ctx,
                 );
+                let early_consolidation = selection_reason == SelectionReason::EarlyConsolidation;
+                let pacing = self.build_pacing_json(
+                    &snap,
+                    *mode,
+                    early_consolidation,
+                    None,
+                    server_timestamp_ms,
+                );
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
@@ -2735,6 +3414,8 @@ impl CoreSessionEngine {
                     "activity_mode": effective_mode,
                     "activity_channel": EvidenceChannel::SentenceProduction,
                     "content_edition": edition_str,
+                    "score": snap.total_score,
+                    "pacing": pacing,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                     "prompt": prompt_obj,
@@ -2992,8 +3673,9 @@ impl CoreSessionEngine {
             EngineCommand::AttemptSubmit { session_id, input } => {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+                let snap = self.replay_snapshot(events);
                 if let Some(ref active_vocab) = vocab_state.active {
-                    return handle_vocab_input(
+                    let mut out = handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
@@ -3002,7 +3684,19 @@ impl CoreSessionEngine {
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
                         self.input_converter,
-                    );
+                    )?;
+                    let delta = out
+                        .view
+                        .get("score_delta")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0);
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert(
+                            "score".to_owned(),
+                            json!(snap.total_score.saturating_add(delta)),
+                        );
+                    }
+                    return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
@@ -3071,6 +3765,8 @@ impl CoreSessionEngine {
                         "collapsed_partial": lv.collapsed_partial,
                         "more_needed": !ready,
                         "ready_to_submit": ready,
+                        "score_delta": 0,
+                        "score": snap.total_score,
                         "prompt": prompt_obj,
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
@@ -3224,6 +3920,9 @@ impl CoreSessionEngine {
                         evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
                     let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
+                    let new_score = snap
+                        .total_score
+                        .saturating_add(u64::from(metrics.effective_score));
                     let mut v = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -3243,6 +3942,7 @@ impl CoreSessionEngine {
                         "credit_bps": metrics.credit_bps,
                         "score_delta": metrics.effective_score,
                         "effective_score": metrics.effective_score,
+                        "score": new_score,
                         "recorded_evidence": delta,
                         "closure_evidence": closure_evidence,
                         "symbolic_fixture": is_symbolic,
@@ -3281,6 +3981,8 @@ impl CoreSessionEngine {
                         "collapsed_partial": lv.collapsed_partial,
                         "more_needed": true,
                         "ready_to_submit": false,
+                        "score_delta": 0,
+                        "score": snap.total_score,
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
@@ -3420,15 +4122,20 @@ impl CoreSessionEngine {
             EngineCommand::SessionGiveUp { session_id } => {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+                let snap = self.replay_snapshot(events);
                 if let Some(ref active_vocab) = vocab_state.active {
-                    return handle_vocab_give_up(
+                    let mut out = handle_vocab_give_up(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
                         self.effective_activity_mode(&vocab_state),
                         active_vocab,
                         next_session_rev,
-                    );
+                    )?;
+                    if let Some(map) = out.view.as_object_mut() {
+                        map.insert("score".to_owned(), json!(snap.total_score));
+                    }
+                    return Ok(out);
                 }
                 if vocab_state.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
@@ -3471,6 +4178,8 @@ impl CoreSessionEngine {
                     "given_up": true,
                     "status": "given_up",
                     "feedback_code": "ATTEMPT_GIVEN_UP",
+                    "score_delta": 0,
+                    "score": snap.total_score,
                     "recorded_evidence": delta,
                     "closure_evidence": closure_evidence,
                     "symbolic_fixture": is_symbolic,
@@ -3639,8 +4348,10 @@ impl CoreSessionEngine {
         events: &[StoredEvent],
         session_id: &str,
         current_session_rev: u64,
+        server_timestamp_ms: i64,
     ) -> Value {
         let is_symbolic = self.is_all_symbolic();
+        let snap = self.replay_snapshot(events);
         match projection.sessions.get(session_id) {
             Some(sess) => {
                 let replayed = self.replay_session(events, session_id);
@@ -3698,6 +4409,18 @@ impl CoreSessionEngine {
                         ))
                     })
                 };
+                let early_consolidation = active_prompt.is_some()
+                    && snap
+                        .active_deal_by_session
+                        .get(session_id)
+                        .is_some_and(|d| d.action == SelectionReason::EarlyConsolidation);
+                let pacing = self.build_pacing_json(
+                    &snap,
+                    SessionMode::Practice,
+                    early_consolidation,
+                    None,
+                    server_timestamp_ms,
+                );
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
@@ -3707,6 +4430,8 @@ impl CoreSessionEngine {
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
                     "given_up_count": sess.given_up_count,
+                    "score": snap.total_score,
+                    "pacing": pacing,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -3734,22 +4459,33 @@ impl CoreSessionEngine {
                 }
                 view
             }
-            None => json!({
-                "session_id": session_id,
-                "session_rev": current_session_rev,
-                "exists": false,
-                "activity_mode": if self.auto_interleave_enabled() {
-                    StudyActivityMode::MixedInterleaved
-                } else {
-                    StudyActivityMode::SentenceProduction
-                },
-                "content_edition": self.content_edition(),
-                "active_prompt": null,
-                "prompts_completed": 0,
-                "given_up_count": 0,
-                "symbolic_fixture": is_symbolic,
-                "rubric_points": 0,
-            }),
+            None => {
+                let pacing = self.build_pacing_json(
+                    &snap,
+                    SessionMode::Practice,
+                    false,
+                    None,
+                    server_timestamp_ms,
+                );
+                json!({
+                    "session_id": session_id,
+                    "session_rev": current_session_rev,
+                    "exists": false,
+                    "activity_mode": if self.auto_interleave_enabled() {
+                        StudyActivityMode::MixedInterleaved
+                    } else {
+                        StudyActivityMode::SentenceProduction
+                    },
+                    "content_edition": self.content_edition(),
+                    "active_prompt": null,
+                    "prompts_completed": 0,
+                    "given_up_count": 0,
+                    "score": snap.total_score,
+                    "pacing": pacing,
+                    "symbolic_fixture": is_symbolic,
+                    "rubric_points": 0,
+                })
+            }
         }
     }
 
@@ -3785,11 +4521,21 @@ impl CoreSessionEngine {
             })
             .min();
 
+        let pacing = self.build_pacing_json(
+            &snap,
+            SessionMode::Practice,
+            false,
+            None,
+            server_timestamp_ms,
+        );
+
         json!({
             "profile_id": projection.profile_id,
             "content_edition": self.content_edition(),
             "symbolic_fixture": self.is_all_symbolic(),
             "rubric_points": 0,
+            "score": snap.total_score,
+            "pacing": pacing,
             "last_event_seq": projection.last_event_seq,
             "total_events": projection.total_events,
             "session_count": projection.sessions.len(),
@@ -3807,6 +4553,173 @@ impl CoreSessionEngine {
                 "vocab_tracked_lp_count": dual.standalone_records().len(),
                 "vocab_due_lp_count": vocab_due_count,
             },
+        })
+    }
+
+    fn build_admin_srs_inspector_inner(
+        &self,
+        events: &[StoredEvent],
+        session_id: &str,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        let snap = self.replay_snapshot(events);
+        let dual = &snap.replayed_dual.dual;
+        let ingestor = dual.production();
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let daily_new_boost_today = snap.daily_new_boost_for_day(today);
+        let debt_budget =
+            self.combined_debt_budget(dual, now, SessionMode::Practice, daily_new_boost_today);
+        let damping = self.selector_config.debt.evaluate(&debt_budget);
+        let new_introduced_today =
+            self.combined_new_introduced_today(&snap.replayed_dual, &self.catalog_anchors, today);
+
+        let due_production = ingestor
+            .records()
+            .iter()
+            .filter(|(lp_id, rec)| {
+                let eligible = snap
+                    .pedagogy
+                    .cooldown_ready_tick(lp_id)
+                    .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
+                now >= rec.raw_due_at && now >= eligible
+            })
+            .count();
+        let due_vocab = dual.due_vocab_count(now);
+        let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(&snap, server_timestamp_ms);
+
+        let total_prompts = self.catalog().len();
+        let eligible_prompts = if self.is_pack_backed() {
+            let known_lps = Self::compute_known_lps(&snap.pedagogy, ingestor);
+            self.catalog()
+                .prompts
+                .iter()
+                .filter(|p| {
+                    let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
+                    self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+                })
+                .count()
+        } else {
+            total_prompts
+        };
+        let gated_prompts = total_prompts.saturating_sub(eligible_prompts);
+
+        let active_deal = snap.active_deal_by_session.get(session_id);
+        let selection = match active_deal {
+            Some(deal) => json!({
+                "reason": deal.action.as_str(),
+                "early_consolidation_reason": deal.early_consolidation_reason.map(consolidation_reason_str),
+                "deal_mode": deal.deal_mode,
+                "activity_channel": deal.activity_channel,
+                "active_prompt_id": deal.prompt_id,
+                "active_lp_id": deal.lp_id,
+            }),
+            None => json!({
+                "reason": SelectionReason::None.as_str(),
+                "early_consolidation_reason": null,
+                "deal_mode": null,
+                "activity_channel": null,
+                "active_prompt_id": null,
+                "active_lp_id": null,
+            }),
+        };
+
+        let active_lp_fsrs = active_deal.and_then(|deal| {
+            let (track, rec) = if deal.activity_channel == EvidenceChannel::VocabStandalone {
+                ("vocab", dual.standalone_record(&deal.lp_id)?)
+            } else {
+                ("production", ingestor.record(&deal.lp_id)?)
+            };
+            let dto = rec.state.as_fsrs().ok()?;
+            let dt_days =
+                (now.as_secs().saturating_sub(rec.last_review_at.as_secs()) as f32) / 86_400.0;
+            let retrievability = self
+                .scheduler
+                .current_retrievability(&rec.state, dt_days)
+                .ok()
+                .map(f64::from);
+            let is_lapsing = (track == "production"
+                && snap
+                    .pedagogy
+                    .lapse_state
+                    .get(&deal.lp_id)
+                    .is_some_and(|s| s.consecutive_failures > 0))
+                || (track == "vocab" && dual.dual_state(&deal.lp_id).consecutive_vocab_lapses > 0)
+                || (rec.unaided_error_count > 0 && rec.last_interval_days < 1.0);
+            let state_label = if is_lapsing {
+                "relearning"
+            } else if rec.review_count <= 1 && rec.last_interval_days < 1.0 {
+                "learning"
+            } else {
+                "review"
+            };
+            let cooldown_until_ms = if track == "production" {
+                snap.pedagogy
+                    .cooldown_ready_tick(&deal.lp_id)
+                    .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd))
+                    .as_millis_saturating()
+            } else {
+                rec.next_eligible_at.as_millis_saturating()
+            };
+            Some(json!({
+                "lp_id": deal.lp_id,
+                "track": track,
+                "state": state_label,
+                "stability": f64::from(dto.raw_stability()),
+                "difficulty": f64::from(dto.difficulty()),
+                "retrievability": retrievability,
+                "reviews": rec.review_count,
+                "lapses": rec.unaided_error_count,
+                "last_review_at_ms": rec.last_review_at.as_millis_saturating(),
+                "next_due_at_ms": rec.raw_due_at.as_millis_saturating(),
+                "cooldown_until_ms": cooldown_until_ms,
+            }))
+        });
+
+        let recent_deals: Vec<Value> = snap
+            .recent_deals
+            .iter()
+            .rev()
+            .take(ADMIN_RECENT_DEALS_LIMIT)
+            .map(|deal| {
+                json!({
+                    "prompt_id": deal.prompt_id,
+                    "lp_id": deal.lp_id,
+                    "deal_mode": deal.deal_mode,
+                    "action": deal.action.as_str(),
+                    "timestamp_ms": deal.timestamp_ms,
+                    "outcome": deal.outcome,
+                    "score_delta": deal.score_delta,
+                })
+            })
+            .collect();
+
+        json!({
+            "selection": selection,
+            "daily_budget": {
+                "new_introduced_today": new_introduced_today,
+                "new_cap": damping.new_cap,
+                "new_base": damping.new_base,
+                "daily_new_boost_today": daily_new_boost_today,
+                "daily_budget_min": debt_budget.daily_budget_min,
+                "recent_lapse_rate": debt_budget.recent_lapse_rate,
+                "projected_7d_debt_min": debt_budget.projected_7d_debt_min,
+                "damping_multiplier": damping.damping_multiplier,
+                "backlog_recovery": damping.backlog_recovery,
+            },
+            "counts": {
+                "tracked_production": ingestor.records().len(),
+                "due_production": due_production,
+                "tracked_vocab": dual.standalone_records().len(),
+                "due_vocab": due_vocab,
+                "next_due_at_ms": next_due_at_ms,
+                "next_due_in_ms": next_due_in_ms,
+                "eligible_prompts": eligible_prompts,
+                "gated_prompts": gated_prompts,
+                "total_prompts": total_prompts,
+            },
+            "active_lp_fsrs": active_lp_fsrs,
+            "recent_deals": recent_deals,
         })
     }
 }
@@ -3858,7 +4771,7 @@ impl SessionEngine for CoreSessionEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, &[], session_id, current_session_rev)
+        self.resume_inner(projection, &[], session_id, current_session_rev, 0)
     }
 
     fn build_resume_view_with_events(
@@ -3868,7 +4781,24 @@ impl SessionEngine for CoreSessionEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, events, session_id, current_session_rev)
+        self.resume_inner(projection, events, session_id, current_session_rev, 0)
+    }
+
+    fn build_resume_view_with_events_at(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Value {
+        self.resume_inner(
+            projection,
+            events,
+            session_id,
+            current_session_rev,
+            server_timestamp_ms,
+        )
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {
@@ -3882,6 +4812,16 @@ impl SessionEngine for CoreSessionEngine {
         server_timestamp_ms: i64,
     ) -> Value {
         self.summary_inner(projection, events, server_timestamp_ms)
+    }
+
+    fn build_admin_srs_inspector(
+        &self,
+        _projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        server_timestamp_ms: i64,
+    ) -> Option<Value> {
+        Some(self.build_admin_srs_inspector_inner(events, session_id, server_timestamp_ms))
     }
 }
 
