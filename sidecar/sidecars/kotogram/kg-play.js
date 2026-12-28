@@ -48,6 +48,7 @@ const CSS = `
   box-sizing: border-box;
   color-scheme: light dark;
   position: relative;
+  overflow-x: clip;
   padding: 1em;
   max-width: 704px;
   margin-inline: auto;
@@ -99,10 +100,22 @@ const CSS = `
   font-variant-numeric: tabular-nums;
 }
 .delta { color: var(--kg-placed); }
-.level { display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
+.level { position: relative; display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
 .level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
-.level-track { height: 3px; border-radius: 2px; background: var(--kg-hairline); overflow: hidden; }
-.level-fill { display: block; height: 100%; border-radius: inherit; background: var(--kg-placed); }
+.level-bar {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 3px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--kg-hairline);
+  overflow: hidden;
+}
+.level-bar::-webkit-progress-bar { background: var(--kg-hairline); border-radius: inherit; }
+.level-bar::-webkit-progress-value { background: var(--kg-placed); border-radius: inherit; }
+.level-bar::-moz-progress-bar { background: var(--kg-placed); border-radius: inherit; }
 .tally[data-level-up] .level {
   color: var(--kg-placed);
   font-weight: 600;
@@ -123,13 +136,13 @@ const CSS = `
 .burst {
   position: absolute;
   z-index: 1;
-  inset: 0 0 auto;
-  height: 10em;
-  overflow: hidden;
+  inset: 0;
   pointer-events: none;
 }
 .burst i {
   position: absolute;
+  left: 50%;
+  top: 50%;
   width: .375em;
   height: .375em;
   border-radius: 1px;
@@ -138,6 +151,26 @@ const CSS = `
 }
 .burst i:nth-child(3n) { background: var(--kg-differs); border-radius: 50%; }
 .burst i:nth-child(3n + 1) { background: var(--kg-action); }
+.burst i:nth-child(1) { --x: 2.50em; --y: 1.50em; --wait: 0ms; }
+.burst i:nth-child(2) { --x: 3.57em; --y: 2.66em; --wait: 40ms; }
+.burst i:nth-child(3) { --x: 4.05em; --y: 4.44em; --wait: 80ms; }
+.burst i:nth-child(4) { --x: 3.67em; --y: 6.56em; --wait: 120ms; }
+.burst i:nth-child(5) { --x: 0.77em; --y: 3.88em; --wait: 160ms; }
+.burst i:nth-child(6) { --x: 0.00em; --y: 5.25em; --wait: 0ms; }
+.burst i:nth-child(7) { --x: -1.55em; --y: 6.26em; --wait: 40ms; }
+.burst i:nth-child(8) { --x: -3.67em; --y: 6.56em; --wait: 80ms; }
+.burst i:nth-child(9) { --x: -2.02em; --y: 2.97em; --wait: 120ms; }
+.burst i:nth-child(10) { --x: -3.57em; --y: 2.66em; --wait: 160ms; }
+.burst i:nth-child(11) { --x: -5.00em; --y: 1.50em; --wait: 0ms; }
+.burst i:nth-child(12) { --x: -5.94em; --y: -0.43em; --wait: 40ms; }
+.burst i:nth-child(13) { --x: -2.02em; --y: 0.03em; --wait: 80ms; }
+.burst i:nth-child(14) { --x: -2.20em; --y: -1.53em; --wait: 120ms; }
+.burst i:nth-child(15) { --x: -1.55em; --y: -3.26em; --wait: 160ms; }
+.burst i:nth-child(16) { --x: 0.00em; --y: -4.75em; --wait: 0ms; }
+.burst i:nth-child(17) { --x: 0.77em; --y: -0.88em; --wait: 40ms; }
+.burst i:nth-child(18) { --x: 2.20em; --y: -1.53em; --wait: 80ms; }
+.burst i:nth-child(19) { --x: 4.05em; --y: -1.44em; --wait: 120ms; }
+.burst i:nth-child(20) { --x: 5.94em; --y: -0.43em; --wait: 160ms; }
 h2, p, ul { margin: 0; }
 h2 {
   font-size: 1.25em;
@@ -336,8 +369,12 @@ button:disabled {
   cursor: help;
 }
 .gloss + .gloss { margin-inline-start: .125em; }
+[data-tip-anchor] { anchor-name: --kg-tip; }
 .tip {
   position: absolute;
+  position-anchor: --kg-tip;
+  top: anchor(bottom);
+  left: max(.5em, anchor(left));
   z-index: 2;
   width: max-content;
   max-width: min(20em, 100% - 1em);
@@ -348,6 +385,23 @@ button:disabled {
   border-radius: 4px;
   font-size: .875em;
   overflow-wrap: anywhere;
+}
+.tip[data-align="measure"] {
+  left: .5em;
+  right: auto;
+}
+.tip[data-align="anchor-end"] {
+  left: auto;
+  right: max(.5em, anchor(right));
+}
+.tip[data-align="box-end"] {
+  left: auto;
+  right: .5em;
+}
+.tip[data-flip="above"] {
+  top: auto;
+  bottom: anchor(top);
+  margin-bottom: .5em;
 }
 .tip p + p { color: var(--kg-text-2); }
 .tries { list-style: none; padding: 0; }
@@ -375,7 +429,7 @@ button:disabled {
 @media (prefers-reduced-motion: no-preference) {
   .placed-new { animation: kg-in .16s ease-out; }
   .delta { animation: kg-fade .16s ease-out; }
-  .level-fill { transition: width .4s ease-out; }
+  .level-bar::-webkit-progress-value { transition: width .4s ease-out; }
   .tally[data-level-up] .level { animation: kg-pulse .6s ease-out; }
   .level-up:not(:empty) { animation: kg-in .16s ease-out, kg-out .4s ease-in 2s forwards; }
   .burst i { animation: kg-burst 1.1s cubic-bezier(.15, .6, .4, 1) var(--wait) both; }
@@ -394,8 +448,10 @@ button:disabled {
 }
 @media (forced-colors: active) {
   button.main { border-color: ButtonText; }
-  .level-track { border: 1px solid CanvasText; height: 5px; }
-  .level-fill { forced-color-adjust: none; background: Highlight; }
+  .level-bar { border: 1px solid CanvasText; height: 5px; }
+  .level-bar::-webkit-progress-bar { background: Canvas; }
+  .level-bar::-webkit-progress-value { forced-color-adjust: none; background: Highlight; }
+  .level-bar::-moz-progress-bar { forced-color-adjust: none; background: Highlight; }
 }
 `;
 
@@ -1787,17 +1843,18 @@ export class KgPlay extends HTMLElement {
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
     n.delta = el('span', { className: 'delta' });
     n.levelText = el('span');
-    n.levelFill = el('span', { className: 'level-fill' });
+    n.levelBar = el('progress', { className: 'level-bar', max: 10000, value: 0, 'aria-hidden': 'true' });
+    n.burst = el('span', { className: 'burst', 'aria-hidden': 'true', hidden: true });
     n.level = el(
       'span',
       { className: 'level', role: 'progressbar', tabIndex: -1, 'aria-label': 'Level' },
       n.levelText,
-      el('span', { className: 'level-track' }, n.levelFill)
+      n.levelBar,
+      n.burst
     );
     n.score = el('span', { className: 'score' });
     n.levelUp = el('span', { className: 'level-up', 'aria-live': 'polite' });
     n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.level, n.score, n.levelUp);
-    n.burst = el('div', { className: 'burst', 'aria-hidden': 'true', hidden: true });
     n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
     n.head = el('div', { className: 'head' }, n.meta, n.tally);
     n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
@@ -1931,7 +1988,6 @@ export class KgPlay extends HTMLElement {
       n.check,
       n.offer,
       n.pacing,
-      n.burst,
       n.tip
     );
     this.#root.append(n.section);
@@ -2383,8 +2439,11 @@ export class KgPlay extends HTMLElement {
   #hideTip() {
     const anchor = this.#tipAnchor;
     if (!anchor) return;
+    anchor.removeAttribute('data-tip-anchor');
     this.#tipAnchor = null;
     this.#n.tip.hidden = true;
+    this.#n.tip.removeAttribute('data-align');
+    this.#n.tip.removeAttribute('data-flip');
     if (this.#advancing && anchor.isConnected && anchor.matches('.gloss')) {
       this.#scheduleAdvance(COMPLETE_BEAT_MS);
     }
@@ -2394,23 +2453,33 @@ export class KgPlay extends HTMLElement {
   #placeTip() {
     const { tip, section } = this.#n;
     const notes = this.#tipNotes.get(this.#tipAnchor);
+    this.#tipAnchor.setAttribute('data-tip-anchor', '');
     tip.replaceChildren(...notes.map((note) => this.#el('p', { textContent: note })));
-    tip.style.left = '0';
+    tip.dataset.align = 'measure';
+    tip.removeAttribute('data-flip');
     tip.hidden = false;
     const box = section.getBoundingClientRect();
     const word = this.#tipAnchor.getClientRects()[0];
-    if (!word) return;
+    if (!word) {
+      tip.removeAttribute('data-align');
+      return;
+    }
     const furigana = Math.max(
       0,
       ...[...this.#tipAnchor.querySelectorAll('rt')].map((rt) => word.top - rt.getBoundingClientRect().top)
     );
     const { width, height } = tip.getBoundingClientRect();
-    const above = word.top - furigana - height;
-    const flip = word.bottom + height > window.innerHeight && above >= 0;
     const margin = 8;
-    const left = Math.min(word.left - box.left, box.width - width - margin);
-    tip.style.left = `${Math.max(margin, left)}px`;
-    tip.style.top = `${(flip ? above : word.bottom) - box.top}px`;
+    if (word.left - box.left + width + margin <= box.width) {
+      tip.removeAttribute('data-align');
+    } else if (word.right - box.left - width >= margin) {
+      tip.dataset.align = 'anchor-end';
+    } else {
+      tip.dataset.align = 'box-end';
+    }
+    if (word.bottom + height > window.innerHeight && word.top - furigana - height >= 0) {
+      tip.dataset.flip = 'above';
+    }
   }
 
   /** Marks a level-up without blocking: the note and sparks take no input and clear themselves. */
@@ -2432,23 +2501,9 @@ export class KgPlay extends HTMLElement {
 
   /** Throws sparks out of the level badge. Style rules hide them under reduced motion. */
   #launchSparks() {
-    const { burst, level, section } = this.#n;
-    const from = level.getBoundingClientRect();
-    if (from.width === 0) return;
-    const box = section.getBoundingClientRect();
-    const sparks = Array.from({ length: SPARK_COUNT }, (_, index) => {
-      const angle = (index / SPARK_COUNT) * 2 * Math.PI;
-      const reach = 2.5 + (index % 4) * 1.25;
-      const spark = this.#el('i');
-      spark.style.left = `${from.left + from.width / 2 - box.left}px`;
-      spark.style.top = `${from.top + from.height / 2 - box.top}px`;
-      spark.style.setProperty('--x', `${(Math.cos(angle) * reach).toFixed(2)}em`);
-      // Sparks fall a little as they spread.
-      spark.style.setProperty('--y', `${(Math.sin(angle) * reach + 1.5).toFixed(2)}em`);
-      spark.style.setProperty('--wait', `${(index % 5) * 40}ms`);
-      return spark;
-    });
-    burst.replaceChildren(...sparks);
+    const { burst, level } = this.#n;
+    if (level.getClientRects().length === 0) return;
+    burst.replaceChildren(...Array.from({ length: SPARK_COUNT }, () => this.#el('i')));
     burst.hidden = false;
   }
 
@@ -2459,10 +2514,11 @@ export class KgPlay extends HTMLElement {
     // A tab stop only on a finished item, so Tab still goes straight to the input on an open one.
     n.level.tabIndex = this.#phase === 'complete' && !this.#advancing ? 0 : -1;
     if (level) {
-      const percent = level.level >= MAX_LEVEL ? 100 : (Number(level.level_progress_bps) || 0) / 100;
+      const bps = level.level >= MAX_LEVEL ? 10000 : Math.max(0, Math.min(10000, Number(level.level_progress_bps) || 0));
+      const percent = bps / 100;
       const notes = levelNotes(level);
       n.levelText.textContent = `Lv ${level.level}`;
-      n.levelFill.style.width = `${percent}%`;
+      n.levelBar.value = bps;
       n.level.setAttribute('aria-valuenow', String(Math.floor(percent)));
       n.level.setAttribute('aria-valuetext', [`Level ${level.level}`, ...notes].join('. '));
       this.#tipNotes.set(n.level, notes);
