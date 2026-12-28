@@ -199,6 +199,7 @@ struct LpLapseState {
 #[derive(Default, Clone)]
 struct ProfilePedagogy {
     introduced_lps: BTreeSet<String>,
+    first_introduced_ms_by_lp: BTreeMap<String, i64>,
     last_graded_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
     lapse_state: BTreeMap<String, LpLapseState>,
     last_served_seq_by_lp: BTreeMap<String, u64>,
@@ -250,8 +251,16 @@ impl ProfilePedagogy {
         state.backoff_active = true;
     }
 
-    fn record_completed(&mut self, turn: &ActivePedagogyTurn, tick: ScheduleClockTick) {
+    fn record_completed(
+        &mut self,
+        turn: &ActivePedagogyTurn,
+        tick: ScheduleClockTick,
+        server_timestamp_ms: i64,
+    ) {
         self.introduced_lps.insert(turn.target_lp.clone());
+        self.first_introduced_ms_by_lp
+            .entry(turn.target_lp.clone())
+            .or_insert(server_timestamp_ms);
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         if turn.error_lps.contains(&turn.target_lp) {
@@ -272,12 +281,20 @@ impl ProfilePedagogy {
         }
     }
 
-    fn record_given_up(&mut self, turn: &ActivePedagogyTurn, tick: ScheduleClockTick) {
+    fn record_given_up(
+        &mut self,
+        turn: &ActivePedagogyTurn,
+        tick: ScheduleClockTick,
+        server_timestamp_ms: i64,
+    ) {
         if turn.in_teach_card {
             // Learner abandoned before entering practice; keep LP eligible for full Teach.
             return;
         }
         self.introduced_lps.insert(turn.target_lp.clone());
+        self.first_introduced_ms_by_lp
+            .entry(turn.target_lp.clone())
+            .or_insert(server_timestamp_ms);
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         self.record_failure(&turn.target_lp);
@@ -1475,7 +1492,8 @@ impl CoreSessionEngine {
                         if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
                             && turn.srs_update_eligible
                         {
-                            snap.pedagogy.record_completed(&turn, tick);
+                            snap.pedagogy
+                                .record_completed(&turn, tick, ev.server_timestamp_ms);
                         }
                         let score_delta = snap
                             .score_turns_by_session
@@ -1526,7 +1544,8 @@ impl CoreSessionEngine {
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
                         && turn.srs_update_eligible
                     {
-                        snap.pedagogy.record_given_up(&turn, tick);
+                        snap.pedagogy
+                            .record_given_up(&turn, tick, ev.server_timestamp_ms);
                     }
                     snap.score_turns_by_session.remove(sid);
                     if let Some(deal) = snap.active_deal_by_session.remove(sid) {
@@ -1766,7 +1785,7 @@ impl CoreSessionEngine {
         let dual = &snap.replayed_dual.dual;
         let prod = dual.production().records();
         let vocab = dual.standalone_records();
-        if prod.is_empty() && vocab.is_empty() {
+        if prod.is_empty() && vocab.is_empty() && snap.pedagogy.introduced_lps.is_empty() {
             return (None, None);
         }
 
@@ -1783,6 +1802,19 @@ impl CoreSessionEngine {
             }
             let ms = eligible.as_millis_saturating();
             earliest_ms = Some(earliest_ms.map_or(ms, |cur| cur.min(ms)));
+        }
+
+        for lp_id in &snap.pedagogy.introduced_lps {
+            if prod.contains_key(lp_id.as_str()) || !self.catalog_anchors.contains(lp_id.as_str()) {
+                continue;
+            }
+            if let Some(cd) = snap.pedagogy.cooldown_ready_tick(lp_id) {
+                if now >= cd {
+                    return (None, None);
+                }
+                let ms = cd.as_millis_saturating();
+                earliest_ms = Some(earliest_ms.map_or(ms, |cur| cur.min(ms)));
+            }
         }
 
         for rec in vocab.values() {
@@ -1817,8 +1849,12 @@ impl CoreSessionEngine {
         let debt_budget =
             self.combined_debt_budget(&snap.replayed_dual.dual, now, mode, daily_new_boost_today);
         let damping = self.selector_config.debt.evaluate(&debt_budget);
-        let new_introduced_today =
-            self.combined_new_introduced_today(&snap.replayed_dual, &self.catalog_anchors, today);
+        let new_introduced_today = self.combined_new_introduced_today(
+            &snap.replayed_dual,
+            &snap.pedagogy,
+            &self.catalog_anchors,
+            today,
+        );
         let daily_new_cap = damping.new_cap;
         let daily_new_cap_reached = new_introduced_today >= daily_new_cap;
         let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
@@ -1837,6 +1873,7 @@ impl CoreSessionEngine {
     fn combined_new_introduced_today(
         &self,
         replayed: &ReplayedDualState,
+        pedagogy: &ProfilePedagogy,
         catalog_anchors: &BTreeSet<String>,
         today: i64,
     ) -> u32 {
@@ -1852,6 +1889,7 @@ impl CoreSessionEngine {
             .prod_first_seen_ms
             .iter()
             .chain(replayed.vocab_first_seen_ms.iter())
+            .chain(pedagogy.first_introduced_ms_by_lp.iter())
         {
             let key = lp_id.as_str();
             if in_scope(key) {
@@ -2032,8 +2070,12 @@ impl CoreSessionEngine {
 
         let debt_budget =
             self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
-        let new_introduced_today =
-            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
+        let new_introduced_today = self.combined_new_introduced_today(
+            replayed_dual,
+            pedagogy,
+            &self.catalog_anchors,
+            today,
+        );
 
         let selection = select_action(
             &self.scheduler,
@@ -2107,6 +2149,44 @@ impl CoreSessionEngine {
                         true,
                         false,
                     )
+                } else if reason == ConsolidationReason::ExposureOnlyWhilePaused
+                    && !pedagogy.introduced_lps.is_empty()
+                {
+                    let taught_candidate = self
+                        .anchor_order
+                        .iter()
+                        .filter(|(cand_lp, _)| {
+                            pedagogy.introduced_lps.contains(cand_lp.as_str())
+                                && ingestor.record(cand_lp.as_str()).is_none()
+                                && self.has_eligible_pack_sentence_for_lp(
+                                    cand_lp.as_str(),
+                                    &known_lps,
+                                    false,
+                                )
+                        })
+                        .min_by_key(|(cand_lp, rot_idx)| {
+                            (pedagogy.last_served_lp(cand_lp.as_str()), *rot_idx)
+                        })
+                        .map(|(cand_lp, _)| cand_lp.clone());
+                    if let Some(taught_lp) = taught_candidate {
+                        (
+                            Some(taught_lp),
+                            false,
+                            SelectionReason::EarlyConsolidation,
+                            Some(ConsolidationReason::CooldownRefresh),
+                            false,
+                            true,
+                        )
+                    } else {
+                        (
+                            Some(lp_id),
+                            false,
+                            SelectionReason::EarlyConsolidation,
+                            Some(reason),
+                            srs_update_eligible,
+                            stop_cue,
+                        )
+                    }
                 } else {
                     (
                         Some(lp_id),
@@ -2265,8 +2345,12 @@ impl CoreSessionEngine {
 
         let debt_budget =
             self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
-        let new_introduced_today =
-            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
+        let new_introduced_today = self.combined_new_introduced_today(
+            replayed_dual,
+            &snap.pedagogy,
+            &self.catalog_anchors,
+            today,
+        );
 
         let selection = select_action(
             &self.scheduler,
@@ -2570,8 +2654,12 @@ impl CoreSessionEngine {
 
         let combined_debt_budget =
             self.combined_debt_budget(dual, now, mode, snap.daily_new_boost_for_day(today));
-        let combined_new_introduced_today =
-            self.combined_new_introduced_today(replayed_dual, &self.catalog_anchors, today);
+        let combined_new_introduced_today = self.combined_new_introduced_today(
+            replayed_dual,
+            &snap.pedagogy,
+            &self.catalog_anchors,
+            today,
+        );
         let damping = self.selector_config.debt.evaluate(&combined_debt_budget);
         let intake_paused = damping.new_cap == 0 || damping.backlog_recovery;
 
@@ -4756,8 +4844,12 @@ impl CoreSessionEngine {
         let debt_budget =
             self.combined_debt_budget(dual, now, SessionMode::Practice, daily_new_boost_today);
         let damping = self.selector_config.debt.evaluate(&debt_budget);
-        let new_introduced_today =
-            self.combined_new_introduced_today(&snap.replayed_dual, &self.catalog_anchors, today);
+        let new_introduced_today = self.combined_new_introduced_today(
+            &snap.replayed_dual,
+            &snap.pedagogy,
+            &self.catalog_anchors,
+            today,
+        );
 
         let due_production = ingestor
             .records()

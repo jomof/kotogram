@@ -4870,3 +4870,295 @@ fn pack_replay_prefix_cache_matches_fresh_rebuild_across_ineligible_early_consol
         );
     }
 }
+
+#[test]
+fn pack_inline_teach_completions_count_toward_daily_new_cap_and_consolidate_without_double_count() {
+    let pack = synthetic_multi_lp_pack_json(8, 0, &[]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("teach_cap.redb");
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("teach-cap-user");
+
+    let syllables = [
+        "ぱ", "ぴ", "ぷ", "ぺ", "ぽ", "ば", "び", "ぶ", "べ", "ぼ", "ま", "み", "む", "め", "も",
+        "な", "に", "ぬ", "ね", "の",
+    ];
+    let token_for =
+        |i: usize| -> String { format!("{}{}", syllables[i % 20], syllables[(i * 7 + 3) % 20]) };
+
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+    let mut taught_indices = Vec::new();
+
+    // Complete 5 brand-new sentence Teach cards inline (straight from the Teach card,
+    // without waiting 120s for unscaffolded Review). Each completion must increment
+    // `new_introduced_today` so the daily cap of 5 takes effect immediately.
+    for step in 0..5 {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(t0 + (step as i64) * 5_000),
+        );
+        let next = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1"
+            }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(next["deal_mode"], "teach");
+        assert_eq!(next["pacing"]["new_introduced_today"], step);
+        assert_eq!(next["pacing"]["daily_new_cap"], 5);
+        assert_eq!(next["pacing"]["daily_new_cap_reached"], false);
+        assert_eq!(next["pacing"]["early_consolidation"], false);
+        rev = next["session_rev"].as_u64().unwrap();
+
+        let idx: usize = next["prompt"]["prompt"]
+            .as_str()
+            .unwrap()
+            .strip_prefix("PROMPT_M")
+            .unwrap()
+            .parse()
+            .unwrap();
+        taught_indices.push(idx);
+
+        // Single-shot inline Teach submission (matches web/kg-play.js).
+        let done = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": token_for(idx)
+            }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(done["completed"], true);
+        rev = done["session_rev"].as_u64().unwrap();
+    }
+
+    // Turn 6 at t0 + 25s (inside the 120s Teach cooldown): daily cap 5/5 must fire
+    // EarlyConsolidation on one of the 5 already-taught LPs in Practice mode rather than
+    // dealing a 6th Teach card, and report next_due_in_ms for the upcoming cooldown review.
+    let d_cap = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0 + 25_000),
+    )
+    .with_admin_inspector(true);
+    let ec_next = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(ec_next["deal_mode"], "practice");
+    assert_eq!(ec_next["pacing"]["early_consolidation"], true);
+    assert_eq!(ec_next["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(ec_next["pacing"]["new_introduced_today"], 5);
+    assert_eq!(ec_next["pacing"]["daily_new_cap"], 5);
+    let next_due_in_ms = ec_next["pacing"]["next_due_in_ms"].as_i64().unwrap();
+    assert!(
+        next_due_in_ms > 0 && next_due_in_ms <= 120_000,
+        "expected next_due_in_ms in (0, 120_000], got {next_due_in_ms}"
+    );
+    let ec_idx: usize = ec_next["prompt"]["prompt"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("PROMPT_M")
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(
+        taught_indices.contains(&ec_idx),
+        "consolidation turn must revisit an already-taught LP, got PROMPT_M{ec_idx}"
+    );
+    rev = ec_next["session_rev"].as_u64().unwrap();
+
+    let insp = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(insp["selection"]["reason"], "EarlyConsolidation");
+    assert_eq!(
+        insp["selection"]["early_consolidation_reason"],
+        "cooldown_refresh"
+    );
+    assert_eq!(insp["selection"]["srs_update_eligible"], false);
+    assert_eq!(insp["selection"]["stop_cue"], true);
+    assert_eq!(insp["daily_budget"]["new_introduced_today"], 5);
+
+    // Completing the cooldown consolidation turn must not create an FSRS record or alter cap.
+    let ec_done = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": token_for(ec_idx)
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(ec_done["completed"], true);
+    rev = ec_done["session_rev"].as_u64().unwrap();
+
+    // Boosting the daily limit by +5 immediately unlocks Teach #6.
+    let boost = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_PROFILE_BOOST_DAILY_NEW,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "delta": 5
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(boost["daily_new_cap"], 10);
+    assert_eq!(boost["new_introduced_today"], 5);
+    assert_eq!(boost["pacing"]["daily_new_cap_reached"], false);
+    rev = boost["session_rev"].as_u64().unwrap();
+
+    let sixth = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(sixth["deal_mode"], "teach");
+    assert_eq!(sixth["pacing"]["early_consolidation"], false);
+    let sixth_idx: usize = sixth["prompt"]["prompt"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("PROMPT_M")
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(!taught_indices.contains(&sixth_idx));
+    rev = sixth["session_rev"].as_u64().unwrap();
+
+    let sixth_done = rpc(
+        &d_cap,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": token_for(sixth_idx)
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(sixth_done["completed"], true);
+    rev = sixth_done["session_rev"].as_u64().unwrap();
+
+    // Next day (t0 + 24h): the 6 taught LPs take their first unscaffolded Review and enter FSRS,
+    // but must NOT double-count against day 1's `new_introduced_today` (stays 0 on day 1).
+    let d_next_day = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0 + 86_400_000),
+    )
+    .with_admin_inspector(true);
+    let rev_next = rpc(
+        &d_next_day,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(rev_next["deal_mode"], "review");
+    let rev_idx: usize = rev_next["prompt"]["prompt"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("PROMPT_M")
+        .unwrap()
+        .parse()
+        .unwrap();
+    rev = rev_next["session_rev"].as_u64().unwrap();
+    let rev_done = rpc(
+        &d_next_day,
+        &auth,
+        rpc_id,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": token_for(rev_idx)
+        }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(rev_done["completed"], true);
+
+    let insp_day1 = rpc(
+        &d_next_day,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_day1["counts"]["tracked_production"], 1);
+    assert_eq!(
+        insp_day1["daily_budget"]["new_introduced_today"], 0,
+        "first unscaffolded Review on day 1 must not double-count LP introduced on day 0"
+    );
+}
