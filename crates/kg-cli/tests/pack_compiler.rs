@@ -1980,3 +1980,276 @@ fn build_pack_vocab_guards_homophone_same_slug_missing_dict_extended_jp_and_raw_
         "expected raw prose hash mismatch, got {stderr:?}"
     );
 }
+
+#[test]
+fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let out_path = tmp.path().join("pack.json");
+
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let raw_bytes = fs::read(&out_path).expect("read compiled pack");
+    let pack_doc: Value = serde_json::from_slice(&raw_bytes).expect("parse pack JSON");
+    let items = pack_doc["items"].as_array().expect("items array");
+
+    struct PromptGateMeta<'a> {
+        target_lp: &'a str,
+        support_lps: Vec<String>,
+        prereq_lps: Vec<String>,
+        answer: String,
+    }
+    let mut meta_by_prompt: BTreeMap<String, PromptGateMeta<'_>> = BTreeMap::new();
+    let mut item_by_id: BTreeMap<String, &Value> = BTreeMap::new();
+    for item in items {
+        let id = item["id"].as_str().unwrap().to_owned();
+        let target_lp = item["target_lp"].as_str().unwrap();
+        let answer = item["answer"].as_str().unwrap().to_owned();
+        let prompt = item["prompt"].as_str().unwrap().to_owned();
+        let sup: Vec<String> = item
+            .get("support_lps")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+            .unwrap_or_default();
+        let pre: Vec<String> = item
+            .get("prereq_lps")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+            .unwrap_or_default();
+
+        assert!(
+            !sup.iter().any(|lp| lp == target_lp),
+            "{id} self-blocked in support_lps"
+        );
+        assert!(
+            !pre.iter().any(|lp| lp == target_lp),
+            "{id} self-blocked in prereq_lps"
+        );
+        let mut sorted_sup = sup.clone();
+        sorted_sup.sort();
+        sorted_sup.dedup();
+        assert_eq!(sup, sorted_sup, "{id} support_lps not sorted/deduped");
+        let mut sorted_pre = pre.clone();
+        sorted_pre.sort();
+        sorted_pre.dedup();
+        assert_eq!(pre, sorted_pre, "{id} prereq_lps not sorted/deduped");
+
+        item_by_id.insert(id.clone(), item);
+        meta_by_prompt.entry(prompt).or_insert(PromptGateMeta {
+            target_lp,
+            support_lps: sup,
+            prereq_lps: pre,
+            answer,
+        });
+    }
+
+    // Specific regression assertions on compiled 19-pack items.
+    assert!(item_by_id["st:disc.konnichiwa/intro"]
+        .get("support_lps")
+        .is_none());
+    assert_eq!(
+        item_by_id["st:disc.konnichiwa/probe"]["support_lps"],
+        json!(["lp:lex.sensei"])
+    );
+    assert_eq!(
+        item_by_id["st:disc.arigatou-gozaimasu/delayed_2"]["support_lps"],
+        json!(["lp:lex.itsumo.always"])
+    );
+    assert_eq!(
+        item_by_id["st:lex.sensei/probe"]["support_lps"],
+        json!([
+            "lp:gram.wa.topic",
+            "lp:lex.kaeru.go-home",
+            "lp:morph.polite-nonpast.godan",
+            "lp:morph.polite-past.mashita"
+        ])
+    );
+
+    // Simulate a 30-turn Day-1 session with realistic per-turn pacing and verify zero untaught support/prereqs.
+    let db_path = tmp.path().join("day1-30turns.redb");
+    let auth = kg_rpc::AuthContext::new("track-a-day1");
+    let base_engine = kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&raw_bytes)
+        .expect("load compiled pack in CoreSessionEngine");
+    let t0 = 1_700_000_000_000i64;
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+    let mut known_lps: BTreeSet<String> = BTreeSet::new();
+    let mut saw_vocab_drill = false;
+    let call_at = |ts: i64, method: &str, params: Value, rpc_id: &mut u64| -> Value {
+        let store = kg_store::RedbEventStore::open(&db_path).expect("open redb");
+        let dispatcher =
+            kg_rpc::RpcDispatcher::new(store, base_engine.clone(), kg_rpc::FixedClock::new(ts));
+        let resp = dispatcher.handle_request(
+            &auth,
+            kg_rpc::JsonRpcRequest {
+                jsonrpc: kg_rpc::JSONRPC_VERSION.to_owned(),
+                id: Some(json!(*rpc_id)),
+                method: method.to_owned(),
+                params: Some(params),
+            },
+        );
+        *rpc_id += 1;
+        resp.result.expect("RPC result")
+    };
+
+    for turn in 0..30 {
+        let ts = t0 + (turn as i64) * 300_000;
+        let next = call_at(
+            ts,
+            kg_rpc::METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1"
+            }),
+            &mut rpc_id,
+        );
+        rev += 1;
+        let serialized = serde_json::to_string(&next).unwrap();
+        assert!(
+            !serialized.contains("support_lps") && !serialized.contains("prereq_lps"),
+            "pre-close leak on turn {turn}: {serialized}"
+        );
+
+        let channel = next["activity_channel"].as_str().unwrap();
+        if channel == "vocab_standalone" {
+            saw_vocab_drill = true;
+            let cue = next["prompt"]["cue_code"].as_str().unwrap();
+            let vocab_item = pack_doc["vocab_items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|v| v["prompt_token"] == cue)
+                .expect("matching vocab item");
+            let v_lp = vocab_item["lp_id"].as_str().unwrap();
+            assert!(
+                known_lps.contains(v_lp),
+                "vocab drill dealt unintroduced LP {v_lp} on turn {turn}"
+            );
+            let ans = vocab_item["canonical_display"].as_str().unwrap();
+            let sub = call_at(
+                ts + 1_000,
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": ans
+                }),
+                &mut rpc_id,
+            );
+            rev += 1;
+            assert_eq!(sub["completed"], true);
+            continue;
+        }
+
+        assert_eq!(channel, "sentence_production");
+        let deal_mode = next["deal_mode"].as_str().unwrap();
+        if turn == 0 {
+            assert_eq!(deal_mode, "teach", "Day-1 Turn 1 must start on Teach");
+        }
+        if deal_mode == "teach" {
+            let prac = call_at(
+                ts + 1_000,
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1"
+                }),
+                &mut rpc_id,
+            );
+            rev += 1;
+            let p_ser = serde_json::to_string(&prac).unwrap();
+            assert!(!p_ser.contains("support_lps") && !p_ser.contains("prereq_lps"));
+            let prompt_str = prac["prompt"]["prompt"].as_str().unwrap();
+            let meta = meta_by_prompt
+                .get(prompt_str)
+                .unwrap_or_else(|| panic!("unknown prompt {prompt_str:?}"));
+            for dep in &meta.support_lps {
+                assert!(
+                    known_lps.contains(dep),
+                    "turn {turn} ({}) required untaught support_lp {dep}",
+                    meta.target_lp
+                );
+            }
+            for dep in &meta.prereq_lps {
+                assert!(
+                    known_lps.contains(dep),
+                    "turn {turn} ({}) required untaught prereq_lp {dep}",
+                    meta.target_lp
+                );
+            }
+            let close = call_at(
+                ts + 2_000,
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": meta.answer
+                }),
+                &mut rpc_id,
+            );
+            rev += 1;
+            assert_eq!(close["completed"], true);
+            for ev in close["closure_evidence"].as_array().unwrap() {
+                if ev["kind"] != "exposed_only" {
+                    known_lps.insert(ev["lp_id"].as_str().unwrap().to_owned());
+                }
+            }
+            known_lps.insert(meta.target_lp.to_owned());
+        } else {
+            let prompt_str = next["prompt"]["prompt"].as_str().unwrap();
+            let meta = meta_by_prompt
+                .get(prompt_str)
+                .unwrap_or_else(|| panic!("unknown prompt {prompt_str:?}"));
+            for dep in &meta.support_lps {
+                assert!(
+                    known_lps.contains(dep),
+                    "turn {turn} review/practice ({}) required untaught support_lp {dep}",
+                    meta.target_lp
+                );
+            }
+            let close = call_at(
+                ts + 2_000,
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": meta.answer
+                }),
+                &mut rpc_id,
+            );
+            rev += 1;
+            assert_eq!(close["completed"], true);
+            for ev in close["closure_evidence"].as_array().unwrap() {
+                if ev["kind"] != "exposed_only" {
+                    known_lps.insert(ev["lp_id"].as_str().unwrap().to_owned());
+                }
+            }
+            known_lps.insert(meta.target_lp.to_owned());
+        }
+    }
+    assert!(
+        saw_vocab_drill,
+        "expected standalone vocab drill to interleave cleanly during 30-turn Day-1 session"
+    );
+}

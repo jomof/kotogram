@@ -175,6 +175,8 @@ struct PackItemMeta {
     example_parts: TeachExampleParts,
     prompt: String,
     support: Vec<String>,
+    support_lps: Vec<String>,
+    prereq_lps: Vec<String>,
     hint: String,
     answer: String,
 }
@@ -587,6 +589,8 @@ impl CoreSessionEngine {
                     example_parts: item.example_parts,
                     prompt: item.prompt,
                     support: item.support,
+                    support_lps: item.support_lps,
+                    prereq_lps: item.prereq_lps,
                     hint: item.hint,
                     answer: item.answer,
                 },
@@ -1133,18 +1137,77 @@ impl CoreSessionEngine {
         pedagogy
     }
 
+    fn compute_known_lps(
+        pedagogy: &ProfilePedagogy,
+        ingestor: &EvidenceIngestor,
+    ) -> BTreeSet<String> {
+        let mut known = pedagogy.introduced_lps.clone();
+        known.extend(ingestor.records().keys().cloned());
+        known
+    }
+
+    fn is_pack_prompt_eligible(
+        &self,
+        prompt_id: &str,
+        known_lps: &BTreeSet<String>,
+        check_prereqs: bool,
+    ) -> bool {
+        let Some(meta) = self.pack_meta.get(prompt_id) else {
+            return false;
+        };
+        if !meta
+            .support_lps
+            .iter()
+            .all(|lp| known_lps.contains(lp.as_str()))
+        {
+            return false;
+        }
+        if check_prereqs
+            && !meta
+                .prereq_lps
+                .iter()
+                .all(|lp| known_lps.contains(lp.as_str()))
+        {
+            return false;
+        }
+        true
+    }
+
+    fn has_eligible_pack_sentence_for_lp(
+        &self,
+        lp_id: &str,
+        known_lps: &BTreeSet<String>,
+        check_prereqs: bool,
+    ) -> bool {
+        self.catalog().prompts.iter().any(|p| {
+            p.anchor_lp.as_str() == lp_id
+                && self.is_pack_prompt_eligible(p.prompt_id.as_str(), known_lps, check_prereqs)
+        })
+    }
+
+    fn has_any_eligible_pack_sentence(&self, events: &[StoredEvent]) -> bool {
+        let replayed_dual = self.replay_dual_scheduler(events);
+        let pedagogy = self.replay_profile_pedagogy(events);
+        let known_lps = Self::compute_known_lps(&pedagogy, replayed_dual.dual.production());
+        self.catalog().prompts.iter().any(|p| {
+            let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
+            self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+        })
+    }
+
     fn select_next_pack_prompt(
         &self,
         events: &[StoredEvent],
         mode: SessionMode,
         server_timestamp_ms: i64,
-    ) -> Result<(usize, DealMode), EngineError> {
+    ) -> Result<Option<(usize, DealMode)>, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
         let replayed_dual = self.replay_dual_scheduler(events);
         let dual = &replayed_dual.dual;
         let ingestor = dual.production();
         let pedagogy = self.replay_profile_pedagogy(events);
+        let known_lps = Self::compute_known_lps(&pedagogy, ingestor);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let shift = (self.seed.value() % (len as u64)) as usize;
@@ -1158,9 +1221,20 @@ impl CoreSessionEngine {
             }
         }
 
+        let eligible_prompt_count = catalog
+            .prompts
+            .iter()
+            .filter(|p| {
+                let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
+                self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+            })
+            .count();
+
         let mut active_lps = Vec::new();
         for (lp_id, rec) in ingestor.records() {
-            if !catalog_anchors.contains(lp_id.as_str()) {
+            if !catalog_anchors.contains(lp_id.as_str())
+                || !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, false)
+            {
                 continue;
             }
             let next_eligible_at = pedagogy
@@ -1183,21 +1257,29 @@ impl CoreSessionEngine {
             if ingestor.record(lp_id).is_some() {
                 continue;
             }
-            let last_served = pedagogy.last_served_lp(lp_id);
             let is_introduced = pedagogy.introduced_lps.contains(lp_id);
+            let check_prereqs = !known_lps.contains(lp_id);
+            if !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, check_prereqs) {
+                continue;
+            }
             if is_introduced
                 && let Some(ready_at) = pedagogy.cooldown_ready_tick(lp_id)
                 && now >= ready_at
             {
-                let key = (ready_at, last_served, rot_idx);
+                let key = (ready_at, pedagogy.last_served_lp(lp_id), rot_idx);
                 if earliest_teach_only_due
                     .as_ref()
                     .is_none_or(|cur| key < (cur.0, cur.1, cur.2))
                 {
-                    earliest_teach_only_due =
-                        Some((ready_at, last_served, rot_idx, lp_id.to_owned()));
+                    earliest_teach_only_due = Some((
+                        ready_at,
+                        pedagogy.last_served_lp(lp_id),
+                        rot_idx,
+                        lp_id.to_owned(),
+                    ));
                 }
             }
+            let last_served = pedagogy.last_served_lp(lp_id);
             let base_utility = if is_introduced { 0.25 } else { 1.0 };
             let raw_utility = base_utility / (1.0 + (last_served as f64));
             let utility = if is_introduced {
@@ -1223,7 +1305,7 @@ impl CoreSessionEngine {
             &self.selector_config,
             &kg_schedule::SelectionInput {
                 now,
-                approved_content_count: len,
+                approved_content_count: eligible_prompt_count,
                 active_lps: &active_lps,
                 eligible_new_lps: &eligible_new_lps,
                 debt_budget,
@@ -1250,6 +1332,10 @@ impl CoreSessionEngine {
                     let fallback = anchor_order
                         .iter()
                         .copied()
+                        .filter(|&(lp_id, _)| {
+                            let check_prereqs = !known_lps.contains(lp_id);
+                            self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, check_prereqs)
+                        })
                         .min_by_key(|&(lp_id, rot_idx)| {
                             let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
                             (unseen_rank, pedagogy.last_served_lp(lp_id), rot_idx)
@@ -1260,27 +1346,13 @@ impl CoreSessionEngine {
             }
         };
 
-        let idx = if let Some(ref lp_id) = chosen_lp {
-            catalog
-                .prompts
-                .iter()
-                .enumerate()
-                .filter(|(_, p)| p.anchor_lp.as_str() == lp_id)
-                .min_by_key(|(i, p)| {
-                    (
-                        pedagogy.last_served_prompt(p.prompt_id.as_str()),
-                        (i + len - shift) % len,
-                    )
-                })
-                .map(|(i, _)| i)
-                .unwrap_or(0)
-        } else {
-            0
+        let Some(ref lp_id) = chosen_lp else {
+            return Ok(None);
         };
 
-        let target_lp = catalog.prompts[idx].anchor_lp.as_str();
-        let deal_mode = if !pedagogy.introduced_lps.contains(target_lp)
-            || pedagogy.is_pending_reteach(target_lp)
+        let check_prereqs = !known_lps.contains(lp_id.as_str());
+        let deal_mode = if !pedagogy.introduced_lps.contains(lp_id.as_str())
+            || pedagogy.is_pending_reteach(lp_id.as_str())
         {
             DealMode::Teach
         } else if is_due || mode == SessionMode::Review {
@@ -1289,7 +1361,33 @@ impl CoreSessionEngine {
             DealMode::Practice
         };
 
-        Ok((idx, deal_mode))
+        let Some((idx, _)) = catalog
+            .prompts
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| {
+                p.anchor_lp.as_str() == lp_id
+                    && self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+            })
+            .min_by_key(|(i, p)| {
+                let pid = p.prompt_id.as_str();
+                let is_intro = pid.ends_with("/intro");
+                let role_rank = if deal_mode == DealMode::Teach {
+                    u8::from(!is_intro)
+                } else {
+                    u8::from(is_intro)
+                };
+                (
+                    role_rank,
+                    pedagogy.last_served_prompt(pid),
+                    (i + len - shift) % len,
+                )
+            })
+        else {
+            return Ok(None);
+        };
+
+        Ok(Some((idx, deal_mode)))
     }
 
     fn select_next_prompt_index(
@@ -1599,7 +1697,11 @@ impl CoreSessionEngine {
         }
 
         let eligible = self.vocab_catalog.eligible_items();
-        let sentence_available = !self.catalog().is_empty();
+        let sentence_available = if self.is_pack_backed() {
+            self.has_any_eligible_pack_sentence(events)
+        } else {
+            !self.catalog().is_empty()
+        };
         if eligible.is_empty() {
             return Ok(
                 if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
@@ -2190,7 +2292,41 @@ impl CoreSessionEngine {
                 }
 
                 let (mut chosen_idx, mut deal_mode) = if self.is_pack_backed() {
-                    self.select_next_pack_prompt(events, *mode, server_timestamp_ms)?
+                    match self.select_next_pack_prompt(events, *mode, server_timestamp_ms)? {
+                        Some(choice) => choice,
+                        None => {
+                            let out_events = if existing.is_some() {
+                                vec![LearnerEventPayload::PreviewCommand {
+                                    session_id: session_id.clone(),
+                                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                                    action: CORE_CORPUS_MISCONFIG_ACTION.to_owned(),
+                                    argument: None,
+                                }]
+                            } else {
+                                vec![LearnerEventPayload::SessionStarted {
+                                    session_id: session_id.clone(),
+                                    content_edition: edition_str.clone(),
+                                }]
+                            };
+                            let view = json!({
+                                "session_id": session_id,
+                                "session_rev": next_session_rev,
+                                "mode": mode,
+                                "activity_mode": effective_mode,
+                                "activity_channel": EvidenceChannel::SentenceProduction,
+                                "content_edition": edition_str,
+                                "symbolic_fixture": self.is_all_symbolic(),
+                                "rubric_points": 0,
+                                "status": "no_approved_content",
+                                "prompt": null,
+                            });
+                            return Ok(EngineOutput {
+                                content_edition: edition_str,
+                                events: out_events,
+                                view,
+                            });
+                        }
+                    }
                 } else {
                     (
                         self.select_next_prompt_index(

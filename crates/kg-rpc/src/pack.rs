@@ -138,6 +138,10 @@ pub struct PreviewPackItem {
     pub example_parts: TeachExampleParts,
     pub prompt: String,
     pub support: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub support_lps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prereq_lps: Vec<String>,
     pub hint: String,
     pub answer: String,
     pub lattice: RealizationLattice,
@@ -221,6 +225,14 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         validate_non_empty_clean(&item.answer)?;
         for entry in &item.support {
             validate_non_empty_clean(entry)?;
+        }
+        for entry in &item.support_lps {
+            validate_non_empty_clean(entry)?;
+            LpId::new(entry).map_err(|_| PackLoadError::InvalidField)?;
+        }
+        for entry in &item.prereq_lps {
+            validate_non_empty_clean(entry)?;
+            LpId::new(entry).map_err(|_| PackLoadError::InvalidField)?;
         }
         validate_lattice(&item.lattice)?;
     }

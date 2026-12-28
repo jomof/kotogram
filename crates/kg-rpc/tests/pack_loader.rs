@@ -35,6 +35,8 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "expected_token",
     "expected_tokens",
     "lattice_id",
+    "support_lps",
+    "prereq_lps",
 ];
 
 fn assert_no_forbidden_keys(value: &Value, label: &str) {
@@ -2459,4 +2461,396 @@ fn nb1_easy_vocab_farming_cannot_dilute_track_p_lapse_spike() {
         ),
         "expected already-introduced LP, got {next}"
     );
+}
+
+fn make_gated_item(
+    id: &str,
+    target_lp: &str,
+    prompt: &str,
+    token: &str,
+    support_lps: &[&str],
+    prereq_lps: &[&str],
+) -> Value {
+    json!({
+        "id": id,
+        "target_lp": target_lp,
+        "explanation": format!("EXP_{id}"),
+        "example": format!("EX_{id}"),
+        "prompt": prompt,
+        "support": [],
+        "support_lps": support_lps,
+        "prereq_lps": prereq_lps,
+        "hint": format!("HINT_{id}"),
+        "answer": format!("{token}。"),
+        "lattice": {
+            "lattice_id": format!("lat:{id}"),
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [{
+                "id": format!("slot:{id}"),
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": format!("r:{id}"),
+                    "accepted_surfaces": [token],
+                    "canonical_display": token,
+                    "probed_lps": [target_lp]
+                }]
+            }],
+            "ordering": [],
+            "lp_bindings": []
+        }
+    })
+}
+
+#[test]
+fn pack_gating_blocks_untaught_support_and_prereqs_without_leaks() {
+    // Backwards compatibility: packs omitting support_lps/prereq_lps still load and serve cleanly.
+    let compat_engine =
+        CoreSessionEngine::from_preview_pack_bytes(&synthetic_pack_bytes()).unwrap();
+    assert!(compat_engine.is_pack_backed());
+
+    // Empty or whitespace-padded LpId in support_lps or prereq_lps must fail with InvalidField.
+    let mut bad_sup = synthetic_pack_json();
+    bad_sup["items"][0]["support_lps"] = json!([" lp:sym.bad "]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_sup).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+    let mut bad_pre = synthetic_pack_json();
+    bad_pre["items"][0]["prereq_lps"] = json!([""]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_pre).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Build pack reproducing playtest items 5, 7, 9:
+    // - lp:disc.konnichiwa/intro (0 support) + /probe (requires lp:lex.sensei)
+    // - lp:disc.arigatou-gozaimasu/intro (0 support) + /delayed_2 (requires lp:lex.itsumo.always, gated by unstaged dep)
+    // - lp:lex.itsumo.always/intro (requires lp:sym.unstaged -> permanently gated)
+    // - lp:lex.kaeru.go-home/intro (0 support)
+    // - lp:morph.polite-past.mashita/intro (0 support)
+    // - lp:gram.wa.topic/intro (0 support)
+    // - lp:lex.sensei/intro (0 support) + /probe (requires kaeru + mashita + wa.topic)
+    let mut pack = synthetic_pack_json();
+    pack["items"] = json!([
+        make_gated_item(
+            "st:disc.konnichiwa/intro",
+            "lp:disc.konnichiwa",
+            "PROMPT_KONNICHIWA_INTRO",
+            "ぱぴ",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:disc.konnichiwa/probe",
+            "lp:disc.konnichiwa",
+            "PROMPT_KONNICHIWA_PROBE_SENSEI",
+            "ぴぷ",
+            &["lp:lex.sensei"],
+            &[]
+        ),
+        make_gated_item(
+            "st:disc.arigatou-gozaimasu/intro",
+            "lp:disc.arigatou-gozaimasu",
+            "PROMPT_ARIGATOU_INTRO",
+            "ぷぺ",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:disc.arigatou-gozaimasu/delayed_2",
+            "lp:disc.arigatou-gozaimasu",
+            "PROMPT_ARIGATOU_DELAYED2_ITSUMO",
+            "ぺぽ",
+            &["lp:lex.itsumo.always"],
+            &[]
+        ),
+        make_gated_item(
+            "st:lex.itsumo.always/intro",
+            "lp:lex.itsumo.always",
+            "PROMPT_ITSUMO_INTRO",
+            "まみ",
+            &["lp:sym.unstaged"],
+            &[]
+        ),
+        make_gated_item(
+            "st:lex.kaeru.go-home/intro",
+            "lp:lex.kaeru.go-home",
+            "PROMPT_KAERU_INTRO",
+            "みむ",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:morph.polite-past.mashita/intro",
+            "lp:morph.polite-past.mashita",
+            "PROMPT_MASHITA_INTRO",
+            "むめ",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:gram.wa.topic/intro",
+            "lp:gram.wa.topic",
+            "PROMPT_WA_INTRO",
+            "めも",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:lex.sensei/intro",
+            "lp:lex.sensei",
+            "PROMPT_SENSEI_INTRO",
+            "ばび",
+            &[],
+            &[]
+        ),
+        make_gated_item(
+            "st:lex.sensei/probe",
+            "lp:lex.sensei",
+            "PROMPT_SENSEI_PROBE",
+            "びぶ",
+            &[
+                "lp:gram.wa.topic",
+                "lp:lex.kaeru.go-home",
+                "lp:morph.polite-past.mashita"
+            ],
+            &[]
+        ),
+        make_gated_item(
+            "st:gram.prereq_only/intro",
+            "lp:gram.prereq_only",
+            "PROMPT_PREREQ_ONLY_INTRO",
+            "ぶべ",
+            &[],
+            &["lp:lex.sensei", "lp:gram.wa.topic"]
+        )
+    ]);
+
+    let token_for_prompt: std::collections::BTreeMap<&str, &str> = [
+        ("PROMPT_KONNICHIWA_INTRO", "ぱぴ"),
+        ("PROMPT_KONNICHIWA_PROBE_SENSEI", "ぴぷ"),
+        ("PROMPT_ARIGATOU_INTRO", "ぷぺ"),
+        ("PROMPT_ARIGATOU_DELAYED2_ITSUMO", "ぺぽ"),
+        ("PROMPT_ITSUMO_INTRO", "まみ"),
+        ("PROMPT_KAERU_INTRO", "みむ"),
+        ("PROMPT_MASHITA_INTRO", "むめ"),
+        ("PROMPT_WA_INTRO", "めも"),
+        ("PROMPT_SENSEI_INTRO", "ばび"),
+        ("PROMPT_SENSEI_PROBE", "びぶ"),
+        ("PROMPT_PREREQ_ONLY_INTRO", "ぶべ"),
+    ]
+    .into_iter()
+    .collect();
+
+    let reqs_for_prompt: std::collections::BTreeMap<&str, (&str, Vec<&str>, Vec<&str>)> = [
+        (
+            "PROMPT_KONNICHIWA_INTRO",
+            ("lp:disc.konnichiwa", vec![], vec![]),
+        ),
+        (
+            "PROMPT_KONNICHIWA_PROBE_SENSEI",
+            ("lp:disc.konnichiwa", vec!["lp:lex.sensei"], vec![]),
+        ),
+        (
+            "PROMPT_ARIGATOU_INTRO",
+            ("lp:disc.arigatou-gozaimasu", vec![], vec![]),
+        ),
+        (
+            "PROMPT_ARIGATOU_DELAYED2_ITSUMO",
+            (
+                "lp:disc.arigatou-gozaimasu",
+                vec!["lp:lex.itsumo.always"],
+                vec![],
+            ),
+        ),
+        (
+            "PROMPT_ITSUMO_INTRO",
+            ("lp:lex.itsumo.always", vec!["lp:sym.unstaged"], vec![]),
+        ),
+        (
+            "PROMPT_KAERU_INTRO",
+            ("lp:lex.kaeru.go-home", vec![], vec![]),
+        ),
+        (
+            "PROMPT_MASHITA_INTRO",
+            ("lp:morph.polite-past.mashita", vec![], vec![]),
+        ),
+        ("PROMPT_WA_INTRO", ("lp:gram.wa.topic", vec![], vec![])),
+        ("PROMPT_SENSEI_INTRO", ("lp:lex.sensei", vec![], vec![])),
+        (
+            "PROMPT_SENSEI_PROBE",
+            (
+                "lp:lex.sensei",
+                vec![
+                    "lp:gram.wa.topic",
+                    "lp:lex.kaeru.go-home",
+                    "lp:morph.polite-past.mashita",
+                ],
+                vec![],
+            ),
+        ),
+        (
+            "PROMPT_PREREQ_ONLY_INTRO",
+            (
+                "lp:gram.prereq_only",
+                vec![],
+                vec!["lp:lex.sensei", "lp:gram.wa.topic"],
+            ),
+        ),
+    ]
+    .into_iter()
+    .collect();
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("gated.redb");
+    let auth = AuthContext::new("gated-learner");
+    let t0 = 1_700_000_000_000i64;
+    let mut rev = 0u64;
+    let mut id = 1u64;
+
+    let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        params["request_id"] = json!(Uuid::new_v4());
+        params["session_rev"] = json!(rev);
+        params["session_id"] = json!("s1");
+        let res = rpc(&d, &auth, id, method, params).result.unwrap();
+        id += 1;
+        rev += 1;
+        res
+    };
+
+    let mut known_lps = std::collections::BTreeSet::<String>::new();
+    let mut dealt_prompts = Vec::new();
+    let mut saw_konnichiwa_probe_after_sensei = false;
+    let mut saw_sensei_probe_after_deps = false;
+    let mut saw_prereq_only_after_deps = false;
+
+    for turn in 0..30 {
+        let ts = t0 + (turn as i64) * 300_000;
+        let next = call_at(ts, METHOD_SESSION_NEXT, json!({}));
+        assert_pre_close_clean(&next, &["lp:sym.unstaged", "lp:lex.itsumo.always"], "next");
+        let deal_mode = next["deal_mode"].as_str().unwrap().to_owned();
+
+        let prompt_name = if deal_mode == "teach" {
+            let begin = call_at(ts + 100, METHOD_ATTEMPT_SUBMIT, json!({}));
+            assert_pre_close_clean(&begin, &["lp:sym.unstaged"], "begin_practice");
+            begin["prompt"]["prompt"].as_str().unwrap().to_owned()
+        } else {
+            next["prompt"]["prompt"].as_str().unwrap().to_owned()
+        };
+
+        let (target_lp, sup, pre) = &reqs_for_prompt[prompt_name.as_str()];
+        for dep in sup {
+            assert!(
+                known_lps.contains(*dep),
+                "turn {turn} dealt {prompt_name} before support_lp {dep} was known (known={known_lps:?})"
+            );
+        }
+        if deal_mode == "teach" {
+            for dep in pre {
+                assert!(
+                    known_lps.contains(*dep),
+                    "turn {turn} introduced {prompt_name} before prereq_lp {dep} was known"
+                );
+            }
+        }
+        assert_ne!(
+            prompt_name, "PROMPT_ARIGATOU_DELAYED2_ITSUMO",
+            "arigatou/delayed_2 must never be dealt while itsumo is gated"
+        );
+        assert_ne!(
+            prompt_name, "PROMPT_ITSUMO_INTRO",
+            "itsumo must remain gated while lp:sym.unstaged is unknown"
+        );
+        if prompt_name == "PROMPT_KONNICHIWA_PROBE_SENSEI" {
+            assert!(known_lps.contains("lp:lex.sensei"));
+            saw_konnichiwa_probe_after_sensei = true;
+        }
+        if prompt_name == "PROMPT_SENSEI_PROBE" {
+            assert!(known_lps.contains("lp:gram.wa.topic"));
+            assert!(known_lps.contains("lp:lex.kaeru.go-home"));
+            assert!(known_lps.contains("lp:morph.polite-past.mashita"));
+            saw_sensei_probe_after_deps = true;
+        }
+        if prompt_name == "PROMPT_PREREQ_ONLY_INTRO" {
+            assert!(known_lps.contains("lp:lex.sensei"));
+            assert!(known_lps.contains("lp:gram.wa.topic"));
+            saw_prereq_only_after_deps = true;
+        }
+
+        // Check hint & resume remain leak-free before completion.
+        if turn == 0 {
+            let hint_res = call_at(ts + 150, METHOD_SESSION_HINT, json!({}));
+            assert_pre_close_clean(&hint_res, &["lp:sym.unstaged"], "hint");
+            let d = RpcDispatcher::new(
+                RedbEventStore::open(&db_path).unwrap(),
+                CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+                FixedClock::new(ts + 160),
+            );
+            let resume_res = rpc(
+                &d,
+                &auth,
+                9_999,
+                METHOD_SESSION_RESUME,
+                json!({ "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            assert_pre_close_clean(&resume_res, &["lp:sym.unstaged"], "resume");
+        }
+
+        let tok = token_for_prompt[prompt_name.as_str()];
+        let close = call_at(ts + 200, METHOD_ATTEMPT_SUBMIT, json!({ "input": tok }));
+        assert_eq!(close["completed"], true);
+        known_lps.insert((*target_lp).to_owned());
+        dealt_prompts.push(prompt_name);
+    }
+
+    assert!(
+        saw_prereq_only_after_deps,
+        "prereq_only should unlock once sensei+wa are known: {dealt_prompts:?}"
+    );
+    assert!(
+        saw_konnichiwa_probe_after_sensei || saw_sensei_probe_after_deps,
+        "at least one gated probe should unlock after its dependencies in 30 turns: {dealt_prompts:?}"
+    );
+
+    // Zero eligible sentences anywhere in a pack must surface status="no_approved_content".
+    let mut blocked_pack = synthetic_pack_json();
+    blocked_pack["items"] = json!([make_gated_item(
+        "st:sym.blocked/intro",
+        "lp:sym.blocked",
+        "PROMPT_BLOCKED",
+        "ぱぴ",
+        &["lp:sym.missing"],
+        &[]
+    )]);
+    let blocked_bytes = serde_json::to_vec(&blocked_pack).unwrap();
+    let d_blocked = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&blocked_bytes).unwrap(),
+        FixedClock::new(t0),
+    );
+    let empty_res = rpc(
+        &d_blocked,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(empty_res["status"], "no_approved_content");
+    assert_eq!(empty_res["prompt"], Value::Null);
+    assert_pre_close_clean(&empty_res, &["PROMPT_BLOCKED", "lp:sym.missing"], "blocked");
 }

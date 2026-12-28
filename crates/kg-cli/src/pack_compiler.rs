@@ -167,6 +167,10 @@ pub struct CompiledPackItem {
     pub example_parts: TeachExampleParts,
     pub prompt: String,
     pub support: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub support_lps: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prereq_lps: Vec<String>,
     pub hint: String,
     pub answer: String,
     pub lattice: RealizationLattice,
@@ -399,6 +403,13 @@ struct StagedNearMiss {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StagedSupportLp {
+    Id(String),
+    Obj { lp: String },
+}
+
+#[derive(Debug, Clone, Deserialize)]
 struct StagedSentence {
     id: String,
     role: String,
@@ -422,6 +433,8 @@ struct StagedSentence {
     evidence: Option<StagedSentenceEvidence>,
     #[serde(default)]
     target_spans: Vec<StagedTargetSpan>,
+    #[serde(default)]
+    support_lps: Vec<StagedSupportLp>,
     slots: Vec<StagedSlot>,
     #[serde(default)]
     valid_alternatives: Vec<StagedAlternative>,
@@ -827,6 +840,7 @@ pub fn compile_staged_dir(
             );
         }
         let primary_explanation = &rec.explanation;
+        let prereq_lps = extract_prereq_lps(&rec.prereqs_list, lid)?;
         let accepted_sents: Vec<&StagedSentence> =
             rec.sent_entries.iter().map(|e| &e.sentence).collect();
 
@@ -849,6 +863,7 @@ pub fn compile_staged_dir(
 
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
             let lattice = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            let support_lps = extract_sentence_support_lps(sent, lid)?;
 
             let example_sent = select_example(sent, &accepted_sents);
             let item = CompiledPackItem {
@@ -859,6 +874,8 @@ pub fn compile_staged_dir(
                 example_parts: make_example_parts(lid, sent, example_sent)?,
                 prompt: sent.prompt_en.clone(),
                 support: extract_support_glosses(sent, lid),
+                support_lps,
+                prereq_lps: prereq_lps.clone(),
                 hint: make_hint(&entry.source_lp, sent)?,
                 answer: sent.japanese.clone(),
                 lattice,
@@ -1462,6 +1479,62 @@ fn format_cjk_gloss(text: &str, reading: &str) -> Option<String> {
 
 fn contains_lp(lps: &[String], target_lp: &str) -> bool {
     lps.iter().any(|lp| lp == target_lp)
+}
+
+fn insert_validated_non_target_lp(
+    out: &mut BTreeSet<String>,
+    raw_lp: &str,
+    target_lp: &str,
+    context: &str,
+) -> Result<()> {
+    let trimmed = raw_lp.trim();
+    if trimmed.is_empty() || trimmed == target_lp {
+        return Ok(());
+    }
+    ContractLpId::new(trimmed)
+        .map_err(|err| anyhow!("invalid {context} LP ID {trimmed:?} for {target_lp}: {err}"))?;
+    out.insert(trimmed.to_owned());
+    Ok(())
+}
+
+/// Collect sorted, deduplicated non-target LP IDs required by a canonical sentence.
+fn extract_sentence_support_lps(sent: &StagedSentence, target_lp: &str) -> Result<Vec<String>> {
+    let mut out = BTreeSet::new();
+    for entry in &sent.support_lps {
+        let lp = match entry {
+            StagedSupportLp::Id(id) => id.as_str(),
+            StagedSupportLp::Obj { lp } => lp.as_str(),
+        };
+        insert_validated_non_target_lp(&mut out, lp, target_lp, "support_lps")?;
+    }
+    for sl in &sent.slots {
+        for lp in sl.lps.iter().chain(sl.form_lps.iter()) {
+            insert_validated_non_target_lp(&mut out, lp, target_lp, "slot")?;
+        }
+        for pt in &sl.parts {
+            for lp in pt.lps.iter().chain(pt.form_lps.iter()) {
+                insert_validated_non_target_lp(&mut out, lp, target_lp, "slot_part")?;
+            }
+        }
+    }
+    Ok(out.into_iter().collect())
+}
+
+/// Collect sorted, deduplicated non-target LP IDs from an LP's staged `prereqs`.
+fn extract_prereq_lps(prereqs_list: &[StagedPrereqs], target_lp: &str) -> Result<Vec<String>> {
+    let mut out = BTreeSet::new();
+    for prereqs in prereqs_list {
+        for entry in &prereqs.any_of {
+            let deps: Vec<&str> = match entry {
+                StagedPrereqEntry::Bundle { all_of } => all_of.iter().map(String::as_str).collect(),
+                StagedPrereqEntry::Single(s) => vec![s.as_str()],
+            };
+            for dep in deps {
+                insert_validated_non_target_lp(&mut out, dep, target_lp, "prereq")?;
+            }
+        }
+    }
+    Ok(out.into_iter().collect())
 }
 
 /// Collect `text (reading)` glosses for non-target CJK slots and subparts.
