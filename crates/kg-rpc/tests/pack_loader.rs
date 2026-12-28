@@ -41,6 +41,9 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "support_lps",
     "prereq_lps",
     "prereq_any_of",
+    "answer_glosses",
+    "tried_attempts",
+    "attempt_diffs",
 ];
 
 fn assert_no_forbidden_keys(value: &Value, label: &str) {
@@ -613,17 +616,16 @@ fn pack_teach_practice_review_lifecycle_restart_hints_give_up_and_zero_leaks() {
         .unwrap();
         assert_eq!(resume_prac["deal_mode"], "practice");
         assert_eq!(resume_prac["active_prompt"]["scaffolded"], true);
-        assert!(resume_prac["active_prompt"].get("teaching").is_none());
+        assert_eq!(
+            resume_prac["active_prompt"]["teaching"]["explanation"],
+            "EXP_A_SECRET"
+        );
         assert_eq!(
             resume_prac["active_prompt"]["placed_fragments"],
             json!(["ぱぴ"])
         );
         assert_eq!(resume_prac["active_prompt"]["collapsed_partial"], "ぱぴ___");
-        assert_pre_close_clean(
-            &resume_prac,
-            &["EXP_A_SECRET", "EX_A_SECRET", "HINT_A1_SECRET", "ぽぱ"],
-            "resume practice",
-        );
+        assert_pre_close_clean(&resume_prac, &["HINT_A1_SECRET", "ぽぱ"], "resume practice");
 
         let done1 = rpc(
             &d,
@@ -3418,8 +3420,10 @@ fn pack_teach_card_inline_prompt_register_and_direct_submit_replay() {
         assert_eq!(rej["deal_mode"], "practice");
         assert_eq!(rej["scaffolded"], true);
         assert_eq!(rej["feedback_code"], "REJECT_UNMATCHED_TOKEN");
+        assert_eq!(rej["teaching"]["explanation"], "EXP_A_SECRET");
     }
-    // Restart + rebuild derived tables must NOT bounce back into `teaching`.
+    // Restart + rebuild derived tables must NOT bounce back into `teaching` stage,
+    // while keeping the Teach card's `teaching` explanation/example accessible.
     {
         let store = RedbEventStore::open(&db_rej).unwrap();
         store.rebuild_derived_tables_from_logs().unwrap();
@@ -3440,7 +3444,10 @@ fn pack_teach_card_inline_prompt_register_and_direct_submit_replay() {
         assert_eq!(resumed["deal_mode"], "practice");
         assert_eq!(resumed["stage"], "practice");
         assert_eq!(resumed["active_prompt"]["status"], "in_progress");
-        assert!(resumed["active_prompt"].get("teaching").is_none());
+        assert_eq!(
+            resumed["active_prompt"]["teaching"]["explanation"],
+            "EXP_A_SECRET"
+        );
     }
 
     // 2. Direct partial placement from Teach transitions to practice and persists on resume.
@@ -3511,7 +3518,10 @@ fn pack_teach_card_inline_prompt_register_and_direct_submit_replay() {
             resumed["active_prompt"]["placed_fragments"],
             json!(["ぱぴ"])
         );
-        assert!(resumed["active_prompt"].get("teaching").is_none());
+        assert_eq!(
+            resumed["active_prompt"]["teaching"]["explanation"],
+            "EXP_A_SECRET"
+        );
     }
 
     // 3. Direct single-shot completion from Teach closes the turn cleanly.
@@ -5721,7 +5731,7 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
             .contains("hint_ruby")
     );
 
-    // 2. Begin practice: `explanation_ruby`, `hint_ruby`, and `hint_cues_ruby` are ALL ABSENT.
+    // 2. Begin practice: `explanation_ruby`, `hint_ruby`, and `hint_cues_ruby` are ALL ABSENT on BEGIN_PRACTICE.
     let begin = rpc(
         &d,
         &auth,
@@ -5737,7 +5747,7 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
     assert!(!begin_raw.contains("hint_cues_ruby"));
     assert!(!begin_raw.contains("行った"));
 
-    // Resume before Hint (`hints_used == 0`): all prose-ruby keys remain ABSENT.
+    // Resume before Hint (`hints_used == 0`): `teaching.explanation_ruby` persists; hint-ruby keys remain ABSENT.
     let resume_pre_hint = rpc(
         &d,
         &auth,
@@ -5748,11 +5758,14 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
     .result
     .unwrap();
     let resume_pre_raw = serde_json::to_string(&resume_pre_hint).unwrap();
-    assert!(!resume_pre_raw.contains("explanation_ruby"));
+    assert_eq!(
+        resume_pre_hint["active_prompt"]["teaching"]["explanation_ruby"],
+        teach["prompt"]["teaching"]["explanation_ruby"]
+    );
     assert!(!resume_pre_raw.contains("hint_ruby"));
     assert!(!resume_pre_raw.contains("hint_cues_ruby"));
 
-    // 3. Request Hint: `hint_ruby` and `hint_cues_ruby` are PRESENT; `explanation_ruby` stays ABSENT.
+    // 3. Request Hint: `hint_ruby` and `hint_cues_ruby` are PRESENT; `explanation_ruby` stays ABSENT on `session.hint`.
     let hint = rpc(
         &d,
         &auth,
@@ -5775,7 +5788,7 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
             .contains("explanation_ruby")
     );
 
-    // Resume after Hint (`hints_used > 0`): `hint_cues_ruby` is preserved; `explanation_ruby` stays ABSENT.
+    // Resume after Hint (`hints_used > 0`): `hint_cues_ruby` and Teach `explanation_ruby` are preserved.
     let resume_post_hint = rpc(
         &d,
         &auth,
@@ -5789,10 +5802,9 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
         resume_post_hint["active_prompt"]["hint_cues_ruby"],
         json!([expected_hint_ruby])
     );
-    assert!(
-        !serde_json::to_string(&resume_post_hint)
-            .unwrap()
-            .contains("explanation_ruby")
+    assert_eq!(
+        resume_post_hint["active_prompt"]["teaching"]["explanation_ruby"],
+        teach["prompt"]["teaching"]["explanation_ruby"]
     );
 
     // Complete item and advance clock past cooldown -> Review prompt has ZERO `explanation_ruby` / `hint_ruby`.

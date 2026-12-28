@@ -13,9 +13,10 @@ use kg_core::{
     VocabItemSpec, grade_vocab_input, symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
-    EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial, LpId as GradeLpId,
-    LpSpanBinding, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
-    SessionStatus, SlotId, SlotSpec, TurnOutcome,
+    AttemptDiff, EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial,
+    LpId as GradeLpId, LpSpanBinding, Realization, RealizationId, RealizationLattice, Register,
+    RegisterPolicy, SessionStatus, SlotId, SlotSpec, TurnOutcome, collect_accepted_hiragana_paths,
+    diff_attempt_against_paths, normalize_attempt_with_lattice, to_hiragana,
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
@@ -45,8 +46,8 @@ use crate::engine::{
     events_since_last_reset, format_turn_id, ticket_matches_turn,
 };
 use crate::pack::{
-    LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment, TeachExampleParts,
-    load_preview_pack, parse_preview_pack_bytes, validate_vocab_items,
+    AnswerGlossPart, LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment,
+    TeachExampleParts, load_preview_pack, parse_preview_pack_bytes, validate_vocab_items,
 };
 use crate::placement::{
     ActivePlacementDeal, PLACEMENT_ACTION_COMPLETED, PLACEMENT_ACTION_DEAL,
@@ -73,6 +74,7 @@ const CORE_CORPUS_WAIT_ACTION: &str = "corpus_wait";
 const CORE_CORPUS_MISCONFIG_ACTION: &str = "corpus_misconfigured";
 const MAX_RECENT_DEALS_HISTORY: usize = 32;
 const ADMIN_RECENT_DEALS_LIMIT: usize = 10;
+const MAX_TRIED_ATTEMPTS: usize = 5;
 const MAX_LIVE_CORPUS_CO_TARGETS: usize = 2;
 const LEECH_RETEACH_THRESHOLD: u32 = 2;
 const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
@@ -170,11 +172,35 @@ impl DealMode {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum CoreJournalEntry {
-    Input { input: String },
-    LoneFragment,
+    Input {
+        input: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        raw_input: Option<String>,
+    },
+    TriedOnly {
+        input: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        raw_input: Option<String>,
+    },
+    LoneFragment {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        raw_input: Option<String>,
+    },
     NoOp,
     BeginPractice,
-    UnfinishedInput,
+    UnfinishedInput {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        raw_input: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        converted: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TriedAttemptRecord {
+    raw_input: String,
+    normalized_input: String,
+    dedup_key: String,
 }
 
 impl CoreJournalEntry {
@@ -206,7 +232,9 @@ struct PackItemMeta {
     hint_ruby: Option<Vec<RubySegment>>,
     answer: String,
     answer_ruby: Vec<RubySegment>,
+    answer_glosses: Vec<AnswerGlossPart>,
     slot_ruby: BTreeMap<String, Vec<RubySegment>>,
+    near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -440,6 +468,7 @@ struct ActiveTurn {
     origin_mode: DealMode,
     in_teach_card: bool,
     srs_update_eligible: bool,
+    tried_attempts: Vec<TriedAttemptRecord>,
 }
 
 impl ActiveTurn {
@@ -975,7 +1004,9 @@ impl CoreSessionEngine {
                     hint_ruby: item.hint_ruby,
                     answer: item.answer,
                     answer_ruby: item.answer_ruby,
+                    answer_glosses: item.answer_glosses,
                     slot_ruby: item.slot_ruby,
+                    near_miss_hints: item.near_miss_hints,
                 },
             );
             prompts.push(spec);
@@ -1201,6 +1232,7 @@ impl CoreSessionEngine {
             origin_mode: DealMode::Practice,
             in_teach_card: false,
             srs_update_eligible: true,
+            tried_attempts: Vec::new(),
         })
     }
 
@@ -1285,9 +1317,20 @@ impl CoreSessionEngine {
                         continue;
                     }
                     match &ev.payload {
-                        LearnerEventPayload::AttemptApplied { display_mask, .. }
-                        | LearnerEventPayload::AttemptSubmitted { display_mask, .. } => {
+                        LearnerEventPayload::AttemptApplied { display_mask, .. } => {
                             if let Some(entry) = CoreJournalEntry::decode(display_mask) {
+                                apply_journal_entry(turn, &entry);
+                            }
+                        }
+                        LearnerEventPayload::AttemptSubmitted {
+                            completed,
+                            display_mask,
+                            ..
+                        } => {
+                            if let Some(entry) = CoreJournalEntry::decode(display_mask) {
+                                if !*completed {
+                                    record_journal_tried_attempt(turn, &entry);
+                                }
                                 apply_journal_entry(turn, &entry);
                             }
                         }
@@ -1802,7 +1845,7 @@ impl CoreSessionEngine {
                     if !*accepted
                         && !matches!(
                             decoded,
-                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput)
+                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput { .. })
                         )
                     {
                         snap.placement
@@ -1855,7 +1898,7 @@ impl CoreSessionEngine {
                     } else if !*completed
                         && !matches!(
                             decoded,
-                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput)
+                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput { .. })
                         )
                         && evidence
                             .iter()
@@ -1951,6 +1994,7 @@ impl CoreSessionEngine {
                     } else if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
                         && let Some(ref entry) = decoded
                     {
+                        record_journal_tried_attempt(turn, entry);
                         apply_journal_entry(turn, entry);
                         if !turn.in_teach_card
                             && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
@@ -4614,6 +4658,9 @@ impl CoreSessionEngine {
                 if !meta.answer_ruby.is_empty() {
                     map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
                 }
+                if !meta.answer_glosses.is_empty() {
+                    map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                }
             }
             return Ok(EngineOutput {
                 content_edition: edition_str,
@@ -4762,6 +4809,9 @@ impl CoreSessionEngine {
             map.insert("accepted_answer".to_owned(), json!(meta.answer));
             if !meta.answer_ruby.is_empty() {
                 map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+            }
+            if !meta.answer_glosses.is_empty() {
+                map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
             }
         }
         Ok(EngineOutput {
@@ -5716,6 +5766,7 @@ impl CoreSessionEngine {
                     effective_deal_mode: deal_mode,
                     in_teach_card,
                     scaffolded: deal_mode == DealMode::Teach,
+                    include_teaching: in_teach_card,
                 });
                 let prompt_obj = build_pre_close_prompt_json(
                     &turn_id,
@@ -5825,6 +5876,7 @@ impl CoreSessionEngine {
                         input,
                         next_session_rev,
                         self.input_converter,
+                        false,
                     );
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -5859,6 +5911,7 @@ impl CoreSessionEngine {
                     journal,
                     typed_echo,
                     reg_mismatch,
+                    near_miss_hint,
                 ) = if !is_pack && is_symbolic_lone_fragment(input) {
                     (
                         false,
@@ -5866,7 +5919,8 @@ impl CoreSessionEngine {
                         "REJECT_LONE_FRAGMENT",
                         Vec::new(),
                         Vec::new(),
-                        CoreJournalEntry::LoneFragment,
+                        CoreJournalEntry::LoneFragment { raw_input: None },
+                        None,
                         None,
                         None,
                     )
@@ -5880,6 +5934,7 @@ impl CoreSessionEngine {
                         CoreJournalEntry::NoOp,
                         None,
                         None,
+                        None,
                     )
                 } else {
                     match self.convert_pack_input(is_pack, input) {
@@ -5889,8 +5944,12 @@ impl CoreSessionEngine {
                             "unfinished",
                             Vec::new(),
                             Vec::new(),
-                            CoreJournalEntry::UnfinishedInput,
+                            CoreJournalEntry::UnfinishedInput {
+                                raw_input: None,
+                                converted: None,
+                            },
                             Some(text),
+                            None,
                             None,
                         ),
                         ConvertedInput::Ready {
@@ -5925,6 +5984,18 @@ impl CoreSessionEngine {
                                 None
                             };
                             let mismatch = outcome_register_mismatch(&turn.outcome);
+                            let nm_hint = if matches!(
+                                turn.outcome,
+                                TurnOutcome::RejectedContrastNearMiss { .. }
+                            ) {
+                                extract_near_miss_hint(
+                                    pack_meta,
+                                    &active.session,
+                                    active.origin_mode,
+                                )
+                            } else {
+                                None
+                            };
                             (
                                 acc,
                                 dup,
@@ -5933,9 +6004,11 @@ impl CoreSessionEngine {
                                 delta,
                                 CoreJournalEntry::Input {
                                     input: normalized_input,
+                                    raw_input: None,
                                 },
                                 echo,
                                 mismatch,
+                                nm_hint,
                             )
                         }
                     }
@@ -6013,6 +6086,9 @@ impl CoreSessionEngine {
                     if let Some(typed) = typed_echo {
                         map.insert("typed".to_owned(), json!(typed));
                     }
+                    if let Some(hint) = near_miss_hint {
+                        map.insert("near_miss_hint".to_owned(), json!(hint));
+                    }
                 }
 
                 Ok(EngineOutput {
@@ -6052,6 +6128,7 @@ impl CoreSessionEngine {
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
                         self.input_converter,
+                        true,
                     )?;
                     let delta = out
                         .view
@@ -6127,6 +6204,7 @@ impl CoreSessionEngine {
                         effective_deal_mode: active.effective_deal_mode(),
                         in_teach_card: false,
                         scaffolded: active.is_scaffolded(),
+                        include_teaching: false,
                     });
                     let prompt_obj = build_pre_close_prompt_json(
                         &active.turn_id,
@@ -6183,124 +6261,165 @@ impl CoreSessionEngine {
 
                 let mut out_events = Vec::new();
                 let mut typed_echo: Option<String> = None;
-                let (accepted, duplicate_noop, feedback_code, delta, reg_mismatch) = if active
-                    .ready_to_submit()
-                {
-                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                        session_id: session_id.clone(),
-                        prompt_id: active.prompt_id.clone(),
-                        completed: true,
-                        display_mask: String::new(),
-                        evidence: Vec::new(),
-                    });
-                    (true, false, "ATTEMPT_COMPLETED", Vec::new(), None)
-                } else if let Some(raw) = input
-                    && !raw.trim().is_empty()
-                {
-                    if !is_pack && is_symbolic_lone_fragment(raw) {
+                let (accepted, duplicate_noop, feedback_code, delta, reg_mismatch, near_miss_hint) =
+                    if active.ready_to_submit() {
+                        out_events.push(LearnerEventPayload::AttemptSubmitted {
+                            session_id: session_id.clone(),
+                            prompt_id: active.prompt_id.clone(),
+                            completed: true,
+                            display_mask: String::new(),
+                            evidence: Vec::new(),
+                        });
+                        (true, false, "ATTEMPT_COMPLETED", Vec::new(), None, None)
+                    } else if let Some(raw) = input
+                        && !raw.trim().is_empty()
+                    {
+                        let raw_trimmed = raw.trim().to_owned();
+                        if !is_pack && is_symbolic_lone_fragment(raw) {
+                            let entry = CoreJournalEntry::LoneFragment {
+                                raw_input: Some(raw_trimmed),
+                            };
+                            record_journal_tried_attempt(active, &entry);
+                            out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                session_id: session_id.clone(),
+                                prompt_id: active.prompt_id.clone(),
+                                completed: false,
+                                display_mask: entry.encode(),
+                                evidence: Vec::new(),
+                            });
+                            (false, false, "REJECT_LONE_FRAGMENT", Vec::new(), None, None)
+                        } else {
+                            match self.convert_pack_input(is_pack, raw) {
+                                ConvertedInput::Unfinished { text } => {
+                                    typed_echo = Some(text.clone());
+                                    let entry = CoreJournalEntry::UnfinishedInput {
+                                        raw_input: Some(raw_trimmed),
+                                        converted: Some(text),
+                                    };
+                                    record_journal_tried_attempt(active, &entry);
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed: false,
+                                        display_mask: entry.encode(),
+                                        evidence: Vec::new(),
+                                    });
+                                    (false, false, "unfinished", Vec::new(), None, None)
+                                }
+                                ConvertedInput::Ready {
+                                    text: normalized_input,
+                                    converted_from_romaji,
+                                } => {
+                                    active.in_teach_card = false;
+                                    let before = active.session.damped_srs_evidence();
+                                    let turn = active.session.submit(&normalized_input);
+                                    let after = active.session.damped_srs_evidence();
+                                    let delta = map_evidence_for_turn(
+                                        active.origin_mode,
+                                        active.srs_update_eligible,
+                                        evidence_delta(&before, &after),
+                                    );
+                                    let completed = active.ready_to_submit();
+                                    let entry = CoreJournalEntry::Input {
+                                        input: normalized_input.clone(),
+                                        raw_input: Some(raw_trimmed.clone()),
+                                    };
+                                    if !completed {
+                                        record_journal_tried_attempt(active, &entry);
+                                    }
+
+                                    let (acc, dup, mismatch) = match &turn.outcome {
+                                        TurnOutcome::Filled { .. } => (true, false, None),
+                                        TurnOutcome::AlreadyFilledNoOp { .. }
+                                        | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                            (false, true, None)
+                                        }
+                                        _ => {
+                                            (false, false, outcome_register_mismatch(&turn.outcome))
+                                        }
+                                    };
+                                    let nm_hint = if matches!(
+                                        turn.outcome,
+                                        TurnOutcome::RejectedContrastNearMiss { .. }
+                                    ) {
+                                        extract_near_miss_hint(
+                                            pack_meta,
+                                            &active.session,
+                                            active.origin_mode,
+                                        )
+                                    } else {
+                                        None
+                                    };
+
+                                    if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome
+                                    {
+                                        let apply_journal = CoreJournalEntry::Input {
+                                            input: normalized_input.clone(),
+                                            raw_input: None,
+                                        }
+                                        .encode();
+                                        for (idx, sid) in filled_slots.iter().enumerate() {
+                                            out_events.push(LearnerEventPayload::AttemptApplied {
+                                                session_id: session_id.clone(),
+                                                prompt_id: active.prompt_id.clone(),
+                                                slot_id: Some(sid.0.clone()),
+                                                accepted: true,
+                                                display_mask: if idx == 0 {
+                                                    apply_journal.clone()
+                                                } else {
+                                                    String::new()
+                                                },
+                                                evidence: Vec::new(),
+                                            });
+                                        }
+                                        let submit_mask = if completed {
+                                            String::new()
+                                        } else {
+                                            CoreJournalEntry::TriedOnly {
+                                                input: normalized_input,
+                                                raw_input: Some(raw_trimmed),
+                                            }
+                                            .encode()
+                                        };
+                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                            session_id: session_id.clone(),
+                                            prompt_id: active.prompt_id.clone(),
+                                            completed,
+                                            display_mask: submit_mask,
+                                            evidence: delta.clone(),
+                                        });
+                                    } else {
+                                        if converted_from_romaji {
+                                            typed_echo = Some(normalized_input);
+                                        }
+                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                            session_id: session_id.clone(),
+                                            prompt_id: active.prompt_id.clone(),
+                                            completed,
+                                            display_mask: entry.encode(),
+                                            evidence: delta.clone(),
+                                        });
+                                    }
+
+                                    let code = if completed {
+                                        "ATTEMPT_COMPLETED"
+                                    } else {
+                                        outcome_feedback_code(&turn.outcome)
+                                    };
+                                    (acc, dup, code, delta, mismatch, nm_hint)
+                                }
+                            }
+                        }
+                    } else {
                         out_events.push(LearnerEventPayload::AttemptSubmitted {
                             session_id: session_id.clone(),
                             prompt_id: active.prompt_id.clone(),
                             completed: false,
-                            display_mask: CoreJournalEntry::LoneFragment.encode(),
+                            display_mask: CoreJournalEntry::NoOp.encode(),
                             evidence: Vec::new(),
                         });
-                        (false, false, "REJECT_LONE_FRAGMENT", Vec::new(), None)
-                    } else {
-                        match self.convert_pack_input(is_pack, raw) {
-                            ConvertedInput::Unfinished { text } => {
-                                typed_echo = Some(text);
-                                out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                    session_id: session_id.clone(),
-                                    prompt_id: active.prompt_id.clone(),
-                                    completed: false,
-                                    display_mask: CoreJournalEntry::UnfinishedInput.encode(),
-                                    evidence: Vec::new(),
-                                });
-                                (false, false, "unfinished", Vec::new(), None)
-                            }
-                            ConvertedInput::Ready {
-                                text: normalized_input,
-                                converted_from_romaji,
-                            } => {
-                                active.in_teach_card = false;
-                                let before = active.session.damped_srs_evidence();
-                                let turn = active.session.submit(&normalized_input);
-                                let after = active.session.damped_srs_evidence();
-                                let delta = map_evidence_for_turn(
-                                    active.origin_mode,
-                                    active.srs_update_eligible,
-                                    evidence_delta(&before, &after),
-                                );
-                                let completed = active.ready_to_submit();
-                                let journal = CoreJournalEntry::Input {
-                                    input: normalized_input.clone(),
-                                }
-                                .encode();
-
-                                let (acc, dup, mismatch) = match &turn.outcome {
-                                    TurnOutcome::Filled { .. } => (true, false, None),
-                                    TurnOutcome::AlreadyFilledNoOp { .. }
-                                    | TurnOutcome::SessionAlreadyFinalized { .. } => {
-                                        (false, true, None)
-                                    }
-                                    _ => (false, false, outcome_register_mismatch(&turn.outcome)),
-                                };
-
-                                if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
-                                    for (idx, sid) in filled_slots.iter().enumerate() {
-                                        out_events.push(LearnerEventPayload::AttemptApplied {
-                                            session_id: session_id.clone(),
-                                            prompt_id: active.prompt_id.clone(),
-                                            slot_id: Some(sid.0.clone()),
-                                            accepted: true,
-                                            display_mask: if idx == 0 {
-                                                journal.clone()
-                                            } else {
-                                                String::new()
-                                            },
-                                            evidence: Vec::new(),
-                                        });
-                                    }
-                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                        session_id: session_id.clone(),
-                                        prompt_id: active.prompt_id.clone(),
-                                        completed,
-                                        display_mask: String::new(),
-                                        evidence: delta.clone(),
-                                    });
-                                } else {
-                                    if converted_from_romaji {
-                                        typed_echo = Some(normalized_input);
-                                    }
-                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                        session_id: session_id.clone(),
-                                        prompt_id: active.prompt_id.clone(),
-                                        completed,
-                                        display_mask: journal,
-                                        evidence: delta.clone(),
-                                    });
-                                }
-
-                                let code = if completed {
-                                    "ATTEMPT_COMPLETED"
-                                } else {
-                                    outcome_feedback_code(&turn.outcome)
-                                };
-                                (acc, dup, code, delta, mismatch)
-                            }
-                        }
-                    }
-                } else {
-                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                        session_id: session_id.clone(),
-                        prompt_id: active.prompt_id.clone(),
-                        completed: false,
-                        display_mask: CoreJournalEntry::NoOp.encode(),
-                        evidence: Vec::new(),
-                    });
-                    (false, false, "INCOMPLETE_ATTEMPT", Vec::new(), None)
-                };
+                        (false, false, "INCOMPLETE_ATTEMPT", Vec::new(), None, None)
+                    };
 
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
@@ -6368,6 +6487,9 @@ impl CoreSessionEngine {
                         if !meta.answer_ruby.is_empty() {
                             map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
                         }
+                        if !meta.answer_glosses.is_empty() {
+                            map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                        }
                     }
                     v
                 } else {
@@ -6397,6 +6519,9 @@ impl CoreSessionEngine {
                         map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
                         map.insert("stage".to_owned(), json!(active.stage_str()));
                         map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                        if active.origin_mode == DealMode::Teach {
+                            map.insert("teaching".to_owned(), build_teaching_card_json(meta));
+                        }
                         if !meta.slot_ruby.is_empty() {
                             map.insert(
                                 "placed_fragments_ruby".to_owned(),
@@ -6408,6 +6533,9 @@ impl CoreSessionEngine {
                         }
                         if let Some(typed) = typed_echo {
                             map.insert("typed".to_owned(), json!(typed));
+                        }
+                        if let Some(hint) = near_miss_hint {
+                            map.insert("near_miss_hint".to_owned(), json!(hint));
                         }
                     }
                     v
@@ -6629,6 +6757,14 @@ impl CoreSessionEngine {
                     evidence: delta.clone(),
                 }];
 
+                let tried_attempts_raw: Vec<String> = active
+                    .tried_attempts
+                    .iter()
+                    .map(|rec| rec.raw_input.clone())
+                    .collect();
+                let attempt_diffs =
+                    self.build_attempt_diffs_for_turn(&active.prompt_id, &active.tried_attempts);
+
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": next_session_rev,
@@ -6641,6 +6777,8 @@ impl CoreSessionEngine {
                     "score": snap.total_score,
                     "recorded_evidence": delta,
                     "closure_evidence": closure_evidence,
+                    "tried_attempts": tried_attempts_raw,
+                    "attempt_diffs": attempt_diffs,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -6651,6 +6789,12 @@ impl CoreSessionEngine {
                     map.insert("accepted_answer".to_owned(), json!(meta.answer));
                     if !meta.answer_ruby.is_empty() {
                         map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                    }
+                    if !meta.answer_glosses.is_empty() {
+                        map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                    }
+                    if active.origin_mode == DealMode::Teach {
+                        map.insert("teaching".to_owned(), build_teaching_card_json(meta));
                     }
                 }
                 let after_snap =
@@ -6992,6 +7136,7 @@ impl CoreSessionEngine {
                                 effective_deal_mode: active.effective_deal_mode(),
                                 in_teach_card: active.in_teach_card,
                                 scaffolded: active.is_scaffolded(),
+                                include_teaching: active.origin_mode == DealMode::Teach,
                             }
                         });
                         Some(build_pre_close_prompt_json(
@@ -7548,6 +7693,26 @@ struct PackPromptContext<'a> {
     effective_deal_mode: DealMode,
     in_teach_card: bool,
     scaffolded: bool,
+    include_teaching: bool,
+}
+
+fn build_teaching_card_json(meta: &PackItemMeta) -> Value {
+    let mut teaching = json!({
+        "explanation": meta.explanation,
+        "example": meta.example,
+        "support": meta.support,
+    });
+    if let Some(card) = teaching.as_object_mut() {
+        if let Ok(Value::Object(parts)) = serde_json::to_value(&meta.example_parts) {
+            card.extend(parts);
+        }
+        if let Some(ruby) = &meta.explanation_ruby
+            && !ruby.is_empty()
+        {
+            card.insert("explanation_ruby".to_owned(), json!(ruby));
+        }
+    }
+    teaching
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -7564,21 +7729,7 @@ fn build_pre_close_prompt_json(
 ) -> Value {
     if let Some(ctx) = pack_ctx {
         if ctx.in_teach_card {
-            let mut teaching = json!({
-                "explanation": ctx.meta.explanation,
-                "example": ctx.meta.example,
-                "support": ctx.meta.support,
-            });
-            if let Some(card) = teaching.as_object_mut() {
-                if let Ok(Value::Object(parts)) = serde_json::to_value(&ctx.meta.example_parts) {
-                    card.extend(parts);
-                }
-                if let Some(ruby) = &ctx.meta.explanation_ruby
-                    && !ruby.is_empty()
-                {
-                    card.insert("explanation_ruby".to_owned(), json!(ruby));
-                }
-            }
+            let teaching = build_teaching_card_json(ctx.meta);
             let mut obj = json!({
                 "turn_id": turn_id,
                 "cue_code": ctx.teach_heading,
@@ -7620,6 +7771,9 @@ fn build_pre_close_prompt_json(
             "rubric_points_eligible": false,
         });
         if let Some(map) = obj.as_object_mut() {
+            if ctx.include_teaching {
+                map.insert("teaching".to_owned(), build_teaching_card_json(ctx.meta));
+            }
             if !ctx.meta.slot_ruby.is_empty() {
                 map.insert(
                     "placed_fragments_ruby".to_owned(),
@@ -7703,18 +7857,103 @@ fn attach_register_mismatch(obj: &mut Value, mismatch: Option<&(String, String)>
     }
 }
 
+fn extract_near_miss_hint(
+    meta: Option<&PackItemMeta>,
+    session: &GradeSession,
+    origin_mode: DealMode,
+) -> Option<String> {
+    if origin_mode == DealMode::Placement {
+        return None;
+    }
+    let meta = meta?;
+    for (slot_id, real) in session.last_contrast_near_misses() {
+        if let Some(hint) = meta
+            .near_miss_hints
+            .get(slot_id.as_str())
+            .and_then(|by_surf| by_surf.get(&real.canonical_display))
+        {
+            return Some(hint.clone());
+        }
+    }
+    None
+}
+
+fn push_tried_attempt_dedup(
+    list: &mut Vec<TriedAttemptRecord>,
+    raw_input: String,
+    normalized_input: String,
+) {
+    let raw_trimmed = raw_input.trim().to_owned();
+    if raw_trimmed.is_empty() {
+        return;
+    }
+    let norm_trimmed = normalized_input.trim().to_owned();
+    let basis = if norm_trimmed.is_empty() {
+        &raw_trimmed
+    } else {
+        &norm_trimmed
+    };
+    let hira = to_hiragana(basis);
+    let dedup_key = if hira.is_empty() {
+        basis.to_owned()
+    } else {
+        hira
+    };
+    if list.iter().any(|existing| existing.dedup_key == dedup_key) {
+        return;
+    }
+    list.push(TriedAttemptRecord {
+        raw_input: raw_trimmed,
+        normalized_input: norm_trimmed,
+        dedup_key,
+    });
+    if list.len() > MAX_TRIED_ATTEMPTS {
+        let excess = list.len() - MAX_TRIED_ATTEMPTS;
+        list.drain(..excess);
+    }
+}
+
+fn record_journal_tried_attempt(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
+    match entry {
+        CoreJournalEntry::Input { input, raw_input }
+        | CoreJournalEntry::TriedOnly { input, raw_input } => {
+            let raw = raw_input.as_deref().unwrap_or(input.as_str()).to_owned();
+            push_tried_attempt_dedup(&mut active.tried_attempts, raw, input.clone());
+        }
+        CoreJournalEntry::LoneFragment {
+            raw_input: Some(raw),
+        } => {
+            push_tried_attempt_dedup(&mut active.tried_attempts, raw.clone(), raw.clone());
+        }
+        CoreJournalEntry::UnfinishedInput {
+            raw_input: Some(raw),
+            converted,
+        } => {
+            let norm = converted.as_deref().unwrap_or(raw.as_str()).to_owned();
+            push_tried_attempt_dedup(&mut active.tried_attempts, raw.clone(), norm);
+        }
+        CoreJournalEntry::LoneFragment { raw_input: None }
+        | CoreJournalEntry::UnfinishedInput {
+            raw_input: None, ..
+        }
+        | CoreJournalEntry::NoOp
+        | CoreJournalEntry::BeginPractice => {}
+    }
+}
+
 fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
     match entry {
-        CoreJournalEntry::Input { input } => {
+        CoreJournalEntry::Input { input, .. } => {
             active.in_teach_card = false;
             let _ = active.session.submit(input);
         }
         CoreJournalEntry::BeginPractice => {
             active.in_teach_card = false;
         }
-        CoreJournalEntry::LoneFragment
+        CoreJournalEntry::TriedOnly { .. }
+        | CoreJournalEntry::LoneFragment { .. }
         | CoreJournalEntry::NoOp
-        | CoreJournalEntry::UnfinishedInput => {}
+        | CoreJournalEntry::UnfinishedInput { .. } => {}
     }
 }
 
@@ -7847,6 +8086,53 @@ struct ClosureEvidenceView {
 }
 
 impl CoreSessionEngine {
+    fn build_attempt_diffs_for_turn(
+        &self,
+        prompt_id: &str,
+        tried_attempts: &[TriedAttemptRecord],
+    ) -> Vec<AttemptDiff> {
+        if tried_attempts.is_empty() {
+            return Vec::new();
+        }
+        let Some((lattice, _)) = self.lattices.get(prompt_id) else {
+            return Vec::new();
+        };
+        let partials = self
+            .host_partials
+            .get(prompt_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let extra_readings: Vec<(String, String)> = self
+            .pack_meta
+            .get(prompt_id)
+            .map(|meta| {
+                meta.slot_ruby
+                    .iter()
+                    .map(|(surf, segs)| {
+                        let read: String = segs
+                            .iter()
+                            .map(|seg| seg.reading.as_deref().unwrap_or(&seg.text))
+                            .collect();
+                        (surf.clone(), read)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let accepted_paths = collect_accepted_hiragana_paths(lattice);
+        tried_attempts
+            .iter()
+            .map(|rec| {
+                let norm_hira = normalize_attempt_with_lattice(
+                    &rec.normalized_input,
+                    lattice,
+                    partials,
+                    &extra_readings,
+                );
+                diff_attempt_against_paths(&rec.raw_input, &norm_hira, &accepted_paths)
+            })
+            .collect()
+    }
+
     fn build_closure_evidence(
         &self,
         pack_meta: Option<&PackItemMeta>,

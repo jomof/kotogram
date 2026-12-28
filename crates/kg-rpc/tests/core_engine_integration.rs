@@ -36,6 +36,9 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "expected_token",
     "expected_tokens",
     "lattice_id",
+    "answer_glosses",
+    "tried_attempts",
+    "attempt_diffs",
 ];
 
 fn assert_no_forbidden_keys(value: &Value, label: &str) {

@@ -32,6 +32,9 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "expected_token",
     "expected_tokens",
     "lattice_id",
+    "answer_glosses",
+    "tried_attempts",
+    "attempt_diffs",
 ];
 
 const CORE_PRE_CLOSE_SECRETS: &[&str] = &[

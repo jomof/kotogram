@@ -13,6 +13,7 @@ use kg_contracts::{
     FixtureKind, StudyActivityMode, VocabEvidenceKind, VocabItemId, VocabQuizKind,
 };
 use kg_core::{VocabCatalog, VocabGradeOutcome, VocabItemSpec, grade_vocab_input};
+use kg_grade::{diff_attempt_against_paths, to_hiragana};
 use kg_schedule::{
     ClockTick as ScheduleClockTick, DualTrackIngestor, Rating, Scheduler, VocabEvidenceEvent,
     VocabIngestionOutcome,
@@ -22,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::engine::{EngineError, EngineOutput, events_since_last_reset};
-use crate::pack::{RubySegment, is_kanji_for_ruby, split_ruby_segments};
+use crate::pack::{AnswerGlossPart, RubySegment, is_kanji_for_ruby, split_ruby_segments};
 use crate::placement::PLACEMENT_ACTION_STARTED;
 use crate::protocol::{FeedbackKind, SessionMode};
 
@@ -78,6 +79,10 @@ struct GradedRecord {
     abstained: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     score_delta: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    raw_input: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    normalized_input: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -171,6 +176,61 @@ pub fn replay_vocab_score(events: &[StoredEvent]) -> u64 {
 struct RejectRecord {
     turn_id: String,
     confusable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    raw_input: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    normalized_input: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct NoopTriedRecord {
+    turn_id: String,
+    raw_input: String,
+    normalized_input: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VocabTriedAttempt {
+    pub raw_input: String,
+    pub normalized_input: String,
+    pub dedup_key: String,
+}
+
+const MAX_VOCAB_TRIED_ATTEMPTS: usize = 5;
+
+fn push_vocab_tried_dedup(
+    list: &mut Vec<VocabTriedAttempt>,
+    raw_input: String,
+    normalized_input: String,
+) {
+    let raw_trimmed = raw_input.trim().to_owned();
+    if raw_trimmed.is_empty() {
+        return;
+    }
+    let norm_trimmed = normalized_input.trim().to_owned();
+    let basis = if norm_trimmed.is_empty() {
+        &raw_trimmed
+    } else {
+        &norm_trimmed
+    };
+    let hira = to_hiragana(basis);
+    let dedup_key = if hira.is_empty() {
+        basis.to_owned()
+    } else {
+        hira
+    };
+    if list.iter().any(|x| x.dedup_key == dedup_key) {
+        return;
+    }
+    list.push(VocabTriedAttempt {
+        raw_input: raw_trimmed,
+        normalized_input: norm_trimmed,
+        dedup_key,
+    });
+    if list.len() > MAX_VOCAB_TRIED_ATTEMPTS {
+        let excess = list.len() - MAX_VOCAB_TRIED_ATTEMPTS;
+        list.drain(..excess);
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -185,6 +245,7 @@ pub struct ActiveRpcVocabTurn {
     pub hint_cues: Vec<String>,
     pub had_error: bool,
     pub primary_recorded: bool,
+    pub tried_attempts: Vec<VocabTriedAttempt>,
 }
 
 #[derive(Debug, Default)]
@@ -308,6 +369,7 @@ pub fn replay_vocab_state_with_catalog(
                                 hint_cues: Vec::new(),
                                 had_error: false,
                                 primary_recorded: false,
+                                tried_attempts: Vec::new(),
                             });
                         }
                     }
@@ -323,6 +385,20 @@ pub fn replay_vocab_state_with_catalog(
                         active.hint_cues.push(rec.cue);
                     }
                 }
+                ACTION_VOCAB_NOOP if same_session => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<NoopTriedRecord>(s).ok())
+                        && let Some(active) = state.active.as_mut()
+                        && active.turn_id == rec.turn_id
+                    {
+                        push_vocab_tried_dedup(
+                            &mut active.tried_attempts,
+                            rec.raw_input,
+                            rec.normalized_input,
+                        );
+                    }
+                }
                 ACTION_VOCAB_REJECT if same_session => {
                     if let Some(rec) = argument
                         .as_deref()
@@ -332,6 +408,10 @@ pub fn replay_vocab_state_with_catalog(
                     {
                         let _ = rec.confusable;
                         active.had_error = true;
+                        if let Some(raw) = rec.raw_input {
+                            let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
+                            push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
+                        }
                     }
                 }
                 ACTION_VOCAB_GRADED => {
@@ -360,6 +440,10 @@ pub fn replay_vocab_state_with_catalog(
                                 || !rec.completed
                             {
                                 active.had_error = true;
+                                if let Some(raw) = rec.raw_input {
+                                    let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
+                                    push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
+                                }
                             }
                             if rec.completed {
                                 if let Some(entry) = state.turns.get_mut(&rec.turn_id) {
@@ -717,6 +801,7 @@ pub fn handle_vocab_input(
     raw_input: &str,
     next_session_rev: u64,
     converter: Option<fn(&str) -> String>,
+    record_tried: bool,
 ) -> Result<EngineOutput, EngineError> {
     let spec = lookup_item(catalog, &active.vocab_item_id)?;
     let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
@@ -756,7 +841,15 @@ pub fn handle_vocab_input(
     }
 
     if !is_symbolic && converter.is_some() && candidate.chars().any(|c| c.is_ascii_alphabetic()) {
-        let events = vec![preview_ev(session_id, ACTION_VOCAB_NOOP, None)];
+        let arg = record_tried.then(|| {
+            serde_json::to_string(&NoopTriedRecord {
+                turn_id: active.turn_id.clone(),
+                raw_input: trimmed.to_owned(),
+                normalized_input: candidate.clone(),
+            })
+            .ok()
+        });
+        let events = vec![preview_ev(session_id, ACTION_VOCAB_NOOP, arg.flatten())];
         let view = json!({
             "session_id": session_id,
             "session_rev": next_session_rev,
@@ -812,6 +905,8 @@ pub fn handle_vocab_input(
                 given_up: false,
                 abstained: false,
                 score_delta: Some(score_delta),
+                raw_input: None,
+                normalized_input: None,
             };
             let events = vec![preview_ev(
                 session_id,
@@ -852,6 +947,12 @@ pub fn handle_vocab_input(
                     map.insert("placed_fragments_ruby".to_owned(), json!([ruby.clone()]));
                     map.insert("answer_ruby".to_owned(), json!(ruby));
                 }
+                if !is_symbolic {
+                    map.insert(
+                        "answer_glosses".to_owned(),
+                        json!(vocab_answer_glosses(spec)),
+                    );
+                }
                 if active.optional_practice {
                     map.insert("optional_practice".to_owned(), json!(true));
                 }
@@ -869,7 +970,15 @@ pub fn handle_vocab_input(
             })
         }
         VocabGradeOutcome::LoneFragment => {
-            let events = vec![preview_ev(session_id, ACTION_VOCAB_NOOP, None)];
+            let arg = record_tried.then(|| {
+                serde_json::to_string(&NoopTriedRecord {
+                    turn_id: active.turn_id.clone(),
+                    raw_input: trimmed.to_owned(),
+                    normalized_input: candidate.clone(),
+                })
+                .ok()
+            });
+            let events = vec![preview_ev(session_id, ACTION_VOCAB_NOOP, arg.flatten())];
             let view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
@@ -915,6 +1024,8 @@ pub fn handle_vocab_input(
                         given_up: false,
                         abstained: false,
                         score_delta: None,
+                        raw_input: record_tried.then(|| trimmed.to_owned()),
+                        normalized_input: record_tried.then(|| candidate.clone()),
                     })
                     .ok(),
                 ));
@@ -925,6 +1036,8 @@ pub fn handle_vocab_input(
                     serde_json::to_string(&RejectRecord {
                         turn_id: active.turn_id.clone(),
                         confusable: is_confusable,
+                        raw_input: record_tried.then(|| trimmed.to_owned()),
+                        normalized_input: record_tried.then(|| candidate.clone()),
                     })
                     .ok(),
                 ));
@@ -1059,12 +1172,34 @@ pub fn handle_vocab_give_up(
         given_up: true,
         abstained: false,
         score_delta: Some(0),
+        raw_input: None,
+        normalized_input: None,
     };
     let events = vec![preview_ev(
         session_id,
         ACTION_VOCAB_GRADED,
         serde_json::to_string(&rec).ok(),
     )];
+    let tried_attempts_raw: Vec<String> = active
+        .tried_attempts
+        .iter()
+        .map(|t| t.raw_input.clone())
+        .collect();
+    let vocab_targets: Vec<String> = spec
+        .accepted_readings
+        .iter()
+        .chain(spec.accepted_surfaces.iter())
+        .map(|s| to_hiragana(s))
+        .filter(|h| !h.is_empty())
+        .collect();
+    let attempt_diffs: Vec<_> = active
+        .tried_attempts
+        .iter()
+        .map(|t| {
+            let norm_hira = to_hiragana(&t.normalized_input);
+            diff_attempt_against_paths(&t.raw_input, &norm_hira, &vocab_targets)
+        })
+        .collect();
     let mut view = json!({
         "session_id": session_id,
         "session_rev": next_session_rev,
@@ -1077,6 +1212,8 @@ pub fn handle_vocab_give_up(
         "feedback_code": "ATTEMPT_GIVEN_UP",
         "score_delta": 0,
         "accepted_answer": spec.canonical_display,
+        "tried_attempts": tried_attempts_raw,
+        "attempt_diffs": attempt_diffs,
         "closure_evidence": [{
             "lp_id": spec.lp_id.as_str(),
             "kind": VocabEvidenceKind::VocabStandaloneExposed,
@@ -1086,16 +1223,35 @@ pub fn handle_vocab_give_up(
         "symbolic_fixture": is_symbolic,
         "rubric_points": 0,
     });
-    if let Some(ruby) = vocab_answer_ruby(spec, is_symbolic)
-        && let Some(map) = view.as_object_mut()
-    {
-        map.insert("answer_ruby".to_owned(), json!(ruby));
+    if let Some(map) = view.as_object_mut() {
+        if let Some(ruby) = vocab_answer_ruby(spec, is_symbolic) {
+            map.insert("answer_ruby".to_owned(), json!(ruby));
+        }
+        if !is_symbolic {
+            map.insert(
+                "answer_glosses".to_owned(),
+                json!(vocab_answer_glosses(spec)),
+            );
+        }
     }
     Ok(EngineOutput {
         content_edition: edition.to_owned(),
         events,
         view,
     })
+}
+
+fn vocab_answer_glosses(spec: &VocabItemSpec) -> Vec<AnswerGlossPart> {
+    let reading = (spec.accepted_readings.len() == 1
+        && spec.accepted_readings[0] != spec.canonical_display)
+        .then(|| spec.accepted_readings[0].clone());
+    let gloss = (!spec.prompt_token.trim().is_empty()).then(|| spec.prompt_token.clone());
+    vec![AnswerGlossPart {
+        surface: spec.canonical_display.clone(),
+        reading,
+        gloss,
+        form_glosses: Vec::new(),
+    }]
 }
 
 fn vocab_answer_ruby(spec: &VocabItemSpec, is_symbolic: bool) -> Option<Vec<RubySegment>> {
@@ -1152,6 +1308,8 @@ pub fn handle_vocab_feedback(
                 given_up: false,
                 abstained: true,
                 score_delta: Some(0),
+                raw_input: None,
+                normalized_input: None,
             })
             .ok(),
         ));

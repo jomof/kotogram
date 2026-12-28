@@ -843,6 +843,7 @@ impl SymbolicFixtureEngine {
                         input,
                         next_session_rev,
                         None,
+                        false,
                     );
                 }
                 if vocab_state.last_deal_was_vocab {
@@ -967,6 +968,7 @@ impl SymbolicFixtureEngine {
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
                         None,
+                        true,
                     )?;
                     let delta = out
                         .view

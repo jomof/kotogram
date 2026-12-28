@@ -348,6 +348,7 @@ pub struct GradeSession {
     credit_awarded_slots: BTreeSet<SlotId>,
     evidence: BTreeMap<LpId, EvidenceKind>,
     last_rejected_input: Option<String>,
+    last_contrast_near_misses: Vec<(SlotId, Realization)>,
     had_any_error: bool,
     had_any_hint: bool,
     used_alternate_register: bool,
@@ -393,6 +394,7 @@ impl GradeSession {
             credit_awarded_slots: BTreeSet::new(),
             evidence: BTreeMap::new(),
             last_rejected_input: None,
+            last_contrast_near_misses: Vec::new(),
             had_any_error: false,
             had_any_hint: false,
             used_alternate_register: false,
@@ -818,8 +820,15 @@ impl GradeSession {
         self.evidence.clone()
     }
 
+    /// Returns the `(slot_id, realization)` pairs matched when the most recent `submit()`
+    /// rejected with `TurnOutcome::RejectedContrastNearMiss` (empty otherwise).
+    pub fn last_contrast_near_misses(&self) -> &[(SlotId, Realization)] {
+        &self.last_contrast_near_misses
+    }
+
     /// Submit one user turn (already converted to kana/kanji via `kg-input` or OS IME).
     pub fn submit(&mut self, raw_input: &str) -> TurnResult {
+        self.last_contrast_near_misses.clear();
         if self.status != SessionStatus::InProgress {
             return self.make_result(
                 TurnOutcome::SessionAlreadyFinalized {
@@ -1689,6 +1698,7 @@ impl GradeSession {
         &mut self,
         misses: Vec<(SlotId, Realization)>,
     ) -> TurnResult {
+        self.last_contrast_near_misses = misses.clone();
         self.had_any_error = true;
         let primary_slot_id = misses
             .iter()

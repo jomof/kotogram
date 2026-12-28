@@ -6,11 +6,17 @@
 //! filesystem, network, or wall-clock dependencies. All feedback is returned as
 //! structured machine-readable codes (never authored learner-facing prose).
 
+pub mod diff;
 pub mod grader;
 pub mod types;
 
 #[cfg(any(feature = "wasm", target_arch = "wasm32"))]
 pub mod wasm;
+
+pub use diff::{
+    collect_accepted_hiragana_paths, diff_attempt_against_lattice, diff_attempt_against_paths,
+    normalize_attempt_with_lattice, to_hiragana, AttemptDiff, DiffOp,
+};
 
 pub use grader::{
     normalize_surface, AdjudicationTicket, AuditEntry, CreditTier, FeedbackCode, FilledSlot,

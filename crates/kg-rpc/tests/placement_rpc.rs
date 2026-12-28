@@ -41,6 +41,10 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "support",
     "hint_cues",
     "hint_text",
+    "answer_glosses",
+    "tried_attempts",
+    "attempt_diffs",
+    "near_miss_hint",
 ];
 
 fn assert_placement_pre_close_clean(value: &Value, forbidden_canaries: &[&str], ctx: &str) {

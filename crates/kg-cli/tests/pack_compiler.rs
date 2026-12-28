@@ -934,7 +934,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(rpc_res[1]["result"]["deal_mode"], "practice");
     assert_eq!(rpc_res[2]["result"]["accepted"], false);
 
-    // Pre-close responses must never leak answer, hint, explanation, example, lattice_id, or slot IDs.
+    // Pre-close responses must never leak answer, hint, explanation, example, lattice_id, slot IDs, or answer glosses/diffs.
     for (idx, resp) in [(1usize, &rpc_res[1]), (2usize, &rpc_res[2])] {
         let serialized = serde_json::to_string(&resp["result"]).unwrap();
         for secret in [
@@ -956,8 +956,12 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             );
         }
         assert!(
-            !serialized.contains("answer_ruby") && !serialized.contains("slot_ruby"),
-            "pre-close RPC response[{idx}] leaked answer_ruby or slot_ruby"
+            !serialized.contains("answer_ruby")
+                && !serialized.contains("slot_ruby")
+                && !serialized.contains("answer_glosses")
+                && !serialized.contains("tried_attempts")
+                && !serialized.contains("attempt_diffs"),
+            "pre-close RPC response[{idx}] leaked post-close ruby/gloss/diff key"
         );
     }
 
@@ -965,6 +969,10 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(
         rpc_res[3]["result"]["answer_ruby"],
         first_item["answer_ruby"]
+    );
+    assert_eq!(
+        rpc_res[3]["result"]["answer_glosses"],
+        first_item["answer_glosses"]
     );
     assert!(
         rpc_res[3]["result"]["placed_fragments_ruby"]
@@ -3179,7 +3187,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "692f53c5bcc55c6ee9798b537b3251709db0f1f39db2532e67e602d58ec2324f"
+        "f86617595b1a6135fee115d645d32e17f9d51a53e2c4b7aa806726817d1f274a"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3215,7 +3223,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "1097356a6210cfa16f9d86cf91591c9cf939e77ec0fcb8a98976e705f43e5691"
+        "5f8505c41d13b66eb3f7db52bb7928dc376623f390cda04c3ba5f9ba7bc0b90e"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4208,7 +4216,12 @@ fn noun_partial_slot_yobu_delayed1_e2e_resume_idempotency_and_placement_guard() 
         json!(["ともだち", "のみました"])
     );
     assert_eq!(mid_res["collapsed_partial"], "ともだち___のみました");
-    let mid_serialized = serde_json::to_string(mid_res).unwrap();
+    let mut mid_check = mid_res.clone();
+    if let Some(obj) = mid_check.as_object_mut() {
+        // Teach card carries the separate example sentence ("友達が行きました"), not the quizzed answer.
+        obj.remove("teaching");
+    }
+    let mid_serialized = serde_json::to_string(&mid_check).unwrap();
     assert!(
         !mid_serialized.contains('が'),
         "pre-close response leaked missing particle が: {mid_serialized}"
@@ -4217,4 +4230,216 @@ fn noun_partial_slot_yobu_delayed1_e2e_resume_idempotency_and_placement_guard() 
     assert_eq!(done_ga["completed"], true);
     assert_eq!(done_ga["one_shot_complete"], false);
     assert_eq!(done_ga["credit_tier"], "iterative_partial");
+}
+
+#[test]
+fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diffs() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("compiled-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(summary["near_miss_hints_clean"], 2270);
+    assert_eq!(summary["near_miss_hints_skipped"], 3);
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    // 1. Verify `st:lex.yobu.call/delayed_1` answer_glosses & near_miss_hints.
+    let yobu = items
+        .iter()
+        .find(|it| it["id"] == "st:lex.yobu.call/delayed_1")
+        .expect("st:lex.yobu.call/delayed_1 in compiled pack")
+        .clone();
+    let glosses = yobu["answer_glosses"].as_array().expect("answer_glosses");
+    let concat_surf: String = glosses
+        .iter()
+        .map(|g| g["surface"].as_str().unwrap())
+        .collect();
+    assert_eq!(concat_surf, yobu["answer"].as_str().unwrap());
+    let non_punct: Vec<&Value> = glosses
+        .iter()
+        .filter(|g| g.get("gloss").is_some() || g.get("form_glosses").is_some())
+        .collect();
+    assert_eq!(non_punct.len(), 4);
+    assert_eq!(non_punct[0]["surface"], "昨日");
+    assert_eq!(non_punct[1]["surface"], "友達");
+    assert_eq!(non_punct[2]["surface"], "を");
+    assert_eq!(non_punct[3]["surface"], "呼びました");
+    assert!(!non_punct[3]["form_glosses"].as_array().unwrap().is_empty());
+    let serialized_glosses = serde_json::to_string(glosses).unwrap();
+    assert!(!serialized_glosses.contains("lp:"));
+
+    let mut yobu_mini = yobu.clone();
+    if let Some(obj) = yobu_mini.as_object_mut() {
+        obj.remove("support_lps");
+        obj.remove("prereq_lps");
+        obj.remove("prereq_any_of");
+    }
+    let yobu_pack = json!({
+        "schema": pack_doc["schema"],
+        "edition_id": pack_doc["edition_id"],
+        "rubric_eligible": false,
+        "author": pack_doc["author"],
+        "rubric_points": 0,
+        "labels": pack_doc["labels"],
+        "items": [yobu_mini],
+    });
+    let yobu_path = tmp.path().join("yobu-nm.json");
+    fs::write(&yobu_path, serde_json::to_vec(&yobu_pack).unwrap()).unwrap();
+
+    let db_yobu = tmp.path().join("yobu-nm.redb");
+    let r_yobu = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_yobu.to_str().unwrap(),
+            "--profile",
+            "yobu-nm",
+            "--engine",
+            "core",
+            "--pack",
+            yobu_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "昨日、友達が呼びました" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "session.give_up",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }
+            }),
+        ],
+    );
+    let nm_res = &r_yobu[1]["result"];
+    assert_eq!(nm_res["accepted"], false);
+    assert_eq!(nm_res["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+    assert_eq!(
+        nm_res["near_miss_hint"],
+        "Turns it round: now your friend did the calling."
+    );
+    assert!(nm_res.get("answer_glosses").is_none());
+    assert!(nm_res.get("tried_attempts").is_none());
+    assert!(nm_res.get("attempt_diffs").is_none());
+
+    let gu_yobu = &r_yobu[2]["result"];
+    assert_eq!(gu_yobu["given_up"], true);
+    assert_eq!(gu_yobu["answer_glosses"], yobu["answer_glosses"]);
+    assert_eq!(gu_yobu["tried_attempts"], json!(["昨日、友達が呼びました"]));
+
+    // 2. Verify `st:gram.ga.subject/intro` Teach persistence across rejected submit, resume, and give_up,
+    //    plus `tried_attempts` / `attempt_diffs` with romaji `tomodachinomimashita`.
+    let ga_item = items
+        .iter()
+        .find(|it| it["id"] == "st:gram.ga.subject/intro")
+        .expect("st:gram.ga.subject/intro in compiled pack")
+        .clone();
+    let mut ga_mini = ga_item;
+    if let Some(obj) = ga_mini.as_object_mut() {
+        obj.remove("support_lps");
+        obj.remove("prereq_lps");
+        obj.remove("prereq_any_of");
+    }
+    let ga_pack = json!({
+        "schema": pack_doc["schema"],
+        "edition_id": pack_doc["edition_id"],
+        "rubric_eligible": false,
+        "author": pack_doc["author"],
+        "rubric_points": 0,
+        "labels": pack_doc["labels"],
+        "items": [ga_mini],
+    });
+    let ga_path = tmp.path().join("ga-teach.json");
+    fs::write(&ga_path, serde_json::to_vec(&ga_pack).unwrap()).unwrap();
+
+    let db_ga = tmp.path().join("ga-teach.redb");
+    let r_ga_1 = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_ga.to_str().unwrap(),
+            "--profile",
+            "ga-teach",
+            "--engine",
+            "core",
+            "--pack",
+            ga_path.to_str().unwrap(),
+        ],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "ぜんぜんちがう" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "session.resume",
+                "params": { "session_id": "s1" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "tomodachiwonomimashita" }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "session.give_up",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 3, "session_id": "s1" }
+            }),
+        ],
+    );
+    let next_teach = &r_ga_1[0]["result"]["prompt"]["teaching"];
+    assert_eq!(r_ga_1[1]["result"]["accepted"], false);
+    assert_eq!(r_ga_1[1]["result"]["stage"], "practice");
+    assert_eq!(r_ga_1[1]["result"]["teaching"], *next_teach);
+    assert_eq!(
+        r_ga_1[2]["result"]["active_prompt"]["teaching"],
+        *next_teach
+    );
+    assert_eq!(r_ga_1[4]["result"]["teaching"], *next_teach);
+    assert_eq!(
+        r_ga_1[4]["result"]["tried_attempts"],
+        json!(["ぜんぜんちがう", "tomodachiwonomimashita"])
+    );
+    let diffs = r_ga_1[4]["result"]["attempt_diffs"].as_array().unwrap();
+    assert_eq!(diffs.len(), 2);
+    assert_eq!(diffs[0]["show_diff"], false);
+    assert!(diffs[0]["diff_ops"].is_null());
+    assert_eq!(diffs[1]["show_diff"], true);
+    assert_eq!(diffs[1]["edit_distance"], 1);
 }

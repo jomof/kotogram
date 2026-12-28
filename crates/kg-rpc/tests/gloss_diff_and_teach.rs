@@ -1,0 +1,707 @@
+#![forbid(unsafe_code)]
+#![recursion_limit = "256"]
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use kg_rpc::{
+    AuthContext, Clock, CoreSessionEngine, FixedClock, JSONRPC_VERSION, JsonRpcRequest,
+    JsonRpcResponse, METHOD_ATTEMPT_SUBMIT, METHOD_PLACEMENT_START, METHOD_SESSION_GIVE_UP,
+    METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, PREVIEW_PACK_SCHEMA,
+    PackLoadError, RpcDispatcher, SessionEngine, parse_preview_pack_bytes,
+};
+use kg_store::{EventStore, RedbEventStore};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use uuid::Uuid;
+
+struct SharedClock(Arc<AtomicI64>);
+
+impl Clock for SharedClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+fn rpc<E: SessionEngine, C: Clock>(
+    d: &RpcDispatcher<RedbEventStore, E, C>,
+    auth: &AuthContext,
+    id: u64,
+    method: &str,
+    params: Value,
+) -> JsonRpcResponse {
+    d.handle_request(
+        auth,
+        JsonRpcRequest {
+            jsonrpc: JSONRPC_VERSION.to_owned(),
+            id: Some(json!(id)),
+            method: method.to_owned(),
+            params: Some(params),
+        },
+    )
+}
+
+fn test_romaji_converter(raw: &str) -> String {
+    match raw.trim() {
+        "tomodachinomimashita" => "ともだちのみました".to_owned(),
+        "tomodachiwonomimashita" => "ともだちをのみました".to_owned(),
+        "tomodachiganomimashita" => "ともだちがのみました".to_owned(),
+        "tomodachi" => "ともだち".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn intro_item_json() -> Value {
+    json!({
+        "id": "st:gram.ga.subject/intro",
+        "target_lp": "lp:gram.ga.subject",
+        "explanation": "が marks the subject.",
+        "explanation_ruby": [
+            { "text": "が marks the subject." }
+        ],
+        "example": "友達が行きました。",
+        "target_surface": "が",
+        "target_ruby": [{ "text": "が" }],
+        "example_ja": "友達が行きました。",
+        "example_reading": "ともだちがいきました",
+        "example_ruby": [
+            { "text": "友達", "reading": "ともだち" },
+            { "text": "が" },
+            { "text": "行", "reading": "い" },
+            { "text": "きました。" }
+        ],
+        "example_en": "My friend went.",
+        "prompt": "My friend drank.",
+        "support": ["友達 (ともだち)", "飲み (のみ)"],
+        "hint": "Use が after 友達.",
+        "answer": "友達が飲みました。",
+        "answer_ruby": [
+            { "text": "友達", "reading": "ともだち" },
+            { "text": "が" },
+            { "text": "飲", "reading": "の" },
+            { "text": "みました。" }
+        ],
+        "answer_glosses": [
+            { "surface": "友達", "reading": "ともだち", "gloss": "Friend" },
+            { "surface": "が", "gloss": "Subject marker" },
+            { "surface": "飲みました", "reading": "のみました", "gloss": "Drink", "form_glosses": ["Finished and polite"] },
+            { "surface": "。" }
+        ],
+        "slot_ruby": {
+            "ともだちが": [
+                { "text": "友達", "reading": "ともだち" },
+                { "text": "が" }
+            ],
+            "のみました": [
+                { "text": "飲", "reading": "の" },
+                { "text": "みました" }
+            ],
+            "ともだち": [
+                { "text": "友達", "reading": "ともだち" }
+            ]
+        },
+        "slot_host_partials": [
+            {
+                "slot_id": "s0_subj",
+                "host_surfaces": ["ともだち", "友達"],
+                "host_display": "ともだち"
+            }
+        ],
+        "near_miss_hints": {
+            "s0_subj": {
+                "ともだちは": "は contrasts or frames a known topic; が introduces who drank."
+            }
+        },
+        "lattice": {
+            "lattice_id": "preview:st:gram.ga.subject/intro",
+            "is_symbolic_fixture": false,
+            "register_policy": {
+                "kind": "required",
+                "required": "polite",
+                "required_target_lps": ["lp:gram.ga.subject"]
+            },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_subj",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "s0_subj_canon",
+                            "accepted_surfaces": ["ともだちが", "友達が"],
+                            "canonical_display": "ともだちが",
+                            "probed_lps": ["lp:gram.ga.subject"]
+                        },
+                        {
+                            "id": "s0_subj_nm",
+                            "accepted_surfaces": ["ともだちは", "友達は"],
+                            "canonical_display": "ともだちは",
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": ["lp:gram.ga.subject"],
+                            "contrast_code": "contrast_near_miss"
+                        }
+                    ]
+                },
+                {
+                    "id": "s1_pred",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "s1_pred_canon",
+                            "accepted_surfaces": ["のみました", "飲みました"],
+                            "canonical_display": "のみました",
+                            "register": "polite",
+                            "probed_lps": []
+                        }
+                    ]
+                }
+            ],
+            "ordering": [{ "before": "s0_subj", "after": "s1_pred" }],
+            "lp_bindings": []
+        }
+    })
+}
+
+fn probe_item_json() -> Value {
+    json!({
+        "id": "st:gram.ga.subject/probe",
+        "target_lp": "lp:gram.ga.subject",
+        "explanation": "が marks the subject.",
+        "example": "友達が行きました。",
+        "prompt": "My friend drank (probe).",
+        "support": [],
+        "hint": "Use が.",
+        "answer": "友達が飲みました。",
+        "answer_glosses": [
+            { "surface": "友達", "reading": "ともだち", "gloss": "Friend" },
+            { "surface": "が", "gloss": "Subject marker" },
+            { "surface": "飲みました", "reading": "のみました", "gloss": "Drink", "form_glosses": ["Finished and polite"] },
+            { "surface": "。" }
+        ],
+        "near_miss_hints": {
+            "s0_subj": {
+                "ともだちは": "は contrasts or frames a known topic; が introduces who drank."
+            }
+        },
+        "lattice": {
+            "lattice_id": "preview:st:gram.ga.subject/probe",
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_subj",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "p_s0_canon",
+                            "accepted_surfaces": ["ともだちが", "友達が"],
+                            "canonical_display": "ともだちが",
+                            "probed_lps": ["lp:gram.ga.subject"]
+                        },
+                        {
+                            "id": "p_s0_nm",
+                            "accepted_surfaces": ["ともだちは", "友達は"],
+                            "canonical_display": "ともだちは",
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": ["lp:gram.ga.subject"],
+                            "contrast_code": "contrast_near_miss"
+                        }
+                    ]
+                },
+                {
+                    "id": "s1_pred",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "p_s1_canon",
+                            "accepted_surfaces": ["のみました", "飲みました"],
+                            "canonical_display": "のみました",
+                            "probed_lps": []
+                        }
+                    ]
+                }
+            ],
+            "ordering": [{ "before": "s0_subj", "after": "s1_pred" }],
+            "lp_bindings": []
+        }
+    })
+}
+
+fn vocab_item_json() -> Value {
+    json!({
+        "vocab_item_id": "vocab:lex.mizu.water",
+        "lp_id": "lp:lex.mizu.water",
+        "lp_kind": "lexeme_sense",
+        "fixture_kind": "production",
+        "rubric_points_eligible": false,
+        "band": "N5",
+        "quiz_kind": "meaning_to_surface",
+        "prompt_token": "Water",
+        "accepted_surfaces": ["みず", "水"],
+        "canonical_display": "水",
+        "accepted_readings": ["みず"],
+        "hint_cues": ["Cold drinking water"],
+        "confusables": [],
+        "is_holdout": false,
+        "is_root": true
+    })
+}
+
+fn gloss_diff_pack_json() -> Value {
+    json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview",
+            "teach": "New",
+            "example": "Example",
+            "practice": "Practice",
+            "so_far": "So far",
+            "more_needed": "More needed",
+            "placed": "Placed",
+            "not_placed": "Not placed",
+            "duplicate": "Duplicate",
+            "bind": "Bind",
+            "register_mismatch": "Register mismatch",
+            "order": "Order",
+            "complete": "Complete",
+            "hint": "Hint",
+            "answer": "Answer",
+            "challenge": "Challenge",
+            "actions": "Actions",
+            "continue": "Continue",
+            "stop": "Stop",
+            "again": "Again",
+            "saved": "Saved",
+            "review": "Review"
+        },
+        "items": [intro_item_json(), probe_item_json()],
+        "vocab_items": [vocab_item_json()]
+    })
+}
+
+fn assert_no_pre_close_post_close_fields(val: &Value, ctx: &str) {
+    let raw = serde_json::to_string(val).unwrap();
+    for key in ["answer_glosses", "tried_attempts", "attempt_diffs"] {
+        assert!(
+            !raw.contains(key),
+            "{ctx}: pre-close response leaked '{key}': {raw}"
+        );
+    }
+}
+
+#[test]
+fn pack_validation_rejects_raw_lp_ids_in_answer_glosses_and_leaky_near_miss_hints() {
+    let mut bad_gloss = gloss_diff_pack_json();
+    bad_gloss["items"][0]["answer_glosses"][0]["gloss"] = json!("lp:lex.tomodachi.friend");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_gloss).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_form_gloss = gloss_diff_pack_json();
+    bad_form_gloss["items"][0]["answer_glosses"][2]["form_glosses"] =
+        json!(["lp:morph.polite-past.mashita"]);
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_form_gloss).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_nm_answer = gloss_diff_pack_json();
+    bad_nm_answer["items"][0]["near_miss_hints"]["s0_subj"]["ともだちは"] =
+        json!("Say 友達が飲みました instead.");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_nm_answer).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_nm_reading = gloss_diff_pack_json();
+    bad_nm_reading["items"][0]["near_miss_hints"]["s0_subj"]["ともだちは"] =
+        json!("Expected ともだちがのみました.");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_nm_reading).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}
+
+#[test]
+fn teach_persistence_near_miss_hint_tried_diffs_and_replay_parity() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("gloss_diff.redb");
+    let bytes = serde_json::to_vec(&gloss_diff_pack_json()).unwrap();
+    let clock = Arc::new(AtomicI64::new(1_700_000_000_000));
+    let auth = AuthContext::new("learner-gd");
+
+    let expected_diffs_after_give_up: Value;
+    let expected_tried_after_give_up: Value;
+
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(test_romaji_converter);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            SharedClock(clock.clone()),
+        );
+
+        // 1. Deal Teach turn.
+        let next = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(next["deal_mode"], "teach");
+        assert_no_pre_close_post_close_fields(&next, "session.next teach");
+        let teaching = next["prompt"]["teaching"].clone();
+        assert_eq!(teaching["target_surface"], "が");
+
+        // 2. Rejected near-miss attempt from Teach preserves `teaching` AND surfaces `near_miss_hint`,
+        //    while leaving `answer_glosses`/`tried_attempts`/`attempt_diffs` strictly absent.
+        let nm = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "input": "ともだちは"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(nm["accepted"], false);
+        assert_eq!(nm["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+        assert_eq!(
+            nm["near_miss_hint"],
+            "は contrasts or frames a known topic; が introduces who drank."
+        );
+        assert_eq!(nm["stage"], "practice");
+        assert_eq!(nm["teaching"], teaching);
+        assert_no_pre_close_post_close_fields(&nm, "near_miss pre-close");
+
+        // 3. `session.hint` never re-emits `teaching`.
+        let hint = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_HINT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert!(hint.get("teaching").is_none());
+        assert_no_pre_close_post_close_fields(&hint, "session.hint");
+
+        // 4. Submit 6 more attempts (with a duplicate normalized kana input) to test max-5 cap,
+        //    dedup, romaji conversion, partial fill, and noise gate.
+        let inputs = [
+            "あいうえおか",           // gibberish -> suppressed by noise gate
+            "tomodachinomimashita",   // partial fill (`ともだち`, `のみました`), deduped with next!
+            "ともだちのみました",     // duplicate normalized input -> must NOT duplicate
+            "tomodachiwonomimashita", // wrong particle -> Replace { tried: "を", expected: "が" }
+            "ともだち",               // short partial -> semi-global Equal("ともだち")
+            "zzz",                    // short gibberish -> suppressed by noise gate
+            "なにぬねの",             // pushes out `"ともだちは"` (keeps last 5 distinct!)
+        ];
+        let mut rev = 3u64;
+        for (idx, inp) in inputs.iter().enumerate() {
+            let res = rpc(
+                &d,
+                &auth,
+                10 + idx as u64,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": inp
+                }),
+            )
+            .result
+            .unwrap();
+            rev = res["session_rev"].as_u64().unwrap();
+            assert_eq!(res["completed"], false);
+            assert_eq!(res["teaching"], teaching);
+            assert!(res.get("near_miss_hint").is_none());
+            assert_no_pre_close_post_close_fields(&res, inp);
+        }
+
+        // 5. `session.resume` restores `teaching` (without bouncing to `stage: "teaching"`),
+        //    and omits post-close fields.
+        let resumed = rpc(
+            &d,
+            &auth,
+            30,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(resumed["stage"], "practice");
+        assert_eq!(resumed["active_prompt"]["teaching"], teaching);
+        assert_no_pre_close_post_close_fields(&resumed, "session.resume");
+
+        // 6. Fresh engine vs incremental ReplayPrefixCache parity on `session.give_up`.
+        let store_fresh = RedbEventStore::open(&db_path).unwrap();
+        let events = store_fresh.read_events("learner-gd", 0).unwrap();
+        let proj = store_fresh.load_projection("learner-gd").unwrap();
+        let fresh_engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(test_romaji_converter);
+        let fresh_give_up = fresh_engine
+            .evaluate_with_events(
+                &proj,
+                &events,
+                Uuid::new_v4(),
+                &kg_rpc::EngineCommand::SessionGiveUp {
+                    session_id: "s1".to_owned(),
+                },
+                rev + 1,
+                clock.load(Ordering::SeqCst),
+            )
+            .unwrap();
+
+        let give_up = rpc(
+            &d,
+            &auth,
+            31,
+            METHOD_SESSION_GIVE_UP,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1"
+            }),
+        )
+        .result
+        .unwrap();
+
+        assert_eq!(
+            give_up["tried_attempts"],
+            fresh_give_up.view["tried_attempts"]
+        );
+        assert_eq!(
+            give_up["attempt_diffs"],
+            fresh_give_up.view["attempt_diffs"]
+        );
+        assert_eq!(give_up["teaching"], teaching);
+        assert_eq!(
+            give_up["answer_glosses"],
+            gloss_diff_pack_json()["items"][0]["answer_glosses"]
+        );
+
+        expected_tried_after_give_up = give_up["tried_attempts"].clone();
+        expected_diffs_after_give_up = give_up["attempt_diffs"].clone();
+
+        // Last 5 distinct: "ともだちは" and "あいうえおか" were pushed out?
+        // Distinct sequence: ["ともだちは", "あいうえおか", "tomodachinomimashita", "tomodachiwonomimashita", "ともだち", "zzz", "なにぬねの"]
+        // Wait: "tomodachinomimashita" actually completed or partially filled `s0_subj` host & `s1_pred`!
+        // Last 5 distinct: ["tomodachinomimashita", "tomodachiwonomimashita", "ともだち", "zzz", "なにぬねの"]
+        assert_eq!(
+            expected_tried_after_give_up,
+            json!([
+                "tomodachinomimashita",
+                "tomodachiwonomimashita",
+                "ともだち",
+                "zzz",
+                "なにぬねの"
+            ])
+        );
+        let diffs = expected_diffs_after_give_up.as_array().unwrap();
+        assert_eq!(diffs.len(), 5);
+        // 0: tomodachinomimashita -> Equal("ともだち"), Insert("が"), Equal("のみました")
+        assert_eq!(diffs[0]["show_diff"], true);
+        assert_eq!(diffs[0]["edit_distance"], 1);
+        assert_eq!(
+            diffs[0]["diff_ops"],
+            json!([
+                { "op": "equal", "text": "ともだち" },
+                { "op": "insert", "text": "が" },
+                { "op": "equal", "text": "のみました" }
+            ])
+        );
+        // 1: tomodachiwonomimashita -> Equal("ともだち"), Replace("を" -> "が"), Equal("のみました")
+        assert_eq!(diffs[1]["show_diff"], true);
+        assert_eq!(diffs[1]["edit_distance"], 1);
+        assert_eq!(
+            diffs[1]["diff_ops"],
+            json!([
+                { "op": "equal", "text": "ともだち" },
+                { "op": "replace", "tried": "を", "expected": "が" },
+                { "op": "equal", "text": "のみました" }
+            ])
+        );
+        // 2: ともだち -> partial semi-global Equal("ともだち")
+        assert_eq!(diffs[2]["is_partial"], true);
+        assert_eq!(diffs[2]["show_diff"], true);
+        assert_eq!(diffs[2]["edit_distance"], 0);
+        // 3 & 4: zzz and なにぬねの -> suppressed by noise gate
+        assert_eq!(diffs[3]["show_diff"], false);
+        assert!(diffs[3]["diff_ops"].is_null());
+        assert_eq!(diffs[4]["show_diff"], false);
+        assert!(diffs[4]["diff_ops"].is_null());
+    }
+
+    // 7. Practice turn (non-Teach) must NEVER emit `teaching`, and Placement must NEVER emit `near_miss_hint`.
+    {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        store.rebuild_derived_tables_from_logs().unwrap();
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(test_romaji_converter);
+        let d = RpcDispatcher::new(store, engine, SharedClock(clock.clone()));
+
+        // Next turn after give_up on Teach turn -> Practice/Review or probe; also test completed `answer_glosses`.
+        clock.fetch_add(86_400_000, Ordering::SeqCst);
+        let next2 = rpc(
+            &d,
+            &auth,
+            40,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 11, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_ne!(next2["deal_mode"], "teach");
+        assert!(next2["prompt"].get("teaching").is_none());
+
+        let done2 = rpc(
+            &d,
+            &auth,
+            41,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 12,
+                "session_id": "s1",
+                "input": "tomodachiganomimashita"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(done2["completed"], true);
+        assert!(done2.get("teaching").is_none());
+        assert_eq!(
+            done2["answer_glosses"],
+            gloss_diff_pack_json()["items"][0]["answer_glosses"]
+        );
+
+        // Placement near-miss must NEVER surface `near_miss_hint`.
+        let p_start = rpc(
+            &d,
+            &auth,
+            50,
+            METHOD_PLACEMENT_START,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 13, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        let p_rev = p_start["session_rev"].as_u64().unwrap();
+        let p_nm = rpc(
+            &d,
+            &auth,
+            51,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": p_rev,
+                "session_id": "s1",
+                "input": "ともだちは"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(p_nm["deal_mode"], "placement");
+        assert!(p_nm.get("near_miss_hint").is_none());
+        assert!(p_nm.get("teaching").is_none());
+    }
+}
+
+#[test]
+fn standalone_vocab_give_up_emits_tried_diffs_and_answer_glosses() {
+    let bytes = serde_json::to_vec(&gloss_diff_pack_json()).unwrap();
+    let d = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("vocab-gd");
+
+    let n = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "sv",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_no_pre_close_post_close_fields(&n, "vocab next");
+
+    let r1 = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sv",
+            "input": "みす"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(r1["accepted"], false);
+    assert_no_pre_close_post_close_fields(&r1, "vocab reject");
+
+    let gu = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "sv"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(gu["tried_attempts"], json!(["みす"]));
+    assert_eq!(gu["attempt_diffs"][0]["show_diff"], true);
+    assert_eq!(gu["attempt_diffs"][0]["edit_distance"], 1);
+    assert_eq!(
+        gu["answer_glosses"],
+        json!([{
+            "surface": "水",
+            "reading": "みず",
+            "gloss": "Water"
+        }])
+    );
+}

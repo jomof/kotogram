@@ -30,8 +30,9 @@ use kg_grade::{
     SessionStatus, SlotId, SlotSpec, TurnOutcome,
 };
 use kg_rpc::{
-    is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments, split_ruby_segments,
-    RubySegment, TeachExampleParts,
+    contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments,
+    near_miss_hint_leaks_answer, split_ruby_segments, AnswerGlossPart, RubySegment,
+    TeachExampleParts,
 };
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
@@ -220,10 +221,14 @@ pub struct CompiledPackItem {
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answer_ruby: Vec<RubySegment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answer_glosses: Vec<AnswerGlossPart>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slot_host_partials: Vec<HostStemPartial>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     pub lattice: RealizationLattice,
 }
 
@@ -254,6 +259,8 @@ pub struct BuildPackSummary {
     pub slot_count: usize,
     pub verified_canonical_count: usize,
     pub false_nm_completions: usize,
+    pub near_miss_hints_clean: usize,
+    pub near_miss_hints_skipped: usize,
     pub rubric_eligible: bool,
 }
 
@@ -884,11 +891,16 @@ pub fn compile_staged_dir(
     let ordered = topological_band_order(&merged_by_id)?;
     let unique_lp_count = ordered.len();
 
+    let vocab_items = compile_vocab_items(&ordered)?;
+    let lp_gloss_map = build_lp_gloss_map(&ordered, &vocab_items);
+
     let mut items = Vec::new();
     let mut check_inputs = Vec::new();
     let mut source_prose_hashes: BTreeMap<String, ProseHashes> = BTreeMap::new();
     let mut vocab_prose_hashes: BTreeMap<String, VocabProseSources> = BTreeMap::new();
     let mut seen_item_ids: BTreeSet<String> = BTreeSet::new();
+    let mut near_miss_hints_clean = 0usize;
+    let mut near_miss_hints_skipped = 0usize;
 
     for rec in &ordered {
         let lid = &rec.id;
@@ -923,8 +935,16 @@ pub fn compile_staged_dir(
             );
 
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
-            let (lattice, slot_ruby, slot_host_partials) =
-                build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            let (
+                lattice,
+                slot_ruby,
+                slot_host_partials,
+                near_miss_hints,
+                nm_clean_cnt,
+                nm_skipped_cnt,
+            ) = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            near_miss_hints_clean += nm_clean_cnt;
+            near_miss_hints_skipped += nm_skipped_cnt;
             let support_lps = extract_sentence_support_lps(sent, lid)?;
             let hint = make_hint(&entry.source_lp, sent)?;
             let hint_ruby = prose_ruby_table
@@ -950,8 +970,10 @@ pub fn compile_staged_dir(
                 hint_ruby,
                 answer: sent.japanese.clone(),
                 answer_ruby: sentence_ruby_segments(sent),
+                answer_glosses: build_answer_glosses(sent, &lp_gloss_map),
                 slot_ruby,
                 slot_host_partials,
+                near_miss_hints,
                 lattice,
             };
             items.push(item);
@@ -1021,7 +1043,6 @@ pub fn compile_staged_dir(
         );
     }
 
-    let vocab_items = compile_vocab_items(&ordered)?;
     for spec in &vocab_items {
         let expected = vocab_prose_hashes
             .get(spec.lp_id.as_str())
@@ -1075,6 +1096,8 @@ pub fn compile_staged_dir(
         slot_count,
         verified_canonical_count,
         false_nm_completions,
+        near_miss_hints_clean,
+        near_miss_hints_skipped,
         rubric_eligible: false,
     };
 
@@ -1697,6 +1720,307 @@ fn extract_support_glosses(sent: &StagedSentence, target_lp: &str) -> Vec<String
         out.retain(|entry| !blocked.contains(entry));
     }
     out
+}
+
+fn build_lp_gloss_map(
+    ordered: &[MergedLpRecord],
+    vocab_items: &[VocabItemSpec],
+) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    for spec in vocab_items {
+        let token = sanitize_single_line(&spec.prompt_token);
+        if !token.is_empty() && !contains_raw_lp_id(&token) {
+            map.entry(spec.lp_id.as_str().to_owned()).or_insert(token);
+        }
+    }
+    for rec in ordered {
+        if map.contains_key(&rec.id) {
+            continue;
+        }
+        let candidate = if rec.vocab_kind.is_some() || rec.id.starts_with("lp:lex.") {
+            single_slot_intro_gloss(rec)
+                .or_else(|| extract_contrast_head_raw(&rec.production_contrast_summary))
+        } else {
+            extract_contrast_head_raw(&rec.production_contrast_summary)
+        }
+        .or_else(|| {
+            let trimmed = rec.production_contrast_summary.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_owned())
+        });
+        if let Some(raw) = candidate {
+            let clean = sanitize_single_line(&raw);
+            if !clean.is_empty() && !contains_raw_lp_id(&clean) {
+                map.insert(rec.id.clone(), clean);
+            }
+        }
+    }
+    map
+}
+
+fn is_verbal_inflection_suffix(sl: &StagedSlot) -> bool {
+    matches!(
+        sl.slot.as_str(),
+        "PRED.POL"
+            | "PRED.PASS"
+            | "PRED.IRU"
+            | "PRED.PAST"
+            | "PRED.TE"
+            | "PRED.GIVE"
+            | "COND.MO"
+            | "COND.COP"
+            | "COND.IRU"
+    ) || (sl.slot.starts_with("PRED.")
+        && sl.slot != "PRED.STEM"
+        && !sl.slot.ends_with(".P")
+        && !sl.lps.is_empty()
+        && sl.lps.iter().all(|lp| lp.starts_with("lp:morph.")))
+}
+
+fn slot_gloss_and_forms(
+    sl: &StagedSlot,
+    lp_gloss_map: &BTreeMap<String, String>,
+) -> (Option<String>, Vec<String>) {
+    let mut base_lps: Vec<&str> = Vec::new();
+    let mut form_lps: Vec<&str> = Vec::new();
+    for lp in &sl.lps {
+        base_lps.push(lp.as_str());
+    }
+    for lp in &sl.form_lps {
+        form_lps.push(lp.as_str());
+    }
+    for pt in &sl.parts {
+        for lp in &pt.lps {
+            base_lps.push(lp.as_str());
+        }
+        for lp in &pt.form_lps {
+            form_lps.push(lp.as_str());
+        }
+    }
+
+    let primary_lp = base_lps
+        .iter()
+        .copied()
+        .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(*lp))
+        .or_else(|| {
+            base_lps
+                .iter()
+                .copied()
+                .find(|lp| lp_gloss_map.contains_key(*lp))
+        });
+
+    let gloss = primary_lp.and_then(|lp| lp_gloss_map.get(lp).cloned());
+    let mut forms = Vec::new();
+    let mut push_form = |lp: &str| {
+        if primary_lp == Some(lp) {
+            return;
+        }
+        if let Some(fg) = lp_gloss_map.get(lp) {
+            if gloss.as_deref() != Some(fg.as_str()) && !forms.iter().any(|existing| existing == fg)
+            {
+                forms.push(fg.clone());
+            }
+        }
+    };
+
+    for lp in form_lps {
+        push_form(lp);
+    }
+    for lp in base_lps {
+        if lp.starts_with("lp:morph.") {
+            push_form(lp);
+        }
+    }
+
+    (gloss, forms)
+}
+
+fn append_slot_forms(
+    part: &mut AnswerGlossPart,
+    sl: &StagedSlot,
+    lp_gloss_map: &BTreeMap<String, String>,
+) {
+    let mut all_lps: Vec<&str> = Vec::new();
+    for lp in sl.lps.iter().chain(sl.form_lps.iter()) {
+        all_lps.push(lp.as_str());
+    }
+    for pt in &sl.parts {
+        for lp in pt.lps.iter().chain(pt.form_lps.iter()) {
+            all_lps.push(lp.as_str());
+        }
+    }
+    for lp in all_lps {
+        if let Some(fg) = lp_gloss_map.get(lp) {
+            if part.gloss.as_deref() != Some(fg.as_str())
+                && !part.form_glosses.iter().any(|existing| existing == fg)
+            {
+                part.form_glosses.push(fg.clone());
+            }
+        }
+    }
+}
+
+fn build_answer_glosses(
+    sent: &StagedSentence,
+    lp_gloss_map: &BTreeMap<String, String>,
+) -> Vec<AnswerGlossPart> {
+    if sent.slots.is_empty() {
+        return Vec::new();
+    }
+
+    struct DraftPart {
+        surface: String,
+        reading: String,
+        gloss: Option<String>,
+        form_glosses: Vec<String>,
+        is_slot: bool,
+    }
+
+    let jp_chars: Vec<char> = sent.japanese.chars().collect();
+    let valid_spans = sent.slots.iter().all(|sl| sl.span.is_some()) && {
+        let mut cursor = 0usize;
+        let mut ok = true;
+        for sl in &sent.slots {
+            let Some([s0, s1]) = sl.span else {
+                ok = false;
+                break;
+            };
+            if s0 < cursor || s1 > jp_chars.len() || s0 > s1 {
+                ok = false;
+                break;
+            }
+            let covered: String = jp_chars[s0..s1].iter().collect();
+            if covered != sl.text {
+                ok = false;
+                break;
+            }
+            cursor = s1;
+        }
+        ok
+    };
+
+    let mut drafts: Vec<DraftPart> = Vec::new();
+    if valid_spans {
+        let mut cursor = 0usize;
+        for sl in &sent.slots {
+            let [s0, s1] = sl.span.expect("checked valid_spans");
+            if s0 > cursor {
+                let gap: String = jp_chars[cursor..s0].iter().collect();
+                drafts.push(DraftPart {
+                    surface: gap,
+                    reading: String::new(),
+                    gloss: None,
+                    form_glosses: Vec::new(),
+                    is_slot: false,
+                });
+            }
+            let can_merge = s0 == cursor
+                && drafts.last().is_some_and(|p| p.is_slot)
+                && is_verbal_inflection_suffix(sl);
+            if can_merge {
+                let prev = drafts.last_mut().expect("checked above");
+                prev.surface.push_str(&sl.text);
+                prev.reading.push_str(&sl.reading);
+                let mut temp = AnswerGlossPart {
+                    surface: prev.surface.clone(),
+                    reading: None,
+                    gloss: prev.gloss.clone(),
+                    form_glosses: std::mem::take(&mut prev.form_glosses),
+                };
+                append_slot_forms(&mut temp, sl, lp_gloss_map);
+                prev.form_glosses = temp.form_glosses;
+            } else {
+                let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
+                drafts.push(DraftPart {
+                    surface: sl.text.clone(),
+                    reading: sl.reading.clone(),
+                    gloss,
+                    form_glosses,
+                    is_slot: true,
+                });
+            }
+            cursor = s1;
+        }
+        if cursor < jp_chars.len() {
+            let tail: String = jp_chars[cursor..].iter().collect();
+            drafts.push(DraftPart {
+                surface: tail,
+                reading: String::new(),
+                gloss: None,
+                form_glosses: Vec::new(),
+                is_slot: false,
+            });
+        }
+    } else {
+        let mut rest_idx = 0usize;
+        for sl in &sent.slots {
+            let touched;
+            if let Some(pos) = sent.japanese[rest_idx..].find(&sl.text) {
+                touched = pos == 0;
+                if pos > 0 {
+                    let gap = sent.japanese[rest_idx..rest_idx + pos].to_owned();
+                    drafts.push(DraftPart {
+                        surface: gap,
+                        reading: String::new(),
+                        gloss: None,
+                        form_glosses: Vec::new(),
+                        is_slot: false,
+                    });
+                }
+                rest_idx += pos + sl.text.len();
+            } else {
+                touched = false;
+            }
+            let can_merge = touched
+                && drafts.last().is_some_and(|p| p.is_slot)
+                && is_verbal_inflection_suffix(sl);
+            if can_merge {
+                let prev = drafts.last_mut().expect("checked above");
+                prev.surface.push_str(&sl.text);
+                prev.reading.push_str(&sl.reading);
+                let mut temp = AnswerGlossPart {
+                    surface: prev.surface.clone(),
+                    reading: None,
+                    gloss: prev.gloss.clone(),
+                    form_glosses: std::mem::take(&mut prev.form_glosses),
+                };
+                append_slot_forms(&mut temp, sl, lp_gloss_map);
+                prev.form_glosses = temp.form_glosses;
+            } else {
+                let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
+                drafts.push(DraftPart {
+                    surface: sl.text.clone(),
+                    reading: sl.reading.clone(),
+                    gloss,
+                    form_glosses,
+                    is_slot: true,
+                });
+            }
+        }
+        if rest_idx < sent.japanese.len() {
+            drafts.push(DraftPart {
+                surface: sent.japanese[rest_idx..].to_owned(),
+                reading: String::new(),
+                gloss: None,
+                form_glosses: Vec::new(),
+                is_slot: false,
+            });
+        }
+    }
+
+    drafts
+        .into_iter()
+        .filter(|d| !d.surface.is_empty())
+        .map(|d| {
+            let reading =
+                (!d.reading.trim().is_empty() && d.reading != d.surface).then_some(d.reading);
+            AnswerGlossPart {
+                surface: d.surface,
+                reading,
+                gloss: d.gloss,
+                form_glosses: d.form_glosses,
+            }
+        })
+        .collect()
 }
 
 /// Prefer another sentence of the same LP. Sentences are compared by text as well as ID, because an
@@ -3022,6 +3346,9 @@ type BuiltLattice = (
     RealizationLattice,
     BTreeMap<String, Vec<RubySegment>>,
     Vec<HostStemPartial>,
+    BTreeMap<String, BTreeMap<String, String>>,
+    usize,
+    usize,
 );
 
 fn build_lattice(
@@ -3339,6 +3666,9 @@ fn build_lattice(
     let opp_dir = opposite_register_direction(sent, policy_kind, is_min_politeness, canon_reg);
     let mut seen_nm_surfaces: BTreeSet<String> = BTreeSet::new();
     let mut seen_opp_surfaces: BTreeSet<String> = BTreeSet::new();
+    let mut near_miss_hints: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let mut near_miss_hints_clean = 0usize;
+    let mut near_miss_hints_skipped = 0usize;
     for (nm_idx, nm) in nms_for_sent.iter().enumerate() {
         let nm_jp = norm_no_punct(&nm.japanese);
         let nm_rd = norm_no_punct(&nm.reading);
@@ -3409,6 +3739,21 @@ fn build_lattice(
             continue;
         }
         seen_nm_surfaces.extend(nm_surfs.iter().cloned());
+        if let Some(raw_why) = nm.why.as_deref() {
+            let clean_why = sanitize_single_line(raw_why);
+            if !clean_why.trim().is_empty() {
+                if near_miss_hint_leaks_answer(&clean_why, &sent.japanese, Some(&sent.reading)) {
+                    near_miss_hints_skipped += 1;
+                } else {
+                    near_miss_hints
+                        .entry(group_ids[k].clone())
+                        .or_default()
+                        .entry(mr.clone())
+                        .or_insert(clean_why);
+                    near_miss_hints_clean += 1;
+                }
+            }
+        }
         slots_out[k].realizations.push(Realization {
             id: RealizationId::new(format!("{}_nm_{nm_idx}", group_ids[k])),
             accepted_surfaces: nm_surfs,
@@ -3548,6 +3893,9 @@ fn build_lattice(
         },
         slot_ruby,
         slot_host_partials,
+        near_miss_hints,
+        near_miss_hints_clean,
+        near_miss_hints_skipped,
     ))
 }
 

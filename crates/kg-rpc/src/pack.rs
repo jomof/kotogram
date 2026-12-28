@@ -101,6 +101,82 @@ pub struct RubySegment {
     pub reading: Option<String>,
 }
 
+/// Post-close word/morpheme gloss breakdown entry aligned to `answer`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnswerGlossPart {
+    pub surface: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gloss: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub form_glosses: Vec<String>,
+}
+
+/// Returns `true` when `text` contains an unredacted internal `lp:` identifier token.
+pub fn contains_raw_lp_id(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut start = 0usize;
+    while let Some(rel) = text[start..].find("lp:") {
+        let pos = start + rel;
+        let boundary_ok = pos == 0 || !bytes[pos - 1].is_ascii_alphanumeric();
+        if boundary_ok {
+            return true;
+        }
+        start = pos + 3;
+    }
+    false
+}
+
+fn compact_for_leak_check(raw: &str) -> String {
+    raw.chars()
+        .filter(|&c| {
+            !c.is_whitespace()
+                && c != '\u{3000}'
+                && !matches!(
+                    c,
+                    '。' | '！' | '？' | '.' | '!' | '?' | '、' | ',' | '「' | '」' | '『' | '』'
+                )
+        })
+        .collect()
+}
+
+/// Returns `true` when a curated near-miss hint leaks the target answer or its reading,
+/// or contains an internal `lp:` identifier.
+pub fn near_miss_hint_leaks_answer(
+    hint: &str,
+    answer: &str,
+    canonical_reading: Option<&str>,
+) -> bool {
+    if contains_raw_lp_id(hint) {
+        return true;
+    }
+    let hint_trimmed = hint.trim();
+    let hint_compact = compact_for_leak_check(hint_trimmed);
+    let mut needles = Vec::new();
+    let ans_trimmed = answer.trim();
+    if !ans_trimmed.is_empty() {
+        needles.push(ans_trimmed.to_owned());
+    }
+    let ans_compact = compact_for_leak_check(ans_trimmed);
+    if !ans_compact.is_empty() {
+        needles.push(ans_compact);
+    }
+    if let Some(read) = canonical_reading {
+        let read_trimmed = read.trim();
+        if !read_trimmed.is_empty() {
+            needles.push(read_trimmed.to_owned());
+        }
+        let read_compact = compact_for_leak_check(read_trimmed);
+        if !read_compact.is_empty() {
+            needles.push(read_compact);
+        }
+    }
+    needles.iter().any(|needle| {
+        hint_trimmed.contains(needle.as_str()) || hint_compact.contains(needle.as_str())
+    })
+}
+
 /// Returns `true` when `ch` is a Japanese kanji or kanji iteration/counter glyph requiring furigana.
 pub fn is_kanji_for_ruby(ch: char) -> bool {
     matches!(
@@ -368,10 +444,14 @@ pub struct PreviewPackItem {
     pub answer: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answer_ruby: Vec<RubySegment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answer_glosses: Vec<AnswerGlossPart>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default)]
     pub slot_host_partials: Vec<HostStemPartial>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -468,10 +548,27 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         }
         validate_non_empty_clean(&item.answer)?;
         validate_ruby_segments(&item.answer_ruby)?;
+        validate_answer_glosses(&item.answer_glosses)?;
         for (surf, segs) in &item.slot_ruby {
             validate_non_empty_clean(surf)?;
             validate_ruby_segments(segs)?;
         }
+        validate_lattice(&item.lattice)?;
+        item.lattice
+            .validate_host_partials(&item.slot_host_partials)
+            .map_err(|_| PackLoadError::InvalidLattice)?;
+        let canon_reading = (!item.answer_ruby.is_empty()).then(|| {
+            item.answer_ruby
+                .iter()
+                .map(|seg| seg.reading.as_deref().unwrap_or(&seg.text))
+                .collect::<String>()
+        });
+        validate_near_miss_hints(
+            &item.near_miss_hints,
+            &item.lattice,
+            &item.answer,
+            canon_reading.as_deref(),
+        )?;
         if let Some(domain) = &item.domain {
             validate_non_empty_clean(domain)?;
         }
@@ -498,14 +595,58 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
                 LpId::new(entry).map_err(|_| PackLoadError::InvalidField)?;
             }
         }
-        validate_lattice(&item.lattice)?;
-        item.lattice
-            .validate_host_partials(&item.slot_host_partials)
-            .map_err(|_| PackLoadError::InvalidLattice)?;
     }
 
     validate_vocab_items(&pack.vocab_items)?;
 
+    Ok(())
+}
+
+fn validate_answer_glosses(parts: &[AnswerGlossPart]) -> Result<(), PackLoadError> {
+    for part in parts {
+        validate_non_empty_clean(&part.surface)?;
+        if let Some(reading) = &part.reading {
+            validate_non_empty_clean(reading)?;
+        }
+        if let Some(gloss) = &part.gloss {
+            validate_non_empty_clean(gloss)?;
+            if contains_raw_lp_id(gloss) {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
+        for form_gloss in &part.form_glosses {
+            validate_non_empty_clean(form_gloss)?;
+            if contains_raw_lp_id(form_gloss) {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_near_miss_hints(
+    hints: &BTreeMap<String, BTreeMap<String, String>>,
+    lattice: &RealizationLattice,
+    answer: &str,
+    canon_reading: Option<&str>,
+) -> Result<(), PackLoadError> {
+    for (slot_id, by_surface) in hints {
+        validate_non_empty_clean(slot_id)?;
+        let Some(slot) = lattice.slots.iter().find(|s| s.id.as_str() == slot_id) else {
+            return Err(PackLoadError::InvalidField);
+        };
+        for (canon_display, hint) in by_surface {
+            validate_non_empty_clean(canon_display)?;
+            validate_non_empty_clean(hint)?;
+            let has_nm = slot
+                .realizations
+                .iter()
+                .any(|r| r.is_contrast_near_miss && r.canonical_display == canon_display.as_str());
+            if !has_nm || near_miss_hint_leaks_answer(hint, answer, canon_reading) {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
+    }
     Ok(())
 }
 
