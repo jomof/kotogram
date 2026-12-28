@@ -89,12 +89,12 @@ manifests.
 ## Staged batches
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
-digests across all committed `batch*.json` manifests. Combined across all `20` manifests
-(`batch0.json`–`batch11.json`, `batch16.json`, `batch19.json`, `batch20.json`, `batch22.json`,
-`batch29.json`, `batch38.json`, `batch39.json`, `batch46.json`): `500` legacy files dispositioned
-(`489/1,374` audited, `11` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
-`strict_imported_complete: 0`, `95` split sources; `1.24/5.00` Row 1 preview when independently
-verified), paired with `29` staged packs (`715` raw / `697` unique LPs, `2,820` prompts).
+digests across all committed `batch*.json` manifests. Combined across all `24` manifests
+(`batch0.json`–`batch16.json`, `batch19.json`, `batch20.json`, `batch22.json`, `batch29.json`,
+`batch38.json`, `batch39.json`, `batch46.json`): `600` legacy files dispositioned
+(`589/1,374` audited, `11` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+`strict_imported_complete: 0`, `112` split sources; `1.50/5.00` Row 1 preview when independently
+verified), paired with `33` staged packs (`838` raw / `820` unique LPs, `3,312` prompts).
 
 - **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`116`
   accepted, `9` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
@@ -139,3 +139,12 @@ verified), paired with `29` staged packs (`715` raw / `697` unique LPs, `2,820` 
   (`こそ (emphasis).yaml`, `2` rows) countersigned by `kg-head-3`
   (`decision: "approved_d13_consensus"`), plus D13 §2.5 link renames in `data/staged/p2b/`
   (`lp:lex.nani-mo.nothing`) and `data/staged/batch46/` (`lp:gram.tabi-ni.every-time`).
+- **`batch12.json`–`batch15.json`**: `100` legacy files (`25/25` accepted in every batch, `0`
+  quarantined; `123` staged LPs / `492` prompts, including `batch13` `lp:gram.ta-bakari.just-did`
+  and `batch14` `lp:morph.copula.de-aru.formal-written` with `overlaps` declared in
+  `data/staged/batch14/content.json` keeping `bridge-b/content.json` untouched) staged under
+  cross-family D13 independent review (`review-b12` `#838`, `review-b13` `#824`, `review-b14` `#834`,
+  `review-b15` `#845`) with all `11` concurred D13 §2.2 waivers (`20` table rows) countersigned by
+  `kg-head-4` (`decision: "approved_d13_consensus"`), `batch14` `#352`/`#368` normalized to
+  `imported` + `other_lps_covering_part`, and `data/staged/prose-ruby.json` updated (`2,005`
+  entries, `54` contextual overrides in `31` LPs).
