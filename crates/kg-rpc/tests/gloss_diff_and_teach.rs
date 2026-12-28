@@ -1157,3 +1157,123 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     .unwrap();
     assert_eq!(p_sub["reteach"], false);
 }
+
+#[test]
+fn core_engine_partial_try_diff_respects_slot_boundaries() {
+    let mut pack = gloss_diff_pack_json();
+    pack["items"] = json!([{
+        "id": "st:lex.kinou.yesterday/test",
+        "target_lp": "lp:lex.kinou.yesterday",
+        "explanation": "きのう means yesterday.",
+        "example": "昨日飲みました。",
+        "prompt": "Yesterday I drank.",
+        "support": ["昨日 (きのう)", "飲み (のみ)"],
+        "hint": "Start with きのう.",
+        "answer": "昨日飲みました。",
+        "answer_ruby": [
+            { "text": "昨日", "reading": "きのう" },
+            { "text": "飲", "reading": "の" },
+            { "text": "みました。" }
+        ],
+        "answer_glosses": [
+            { "surface": "昨日", "reading": "きのう", "gloss": "Yesterday" },
+            { "surface": "飲みました", "reading": "のみました", "gloss": "Drink" },
+            { "surface": "。" }
+        ],
+        "slot_ruby": {
+            "きのう": [{ "text": "昨日", "reading": "きのう" }],
+            "のみました": [{ "text": "飲", "reading": "の" }, { "text": "みました" }]
+        },
+        "lattice": {
+            "lattice_id": "preview:st:lex.kinou.yesterday/test",
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_time",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_kinou",
+                        "accepted_surfaces": ["きのう", "昨日"],
+                        "canonical_display": "きのう",
+                        "probed_lps": ["lp:lex.kinou.yesterday"]
+                    }]
+                },
+                {
+                    "id": "s1_pred",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_nomu",
+                        "accepted_surfaces": ["のみました", "飲みました"],
+                        "canonical_display": "のみました",
+                        "register": "polite",
+                        "probed_lps": []
+                    }]
+                }
+            ],
+            "ordering": [{ "before": "s0_time", "after": "s1_pred" }],
+            "lp_bindings": []
+        }
+    }]);
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let dir = TempDir::new().unwrap();
+    let store = RedbEventStore::open(dir.path().join("state.redb")).unwrap();
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap();
+    let d = RpcDispatcher::new(store, engine, FixedClock::new(1_700_000_000_000));
+    let auth = AuthContext::new("u1");
+
+    let _next = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let _try_bad = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "input": "きのうに"
+        }),
+    )
+    .result
+    .unwrap();
+    let gu = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    let diffs = gu["attempt_diffs"].as_array().unwrap();
+    assert_eq!(diffs.len(), 1);
+    assert_eq!(diffs[0]["is_partial"], true);
+    assert_eq!(diffs[0]["aligned_target"], "きのう");
+    assert_eq!(diffs[0]["edit_distance"], 1);
+    assert_eq!(diffs[0]["show_diff"], true);
+    assert_eq!(
+        diffs[0]["diff_ops"],
+        json!([
+            { "op": "equal", "text": "きのう" },
+            { "op": "delete", "text": "に" }
+        ])
+    );
+}

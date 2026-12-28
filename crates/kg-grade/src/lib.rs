@@ -14,7 +14,8 @@ pub mod types;
 pub mod wasm;
 
 pub use diff::{
-    collect_accepted_hiragana_paths, diff_attempt_against_lattice, diff_attempt_against_paths,
+    collect_accepted_hiragana_paths, collect_accepted_hiragana_slot_paths,
+    diff_attempt_against_lattice, diff_attempt_against_paths, diff_attempt_against_slot_paths,
     normalize_attempt_with_lattice, to_hiragana, AttemptDiff, DiffOp,
 };
 

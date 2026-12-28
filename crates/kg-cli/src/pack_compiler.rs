@@ -3369,6 +3369,162 @@ fn is_noun_particle_host_group(group: &[&StagedSlot]) -> bool {
     })
 }
 
+const TARGET_LP_I_NUKI_TERU: &str = "lp:morph.contraction.i-nuki-teru";
+
+const CONTRACTED_TE_IRU_PAIRS: &[(&str, &str)] = &[
+    ("てませんでした", "ていませんでした"),
+    ("でませんでした", "でいませんでした"),
+    ("てなかった", "ていなかった"),
+    ("でなかった", "でいなかった"),
+    ("てました", "ていました"),
+    ("でました", "でいました"),
+    ("てません", "ていません"),
+    ("でません", "でいません"),
+    ("てないで", "ていないで"),
+    ("でないで", "でいないで"),
+    ("てなくて", "ていなくて"),
+    ("でなくて", "でいなくて"),
+    ("てたら", "ていたら"),
+    ("でたら", "でいたら"),
+    ("てたり", "ていたり"),
+    ("でたり", "でいたり"),
+    ("てます", "ています"),
+    ("でます", "でいます"),
+    ("てない", "ていない"),
+    ("でない", "でいない"),
+    ("てた", "ていた"),
+    ("でた", "でいた"),
+    ("てる", "ている"),
+    ("でる", "でいる"),
+];
+
+const TE_IRU_TRAILING_SUFFIXES: &[&str] = &[
+    "",
+    "のさ",
+    "のよ",
+    "んだ",
+    "のだ",
+    "よね",
+    "かな",
+    "けど",
+    "けれど",
+    "けれども",
+    "から",
+    "のに",
+    "ので",
+    "だけ",
+    "って",
+    "よ",
+    "ね",
+    "の",
+    "わ",
+    "さ",
+    "ぞ",
+    "ぜ",
+    "か",
+    "と",
+    "も",
+    "し",
+];
+
+fn is_te_iru_slot_group(g: &[&StagedSlot]) -> bool {
+    let glps = group_lps(g);
+    glps.iter().any(|lp| {
+        lp.starts_with("lp:gram.te-iru.")
+            || lp.starts_with("lp:gram.te-ita.")
+            || lp.starts_with("lp:morph.contraction.i-nuki")
+            || matches!(
+                lp.as_str(),
+                "lp:lex.dekite-iru.be-made-of"
+                    | "lp:lex.motte-iru.own"
+                    | "lp:gram.koto-ni-natte-iru.supposed-to"
+                    | "lp:gram.ni-kakatte-iru.hinge-on"
+            )
+    }) || g
+        .iter()
+        .any(|sl| matches!(sl.slot.as_str(), "PRED.IRU" | "COND.IRU"))
+}
+
+fn is_standalone_inuki_slot_group(g: &[&StagedSlot], prev_g: Option<&[&StagedSlot]>) -> bool {
+    group_lps(g).contains(TARGET_LP_I_NUKI_TERU)
+        && prev_g.is_some_and(|pg| {
+            concat_texts(pg).ends_with(['て', 'で']) || concat_readings(pg).ends_with(['て', 'で'])
+        })
+}
+
+fn uncontracted_te_iru_counterpart(surface: &str, is_standalone_inuki: bool) -> Option<String> {
+    for &trail in TE_IRU_TRAILING_SUFFIXES {
+        let Some(core) = surface.strip_suffix(trail) else {
+            continue;
+        };
+        for &(contracted, uncontracted) in CONTRACTED_TE_IRU_PAIRS {
+            if let Some(prefix) = core.strip_suffix(contracted) {
+                return Some(format!("{prefix}{uncontracted}{trail}"));
+            }
+        }
+    }
+    if is_standalone_inuki {
+        for &trail in TE_IRU_TRAILING_SUFFIXES {
+            let Some(core) = surface.strip_suffix(trail) else {
+                continue;
+            };
+            if core == "る" {
+                return Some(format!("いる{trail}"));
+            }
+            if core == "た" {
+                return Some(format!("いた{trail}"));
+            }
+        }
+    }
+    None
+}
+
+#[allow(clippy::too_many_arguments)]
+fn expand_te_iru_uncontracted_surfaces(
+    surfaces: &mut Vec<String>,
+    slot_idx: usize,
+    canon_reads: &[String],
+    canon_texts: &[String],
+    is_te_iru: bool,
+    is_standalone_inuki: bool,
+    nm_slot_blocked: &[BTreeSet<String>],
+    nm_full_blocked: &BTreeSet<String>,
+    all_valid_surfaces: &BTreeSet<String>,
+    seen_slot_surfaces: &[BTreeSet<String>],
+) {
+    if !is_te_iru {
+        return;
+    }
+    let pre_r: String = canon_reads[..slot_idx].concat();
+    let suf_r: String = canon_reads[slot_idx + 1..].concat();
+    let pre_t: String = canon_texts[..slot_idx].concat();
+    let suf_t: String = canon_texts[slot_idx + 1..].concat();
+    let mut additions = Vec::new();
+    for s in surfaces.iter() {
+        let Some(cand) = uncontracted_te_iru_counterpart(s, is_standalone_inuki) else {
+            continue;
+        };
+        if cand.is_empty()
+            || surfaces.contains(&cand)
+            || additions.contains(&cand)
+            || all_valid_surfaces.contains(&cand)
+            || seen_slot_surfaces.iter().any(|set| set.contains(&cand))
+            || nm_slot_blocked
+                .get(slot_idx)
+                .is_some_and(|set| set.contains(&cand))
+        {
+            continue;
+        }
+        let full_r = format!("{pre_r}{cand}{suf_r}");
+        let full_t = format!("{pre_t}{cand}{suf_t}");
+        if nm_full_blocked.contains(&full_r) || nm_full_blocked.contains(&full_t) {
+            continue;
+        }
+        additions.push(cand);
+    }
+    surfaces.extend(additions);
+}
+
 type BuiltLattice = (
     RealizationLattice,
     BTreeMap<String, Vec<RubySegment>>,
@@ -3492,18 +3648,50 @@ fn build_lattice(
     let mut slots_out: Vec<SlotSpec> = Vec::with_capacity(groups.len());
     let mut slot_ruby: BTreeMap<String, Vec<RubySegment>> = BTreeMap::new();
     let mut all_valid_surfaces: BTreeSet<String> = BTreeSet::new();
-    let mut canon_reads: Vec<String> = Vec::with_capacity(groups.len());
-    let mut canon_texts: Vec<String> = Vec::with_capacity(groups.len());
+    let canon_reads: Vec<String> = groups.iter().map(|g| concat_readings(g)).collect();
+    let canon_texts: Vec<String> = groups.iter().map(|g| concat_texts(g)).collect();
+    let opp_dir = opposite_register_direction(sent, policy_kind, is_min_politeness, canon_reg);
+    let allow_te_iru_expansion = lp_id != TARGET_LP_I_NUKI_TERU;
+
+    let mut nm_slot_blocked: Vec<BTreeSet<String>> = vec![BTreeSet::new(); groups.len()];
+    let mut nm_full_blocked: BTreeSet<String> = BTreeSet::new();
+    for nm in nms_for_sent {
+        if opp_dir.is_some() && is_register_mismatch_nm(nm) {
+            continue;
+        }
+        let nm_jp = norm_no_punct(&nm.japanese);
+        let nm_rd = norm_no_punct(&nm.reading);
+        nm_full_blocked.insert(nm_jp.clone());
+        nm_full_blocked.insert(nm_rd.clone());
+        for i in 0..groups.len() {
+            let pre_t: String = canon_texts[..i].concat();
+            let suf_t: String = canon_texts[i + 1..].concat();
+            let pre_r: String = canon_reads[..i].concat();
+            let suf_r: String = canon_reads[i + 1..].concat();
+            if let (Some(mt), Some(mr)) = (
+                nm_jp
+                    .strip_prefix(pre_t.as_str())
+                    .and_then(|rest| rest.strip_suffix(suf_t.as_str())),
+                nm_rd
+                    .strip_prefix(pre_r.as_str())
+                    .and_then(|rest| rest.strip_suffix(suf_r.as_str())),
+            ) {
+                if !mt.is_empty() && !mr.is_empty() {
+                    nm_slot_blocked[i].insert(mt.to_owned());
+                    nm_slot_blocked[i].insert(mr.to_owned());
+                    break;
+                }
+            }
+        }
+    }
 
     for (idx, g) in groups.iter().enumerate() {
         let gid = &group_ids[idx];
-        let raw_read = concat_readings(g);
-        let raw_text = concat_texts(g);
-        canon_reads.push(raw_read.clone());
-        canon_texts.push(raw_text.clone());
+        let raw_read = &canon_reads[idx];
+        let raw_text = &canon_texts[idx];
 
         let mut surfaces = Vec::new();
-        for s in [&raw_read, &raw_text] {
+        for s in [raw_read, raw_text] {
             if !surfaces.iter().any(|existing| existing == s) {
                 surfaces.push(s.clone());
             }
@@ -3525,6 +3713,22 @@ fn build_lattice(
                     surfaces.push(s);
                 }
             }
+        }
+
+        if allow_te_iru_expansion {
+            let prev_g = idx.checked_sub(1).map(|p| groups[p].as_slice());
+            expand_te_iru_uncontracted_surfaces(
+                &mut surfaces,
+                idx,
+                &canon_reads,
+                &canon_texts,
+                is_te_iru_slot_group(g),
+                is_standalone_inuki_slot_group(g, prev_g),
+                &nm_slot_blocked,
+                &nm_full_blocked,
+                &all_valid_surfaces,
+                &[],
+            );
         }
 
         let glps = group_lps(g);
@@ -3560,7 +3764,7 @@ fn build_lattice(
         };
         insert_slot_ruby(
             &mut slot_ruby,
-            &raw_read,
+            raw_read,
             group_ruby_segments(g),
             &sent.id,
             false,
@@ -3637,6 +3841,21 @@ fn build_lattice(
         {
             continue;
         }
+        if allow_te_iru_expansion {
+            let prev_ag = k.checked_sub(1).map(|p| agroups[p].as_slice());
+            expand_te_iru_uncontracted_surfaces(
+                &mut cand_surfs,
+                k,
+                &canon_reads,
+                &canon_texts,
+                is_te_iru_slot_group(&agroups[k]),
+                is_standalone_inuki_slot_group(&agroups[k], prev_ag),
+                &nm_slot_blocked,
+                &nm_full_blocked,
+                &all_valid_surfaces,
+                &seen_slot_surfaces,
+            );
+        }
 
         let is_alt_only = verdict != "full_credit";
         let mut alt_probed = Vec::new();
@@ -3690,7 +3909,6 @@ fn build_lattice(
         }
     }
 
-    let opp_dir = opposite_register_direction(sent, policy_kind, is_min_politeness, canon_reg);
     let mut seen_nm_surfaces: BTreeSet<String> = BTreeSet::new();
     let mut seen_opp_surfaces: BTreeSet<String> = BTreeSet::new();
     let mut near_miss_hints: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();

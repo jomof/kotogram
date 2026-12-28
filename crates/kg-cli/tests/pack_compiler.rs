@@ -3187,7 +3187,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "95af23ae82f7b317047252150013416f88b837e4310edefc653ad03d3de48ab5"
+        "f8fc4413175ec04612a0f959e261781cd73a560089996ce8ad6dc279582e4cfb"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3223,7 +3223,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "9e1eed58932add77b7f1215457a2ab2c4382acb9513430738566b1856840219b"
+        "648f00346f01e4779dcab76f04ac3f66cc91516ea8054c67f0a5e5b454702c8b"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4682,4 +4682,155 @@ fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
         json!(["しんぶんを"])
     );
     assert_eq!(res_yomu[2]["result"]["collapsed_partial"], "しんぶんを___");
+}
+
+#[test]
+fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_or_i_nuki_target() {
+    let staged_dir = repo_root().join("data/staged");
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(summary["false_nm_completions"], 0);
+    assert_eq!(summary["verified_canonical_count"], 3312);
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    let single_item_pack = |id: &str| -> Value {
+        let mut it = items
+            .iter()
+            .find(|it| it["id"] == id)
+            .unwrap_or_else(|| panic!("missing {id}"))
+            .clone();
+        if let Some(obj) = it.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [it],
+        })
+    };
+
+    let submit_single = |item_id: &str, input: &str, label: &str| -> Value {
+        let p = tmp.path().join(format!("{label}.json"));
+        let db = tmp.path().join(format!("{label}.redb"));
+        fs::write(&p, serde_json::to_vec(&single_item_pack(item_id)).unwrap()).unwrap();
+        let res = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                p.to_str().unwrap(),
+            ],
+            &[
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "session.next",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+                }),
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "attempt.submit",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": input }
+                }),
+            ],
+        );
+        res[1]["result"].clone()
+    };
+
+    // 1. `st:lex.itsumo.always/intro` (`いつも見てる。`) accepts contracted AND uncontracted forms.
+    for (idx, input) in ["いつもみてる", "いつもみている", "いつも見ている"]
+        .iter()
+        .enumerate()
+    {
+        let out = submit_single(
+            "st:lex.itsumo.always/intro",
+            input,
+            &format!("itsumo_ok_{idx}"),
+        );
+        assert_eq!(out["accepted"], true, "input={input}: {out}");
+        assert_eq!(out["status"], "completed", "input={input}: {out}");
+    }
+
+    // 2. Trailing SFP (`閉まってたよ`) and standalone i-nuki (`できてる`/`るよ`) accept uncontracted.
+    let sfp_out = submit_single(
+        "st:b1.gram.toka-de.reported-vague-reason/probe",
+        "機械が壊れたとかで、カフェが閉まっていたよ。",
+        "toka_uncontracted",
+    );
+    assert_eq!(sfp_out["accepted"], true, "{sfp_out}");
+    assert_eq!(sfp_out["status"], "completed", "{sfp_out}");
+
+    let raw_mat_out = submit_single(
+        "st:b11.gram.kara.raw-material/probe",
+        "この服、ペットボトルからできているよ。",
+        "raw_mat_uncontracted",
+    );
+    assert_eq!(raw_mat_out["accepted"], true, "{raw_mat_out}");
+    assert_eq!(raw_mat_out["status"], "completed", "{raw_mat_out}");
+
+    // 3. Plain verbs ending in てる/でる (`捨てる`, `出る`) are NEVER expanded.
+    let suteru_out = submit_single(
+        "st:b3.gram.nari-nari.either-suggestion/delayed_1",
+        "この雑誌、売るなり捨ているなりしたら？",
+        "plain_suteru_rejected",
+    );
+    assert_eq!(suteru_out["accepted"], false, "{suteru_out}");
+    assert_ne!(suteru_out["status"], "completed", "{suteru_out}");
+
+    let deru_out = submit_single(
+        "st:b1.morph.dict.ichidan/delayed_2",
+        "家を出いる前に、地図を見ます。",
+        "plain_deru_rejected",
+    );
+    assert_eq!(deru_out["accepted"], false, "{deru_out}");
+    assert_ne!(deru_out["status"], "completed", "{deru_out}");
+
+    // 4. `target_lp == lp:morph.contraction.i-nuki-teru` is NEVER auto-expanded.
+    let inuki_past = submit_single(
+        "st:b20.morph.contraction.i-nuki-teru/delayed_2",
+        "ごめん、寝ていた。",
+        "inuki_past_rejected",
+    );
+    assert_eq!(inuki_past["accepted"], false, "{inuki_past}");
+    assert_ne!(inuki_past["status"], "completed", "{inuki_past}");
+
+    let inuki_pres = submit_single(
+        "st:b20.morph.contraction.i-nuki-teru/probe",
+        "毎朝、駅まで歩いているよ。",
+        "inuki_pres_rejected",
+    );
+    assert_eq!(inuki_pres["accepted"], false, "{inuki_pres}");
+    assert_ne!(inuki_pres["status"], "completed", "{inuki_pres}");
 }

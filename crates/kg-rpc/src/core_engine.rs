@@ -15,8 +15,9 @@ use kg_core::{
 use kg_grade::{
     AttemptDiff, EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial,
     LpId as GradeLpId, LpSpanBinding, Realization, RealizationId, RealizationLattice, Register,
-    RegisterPolicy, SessionStatus, SlotId, SlotSpec, TurnOutcome, collect_accepted_hiragana_paths,
-    diff_attempt_against_paths, normalize_attempt_with_lattice, to_hiragana,
+    RegisterPolicy, SessionStatus, SlotId, SlotSpec, TurnOutcome,
+    collect_accepted_hiragana_slot_paths, diff_attempt_against_slot_paths,
+    normalize_attempt_with_lattice, to_hiragana,
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
@@ -8183,7 +8184,7 @@ impl CoreSessionEngine {
                     .collect()
             })
             .unwrap_or_default();
-        let accepted_paths = collect_accepted_hiragana_paths(lattice);
+        let accepted_slot_paths = collect_accepted_hiragana_slot_paths(lattice);
         tried_attempts
             .iter()
             .map(|rec| {
@@ -8193,7 +8194,7 @@ impl CoreSessionEngine {
                     partials,
                     &extra_readings,
                 );
-                diff_attempt_against_paths(&rec.raw_input, &norm_hira, &accepted_paths)
+                diff_attempt_against_slot_paths(&rec.raw_input, &norm_hira, &accepted_slot_paths)
             })
             .collect()
     }
