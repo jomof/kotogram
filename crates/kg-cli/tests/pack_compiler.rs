@@ -635,6 +635,58 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             Some(target_surface),
             "redundant target_reading on {sid}"
         );
+
+        let check_ruby = |segs: &[Value], expected: &str, field: &str| {
+            assert!(!segs.is_empty(), "{sid}: {field} must be non-empty");
+            let mut joined = String::new();
+            for seg in segs {
+                let text = seg["text"].as_str().unwrap();
+                assert!(!text.is_empty(), "{sid}: empty {field} segment text");
+                joined.push_str(text);
+                if seg.get("reading").is_none() {
+                    assert!(
+                        !text.chars().any(kg_rpc::is_kanji_for_ruby),
+                        "{sid}: {field} has kanji without reading in {text:?}"
+                    );
+                }
+            }
+            assert_eq!(joined, expected, "{sid}: {field} text concat mismatch");
+        };
+
+        let answer_ruby = item["answer_ruby"].as_array().expect("answer_ruby");
+        check_ruby(answer_ruby, exp_answer, "answer_ruby");
+        let target_ruby = item["target_ruby"].as_array().expect("target_ruby");
+        check_ruby(target_ruby, target_surface, "target_ruby");
+        let example_ruby = item["example_ruby"].as_array().expect("example_ruby");
+        check_ruby(example_ruby, example_ja, "example_ruby");
+
+        let slot_ruby = item["slot_ruby"].as_object().expect("slot_ruby");
+        for slot in item["lattice"]["slots"].as_array().unwrap() {
+            for real in slot["realizations"].as_array().unwrap() {
+                if real
+                    .get("is_contrast_near_miss")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+                {
+                    continue;
+                }
+                let disp = real["canonical_display"].as_str().unwrap();
+                let segs = slot_ruby
+                    .get(disp)
+                    .and_then(Value::as_array)
+                    .unwrap_or_else(|| panic!("{sid}: missing slot_ruby for {disp:?}"));
+                assert!(!segs.is_empty());
+                for seg in segs {
+                    if seg.get("reading").is_none() {
+                        let text = seg["text"].as_str().unwrap();
+                        assert!(
+                            !text.chars().any(kg_rpc::is_kanji_for_ruby),
+                            "{sid}: slot_ruby {disp:?} has kanji without reading in {text:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     let teach_fields = |sid: &str| {
@@ -660,6 +712,21 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             Some("せんせいこんにちは"),
             Some("Hello, sensei."),
         ]
+    );
+    let konnichiwa_item = items
+        .iter()
+        .find(|item| item["id"] == "st:disc.konnichiwa/intro")
+        .unwrap();
+    assert_eq!(
+        konnichiwa_item["target_ruby"],
+        json!([{ "text": "こんにちは" }])
+    );
+    assert_eq!(
+        konnichiwa_item["example_ruby"],
+        json!([
+            { "text": "先生", "reading": "せんせい" },
+            { "text": "、こんにちは。" }
+        ])
     );
 
     // Verify `kg play --check-preview <pack> --json` passes with identical SHA-256.
@@ -787,9 +854,33 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
                 "pre-close RPC response[{idx}] leaked slot_id {slot_id:?}"
             );
         }
+        assert!(
+            !serialized.contains("answer_ruby") && !serialized.contains("slot_ruby"),
+            "pre-close RPC response[{idx}] leaked answer_ruby or slot_ruby"
+        );
     }
 
     assert_eq!(rpc_res[3]["result"]["completed"], true);
+    assert_eq!(
+        rpc_res[3]["result"]["answer_ruby"],
+        first_item["answer_ruby"]
+    );
+    assert!(
+        rpc_res[3]["result"]["placed_fragments_ruby"]
+            .as_array()
+            .is_some_and(|arr| !arr.is_empty()),
+        "completed turn must expose placed_fragments_ruby"
+    );
+    let ce = rpc_res[3]["result"]["closure_evidence"]
+        .as_array()
+        .expect("closure_evidence array");
+    assert!(!ce.is_empty());
+    for entry in ce {
+        let lbl = entry["label"]
+            .as_str()
+            .expect("closure_evidence must carry learner-safe label");
+        assert!(!lbl.trim().is_empty() && !lbl.starts_with("lp:"));
+    }
     assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
 }
 

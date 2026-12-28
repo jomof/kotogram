@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::engine::{EngineError, EngineOutput, events_since_last_reset};
+use crate::pack::{RubySegment, is_kanji_for_ruby, split_ruby_segments};
 use crate::protocol::{FeedbackKind, SessionMode};
 
 pub const ACTION_ACTIVITY_MODE: &str = "vocab:activity_mode";
@@ -724,11 +725,16 @@ pub fn handle_vocab_input(
                     "lp_id": spec.lp_id.as_str(),
                     "kind": evidence,
                     "channel": EvidenceChannel::VocabStandalone,
+                    "label": spec.canonical_display,
                 }],
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
             if let Some(map) = view.as_object_mut() {
+                if let Some(ruby) = vocab_answer_ruby(spec, is_symbolic) {
+                    map.insert("placed_fragments_ruby".to_owned(), json!([ruby.clone()]));
+                    map.insert("answer_ruby".to_owned(), json!(ruby));
+                }
                 if active.optional_practice {
                     map.insert("optional_practice".to_owned(), json!(true));
                 }
@@ -938,7 +944,7 @@ pub fn handle_vocab_give_up(
         ACTION_VOCAB_GRADED,
         serde_json::to_string(&rec).ok(),
     )];
-    let view = json!({
+    let mut view = json!({
         "session_id": session_id,
         "session_rev": next_session_rev,
         "turn_id": active.turn_id,
@@ -953,15 +959,40 @@ pub fn handle_vocab_give_up(
             "lp_id": spec.lp_id.as_str(),
             "kind": VocabEvidenceKind::VocabStandaloneExposed,
             "channel": EvidenceChannel::VocabStandalone,
+            "label": spec.canonical_display,
         }],
         "symbolic_fixture": is_symbolic,
         "rubric_points": 0,
     });
+    if let Some(ruby) = vocab_answer_ruby(spec, is_symbolic)
+        && let Some(map) = view.as_object_mut()
+    {
+        map.insert("answer_ruby".to_owned(), json!(ruby));
+    }
     Ok(EngineOutput {
         content_edition: edition.to_owned(),
         events,
         view,
     })
+}
+
+fn vocab_answer_ruby(spec: &VocabItemSpec, is_symbolic: bool) -> Option<Vec<RubySegment>> {
+    if is_symbolic {
+        return None;
+    }
+    if !spec.canonical_display.chars().any(is_kanji_for_ruby) {
+        return Some(vec![RubySegment {
+            text: spec.canonical_display.clone(),
+            reading: None,
+        }]);
+    }
+    if spec.accepted_readings.len() == 1 {
+        return Some(split_ruby_segments(
+            &spec.canonical_display,
+            &spec.accepted_readings[0],
+        ));
+    }
+    None
 }
 
 #[allow(clippy::too_many_arguments)]

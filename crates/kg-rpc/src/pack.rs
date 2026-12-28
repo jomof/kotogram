@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs::File;
 use std::io::Read;
@@ -93,6 +93,218 @@ pub struct PreviewPackLabels {
     pub review: String,
 }
 
+/// Single Japanese surface segment paired with an optional kana reading for kanji runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RubySegment {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
+}
+
+/// Returns `true` when `ch` is a Japanese kanji or kanji iteration/counter glyph requiring furigana.
+pub fn is_kanji_for_ruby(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{20000}'..='\u{2FA1F}'
+            | '々'
+            | 'ヶ'
+            | '〆'
+            | '〇'
+    )
+}
+
+fn is_kana_for_ruby_reading(ch: char) -> bool {
+    matches!(ch, '\u{3040}'..='\u{309F}' | '\u{30A0}'..='\u{30FF}')
+}
+
+fn kata_to_hira(ch: char) -> char {
+    if ('\u{30A1}'..='\u{30F4}').contains(&ch) {
+        char::from_u32(ch as u32 - 0x60).unwrap_or(ch)
+    } else {
+        ch
+    }
+}
+
+/// Coalesces adjacent non-ruby (`reading: None`) segments and drops empty text spans.
+pub fn merge_ruby_segments(segments: Vec<RubySegment>) -> Vec<RubySegment> {
+    let mut merged: Vec<RubySegment> = Vec::with_capacity(segments.len());
+    for seg in segments {
+        if seg.text.is_empty() {
+            continue;
+        }
+        if seg.reading.is_none()
+            && let Some(prev) = merged.last_mut()
+            && prev.reading.is_none()
+        {
+            prev.text.push_str(&seg.text);
+            continue;
+        }
+        merged.push(seg);
+    }
+    merged
+}
+
+/// Splits a Japanese `surface` paired with its kana `reading` into [`RubySegment`]s so only
+/// kanji runs carry `reading: Some(...)` while okurigana and kana prefixes/suffixes carry `None`.
+pub fn split_ruby_segments(surface: &str, reading: &str) -> Vec<RubySegment> {
+    if surface.is_empty() {
+        return Vec::new();
+    }
+    if !surface.chars().any(is_kanji_for_ruby) || reading.trim().is_empty() {
+        return vec![RubySegment {
+            text: surface.to_owned(),
+            reading: None,
+        }];
+    }
+
+    let s_chars: Vec<char> = surface.chars().collect();
+    let r_chars: Vec<char> = reading.chars().collect();
+
+    let mut tokens: Vec<(bool, usize, usize)> = Vec::new();
+    for (idx, &ch) in s_chars.iter().enumerate() {
+        let is_k = is_kanji_for_ruby(ch);
+        if let Some((prev_k, _, prev_end)) = tokens.last_mut()
+            && *prev_k == is_k
+        {
+            *prev_end = idx + 1;
+        } else {
+            tokens.push((is_k, idx, idx + 1));
+        }
+    }
+
+    fn solve(
+        ti: usize,
+        ri: usize,
+        tokens: &[(bool, usize, usize)],
+        s_chars: &[char],
+        r_chars: &[char],
+        memo: &mut BTreeMap<(usize, usize), Vec<Vec<RubySegment>>>,
+    ) -> Vec<Vec<RubySegment>> {
+        if let Some(cached) = memo.get(&(ti, ri)) {
+            return cached.clone();
+        }
+        if ti == tokens.len() {
+            let res = if ri == r_chars.len() {
+                vec![Vec::new()]
+            } else {
+                Vec::new()
+            };
+            memo.insert((ti, ri), res.clone());
+            return res;
+        }
+
+        let (is_k, s0, s1) = tokens[ti];
+        let mut res: Vec<Vec<RubySegment>> = Vec::new();
+        if !is_k {
+            let tlen = s1 - s0;
+            if ri + tlen <= r_chars.len()
+                && s_chars[s0..s1]
+                    .iter()
+                    .zip(&r_chars[ri..ri + tlen])
+                    .all(|(&a, &b)| kata_to_hira(a) == kata_to_hira(b))
+            {
+                let text: String = s_chars[s0..s1].iter().collect();
+                for tail in solve(ti + 1, ri + tlen, tokens, s_chars, r_chars, memo) {
+                    let mut cand = Vec::with_capacity(1 + tail.len());
+                    cand.push(RubySegment {
+                        text: text.clone(),
+                        reading: None,
+                    });
+                    cand.extend(tail);
+                    res.push(cand);
+                    if res.len() >= 2 {
+                        break;
+                    }
+                }
+            }
+        } else {
+            let text: String = s_chars[s0..s1].iter().collect();
+            for rj in (ri + 1)..=r_chars.len() {
+                let tails = solve(ti + 1, rj, tokens, s_chars, r_chars, memo);
+                if tails.is_empty() {
+                    continue;
+                }
+                let kana: String = r_chars[ri..rj].iter().collect();
+                for tail in tails {
+                    let mut cand = Vec::with_capacity(1 + tail.len());
+                    cand.push(RubySegment {
+                        text: text.clone(),
+                        reading: Some(kana.clone()),
+                    });
+                    cand.extend(tail);
+                    res.push(cand);
+                    if res.len() >= 2 {
+                        break;
+                    }
+                }
+                if res.len() >= 2 {
+                    break;
+                }
+            }
+        }
+        memo.insert((ti, ri), res.clone());
+        res
+    }
+
+    let mut memo = BTreeMap::new();
+    let mut sols = solve(0, 0, &tokens, &s_chars, &r_chars, &mut memo);
+    if sols.len() == 1 {
+        return merge_ruby_segments(sols.remove(0));
+    }
+
+    let mut prefix = 0usize;
+    while prefix < s_chars.len()
+        && prefix < r_chars.len()
+        && !is_kanji_for_ruby(s_chars[prefix])
+        && kata_to_hira(s_chars[prefix]) == kata_to_hira(r_chars[prefix])
+    {
+        prefix += 1;
+    }
+    let mut suffix = 0usize;
+    while suffix < s_chars.len() - prefix
+        && suffix < r_chars.len() - prefix
+        && !is_kanji_for_ruby(s_chars[s_chars.len() - 1 - suffix])
+        && kata_to_hira(s_chars[s_chars.len() - 1 - suffix])
+            == kata_to_hira(r_chars[r_chars.len() - 1 - suffix])
+    {
+        suffix += 1;
+    }
+
+    let mid_s: String = s_chars[prefix..s_chars.len() - suffix].iter().collect();
+    let mid_r: String = r_chars[prefix..r_chars.len() - suffix].iter().collect();
+    if mid_s.chars().any(is_kanji_for_ruby) && mid_r.is_empty() {
+        return vec![RubySegment {
+            text: surface.to_owned(),
+            reading: Some(reading.to_owned()),
+        }];
+    }
+
+    let mut out = Vec::new();
+    if prefix > 0 {
+        out.push(RubySegment {
+            text: s_chars[..prefix].iter().collect(),
+            reading: None,
+        });
+    }
+    if !mid_s.is_empty() {
+        let reading = mid_s.chars().any(is_kanji_for_ruby).then_some(mid_r);
+        out.push(RubySegment {
+            text: mid_s,
+            reading,
+        });
+    }
+    if suffix > 0 {
+        out.push(RubySegment {
+            text: s_chars[s_chars.len() - suffix..].iter().collect(),
+            reading: None,
+        });
+    }
+    merge_ruby_segments(out)
+}
+
 /// Structured view of an item's `example` sentence for the Teach card.
 ///
 /// Every value describes the example sentence, never the quizzed sentence. Packs built before
@@ -105,10 +317,14 @@ pub struct TeachExampleParts {
     /// Kana reading of `target_surface`, present only when it differs from the surface.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub target_ruby: Vec<RubySegment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub example_ja: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub example_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub example_ruby: Vec<RubySegment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub example_en: Option<String>,
 }
@@ -144,6 +360,10 @@ pub struct PreviewPackItem {
     pub prereq_lps: Vec<String>,
     pub hint: String,
     pub answer: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answer_ruby: Vec<RubySegment>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     pub lattice: RealizationLattice,
 }
 
@@ -220,9 +440,16 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         for part in item.example_parts.values() {
             validate_non_empty_clean(part)?;
         }
+        validate_ruby_segments(&item.example_parts.target_ruby)?;
+        validate_ruby_segments(&item.example_parts.example_ruby)?;
         validate_non_empty_clean(&item.prompt)?;
         validate_non_empty_clean(&item.hint)?;
         validate_non_empty_clean(&item.answer)?;
+        validate_ruby_segments(&item.answer_ruby)?;
+        for (surf, segs) in &item.slot_ruby {
+            validate_non_empty_clean(surf)?;
+            validate_ruby_segments(segs)?;
+        }
         for entry in &item.support {
             validate_non_empty_clean(entry)?;
         }
@@ -239,6 +466,19 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
 
     validate_vocab_items(&pack.vocab_items)?;
 
+    Ok(())
+}
+
+fn validate_ruby_segments(segments: &[RubySegment]) -> Result<(), PackLoadError> {
+    for seg in segments {
+        validate_non_empty_clean(&seg.text)?;
+        if let Some(reading) = &seg.reading {
+            validate_non_empty_clean(reading)?;
+            if !reading.chars().all(is_kana_for_ruby_reading) {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
+    }
     Ok(())
 }
 
@@ -589,6 +829,130 @@ mod tests {
         assert_eq!(
             parse_preview_pack_bytes(b"{not-json").unwrap_err(),
             PackLoadError::InvalidJson
+        );
+    }
+
+    #[test]
+    fn split_ruby_segments_handles_okurigana_jukujikun_and_pure_kana() {
+        let seg = |text: &str, reading: Option<&str>| RubySegment {
+            text: text.to_owned(),
+            reading: reading.map(ToOwned::to_owned),
+        };
+
+        assert_eq!(
+            split_ruby_segments("食べます", "たべます"),
+            vec![seg("食", Some("た")), seg("べます", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("飲みました", "のみました"),
+            vec![seg("飲", Some("の")), seg("みました", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("お休み", "おやすみ"),
+            vec![seg("お", None), seg("休", Some("やす")), seg("み", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("新しい", "あたらしい"),
+            vec![seg("新", Some("あたら")), seg("しい", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("今日", "きょう"),
+            vec![seg("今日", Some("きょう"))]
+        );
+        assert_eq!(
+            split_ruby_segments("先生、こんにちは。", "せんせい、こんにちは。"),
+            vec![seg("先生", Some("せんせい")), seg("、こんにちは。", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("こんにちは", "こんにちは"),
+            vec![seg("こんにちは", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("コーヒー", "こーひー"),
+            vec![seg("コーヒー", None)]
+        );
+        assert_eq!(
+            split_ruby_segments("先生", "せんせい"),
+            vec![seg("先生", Some("せんせい"))]
+        );
+
+        let separated = merge_ruby_segments(vec![
+            seg("お", None),
+            seg("〜", None),
+            seg("ください", None),
+        ]);
+        assert_eq!(separated, vec![seg("お〜ください", None)]);
+
+        let o_kudasai = merge_ruby_segments(vec![
+            seg("お", None),
+            seg("〜", None),
+            seg("下", Some("くだ")),
+            seg("さい", None),
+        ]);
+        assert_eq!(
+            o_kudasai,
+            vec![
+                seg("お〜", None),
+                seg("下", Some("くだ")),
+                seg("さい", None)
+            ]
+        );
+    }
+
+    #[test]
+    fn validate_ruby_segments_rejects_empty_control_chars_and_non_kana_readings() {
+        assert_eq!(
+            validate_ruby_segments(&[RubySegment {
+                text: String::new(),
+                reading: None,
+            }])
+            .unwrap_err(),
+            PackLoadError::InvalidField
+        );
+        assert_eq!(
+            validate_ruby_segments(&[RubySegment {
+                text: "食\x07".to_owned(),
+                reading: Some("た".to_owned()),
+            }])
+            .unwrap_err(),
+            PackLoadError::InvalidField
+        );
+        assert_eq!(
+            validate_ruby_segments(&[RubySegment {
+                text: "食".to_owned(),
+                reading: Some(String::new()),
+            }])
+            .unwrap_err(),
+            PackLoadError::InvalidField
+        );
+        assert_eq!(
+            validate_ruby_segments(&[RubySegment {
+                text: "食".to_owned(),
+                reading: Some("ta".to_owned()),
+            }])
+            .unwrap_err(),
+            PackLoadError::InvalidField
+        );
+        assert_eq!(
+            validate_ruby_segments(&[RubySegment {
+                text: "食".to_owned(),
+                reading: Some("食".to_owned()),
+            }])
+            .unwrap_err(),
+            PackLoadError::InvalidField
+        );
+        assert!(
+            validate_ruby_segments(&[
+                RubySegment {
+                    text: "食".to_owned(),
+                    reading: Some("た".to_owned()),
+                },
+                RubySegment {
+                    text: "べます".to_owned(),
+                    reading: None,
+                },
+            ])
+            .is_ok()
         );
     }
 }

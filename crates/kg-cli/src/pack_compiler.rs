@@ -29,7 +29,9 @@ use kg_grade::{
     Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SessionStatus,
     SlotId, SlotSpec, TurnOutcome,
 };
-use kg_rpc::TeachExampleParts;
+use kg_rpc::{
+    is_kanji_for_ruby, merge_ruby_segments, split_ruby_segments, RubySegment, TeachExampleParts,
+};
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
@@ -173,6 +175,10 @@ pub struct CompiledPackItem {
     pub prereq_lps: Vec<String>,
     pub hint: String,
     pub answer: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answer_ruby: Vec<RubySegment>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     pub lattice: RealizationLattice,
 }
 
@@ -862,7 +868,7 @@ pub fn compile_staged_dir(
             );
 
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
-            let lattice = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            let (lattice, slot_ruby) = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
             let support_lps = extract_sentence_support_lps(sent, lid)?;
 
             let example_sent = select_example(sent, &accepted_sents);
@@ -878,6 +884,8 @@ pub fn compile_staged_dir(
                 prereq_lps: prereq_lps.clone(),
                 hint: make_hint(&entry.source_lp, sent)?,
                 answer: sent.japanese.clone(),
+                answer_ruby: sentence_ruby_segments(sent),
+                slot_ruby,
                 lattice,
             };
             items.push(item);
@@ -928,6 +936,7 @@ pub fn compile_staged_dir(
         }
 
         slot_count += item.lattice.slots.len();
+        verify_item_ruby_invariants(item)?;
 
         verify_canonical_submission(item, &item.answer, "answer")?;
         verify_canonical_submission(item, &check.reading, "reading")?;
@@ -1637,10 +1646,201 @@ fn make_example_parts(
     Ok(TeachExampleParts {
         target_reading: non_empty(&reading).filter(|r| *r != surface),
         target_surface: non_empty(&surface),
+        target_ruby: target_ruby_segments(lp_id, ex),
         example_ja: non_empty(&ex.japanese),
         example_reading: non_empty(&ex.reading),
+        example_ruby: sentence_ruby_segments(ex),
         example_en: non_empty(get_idiomatic(ex)?),
     })
+}
+
+fn push_slot_ruby(out: &mut Vec<RubySegment>, sl: &StagedSlot) {
+    if !sl.parts.is_empty() {
+        let parts_text: String = sl.parts.iter().map(|p| p.text.as_str()).collect();
+        if parts_text == sl.text {
+            for pt in &sl.parts {
+                out.extend(split_ruby_segments(&pt.text, &pt.reading));
+            }
+            return;
+        }
+    }
+    out.extend(split_ruby_segments(&sl.text, &sl.reading));
+}
+
+fn group_ruby_segments(group: &[&StagedSlot]) -> Vec<RubySegment> {
+    let mut out = Vec::new();
+    for sl in group {
+        push_slot_ruby(&mut out, sl);
+    }
+    merge_ruby_segments(out)
+}
+
+fn sentence_ruby_segments(sent: &StagedSentence) -> Vec<RubySegment> {
+    if !sent.slots.is_empty() && sent.slots.iter().all(|sl| sl.span.is_some()) {
+        let jp_chars: Vec<char> = sent.japanese.chars().collect();
+        let mut cursor = 0usize;
+        let mut out = Vec::new();
+        let mut valid_spans = true;
+        for sl in &sent.slots {
+            let Some([s0, s1]) = sl.span else {
+                valid_spans = false;
+                break;
+            };
+            if s0 < cursor || s1 > jp_chars.len() || s0 > s1 {
+                valid_spans = false;
+                break;
+            }
+            let covered: String = jp_chars[s0..s1].iter().collect();
+            if covered != sl.text {
+                valid_spans = false;
+                break;
+            }
+            if s0 > cursor {
+                out.push(RubySegment {
+                    text: jp_chars[cursor..s0].iter().collect(),
+                    reading: None,
+                });
+            }
+            push_slot_ruby(&mut out, sl);
+            cursor = s1;
+        }
+        if valid_spans {
+            if cursor < jp_chars.len() {
+                out.push(RubySegment {
+                    text: jp_chars[cursor..].iter().collect(),
+                    reading: None,
+                });
+            }
+            return merge_ruby_segments(out);
+        }
+    }
+
+    if !sent.slots.is_empty() {
+        let mut out = Vec::new();
+        let mut slots_text = String::new();
+        for sl in &sent.slots {
+            slots_text.push_str(&sl.text);
+            push_slot_ruby(&mut out, sl);
+        }
+        if let Some(tail) = sent.japanese.strip_prefix(&slots_text) {
+            if !tail.is_empty() {
+                out.push(RubySegment {
+                    text: tail.to_owned(),
+                    reading: None,
+                });
+            }
+            return merge_ruby_segments(out);
+        }
+    }
+
+    split_ruby_segments(&sent.japanese, &sent.reading)
+}
+
+fn target_ruby_segments(lp_id: &str, sent: &StagedSentence) -> Vec<RubySegment> {
+    let mut out = Vec::new();
+    let mut prev: Option<(usize, &StagedSlot)> = None;
+    for (idx, sl) in sent.slots.iter().enumerate() {
+        if !group_lps(&[sl]).contains(lp_id) {
+            continue;
+        }
+        if let Some((prev_idx, prev_sl)) = prev {
+            let touching = match (prev_sl.span, sl.span) {
+                (Some(before), Some(after)) => before[1] == after[0],
+                _ => prev_idx + 1 == idx,
+            };
+            if !touching {
+                out.push(RubySegment {
+                    text: "〜".to_owned(),
+                    reading: None,
+                });
+            }
+        }
+        push_slot_ruby(&mut out, sl);
+        prev = Some((idx, sl));
+    }
+    merge_ruby_segments(out)
+}
+
+fn concat_ruby_text(segments: &[RubySegment]) -> String {
+    let mut out = String::new();
+    for seg in segments {
+        out.push_str(&seg.text);
+    }
+    out
+}
+
+fn verify_ruby_slice(segments: &[RubySegment], expected: &str, label: &str) -> Result<()> {
+    if concat_ruby_text(segments) != expected {
+        bail!("{label} ruby concatenation mismatch against {expected:?}");
+    }
+    for seg in segments {
+        if seg.text.is_empty() {
+            bail!("{label} emitted empty ruby segment text");
+        }
+        if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+            bail!("{label} emitted kanji without reading in {:?}", seg.text);
+        }
+        if let Some(r) = &seg.reading {
+            if r.trim().is_empty() {
+                bail!("{label} emitted empty reading on {:?}", seg.text);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
+    verify_ruby_slice(
+        &item.answer_ruby,
+        &item.answer,
+        &format!("{}:answer", item.id),
+    )?;
+    if let Some(ts) = item.example_parts.target_surface.as_deref() {
+        verify_ruby_slice(
+            &item.example_parts.target_ruby,
+            ts,
+            &format!("{}:target", item.id),
+        )?;
+    }
+    if let Some(ej) = item.example_parts.example_ja.as_deref() {
+        verify_ruby_slice(
+            &item.example_parts.example_ruby,
+            ej,
+            &format!("{}:example", item.id),
+        )?;
+    }
+    for slot in &item.lattice.slots {
+        for real in &slot.realizations {
+            if real.is_contrast_near_miss {
+                continue;
+            }
+            let Some(segs) = item.slot_ruby.get(&real.canonical_display) else {
+                bail!(
+                    "{}: missing slot_ruby entry for canonical_display {:?}",
+                    item.id,
+                    real.canonical_display
+                );
+            };
+            if segs.is_empty() {
+                bail!(
+                    "{}: empty slot_ruby entry for {:?}",
+                    item.id,
+                    real.canonical_display
+                );
+            }
+            for seg in segs {
+                if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+                    bail!(
+                        "{}: slot_ruby {:?} emitted kanji without reading in {:?}",
+                        item.id,
+                        real.canonical_display,
+                        seg.text
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Text and reading of the slots carrying `lp_id`. Adjacent slots run together; slots separated by
@@ -1804,12 +2004,31 @@ fn slugify_roles(roles: &[&str]) -> String {
     }
 }
 
+fn insert_slot_ruby(
+    slot_ruby: &mut BTreeMap<String, Vec<RubySegment>>,
+    key: &str,
+    segs: Vec<RubySegment>,
+    item_id: &str,
+    is_alt: bool,
+) -> Result<()> {
+    if let Some(existing) = slot_ruby.get(key) {
+        if existing != &segs && !is_alt {
+            bail!(
+                "slot_ruby collision on canonical_display {key:?} in {item_id}: {existing:?} vs {segs:?}"
+            );
+        }
+        return Ok(());
+    }
+    slot_ruby.insert(key.to_owned(), segs);
+    Ok(())
+}
+
 fn build_lattice(
     lp_id: &str,
     source_lp: &StagedLp,
     sent: &StagedSentence,
     nms_for_sent: &[NormalizedNearMiss],
-) -> Result<RealizationLattice> {
+) -> Result<(RealizationLattice, BTreeMap<String, Vec<RubySegment>>)> {
     let jp = &sent.japanese;
     let term_punct = match jp.chars().last() {
         Some(ch @ ('。' | '？' | '！')) => ch.to_string(),
@@ -1916,6 +2135,7 @@ fn build_lattice(
     let use_binding = binding_indices.len() > 1;
 
     let mut slots_out: Vec<SlotSpec> = Vec::with_capacity(groups.len());
+    let mut slot_ruby: BTreeMap<String, Vec<RubySegment>> = BTreeMap::new();
     let mut all_valid_surfaces: BTreeSet<String> = BTreeSet::new();
     let mut canon_reads: Vec<String> = Vec::with_capacity(groups.len());
     let mut canon_texts: Vec<String> = Vec::with_capacity(groups.len());
@@ -1973,7 +2193,7 @@ fn build_lattice(
         let canon_real = Realization {
             id: RealizationId::new(format!("{gid}_canon")),
             accepted_surfaces: surfaces.clone(),
-            canonical_display: raw_read,
+            canonical_display: raw_read.clone(),
             register: group_has_register[idx].then_some(canon_reg),
             branch_constraints: branch,
             is_alternate_only: false,
@@ -1983,6 +2203,13 @@ fn build_lattice(
             contrast_failed_lps: Vec::new(),
             contrast_code: None,
         };
+        insert_slot_ruby(
+            &mut slot_ruby,
+            &raw_read,
+            group_ruby_segments(g),
+            &sent.id,
+            false,
+        )?;
 
         all_valid_surfaces.extend(surfaces);
         slots_out.push(SlotSpec {
@@ -2086,6 +2313,13 @@ fn build_lattice(
             contrast_failed_lps: Vec::new(),
             contrast_code: None,
         };
+        insert_slot_ruby(
+            &mut slot_ruby,
+            ar,
+            group_ruby_segments(&agroups[k]),
+            &sent.id,
+            true,
+        )?;
         slots_out[k].realizations.push(alt_real);
         seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
         all_valid_surfaces.extend(cand_surfs);
@@ -2171,15 +2405,18 @@ fn build_lattice(
         });
     }
 
-    Ok(RealizationLattice {
-        lattice_id: format!("preview:{}", sent.id),
-        is_symbolic_fixture: false,
-        register_policy,
-        terminal_punctuation: term_punct,
-        slots: slots_out,
-        ordering,
-        lp_bindings,
-    })
+    Ok((
+        RealizationLattice {
+            lattice_id: format!("preview:{}", sent.id),
+            is_symbolic_fixture: false,
+            register_policy,
+            terminal_punctuation: term_punct,
+            slots: slots_out,
+            ordering,
+            lp_bindings,
+        },
+        slot_ruby,
+    ))
 }
 
 fn extract_inpack_dnf_bundles(

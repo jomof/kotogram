@@ -40,8 +40,8 @@ use crate::engine::{
     format_turn_id, ticket_matches_turn,
 };
 use crate::pack::{
-    LoadedPreviewPack, PackLoadError, PreviewPackLabels, TeachExampleParts, load_preview_pack,
-    parse_preview_pack_bytes, validate_vocab_items,
+    LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment, TeachExampleParts,
+    load_preview_pack, parse_preview_pack_bytes, validate_vocab_items,
 };
 use crate::protocol::{FeedbackKind, SessionMode};
 use crate::vocab_rpc::{
@@ -179,6 +179,8 @@ struct PackItemMeta {
     prereq_lps: Vec<String>,
     hint: String,
     answer: String,
+    answer_ruby: Vec<RubySegment>,
+    slot_ruby: BTreeMap<String, Vec<RubySegment>>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -457,6 +459,7 @@ pub struct CoreSessionEngine {
     interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
     pack_meta: BTreeMap<String, PackItemMeta>,
+    lp_labels: BTreeMap<String, String>,
     pack_labels: Option<PreviewPackLabels>,
     pack_sha256: Option<String>,
     input_converter: Option<fn(&str) -> String>,
@@ -523,6 +526,7 @@ impl CoreSessionEngine {
             interleave_config: InterleaveConfig::default(),
             lattices,
             pack_meta: BTreeMap::new(),
+            lp_labels: BTreeMap::new(),
             pack_labels: None,
             pack_sha256: None,
             input_converter: None,
@@ -556,6 +560,7 @@ impl CoreSessionEngine {
         let mut core_lattices = BTreeMap::new();
         let mut lattices = BTreeMap::new();
         let mut pack_meta = BTreeMap::new();
+        let mut lp_labels = BTreeMap::new();
 
         for item in pack.items {
             item.lattice
@@ -578,6 +583,17 @@ impl CoreSessionEngine {
             ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
             let ordered_ids = ordered.into_iter().map(|s| s.id.clone()).collect();
 
+            if let Some(surface) = item
+                .example_parts
+                .target_surface
+                .as_ref()
+                .filter(|s| !s.trim().is_empty())
+            {
+                lp_labels
+                    .entry(item.target_lp.clone())
+                    .or_insert_with(|| surface.clone());
+            }
+
             core_lattices.insert(prompt_id, item.lattice.clone());
             lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
             pack_meta.insert(
@@ -593,12 +609,21 @@ impl CoreSessionEngine {
                     prereq_lps: item.prereq_lps,
                     hint: item.hint,
                     answer: item.answer,
+                    answer_ruby: item.answer_ruby,
+                    slot_ruby: item.slot_ruby,
                 },
             );
             prompts.push(spec);
         }
 
         validate_vocab_items(&pack.vocab_items)?;
+        for vspec in &pack.vocab_items {
+            if !vspec.canonical_display.trim().is_empty() {
+                lp_labels
+                    .entry(vspec.lp_id.as_str().to_owned())
+                    .or_insert_with(|| vspec.canonical_display.clone());
+            }
+        }
 
         let catalog = PromptCatalog { prompts };
         let core = CoreEngine::with_lattices(catalog, core_lattices)
@@ -618,6 +643,7 @@ impl CoreSessionEngine {
             interleave_config: InterleaveConfig::default(),
             lattices,
             pack_meta,
+            lp_labels,
             pack_labels: Some(pack.labels),
             pack_sha256: Some(sha256),
             input_converter: None,
@@ -2642,7 +2668,8 @@ impl CoreSessionEngine {
                     )
                 })?;
                 let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
-                let is_pack = self.pack_meta.contains_key(&active.prompt_id);
+                let pack_meta = self.pack_meta.get(&active.prompt_id);
+                let is_pack = pack_meta.is_some();
                 let required_register = self.required_register_str(&active.prompt_id);
 
                 let (
@@ -2782,10 +2809,21 @@ impl CoreSessionEngine {
                     "rubric_points": 0,
                 });
                 attach_register_fields(&mut view, required_register, active.locked_register());
-                if is_pack && let Some(map) = view.as_object_mut() {
+                if let Some(meta) = pack_meta
+                    && let Some(map) = view.as_object_mut()
+                {
                     map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
                     map.insert("stage".to_owned(), json!(active.stage_str()));
                     map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                    if !meta.slot_ruby.is_empty() {
+                        map.insert(
+                            "placed_fragments_ruby".to_owned(),
+                            json!(build_placed_fragments_ruby(
+                                &meta.slot_ruby,
+                                &lv.placed_fragments
+                            )),
+                        );
+                    }
                     if let Some(typed) = typed_echo {
                         map.insert("typed".to_owned(), json!(typed));
                     }
@@ -2885,6 +2923,18 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                     });
                     attach_register_fields(&mut view, required_register, active.locked_register());
+                    if let Some(meta) = pack_meta
+                        && !meta.slot_ruby.is_empty()
+                        && let Some(map) = view.as_object_mut()
+                    {
+                        map.insert(
+                            "placed_fragments_ruby".to_owned(),
+                            json!(build_placed_fragments_ruby(
+                                &meta.slot_ruby,
+                                &lv.placed_fragments
+                            )),
+                        );
+                    }
                     return Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -3005,10 +3055,11 @@ impl CoreSessionEngine {
                 let lv = active.session.learner_view();
                 let metrics = active.session.metrics();
                 let view = if completed {
-                    let closure_evidence = map_evidence_for_mode(
+                    let raw_closure = map_evidence_for_mode(
                         active.origin_mode,
                         evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
+                    let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
                     let mut v = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -3032,9 +3083,23 @@ impl CoreSessionEngine {
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
-                    if is_pack && let Some(map) = v.as_object_mut() {
+                    if let Some(meta) = pack_meta
+                        && let Some(map) = v.as_object_mut()
+                    {
                         map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
                         map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                        if !meta.slot_ruby.is_empty() {
+                            map.insert(
+                                "placed_fragments_ruby".to_owned(),
+                                json!(build_placed_fragments_ruby(
+                                    &meta.slot_ruby,
+                                    &lv.placed_fragments
+                                )),
+                            );
+                        }
+                        if !meta.answer_ruby.is_empty() {
+                            map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                        }
                     }
                     v
                 } else {
@@ -3053,10 +3118,21 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                     });
                     attach_register_fields(&mut v, required_register, active.locked_register());
-                    if is_pack && let Some(map) = v.as_object_mut() {
+                    if let Some(meta) = pack_meta
+                        && let Some(map) = v.as_object_mut()
+                    {
                         map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
                         map.insert("stage".to_owned(), json!(active.stage_str()));
                         map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
+                        if !meta.slot_ruby.is_empty() {
+                            map.insert(
+                                "placed_fragments_ruby".to_owned(),
+                                json!(build_placed_fragments_ruby(
+                                    &meta.slot_ruby,
+                                    &lv.placed_fragments
+                                )),
+                            );
+                        }
                         if let Some(typed) = typed_echo {
                             map.insert("typed".to_owned(), json!(typed));
                         }
@@ -3209,8 +3285,9 @@ impl CoreSessionEngine {
                 let after = active.session.damped_srs_evidence();
                 let delta =
                     map_evidence_for_mode(active.origin_mode, evidence_delta(&before, &after));
-                let closure_evidence =
+                let raw_closure =
                     map_evidence_for_mode(active.origin_mode, evidence_map_to_records(&after));
+                let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
 
                 let out_events = vec![LearnerEventPayload::PromptGivenUp {
                     session_id: session_id.clone(),
@@ -3236,6 +3313,9 @@ impl CoreSessionEngine {
                 {
                     map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
                     map.insert("accepted_answer".to_owned(), json!(meta.answer));
+                    if !meta.answer_ruby.is_empty() {
+                        map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                    }
                 }
 
                 Ok(EngineOutput {
@@ -3708,6 +3788,15 @@ fn build_pre_close_prompt_json(
             "rubric_points_eligible": false,
         });
         if let Some(map) = obj.as_object_mut() {
+            if !ctx.meta.slot_ruby.is_empty() {
+                map.insert(
+                    "placed_fragments_ruby".to_owned(),
+                    json!(build_placed_fragments_ruby(
+                        &ctx.meta.slot_ruby,
+                        placed_fragments
+                    )),
+                );
+            }
             if ctx.scaffolded && !ctx.meta.support.is_empty() {
                 map.insert("support".to_owned(), json!(ctx.meta.support));
             }
@@ -3861,6 +3950,55 @@ fn evidence_delta(
         .map(|(lp, kind)| LpEvidenceRecord {
             lp_id: lp.0.clone(),
             kind: grade_to_store_evidence(*kind),
+        })
+        .collect()
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct ClosureEvidenceView {
+    lp_id: String,
+    kind: StoreEvidenceKind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    label: Option<String>,
+}
+
+impl CoreSessionEngine {
+    fn build_closure_evidence(
+        &self,
+        pack_meta: Option<&PackItemMeta>,
+        records: Vec<LpEvidenceRecord>,
+    ) -> Vec<ClosureEvidenceView> {
+        records
+            .into_iter()
+            .map(|rec| {
+                let label = pack_meta
+                    .filter(|meta| meta.target_lp == rec.lp_id)
+                    .and_then(|meta| meta.example_parts.target_surface.clone())
+                    .filter(|s| !s.trim().is_empty())
+                    .or_else(|| self.lp_labels.get(&rec.lp_id).cloned());
+                ClosureEvidenceView {
+                    lp_id: rec.lp_id,
+                    kind: rec.kind,
+                    label,
+                }
+            })
+            .collect()
+    }
+}
+
+fn build_placed_fragments_ruby(
+    slot_ruby: &BTreeMap<String, Vec<RubySegment>>,
+    placed_fragments: &[String],
+) -> Vec<Vec<RubySegment>> {
+    placed_fragments
+        .iter()
+        .map(|frag| {
+            slot_ruby.get(frag).cloned().unwrap_or_else(|| {
+                vec![RubySegment {
+                    text: frag.clone(),
+                    reading: None,
+                }]
+            })
         })
         .collect()
 }

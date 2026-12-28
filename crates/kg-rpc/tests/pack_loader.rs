@@ -2854,3 +2854,356 @@ fn pack_gating_blocks_untaught_support_and_prereqs_without_leaks() {
     assert_eq!(empty_res["prompt"], Value::Null);
     assert_pre_close_clean(&empty_res, &["PROMPT_BLOCKED", "lp:sym.missing"], "blocked");
 }
+
+#[test]
+fn pack_ruby_segments_and_closure_evidence_labels_on_sentence_and_vocab_turns() {
+    let mut pack = synthetic_pack_json();
+    pack["items"] = json!([
+        {
+            "id": "st:jp.eat/intro",
+            "target_lp": "lp:jp.eat",
+            "explanation": "EXP_EAT",
+            "example": "先生は食べます。",
+            "target_surface": "食べます",
+            "target_reading": "たべます",
+            "target_ruby": [
+                { "text": "食", "reading": "た" },
+                { "text": "べます" }
+            ],
+            "example_ja": "先生は食べます。",
+            "example_reading": "せんせいはたべます",
+            "example_ruby": [
+                { "text": "先生", "reading": "せんせい" },
+                { "text": "は" },
+                { "text": "食", "reading": "た" },
+                { "text": "べます。" }
+            ],
+            "example_en": "Sensei eats.",
+            "prompt": "Say: Sensei drinks.",
+            "support": ["先生 (せんせい)"],
+            "hint": "HINT_DRINK",
+            "answer": "先生は飲みます。",
+            "answer_ruby": [
+                { "text": "先生", "reading": "せんせい" },
+                { "text": "は" },
+                { "text": "飲", "reading": "の" },
+                { "text": "みます。" }
+            ],
+            "slot_ruby": {
+                "せんせいは": [
+                    { "text": "先生", "reading": "せんせい" },
+                    { "text": "は" }
+                ],
+                "のみます": [
+                    { "text": "飲", "reading": "の" },
+                    { "text": "みます" }
+                ]
+            },
+            "lattice": {
+                "lattice_id": "lat:jp_drink",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s_subj",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_subj",
+                            "accepted_surfaces": ["せんせいは", "先生は"],
+                            "canonical_display": "せんせいは",
+                            "probed_lps": []
+                        }]
+                    },
+                    {
+                        "id": "s_pred",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_pred",
+                            "accepted_surfaces": ["のみます", "飲みます"],
+                            "canonical_display": "のみます",
+                            "probed_lps": ["lp:jp.eat"]
+                        }]
+                    }
+                ],
+                "ordering": [{ "before": "s_subj", "after": "s_pred" }],
+                "lp_bindings": []
+            }
+        }
+    ]);
+    pack["vocab_items"] = json!([
+        {
+            "vocab_item_id": "vocab:jp.mizu",
+            "lp_id": "lp:lex.mizu.water",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "water",
+            "accepted_surfaces": ["水", "みず"],
+            "canonical_display": "水",
+            "accepted_readings": ["みず"],
+            "hint_cues": [],
+            "confusables": [],
+            "is_holdout": false,
+            "is_root": true
+        }
+    ]);
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("ruby.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("ruby-learner");
+
+    // 1. Teach card emits target_ruby & example_ruby, never answer_ruby/slot_ruby/unfilled slot ruby.
+    let teach = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        teach["prompt"]["teaching"]["target_ruby"],
+        json!([{ "text": "食", "reading": "た" }, { "text": "べます" }])
+    );
+    assert_eq!(
+        teach["prompt"]["teaching"]["example_ruby"],
+        json!([
+            { "text": "先生", "reading": "せんせい" },
+            { "text": "は" },
+            { "text": "食", "reading": "た" },
+            { "text": "べます。" }
+        ])
+    );
+    let teach_raw = serde_json::to_string(&teach).unwrap();
+    assert!(!teach_raw.contains("answer_ruby"));
+    assert!(!teach_raw.contains("slot_ruby"));
+    assert!(!teach_raw.contains("飲みます"));
+
+    // 2. Begin practice -> empty placed_fragments_ruby, zero answer_ruby or unfilled target ruby.
+    let begin = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(begin["placed_fragments_ruby"], json!([]));
+    assert_eq!(begin["prompt"]["placed_fragments_ruby"], json!([]));
+    let begin_raw = serde_json::to_string(&begin).unwrap();
+    assert!(!begin_raw.contains("answer_ruby"));
+    assert!(!begin_raw.contains("のみます"));
+    assert!(!begin_raw.contains("飲みます"));
+
+    // 3. Place first fragment -> placed_fragments_ruby emits ONLY the placed fragment; unfilled target stays hidden.
+    let partial = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_ATTEMPT_APPLY,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "input": "先生は"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        partial["placed_fragments_ruby"],
+        json!([[{ "text": "先生", "reading": "せんせい" }, { "text": "は" }]])
+    );
+    let partial_raw = serde_json::to_string(&partial).unwrap();
+    assert!(!partial_raw.contains("answer_ruby"));
+    assert!(!partial_raw.contains("のみます"));
+    assert!(!partial_raw.contains("飲みます"));
+
+    // Resume mid-practice preserves placed_fragments_ruby without leaking unfilled target slot.
+    let resume = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        resume["active_prompt"]["placed_fragments_ruby"],
+        json!([[{ "text": "先生", "reading": "せんせい" }, { "text": "は" }]])
+    );
+    assert!(!serde_json::to_string(&resume).unwrap().contains("飲みます"));
+
+    // 4. Complete sentence -> exposes answer_ruby, placed_fragments_ruby, and learner-safe label (not lp:...).
+    let done = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "input": "飲みます"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(done["completed"], true);
+    assert_eq!(
+        done["answer_ruby"],
+        json!([
+            { "text": "先生", "reading": "せんせい" },
+            { "text": "は" },
+            { "text": "飲", "reading": "の" },
+            { "text": "みます。" }
+        ])
+    );
+    assert_eq!(
+        done["placed_fragments_ruby"],
+        json!([
+            [{ "text": "先生", "reading": "せんせい" }, { "text": "は" }],
+            [{ "text": "飲", "reading": "の" }, { "text": "みます" }]
+        ])
+    );
+    assert_eq!(
+        done["closure_evidence"],
+        json!([{
+            "lp_id": "lp:jp.eat",
+            "kind": "assisted_or_hint",
+            "label": "食べます"
+        }])
+    );
+
+    // 5. Give up on sentence -> exposes answer_ruby + learner-safe label.
+    rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s2" }),
+    )
+    .result
+    .unwrap();
+    let give_up = rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s2" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(give_up["accepted_answer"], "先生は飲みます。");
+    assert_eq!(
+        give_up["answer_ruby"],
+        json!([
+            { "text": "先生", "reading": "せんせい" },
+            { "text": "は" },
+            { "text": "飲", "reading": "の" },
+            { "text": "みます。" }
+        ])
+    );
+    assert_eq!(
+        give_up["closure_evidence"],
+        json!([{
+            "lp_id": "lp:jp.eat",
+            "kind": "unobserved",
+            "label": "食べます"
+        }])
+    );
+
+    // 6. Standalone vocab completion + give_up emit learner-safe label ("水", never "lp:...") and answer_ruby.
+    let v_next = rpc(
+        &d,
+        &auth,
+        8,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "sv1",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    assert!(
+        !serde_json::to_string(&v_next)
+            .unwrap()
+            .contains("answer_ruby")
+    );
+    let v_done = rpc(
+        &d,
+        &auth,
+        9,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sv1",
+            "input": "みず"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_done["closure_evidence"][0]["label"], "水");
+    assert_eq!(
+        v_done["answer_ruby"],
+        json!([{ "text": "水", "reading": "みず" }])
+    );
+    assert_eq!(
+        v_done["placed_fragments_ruby"],
+        json!([[{ "text": "水", "reading": "みず" }]])
+    );
+
+    rpc(
+        &d,
+        &auth,
+        10,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "sv2",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    let v_gu = rpc(
+        &d,
+        &auth,
+        11,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sv2"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_gu["closure_evidence"][0]["label"], "水");
+    assert_eq!(
+        v_gu["answer_ruby"],
+        json!([{ "text": "水", "reading": "みず" }])
+    );
+}
