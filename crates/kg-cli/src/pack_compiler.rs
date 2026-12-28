@@ -1664,11 +1664,11 @@ fn make_example_parts(
         return Ok(TeachExampleParts::default());
     }
     let non_empty = |s: &str| (!s.trim().is_empty()).then(|| s.to_owned());
-    let (surface, reading) = target_surface_and_reading(lp_id, ex);
+    let (surface, reading, target_ruby) = teach_target_parts(lp_id, ex);
     Ok(TeachExampleParts {
         target_reading: non_empty(&reading).filter(|r| *r != surface),
         target_surface: non_empty(&surface),
-        target_ruby: target_ruby_segments(lp_id, ex),
+        target_ruby,
         example_ja: non_empty(&ex.japanese),
         example_reading: non_empty(&ex.reading),
         example_ruby: sentence_ruby_segments(ex),
@@ -1758,29 +1758,158 @@ fn sentence_ruby_segments(sent: &StagedSentence) -> Vec<RubySegment> {
     split_ruby_segments(&sent.japanese, &sent.reading)
 }
 
-fn target_ruby_segments(lp_id: &str, sent: &StagedSentence) -> Vec<RubySegment> {
-    let mut out = Vec::new();
-    let mut prev: Option<(usize, &StagedSlot)> = None;
-    for (idx, sl) in sent.slots.iter().enumerate() {
-        if !group_lps(&[sl]).contains(lp_id) {
+fn slots_touch(slots: &[StagedSlot], idx_a: usize, idx_b: usize) -> bool {
+    match (slots[idx_a].span, slots[idx_b].span) {
+        (Some(before), Some(after)) => before[1] == after[0],
+        _ => idx_a + 1 == idx_b,
+    }
+}
+
+fn is_te_aux_lp(lp_id: &str) -> bool {
+    lp_id.starts_with("lp:gram.te-")
+        || lp_id.starts_with("lp:gram.juju.te-")
+        || lp_id == "lp:morph.contraction.i-nuki-teru"
+}
+
+fn leading_te_char_from_prev(
+    lp_id: &str,
+    slots: &[StagedSlot],
+    idx: usize,
+) -> Option<&'static str> {
+    if !is_te_aux_lp(lp_id) || idx == 0 {
+        return None;
+    }
+    let cur = &slots[idx];
+    if cur.text.starts_with('て') || cur.text.starts_with('で') {
+        return None;
+    }
+    let prev = &slots[idx - 1];
+    if !slots_touch(slots, idx - 1, idx) {
+        return None;
+    }
+    let te_ch = match prev.text.chars().last()? {
+        'て' => "て",
+        'で' => "で",
+        _ => return None,
+    };
+    let prev_lps = group_lps(&[prev]);
+    if prev_lps.iter().any(|lp| {
+        lp.starts_with("lp:gram.de.")
+            || lp.starts_with("lp:gram.made.")
+            || lp.starts_with("lp:gram.ni-yotte.")
+            || lp.starts_with("lp:gram.ni-sotte.")
+    }) {
+        return None;
+    }
+    if prev.text.chars().count() == 1 && !matches!(prev.slot.as_str(), "TE" | "PRED.TE") {
+        return None;
+    }
+    Some(te_ch)
+}
+
+fn should_append_bound_inflection(lp_id: &str, slots: &[StagedSlot], idx: usize) -> bool {
+    if lp_id.starts_with("lp:morph.renyou.stem.") || idx + 1 >= slots.len() {
+        return false;
+    }
+    if !slots_touch(slots, idx, idx + 1) {
+        return false;
+    }
+    let cur = &slots[idx];
+    let nxt = &slots[idx + 1];
+    if group_lps(&[nxt]).contains(lp_id) {
+        return false;
+    }
+    let cur_lps = group_lps(&[cur]);
+    let nxt_lps = group_lps(&[nxt]);
+    match nxt.text.as_str() {
+        "ます" | "ました" | "ません" | "ませんでした" | "ましょう" => {
+            let is_particle_slot = cur_lps.iter().any(|lp| {
+                lp.starts_with("lp:gram.wa.")
+                    || lp.starts_with("lp:gram.ga.")
+                    || lp.starts_with("lp:gram.wo.")
+                    || lp.starts_with("lp:gram.ni.")
+                    || lp.starts_with("lp:gram.de.")
+                    || lp.starts_with("lp:gram.e.")
+                    || lp.starts_with("lp:gram.to.")
+                    || lp.starts_with("lp:gram.mo.")
+                    || lp.starts_with("lp:gram.no.")
+                    || lp.starts_with("lp:gram.kara.")
+                    || lp.starts_with("lp:gram.made.")
+                    || lp.starts_with("lp:gram.yori.")
+                    || lp.starts_with("lp:gram.ka.")
+            });
+            !is_particle_slot || (cur.text == "あり" && cur_lps.contains("lp:lex.aru.exist"))
+        }
+        "てる" | "てた" | "てます" => cur.text.ends_with('っ'),
+        "た" => {
+            nxt_lps
+                .iter()
+                .any(|lp| lp.starts_with("lp:morph.plain-past."))
+                && (cur.text.ends_with('っ')
+                    || matches!(cur.slot.as_str(), "PASS" | "PRED.PASS")
+                    || cur_lps.iter().any(|lp| lp.starts_with("lp:morph.passive.")))
+        }
+        "て" => cur.text.ends_with('し') && lp_id.starts_with("lp:lex."),
+        _ => false,
+    }
+}
+
+/// Extract Teach-card `target_surface`, `target_reading`, and `target_ruby` for `lp_id` from `sent`.
+/// Expands bare-stem auxiliary slots across adjacent bound `て/で` prefixes and verb inflection
+/// endings (e.g. `い` -> `でいます` in `友達が呼んでいます。`) while keeping `target_ruby` exact.
+fn teach_target_parts(lp_id: &str, sent: &StagedSentence) -> (String, String, Vec<RubySegment>) {
+    let slots = &sent.slots;
+    let matched: Vec<bool> = slots
+        .iter()
+        .map(|sl| group_lps(&[sl]).contains(lp_id))
+        .collect();
+    let mut surface = String::new();
+    let mut reading = String::new();
+    let mut ruby = Vec::new();
+    let mut last_idx: Option<usize> = None;
+
+    for (idx, sl) in slots.iter().enumerate() {
+        if !matched[idx] {
             continue;
         }
-        if let Some((prev_idx, prev_sl)) = prev {
-            let touching = match (prev_sl.span, sl.span) {
-                (Some(before), Some(after)) => before[1] == after[0],
-                _ => prev_idx + 1 == idx,
-            };
-            if !touching {
-                out.push(RubySegment {
+        let prefix_te = (idx > 0 && !matched[idx - 1])
+            .then(|| leading_te_char_from_prev(lp_id, slots, idx))
+            .flatten();
+        if let Some(prev_idx) = last_idx {
+            if prefix_te.is_some() || !slots_touch(slots, prev_idx, idx) {
+                surface.push('〜');
+                reading.push('〜');
+                ruby.push(RubySegment {
                     text: "〜".to_owned(),
                     reading: None,
                 });
             }
         }
-        push_slot_ruby(&mut out, sl);
-        prev = Some((idx, sl));
+        if let Some(te_ch) = prefix_te {
+            surface.push_str(te_ch);
+            reading.push_str(te_ch);
+            ruby.push(RubySegment {
+                text: te_ch.to_owned(),
+                reading: None,
+            });
+        }
+        surface.push_str(&sl.text);
+        reading.push_str(&sl.reading);
+        push_slot_ruby(&mut ruby, sl);
+        last_idx = Some(idx);
+
+        if (idx + 1 == slots.len() || !matched[idx + 1])
+            && should_append_bound_inflection(lp_id, slots, idx)
+        {
+            let nxt = &slots[idx + 1];
+            surface.push_str(&nxt.text);
+            reading.push_str(&nxt.reading);
+            push_slot_ruby(&mut ruby, nxt);
+            last_idx = Some(idx + 1);
+        }
     }
-    merge_ruby_segments(out)
+
+    (surface, reading, merge_ruby_segments(ruby))
 }
 
 fn concat_ruby_text(segments: &[RubySegment]) -> String {
@@ -1865,29 +1994,26 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
     Ok(())
 }
 
-/// Text and reading of the slots carrying `lp_id`. Adjacent slots run together; slots separated by
-/// other words or punctuation are joined with `〜`, as in `お〜ください`.
+/// Raw text and reading of the slots carrying `lp_id`, used by standalone vocab extraction.
+/// Adjacent slots run together; slots separated by other words or punctuation are joined with `〜`,
+/// as in `お〜ください`.
 fn target_surface_and_reading(lp_id: &str, sent: &StagedSentence) -> (String, String) {
     let mut surface = String::new();
     let mut reading = String::new();
-    let mut prev: Option<(usize, &StagedSlot)> = None;
+    let mut prev_idx: Option<usize> = None;
     for (idx, sl) in sent.slots.iter().enumerate() {
         if !group_lps(&[sl]).contains(lp_id) {
             continue;
         }
-        if let Some((prev_idx, prev_sl)) = prev {
-            let touching = match (prev_sl.span, sl.span) {
-                (Some(before), Some(after)) => before[1] == after[0],
-                _ => prev_idx + 1 == idx,
-            };
-            if !touching {
+        if let Some(p_idx) = prev_idx {
+            if !slots_touch(&sent.slots, p_idx, idx) {
                 surface.push('〜');
                 reading.push('〜');
             }
         }
         surface.push_str(&sl.text);
         reading.push_str(&sl.reading);
-        prev = Some((idx, sl));
+        prev_idx = Some(idx);
     }
     (surface, reading)
 }

@@ -729,6 +729,73 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         ])
     );
 
+    for (sid, expected_target, expected_reading, expected_example) in [
+        (
+            "st:gram.te-iru.progressive/intro",
+            "でいます",
+            None,
+            "友達が呼んでいます。",
+        ),
+        (
+            "st:gram.te-iru.progressive/probe",
+            "でいます",
+            None,
+            "飲んでいます。",
+        ),
+        (
+            "st:b20.morph.contraction.i-nuki-teru/intro",
+            "てる",
+            None,
+            "毎朝、駅まで歩いてるよ。",
+        ),
+        (
+            "st:b5.gram.makuru.nonstop/intro",
+            "まくってる",
+            None,
+            "姉は最近、パンを焼きまくってる。",
+        ),
+        (
+            "st:b0.morph.te-shimau.chau-jau/intro",
+            "じゃった",
+            None,
+            "ごめん、サングラス踏んじゃった。",
+        ),
+        (
+            "st:b22.lex.kuru.come/probe",
+            "来ます",
+            Some("きます"),
+            "今日の午後、学校に医者が来ます。",
+        ),
+        (
+            "st:b0.gram.passive.possessor/probe",
+            "を〜れました",
+            None,
+            "猿に眼鏡を取られました。",
+        ),
+        (
+            "st:b46.gram.te-wa-te-wa.over-and-over/intro",
+            "ては〜ては",
+            None,
+            "絵を描いては消し、描いては消していました。",
+        ),
+    ] {
+        let fields = teach_fields(sid);
+        assert_eq!(fields[0], Some(expected_target), "target_surface for {sid}");
+        assert_eq!(fields[1], expected_reading, "target_reading for {sid}");
+        assert_eq!(fields[2], Some(expected_example), "example_ja for {sid}");
+    }
+    let kuru_probe = items
+        .iter()
+        .find(|item| item["id"] == "st:b22.lex.kuru.come/probe")
+        .unwrap();
+    assert_eq!(
+        kuru_probe["target_ruby"],
+        json!([
+            { "text": "来", "reading": "き" },
+            { "text": "ます" }
+        ])
+    );
+
     // Verify `kg play --check-preview <pack> --json` passes with identical SHA-256.
     let check_out = run_kg(
         &["play", "--check-preview", out_a.to_str().unwrap(), "--json"],
@@ -2703,4 +2770,215 @@ fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
         let final_r = &rpc_res[2 + bad_inputs.len()]["result"];
         assert_eq!(final_r["completed"], true, "{target_id} repair: {final_r}");
     }
+}
+
+#[test]
+fn teach_headline_expands_bound_stems_and_te_prefixes() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+    let pack = json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "synth-teach",
+        "edition": "unratified",
+        "rubric_eligible": false,
+        "staging_status": "draft_staged_ai_triaged_not_ratified",
+        "learning_points": [
+            {
+                "id": "lp:gram.te-iru.progressive",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": "SYNTH_TE_IRU_EXPLANATION",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    {
+                        "id": "st:synth.te-iru/intro",
+                        "role": "intro",
+                        "japanese": "食べています。",
+                        "reading": "たべています",
+                        "prompt_en": "SYNTH_TE_IRU_INTRO",
+                        "idiomatic": "Eating.",
+                        "literal": "Eating.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED.IRU"], "host_slots": ["PRED.TE"] },
+                        "slots": [
+                            { "slot": "PRED.TE", "text": "食べて", "reading": "たべて", "span": [0, 3], "lps": ["lp:lex.taberu.eat"], "form_lps": ["lp:morph.te-form.ichidan"] },
+                            { "slot": "PRED.IRU", "text": "い", "reading": "い", "span": [3, 4], "lps": ["lp:gram.te-iru.progressive", "lp:morph.polite-nonpast.ichidan"], "form_lps": [] },
+                            { "slot": "PRED.POL", "text": "ます", "reading": "ます", "span": [4, 6], "lps": ["lp:morph.polite-nonpast.ichidan"], "form_lps": [] }
+                        ],
+                        "valid_alternatives": []
+                    },
+                    {
+                        "id": "st:synth.te-iru/probe",
+                        "role": "probe",
+                        "japanese": "友達が呼んでいます。",
+                        "reading": "ともだちがよんでいます",
+                        "prompt_en": "SYNTH_TE_IRU_PROBE",
+                        "idiomatic": "A friend is calling.",
+                        "literal": "Friend is calling.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED.IRU"], "host_slots": ["PRED.TE"] },
+                        "slots": [
+                            { "slot": "SUBJ.N", "text": "友達", "reading": "ともだち", "span": [0, 2], "lps": ["lp:lex.tomodachi.friend"], "form_lps": [] },
+                            { "slot": "SUBJ.P", "text": "が", "reading": "が", "span": [2, 3], "lps": ["lp:gram.ga.subject"], "form_lps": [] },
+                            { "slot": "PRED.TE", "text": "呼んで", "reading": "よんで", "span": [3, 6], "lps": ["lp:lex.yobu.call"], "form_lps": ["lp:morph.plain-past.godan-nu-bu-mu"] },
+                            { "slot": "PRED.IRU", "text": "い", "reading": "い", "span": [6, 7], "lps": ["lp:gram.te-iru.progressive", "lp:morph.polite-nonpast.ichidan"], "form_lps": [] },
+                            { "slot": "PRED.POL", "text": "ます", "reading": "ます", "span": [7, 9], "lps": ["lp:morph.polite-nonpast.ichidan"], "form_lps": [] }
+                        ],
+                        "valid_alternatives": []
+                    },
+                    {
+                        "id": "st:synth.te-iru/delayed_1",
+                        "role": "delayed_1",
+                        "japanese": "本を読んでる。",
+                        "reading": "ほんをよんでる",
+                        "prompt_en": "SYNTH_TE_IRU_CASUAL",
+                        "idiomatic": "Reading a book.",
+                        "literal": "Book reading.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "plain",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED.IRU"], "host_slots": ["PRED.TE"] },
+                        "slots": [
+                            { "slot": "OBJ.N", "text": "本", "reading": "ほん", "span": [0, 1], "lps": ["lp:lex.hon.book"], "form_lps": [] },
+                            { "slot": "OBJ.P", "text": "を", "reading": "を", "span": [1, 2], "lps": ["lp:gram.wo.direct-object"], "form_lps": [] },
+                            { "slot": "PRED.TE", "text": "読んで", "reading": "よんで", "span": [2, 5], "lps": ["lp:lex.yomu.read"], "form_lps": ["lp:morph.plain-past.godan-nu-bu-mu"] },
+                            { "slot": "PRED.IRU", "text": "る", "reading": "る", "span": [5, 6], "lps": ["lp:gram.te-iru.progressive"], "form_lps": [] }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            },
+            {
+                "id": "lp:morph.renyou.stem.ichidan",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": "SYNTH_RENYOU_EXPLANATION",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    {
+                        "id": "st:synth.renyou/intro",
+                        "role": "intro",
+                        "japanese": "食べます。",
+                        "reading": "たべます",
+                        "prompt_en": "SYNTH_RENYOU_INTRO",
+                        "idiomatic": "Eat.",
+                        "literal": "Eat.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED.STEM"], "host_slots": ["PRED.POL"] },
+                        "slots": [
+                            { "slot": "PRED.STEM", "text": "食べ", "reading": "たべ", "span": [0, 2], "lps": ["lp:lex.taberu.eat", "lp:morph.renyou.stem.ichidan"], "form_lps": [] },
+                            { "slot": "PRED.POL", "text": "ます", "reading": "ます", "span": [2, 4], "lps": ["lp:morph.polite-nonpast.ichidan"], "form_lps": [] }
+                        ],
+                        "valid_alternatives": []
+                    },
+                    {
+                        "id": "st:synth.renyou/probe",
+                        "role": "probe",
+                        "japanese": "寝ます。",
+                        "reading": "ねます",
+                        "prompt_en": "SYNTH_RENYOU_PROBE",
+                        "idiomatic": "Sleep.",
+                        "literal": "Sleep.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED.STEM"], "host_slots": ["PRED.POL"] },
+                        "slots": [
+                            { "slot": "PRED.STEM", "text": "寝", "reading": "ね", "span": [0, 1], "lps": ["lp:lex.neru.sleep", "lp:morph.renyou.stem.ichidan"], "form_lps": [] },
+                            { "slot": "PRED.POL", "text": "ます", "reading": "ます", "span": [1, 3], "lps": ["lp:morph.polite-nonpast.ichidan"], "form_lps": [] }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            }
+        ]
+    });
+    write_minimal_staged_pack(&staged_dir, "synth-teach", &pack);
+    let out_path = tmp.path().join("pack.json");
+    let out = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        out.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let compiled: Value =
+        serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
+    let items = compiled["items"].as_array().unwrap();
+
+    let intro = items
+        .iter()
+        .find(|i| i["id"] == "st:synth.te-iru/intro")
+        .unwrap();
+    assert_eq!(intro["target_surface"], "でいます");
+    assert_ne!(intro["target_surface"], "い");
+    assert_eq!(intro["example_ja"], "友達が呼んでいます。");
+    assert_eq!(intro["target_ruby"], json!([{ "text": "でいます" }]));
+    assert!(intro["example_ja"]
+        .as_str()
+        .unwrap()
+        .contains(intro["target_surface"].as_str().unwrap()));
+
+    let probe = items
+        .iter()
+        .find(|i| i["id"] == "st:synth.te-iru/probe")
+        .unwrap();
+    assert_eq!(probe["target_surface"], "ています");
+    assert_eq!(probe["example_ja"], "食べています。");
+    assert_eq!(probe["target_ruby"], json!([{ "text": "ています" }]));
+    assert!(probe["example_ja"]
+        .as_str()
+        .unwrap()
+        .contains(probe["target_surface"].as_str().unwrap()));
+
+    // Renyou stem LPs deliberately isolate the verb stem rather than swallowing ます.
+    let renyou_probe = items
+        .iter()
+        .find(|i| i["id"] == "st:synth.renyou/probe")
+        .unwrap();
+    assert_eq!(renyou_probe["target_surface"], "食べ");
+    assert_eq!(
+        renyou_probe["target_ruby"],
+        json!([{ "text": "食", "reading": "た" }, { "text": "べ" }])
+    );
 }
