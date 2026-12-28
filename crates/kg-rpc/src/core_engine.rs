@@ -1178,7 +1178,7 @@ impl CoreSessionEngine {
                     }
                 }
                 LearnerEventPayload::PreviewCommand { action, .. } => {
-                    if action == ACTION_VOCAB_DEAL
+                    if (action == ACTION_VOCAB_DEAL || action == PLACEMENT_ACTION_STARTED)
                         && let Some((turn_id, _, _)) = active_meta.take()
                         && let Some(entry) = state.turns.get_mut(&turn_id)
                     {

@@ -3,12 +3,13 @@ use std::path::Path;
 
 use kg_contracts::JlptBand;
 use kg_rpc::{
-    AuthContext, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_SESSION_REV_CONFLICT, FeedbackKind,
-    FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR,
-    METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT,
-    METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT, METHOD_PLACEMENT_START,
-    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_RESUME, PLACEMENT_METHODS, RpcDispatcher, SUPPORTED_METHODS,
+    AuthContext, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_NO_ACTIVE_PROMPT,
+    ERR_SESSION_REV_CONFLICT, FeedbackKind, FixedClock, JSONRPC_VERSION, JsonRpcRequest,
+    JsonRpcResponse, METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
+    METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
+    METHOD_PLACEMENT_START, METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT,
+    METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, PLACEMENT_METHODS,
+    RpcDispatcher, SUPPORTED_METHODS,
 };
 use kg_store::{CommitInput, EventStore, LearnerEventPayload, RedbEventStore};
 use serde_json::{Value, json};
@@ -1340,4 +1341,359 @@ fn n3_advanced_placement_and_rerun_guard_preserve_day1_budget_and_organic_record
     cur_rev += 1;
     assert_eq!(rerun_ok["placement"]["active"], true);
     let _ = cur_rev;
+}
+
+fn assert_no_active_prompt_after_placement(
+    d: &RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock>,
+    auth: &AuthContext,
+    session_id: &str,
+    rev: u64,
+    ctx: &str,
+) {
+    let resume = rpc(
+        d,
+        auth,
+        900,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": session_id }),
+    )
+    .result
+    .unwrap();
+    assert!(
+        resume["active_prompt"].is_null(),
+        "{ctx}: expected active_prompt=null on session.resume, got {resume}"
+    );
+
+    let sub_err = rpc(
+        d,
+        auth,
+        901,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": session_id,
+            "input": "anything",
+        }),
+    )
+    .error
+    .expect("attempt.submit must fail with ERR_NO_ACTIVE_PROMPT");
+    assert_eq!(sub_err.code, ERR_NO_ACTIVE_PROMPT, "{ctx}: attempt.submit");
+
+    let app_err = rpc(
+        d,
+        auth,
+        902,
+        METHOD_ATTEMPT_APPLY,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": session_id,
+            "input": "anything",
+        }),
+    )
+    .error
+    .expect("attempt.apply must fail with ERR_NO_ACTIVE_PROMPT");
+    assert_eq!(app_err.code, ERR_NO_ACTIVE_PROMPT, "{ctx}: attempt.apply");
+
+    let hint_err = rpc(
+        d,
+        auth,
+        903,
+        METHOD_SESSION_HINT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": session_id,
+        }),
+    )
+    .error
+    .expect("session.hint must fail with ERR_NO_ACTIVE_PROMPT");
+    assert_eq!(hint_err.code, ERR_NO_ACTIVE_PROMPT, "{ctx}: session.hint");
+
+    let give_up_err = rpc(
+        d,
+        auth,
+        904,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": session_id,
+        }),
+    )
+    .error
+    .expect("session.give_up must fail with ERR_NO_ACTIVE_PROMPT");
+    assert_eq!(
+        give_up_err.code, ERR_NO_ACTIVE_PROMPT,
+        "{ctx}: session.give_up"
+    );
+}
+
+fn drive_placement_to_completion_on_open_dispatcher(
+    d: &RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock>,
+    auth: &AuthContext,
+    session_id: &str,
+    mut rev: u64,
+    mut id: u64,
+) -> u64 {
+    let mut cur = rpc(
+        d,
+        auth,
+        id,
+        METHOD_PLACEMENT_START,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": session_id,
+        }),
+    )
+    .result
+    .unwrap();
+    id += 1;
+    rev += 1;
+    while cur["placement"]["active"] == true {
+        let res = rpc(
+            d,
+            auth,
+            id,
+            METHOD_SESSION_GIVE_UP,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": session_id,
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        if res["placement"]["completed"] == true {
+            break;
+        }
+        cur = rpc(
+            d,
+            auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": session_id,
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+    rev
+}
+
+#[test]
+fn placement_clears_pre_placement_sentence_prompt_on_exit_and_completion() {
+    let (bytes, _) = build_multi_band_curriculum_pack(30, 10, false);
+    let tmp = TempDir::new().unwrap();
+    let t0 = 1_700_000_000_000i64;
+
+    // 1. Active sentence prompt -> placement.start -> placement.exit
+    let db_exit = tmp.path().join("sentence_exit.redb");
+    let auth_exit = AuthContext::new("sentence-exit-user");
+    let d_exit = open_dispatcher(&db_exit, &bytes, t0);
+    let next_org = rpc(
+        &d_exit,
+        &auth_exit,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert!(!next_org["prompt"].is_null());
+    assert_ne!(next_org["deal_mode"], "placement");
+
+    let _started = rpc(
+        &d_exit,
+        &auth_exit,
+        2,
+        METHOD_PLACEMENT_START,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let exited = rpc(
+        &d_exit,
+        &auth_exit,
+        3,
+        METHOD_PLACEMENT_EXIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(exited["status"], "placement_exited");
+    assert!(exited["prompt"].is_null());
+
+    assert_no_active_prompt_after_placement(
+        &d_exit,
+        &auth_exit,
+        "s1",
+        3,
+        "sentence_exit_incremental",
+    );
+    drop(d_exit);
+    let d_exit_fresh = open_dispatcher(&db_exit, &bytes, t0 + 1_000);
+    assert_no_active_prompt_after_placement(
+        &d_exit_fresh,
+        &auth_exit,
+        "s1",
+        3,
+        "sentence_exit_fresh",
+    );
+
+    // 2. Active sentence prompt -> placement.start -> placement completion
+    let db_comp = tmp.path().join("sentence_comp.redb");
+    let auth_comp = AuthContext::new("sentence-comp-user");
+    let d_comp = open_dispatcher(&db_comp, &bytes, t0);
+    let next_comp = rpc(
+        &d_comp,
+        &auth_comp,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert!(!next_comp["prompt"].is_null());
+
+    let rev_comp =
+        drive_placement_to_completion_on_open_dispatcher(&d_comp, &auth_comp, "s1", 1, 2);
+    assert_no_active_prompt_after_placement(
+        &d_comp,
+        &auth_comp,
+        "s1",
+        rev_comp,
+        "sentence_comp_incremental",
+    );
+    drop(d_comp);
+    let d_comp_fresh = open_dispatcher(&db_comp, &bytes, t0 + 1_000);
+    assert_no_active_prompt_after_placement(
+        &d_comp_fresh,
+        &auth_comp,
+        "s1",
+        rev_comp,
+        "sentence_comp_fresh",
+    );
+}
+
+#[test]
+fn placement_clears_pre_placement_standalone_vocab_prompt_on_exit_and_completion() {
+    let (bytes, _) = build_multi_band_curriculum_pack(30, 10, false);
+    let tmp = TempDir::new().unwrap();
+    let t0 = 1_700_000_000_000i64;
+
+    // 1. Active standalone vocab prompt -> placement.start -> placement.exit
+    let db_exit = tmp.path().join("vocab_exit.redb");
+    let auth_exit = AuthContext::new("vocab-exit-user");
+    let d_exit = open_dispatcher(&db_exit, &bytes, t0);
+    let mode_res = rpc(
+        &d_exit,
+        &auth_exit,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": "vocab_standalone",
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(mode_res["activity_mode"], "vocab_standalone");
+
+    let vocab_deal = rpc(
+        &d_exit,
+        &auth_exit,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vocab_deal["activity_channel"], "vocab_standalone");
+    assert!(!vocab_deal["prompt"].is_null());
+
+    let _started = rpc(
+        &d_exit,
+        &auth_exit,
+        3,
+        METHOD_PLACEMENT_START,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let exited = rpc(
+        &d_exit,
+        &auth_exit,
+        4,
+        METHOD_PLACEMENT_EXIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 3, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(exited["status"], "placement_exited");
+    assert!(exited["prompt"].is_null());
+
+    assert_no_active_prompt_after_placement(&d_exit, &auth_exit, "s1", 4, "vocab_exit_incremental");
+    drop(d_exit);
+    let d_exit_fresh = open_dispatcher(&db_exit, &bytes, t0 + 1_000);
+    assert_no_active_prompt_after_placement(&d_exit_fresh, &auth_exit, "s1", 4, "vocab_exit_fresh");
+
+    // 2. Active standalone vocab prompt -> placement.start -> placement completion
+    let db_comp = tmp.path().join("vocab_comp.redb");
+    let auth_comp = AuthContext::new("vocab-comp-user");
+    let d_comp = open_dispatcher(&db_comp, &bytes, t0);
+    let _mode_comp = rpc(
+        &d_comp,
+        &auth_comp,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": "vocab_standalone",
+        }),
+    )
+    .result
+    .unwrap();
+    let vocab_deal_comp = rpc(
+        &d_comp,
+        &auth_comp,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vocab_deal_comp["activity_channel"], "vocab_standalone");
+
+    let rev_comp =
+        drive_placement_to_completion_on_open_dispatcher(&d_comp, &auth_comp, "s1", 2, 3);
+    assert_no_active_prompt_after_placement(
+        &d_comp,
+        &auth_comp,
+        "s1",
+        rev_comp,
+        "vocab_comp_incremental",
+    );
+    drop(d_comp);
+    let d_comp_fresh = open_dispatcher(&db_comp, &bytes, t0 + 1_000);
+    assert_no_active_prompt_after_placement(
+        &d_comp_fresh,
+        &auth_comp,
+        "s1",
+        rev_comp,
+        "vocab_comp_fresh",
+    );
 }

@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::engine::{EngineError, EngineOutput, events_since_last_reset};
 use crate::pack::{RubySegment, is_kanji_for_ruby, split_ruby_segments};
+use crate::placement::PLACEMENT_ACTION_STARTED;
 use crate::protocol::{FeedbackKind, SessionMode};
 
 pub const ACTION_ACTIVITY_MODE: &str = "vocab:activity_mode";
@@ -368,6 +369,14 @@ pub fn replay_vocab_state_with_catalog(
                             }
                         }
                     }
+                }
+                PLACEMENT_ACTION_STARTED if same_session => {
+                    if let Some(active) = state.active.take()
+                        && let Some(entry) = state.turns.get_mut(&active.turn_id)
+                    {
+                        entry.1 = true;
+                    }
+                    state.last_deal_was_vocab = false;
                 }
                 _ => {}
             },

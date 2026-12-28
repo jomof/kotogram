@@ -695,6 +695,8 @@ pub(crate) struct PlacementTrackState {
     pub spot_idx: usize,
     pub bracket_redraws: usize,
     pub excluded_prompts: BTreeSet<String>,
+    #[serde(default)]
+    pub pending_redraw_pos: Option<usize>,
 }
 
 impl PlacementTrackState {
@@ -723,6 +725,7 @@ impl PlacementTrackState {
                 spot_idx: 0,
                 bracket_redraws: 0,
                 excluded_prompts: BTreeSet::new(),
+                pending_redraw_pos: None,
             };
         }
         let epsilon = (len / 32).max(8);
@@ -751,6 +754,7 @@ impl PlacementTrackState {
             spot_idx: 0,
             bracket_redraws: 0,
             excluded_prompts: BTreeSet::new(),
+            pending_redraw_pos: None,
         }
     }
 
@@ -1047,75 +1051,83 @@ impl PlacementRunState {
             }
 
             let is_spot_check = st.phase == PlacementPhase::SpotCheck;
-            let cand_pos = match st.phase {
-                PlacementPhase::Exponential => {
-                    if st.consec_misses >= 2 {
-                        st.maybe_enter_spot_check();
-                        continue;
+            if is_spot_check && (!st.any_pass || st.lo < n / 5 || st.spot_idx >= 2) {
+                st.finish();
+                return None;
+            }
+            let cand_pos = if let Some(redraw_pos) = st
+                .pending_redraw_pos
+                .take()
+                .filter(|&p| p < n && !st.probed_pos.contains(&p))
+            {
+                redraw_pos
+            } else {
+                match st.phase {
+                    PlacementPhase::Exponential => {
+                        if st.consec_misses >= 2 {
+                            st.maybe_enter_spot_check();
+                            continue;
+                        }
+                        let mut p = st.cur_pos.min(n - 1);
+                        while st.probed_pos.contains(&p) && p + 1 < st.hi {
+                            p += 1;
+                        }
+                        if st.probed_pos.contains(&p) {
+                            st.phase = PlacementPhase::Bisect;
+                            continue;
+                        }
+                        p
                     }
-                    let mut p = st.cur_pos.min(n - 1);
-                    while st.probed_pos.contains(&p) && p + 1 < st.hi {
-                        p += 1;
+                    PlacementPhase::Bisect => {
+                        if st.consec_misses >= 2 || st.hi.saturating_sub(st.lo) <= st.epsilon {
+                            st.maybe_enter_spot_check();
+                            continue;
+                        }
+                        let mut p = st.lo + (st.hi - st.lo) / 2;
+                        while st.probed_pos.contains(&p) && p + 1 < st.hi {
+                            p += 1;
+                        }
+                        if st.probed_pos.contains(&p) {
+                            st.maybe_enter_spot_check();
+                            continue;
+                        }
+                        p
                     }
-                    if st.probed_pos.contains(&p) {
-                        st.phase = PlacementPhase::Bisect;
-                        continue;
-                    }
-                    p
-                }
-                PlacementPhase::Bisect => {
-                    if st.consec_misses >= 2 || st.hi.saturating_sub(st.lo) <= st.epsilon {
-                        st.maybe_enter_spot_check();
-                        continue;
-                    }
-                    let mut p = st.lo + (st.hi - st.lo) / 2;
-                    while st.probed_pos.contains(&p) && p + 1 < st.hi {
-                        p += 1;
-                    }
-                    if st.probed_pos.contains(&p) {
-                        st.maybe_enter_spot_check();
-                        continue;
-                    }
-                    p
-                }
-                PlacementPhase::SpotCheck => {
-                    if !st.any_pass || st.lo < n / 5 || st.spot_idx >= 2 {
-                        st.finish();
-                        return None;
-                    }
-                    let frac = if st.spot_idx == 0 { 0.55_f64 } else { 0.80_f64 };
-                    let target_pos = ((st.lo as f64) * frac).round() as usize;
-                    let mut best_pos = None;
-                    for offset in 0..=16usize {
-                        for cand in [
-                            target_pos.saturating_add(offset),
-                            target_pos.saturating_sub(offset),
-                        ] {
-                            if cand < st.lo && !st.probed_pos.contains(&cand) {
-                                let c_lp = &curriculum.lps[order[cand]];
-                                if !st.passed_components.contains(&c_lp.prereq_component) {
-                                    best_pos = Some(cand);
-                                    break;
-                                } else if best_pos.is_none() {
-                                    best_pos = Some(cand);
+                    PlacementPhase::SpotCheck => {
+                        let frac = if st.spot_idx == 0 { 0.55_f64 } else { 0.80_f64 };
+                        let target_pos = ((st.lo as f64) * frac).round() as usize;
+                        let mut best_pos = None;
+                        for offset in 0..=16usize {
+                            for cand in [
+                                target_pos.saturating_add(offset),
+                                target_pos.saturating_sub(offset),
+                            ] {
+                                if cand < st.lo && !st.probed_pos.contains(&cand) {
+                                    let c_lp = &curriculum.lps[order[cand]];
+                                    if !st.passed_components.contains(&c_lp.prereq_component) {
+                                        best_pos = Some(cand);
+                                        break;
+                                    } else if best_pos.is_none() {
+                                        best_pos = Some(cand);
+                                    }
                                 }
                             }
+                            if let Some(bp) = best_pos
+                                && !st
+                                    .passed_components
+                                    .contains(&curriculum.lps[order[bp]].prereq_component)
+                            {
+                                break;
+                            }
                         }
-                        if let Some(bp) = best_pos
-                            && !st
-                                .passed_components
-                                .contains(&curriculum.lps[order[bp]].prereq_component)
-                        {
-                            break;
-                        }
+                        let Some(s_pos) = best_pos else {
+                            st.spot_idx += 1;
+                            continue;
+                        };
+                        s_pos
                     }
-                    let Some(s_pos) = best_pos else {
-                        st.spot_idx += 1;
-                        continue;
-                    };
-                    s_pos
+                    PlacementPhase::Done => return None,
                 }
-                PlacementPhase::Done => return None,
             };
 
             st.probed_pos.insert(cand_pos);
@@ -1222,6 +1234,7 @@ impl PlacementRunState {
                 if has_alternate {
                     st.probed_pos.remove(&rec.pos);
                     st.cur_pos = rec.pos;
+                    st.pending_redraw_pos = Some(rec.pos);
                     return;
                 }
             }
@@ -1231,7 +1244,9 @@ impl PlacementRunState {
                 let prev = rec.pos - 1;
                 st.probed_pos.remove(&prev);
                 st.cur_pos = prev;
+                st.pending_redraw_pos = Some(prev);
             } else {
+                st.pending_redraw_pos = None;
                 st.finish();
             }
             return;
@@ -1241,6 +1256,7 @@ impl PlacementRunState {
         st.turns = st.turns.saturating_add(1);
         st.bracket_redraws = 0;
         st.excluded_prompts.clear();
+        st.pending_redraw_pos = None;
 
         if rec.outcome.grants_memory() {
             st.consec_misses = 0;
@@ -1531,5 +1547,216 @@ impl PlacementProfileState {
         if count_turn && self.dismiss_count > 0 {
             self.turns_since_dismiss = self.turns_since_dismiss.saturating_add(1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use kg_contracts::{FixtureKind, LpId, PromptId};
+    use kg_core::{PromptSpec, SlotSpec, SlotVariant};
+
+    use super::*;
+
+    fn build_abstain_test_curriculum(
+        count: usize,
+        prompts_per_lp: usize,
+    ) -> (PlacementCurriculum, VocabCatalog) {
+        let mut prompts = Vec::with_capacity(count * prompts_per_lp);
+        let mut pack_inputs = Vec::with_capacity(count * prompts_per_lp);
+        for i in 0..count {
+            let lp_str = format!("lp:gram.g_{i:02}");
+            let lp_id = LpId::new(&lp_str).unwrap();
+            for v in 0..prompts_per_lp {
+                let pid_str = format!("st:g_{i:02}/probe_{v}");
+                let pid = PromptId::new(&pid_str).unwrap();
+                prompts.push(PromptSpec {
+                    prompt_id: pid,
+                    fixture_kind: FixtureKind::SymbolicFixture,
+                    rubric_points_eligible: false,
+                    band: JlptBand::N5,
+                    anchor_lp: lp_id.clone(),
+                    prompt_token: format!("P_{i}_{v}"),
+                    required_register: None,
+                    slots: vec![SlotSpec {
+                        slot_id: format!("S_{i}_{v}"),
+                        label: "slot".to_owned(),
+                        hint_cues: Vec::new(),
+                        variants: vec![SlotVariant {
+                            accepted_token: format!("あ_{i}"),
+                            display_token: format!("あ_{i}"),
+                            register: None,
+                            probed_lps: vec![lp_id.clone()],
+                        }],
+                    }],
+                });
+                pack_inputs.push(PlacementPromptInput {
+                    prompt_id: pid_str,
+                    target_lp: lp_str.clone(),
+                    domain: Some("grammar".to_owned()),
+                    band: Some(JlptBand::N5),
+                    role: Some("probe".to_owned()),
+                    is_holdout: false,
+                    pack_order_idx: i * prompts_per_lp + v,
+                    prereq_any_of: Vec::new(),
+                    prereq_lps: Vec::new(),
+                    support_lps: Vec::new(),
+                });
+            }
+        }
+        let catalog = PromptCatalog { prompts };
+        let vocab = VocabCatalog::default();
+        let curriculum = PlacementCurriculum::build(&catalog, &vocab, &pack_inputs);
+        (curriculum, vocab)
+    }
+
+    fn record_turn(
+        run: &mut PlacementRunState,
+        curriculum: &PlacementCurriculum,
+        deal: &PlacementDealPayload,
+        outcome: PlacementEvidenceKind,
+    ) {
+        run.apply_deal(deal, 1_000);
+        run.apply_turn_outcome(
+            curriculum,
+            &PlacementTurnRecordedPayload {
+                turn_id: deal.turn_id.clone(),
+                track: deal.track,
+                pos: deal.pos,
+                lp_id: deal.lp_id.clone(),
+                prompt_or_vocab_id: deal.prompt_or_vocab_id.clone(),
+                is_vocab_standalone: deal.is_vocab_standalone,
+                is_spot_check: deal.is_spot_check,
+                outcome,
+            },
+        );
+    }
+
+    #[test]
+    fn placement_abstain_prev_fallback_honored_uniformly_in_bisect_and_spot_check() {
+        let (curriculum, vocab) = build_abstain_test_curriculum(40, 1);
+        let mut run = PlacementRunState::new("plc_nb1".to_owned(), 7, 40, 0);
+
+        // Drive Exponential -> Bisect: pass pos 8, pass pos 24, miss pos 39 -> Bisect [24, 39).
+        let d1 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d1.pos, 8);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d1,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        let d2 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d2.pos, 24);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d2,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        let d3 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d3.pos, 39);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d3,
+            PlacementEvidenceKind::PlacementDirectMiss,
+        );
+        assert_eq!(run.grammar.phase, PlacementPhase::Bisect);
+
+        // In Bisect, mid = 31. Abstaining with no alternate must fall back to prev = 30, then 29.
+        let d4 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d4.pos, 31);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d4,
+            PlacementEvidenceKind::PlacementAbstain,
+        );
+        assert_eq!(run.grammar.pending_redraw_pos, Some(30));
+
+        let d5 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d5.pos, 30);
+        assert_eq!(run.grammar.pending_redraw_pos, None);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d5,
+            PlacementEvidenceKind::PlacementAbstain,
+        );
+        assert_eq!(run.grammar.pending_redraw_pos, Some(29));
+
+        let d6 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d6.pos, 29);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d6,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+
+        // Pass mid = 34 to shrink [34, 39) <= epsilon(8) and enter SpotCheck.
+        let d7 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert_eq!(d7.pos, 34);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &d7,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        assert_eq!(run.grammar.phase, PlacementPhase::SpotCheck);
+
+        // In SpotCheck, target_pos = round(34 * 0.55) = 19. Abstain -> must probe prev = 18!
+        let sc1 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert!(sc1.is_spot_check);
+        assert_eq!(sc1.pos, 19);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &sc1,
+            PlacementEvidenceKind::PlacementAbstain,
+        );
+        assert_eq!(run.grammar.pending_redraw_pos, Some(18));
+
+        let sc_prev = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert!(sc_prev.is_spot_check);
+        assert_eq!(sc_prev.pos, 18);
+        assert_eq!(run.grammar.pending_redraw_pos, None);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &sc_prev,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        assert_eq!(run.grammar.spot_idx, 1);
+
+        // Also verify redraw budget overflow (> PLACEMENT_ABSTAIN_MAX_REDRAWS) in SpotCheck falls back to prev.
+        let (multi_curr, multi_vocab) = build_abstain_test_curriculum(40, 4);
+        let mut run2 = PlacementRunState::new("plc_nb1_redraw".to_owned(), 11, 40, 0);
+        run2.grammar.lo = 34;
+        run2.grammar.hi = 39;
+        run2.grammar.any_pass = true;
+        run2.grammar.passes = 2;
+        run2.grammar.phase = PlacementPhase::SpotCheck;
+
+        let first = run2.next_probe_spec(&multi_curr, &multi_vocab).unwrap();
+        assert_eq!(first.pos, 19);
+        let mut cur = first;
+        for _ in 0..=PLACEMENT_ABSTAIN_MAX_REDRAWS {
+            record_turn(
+                &mut run2,
+                &multi_curr,
+                &cur,
+                PlacementEvidenceKind::PlacementAbstain,
+            );
+            cur = run2.next_probe_spec(&multi_curr, &multi_vocab).unwrap();
+        }
+        assert_eq!(cur.pos, 18);
+        assert!(cur.is_spot_check);
+
+        // Verify serde(default) accepts serialized PlacementTrackState missing `pending_redraw_pos`.
+        let mut val = serde_json::to_value(&run2.grammar).unwrap();
+        val.as_object_mut().unwrap().remove("pending_redraw_pos");
+        let decoded: PlacementTrackState = serde_json::from_value(val).unwrap();
+        assert_eq!(decoded.pending_redraw_pos, None);
     }
 }
