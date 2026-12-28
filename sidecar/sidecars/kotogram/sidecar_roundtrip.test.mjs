@@ -1706,4 +1706,67 @@ rl.on('line', (line) => {
       await bridge2.close();
     }
   });
+
+  test('resetStore() skips #shouldHealStore() backup/retry race while in-flight call sees prior stderr', async () => {
+    const scratch = makeScratchDir('kg-reset-heal-race-');
+    const dataDir = join(scratch, 'data');
+    const dbPath = join(resolve(dataDir), 'learner.redb');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(dbPath, Buffer.from('corrupt-store-sentinel'));
+
+    const stubBin = join(scratch, 'stderr-hang-kg.mjs');
+    writeFileSync(
+      stubBin,
+      `#!${process.execPath}
+import { createInterface } from 'node:readline';
+const rl = createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  const req = JSON.parse(line);
+  if (req.params?.emitHealStderr) {
+    process.stderr.write('failed to open state store\\n');
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { ok: true } }) + '\\n');
+  }
+  // Requests without emitHealStderr intentionally stay pending until resetStore() closes stdin.
+});
+`
+    );
+    chmodSync(stubBin, 0o755);
+
+    const bridge = new KgRpcBridge({
+      binaryPath: stubBin,
+      dataDir,
+      profileId: 'reset-heal-race-user',
+      timeoutMs: 5_000,
+      startupTimeoutMs: 5_000,
+      shutdownGraceMs: 50,
+    });
+
+    try {
+      const prime = await bridge.call('profile.summary', { emitHealStderr: true });
+      assert.equal(prime.result.ok, true);
+      assert.equal(bridge.status().spawnCount, 1);
+
+      const inFlight = bridge.call('session.next', {});
+      await Promise.resolve();
+      assert.equal(bridge.status().pendingRequests, 1);
+
+      await Promise.all([
+        assert.rejects(inFlight, /kg rpc bridge restarting/),
+        bridge.resetStore(),
+      ]);
+
+      assert.equal(existsSync(dbPath), false);
+      assert.equal(existsSync(`${dbPath}.bak`), false);
+      assert.equal(bridge.status().spawnCount, 1);
+
+      const postReset = await bridge.call('profile.summary', { emitHealStderr: true });
+      assert.equal(postReset.result.ok, true);
+      assert.equal(bridge.status().spawnCount, 2);
+    } finally {
+      await bridge.close();
+      assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
+    }
+  });
 });

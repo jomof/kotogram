@@ -4171,8 +4171,176 @@ fn pack_strict_daily_new_cap_when_hybrid_overflow_disabled() {
     .result
     .unwrap();
     assert_eq!(insp["daily_budget"]["auto_overflow_enabled"], false);
+    assert_eq!(insp["daily_budget"]["auto_overflow_eligible"], false);
     assert_eq!(insp["daily_budget"]["auto_overflow_active"], false);
     assert_eq!(insp["daily_budget"]["new_cap"], 5);
+}
+
+#[test]
+fn pack_admin_inspector_auto_overflow_active_vs_eligible() {
+    let pack = synthetic_multi_lp_pack_json(6, 0, &[]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("ovf_inspector.redb");
+    let t0 = 1_700_000_000_000i64;
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    )
+    .with_admin_inspector(true);
+    let auth = AuthContext::new("ovf-inspector-user");
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+
+    // Before overflow is used (0/5): eligible = true, active = false.
+    let insp_0 = rpc(
+        &d,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(insp_0["daily_budget"]["new_introduced_today"], 0);
+    assert_eq!(insp_0["daily_budget"]["new_cap"], 5);
+    assert_eq!(insp_0["daily_budget"]["auto_overflow_eligible"], true);
+    assert_eq!(insp_0["daily_budget"]["auto_overflow_active"], false);
+
+    // Introduce 6 new LPs (5 within base cap + 1 into the 5->8 overflow batch).
+    for step in 0..6 {
+        let next = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(next["deal_mode"], "teach");
+        rev = next["session_rev"].as_u64().unwrap();
+
+        if step == 5 {
+            let insp_ovf = rpc(
+                &d,
+                &auth,
+                rpc_id,
+                METHOD_ADMIN_SRS_INSPECTOR,
+                json!({ "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            rpc_id += 1;
+            assert_eq!(insp_ovf["daily_budget"]["new_introduced_today"], 5);
+            assert_eq!(insp_ovf["daily_budget"]["new_cap"], 8);
+            assert_eq!(insp_ovf["daily_budget"]["auto_overflow_eligible"], true);
+            assert_eq!(insp_ovf["daily_budget"]["auto_overflow_active"], true);
+        }
+
+        let idx: usize = next["prompt"]["prompt"]
+            .as_str()
+            .unwrap()
+            .strip_prefix("PROMPT_M")
+            .unwrap()
+            .parse()
+            .unwrap();
+        let done = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": synthetic_multi_token(idx)
+            }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        rev = done["session_rev"].as_u64().unwrap();
+    }
+
+    // Advance past 120s cooldown so all 6 taught LPs enter FSRS active_lps via Review.
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0 + 130_000),
+    )
+    .with_admin_inspector(true);
+
+    for _ in 0..6 {
+        let rnext = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        assert_eq!(rnext["deal_mode"], "review");
+        rev = rnext["session_rev"].as_u64().unwrap();
+
+        let idx: usize = rnext["prompt"]["prompt"]
+            .as_str()
+            .unwrap()
+            .strip_prefix("PROMPT_M")
+            .unwrap()
+            .parse()
+            .unwrap();
+        let rdone = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": synthetic_multi_token(idx)
+            }),
+        )
+        .result
+        .unwrap();
+        rpc_id += 1;
+        rev = rdone["session_rev"].as_u64().unwrap();
+    }
+
+    // With 0 remaining new LPs, next deal enters EarlyConsolidation even though 6 < 15 & rho < 0.70.
+    let ec_next = rpc(
+        &d,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rpc_id += 1;
+    assert_eq!(ec_next["pacing"]["early_consolidation"], true);
+    assert_eq!(ec_next["pacing"]["daily_new_cap"], 6);
+
+    let insp_ec = rpc(
+        &d,
+        &auth,
+        rpc_id,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_ec["selection"]["reason"], "EarlyConsolidation");
+    assert_eq!(insp_ec["daily_budget"]["new_introduced_today"], 6);
+    assert_eq!(insp_ec["daily_budget"]["new_cap"], 6);
+    assert_eq!(insp_ec["daily_budget"]["auto_overflow_eligible"], true);
+    assert_eq!(insp_ec["daily_budget"]["auto_overflow_active"], false);
 }
 
 #[test]

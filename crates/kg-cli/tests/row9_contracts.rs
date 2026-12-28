@@ -2181,6 +2181,19 @@ fn web_kg_play_js_shadow_dom_theme_hit_target_ime_and_reliability_static() {
         "WEB-18 static: -32001 handler must never auto-resend mutations"
     );
 
+    // `-32005` resync clears accepted single-slot completion input/draft instead of leaving it on
+    // the completion card, while `-32001` keeps unsubmitted drafts across conflicts.
+    assert!(raw.contains("const ERR_BRIDGE_OR_STORE = -32005;"));
+    let bridge_err_block = extract_js_brace_block(&raw, "if (error.code === ERR_BRIDGE_OR_STORE)");
+    assert!(
+        bridge_err_block.contains("acceptedInput = !wasComplete;"),
+        "NB-3 static: -32005 completion transition must mark single-slot submission accepted"
+    );
+    assert!(
+        bridge_err_block.contains("!this.#canAnswer() && this.#phase !== 'complete'"),
+        "NB-3 static: -32005 handler must not preserve already-submitted draft on completion card"
+    );
+
     // WEB-18 remote-close preserved-draft box uses only existing Opus labels and clears on Next.
     let render_draft = extract_js_brace_block(&raw, "#renderDraft() {");
     assert!(

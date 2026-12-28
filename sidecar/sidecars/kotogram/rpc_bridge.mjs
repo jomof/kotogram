@@ -253,7 +253,7 @@ export class KgRpcBridge {
           await this.#waitForChildExit(child);
           return this.#callWithRestart(method, params, false);
         }
-        if (this.#shouldHealStore()) {
+        if (!this.#resettingPromise && this.#shouldHealStore()) {
           this.#backupAndClearStore();
           return this.#callWithRestart(method, params, false);
         }

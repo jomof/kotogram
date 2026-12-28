@@ -3095,6 +3095,7 @@ export class KgPlay extends HTMLElement {
               this.#results = [];
               this.#feedbackCode = 'none';
               this.#feedbackTextOverride = '';
+              acceptedInput = !wasComplete;
             }
           }
         }
@@ -3111,7 +3112,8 @@ export class KgPlay extends HTMLElement {
         this.#n.input.value = preservedBuffer;
         this.#typed = preservedTyped;
         if (committed) {
-          const hasPreservedDraft = !this.#canAnswer() && preservedBuffer.trim().length > 0;
+          const hasPreservedDraft =
+            !this.#canAnswer() && this.#phase !== 'complete' && preservedBuffer.trim().length > 0;
           this.#preservedDraft = hasPreservedDraft ? preservedBuffer : '';
           this.#preservedDraftTyped = hasPreservedDraft ? preservedTyped : '';
         }
