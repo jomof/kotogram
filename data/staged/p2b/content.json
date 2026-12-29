@@ -424,6 +424,47 @@
         "lp:lex.tsumetai.cold-touch": "unaided_correct"
        },
        "note": "Right word, but too polite for a friend."
+      },
+      {
+       "japanese": "水、冷たい。",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED",
+         "text": "水冷たい",
+         "reading": "みずつめたい",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:lex.tsumetai.cold-touch"
+         ],
+         "parts": [
+          {
+           "text": "水",
+           "reading": "みず",
+           "lps": [
+            "lp:lex.mizu.water"
+           ]
+          },
+          {
+           "text": "冷たい",
+           "reading": "つめたい",
+           "lps": [
+            "lp:lex.tsumetai.cold-touch"
+           ]
+          }
+         ]
+        }
+       ]
       }
      ]
     },
@@ -1301,6 +1342,16 @@
       "lp:lex.tsumetai.cold-touch"
      ],
      "why": "冷たい goes straight in front of the noun. の is for joining two nouns."
+    },
+    {
+     "japanese": "お茶が冷たいです。",
+     "reading": "おちゃがつめたいです",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.tsumetai.cold-touch/probe",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Answers \"what's cold?\". Your guest asked about the tea, so make the tea the topic."
     }
    ],
    "adjudication_notes": [
@@ -11707,6 +11758,17 @@
       "lp:gram.wo.direct-object"
      ],
      "why": "が would make the book do the reading. What you read takes を."
+    },
+    {
+     "japanese": "いつもこの本を読んでいる。",
+     "reading": "いつもこのほんをよんでいる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.itsumo.always/delayed_2",
+     "fails_lps": [
+      "lp:morph.polite-nonpast.ichidan"
+     ],
+     "why": "Right idea without the politeness. You're talking to a guest.",
+     "error_class": "register"
     }
    ],
    "adjudication_notes": [
@@ -13265,6 +13327,26 @@
       "lp:morph.plain-past.godan-u-tsu-ru"
      ],
      "why": "Before ている, a る verb like this one changes to って, so it's 撮って."
+    },
+    {
+     "japanese": "先生が何か読んでいます。",
+     "reading": "せんせいがなにかよんでいます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.nanika.something/probe",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Answers \"who's reading?\". The student asked about the teacher, so make the teacher the topic."
+    },
+    {
+     "japanese": "先生は何か読みます。",
+     "reading": "せんせいはなにかよみます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.nanika.something/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Says the teacher is going to read something. You can see it happening through the window."
     }
    ],
    "adjudication_notes": [

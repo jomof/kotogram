@@ -1204,6 +1204,15 @@
      ],
      "grading": "target_error",
      "why": "Offers something to eat."
+    },
+    {
+     "japanese": "水？",
+     "reading": "みず",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.nomu.drink/probe_atomic",
+     "fails_lps": [],
+     "why": "That names the water. Now ask if they'll have a drink of it.",
+     "grading": "target_error"
     }
    ]
   },

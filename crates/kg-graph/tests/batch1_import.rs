@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "e8e9a2fd46df92130defafc7181c1829a7dd04c0156258a21298e429e3dd60bf";
+    "30f089dfa88542aad1aaab44c37e312565824b5f9da4aa554d2811f1e4a63e47";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -75,7 +75,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:lex.kaeru.go-home",
-        "556c63032c07aeae3876c5141c8e711b57359ba1718529944bf508a2fb184f84",
+        "c7a7d4f4cbb73892589823df5694173ad6cc2f9fc5a494996b9101503e9fe63d",
     ),
     (
         "lp:lex.iku.go",
@@ -83,15 +83,15 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:lex.taberu.eat",
-        "f1932b653fa549df6bd1bbaaa6fe63872d38a4355aed63e74a23064833cf70b7",
+        "6ad57ca7c63d1bb9e35ef373f483a2f0e058e2d9a2e0b26ffede4c49be2631a1",
     ),
     (
         "lp:lex.yobu.call",
-        "3b0d11a0afca92362889fb311fa90ce7317457a7cff18f30641dde5afd878530",
+        "637bcf686823cd5160c35cde0fcfe44cc8c64b97cf252f1e355fed7021ce106a",
     ),
     (
         "lp:lex.morau.receive",
-        "1ce9ba71d9c2001b42469f7cf86d8f367cc4ae365582a59b03ba6cb9984ae729",
+        "709a2aedf9ce67e787213d78d205fac4b1279723d61fa147585b682822f06e33",
     ),
     (
         "lp:morph.polite-nonpast.ichidan",
@@ -99,11 +99,11 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:morph.plain-past.godan-ku",
-        "17016c71c0a0d986e7b55be866849d06fc05e2041eb9cd852541f8dda22d1427",
+        "4264a2dcdf4a995ee6718f68b98b7f90904050351b27d8d627516c11d0647528",
     ),
     (
         "lp:gram.wa.topic",
-        "e899e23fc13fd4c6c8c1cad4eb47e875dfbacc847b159c84216dd28f5a0a7ea9",
+        "0aeb11171f400448817a58faa98d638cea845c8416adb1fab115a9d6e7c0c718",
     ),
     (
         "lp:gram.ga.subject",
@@ -119,7 +119,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.te-iru.progressive",
-        "d0eb86a73dc15992f58ff81b3bc5cc8c04d77676422de0410b40879d97b9a282",
+        "ae6b20c646fb67042de1ac6f226405b49d5dd6bfdbcaa3933973f34cd0edb2fa",
     ),
     (
         "lp:gram.te-mo.even-if",
@@ -928,8 +928,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = doc["learning_points"].as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 5966);
-    assert_eq!(char_count, 82371);
+    assert_eq!(str_count, 6114);
+    assert_eq!(char_count, 85196);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

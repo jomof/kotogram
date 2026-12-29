@@ -2908,6 +2908,16 @@
       "lp:morph.polite-nonpast.godan"
      ],
      "why": "The final く changes to き before ます."
+    },
+    {
+     "japanese": "昨日聞きます。",
+     "reading": "きのうききます",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.kiku.ask/intro",
+     "fails_lps": [
+      "lp:lex.ashita.tomorrow"
+     ],
+     "why": "That's \"yesterday\". You're going to ask once the office opens in the morning."
     }
    ],
    "adjudication_notes": [
@@ -5577,6 +5587,67 @@
         "lp:lex.mizu.water": "unobserved"
        },
        "note": "\"Will you drink this?\" Natural, but これ stands alone, so it doesn't show この."
+      },
+      {
+       "japanese": "この水を飲む？",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ]
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ]
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ]
+        }
+       ]
       }
      ],
      "revision": {
@@ -10042,6 +10113,16 @@
       "lp:gram.to.with"
      ],
      "why": "Says the cat slept, but not next to whom."
+    },
+    {
+     "japanese": "友達と見る。",
+     "reading": "ともだちとみる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.to.with/probe",
+     "fails_lps": [
+      "lp:morph.plain-past.ichidan"
+     ],
+     "why": "Says you'll watch them with a friend. The fireworks are already over."
     }
    ],
    "adjudication_notes": []
@@ -16162,6 +16243,16 @@
       "lp:gram.kudasai.request"
      ],
      "why": "Asks the seller to read the book. After a て form, ください asks for an action."
+    },
+    {
+     "japanese": "この本をもらいました。",
+     "reading": "このほんをもらいました",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.kudasai.request/probe",
+     "fails_lps": [
+      "lp:gram.kudasai.request"
+     ],
+     "why": "Says you've already got the book. You're still at the stall, asking for it."
     }
    ],
    "adjudication_notes": [

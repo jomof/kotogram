@@ -57,10 +57,10 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "9a0fadda5db37420d7af1e3c14cc475ff9618a93bcda46371259a58dfaab3e3f";
 const EXPECTED_LPS_SHA256: &str =
-    "598ace4e15c246101e9743d066980045db3036384a915c85775ffb44ac4439be";
+    "823b236f4cec0a4d8f527746cb37fd2c14fda9c828e9c44be00700261242e65e";
 
-const EXPECTED_TOTAL_STRINGS: usize = 1429;
-const EXPECTED_TOTAL_CHARS: usize = 22576;
+const EXPECTED_TOTAL_STRINGS: usize = 1435;
+const EXPECTED_TOTAL_CHARS: usize = 22700;
 
 const HELD_LP_ID: &str = "lp:lex.sensei";
 const HELD_SENTENCE_ID: &str = "st:lex.sensei/probe_atomic";
@@ -120,11 +120,11 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.nomu.drink",
         base_pack: "starter",
         sentence_id: "st:lex.nomu.drink/probe_atomic",
-        lp_sha256: "1a28678975f50059de1ec7a7488d0c9d7b52b88817df5a7082912dee822e8c07",
+        lp_sha256: "da46e17f212e9d157fb19eb918f5c29c162cda288625a8dffec9126090004c2a",
         sentence_sha256: "f34c562db2cd9e565c9d96c89393885af28b0a84d3d870f5d4f24a845ff6c780",
-        near_misses_sha256: "9a54b22a6376bcee55390a7211b47fbc18b32ee4a8f457b6f1bf91fa999fdd69",
+        near_misses_sha256: "646b1b4711e803215e2ff6a55bbcb550649f9c2b127e162c940a001af097877b",
         valid_alternatives: 4,
-        near_misses: 1,
+        near_misses: 2,
     },
     RootPin {
         id: "lp:lex.ame.rain",
@@ -637,7 +637,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
         total_nms += pin.near_misses;
     }
     assert_eq!(total_alts, 43);
-    assert_eq!(total_nms, 15);
+    assert_eq!(total_nms, 16);
 }
 
 #[test]

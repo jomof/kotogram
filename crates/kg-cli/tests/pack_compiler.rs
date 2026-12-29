@@ -3190,7 +3190,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "02e3f6d0dfa5a35234385cd35a49b3f0acc719936d6312694083d9444c276156"
+        "519d163c802c69c2817ad45474a712f8d1eaf1e263e9c8e81ca3c1cdd1591c08"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3226,7 +3226,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "fcd67c7e9bc7b397f8cac1a5254ca59ebd1a37baaa3208a6dfeb7ed97d725d30"
+        "11b5e1c7c0ab724ce5e32fc2e64770a4ef27d68a7d09e701cbb0e7dfccb94a4b"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4257,7 +4257,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 3029);
+    assert_eq!(summary["near_miss_hints_clean"], 3052);
     assert_eq!(summary["near_miss_hints_skipped"], 3);
 
     let pack_doc: Value =
@@ -4554,7 +4554,8 @@ fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
     // `st:gram.te-iru.progressive/delayed_1` (`本を読んでる。`):
     // Has 2 slots (`ほんを` + `よんでる`). Because `#alt2` (`本読んでる。`) is `full_credit`,
     // `ほん` directly fills slot 0 (`ほん___`), `ほんを` fills slot 0 (`ほんを___`),
-    // and `ほんをよむ` is rejected with `REJECT_UNMATCHED_TOKEN` (no partial-prefix extraction in `kg-grade`).
+    // and `ほんをかいます` is rejected with `REJECT_UNMATCHED_TOKEN` (no partial-prefix extraction in `kg-grade`;
+    // `ほんをよむ` is now caught by `nm-teiru-d1-yomu` with `REJECT_CONTRAST_NEAR_MISS`).
     let prog_path = tmp.path().join("prog-mini.json");
     fs::write(
         &prog_path,
@@ -4622,7 +4623,7 @@ fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
                 "jsonrpc": "2.0",
                 "id": 2,
                 "method": "attempt.apply",
-                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "ほんをよむ" }
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": "ほんをかいます" }
             }),
         ],
     );
@@ -4711,7 +4712,7 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["verified_canonical_count"], 3312);
+    assert_eq!(summary["verified_canonical_count"], 3656);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
@@ -4836,4 +4837,148 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
     );
     assert_eq!(inuki_pres["accepted"], false, "{inuki_pres}");
     assert_ne!(inuki_pres["status"], "completed", "{inuki_pres}");
+}
+
+#[test]
+fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(summary["false_nm_completions"], 0);
+    assert_eq!(summary["near_miss_hints_clean"], 3052);
+    assert_eq!(summary["verified_canonical_count"], 3656);
+
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    let submit_single = |item_id: &str, input: &str, label: &str| -> Value {
+        let mut mini = items
+            .iter()
+            .find(|it| it["id"] == item_id)
+            .unwrap_or_else(|| panic!("missing item {item_id}"))
+            .clone();
+        if let Some(obj) = mini.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        let mini_pack = json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [mini],
+        });
+        let p = tmp.path().join(format!("{label}.json"));
+        let db = tmp.path().join(format!("{label}.redb"));
+        fs::write(&p, serde_json::to_vec(&mini_pack).unwrap()).unwrap();
+        let out = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                p.to_str().unwrap(),
+            ],
+            &[
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "session.next",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+                }),
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "attempt.submit",
+                    "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1", "input": input }
+                }),
+            ],
+        );
+        out[1]["result"].clone()
+    };
+
+    for (idx, (item_id, input, expected_hint)) in [
+        (
+            "st:gram.te-iru.progressive/delayed_1",
+            "ほんをよむ",
+            "Says you read books, or that you're going to. Your friend asked what you're in the middle of.",
+        ),
+        (
+            "st:gram.kudasai.request/probe",
+            "この本をもらいました",
+            "Says you've already got the book. You're still at the stall, asking for it.",
+        ),
+        (
+            "st:lex.nomu.drink/probe_atomic",
+            "みず",
+            "That names the water. Now ask if they'll have a drink of it.",
+        ),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let out = submit_single(item_id, input, &format!("pilot_nm_{idx}"));
+        assert_eq!(out["accepted"], false, "{item_id} {input}: {out}");
+        assert_eq!(
+            out["feedback_code"], "REJECT_CONTRAST_NEAR_MISS",
+            "{item_id}: {out}"
+        );
+        assert_eq!(out["near_miss_hint"], *expected_hint, "{item_id}: {out}");
+    }
+
+    // `nm-itsumo-d2-register` routes through the opposite-register path.
+    let reg_nm = submit_single(
+        "st:lex.itsumo.always/delayed_2",
+        "いつもこの本を読んでいる。",
+        "pilot_nm_register",
+    );
+    assert_eq!(reg_nm["accepted"], false, "{reg_nm}");
+    assert_eq!(
+        reg_nm["feedback_code"], "REJECT_REGISTER_MISMATCH",
+        "{reg_nm}"
+    );
+
+    // All 6 newly staged pilot alternatives are accepted with full credit.
+    for (idx, (item_id, input)) in [
+        ("st:gram.wa.topic/delayed_2", "お水は友達が飲みました。"),
+        ("st:lex.kono.this/probe", "この水を飲む？"),
+        (
+            "st:gram.te-iru.progressive/probe",
+            "すみません、友達が呼んでいます。",
+        ),
+        ("st:lex.tsumetai.cold-touch/intro", "水、冷たい。"),
+        ("st:morph.polite-nonpast.godan/intro", "お茶、飲みます。"),
+        ("st:morph.polite-nonpast.godan/intro", "お茶を飲みます。"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let out = submit_single(item_id, input, &format!("pilot_alt_{idx}"));
+        assert_eq!(out["accepted"], true, "{item_id} {input}: {out}");
+        assert_eq!(out["status"], "completed", "{item_id} {input}: {out}");
+    }
 }

@@ -4510,6 +4510,123 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "A humble verb for having food or drink. Lovely manners, but a different verb."
+      },
+      {
+       "japanese": "お茶、飲みます。",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "お茶飲み",
+         "reading": "おちゃのみ",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:lex.nomu.drink",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "parts": [
+          {
+           "text": "お茶",
+           "reading": "おちゃ",
+           "lps": [
+            "lp:lex.ocha.tea"
+           ]
+          },
+          {
+           "text": "飲み",
+           "reading": "のみ",
+           "lps": [
+            "lp:lex.nomu.drink",
+            "lp:morph.polite-nonpast.godan"
+           ]
+          }
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ]
+      },
+      {
+       "japanese": "お茶を飲みます。",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "PRED.STEM",
+         "text": "お茶を飲み",
+         "reading": "おちゃをのみ",
+         "span": [
+          0,
+          5
+         ],
+         "lps": [
+          "lp:lex.nomu.drink",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "parts": [
+          {
+           "text": "お茶",
+           "reading": "おちゃ",
+           "lps": [
+            "lp:lex.ocha.tea"
+           ]
+          },
+          {
+           "text": "を",
+           "reading": "を",
+           "lps": [
+            "lp:gram.wo.direct-object"
+           ]
+          },
+          {
+           "text": "飲み",
+           "reading": "のみ",
+           "lps": [
+            "lp:lex.nomu.drink",
+            "lp:morph.polite-nonpast.godan"
+           ]
+          }
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ]
       }
      ],
      "revision": {
@@ -4990,6 +5107,15 @@
      ],
      "grading": "target_error",
      "why": "Right verb without the politeness."
+    },
+    {
+     "japanese": "お茶。",
+     "reading": "おちゃ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:morph.polite-nonpast.godan/intro",
+     "fails_lps": [],
+     "why": "That names the tea. Now say what you'll do with it.",
+     "grading": "target_error"
     }
    ],
    "adjudication_notes": [
@@ -9268,6 +9394,17 @@
      ],
      "grading": "target_error",
      "why": "The window opened by itself, so to speak. It hides that you did it."
+    },
+    {
+     "japanese": "寝る。",
+     "reading": "ねる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:morph.plain-past.ichidan/probe",
+     "fails_lps": [
+      "lp:morph.plain-past.ichidan"
+     ],
+     "why": "Says the baby is going to sleep. This one has already dropped off.",
+     "grading": "target_error"
     }
    ],
    "adjudication_notes": [

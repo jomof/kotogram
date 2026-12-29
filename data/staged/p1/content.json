@@ -2280,6 +2280,16 @@
       "lp:lex.kaeru.go-home"
      ],
      "why": "Says you're going somewhere with a friend, not that you're going home."
+    },
+    {
+     "japanese": "先生、変えた？",
+     "reading": "せんせいかえた",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kaeru.go-home/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Asks if the teacher changed something. \"Went home\" has a short pause in the middle."
     }
    ],
    "adjudication_notes": [
@@ -3855,6 +3865,16 @@
       "lp:morph.polite-nonpast.ichidan"
      ],
      "why": "食べる just drops る. No り appears."
+    },
+    {
+     "japanese": "もらう。",
+     "reading": "もらう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.taberu.eat/intro",
+     "fails_lps": [
+      "lp:lex.taberu.eat"
+     ],
+     "why": "Says you'll take it. Go one step further and say you'll eat it."
     }
    ],
    "adjudication_notes": []
@@ -4825,6 +4845,26 @@
       "lp:lex.yobu.call"
      ],
      "why": "Says you phoned a friend. Nobody came over."
+    },
+    {
+     "japanese": "先生を呼びる？",
+     "reading": "せんせいをよびる",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.yobu.call/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-nu-bu-mu"
+     ],
+     "why": "That ending belongs to verbs like 食べる. \"Call\" is in the other group, and it needs the past here."
+    },
+    {
+     "japanese": "先生を呼ぶ？",
+     "reading": "せんせいをよぶ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.yobu.call/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-nu-bu-mu"
+     ],
+     "why": "Asks if they're going to call the teacher. You want to know if somebody already has."
     }
    ],
    "adjudication_notes": [
@@ -5755,6 +5795,24 @@
       "lp:morph.polite-nonpast.godan"
      ],
      "why": "The final う changes to い before ました."
+    },
+    {
+     "japanese": "水、もらいました。",
+     "reading": "みずもらいました",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.morau.receive/intro",
+     "fails_lps": [],
+     "why": "Says you've already got your water. Your friend is still handing out the drinks."
+    },
+    {
+     "japanese": "昨日買った。",
+     "reading": "きのうかった",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.morau.receive/probe",
+     "fails_lps": [
+      "lp:lex.morau.receive"
+     ],
+     "why": "Says you bought it yesterday. The scarf was a present."
     }
    ],
    "adjudication_notes": [
@@ -7277,6 +7335,26 @@
       "lp:morph.plain-past.godan-ku"
      ],
      "why": "た doesn't go on the polite stem of this group."
+    },
+    {
+     "japanese": "昨日聞きた。",
+     "reading": "きのうききた",
+     "role": "negative_invalid",
+     "applies_to": "st:morph.plain-past.godan-ku/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-ku"
+     ],
+     "why": "き belongs before ます. Before た, it loses its k sound."
+    },
+    {
+     "japanese": "聞きた。",
+     "reading": "ききた",
+     "role": "negative_invalid",
+     "applies_to": "st:morph.plain-past.godan-ku/intro",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-ku"
+     ],
+     "why": "き belongs before ます. Before た, it loses its k sound."
     }
    ],
    "adjudication_notes": [
@@ -8327,6 +8405,91 @@
         "lp:gram.wa.topic": "unobserved"
        },
        "note": "Natural, since the water is already the subject of the conversation. It doesn't show は, though."
+      },
+      {
+       "japanese": "お水は友達が飲みました。",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "お水",
+         "reading": "おみず",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ]
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "SUBJ.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ]
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "飲み",
+         "reading": "のみ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ]
       }
      ],
      "revision": {
@@ -8357,6 +8520,36 @@
       "lp:gram.wa.topic"
      ],
      "why": "Says the water did the drinking."
+    },
+    {
+     "japanese": "水を友達が飲みました。",
+     "reading": "みずをともだちがのみました",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Your colleague asked what happened to the water. Set it up as the topic first."
+    },
+    {
+     "japanese": "お水を友達が飲みました。",
+     "reading": "おみずをともだちがのみました",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Your colleague asked what happened to the water. Set it up as the topic first."
+    },
+    {
+     "japanese": "友達は帰ります。",
+     "reading": "ともだちはかえります",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/intro",
+     "fails_lps": [
+      "lp:morph.polite-past.mashita"
+     ],
+     "why": "Says your friend is about to go home. Your friend has already left."
     }
    ],
    "adjudication_notes": [
@@ -11796,6 +11989,96 @@
         "lp:gram.ga.subject": "unobserved"
        },
        "note": "\"I'm being called by my friend.\" Also natural."
+      },
+      {
+       "japanese": "すみません、友達が呼んでいます。",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none",
+        "policy": "required"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "SUBJ.N",
+         "text": "すみません友達",
+         "reading": "すみませんともだち",
+         "span": [
+          0,
+          8
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "parts": [
+          {
+           "text": "すみません",
+           "reading": "すみません",
+           "lps": [
+            "lp:disc.sumimasen"
+           ]
+          },
+          {
+           "text": "友達",
+           "reading": "ともだち",
+           "lps": [
+            "lp:lex.tomodachi.friend"
+           ]
+          }
+         ]
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "呼んで",
+         "reading": "よんで",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.yobu.call"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "い",
+         "reading": "い",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        }
+       ]
       }
      ],
      "revision": {
@@ -12371,6 +12654,36 @@
       "lp:gram.te-iru.progressive"
      ],
      "why": "Says your friend has finished eating."
+    },
+    {
+     "japanese": "本を読む。",
+     "reading": "ほんをよむ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.te-iru.progressive/delayed_1",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Says you read books, or that you're going to. Your friend asked what you're in the middle of."
+    },
+    {
+     "japanese": "友達が呼びます。",
+     "reading": "ともだちがよびます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.te-iru.progressive/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Sounds like your friend is going to call you. The shouting is already happening."
+    },
+    {
+     "japanese": "友達が食べています。",
+     "reading": "ともだちがたべています",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.te-iru.progressive/delayed_2",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Answers \"who's eating?\". The caller asked about your friend, so make your friend the topic."
     }
    ],
    "adjudication_notes": [
