@@ -164,6 +164,7 @@ pub use vocab::{
     VocabCadenceMeta, VocabConfusableGuard, VocabDualMemoryState, VocabEvidenceEvent,
     VocabIngestionOutcome, VocabSelectionInput, VocabSelectionResult,
     is_blocked_by_confusable_spacing, partition_datasets_by_channel,
-    partition_observations_by_channel, select_interleaved_vocab_action, select_vocab_action,
-    vocab_evidence_to_rating,
+    partition_observations_by_channel, select_interleaved_vocab_action,
+    select_interleaved_vocab_action_with_tail_cursor, select_vocab_action,
+    select_vocab_action_with_tail_cursor, vocab_evidence_to_rating,
 };

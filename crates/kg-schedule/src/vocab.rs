@@ -476,6 +476,25 @@ pub fn select_vocab_action<S: Scheduler + ?Sized>(
     ingestor: &DualTrackIngestor,
     input: &VocabSelectionInput<'_>,
 ) -> Result<VocabSelectionResult, ScheduleError> {
+    let (res, _) = select_vocab_action_with_tail_cursor(
+        scheduler,
+        config,
+        ingestor,
+        input,
+        TailFairnessCursor::new(),
+    )?;
+    Ok(res)
+}
+
+/// Variant of [`select_vocab_action`] that threads a standalone Track L [`TailFairnessCursor`]
+/// while keeping `input.contextual_tail_cursor` untouched.
+pub fn select_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    config: &SelectorConfig,
+    ingestor: &DualTrackIngestor,
+    input: &VocabSelectionInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+) -> Result<(VocabSelectionResult, TailFairnessCursor), ScheduleError> {
     let mut suppressed = BTreeSet::new();
     let filtered_active: Vec<ActiveLp> = input
         .active_vocab_lps
@@ -523,20 +542,23 @@ pub fn select_vocab_action<S: Scheduler + ?Sized>(
             debt_budget: input.combined_debt_budget,
             new_introduced_today: input.combined_new_introduced_today,
             // Standalone vocab never consumes the contextual G/V tail reservation cursor.
-            tail_cursor: TailFairnessCursor::new(),
+            tail_cursor: standalone_tail_cursor,
         },
     )?;
 
     let optional_practice = matches!(result.action, ScheduledAction::EarlyConsolidation { .. });
-    Ok(VocabSelectionResult {
-        action: result.action,
-        suppressed_by_recent_production: suppressed,
-        optional_practice,
-        contextual_tail_cursor: input.contextual_tail_cursor,
-        damping: result.damping,
-        effective_new_cap: result.effective_new_cap,
-        auto_overflow_active: result.auto_overflow_active,
-    })
+    Ok((
+        VocabSelectionResult {
+            action: result.action,
+            suppressed_by_recent_production: suppressed,
+            optional_practice,
+            contextual_tail_cursor: input.contextual_tail_cursor,
+            damping: result.damping,
+            effective_new_cap: result.effective_new_cap,
+            auto_overflow_active: result.auto_overflow_active,
+        },
+        result.next_cursor,
+    ))
 }
 
 /// Bounded cadence and interference-spacing policy for automatic vocab interleaving (§4.1–§4.4).
@@ -674,6 +696,28 @@ pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
     ingestor: &DualTrackIngestor,
     input: &InterleaveVocabInput<'_>,
 ) -> Result<InterleaveVocabDecision, ScheduleError> {
+    let (decision, _) = select_interleaved_vocab_action_with_tail_cursor(
+        scheduler,
+        selector_config,
+        interleave_config,
+        ingestor,
+        input,
+        TailFairnessCursor::new(),
+    )?;
+    Ok(decision)
+}
+
+/// Variant of [`select_interleaved_vocab_action`] that threads a persistent standalone-vocab
+/// [`TailFairnessCursor`] across interleaved vocab admissions while leaving the contextual G/V
+/// tail reservation cursor untouched.
+pub fn select_interleaved_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    selector_config: &SelectorConfig,
+    interleave_config: &InterleaveConfig,
+    ingestor: &DualTrackIngestor,
+    input: &InterleaveVocabInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+) -> Result<(InterleaveVocabDecision, TailFairnessCursor), ScheduleError> {
     selector_config.validate()?;
     interleave_config.validate()?;
 
@@ -681,13 +725,16 @@ pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
         && (input.last_deal_was_vocab
             || input.sentences_since_last_vocab < interleave_config.min_sentences_between_vocab)
     {
-        return Ok(InterleaveVocabDecision {
-            deal_vocab: false,
-            skip_reason: Some(InterleaveSkipReason::CadenceRatio),
-            selection: None,
-            blocked_by_cadence: BTreeSet::new(),
-            blocked_by_confusable: BTreeSet::new(),
-        });
+        return Ok((
+            InterleaveVocabDecision {
+                deal_vocab: false,
+                skip_reason: Some(InterleaveSkipReason::CadenceRatio),
+                selection: None,
+                blocked_by_cadence: BTreeSet::new(),
+                blocked_by_confusable: BTreeSet::new(),
+            },
+            standalone_tail_cursor,
+        ));
     }
 
     let mut blocked_by_cadence = BTreeSet::new();
@@ -742,13 +789,16 @@ pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
             || (input.selection.active_vocab_lps.is_empty()
                 && input.selection.eligible_new_vocab_lps.is_empty())
         {
-            return Ok(InterleaveVocabDecision {
-                deal_vocab: false,
-                skip_reason: Some(InterleaveSkipReason::NoEligibleVocab),
-                selection: None,
-                blocked_by_cadence,
-                blocked_by_confusable,
-            });
+            return Ok((
+                InterleaveVocabDecision {
+                    deal_vocab: false,
+                    skip_reason: Some(InterleaveSkipReason::NoEligibleVocab),
+                    selection: None,
+                    blocked_by_cadence,
+                    blocked_by_confusable,
+                },
+                standalone_tail_cursor,
+            ));
         }
         // Sentence catalog is empty and all vocab items are inside cooldown/spacing:
         // allow `select_vocab_action` to fall back to `EarlyConsolidation` instead of idling.
@@ -760,7 +810,13 @@ pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
     filtered_selection.active_vocab_lps = &filtered_active;
     filtered_selection.eligible_new_vocab_lps = &filtered_new;
 
-    let result = select_vocab_action(scheduler, selector_config, ingestor, &filtered_selection)?;
+    let (result, next_tail_cursor) = select_vocab_action_with_tail_cursor(
+        scheduler,
+        selector_config,
+        ingestor,
+        &filtered_selection,
+        standalone_tail_cursor,
+    )?;
     let (deal_vocab, skip_reason) = match result.action {
         ScheduledAction::DueReview { .. } | ScheduledAction::IntroduceNew { .. } => (true, None),
         ScheduledAction::EarlyConsolidation { .. } => {
@@ -778,11 +834,14 @@ pub fn select_interleaved_vocab_action<S: Scheduler + ?Sized>(
         }
     };
 
-    Ok(InterleaveVocabDecision {
-        deal_vocab,
-        skip_reason,
-        selection: Some(result),
-        blocked_by_cadence,
-        blocked_by_confusable,
-    })
+    Ok((
+        InterleaveVocabDecision {
+            deal_vocab,
+            skip_reason,
+            selection: Some(result),
+            blocked_by_cadence,
+            blocked_by_confusable,
+        },
+        next_tail_cursor,
+    ))
 }

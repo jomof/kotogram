@@ -3359,7 +3359,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "7bedff382f85c6e7134dd2fceee708bdf608170fd70c451669c2ab713268a009"
+        "14d9b1c30f00b6a9ce1de8804862e39d4706c940bf7af5cfe5c8d7a9b3600117"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3395,7 +3395,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "a682ae64b70e8dab401bfc1b1a015c1a829a7c6356d3a64d0ff5080f581786e2"
+        "ac25ebb0151c1a38e000fe25817835e9f375b81ebd668fa9136f6642d4087881"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();

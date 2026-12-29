@@ -30,8 +30,9 @@ use kg_schedule::{
     PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind, Rating, ScheduledAction,
     Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor, VocabCadenceMeta,
     VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record, compute_level_breakdown,
-    is_blocked_by_confusable_spacing, select_action, select_interleaved_vocab_action,
-    select_neighbor_rechecks, select_vocab_action,
+    is_blocked_by_confusable_spacing, select_action,
+    select_interleaved_vocab_action_with_tail_cursor, select_neighbor_rechecks,
+    select_vocab_action_with_tail_cursor,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -67,8 +68,9 @@ use crate::vocab_rpc::{
     ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
     canonical_vocab_reading, decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode,
     handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
-    handle_vocab_next_empty, handle_vocab_next_spec, replay_vocab_into_dual_ingestor_with_meta,
-    replay_vocab_state_with_catalog, vocab_answer_glosses, vocab_answer_ruby,
+    handle_vocab_next_empty, handle_vocab_next_spec, handle_vocab_next_spec_with_tail_cursor,
+    replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
+    vocab_answer_glosses, vocab_answer_ruby,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
@@ -438,6 +440,8 @@ struct SelectionMetaRecord {
     stop_cue: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     reteach: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next_tail_cursor: Option<TailFairnessCursor>,
 }
 
 impl SelectionMetaRecord {
@@ -630,7 +634,7 @@ struct RecentDealEntry {
     score_delta: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct IssuedPrefetchCard {
     card_idx: usize,
     prompt_id: String,
@@ -647,9 +651,11 @@ struct IssuedPrefetchCard {
     optional_practice: bool,
     #[serde(default)]
     stop_cue: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next_tail_cursor: Option<TailFairnessCursor>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct IssuedPrefetchBatch {
     batch_id: String,
     base_session_rev: u64,
@@ -701,6 +707,8 @@ struct CachedReplaySnapshot {
     committed_action_ids_by_session: BTreeMap<String, VecDeque<Uuid>>,
     placement: PlacementProfileState,
     placement_sentence_turns_by_session: BTreeMap<String, ActiveTurn>,
+    tail_cursor: TailFairnessCursor,
+    vocab_tail_cursor: TailFairnessCursor,
 }
 
 impl Default for CachedReplaySnapshot {
@@ -734,6 +742,8 @@ impl Default for CachedReplaySnapshot {
             committed_action_ids_by_session: BTreeMap::new(),
             placement: PlacementProfileState::default(),
             placement_sentence_turns_by_session: BTreeMap::new(),
+            tail_cursor: TailFairnessCursor::new(),
+            vocab_tail_cursor: TailFairnessCursor::new(),
         }
     }
 }
@@ -824,6 +834,7 @@ struct PackPromptSelection {
     consolidation_reason: Option<ConsolidationReason>,
     srs_update_eligible: bool,
     stop_cue: bool,
+    next_tail_cursor: Option<TailFairnessCursor>,
 }
 
 struct PromptIndexSelection {
@@ -832,6 +843,7 @@ struct PromptIndexSelection {
     consolidation_reason: Option<ConsolidationReason>,
     srs_update_eligible: bool,
     stop_cue: bool,
+    next_tail_cursor: Option<TailFairnessCursor>,
 }
 
 enum VocabDealChoice<'a> {
@@ -843,6 +855,7 @@ enum VocabDealChoice<'a> {
         srs_update_eligible: bool,
         selection_reason: SelectionReason,
         consolidation_reason: Option<ConsolidationReason>,
+        next_vocab_tail_cursor: Option<TailFairnessCursor>,
     },
     NoApprovedVocab,
 }
@@ -875,6 +888,7 @@ pub struct CoreSessionEngine {
     anchor_order: Vec<(String, usize)>,
     edition_lp_ids: BTreeSet<String>,
     pack_meta: BTreeMap<String, PackItemMeta>,
+    tail_lps: BTreeSet<String>,
     lp_labels: BTreeMap<String, String>,
     pack_labels: Option<PreviewPackLabels>,
     pack_sha256: Option<String>,
@@ -954,6 +968,7 @@ impl CoreSessionEngine {
             anchor_order: indices.anchor_order,
             edition_lp_ids,
             pack_meta: BTreeMap::new(),
+            tail_lps: BTreeSet::new(),
             lp_labels: BTreeMap::new(),
             pack_labels: None,
             pack_sha256: None,
@@ -992,6 +1007,7 @@ impl CoreSessionEngine {
         let mut host_partials = BTreeMap::new();
         let mut sentence_alternatives = BTreeMap::new();
         let mut pack_meta = BTreeMap::new();
+        let mut tail_lps = BTreeSet::new();
         let mut lp_labels = BTreeMap::new();
         let mut placement_inputs = Vec::with_capacity(pack.items.len());
 
@@ -1060,6 +1076,10 @@ impl CoreSessionEngine {
             if !item.sentence_alternatives.is_empty() {
                 sentence_alternatives.insert(item.id.clone(), item.sentence_alternatives);
             }
+            let is_tail = item.is_tail.unwrap_or(item.band == Some(JlptBand::N1));
+            if is_tail {
+                tail_lps.insert(item.target_lp.clone());
+            }
             lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
             pack_meta.insert(
                 item.id,
@@ -1126,6 +1146,7 @@ impl CoreSessionEngine {
             anchor_order: indices.anchor_order,
             edition_lp_ids,
             pack_meta,
+            tail_lps,
             lp_labels,
             pack_labels: Some(pack.labels),
             pack_sha256: Some(sha256),
@@ -1634,6 +1655,9 @@ impl CoreSessionEngine {
                                     }
                                 });
                             }
+                            if let Some(cursor) = meta.next_tail_cursor {
+                                snap.tail_cursor = cursor;
+                            }
                         }
                     }
                     CORE_BOOST_DAILY_NEW_ACTION => {
@@ -1662,6 +1686,9 @@ impl CoreSessionEngine {
                             });
                         }
                         if let Some(rec) = argument.as_deref().and_then(decode_vocab_deal) {
+                            if let Some(cursor) = rec.next_vocab_tail_cursor {
+                                snap.vocab_tail_cursor = cursor;
+                            }
                             let resolved_lp = rec
                                 .lp_id
                                 .or_else(|| {
@@ -3001,11 +3028,16 @@ impl CoreSessionEngine {
             } else {
                 raw_utility
             };
+            let macro_kind = if lp_id.starts_with("lp:lex.") {
+                LpMacroKind::Vocabulary
+            } else {
+                LpMacroKind::Grammar
+            };
             eligible_new_lps.push(CandidateNewLp {
                 lp_id: lp_id.to_owned(),
-                macro_kind: LpMacroKind::Grammar,
+                macro_kind,
                 utility,
-                is_tail: false,
+                is_tail: self.tail_lps.contains(lp_id),
                 unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
             });
         }
@@ -3034,10 +3066,11 @@ impl CoreSessionEngine {
                 eligible_new_lps: &eligible_new_lps,
                 debt_budget,
                 new_introduced_today,
-                tail_cursor: TailFairnessCursor::new(),
+                tail_cursor: snap.tail_cursor,
             },
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
+        let next_cursor = selection.next_cursor;
 
         let (
             chosen_lp,
@@ -3254,6 +3287,8 @@ impl CoreSessionEngine {
             consolidation_reason,
             srs_update_eligible,
             stop_cue,
+            next_tail_cursor: (selection_reason == SelectionReason::IntroduceNew)
+                .then_some(next_cursor),
         }))
     }
 
@@ -3305,11 +3340,16 @@ impl CoreSessionEngine {
             // Recently given-up unrecorded prompts sort behind never-served prompts without
             // removing them from eligibility.
             let utility = 1.0 / (1.0 + (last_served as f64));
+            let macro_kind = if lp_id.starts_with("lp:lex.") || lp_id.starts_with("sym.lp.v.") {
+                LpMacroKind::Vocabulary
+            } else {
+                LpMacroKind::Grammar
+            };
             eligible_new_lps.push(CandidateNewLp {
                 lp_id: lp_id.to_owned(),
-                macro_kind: LpMacroKind::Grammar,
+                macro_kind,
                 utility,
-                is_tail: false,
+                is_tail: self.tail_lps.contains(lp_id) || spec.band == JlptBand::N1,
                 unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
             });
         }
@@ -3338,10 +3378,11 @@ impl CoreSessionEngine {
                 eligible_new_lps: &eligible_new_lps,
                 debt_budget,
                 new_introduced_today,
-                tail_cursor: TailFairnessCursor::new(),
+                tail_cursor: snap.tail_cursor,
             },
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
+        let next_cursor = selection.next_cursor;
 
         let (target_lp, selection_reason, consolidation_reason, srs_update_eligible, stop_cue) =
             match selection.action {
@@ -3402,6 +3443,8 @@ impl CoreSessionEngine {
                     consolidation_reason,
                     srs_update_eligible,
                     stop_cue,
+                    next_tail_cursor: (selection_reason == SelectionReason::IntroduceNew)
+                        .then_some(next_cursor),
                 });
             }
         }
@@ -3417,6 +3460,7 @@ impl CoreSessionEngine {
             consolidation_reason: None,
             srs_update_eligible: true,
             stop_cue: false,
+            next_tail_cursor: None,
         })
     }
 
@@ -3766,11 +3810,14 @@ impl CoreSessionEngine {
             {
                 let last_served = last_turn.unwrap_or(0);
                 let utility = 1.0 / (1.0 + (last_served as f64));
+                let is_tail = group
+                    .iter()
+                    .any(|(_, s)| s.is_tail || s.band == JlptBand::N1);
                 eligible_new_vocab_lps.push(CandidateNewLp {
                     lp_id: (*lp_id).to_owned(),
                     macro_kind: LpMacroKind::Vocabulary,
                     utility,
-                    is_tail: false,
+                    is_tail,
                     unlocked_at: ScheduleClockTick::from_secs(min_rot as i64),
                 });
             }
@@ -3904,10 +3951,11 @@ impl CoreSessionEngine {
                             srs_update_eligible: false,
                             selection_reason: SelectionReason::EarlyConsolidation,
                             consolidation_reason: Some(ConsolidationReason::CooldownRefresh),
+                            next_vocab_tail_cursor: None,
                         },
                     ));
                 }
-                let result = select_vocab_action(
+                let (result, next_vocab_cursor) = select_vocab_action_with_tail_cursor(
                     &self.scheduler,
                     &self.selector_config,
                     dual,
@@ -3919,8 +3967,9 @@ impl CoreSessionEngine {
                         combined_debt_budget,
                         combined_new_introduced_today,
                         suppress_recent_production: false,
-                        contextual_tail_cursor: TailFairnessCursor::new(),
+                        contextual_tail_cursor: snap.tail_cursor,
                     },
+                    snap.vocab_tail_cursor,
                 )
                 .map_err(|_| {
                     EngineError::InvalidInput("vocab scheduler selection failed".to_owned())
@@ -3935,6 +3984,7 @@ impl CoreSessionEngine {
                             srs_update_eligible: true,
                             selection_reason: SelectionReason::DueReview,
                             consolidation_reason: None,
+                            next_vocab_tail_cursor: None,
                         },
                     )),
                     ScheduledAction::IntroduceNew { lp_id, .. } => Ok(pick_spec(&lp_id).map_or(
@@ -3946,6 +3996,7 @@ impl CoreSessionEngine {
                             srs_update_eligible: true,
                             selection_reason: SelectionReason::IntroduceNew,
                             consolidation_reason: None,
+                            next_vocab_tail_cursor: Some(next_vocab_cursor),
                         },
                     )),
                     ScheduledAction::EarlyConsolidation {
@@ -3991,6 +4042,7 @@ impl CoreSessionEngine {
                                     srs_update_eligible,
                                     selection_reason: SelectionReason::EarlyConsolidation,
                                     consolidation_reason: Some(reason),
+                                    next_vocab_tail_cursor: None,
                                 },
                             ),
                         )
@@ -4001,34 +4053,36 @@ impl CoreSessionEngine {
                 }
             }
             StudyActivityMode::MixedInterleaved => {
-                let decision = select_interleaved_vocab_action(
-                    &self.scheduler,
-                    &self.selector_config,
-                    &self.interleave_config,
-                    dual,
-                    &InterleaveVocabInput {
-                        selection: VocabSelectionInput {
-                            now,
-                            approved_vocab_count: len,
-                            active_vocab_lps: &active_vocab_lps,
-                            eligible_new_vocab_lps: &eligible_new_vocab_lps,
-                            combined_debt_budget,
-                            combined_new_introduced_today,
-                            suppress_recent_production: true,
-                            contextual_tail_cursor: TailFairnessCursor::new(),
+                let (decision, next_vocab_cursor) =
+                    select_interleaved_vocab_action_with_tail_cursor(
+                        &self.scheduler,
+                        &self.selector_config,
+                        &self.interleave_config,
+                        dual,
+                        &InterleaveVocabInput {
+                            selection: VocabSelectionInput {
+                                now,
+                                approved_vocab_count: len,
+                                active_vocab_lps: &active_vocab_lps,
+                                eligible_new_vocab_lps: &eligible_new_vocab_lps,
+                                combined_debt_budget,
+                                combined_new_introduced_today,
+                                suppress_recent_production: true,
+                                contextual_tail_cursor: snap.tail_cursor,
+                            },
+                            sentences_since_last_vocab: vocab_state.sentences_since_last_vocab,
+                            total_turns_in_session: vocab_state.total_deals_in_session,
+                            last_deal_was_vocab: vocab_state.last_deal_was_vocab,
+                            sentence_content_available: sentence_available,
+                            defer_early_consolidation_to_sentences: true,
+                            cadence_by_lp: &cadence_by_lp,
+                            sibling_states: &sibling_states,
                         },
-                        sentences_since_last_vocab: vocab_state.sentences_since_last_vocab,
-                        total_turns_in_session: vocab_state.total_deals_in_session,
-                        last_deal_was_vocab: vocab_state.last_deal_was_vocab,
-                        sentence_content_available: sentence_available,
-                        defer_early_consolidation_to_sentences: true,
-                        cadence_by_lp: &cadence_by_lp,
-                        sibling_states: &sibling_states,
-                    },
-                )
-                .map_err(|_| {
-                    EngineError::InvalidInput("vocab interleave selection failed".to_owned())
-                })?;
+                        snap.vocab_tail_cursor,
+                    )
+                    .map_err(|_| {
+                        EngineError::InvalidInput("vocab interleave selection failed".to_owned())
+                    })?;
                 if !decision.deal_vocab {
                     return Ok(if sentence_available {
                         VocabDealChoice::Sentence
@@ -4054,6 +4108,7 @@ impl CoreSessionEngine {
                                 srs_update_eligible: true,
                                 selection_reason: SelectionReason::DueReview,
                                 consolidation_reason: None,
+                                next_vocab_tail_cursor: None,
                             }
                         }))
                     }
@@ -4066,6 +4121,7 @@ impl CoreSessionEngine {
                                 srs_update_eligible: true,
                                 selection_reason: SelectionReason::IntroduceNew,
                                 consolidation_reason: None,
+                                next_vocab_tail_cursor: Some(next_vocab_cursor),
                             }
                         }))
                     }
@@ -4082,6 +4138,7 @@ impl CoreSessionEngine {
                             srs_update_eligible,
                             selection_reason: SelectionReason::EarlyConsolidation,
                             consolidation_reason: Some(reason),
+                            next_vocab_tail_cursor: None,
                         }
                     })),
                     ScheduledAction::DeploymentMisconfigured { .. } => Ok(fallback_choice),
@@ -5436,8 +5493,9 @@ impl CoreSessionEngine {
                         srs_update_eligible,
                         selection_reason,
                         consolidation_reason,
+                        next_vocab_tail_cursor,
                     } => {
-                        let mut out = handle_vocab_next_spec(
+                        let mut out = handle_vocab_next_spec_with_tail_cursor(
                             spec,
                             &edition_str,
                             session_id,
@@ -5451,6 +5509,7 @@ impl CoreSessionEngine {
                             srs_update_eligible,
                             Some(selection_reason.as_str()),
                             consolidation_reason.map(consolidation_reason_str),
+                            next_vocab_tail_cursor,
                         );
                         let early_consolidation =
                             selection_reason == SelectionReason::EarlyConsolidation;
@@ -5632,6 +5691,7 @@ impl CoreSessionEngine {
                     mut consolidation_reason,
                     mut srs_update_eligible,
                     mut stop_cue,
+                    next_tail_cursor,
                 ) = if self.is_pack_backed() {
                     match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
                         Some(choice) => (
@@ -5641,6 +5701,7 @@ impl CoreSessionEngine {
                             choice.consolidation_reason,
                             choice.srs_update_eligible,
                             choice.stop_cue,
+                            choice.next_tail_cursor,
                         ),
                         None => {
                             let out_events = if existing.is_some() {
@@ -5702,6 +5763,7 @@ impl CoreSessionEngine {
                         choice.consolidation_reason,
                         choice.srs_update_eligible,
                         choice.stop_cue,
+                        choice.next_tail_cursor,
                     )
                 };
 
@@ -5944,6 +6006,7 @@ impl CoreSessionEngine {
                     srs_update_eligible,
                     stop_cue,
                     reteach,
+                    next_tail_cursor,
                 };
                 if let Some(encoded_meta) = selection_meta.encode() {
                     out_events.push(LearnerEventPayload::PreviewCommand {
@@ -7540,6 +7603,7 @@ impl CoreSessionEngine {
                     srs_update_eligible,
                     selection_reason,
                     consolidation_reason,
+                    next_vocab_tail_cursor,
                 } => {
                     let lp_id = spec.lp_id.as_str().to_owned();
                     let stop_cue = optional_practice
@@ -7581,7 +7645,7 @@ impl CoreSessionEngine {
                     serialized_bytes += card_bytes;
 
                     // Advance provisional lookahead state with optimistic clean completion.
-                    let deal_out = handle_vocab_next_spec(
+                    let deal_out = handle_vocab_next_spec_with_tail_cursor(
                         spec,
                         &edition_str,
                         session_id,
@@ -7595,6 +7659,7 @@ impl CoreSessionEngine {
                         srs_update_eligible,
                         Some(selection_reason.as_str()),
                         consolidation_reason.map(consolidation_reason_str),
+                        next_vocab_tail_cursor,
                     );
                     session_exists_prov = true;
                     let turn_id = format!("vturn_{}", prov_vocab.vocab_served_in_session + 1);
@@ -7665,6 +7730,7 @@ impl CoreSessionEngine {
                             .map(|r| consolidation_reason_str(r).to_owned()),
                         optional_practice,
                         stop_cue,
+                        next_tail_cursor: None,
                     });
                     cards.push(card_json);
                     batch_seen_lps.insert(lp_id.clone());
@@ -7686,6 +7752,7 @@ impl CoreSessionEngine {
                 mut consolidation_reason,
                 mut srs_update_eligible,
                 mut stop_cue,
+                next_tail_cursor,
             ) = if self.is_pack_backed() {
                 let Some(choice) =
                     self.select_next_pack_prompt(&prov_snap, SessionMode::Practice, synth_ts)?
@@ -7699,6 +7766,7 @@ impl CoreSessionEngine {
                     choice.consolidation_reason,
                     choice.srs_update_eligible,
                     choice.stop_cue,
+                    choice.next_tail_cursor,
                 )
             } else {
                 let choice = self.select_next_prompt_index(
@@ -7714,6 +7782,7 @@ impl CoreSessionEngine {
                     choice.consolidation_reason,
                     choice.srs_update_eligible,
                     choice.stop_cue,
+                    choice.next_tail_cursor,
                 )
             };
 
@@ -7904,6 +7973,7 @@ impl CoreSessionEngine {
                 srs_update_eligible,
                 stop_cue,
                 reteach,
+                next_tail_cursor,
             };
             if let Some(encoded_meta) = selection_meta.encode() {
                 step_events.push(LearnerEventPayload::PreviewCommand {
@@ -7955,6 +8025,7 @@ impl CoreSessionEngine {
                     .map(|r| consolidation_reason_str(r).to_owned()),
                 optional_practice: false,
                 stop_cue,
+                next_tail_cursor,
             });
             cards.push(card_json);
             batch_seen_lps.insert(target_lp.clone());
@@ -8305,6 +8376,7 @@ impl CoreSessionEngine {
                         srs_update_eligible: bound_card.srs_update_eligible,
                         stop_cue: bound_card.stop_cue,
                         reteach: bound_card.reteach,
+                        next_tail_cursor: bound_card.next_tail_cursor,
                     };
                     if let Some(encoded_meta) = sel_meta.encode() {
                         deal_events.push(LearnerEventPayload::PreviewCommand {

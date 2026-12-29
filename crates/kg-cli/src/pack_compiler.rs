@@ -230,6 +230,10 @@ pub struct CompiledPackItem {
     pub sentence_alternatives: Vec<SentenceAlternative>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub band: Option<JlptBand>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_tail: Option<bool>,
     pub lattice: RealizationLattice,
 }
 
@@ -344,6 +348,8 @@ struct StagedLp {
     band: Option<String>,
     #[serde(default)]
     root: Option<bool>,
+    #[serde(default)]
+    is_tail: Option<bool>,
     #[serde(default)]
     is_holdout: Option<bool>,
     #[serde(default)]
@@ -598,6 +604,7 @@ struct MergedLpRecord {
     domain: Option<String>,
     band: String,
     root: bool,
+    is_tail: bool,
     is_holdout: bool,
     explanation: String,
     production_contrast_summary: String,
@@ -803,6 +810,9 @@ pub fn compile_staged_dir(
             let vocab_kind = lp.kind.as_deref().and_then(parse_vocab_lp_kind);
             let domain = lp.domain.clone();
             let is_holdout = lp.is_holdout == Some(true);
+            let is_tail = lp
+                .is_tail
+                .unwrap_or_else(|| lp.band.as_deref() == Some("N1"));
             let pc_summary = get_pc_summary_raw(&lp).to_owned();
             let confusables = extract_staged_confusables(&lp.confusables);
             let nms_map = extract_near_misses_for_lp(&lp);
@@ -829,6 +839,7 @@ pub fn compile_staged_dir(
                     rec.domain = domain;
                 }
                 rec.root |= lp.root == Some(true);
+                rec.is_tail |= is_tail;
                 rec.is_holdout |= is_holdout;
                 if rec.production_contrast_summary.trim().is_empty()
                     && !pc_summary.trim().is_empty()
@@ -857,6 +868,7 @@ pub fn compile_staged_dir(
                         domain,
                         band: lp.band.unwrap_or_else(|| "N5".to_owned()),
                         root: lp.root == Some(true),
+                        is_tail,
                         is_holdout,
                         explanation,
                         production_contrast_summary: pc_summary,
@@ -989,6 +1001,8 @@ pub fn compile_staged_dir(
                 slot_host_partials: built.slot_host_partials,
                 sentence_alternatives: built.sentence_alternatives,
                 near_miss_hints: built.near_miss_hints,
+                band: Some(parse_jlpt_band(&rec.band)),
+                is_tail: Some(rec.is_tail),
                 lattice: built.lattice,
             };
             items.push(item);
@@ -5064,6 +5078,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             confusables,
             is_holdout: false,
             is_root: rec.root,
+            is_tail: rec.is_tail,
         };
 
         if !spec.is_eligible() || spec.has_pre_close_leak() {

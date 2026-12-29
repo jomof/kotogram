@@ -15,6 +15,7 @@
 pub mod blind_learner;
 pub mod blind_preview;
 pub mod clock;
+pub mod core_rpc_backend;
 pub mod corpus_backend;
 pub mod driver;
 pub mod fixtures;
@@ -30,6 +31,11 @@ pub mod telemetry;
 pub use blind_learner::{run_blind_learner, BlindLearnerParams, BlindRunOutcome};
 pub use blind_preview::run_blind_preview_learner;
 pub use clock::{plan_sessions, AttendanceRegime, StudySessionPlan, VirtualClock};
+pub use core_rpc_backend::{
+    run_core_rpc_suite, run_core_rpc_suite_loaded, run_stdio_roundtrip_check, CoreRpcRunReport,
+    CoreRpcSimBackend, CoreRpcSimConfig, CoreRpcStdioReport, CoreRpcSuiteReport,
+    CoreRpcSuiteSummary, TailStarvationMetrics, CORE_RPC_EPISTEMIC_DISCLAIMER,
+};
 pub use corpus_backend::{CorpusSimBackend, CorpusSimConfig};
 pub use driver::{run_forced_deadlock_repro, run_multi_seed_suite, DEFAULT_SEEDS};
 pub use fixtures::SymbolFixture;

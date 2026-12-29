@@ -39,6 +39,8 @@ pub struct VocabItemSpec {
     pub is_holdout: bool,
     #[serde(default)]
     pub is_root: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_tail: bool,
 }
 
 impl VocabItemSpec {
@@ -225,6 +227,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 }],
                 is_holdout: false,
                 is_root: true,
+                is_tail: false,
             },
             VocabItemSpec {
                 vocab_item_id: vid("sym.vocab.n5.ortho_01"),
@@ -244,6 +247,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 confusables: Vec::new(),
                 is_holdout: false,
                 is_root: true,
+                is_tail: false,
             },
             VocabItemSpec {
                 vocab_item_id: vid("sym.vocab.n4.conf_01"),
@@ -267,6 +271,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 }],
                 is_holdout: false,
                 is_root: false,
+                is_tail: false,
             },
         ],
     }

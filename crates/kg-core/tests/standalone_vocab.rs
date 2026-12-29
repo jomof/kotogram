@@ -400,6 +400,7 @@ fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
                 confusables: Vec::new(),
                 is_holdout: true,
                 is_root: false,
+                is_tail: false,
             },
             VocabItemSpec {
                 vocab_item_id: VocabItemId::new("sym.vocab.grammar").unwrap(),
@@ -419,6 +420,7 @@ fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
                 confusables: Vec::new(),
                 is_holdout: false,
                 is_root: false,
+                is_tail: false,
             },
         ],
     };
@@ -531,6 +533,7 @@ fn particle_homophone_vocab_targets_and_confusables_precede_lone_fragment_guard(
         }],
         is_holdout: false,
         is_root: true,
+        is_tail: false,
     };
 
     assert_eq!(

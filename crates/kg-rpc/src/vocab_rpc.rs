@@ -15,8 +15,8 @@ use kg_contracts::{
 use kg_core::{VocabCatalog, VocabGradeOutcome, VocabItemSpec, grade_vocab_input};
 use kg_grade::{diff_attempt_against_paths, to_hiragana};
 use kg_schedule::{
-    ClockTick as ScheduleClockTick, DualTrackIngestor, Rating, Scheduler, VocabEvidenceEvent,
-    VocabIngestionOutcome,
+    ClockTick as ScheduleClockTick, DualTrackIngestor, Rating, Scheduler, TailFairnessCursor,
+    VocabEvidenceEvent, VocabIngestionOutcome,
 };
 use kg_store::{LearnerEventPayload, StoredEvent};
 use serde::{Deserialize, Serialize};
@@ -61,6 +61,8 @@ struct DealRecord {
     selection_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     consolidation_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next_vocab_tail_cursor: Option<TailFairnessCursor>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,6 +95,7 @@ pub struct DecodedVocabDeal {
     pub optional_practice: bool,
     pub selection_reason: Option<String>,
     pub consolidation_reason: Option<String>,
+    pub next_vocab_tail_cursor: Option<TailFairnessCursor>,
 }
 
 #[derive(Debug, Clone)]
@@ -137,6 +140,7 @@ pub fn decode_vocab_deal(raw: &str) -> Option<DecodedVocabDeal> {
         optional_practice: rec.optional_practice,
         selection_reason: rec.selection_reason,
         consolidation_reason: rec.consolidation_reason,
+        next_vocab_tail_cursor: rec.next_vocab_tail_cursor,
     })
 }
 
@@ -735,6 +739,41 @@ pub fn handle_vocab_next_spec(
     selection_reason: Option<&str>,
     consolidation_reason: Option<&str>,
 ) -> EngineOutput {
+    handle_vocab_next_spec_with_tail_cursor(
+        spec,
+        edition,
+        session_id,
+        session_exists,
+        session_mode,
+        activity_mode,
+        state,
+        next_session_rev,
+        deal_mode,
+        optional_practice,
+        srs_update_eligible,
+        selection_reason,
+        consolidation_reason,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn handle_vocab_next_spec_with_tail_cursor(
+    spec: &VocabItemSpec,
+    edition: &str,
+    session_id: &str,
+    session_exists: bool,
+    session_mode: SessionMode,
+    activity_mode: StudyActivityMode,
+    state: &ReplayedVocabState,
+    next_session_rev: u64,
+    deal_mode: Option<&str>,
+    optional_practice: bool,
+    srs_update_eligible: bool,
+    selection_reason: Option<&str>,
+    consolidation_reason: Option<&str>,
+    next_vocab_tail_cursor: Option<TailFairnessCursor>,
+) -> EngineOutput {
     let mut events = Vec::new();
     if !session_exists {
         events.push(LearnerEventPayload::SessionStarted {
@@ -753,6 +792,7 @@ pub fn handle_vocab_next_spec(
         srs_update_eligible,
         selection_reason: selection_reason.map(ToOwned::to_owned),
         consolidation_reason: consolidation_reason.map(ToOwned::to_owned),
+        next_vocab_tail_cursor,
     };
     events.push(preview_ev(
         session_id,
