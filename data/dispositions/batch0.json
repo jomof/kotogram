@@ -24,31 +24,38 @@
     "source_content_sha256": "ffb2d985db86132789cd51c39393ed0d685d1866e657beb13a7a00216db8958d",
     "source_manifest_sha256": "c714a14d781d7985b7fb45d11fba9df29960bbb81ffeed1766d6d30ec0c3c147",
     "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
-    "legacy_prose_copied": false
+    "legacy_prose_copied": false,
+    "stage_g24_unblock": {
+      "applied_by": "stage_g24_zero_quar.py",
+      "promoted_file": "のは〜のことだ (emphasizing time or circumstance).yaml",
+      "reviewer_id": "review-d22-orphans",
+      "review_lease": "lse_397",
+      "review_verdicts_sha256": "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e"
+    }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 24,
-    "quarantined": 1,
+    "audited_dispositions": 25,
+    "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 7,
     "split_sources_complete": 0,
-    "accepted_lp_count": 34,
-    "held_lp_count": 1,
-    "accepted_sentence_count": 136,
+    "accepted_lp_count": 35,
+    "held_lp_count": 0,
+    "accepted_sentence_count": 140,
     "counts_by_disposition": {
       "imported": 18,
       "split_imported": 7
     },
     "counts_by_disposition_accepted": {
-      "imported": 17,
+      "imported": 18,
       "split_imported": 7
     },
     "counts_by_disposition_quarantined": {
-      "imported": 1,
+      "imported": 0,
       "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 0 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability."
@@ -482,29 +489,54 @@
       "sha256": "97cfedea44b76a17f473068da1603140f5f8f521e7c3fcbbb0608b3ad6b299af",
       "jlpt": "N3",
       "disposition": "imported",
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "lp:gram.no-wa-no-koto-da.time-cleft:hold (intro alt1 六十歳のことだ human_native_check)",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.no-wa-no-koto-da.time-cleft"
       ],
       "descendant_lp_verdicts": {
-        "lp:gram.no-wa-no-koto-da.time-cleft": "hold"
+        "lp:gram.no-wa-no-koto-da.time-cleft": "accept"
       },
       "author_ids": [
         "curator-b1",
-        "curator-b0-fix"
+        "curator-b0-fix",
+        "curator-d22-orphans"
       ],
-      "reviewer_id": "review-b0-fixes",
-      "review_verdicts_sha256": "b50c5eca92822f43ec4cb56105af1fb795740b50542291789bbbde00d3977c7d",
+      "reviewer_id": "review-d22-orphans",
+      "review_verdicts_sha256": "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e",
       "source_rights_notes": {
         "legacy_cites": "local copy of a published grammar dictionary (dojg)",
         "read_by_author": "file name, meaning, learn_before, false_friends names, sources, rename suggestions, and planned-splits.md",
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.no-wa-no-koto-da.time-cleft",
+          "pack": "d22-orphans",
+          "graph_ref": "data/staged/d22-orphans/lp-graph.json",
+          "graph_sha256": "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+          "content_ref": "data/staged/d22-orphans/content.json",
+          "content_sha256": "dccea661dcc9491ffdd8f318413fd839dd45c2d7f78de02d29f6571b87c2a79f",
+          "lp_canonical_sha256": "23c9d0bec87d75d627ff089581d40a79be9f7a365876b2a6e49e33547036c083",
+          "author_ids": [
+            "curator-d22-orphans"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-d22-orphans",
+          "review_verdicts_sha256": "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e",
+          "prompt_ids": [
+            "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_1",
+            "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_2",
+            "st:b0.gram.no-wa-no-koto-da.time-cleft/intro",
+            "st:b0.gram.no-wa-no-koto-da.time-cleft/probe"
+          ]
+        }
+      ]
     },
     {
       "file": "～ても～なくても (whether or not).yaml",

@@ -1192,7 +1192,7 @@ pub fn compile_staged_dir(
         vocab_items,
     };
 
-    let mut encoded_json = serde_json::to_string_pretty(&pack).map_err(|e| {
+    let mut encoded_json = serde_json::to_string(&pack).map_err(|e| {
         anyhow!(
             "failed to serialize compiled pack JSON: {}",
             sanitize_single_line(&e.to_string())

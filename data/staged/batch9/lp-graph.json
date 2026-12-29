@@ -15,6 +15,7 @@
     "ext:lp:gram.datta.plain-copula-past",
     "ext:lp:gram.de.action-place",
     "ext:lp:gram.de.means-instrument",
+    "ext:lp:gram.de.total",
     "ext:lp:gram.deshou.probably-polite",
     "ext:lp:gram.desu.polite-copula",
     "ext:lp:gram.ga.stative-object",
@@ -40,6 +41,7 @@
     "ext:lp:gram.mo.not-even",
     "ext:lp:gram.ni-naru.become",
     "ext:lp:gram.ni.destination",
+    "ext:lp:gram.ni.frequency-ratio",
     "ext:lp:gram.ni.recipient",
     "ext:lp:gram.ni.result-of-change",
     "ext:lp:gram.ni.static-existence",
@@ -64,6 +66,7 @@
     "ext:lp:gram.te-miru.attempt",
     "ext:lp:gram.te.casual-request",
     "ext:lp:gram.to-omou.think",
+    "ext:lp:gram.to.with",
     "ext:lp:gram.toki.when",
     "ext:lp:gram.wa.contrastive",
     "ext:lp:gram.wa.topic",
@@ -76,6 +79,7 @@
     "ext:lp:lex.akai.red",
     "ext:lp:lex.amai.sweet",
     "ext:lp:lex.ame.rain",
+    "ext:lp:lex.ane.my-older-sister",
     "ext:lp:lex.ani.my-older-brother",
     "ext:lp:lex.ano.that-over-there",
     "ext:lp:lex.anzen.safe",
@@ -88,6 +92,7 @@
     "ext:lp:lex.atama.head",
     "ext:lp:lex.azukaru.take-charge-of",
     "ext:lp:lex.bangou.number",
+    "ext:lp:lex.bareebooru.volleyball",
     "ext:lp:lex.basu.bus",
     "ext:lp:lex.bataa.butter",
     "ext:lp:lex.benri.convenient",
@@ -98,6 +103,7 @@
     "ext:lp:lex.chikatetsu.underground",
     "ext:lp:lex.chiketto.event-ticket",
     "ext:lp:lex.chotto.a-bit",
+    "ext:lp:lex.chuushajou.car-park",
     "ext:lp:lex.dasu.give-out",
     "ext:lp:lex.dasu.serve",
     "ext:lp:lex.day-name.first",
@@ -159,10 +165,12 @@
     "ext:lp:lex.ibiki.snoring",
     "ext:lp:lex.ichiba.market",
     "ext:lp:lex.ichiban.most",
+    "ext:lp:lex.ie.house",
     "ext:lp:lex.iikata.way-of-putting-it",
     "ext:lp:lex.iiwake.excuse",
     "ext:lp:lex.iki.breath",
     "ext:lp:lex.iku.go",
+    "ext:lp:lex.ikura.how-much",
     "ext:lp:lex.ima.now",
     "ext:lp:lex.imouto.my-little-sister",
     "ext:lp:lex.inu.dog",
@@ -170,6 +178,7 @@
     "ext:lp:lex.iru.exist-animate",
     "ext:lp:lex.itasu.do-humble",
     "ext:lp:lex.iu.say",
+    "ext:lp:lex.iyahon.earphones",
     "ext:lp:lex.ji.written-character",
     "ext:lp:lex.jibun.oneself",
     "ext:lp:lex.jikan.time",
@@ -221,6 +230,7 @@
     "ext:lp:lex.kuruma.car",
     "ext:lp:lex.kusuri.medicine",
     "ext:lp:lex.kyaku.customer-plain",
+    "ext:lp:lex.kyonen.last-year",
     "ext:lp:lex.kyou.today",
     "ext:lp:lex.kyuu.sudden",
     "ext:lp:lex.machi.town",
@@ -256,9 +266,11 @@
     "ext:lp:lex.narau.learn-from",
     "ext:lp:lex.narubeku.as-much-as-possible",
     "ext:lp:lex.nasu.aubergine",
+    "ext:lp:lex.natsu.summer",
     "ext:lp:lex.natsuyasumi.summer-holiday",
     "ext:lp:lex.negoto.sleep-talking",
     "ext:lp:lex.nemui.sleepy",
+    "ext:lp:lex.nichiyoubi.sunday",
     "ext:lp:lex.nigiyaka.lively",
     "ext:lp:lex.nikki.diary",
     "ext:lp:lex.nimotsu.luggage",
@@ -267,7 +279,9 @@
     "ext:lp:lex.noru.board",
     "ext:lp:lex.number-ji.clock-time",
     "ext:lp:lex.number-jikan.hours",
+    "ext:lp:lex.number-kai.times",
     "ext:lp:lex.number-shurui.kinds",
+    "ext:lp:lex.number-yen.price",
     "ext:lp:lex.nuru.spread-on",
     "ext:lp:lex.ocha.tea",
     "ext:lp:lex.odoroku.be-surprised",
@@ -294,6 +308,7 @@
     "ext:lp:lex.riyuu.reason",
     "ext:lp:lex.rokuon-suru.record",
     "ext:lp:lex.ryouri.cooking",
+    "ext:lp:lex.saafin.surfing",
     "ext:lp:lex.sabishii.lonely",
     "ext:lp:lex.saigai.disaster",
     "ext:lp:lex.saigo-made.to-the-end",
@@ -321,6 +336,7 @@
     "ext:lp:lex.shitsurei.impolite",
     "ext:lp:lex.shizuka.quiet",
     "ext:lp:lex.shukkin-suru.go-to-work",
+    "ext:lp:lex.shuu.week",
     "ext:lp:lex.shuufuku-suru.restore",
     "ext:lp:lex.sobo.my-grandmother",
     "ext:lp:lex.sono.that",
@@ -340,20 +356,24 @@
     "ext:lp:lex.taiko.drum",
     "ext:lp:lex.taisetsu.important",
     "ext:lp:lex.takai.expensive",
+    "ext:lp:lex.takkyuu.table-tennis",
     "ext:lp:lex.tamago.egg",
     "ext:lp:lex.tani.unit",
+    "ext:lp:lex.tanjoubi.birthday",
     "ext:lp:lex.taoru.towel",
     "ext:lp:lex.tashika.reliable",
     "ext:lp:lex.te.hand",
     "ext:lp:lex.teinei.polite-careful",
     "ext:lp:lex.tenin.shop-assistant",
     "ext:lp:lex.tenjou.ceiling",
+    "ext:lp:lex.tenpura-soba.tempura-noodles",
     "ext:lp:lex.tenshu.shop-owner",
     "ext:lp:lex.todokeru.deliver",
     "ext:lp:lex.tomaru.come-to-stop",
     "ext:lp:lex.tomato.tomato",
     "ext:lp:lex.tooi.far",
     "ext:lp:lex.toomawari.detour",
+    "ext:lp:lex.toranpu.playing-cards",
     "ext:lp:lex.toru.photograph",
     "ext:lp:lex.toru.take",
     "ext:lp:lex.toshokan.library",
@@ -3475,6 +3495,269 @@
         "data_card_ref": "data/dispositions/batch9.json",
         "license_tag": "original_opus_draft_unratified"
       }
+    },
+    "lp:lex.suru.play-sport": {
+      "id": "lp:lex.suru.play-sport",
+      "slug": "lex.suru.play-sport",
+      "edition": "unratified",
+      "domain": "vocab",
+      "kind": "lexeme_sense",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "lexical_sense",
+        "target_choice_tag": "doing_a_named_activity",
+        "default_or_distractor_tags": [
+          "hanging_out_asobu",
+          "making_tsukuru",
+          "casual_yaru"
+        ],
+        "falsifiable_criterion": "the_activity_lacks_wo_or_the_verb_means_hanging_out_or_making"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.wo.direct-object",
+            "lp:morph.irreg-suru.core"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:lex.suru.do",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "named_activity_versus_doing_in_general"
+        },
+        {
+          "target": "lp:lex.asobu.hang-out",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "takes_the_activity_versus_takes_no_object"
+        },
+        {
+          "target": "lp:lex.yaru.do-casual",
+          "relation": "register_mismatch",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "neutral_versus_casual"
+        },
+        {
+          "target": "lp:lex.tsukuru.make",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "taking_part_versus_producing"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "everyday",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "ACTIVITY",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "WO",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "SURU",
+            "span_kind": "continuous",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:b9.lex.suru.play-sport",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b10",
+        "distinct_intro_prompt_id": "st:b9.lex.suru.play-sport/intro",
+        "content_ref": "data/staged/batch9/content.json#lp:lex.suru.play-sport#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-b9-fixes:lse_213"
+      },
+      "source_provenance": {
+        "legacy_sha256": "9e42ad454a81d1209c43f44c4f487fc16bd8dc93223848b9e82c01dfd6f00be2",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    },
+    "lp:lex.suru.cost": {
+      "id": "lp:lex.suru.cost",
+      "slug": "lex.suru.cost",
+      "edition": "unratified",
+      "domain": "vocab",
+      "kind": "lexeme_sense",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "lexical_sense",
+        "target_choice_tag": "a_thing_has_this_price",
+        "default_or_distractor_tags": [
+          "paying_harau",
+          "total_outlay_kakaru",
+          "plain_copula"
+        ],
+        "falsifiable_criterion": "the_price_takes_wo_or_the_buyer_is_the_subject"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.wa.topic",
+            "lp:morph.irreg-suru.core"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:lex.suru.do",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "has_a_price_versus_does"
+        },
+        {
+          "target": "lp:lex.kakaru.cost",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "price_of_a_thing_versus_total_outlay"
+        },
+        {
+          "target": "lp:lex.harau.pay",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "the_thing_costs_versus_the_person_pays"
+        },
+        {
+          "target": "lp:gram.de.total",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "price_as_a_verb_versus_total_for_a_set"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "everyday",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "PRICE",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "SURU",
+            "span_kind": "continuous",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:b9.lex.suru.cost",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b10",
+        "distinct_intro_prompt_id": "st:b9.lex.suru.cost/intro",
+        "content_ref": "data/staged/batch9/content.json#lp:lex.suru.cost#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-b9-fixes:lse_213"
+      },
+      "source_provenance": {
+        "legacy_sha256": "8dbdc40cbf9d357b43289e2b17039089d50a48ee3a083272d90a3e173fc19d03",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
     }
   },
   "prompts": {
@@ -5514,6 +5797,166 @@
         "ext:lp:lex.honmono.real-thing",
         "ext:lp:lex.ookii.big",
         "ext:lp:lex.shashin.photo"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.play-sport/intro": {
+      "id": "st:b9.lex.suru.play-sport/intro",
+      "target_lp": "lp:lex.suru.play-sport",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.to.with",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.ani.my-older-brother",
+        "ext:lp:lex.nichiyoubi.sunday",
+        "ext:lp:lex.takkyuu.table-tennis",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.play-sport/probe": {
+      "id": "st:b9.lex.suru.play-sport/probe",
+      "target_lp": "lp:lex.suru.play-sport",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.da.plain-copula",
+        "ext:lp:gram.de.action-place",
+        "ext:lp:gram.kara.because",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.ame.rain",
+        "ext:lp:lex.ie.house",
+        "ext:lp:lex.toranpu.playing-cards",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.play-sport/delayed_1": {
+      "id": "st:b9.lex.suru.play-sport/delayed_1",
+      "target_lp": "lp:lex.suru.play-sport",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.hajimete.for-first-time",
+        "ext:lp:lex.kyonen.last-year",
+        "ext:lp:lex.natsu.summer",
+        "ext:lp:lex.saafin.surfing",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.play-sport/delayed_2": {
+      "id": "st:b9.lex.suru.play-sport/delayed_2",
+      "target_lp": "lp:lex.suru.play-sport",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ni.frequency-ratio",
+        "ext:lp:gram.te-iru.progressive",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.ane.my-older-sister",
+        "ext:lp:lex.bareebooru.volleyball",
+        "ext:lp:lex.number-kai.times",
+        "ext:lp:lex.shuu.week",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.cost/intro": {
+      "id": "st:b9.lex.suru.cost/intro",
+      "target_lp": "lp:lex.suru.cost",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.keeki.cake",
+        "ext:lp:lex.number-yen.price",
+        "ext:lp:lex.otouto.my-little-brother",
+        "ext:lp:lex.tanjoubi.birthday",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-past.mashita"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.cost/probe": {
+      "id": "st:b9.lex.suru.cost/probe",
+      "target_lp": "lp:lex.suru.cost",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:lex.ikura.how-much",
+        "ext:lp:lex.iyahon.earphones",
+        "ext:lp:lex.sono.that",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.cost/delayed_1": {
+      "id": "st:b9.lex.suru.cost/delayed_1",
+      "target_lp": "lp:lex.suru.cost",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.mo.as-much-as",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.ano.that-over-there",
+        "ext:lp:lex.mise.shop",
+        "ext:lp:lex.number-yen.price",
+        "ext:lp:lex.tenpura-soba.tempura-noodles",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b9.lex.suru.cost/delayed_2": {
+      "id": "st:b9.lex.suru.cost/delayed_2",
+      "target_lp": "lp:lex.suru.cost",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.de.total",
+        "ext:lp:gram.mo.as-much-as",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.chuushajou.car-park",
+        "ext:lp:lex.ekimae.station-front",
+        "ext:lp:lex.number-jikan.hours",
+        "ext:lp:lex.number-yen.price",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
     }

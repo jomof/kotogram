@@ -127,7 +127,11 @@
       "data/dispositions/batch20.json",
       "data/dispositions/batch21.json",
       "data/dispositions/batch22.json",
+      "data/dispositions/batch23.json",
+      "data/dispositions/batch24.json",
       "data/dispositions/batch25.json",
+      "data/dispositions/batch26.json",
+      "data/dispositions/batch27.json",
       "data/dispositions/batch29.json",
       "data/dispositions/batch3.json",
       "data/dispositions/batch32.json",
@@ -142,8 +146,8 @@
       "data/dispositions/batch8.json",
       "data/dispositions/batch9.json"
     ],
-    "dispositioned_files_accepted": 742,
-    "dispositioned_files_quarantined": 8,
+    "dispositioned_files_accepted": 850,
+    "dispositioned_files_quarantined": 0,
     "dispositioned_files_excluded_approved": 1,
     "required_import_total": 1373,
     "strict_imported_complete": 0
@@ -163,7 +167,7 @@
       {
         "pack_id": "batch0",
         "lp_graph_ref": "data/staged/batch0/lp-graph.json",
-        "lp_graph_sha256": "d149f7ee135fbc2f3095d99774dcc360a88d493127b450e84ed64730a7a6a192",
+        "lp_graph_sha256": "02f90eacfb38c74309c1d45ddb496f36effebf3be14ec59cfd4f5aab3c203b9b",
         "total_nodes": 34,
         "grammar_domain_nodes": 33,
         "vocab_domain_nodes": 1
@@ -171,7 +175,7 @@
       {
         "pack_id": "batch1",
         "lp_graph_ref": "data/staged/batch1/lp-graph.json",
-        "lp_graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+        "lp_graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
         "total_nodes": 28,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 11
@@ -187,7 +191,7 @@
       {
         "pack_id": "batch11",
         "lp_graph_ref": "data/staged/batch11/lp-graph.json",
-        "lp_graph_sha256": "ac2108065e6d18283cf0775abfed2a146de20592b44d8228b4342b36baea30f4",
+        "lp_graph_sha256": "10240cc990b6481692e4ffbb696473bc9c7026a716343efecc61aa5b097c3a41",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -211,7 +215,7 @@
       {
         "pack_id": "batch14",
         "lp_graph_ref": "data/staged/batch14/lp-graph.json",
-        "lp_graph_sha256": "37940677191937bff0a23bbc1ffb327e400b33a1dd952478d0c1e4bc84159a27",
+        "lp_graph_sha256": "6244d1059bf7d349cf48ac6c28a86c1633831291fec10861d2db20d6be2fd7c3",
         "total_nodes": 29,
         "grammar_domain_nodes": 24,
         "vocab_domain_nodes": 5
@@ -227,7 +231,7 @@
       {
         "pack_id": "batch16",
         "lp_graph_ref": "data/staged/batch16/lp-graph.json",
-        "lp_graph_sha256": "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037",
+        "lp_graph_sha256": "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb",
         "total_nodes": 40,
         "grammar_domain_nodes": 34,
         "vocab_domain_nodes": 6
@@ -283,18 +287,50 @@
       {
         "pack_id": "batch22",
         "lp_graph_ref": "data/staged/batch22/lp-graph.json",
-        "lp_graph_sha256": "c048d9e1e9b11bd311beb7594165312617e26af4822ff5ee449664e162883a50",
+        "lp_graph_sha256": "73edb3fac60adfa39a4ce60b06700fa37d6457935c60b32f1658633d07a41fb0",
         "total_nodes": 28,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 10
       },
       {
+        "pack_id": "batch23",
+        "lp_graph_ref": "data/staged/batch23/lp-graph.json",
+        "lp_graph_sha256": "8038bf8abd992808243e7f2d09fd1a2137e41ef4b5a8840081ec8e4f8017215b",
+        "total_nodes": 25,
+        "grammar_domain_nodes": 23,
+        "vocab_domain_nodes": 2
+      },
+      {
+        "pack_id": "batch24",
+        "lp_graph_ref": "data/staged/batch24/lp-graph.json",
+        "lp_graph_sha256": "6b38006f43b01619f5666ef1aff8a1ff05598ac8edfa89a6a4c19d6e6ce64951",
+        "total_nodes": 26,
+        "grammar_domain_nodes": 17,
+        "vocab_domain_nodes": 9
+      },
+      {
         "pack_id": "batch25",
         "lp_graph_ref": "data/staged/batch25/lp-graph.json",
-        "lp_graph_sha256": "d20e56f3da1b9316cee93b019395badfef988f6da0f729361e78baba333786ee",
+        "lp_graph_sha256": "640e89bdfb2bee8912e626eaad97b45f6398cd26696bc6b095c1ae9f1db3ad04",
         "total_nodes": 26,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 8
+      },
+      {
+        "pack_id": "batch26",
+        "lp_graph_ref": "data/staged/batch26/lp-graph.json",
+        "lp_graph_sha256": "dca308d9b588f2e1d3a684b3f596f0a446c418b74a88ecddfda30a85e27a9260",
+        "total_nodes": 26,
+        "grammar_domain_nodes": 16,
+        "vocab_domain_nodes": 10
+      },
+      {
+        "pack_id": "batch27",
+        "lp_graph_ref": "data/staged/batch27/lp-graph.json",
+        "lp_graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+        "total_nodes": 23,
+        "grammar_domain_nodes": 17,
+        "vocab_domain_nodes": 6
       },
       {
         "pack_id": "batch29",
@@ -307,10 +343,10 @@
       {
         "pack_id": "batch3",
         "lp_graph_ref": "data/staged/batch3/lp-graph.json",
-        "lp_graph_sha256": "3faf12d8e1075a5974b8c8967d9ba8f37fc096614cb57e31b9bfd81f5cef774b",
-        "total_nodes": 29,
-        "grammar_domain_nodes": 20,
-        "vocab_domain_nodes": 9
+        "lp_graph_sha256": "129e4037b3d7857988b7ba5539701858405b3a68fa658aed4c030357fa5f89af",
+        "total_nodes": 33,
+        "grammar_domain_nodes": 22,
+        "vocab_domain_nodes": 11
       },
       {
         "pack_id": "batch32",
@@ -323,7 +359,7 @@
       {
         "pack_id": "batch33",
         "lp_graph_ref": "data/staged/batch33/lp-graph.json",
-        "lp_graph_sha256": "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
+        "lp_graph_sha256": "dab1456a12cd51fcc54d656739da7aecc285dac86497d6f745d69a9e42be1bb6",
         "total_nodes": 31,
         "grammar_domain_nodes": 26,
         "vocab_domain_nodes": 5
@@ -331,7 +367,7 @@
       {
         "pack_id": "batch38",
         "lp_graph_ref": "data/staged/batch38/lp-graph.json",
-        "lp_graph_sha256": "098b1ec80fddc69c0450f1fb9b0c2e45cc0eb49ce44d496ee6b4328d9e873c75",
+        "lp_graph_sha256": "cfc63df47861baa95944a9c2a03abf50b231eebf1a752f1c71fc1a18832890bd",
         "total_nodes": 33,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 10
@@ -347,7 +383,7 @@
       {
         "pack_id": "batch4",
         "lp_graph_ref": "data/staged/batch4/lp-graph.json",
-        "lp_graph_sha256": "8a2492f6d71f2c579ed86bc99edad2d0e6134bcc81430886cbefbbd1ad2876cf",
+        "lp_graph_sha256": "609b49e5137eaeece81aec67bc036238498afc416dab0dbf7dc7d048bdbd4c0b",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -371,7 +407,7 @@
       {
         "pack_id": "batch6",
         "lp_graph_ref": "data/staged/batch6/lp-graph.json",
-        "lp_graph_sha256": "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1",
+        "lp_graph_sha256": "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149",
         "total_nodes": 28,
         "grammar_domain_nodes": 20,
         "vocab_domain_nodes": 8
@@ -395,10 +431,10 @@
       {
         "pack_id": "batch9",
         "lp_graph_ref": "data/staged/batch9/lp-graph.json",
-        "lp_graph_sha256": "dba5d7bc08b633601f128a474e77b3c66fcabccbd1d3f4c62a5252b21ffc829b",
-        "total_nodes": 23,
+        "lp_graph_sha256": "cd38b72bbf9e27fa573efec524f359d2f21ff1d14ac2b1bc4c94476df0d008ae",
+        "total_nodes": 25,
         "grammar_domain_nodes": 15,
-        "vocab_domain_nodes": 8
+        "vocab_domain_nodes": 10
       },
       {
         "pack_id": "bridge-b",
@@ -407,6 +443,14 @@
         "total_nodes": 11,
         "grammar_domain_nodes": 8,
         "vocab_domain_nodes": 3
+      },
+      {
+        "pack_id": "d22-orphans",
+        "lp_graph_ref": "data/staged/d22-orphans/lp-graph.json",
+        "lp_graph_sha256": "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+        "total_nodes": 5,
+        "grammar_domain_nodes": 4,
+        "vocab_domain_nodes": 1
       },
       {
         "pack_id": "morph-bridge",
@@ -465,32 +509,32 @@
         "vocab_domain_nodes": 3
       }
     ],
-    "unique_total_nodes": 989,
+    "unique_total_nodes": 1100,
     "cross_pack_overlap_nodes": 18,
-    "grammar_domain_total": 724,
+    "grammar_domain_total": 803,
     "grammar_by_kind": {
-      "grammar": 562,
-      "morphology_rule": 101,
-      "lexical_exception": 10,
-      "register_choice": 2,
-      "discourse": 49
+      "grammar": 628,
+      "morphology_rule": 104,
+      "lexical_exception": 12,
+      "register_choice": 3,
+      "discourse": 56
     },
     "grammar_by_stratum": {
-      "n5": 128,
-      "n4": 181,
-      "n3": 128,
-      "n2": 140,
-      "n1": 147,
+      "n5": 137,
+      "n4": 202,
+      "n3": 140,
+      "n2": 159,
+      "n1": 165,
       "cross_extra": 0,
-      "total_g": 724
+      "total_g": 803
     },
-    "excluded_vocab_row3_total": 265,
+    "excluded_vocab_row3_total": 297,
     "overlap_with_morph_skeleton_lps": 123,
-    "staged_nodes_with_morph_refs": 126,
-    "staged_unique_morph_cells": 188,
-    "staged_unique_legacy_sha256s": 538,
+    "staged_nodes_with_morph_refs": 127,
+    "staged_unique_morph_cells": 189,
+    "staged_unique_legacy_sha256s": 613,
     "id_reconciliation_pending_count": 0,
-    "note": "Empty unratified Row 2 staging manifest across 39 reconciled packs (0 pending staged/skeleton IDs); obligations stay empty pending zero-quarantine closure and D23 ratification."
+    "note": "Empty unratified Row 2 staging manifest across 44 reconciled packs (0 pending staged/skeleton IDs; 0 quarantined legacy files); obligations stay empty pending D23 ratification."
   },
   "obligations": [],
   "expansion_register": {

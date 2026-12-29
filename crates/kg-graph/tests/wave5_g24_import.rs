@@ -1,0 +1,623 @@
+//! Integration tests verifying Gate 24B zero-quarantine staged packs (`batch23`,
+//! `batch26`, `batch24`, `d22-orphans`, `batch27`), their `kotogram-legacy-dispositions/v1`
+//! manifests, countersigned D13 §2.2 waivers (`signed_by: "kg-head-5"` across
+//! `batch26`, `batch24`, `batch27`: `6` files / `8` rows), promoted `batch3` (`4` LPs)
+//! and `batch9` (`2` LPs), cleared `batch0`/`batch1` held LPs, `bridge-b` byte parity
+//! (`b58ada80...`, `8179793d...`), accepted `prose-ruby.json` (`8d09d6ca...`), and
+//! cycle-free 44-pack composition (`1,118` raw / `1,100` unique LPs / `4,432` prompts).
+//!
+//! Kept in `kg-graph` so zero `Cargo.toml` or `Cargo.lock` edits are required and all
+//! checks run offline without referencing local scratch paths.
+
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use kg_contracts::{LEGACY_YAML_DENOMINATOR, normalize_sha256, sha256_hex};
+use kg_graph::{
+    ApprovalStatus, AuditConfig, Blocker, ConfusableDirection, FixtureOrigin, GraduationMode,
+    IntroStatus, LineageOrigin, LineageStatus, LpGraph, LpId, PromptId, SCHEMA_VERSION,
+    SolveConfig, audit_graph, audit_graph_file, detect_draft_cycles,
+};
+use serde_json::{Value, json};
+
+struct Gate24Spec {
+    pack: &'static str,
+    dispositions_file: Option<&'static str>,
+    author_ids: &'static [&'static str],
+    reviewer_id: &'static str,
+    review_lease: &'static str,
+    review_fence: u64,
+    source_content_sha256: &'static str,
+    source_graph_sha256: &'static str,
+    source_dispositions_sha256: &'static str,
+    review_report_sha256: &'static str,
+    content_sha256: &'static str,
+    graph_sha256: &'static str,
+    lps_sha256: &'static str,
+    rules_sha256: &'static str,
+    crosswalk_sha256: &'static str,
+    lp_count: usize,
+    ext_scaffolds: usize,
+    waiver_files: usize,
+    waiver_rows: usize,
+}
+
+const GATE24_SPECS: [Gate24Spec; 5] = [
+    Gate24Spec {
+        pack: "batch23",
+        dispositions_file: Some("batch23.json"),
+        author_ids: &["curator-b23"],
+        reviewer_id: "review-b23",
+        review_lease: "lse_374",
+        review_fence: 374,
+        source_content_sha256: "15bf9fa46ab857b79cb5c22abe2a8cd7ff32d4e28ce63f6a847e2950cb64367d",
+        source_graph_sha256: "0ed0a11b9d29744b7950ef21dfaababc067008a67f6e2133423d4a2492003732",
+        source_dispositions_sha256: "09d3bed353e7fb96dbd3ea0e1a5e6d7b934baf646816cdf00ae241ba96c99b95",
+        review_report_sha256: "456856765528840460120f3278eeb0ecf4bde8e1e235337493c968be9563ba56",
+        content_sha256: "2d00ad425fc635114b47414a1c7e3320fbadc761dfba6a1cf6ed6d60e9f12888",
+        graph_sha256: "8038bf8abd992808243e7f2d09fd1a2137e41ef4b5a8840081ec8e4f8017215b",
+        lps_sha256: "278d57f67a46f52a3b248611d7185e4b814869d2a87a16ff15db52efdbe0c25d",
+        rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
+        crosswalk_sha256: "e63097870bf4a7220a7c133ee4fb62d82862fe4e686c9a94dde3609cdd199ada",
+        lp_count: 25,
+        ext_scaffolds: 355,
+        waiver_files: 0,
+        waiver_rows: 0,
+    },
+    Gate24Spec {
+        pack: "batch26",
+        dispositions_file: Some("batch26.json"),
+        author_ids: &["curator-b26"],
+        reviewer_id: "review-b26",
+        review_lease: "lse_384",
+        review_fence: 384,
+        source_content_sha256: "c87b15a6f1120a4200b474459316fec2ae39dd44d563c62f19c4d54d9b5d4f4e",
+        source_graph_sha256: "ab373da5fac6b67fe0e9cf94607784377b29a4b0290bcdecf9555d1b8049d004",
+        source_dispositions_sha256: "3c2557403e0307ea3b0c72fa385bf6bcc613ef56cd47ae1f678fcada64b8d2ea",
+        review_report_sha256: "772b659ce9a868b2f0693d8328d50c91bfa61d506c99a851552ff57385622f60",
+        content_sha256: "d19e963e8838bebe7d7f52f83e780a5a6a1b936f54678b8770183bf6610444f1",
+        graph_sha256: "dca308d9b588f2e1d3a684b3f596f0a446c418b74a88ecddfda30a85e27a9260",
+        lps_sha256: "f9a511150d546ccac567c4fb08f57a429990ec30701dce56542cc1b0ecbcde05",
+        rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
+        crosswalk_sha256: "aadc1b776971c68fb0501d053bd1b5a28149d3f6edd4dca46f6928e0dc2b6200",
+        lp_count: 26,
+        ext_scaffolds: 385,
+        waiver_files: 2,
+        waiver_rows: 2,
+    },
+    Gate24Spec {
+        pack: "batch24",
+        dispositions_file: Some("batch24.json"),
+        author_ids: &["curator-b24"],
+        reviewer_id: "review-b24",
+        review_lease: "lse_392",
+        review_fence: 392,
+        source_content_sha256: "3a19f89dcc4aeeb4af46fbb781a28d2c83b1dd74c6063197b1f46ba842f3b5a5",
+        source_graph_sha256: "6c08b98a9b9ed96be01d6a0cd4df0d7536f1ad0e016c93a4855358c792f63fec",
+        source_dispositions_sha256: "8f010f3999b9ef21ee0ffad17e2bacb9ec5b34b5354657778f05ec4bc073a87e",
+        review_report_sha256: "f9a83dac43a6cda978150f6fa2a903c28f80e07e0df2cfcf350e35af48991510",
+        content_sha256: "f03025cbeed076b01e69ca73e3ba53dbe2c862a5d850dccbbf635ec73d0f71e3",
+        graph_sha256: "6b38006f43b01619f5666ef1aff8a1ff05598ac8edfa89a6a4c19d6e6ce64951",
+        lps_sha256: "1295efebc7b96fc34af330ede987348352b3316908c6f573ae605a930045b84f",
+        rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
+        crosswalk_sha256: "470228cf4c1ecc21a9facc2d9c43ea296094975737c55bb075740e710be4819b",
+        lp_count: 26,
+        ext_scaffolds: 405,
+        waiver_files: 2,
+        waiver_rows: 3,
+    },
+    Gate24Spec {
+        pack: "d22-orphans",
+        dispositions_file: None,
+        author_ids: &["curator-d22-orphans"],
+        reviewer_id: "review-d22-orphans",
+        review_lease: "lse_397",
+        review_fence: 397,
+        source_content_sha256: "2a4af4843c49ba17caeb0f0461b019fd93d584ead4807ab96f58430c54a5a8ec",
+        source_graph_sha256: "48d27db959e60c80351d75802776ace7eb9d6414e08c305d28526d214c5e54ae",
+        source_dispositions_sha256: "76206ec7f6241fc314279dbe416cc329770d49c9ce6adf3ea9f26e3f88c7592c",
+        review_report_sha256: "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e",
+        content_sha256: "dccea661dcc9491ffdd8f318413fd839dd45c2d7f78de02d29f6571b87c2a79f",
+        graph_sha256: "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+        lps_sha256: "ea11b57b041a0c44ca970d00dcf5bc2a47b56f73f3e8a437aaf73eac4415c3e6",
+        rules_sha256: "5f78c8931dda331b51c3a39a6b951d530c34b6c36ad3c80b1a293d5295ca799f",
+        crosswalk_sha256: "e9c0a118275e27d8500900650bf731efdefe5d0a5f8fe4a1c109a42677be264e",
+        lp_count: 5,
+        ext_scaffolds: 107,
+        waiver_files: 0,
+        waiver_rows: 0,
+    },
+    Gate24Spec {
+        pack: "batch27",
+        dispositions_file: Some("batch27.json"),
+        author_ids: &["curator-b27"],
+        reviewer_id: "review-b27",
+        review_lease: "lse_402",
+        review_fence: 402,
+        source_content_sha256: "ffafdf5eabb74196799fe570a673a3a656bb36e15b5fc325d153820940b26ed2",
+        source_graph_sha256: "e9f47b212746b08b2d3c13aabc89180e8c9d0e6272b2019a2bbe5e9172666a9f",
+        source_dispositions_sha256: "027645a6e6169f884b0c2846028db08d1ec665d0f4194bed0d7ea47e7516f913",
+        review_report_sha256: "2af7a2732d841d24aa3d16e70835b8f4b61834b08b21aac9b3d6df9c687d6e2c",
+        content_sha256: "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+        graph_sha256: "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+        lps_sha256: "16490520c4ca05976cdfdd0fc4bc4157626e3d1eb473b4971c9435254be178f6",
+        rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
+        crosswalk_sha256: "5105d26aca6e5a915bab6a22cef64f346dc62f1c3489df87434ac8d55e86b9c9",
+        lp_count: 23,
+        ext_scaffolds: 364,
+        waiver_files: 2,
+        waiver_rows: 3,
+    },
+];
+
+const BATCH3_PROMOTED_IDS: [&str; 4] = [
+    "lp:gram.ni-suru.decide-on",
+    "lp:gram.ni-suru.make-into",
+    "lp:lex.shiru.know",
+    "lp:lex.mottomo.most",
+];
+
+const BATCH9_PROMOTED_IDS: [&str; 2] = ["lp:lex.suru.play-sport", "lp:lex.suru.cost"];
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("resolve workspace root")
+}
+
+fn assert_no_local_paths(raw: &str, label: &str) {
+    assert!(!raw.contains("/usr/local"), "{label}: local absolute path");
+    assert!(!raw.contains("jomof"), "{label}: local username leak");
+    assert!(
+        !raw.contains("kotogram.hold"),
+        "{label}: kotogram.hold path"
+    );
+}
+
+fn assert_lower_sha256(digest: &str, label: &str) {
+    let normalized =
+        normalize_sha256(digest).unwrap_or_else(|e| panic!("{label}: invalid sha256: {e}"));
+    assert_eq!(digest, normalized, "{label}: sha256 must be bare lowercase");
+}
+
+fn assert_no_structural_or_cycle_blockers(blockers: &[Blocker], label: &str) {
+    for blocker in blockers {
+        match blocker {
+            Blocker::UnsatisfiableAndOrCycle { .. }
+            | Blocker::LineageCycle { .. }
+            | Blocker::InvalidLineage { .. }
+            | Blocker::InvalidSchemaVersion { .. }
+            | Blocker::EmptyGraph
+            | Blocker::KeyMismatch { .. }
+            | Blocker::EditionMismatch { .. }
+            | Blocker::DuplicateSlug { .. }
+            | Blocker::InvalidIdentifier { .. }
+            | Blocker::SelfReferenceLink { .. }
+            | Blocker::InvalidLinkWeight { .. }
+            | Blocker::InvalidConfusable { .. }
+            | Blocker::AsymmetricConfusable { .. }
+            | Blocker::EmptyPrereqBundle { .. }
+            | Blocker::InvalidRootHasPrereqs { .. }
+            | Blocker::InvalidUtilityInterval { .. }
+            | Blocker::TargetInRequiredSupport { .. }
+            | Blocker::ScaffoldNotInRequiredSupport { .. }
+            | Blocker::DisallowedScaffold { .. } => {
+                panic!("{label}: unexpected structural/cycle blocker: {blocker:?}");
+            }
+            Blocker::MissingRoot { .. }
+            | Blocker::MissingReference { .. }
+            | Blocker::InvalidIntro { .. }
+            | Blocker::MissingSupportPrompt { .. }
+            | Blocker::UndeclaredRoot { .. }
+            | Blocker::InvalidAtomicRootNeedsSupport { .. }
+            | Blocker::ProvidedScaffoldNeverProduced { .. }
+            | Blocker::ScaffoldOnlyTrap { .. }
+            | Blocker::BlockedByUpstream { .. } => {}
+        }
+    }
+}
+
+fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
+    let raw = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    assert_no_local_paths(&raw, &path.display().to_string());
+    let graph: LpGraph =
+        serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let top = raw_val.as_object_mut().expect("top-level object");
+    assert_eq!(
+        top.get("edition_digest"),
+        Some(&Value::Null),
+        "{}: edition_digest must be explicit null while unratified",
+        path.display()
+    );
+    top.remove("edition_digest");
+    let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
+    assert_eq!(
+        raw_val,
+        roundtrip_val,
+        "{}: must strictly match canonical LpGraph fields",
+        path.display()
+    );
+    graph
+}
+
+#[test]
+fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_valid() {
+    let root = repo_root();
+    let strict_cfg = AuditConfig {
+        solve_config: SolveConfig {
+            graduation_mode: GraduationMode::StrictAcyclic,
+            ..SolveConfig::default()
+        },
+        ..AuditConfig::default()
+    };
+
+    let mut graph_cache: BTreeMap<String, (String, LpGraph)> = BTreeMap::new();
+    let mut content_sha_cache: BTreeMap<String, String> = BTreeMap::new();
+    for entry in fs::read_dir(root.join("data/staged")).expect("read data/staged") {
+        let path = entry.expect("dir entry").path();
+        if !path.is_dir() {
+            continue;
+        }
+        let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+        let gp = path.join("lp-graph.json");
+        let cp = path.join("content.json");
+        if gp.is_file() && cp.is_file() {
+            let g_bytes = fs::read(&gp).expect("read lp-graph");
+            let g = load_and_roundtrip_graph(&gp);
+            graph_cache.insert(name.clone(), (sha256_hex(&g_bytes), g));
+            content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
+        }
+    }
+    assert_eq!(graph_cache.len(), 44);
+
+    // Bridge-b must stay 100% byte-identical.
+    assert_eq!(
+        content_sha_cache["bridge-b"],
+        "b58ada80418171a6765af33c8d199874524ec14526a920a6bf433b2adcec82dc"
+    );
+    assert_eq!(
+        graph_cache["bridge-b"].0,
+        "8179793d9f42f0fb4296c247b1d80d1e3972bfec0462445a740419037e175298"
+    );
+
+    // Accepted Gate 24B prose-ruby.json.
+    assert_eq!(
+        sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
+        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
+    );
+
+    let mut total_waiver_files = 0_usize;
+    let mut total_waiver_rows = 0_usize;
+
+    for spec in GATE24_SPECS {
+        let b = spec.pack;
+        let g_path = root.join(format!("data/staged/{b}/lp-graph.json"));
+        let c_path = root.join(format!("data/staged/{b}/content.json"));
+
+        assert_eq!(graph_cache[b].0, spec.graph_sha256, "{b} graph sha");
+        assert_eq!(content_sha_cache[b], spec.content_sha256, "{b} content sha");
+        let graph = &graph_cache[b].1;
+
+        assert_eq!(graph.schema_version, SCHEMA_VERSION);
+        assert_eq!(graph.edition_id.as_str(), "unratified");
+        assert!(graph.edition_digest.is_none());
+        assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
+        assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
+        assert_eq!(graph.prompts.len(), spec.lp_count * 4, "{b} prompts");
+        assert_eq!(
+            graph.external_scaffolds.len(),
+            spec.ext_scaffolds,
+            "{b} ext_scaffolds"
+        );
+        assert!(detect_draft_cycles(graph).is_empty(), "{b} draft cycles");
+
+        let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
+        assert!(!report.rubric_eligible);
+        assert!(!report.passed);
+        assert!(report.fires_cap_89());
+        assert_no_structural_or_cycle_blockers(&report.report.blockers, b);
+
+        let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
+        for (lid, node) in &graph.nodes {
+            assert_eq!(&node.id, lid);
+            assert_eq!(node.edition.as_str(), "unratified", "{b} {lid}");
+            assert!(node.root.is_none(), "{b} {lid}");
+            assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{b} {lid}");
+            assert!(node.intro_spec.reviewer_id.is_none(), "{b} {lid}");
+            assert_eq!(
+                node.intro_spec.content_ref.as_deref(),
+                Some(format!("data/staged/{b}/content.json#{lid}#intro").as_str()),
+                "{b} {lid}"
+            );
+            assert_eq!(node.lineage.origin, LineageOrigin::DerivedLegacy);
+            assert!(node.lineage.parents.is_empty());
+            assert_eq!(node.lineage.status, LineageStatus::Active);
+            assert_eq!(
+                node.lineage.review_ticket.as_deref(),
+                Some(expected_ticket.as_str()),
+                "{b} {lid}"
+            );
+            if node.band == kg_graph::Band::N1 {
+                assert!(node.is_tail, "{b} N1 LP {lid} must have is_tail=true");
+            } else {
+                assert!(!node.is_tail, "{b} non-N1 LP {lid} must have is_tail=false");
+            }
+            for conf in &node.confusables {
+                if conf.direction == ConfusableDirection::Symmetric {
+                    let rev_node = graph_cache
+                        .values()
+                        .find_map(|(_, g)| g.nodes.get(&conf.target))
+                        .unwrap_or_else(|| panic!("{b}: missing symmetric target {}", conf.target));
+                    assert!(
+                        rev_node.confusables.iter().any(|r| {
+                            &r.target == lid
+                                && r.direction == ConfusableDirection::Symmetric
+                                && r.relation == conf.relation
+                        }),
+                        "{b}: asymmetric confusable {lid} -> {}",
+                        conf.target
+                    );
+                }
+            }
+        }
+        for (pid, prompt) in &graph.prompts {
+            assert_eq!(prompt.status, ApprovalStatus::Draft, "{b} {pid}");
+            assert!(!prompt.is_holdout, "{b} {pid}");
+            for ext in &prompt.external_scaffolds {
+                assert!(graph.external_scaffolds.contains(ext), "{b} {pid} {ext}");
+            }
+        }
+
+        let c_raw = fs::read_to_string(&c_path).expect("read content");
+        assert_no_local_paths(&c_raw, &format!("{b}/content.json"));
+        let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
+        assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
+        assert_eq!(c_doc["batch"], b);
+        assert_eq!(c_doc["edition"], "unratified");
+        assert_eq!(c_doc["rubric_eligible"], false);
+        assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
+        assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
+        assert_eq!(c_doc["excluded_quarantined_file_lp_ids"], json!([]));
+        assert_eq!(c_doc["quarantined_file_lps"], json!([]));
+        let prov = &c_doc["provenance"];
+        assert_eq!(prov["review"]["reviewer_id"], spec.reviewer_id);
+        assert_eq!(prov["review"]["review_lease"], spec.review_lease);
+        assert_eq!(prov["review"]["review_fence"], spec.review_fence);
+        assert_eq!(
+            prov["review"]["review_report_sha256"],
+            spec.review_report_sha256
+        );
+        assert_eq!(
+            prov["stage_g24"]["source_content_sha256"],
+            spec.source_content_sha256
+        );
+        assert_eq!(
+            prov["stage_g24"]["source_graph_sha256"],
+            spec.source_graph_sha256
+        );
+        assert_eq!(
+            prov["stage_g24"]["source_dispositions_sha256"],
+            spec.source_dispositions_sha256
+        );
+        assert_eq!(prov["stage_g24"]["prose_characters_edited"], 0);
+        assert_eq!(
+            sha256_hex(&serde_json::to_vec(&c_doc["learning_points"]).unwrap()),
+            spec.lps_sha256,
+            "{b} learning_points canonical sha"
+        );
+        assert_eq!(
+            sha256_hex(
+                &serde_json::to_vec(&c_doc.get("rules").cloned().unwrap_or(json!([]))).unwrap()
+            ),
+            spec.rules_sha256,
+            "{b} rules canonical sha"
+        );
+        assert_eq!(
+            sha256_hex(
+                &serde_json::to_vec(&c_doc.get("id_crosswalk").cloned().unwrap_or(json!([])))
+                    .unwrap()
+            ),
+            spec.crosswalk_sha256,
+            "{b} id_crosswalk canonical sha"
+        );
+
+        if let Some(d_file) = spec.dispositions_file {
+            let d_path = root.join(format!("data/dispositions/{d_file}"));
+            let d_raw = fs::read_to_string(&d_path).expect("read dispositions");
+            assert_no_local_paths(&d_raw, &format!("dispositions/{d_file}"));
+            let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
+            assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
+            assert_eq!(d_doc["batch"], b);
+            assert_eq!(d_doc["edition"], "unratified");
+            assert_eq!(d_doc["staged_content_rubric_eligible"], false);
+            assert_eq!(d_doc["provenance"]["author_ids"], json!(spec.author_ids));
+            assert_eq!(
+                d_doc["provenance"]["source_dispositions_sha256"],
+                spec.source_dispositions_sha256
+            );
+
+            let sum = &d_doc["summary"];
+            assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
+            assert_eq!(sum["batch_files_total"], 25);
+            assert_eq!(sum["audited_dispositions"], 25);
+            assert_eq!(sum["quarantined"], 0);
+            assert_eq!(sum["excluded_approved"], 0);
+            assert_eq!(sum["strict_imported_complete"], 0);
+            assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
+
+            let mut b_waiver_files = 0_usize;
+            let mut b_waiver_rows = 0_usize;
+            for entry in d_doc["files"].as_array().expect("files array") {
+                let fname = entry["file"].as_str().expect("file");
+                assert_eq!(entry["status"], "accepted", "{b} {fname}");
+                assert_eq!(entry["ready_for_publish_batch_strict"], true, "{b} {fname}");
+                assert_eq!(entry["owed_descendant_lp_ids"], json!([]), "{b} {fname}");
+                assert_lower_sha256(entry["sha256"].as_str().unwrap(), fname);
+
+                if entry["disposition"] == "merged_into" {
+                    assert!(
+                        entry["descendant_lp_ids"].as_array().unwrap().is_empty(),
+                        "{b} {fname}: merged_into must not emit descendant_lp_ids"
+                    );
+                }
+
+                for lock in entry["merge_locks"].as_array().expect("merge_locks") {
+                    assert!(
+                        lock["batch"].as_u64().is_some_and(|n| n > 0),
+                        "{b} {fname}: merge_lock.batch must be positive int"
+                    );
+                    assert_lower_sha256(lock["sha256"].as_str().unwrap(), "merge_lock.sha256");
+                    assert!(
+                        lock["rule"].as_str().is_some_and(|s| !s.is_empty()),
+                        "{b} {fname}: merge_lock.rule must be non-empty"
+                    );
+                }
+                if let Some(waiver) = entry.get("waiver") {
+                    assert_eq!(waiver["signed_by"], "kg-head-5", "{b} {fname}");
+                    assert_eq!(waiver["decision"], "approved_d13_consensus", "{b} {fname}");
+                    let rows = waiver["rows"].as_array().map_or(0, Vec::len);
+                    assert!(rows > 0, "{b} {fname}: waiver must list rows");
+                    b_waiver_files += 1;
+                    b_waiver_rows += rows;
+                }
+                for tref in entry["staged_target_refs"]
+                    .as_array()
+                    .expect("staged_target_refs")
+                {
+                    let tpack = tref["pack"].as_str().unwrap();
+                    let tlp = tref["lp_id"].as_str().unwrap();
+                    let (actual_g_sha, tg) = &graph_cache[tpack];
+                    assert_eq!(
+                        tref["graph_sha256"].as_str().unwrap(),
+                        actual_g_sha,
+                        "{b} {fname} -> {tpack} graph_sha256"
+                    );
+                    assert_eq!(
+                        tref["content_sha256"].as_str().unwrap(),
+                        content_sha_cache[tpack],
+                        "{b} {fname} -> {tpack} content_sha256"
+                    );
+                    assert!(
+                        tg.nodes.contains_key(&LpId::from(tlp)),
+                        "{b} {fname}: missing target LP {tlp} in {tpack}"
+                    );
+                    for pid in tref["prompt_ids"].as_array().unwrap() {
+                        let ps = pid.as_str().unwrap();
+                        assert!(
+                            tg.prompts.contains_key(&PromptId::from(ps)),
+                            "{b} {fname}: missing target prompt {ps} in {tpack}"
+                        );
+                    }
+                }
+            }
+            assert_eq!(b_waiver_files, spec.waiver_files, "{b} waiver_files");
+            assert_eq!(b_waiver_rows, spec.waiver_rows, "{b} waiver_rows");
+            total_waiver_files += b_waiver_files;
+            total_waiver_rows += b_waiver_rows;
+        }
+    }
+    assert_eq!(total_waiver_files, 6);
+    assert_eq!(total_waiver_rows, 8);
+
+    // Verify promoted batch3 (4 LPs, 33 total, 0 quarantined) and batch9 (2 LPs, 25 total, 0 quarantined).
+    let b3_g = &graph_cache["batch3"].1;
+    assert_eq!(b3_g.nodes.len(), 33);
+    for lid in BATCH3_PROMOTED_IDS {
+        assert!(
+            b3_g.nodes.contains_key(&LpId::from(lid)),
+            "batch3 missing {lid}"
+        );
+    }
+    let b9_g = &graph_cache["batch9"].1;
+    assert_eq!(b9_g.nodes.len(), 25);
+    for lid in BATCH9_PROMOTED_IDS {
+        assert!(
+            b9_g.nodes.contains_key(&LpId::from(lid)),
+            "batch9 missing {lid}"
+        );
+    }
+
+    // Verify batch0 (34 LPs, excluded_held_lp_ids cleared) and batch1 (28 LPs, excluded_held_lp_ids cleared)
+    // + 0 quarantined across all 34 disposition batches.
+    assert_eq!(graph_cache["batch0"].1.nodes.len(), 34);
+    assert_eq!(graph_cache["batch1"].1.nodes.len(), 28);
+    for b in ["batch0", "batch1"] {
+        let c_doc: Value = serde_json::from_slice(
+            &fs::read(root.join(format!("data/staged/{b}/content.json"))).expect("read content"),
+        )
+        .expect("parse content");
+        assert_eq!(c_doc["excluded_held_lp_ids"], json!([]), "{b}");
+    }
+    let mut disp_batches = 0_usize;
+    let mut disp_audited = 0_u64;
+    let mut disp_quarantined = 0_u64;
+    let mut disp_excluded = 0_u64;
+    for entry in fs::read_dir(root.join("data/dispositions")).expect("read data/dispositions") {
+        let p = entry.expect("dir entry").path();
+        if p.extension().and_then(|s| s.to_str()) != Some("json") {
+            continue;
+        }
+        disp_batches += 1;
+        let doc: Value =
+            serde_json::from_slice(&fs::read(&p).expect("read disp")).expect("parse disp");
+        disp_audited += doc["summary"]["audited_dispositions"].as_u64().unwrap();
+        disp_quarantined += doc["summary"]["quarantined"].as_u64().unwrap();
+        disp_excluded += doc["summary"]["excluded_approved"].as_u64().unwrap();
+    }
+    assert_eq!(disp_batches, 34);
+    assert_eq!(disp_audited, 850);
+    assert_eq!(disp_quarantined, 0);
+    assert_eq!(disp_excluded, 1);
+
+    // Verify full 44-pack cycle-free composition (1,118 raw / 1,100 unique / 4,432 prompts).
+    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut raw_lps = 0_usize;
+    let mut unique_lps: BTreeSet<String> = BTreeSet::new();
+    let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();
+    let mut g24_lps: BTreeSet<String> = BTreeSet::new();
+    for spec in GATE24_SPECS {
+        for lid in graph_cache[spec.pack].1.nodes.keys() {
+            assert!(
+                g24_lps.insert(lid.as_str().to_owned()),
+                "duplicate Gate 24 LP {lid}"
+            );
+        }
+    }
+    for (pack, (_, g)) in &graph_cache {
+        raw_lps += g.nodes.len();
+        merged
+            .external_scaffolds
+            .extend(g.external_scaffolds.iter().cloned());
+        let is_g24 = GATE24_SPECS.iter().any(|s| s.pack == pack);
+        for (lid, node) in &g.nodes {
+            if !is_g24 {
+                assert!(
+                    !g24_lps.contains(lid.as_str()),
+                    "Gate 24 LP {lid} collides with {pack}"
+                );
+            }
+            unique_lps.insert(lid.as_str().to_owned());
+            merged
+                .nodes
+                .entry(lid.clone())
+                .or_insert_with(|| node.clone());
+        }
+        for (pid, prompt) in &g.prompts {
+            let prev = prompt_owners.insert(pid.as_str().to_owned(), pack.clone());
+            assert!(prev.is_none(), "prompt collision {pid} in {pack}");
+            merged.prompts.insert(pid.clone(), prompt.clone());
+        }
+    }
+    assert_eq!(raw_lps, 1118);
+    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(prompt_owners.len(), 4432);
+    assert!(detect_draft_cycles(&merged).is_empty());
+    let merged_report = audit_graph(&merged, &strict_cfg);
+    assert!(merged_report.draft_structural_cycles.is_empty());
+    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged44");
+}

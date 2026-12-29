@@ -112,22 +112,22 @@
     "accepted_sentence_count": 136,
     "review_accepted_sentence_count": 136,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 5,
       "merged_into": 2,
-      "excluded_redundant": 0
+      "split_imported": 5
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 5,
       "merged_into": 2,
-      "excluded_redundant": 0
+      "split_imported": 5
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch39 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b39-fix (lse_265, #677) with 4 concurred D13 §2.2 waiver(s) (6 row(s)) countersigned by kg-head-3, all 25/25 files are accepted (18 imported, 5 split_imported, 2 merged_into; 34 staged LPs / 136 sentences)."
   },
@@ -202,9 +202,9 @@
             "lp_id": "lp:gram.demo.even",
             "pack": "batch6",
             "graph_ref": "data/staged/batch6/lp-graph.json",
-            "graph_sha256": "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1",
+            "graph_sha256": "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149",
             "content_ref": "data/staged/batch6/content.json",
-            "content_sha256": "b29e9f800139c6f02bc0b758ba0313d3b4d20595d1caacb8e233ebb6fb5ac657",
+            "content_sha256": "e31a726329a774fc6744fd0de0938cdb4299f4f3b2d0d07b2191401eaaf31de4",
             "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
           },
           "pack": "curator-b6-fix/batch6-content-v2.json",
@@ -292,9 +292,9 @@
           "lp_id": "lp:gram.demo.even",
           "pack": "batch6",
           "graph_ref": "data/staged/batch6/lp-graph.json",
-          "graph_sha256": "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1",
+          "graph_sha256": "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149",
           "content_ref": "data/staged/batch6/content.json",
-          "content_sha256": "b29e9f800139c6f02bc0b758ba0313d3b4d20595d1caacb8e233ebb6fb5ac657",
+          "content_sha256": "e31a726329a774fc6744fd0de0938cdb4299f4f3b2d0d07b2191401eaaf31de4",
           "lp_canonical_sha256": "8cf8bb6a2fb5a9b95e3ffea6a55190dd957b904cbf21fe3b5620d2f7f3f99280",
           "source_content_sha256": "bbc2db6ad2026a90080f84bd0484898045b68eae2d7fa6575f21a55347292f6a",
           "author_ids": [

@@ -928,6 +928,13 @@
           "direction": "unidirectional",
           "interference_weight": 0.5,
           "disambiguation_axis": "for_good_versus_an_ordinary_end_point"
+        },
+        {
+          "target": "lp:gram.wo-kagiri-ni.as-of",
+          "relation": "register_mismatch",
+          "direction": "symmetric",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "everyday_versus_stiff_or_solemn"
         }
       ],
       "register_profile": {

@@ -87,22 +87,22 @@
     "accepted_sentence_count": 116,
     "review_accepted_sentence_count": 116,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 3,
       "merged_into": 4,
-      "excluded_redundant": 0
+      "split_imported": 3
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 3,
       "merged_into": 4,
-      "excluded_redundant": 0
+      "split_imported": 3
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch14 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b14 (lse_315, #834) with 2 concurred D13 §2.2 waiver(s) (4 row(s)) countersigned by kg-head-4, all 25/25 files are accepted (18 imported, 3 split_imported, 4 merged_into; 29 staged LPs / 116 sentences)."
   },
@@ -792,9 +792,9 @@
             "lp_id": "lp:morph.conditional-ba.godan",
             "pack": "batch1",
             "graph_ref": "data/staged/batch1/lp-graph.json",
-            "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+            "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
             "content_ref": "data/staged/batch1/content.json",
-            "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+            "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
             "git_head": "670552f7c5820cbc40f9de60c69328e398cf63d2"
           },
           "sentences": [
@@ -816,9 +816,9 @@
             "lp_id": "lp:morph.conditional-ba.ichidan",
             "pack": "batch1",
             "graph_ref": "data/staged/batch1/lp-graph.json",
-            "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+            "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
             "content_ref": "data/staged/batch1/content.json",
-            "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+            "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
             "git_head": "670552f7c5820cbc40f9de60c69328e398cf63d2"
           },
           "sentences": [
@@ -892,7 +892,7 @@
             "graph_ref": "data/staged/batch29/lp-graph.json",
             "graph_sha256": "06ada8c3a46ee736f052c1a8bfa1e84daf9cfc4ce235a4d30d4fbb7a10896de1",
             "content_ref": "data/staged/batch29/content.json",
-            "content_sha256": "d07516d0cbdf85b2a42f13a65c911c124e47c2625dbaf15862f68a7c6c3aca72",
+            "content_sha256": "50053aa0659322467900872feb2fab830705eecda6113c176fc736a2520b1fff",
             "git_head": "670552f7c5820cbc40f9de60c69328e398cf63d2"
           },
           "sentences": [
@@ -958,9 +958,9 @@
           "lp_id": "lp:morph.conditional-ba.godan",
           "pack": "batch1",
           "graph_ref": "data/staged/batch1/lp-graph.json",
-          "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+          "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
           "content_ref": "data/staged/batch1/content.json",
-          "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+          "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
           "lp_canonical_sha256": "2c4ea4314e982173a4b7e515941e91f8f173902246301b58ed1f64b9319801f6",
           "source_content_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
           "author_ids": [
@@ -983,9 +983,9 @@
           "lp_id": "lp:morph.conditional-ba.ichidan",
           "pack": "batch1",
           "graph_ref": "data/staged/batch1/lp-graph.json",
-          "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+          "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
           "content_ref": "data/staged/batch1/content.json",
-          "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+          "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
           "lp_canonical_sha256": "39031d62b5772980e58ef8d3ab99fd5128b8029cc160b1a4a5ec6494f5f39667",
           "source_content_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
           "author_ids": [
@@ -1066,7 +1066,7 @@
           "graph_ref": "data/staged/batch29/lp-graph.json",
           "graph_sha256": "06ada8c3a46ee736f052c1a8bfa1e84daf9cfc4ce235a4d30d4fbb7a10896de1",
           "content_ref": "data/staged/batch29/content.json",
-          "content_sha256": "d07516d0cbdf85b2a42f13a65c911c124e47c2625dbaf15862f68a7c6c3aca72",
+          "content_sha256": "50053aa0659322467900872feb2fab830705eecda6113c176fc736a2520b1fff",
           "lp_canonical_sha256": "1aa397bc23ad41f5a733242682a34354429e8e29cf89b1e2ced3d46a5a3435f3",
           "source_content_sha256": "c968382ed82314896e0ff2b5ff094526a835747a47416ca01233b5717efb4f76",
           "author_ids": [

@@ -13,8 +13,8 @@ use thiserror::Error;
 /// Exact schema identifier accepted for preview packs (matches `kg play --preview`).
 pub const PREVIEW_PACK_SCHEMA: &str = "kotogram-dev-preview/v1";
 
-/// Maximum accepted pack file size in bytes (64 MiB) to guard against unbounded reads.
-pub const MAX_PACK_BYTES: usize = 64 * 1024 * 1024;
+/// Maximum accepted pack file size in bytes (128 MiB) to guard against unbounded reads.
+pub const MAX_PACK_BYTES: usize = 128 * 1024 * 1024;
 
 /// Static, sanitized failure categories for preview pack loading (`GAP-08`).
 ///

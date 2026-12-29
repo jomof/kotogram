@@ -153,22 +153,22 @@
     "accepted_sentence_count": 132,
     "review_accepted_sentence_count": 132,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 15,
-      "split_imported": 7,
       "merged_into": 3,
-      "excluded_redundant": 0
+      "split_imported": 7
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 15,
-      "split_imported": 7,
       "merged_into": 3,
-      "excluded_redundant": 0
+      "split_imported": 7
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml, Verb[(ら)れる] (direct passive).yaml, ばかり (only・just, often with nuance of excess).yaml, Verb[(ら)れる] (potential).yaml, and 限り (limit・extent).yaml (3 LPs / 12 sentences, once lp:gram.kagiri.limited-to landed in Batch 32 alongside lp:gram.kagiri-da.utmost-feeling in Batch 29) are all promoted: 25/25 files accepted, 0 quarantined, 33 staged LPs / 132 sentences."
   },
@@ -562,9 +562,9 @@
           "lp_id": "lp:morph.irreg-kuru.voice",
           "pack": "batch16",
           "graph_ref": "data/staged/batch16/lp-graph.json",
-          "graph_sha256": "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037",
+          "graph_sha256": "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb",
           "content_ref": "data/staged/batch16/content.json",
-          "content_sha256": "ec05c7efa7871fea5c06618b0d3fce8a58c8571bb72387b9f33b608b2339abef",
+          "content_sha256": "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f",
           "lp_canonical_sha256": "cf763989ddbe255a7aff7e59666551f6fb6a3bdfa650247a6cba3ff8a42be95b",
           "source_content_sha256": "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8",
           "author_ids": [
@@ -661,9 +661,9 @@
           "lp_id": "lp:morph.irreg-suru.voice",
           "pack": "batch16",
           "graph_ref": "data/staged/batch16/lp-graph.json",
-          "graph_sha256": "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037",
+          "graph_sha256": "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb",
           "content_ref": "data/staged/batch16/content.json",
-          "content_sha256": "ec05c7efa7871fea5c06618b0d3fce8a58c8571bb72387b9f33b608b2339abef",
+          "content_sha256": "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f",
           "lp_canonical_sha256": "71056fed747b81434f68bbfb221a62bde485764b1df537c8759a079b1053759f",
           "source_content_sha256": "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8",
           "author_ids": [
@@ -693,9 +693,9 @@
           "lp_id": "lp:morph.irreg-kuru.voice",
           "pack": "batch16",
           "graph_ref": "data/staged/batch16/lp-graph.json",
-          "graph_sha256": "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037",
+          "graph_sha256": "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb",
           "content_ref": "data/staged/batch16/content.json",
-          "content_sha256": "ec05c7efa7871fea5c06618b0d3fce8a58c8571bb72387b9f33b608b2339abef",
+          "content_sha256": "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f",
           "lp_canonical_sha256": "cf763989ddbe255a7aff7e59666551f6fb6a3bdfa650247a6cba3ff8a42be95b",
           "source_content_sha256": "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8",
           "author_ids": [
@@ -958,7 +958,7 @@
           "graph_ref": "data/staged/batch29/lp-graph.json",
           "graph_sha256": "06ada8c3a46ee736f052c1a8bfa1e84daf9cfc4ce235a4d30d4fbb7a10896de1",
           "content_ref": "data/staged/batch29/content.json",
-          "content_sha256": "d07516d0cbdf85b2a42f13a65c911c124e47c2625dbaf15862f68a7c6c3aca72",
+          "content_sha256": "50053aa0659322467900872feb2fab830705eecda6113c176fc736a2520b1fff",
           "lp_canonical_sha256": "409fdff74ba9a501973a8496c6535c40cd6a05080e500902a69cef0c0e7dd935",
           "source_content_sha256": "c968382ed82314896e0ff2b5ff094526a835747a47416ca01233b5717efb4f76",
           "author_ids": [

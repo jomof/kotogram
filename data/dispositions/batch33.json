@@ -75,22 +75,22 @@
     "accepted_sentence_count": 124,
     "review_accepted_sentence_count": 124,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 6,
       "merged_into": 1,
-      "excluded_redundant": 0
+      "split_imported": 6
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 18,
-      "split_imported": 6,
       "merged_into": 1,
-      "excluded_redundant": 0
+      "split_imported": 6
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch33 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b33 (lse_340, #931) with 1 concurred D13 §2.2 waiver(s) (1 row(s)) countersigned by kg-head-5, 25/25 files are accepted (18 imported, 6 split_imported, 1 merged_into; 31 staged LPs / 124 sentences) and 0 file(s) quarantined."
   },
@@ -1431,9 +1431,9 @@
             "lp_id": "lp:gram.to-wa-ie.be-that-as-it-may",
             "pack": "batch33",
             "graph_ref": "data/staged/batch33/lp-graph.json",
-            "graph_sha256": "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
+            "graph_sha256": "dab1456a12cd51fcc54d656739da7aecc285dac86497d6f745d69a9e42be1bb6",
             "content_ref": "data/staged/batch33/content.json",
-            "content_sha256": "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
+            "content_sha256": "7d7b26fa6d8a14a2c8015801a9d6a197c304258a88b17a0d1b64de65ede25d4b",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -1466,9 +1466,9 @@
           "lp_id": "lp:gram.to-wa-ie.be-that-as-it-may",
           "pack": "batch33",
           "graph_ref": "data/staged/batch33/lp-graph.json",
-          "graph_sha256": "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
+          "graph_sha256": "dab1456a12cd51fcc54d656739da7aecc285dac86497d6f745d69a9e42be1bb6",
           "content_ref": "data/staged/batch33/content.json",
-          "content_sha256": "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
+          "content_sha256": "7d7b26fa6d8a14a2c8015801a9d6a197c304258a88b17a0d1b64de65ede25d4b",
           "lp_canonical_sha256": "b8ef0cbd1c62190c883753ddf3e6123ebd694c5d0659931b40562820c461ae17",
           "source_content_sha256": "b4c9de13f4c0102d11cb59ac1c8cf9c7a67baec4f288f0ab8b046fbd6a7bd4af",
           "author_ids": [

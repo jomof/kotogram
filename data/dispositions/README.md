@@ -173,3 +173,11 @@ verified), paired with `39` staged packs (`1,007` raw / `989` unique LPs, `3,988
   (`decision: "approved_d13_consensus"`), alongside `CROSSWALK_5` canonical ID renames across `11`
   staged packs, `7` accepted Wave 2 mistake-mining `p2b` patches, and `data/staged/prose-ruby.json`
   (`2,310` entries, `101` contextual overrides in `48` LPs).
+
+## Gate 24 Zero-Quarantine Status
+
+- **Batches:** `34` (`batch0`..`batch46`)
+- **Audited Dispositions:** `850 / 1,374`
+- **Quarantined:** `0`
+- **Excluded Approved:** `1` (`required_import_total: 1373`)
+- **Staged Packs:** `44` (`1100` unique LPs: `803` grammar, `297` vocab)

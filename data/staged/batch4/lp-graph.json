@@ -443,8 +443,8 @@
         {
           "bundle_id": "b0",
           "required": [
-            "lp:gram.no-you-da.be-like",
-            "lp:gram.no.noun-link"
+            "lp:gram.no.noun-link",
+            "lp:gram.you-da.seems"
           ],
           "rationale_tag": "batch4_any_of_0"
         }
@@ -453,7 +453,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:gram.no-you-da.be-like",
+          "target": "lp:gram.you-da.seems",
           "relation": "register_mismatch",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -467,7 +467,7 @@
           "disambiguation_axis": "literary_versus_neutral"
         },
         {
-          "target": "lp:gram.mitai-da.looks-like",
+          "target": "lp:gram.mitai.like",
           "relation": "register_mismatch",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1158,7 +1158,7 @@
           "disambiguation_axis": "expected_result_versus_unexpected"
         },
         {
-          "target": "lp:disc.dakara.so-therefore",
+          "target": "lp:disc.dakara.so",
           "relation": "morphological_syncretism",
           "direction": "unidirectional",
           "interference_weight": 0.5,

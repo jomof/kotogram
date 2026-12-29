@@ -79,22 +79,22 @@
     "accepted_sentence_count": 104,
     "review_accepted_sentence_count": 104,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 22,
-      "split_imported": 2,
       "merged_into": 1,
-      "excluded_redundant": 0
+      "split_imported": 2
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 22,
-      "split_imported": 2,
       "merged_into": 1,
-      "excluded_redundant": 0
+      "split_imported": 2
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch11 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b11-fix (lse_239, #620) with 1 concurred D13 §2.2 waiver(s) (1 row(s)) countersigned by kg-head-3, all 25/25 files are accepted (22 imported, 2 split_imported, 1 merged_into; 26 staged LPs / 104 sentences)."
   },
@@ -156,9 +156,9 @@
           "lp_id": "lp:gram.te.manner",
           "pack": "batch6",
           "graph_ref": "data/staged/batch6/lp-graph.json",
-          "graph_sha256": "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1",
+          "graph_sha256": "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149",
           "content_ref": "data/staged/batch6/content.json",
-          "content_sha256": "b29e9f800139c6f02bc0b758ba0313d3b4d20595d1caacb8e233ebb6fb5ac657",
+          "content_sha256": "e31a726329a774fc6744fd0de0938cdb4299f4f3b2d0d07b2191401eaaf31de4",
           "lp_canonical_sha256": "ccb1a23445755b442641b5ad9903cc07a3262251d3f31e79568d76db2bf49675",
           "source_content_sha256": "bbc2db6ad2026a90080f84bd0484898045b68eae2d7fa6575f21a55347292f6a",
           "author_ids": [
@@ -283,9 +283,9 @@
           "lp_id": "lp:lex.jibun.oneself",
           "pack": "batch1",
           "graph_ref": "data/staged/batch1/lp-graph.json",
-          "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+          "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
           "content_ref": "data/staged/batch1/content.json",
-          "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+          "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
           "lp_canonical_sha256": "75b1cd7fe0fcd2f69fe75ae37b5e94da69fc4ac50b7cf9be09b5fd7c773043d3",
           "source_content_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
           "author_ids": [

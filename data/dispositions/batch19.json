@@ -107,22 +107,22 @@
     "accepted_sentence_count": 92,
     "review_accepted_sentence_count": 92,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 21,
-      "split_imported": 1,
       "merged_into": 3,
-      "excluded_redundant": 0
+      "split_imported": 1
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 21,
-      "split_imported": 1,
       "merged_into": 3,
-      "excluded_redundant": 0
+      "split_imported": 1
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch19 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b19 (lse_254, #655) with 4 concurred D13 §2.2 waiver(s) (5 row(s)) countersigned by kg-head-3, all 25/25 files are accepted (21 imported, 1 split_imported, 3 merged_into; 23 staged LPs / 92 sentences)."
   },
@@ -585,9 +585,9 @@
           "lp_id": "lp:gram.sou-da.appearance",
           "pack": "batch1",
           "graph_ref": "data/staged/batch1/lp-graph.json",
-          "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+          "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
           "content_ref": "data/staged/batch1/content.json",
-          "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+          "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
           "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
         },
         "target_pack": "curator-b1-fix/batch1-content-v2.json",
@@ -626,9 +626,9 @@
           "lp_id": "lp:gram.sou-da.appearance",
           "pack": "batch1",
           "graph_ref": "data/staged/batch1/lp-graph.json",
-          "graph_sha256": "23881ce45ed3b616c4962545c59f6b656651a4ec1da61ab60c9364737512e64e",
+          "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
           "content_ref": "data/staged/batch1/content.json",
-          "content_sha256": "bfe0954a077a3b83eb7cadf8e64093d279430b71af976bc64abb4a14e3ae2215",
+          "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
           "lp_canonical_sha256": "472154269e586dd1207a97b777e6c5aa7a1b8efa070e95e7ea5e9596590bc1c6",
           "source_content_sha256": "b384c89dfe3671f21dedd82dc47b0e2e49651003cac74e8b5ce947cd8a7561ce",
           "author_ids": [
@@ -832,9 +832,9 @@
             "lp_id": "lp:gram.nikui.hard-to-do",
             "pack": "batch3",
             "graph_ref": "data/staged/batch3/lp-graph.json",
-            "graph_sha256": "3faf12d8e1075a5974b8c8967d9ba8f37fc096614cb57e31b9bfd81f5cef774b",
+            "graph_sha256": "129e4037b3d7857988b7ba5539701858405b3a68fa658aed4c030357fa5f89af",
             "content_ref": "data/staged/batch3/content.json",
-            "content_sha256": "126009bc29c116effc00b71a512937e7eecf379fcef4470adafeba80bcc0a336",
+            "content_sha256": "0bb3db1c6ba55432754b45051f8513265c07dc43622106ee6ca701258732af1f",
             "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
           },
           "pack": "curator-b3-fix/batch3-content-v2.json",
@@ -868,9 +868,9 @@
           "lp_id": "lp:gram.nikui.hard-to-do",
           "pack": "batch3",
           "graph_ref": "data/staged/batch3/lp-graph.json",
-          "graph_sha256": "3faf12d8e1075a5974b8c8967d9ba8f37fc096614cb57e31b9bfd81f5cef774b",
+          "graph_sha256": "129e4037b3d7857988b7ba5539701858405b3a68fa658aed4c030357fa5f89af",
           "content_ref": "data/staged/batch3/content.json",
-          "content_sha256": "126009bc29c116effc00b71a512937e7eecf379fcef4470adafeba80bcc0a336",
+          "content_sha256": "0bb3db1c6ba55432754b45051f8513265c07dc43622106ee6ca701258732af1f",
           "lp_canonical_sha256": "e46785c34d3d25446d2351a91687b4db44e4663fef6d22097e182aa657813bb2",
           "source_content_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
           "author_ids": [
@@ -923,9 +923,9 @@
           "lp_id": "lp:gram.you-ni-suru.make-sure-to",
           "pack": "batch9",
           "graph_ref": "data/staged/batch9/lp-graph.json",
-          "graph_sha256": "dba5d7bc08b633601f128a474e77b3c66fcabccbd1d3f4c62a5252b21ffc829b",
+          "graph_sha256": "cd38b72bbf9e27fa573efec524f359d2f21ff1d14ac2b1bc4c94476df0d008ae",
           "content_ref": "data/staged/batch9/content.json",
-          "content_sha256": "4633f1fa6180d1e789fb5905011e978b4a8d584e9791bf8eb5ccf8fd6ac97e3e",
+          "content_sha256": "a3d36d87c5d29ce64492be93039032f63b1690d448c918b81cd349af956104fc",
           "git_head": "3aee8cb80701ab277be2c4c464df24364dbe9d1c"
         },
         "target_pack": "curator-b9-fix/batch9-content-v2.json",
@@ -964,9 +964,9 @@
           "lp_id": "lp:gram.you-ni-suru.make-sure-to",
           "pack": "batch9",
           "graph_ref": "data/staged/batch9/lp-graph.json",
-          "graph_sha256": "dba5d7bc08b633601f128a474e77b3c66fcabccbd1d3f4c62a5252b21ffc829b",
+          "graph_sha256": "cd38b72bbf9e27fa573efec524f359d2f21ff1d14ac2b1bc4c94476df0d008ae",
           "content_ref": "data/staged/batch9/content.json",
-          "content_sha256": "4633f1fa6180d1e789fb5905011e978b4a8d584e9791bf8eb5ccf8fd6ac97e3e",
+          "content_sha256": "a3d36d87c5d29ce64492be93039032f63b1690d448c918b81cd349af956104fc",
           "lp_canonical_sha256": "3edc96aba52ed0fcdc9f9edee106ba0baab9334435040ba0658f20ca1f59f300",
           "source_content_sha256": "8de56ef010f276eaaca6a200bfb426eaa38e7accf7513f3a30f12b09cd3b8870",
           "author_ids": [

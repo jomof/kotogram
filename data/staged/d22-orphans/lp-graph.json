@@ -1,0 +1,1162 @@
+{
+  "schema_version": "kotogram-lp/v1",
+  "edition_id": "unratified",
+  "edition_digest": null,
+  "fixture_origin": "edition_content",
+  "external_scaffolds": [
+    "ext:lp:disc.yo.informing",
+    "ext:lp:gram.ba.if",
+    "ext:lp:gram.da.plain-copula",
+    "ext:lp:gram.datta.plain-copula-past",
+    "ext:lp:gram.de.means-instrument",
+    "ext:lp:gram.desu.polite-copula",
+    "ext:lp:gram.ga.subject",
+    "ext:lp:gram.hodo.about",
+    "ext:lp:gram.mo.every",
+    "ext:lp:gram.ni.destination",
+    "ext:lp:gram.ni.static-existence",
+    "ext:lp:gram.ni.time",
+    "ext:lp:gram.no-koto.about",
+    "ext:lp:gram.no.noun-link",
+    "ext:lp:gram.tara.if-when",
+    "ext:lp:gram.te-kudasai.polite-request",
+    "ext:lp:gram.te.sequence",
+    "ext:lp:gram.to.if-always",
+    "ext:lp:gram.to.quotative",
+    "ext:lp:gram.wa.negative-scope",
+    "ext:lp:gram.wa.topic",
+    "ext:lp:gram.wo.direct-object",
+    "ext:lp:lex.ame.rain",
+    "ext:lp:lex.aru.exist",
+    "ext:lp:lex.atarashii.new",
+    "ext:lp:lex.ato.another-amount",
+    "ext:lp:lex.baiorin.violin",
+    "ext:lp:lex.basu.bus",
+    "ext:lp:lex.chigai.difference",
+    "ext:lp:lex.daishou.large-or-small",
+    "ext:lp:lex.dare-demo.anyone",
+    "ext:lp:lex.densha.train",
+    "ext:lp:lex.denwa.phone",
+    "ext:lp:lex.dono.which",
+    "ext:lp:lex.doukyuusei.classmate",
+    "ext:lp:lex.hajimeru.begin",
+    "ext:lp:lex.hanasu.speak",
+    "ext:lp:lex.honno.mere",
+    "ext:lp:lex.houhou.method",
+    "ext:lp:lex.ii.good",
+    "ext:lp:lex.imouto.my-little-sister",
+    "ext:lp:lex.inu.dog",
+    "ext:lp:lex.iyokuteki.ambitious",
+    "ext:lp:lex.kaji.fire",
+    "ext:lp:lex.kekkon-suru.marry",
+    "ext:lp:lex.kenka-suru.quarrel",
+    "ext:lp:lex.ketten.flaw",
+    "ext:lp:lex.kibo.scale",
+    "ext:lp:lex.kinchou-suru.get-nervous",
+    "ext:lp:lex.kinou.yesterday",
+    "ext:lp:lex.kono.this",
+    "ext:lp:lex.koukou.high-school",
+    "ext:lp:lex.kuru.come",
+    "ext:lp:lex.kyoku.tune",
+    "ext:lp:lex.kyou.today",
+    "ext:lp:lex.machi.town",
+    "ext:lp:lex.mada.still",
+    "ext:lp:lex.mata.again",
+    "ext:lp:lex.matsuri.festival",
+    "ext:lp:lex.mise.shop",
+    "ext:lp:lex.mokuhyou.goal",
+    "ext:lp:lex.month-name.june",
+    "ext:lp:lex.naka.relationship",
+    "ext:lp:lex.namae.name",
+    "ext:lp:lex.nani-mo.nothing",
+    "ext:lp:lex.naoru.heal",
+    "ext:lp:lex.naru.ring",
+    "ext:lp:lex.number-fun.minutes",
+    "ext:lp:lex.number-ji.clock-time",
+    "ext:lp:lex.number-jikan.hours",
+    "ext:lp:lex.number-nen-mae.years-ago",
+    "ext:lp:lex.number-nichi.days",
+    "ext:lp:lex.number-sai.age",
+    "ext:lp:lex.number-shuukan-go.weeks-after",
+    "ext:lp:lex.number-shuukan.weeks",
+    "ext:lp:lex.onaji.same",
+    "ext:lp:lex.ongakuka.musician",
+    "ext:lp:lex.otouto.my-little-brother",
+    "ext:lp:lex.sa.difference",
+    "ext:lp:lex.saikai-suru.reopen",
+    "ext:lp:lex.sakuhin.work-of-art",
+    "ext:lp:lex.shiru.know",
+    "ext:lp:lex.sobo.my-grandmother",
+    "ext:lp:lex.tashou.a-few",
+    "ext:lp:lex.teido.degree",
+    "ext:lp:lex.tenchou.shop-manager",
+    "ext:lp:lex.toki.time",
+    "ext:lp:lex.tonari.next-to",
+    "ext:lp:lex.uun.no-casual",
+    "ext:lp:lex.yamu.stop-raining",
+    "ext:lp:lex.yasumi.day-off",
+    "ext:lp:lex.yoru.night",
+    "ext:lp:morph.copula-desu.past",
+    "ext:lp:morph.dict.godan",
+    "ext:lp:morph.irreg-kuru.core",
+    "ext:lp:morph.irreg-suru.core",
+    "ext:lp:morph.na-adj.attributive",
+    "ext:lp:morph.plain-neg.godan-r",
+    "ext:lp:morph.plain-past.godan-nu-bu-mu",
+    "ext:lp:morph.plain-past.godan-u-tsu-ru",
+    "ext:lp:morph.plain-past.ichidan",
+    "ext:lp:morph.polite-neg-past.masendeshita",
+    "ext:lp:morph.polite-neg.masen",
+    "ext:lp:morph.polite-nonpast.godan",
+    "ext:lp:morph.polite-nonpast.ichidan",
+    "ext:lp:morph.polite-past.mashita",
+    "ext:lp:morph.renyou-stem.godan"
+  ],
+  "nodes": {
+    "lp:exc.shitteiru.neg-shiranai": {
+      "id": "lp:exc.shitteiru.neg-shiranai",
+      "slug": "exc.shitteiru.neg-shiranai",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "lexical_exception",
+      "band": "n4",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [
+        "morph:aspect:shitteiru_neg_shiranai"
+      ],
+      "production_contrast": {
+        "contrast_axis": "morphological",
+        "target_choice_tag": "plain_negative_of_the_verb_with_no_te_iru",
+        "default_or_distractor_tags": [
+          "regular_te_inai_negative",
+          "positive_te_iru_state"
+        ],
+        "falsifiable_criterion": "te_iru_is_kept_in_the_negative"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.te-iru.resultative",
+            "lp:lex.shiru.know"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.te-iru.resultative",
+          "relation": "morphological_syncretism",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "regular_te_inai_versus_shiranai"
+        },
+        {
+          "target": "lp:lex.shiru.know",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "positive_versus_negative_form"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "everyday",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "NEG",
+            "span_kind": "wrapper_clause",
+            "host_required": false
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": false,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:d22.exc.shitteiru.neg-shiranai",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-d22-orphans",
+        "distinct_intro_prompt_id": "st:d22.exc.shitteiru.neg-shiranai/intro",
+        "content_ref": "data/staged/d22-orphans/content.json#lp:exc.shitteiru.neg-shiranai#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-d22-orphans:lse_397"
+      },
+      "source_provenance": {
+        "legacy_sha256": "ce0013113f582b86d0f0db2b15ddb59541ddf20386c1a363c9840c0bc9b922d2",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    },
+    "lp:gram.no-wa-no-koto-da.time-cleft": {
+      "id": "lp:gram.no-wa-no-koto-da.time-cleft",
+      "slug": "gram.no-wa-no-koto-da.time-cleft",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "grammar",
+      "band": "n3",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "discourse",
+        "target_choice_tag": "event_then_spotlit_time",
+        "default_or_distractor_tags": [
+          "neutral_time_adverb",
+          "plain_cleft_without_koto",
+          "place_in_focus"
+        ],
+        "falsifiable_criterion": "the_focus_is_not_a_time_or_the_closing_koto_is_missing"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.no.nominalizer",
+            "lp:gram.no.noun-link",
+            "lp:gram.wa.topic"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.no-wa-da.plain-cleft",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "time_only_versus_any_focus"
+        },
+        {
+          "target": "lp:gram.to-iu-koto-da.it-means",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "time_versus_meaning"
+        },
+        {
+          "target": "lp:gram.te-hajimete.only-after",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "timing_versus_condition"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "broadcast",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": [
+          "narrative"
+        ]
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "NOWA",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "TIME",
+            "span_kind": "wrapper_clause",
+            "host_required": true
+          },
+          {
+            "role": "KOTO",
+            "span_kind": "continuous",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [
+          {
+            "group_id": "event_time_frame",
+            "member_roles": [
+              "NOWA",
+              "KOTO"
+            ],
+            "ordered": true
+          }
+        ],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:b0.gram.no-wa-no-koto-da.time-cleft",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b1 (opus-5.6-high)",
+        "distinct_intro_prompt_id": "st:b0.gram.no-wa-no-koto-da.time-cleft/intro",
+        "content_ref": "data/staged/d22-orphans/content.json#lp:gram.no-wa-no-koto-da.time-cleft#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-d22-orphans:lse_397"
+      },
+      "source_provenance": {
+        "legacy_sha256": "97cfedea44b76a17f473068da1603140f5f8f521e7c3fcbbb0608b3ad6b299af",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    },
+    "lp:gram.to.mutual-action": {
+      "id": "lp:gram.to.mutual-action",
+      "slug": "gram.to.mutual-action",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "grammar",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "semantic",
+        "target_choice_tag": "to_marks_the_other_side_of_a_two_sided_action",
+        "default_or_distractor_tags": [
+          "company_in_a_one_person_action",
+          "ni_for_a_one_way_target",
+          "to_listing_two_nouns"
+        ],
+        "falsifiable_criterion": "the_other_side_takes_ni_or_wo_or_the_action_needs_only_one_person"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.to.with"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.to.with",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "takes_two_versus_optional_company"
+        },
+        {
+          "target": "lp:gram.ni.recipient",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "two_way_versus_one_way"
+        },
+        {
+          "target": "lp:gram.to.and",
+          "relation": "morphological_syncretism",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "other_side_versus_noun_listing"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "everyday",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "TO",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "PRED",
+            "span_kind": "wrapper_clause",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:d22.gram.to.mutual-action",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-d22-orphans",
+        "distinct_intro_prompt_id": "st:d22.gram.to.mutual-action/intro",
+        "content_ref": "data/staged/d22-orphans/content.json#lp:gram.to.mutual-action#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-d22-orphans:lse_397"
+      },
+      "source_provenance": {
+        "legacy_sha256": "98b34140b156317837bcd2555f9f60c23e0a16c8f929b951db8067cd8b6d1ef4",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    },
+    "lp:gram.wa-are.granted-there-is": {
+      "id": "lp:gram.wa-are.granted-there-is",
+      "slug": "gram.wa-are.granted-there-is",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "grammar",
+      "band": "n1",
+      "is_tail": true,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "discourse",
+        "target_choice_tag": "difference_conceded_then_set_aside",
+        "default_or_distractor_tags": [
+          "ordinary_atte_mo",
+          "whether_or_not_de_are",
+          "conditional_areba"
+        ],
+        "falsifiable_criterion": "de_replaces_wa_or_the_main_point_is_missing"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.te-mo.even-if",
+            "lp:gram.wa.topic",
+            "lp:lex.aru.exist"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.te-mo.even-if",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "formality"
+        },
+        {
+          "target": "lp:gram.de-are.whether-it-be",
+          "relation": "morphological_syncretism",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "there_is_versus_it_is"
+        },
+        {
+          "target": "lp:gram.koso-are.if-anything",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "emphasis"
+        },
+        {
+          "target": "lp:morph.conditional-ba.godan",
+          "relation": "false_friend",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "concession_versus_condition"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "formal",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "academic",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": [
+          "essay_style"
+        ]
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "ITEM",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "WAARE",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "MAIN",
+            "span_kind": "continuous",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [
+          {
+            "group_id": "concession_frame",
+            "member_roles": [
+              "ITEM",
+              "WAARE",
+              "MAIN"
+            ],
+            "ordered": true
+          }
+        ],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:b1.gram.wa-are.granted-there-is",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b2 (opus-5.6-high)",
+        "distinct_intro_prompt_id": "st:b1.gram.wa-are.granted-there-is/intro",
+        "content_ref": "data/staged/d22-orphans/content.json#lp:gram.wa-are.granted-there-is#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-d22-orphans:lse_397"
+      },
+      "source_provenance": {
+        "legacy_sha256": "f432a843c70c39934552798a5618d0b83df2f3625b5e79f8d6d3b16cfd7b157f",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    },
+    "lp:lex.suru.time-passes": {
+      "id": "lp:lex.suru.time-passes",
+      "slug": "lex.suru.time-passes",
+      "edition": "unratified",
+      "domain": "vocab",
+      "kind": "lexeme_sense",
+      "band": "n5",
+      "is_tail": false,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "lexical_sense",
+        "target_choice_tag": "a_length_of_time_goes_by_before_something_else",
+        "default_or_distractor_tags": [
+          "time_a_task_takes_kakaru",
+          "price_of_a_thing",
+          "doing_an_activity"
+        ],
+        "falsifiable_criterion": "the_time_takes_wo_or_the_task_is_what_takes_the_time"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:morph.irreg-suru.core"
+          ]
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:lex.suru.cost",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "length_of_time_versus_price"
+        },
+        {
+          "target": "lp:lex.suru.do",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "time_goes_by_versus_does"
+        },
+        {
+          "target": "lp:lex.kakaru.take-time",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "time_goes_by_versus_a_job_takes_it"
+        },
+        {
+          "target": "lp:lex.tatsu.pass-time",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "leads_on_to_what_happens_next_versus_any_passing_of_time"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "everyday",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.01,
+        "blend_tag": "placeholder_unscored",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "TIME",
+            "span_kind": "continuous",
+            "host_required": true
+          },
+          {
+            "role": "SURU",
+            "span_kind": "continuous",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:d22.lex.suru.time-passes",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-d22-orphans",
+        "distinct_intro_prompt_id": "st:d22.lex.suru.time-passes/intro",
+        "content_ref": "data/staged/d22-orphans/content.json#lp:lex.suru.time-passes#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-d22-orphans:lse_397"
+      },
+      "source_provenance": {
+        "legacy_sha256": "8dbdc40cbf9d357b43289e2b17039089d50a48ee3a083272d90a3e173fc19d03",
+        "disposition": "candidate",
+        "data_card_ref": "none",
+        "license_tag": "original-text-topic-lead-only"
+      },
+      "co_practice": [],
+      "soft_sequence": []
+    }
+  },
+  "prompts": {
+    "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_1": {
+      "id": "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_1",
+      "target_lp": "lp:gram.no-wa-no-koto-da.time-cleft",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ga.subject",
+        "ext:lp:lex.denwa.phone",
+        "ext:lp:lex.naru.ring",
+        "ext:lp:lex.number-ji.clock-time",
+        "ext:lp:morph.copula-desu.past",
+        "ext:lp:morph.plain-past.godan-u-tsu-ru"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_2": {
+      "id": "st:b0.gram.no-wa-no-koto-da.time-cleft/delayed_2",
+      "target_lp": "lp:gram.no-wa-no-koto-da.time-cleft",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.datta.plain-copula-past",
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.kaji.fire",
+        "ext:lp:lex.mise.shop",
+        "ext:lp:lex.number-shuukan-go.weeks-after",
+        "ext:lp:lex.saikai-suru.reopen",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b0.gram.no-wa-no-koto-da.time-cleft/intro": {
+      "id": "st:b0.gram.no-wa-no-koto-da.time-cleft/intro",
+      "target_lp": "lp:gram.no-wa-no-koto-da.time-cleft",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.da.plain-copula",
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.baiorin.violin",
+        "ext:lp:lex.hajimeru.begin",
+        "ext:lp:lex.kono.this",
+        "ext:lp:lex.number-sai.age",
+        "ext:lp:lex.ongakuka.musician",
+        "ext:lp:lex.toki.time",
+        "ext:lp:morph.plain-past.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b0.gram.no-wa-no-koto-da.time-cleft/probe": {
+      "id": "st:b0.gram.no-wa-no-koto-da.time-cleft/probe",
+      "target_lp": "lp:gram.no-wa-no-koto-da.time-cleft",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.desu.polite-copula",
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.ni.destination",
+        "ext:lp:lex.densha.train",
+        "ext:lp:lex.honno.mere",
+        "ext:lp:lex.kono.this",
+        "ext:lp:lex.kuru.come",
+        "ext:lp:lex.machi.town",
+        "ext:lp:lex.number-nen-mae.years-ago",
+        "ext:lp:morph.irreg-kuru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b1.gram.wa-are.granted-there-is/delayed_1": {
+      "id": "st:b1.gram.wa-are.granted-there-is/delayed_1",
+      "target_lp": "lp:gram.wa-are.granted-there-is",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.da.plain-copula",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.iyokuteki.ambitious",
+        "ext:lp:lex.ketten.flaw",
+        "ext:lp:lex.sakuhin.work-of-art",
+        "ext:lp:lex.tashou.a-few",
+        "ext:lp:morph.na-adj.attributive"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b1.gram.wa-are.granted-there-is/delayed_2": {
+      "id": "st:b1.gram.wa-are.granted-there-is/delayed_2",
+      "target_lp": "lp:gram.wa-are.granted-there-is",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.mo.every",
+        "ext:lp:gram.ni.static-existence",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.aru.exist",
+        "ext:lp:lex.daishou.large-or-small",
+        "ext:lp:lex.dono.which",
+        "ext:lp:lex.kibo.scale",
+        "ext:lp:lex.machi.town",
+        "ext:lp:lex.matsuri.festival"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b1.gram.wa-are.granted-there-is/intro": {
+      "id": "st:b1.gram.wa-are.granted-there-is/intro",
+      "target_lp": "lp:gram.wa-are.granted-there-is",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.dare-demo.anyone",
+        "ext:lp:lex.kinchou-suru.get-nervous",
+        "ext:lp:lex.sa.difference",
+        "ext:lp:lex.teido.degree"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b1.gram.wa-are.granted-there-is/probe": {
+      "id": "st:b1.gram.wa-are.granted-there-is/probe",
+      "target_lp": "lp:gram.wa-are.granted-there-is",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.desu.polite-copula",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.chigai.difference",
+        "ext:lp:lex.houhou.method",
+        "ext:lp:lex.mokuhyou.goal",
+        "ext:lp:lex.onaji.same"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.exc.shitteiru.neg-shiranai/delayed_1": {
+      "id": "st:d22.exc.shitteiru.neg-shiranai/delayed_1",
+      "target_lp": "lp:exc.shitteiru.neg-shiranai",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.da.plain-copula",
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.to.quotative",
+        "ext:lp:gram.wa.negative-scope",
+        "ext:lp:lex.kyou.today",
+        "ext:lp:lex.shiru.know",
+        "ext:lp:lex.yasumi.day-off",
+        "ext:lp:morph.polite-neg-past.masendeshita",
+        "ext:lp:morph.renyou-stem.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.exc.shitteiru.neg-shiranai/delayed_2": {
+      "id": "st:d22.exc.shitteiru.neg-shiranai/delayed_2",
+      "target_lp": "lp:exc.shitteiru.neg-shiranai",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no-koto.about",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.kono.this",
+        "ext:lp:lex.machi.town",
+        "ext:lp:lex.mada.still",
+        "ext:lp:lex.nani-mo.nothing",
+        "ext:lp:lex.shiru.know",
+        "ext:lp:morph.plain-neg.godan-r"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.exc.shitteiru.neg-shiranai/intro": {
+      "id": "st:d22.exc.shitteiru.neg-shiranai/intro",
+      "target_lp": "lp:exc.shitteiru.neg-shiranai",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.atarashii.new",
+        "ext:lp:lex.namae.name",
+        "ext:lp:lex.shiru.know",
+        "ext:lp:lex.tenchou.shop-manager",
+        "ext:lp:morph.polite-neg.masen",
+        "ext:lp:morph.renyou-stem.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.exc.shitteiru.neg-shiranai/probe": {
+      "id": "st:d22.exc.shitteiru.neg-shiranai/probe",
+      "target_lp": "lp:exc.shitteiru.neg-shiranai",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.kono.this",
+        "ext:lp:lex.kyoku.tune",
+        "ext:lp:lex.shiru.know",
+        "ext:lp:lex.uun.no-casual",
+        "ext:lp:morph.plain-neg.godan-r"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.gram.to.mutual-action/delayed_1": {
+      "id": "st:d22.gram.to.mutual-action/delayed_1",
+      "target_lp": "lp:gram.to.mutual-action",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.de.means-instrument",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.denwa.phone",
+        "ext:lp:lex.hanasu.speak",
+        "ext:lp:lex.kinou.yesterday",
+        "ext:lp:lex.number-jikan.hours",
+        "ext:lp:lex.sobo.my-grandmother",
+        "ext:lp:lex.yoru.night",
+        "ext:lp:morph.polite-past.mashita",
+        "ext:lp:morph.renyou-stem.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.gram.to.mutual-action/delayed_2": {
+      "id": "st:d22.gram.to.mutual-action/delayed_2",
+      "target_lp": "lp:gram.to.mutual-action",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:disc.yo.informing",
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.ii.good",
+        "ext:lp:lex.inu.dog",
+        "ext:lp:lex.naka.relationship",
+        "ext:lp:lex.otouto.my-little-brother",
+        "ext:lp:lex.tonari.next-to"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.gram.to.mutual-action/intro": {
+      "id": "st:d22.gram.to.mutual-action/intro",
+      "target_lp": "lp:gram.to.mutual-action",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ni.time",
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:lex.doukyuusei.classmate",
+        "ext:lp:lex.kekkon-suru.marry",
+        "ext:lp:lex.koukou.high-school",
+        "ext:lp:lex.month-name.june",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.gram.to.mutual-action/probe": {
+      "id": "st:d22.gram.to.mutual-action/probe",
+      "target_lp": "lp:gram.to.mutual-action",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:lex.imouto.my-little-sister",
+        "ext:lp:lex.kenka-suru.quarrel",
+        "ext:lp:lex.kinou.yesterday",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.lex.suru.time-passes/delayed_1": {
+      "id": "st:d22.lex.suru.time-passes/delayed_1",
+      "target_lp": "lp:lex.suru.time-passes",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:disc.yo.informing",
+        "ext:lp:gram.ba.if",
+        "ext:lp:lex.naoru.heal",
+        "ext:lp:lex.number-nichi.days",
+        "ext:lp:morph.dict.godan",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.lex.suru.time-passes/delayed_2": {
+      "id": "st:d22.lex.suru.time-passes/delayed_2",
+      "target_lp": "lp:lex.suru.time-passes",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.hodo.about",
+        "ext:lp:gram.te.sequence",
+        "ext:lp:lex.ame.rain",
+        "ext:lp:lex.number-jikan.hours",
+        "ext:lp:lex.yamu.stop-raining",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.plain-past.godan-nu-bu-mu"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.lex.suru.time-passes/intro": {
+      "id": "st:d22.lex.suru.time-passes/intro",
+      "target_lp": "lp:lex.suru.time-passes",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.ga.subject",
+        "ext:lp:gram.to.if-always",
+        "ext:lp:lex.ato.another-amount",
+        "ext:lp:lex.basu.bus",
+        "ext:lp:lex.kuru.come",
+        "ext:lp:lex.number-fun.minutes",
+        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:d22.lex.suru.time-passes/probe": {
+      "id": "st:d22.lex.suru.time-passes/probe",
+      "target_lp": "lp:lex.suru.time-passes",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.tara.if-when",
+        "ext:lp:gram.te-kudasai.polite-request",
+        "ext:lp:lex.kuru.come",
+        "ext:lp:lex.mata.again",
+        "ext:lp:lex.number-shuukan.weeks",
+        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-suru.core"
+      ],
+      "scaffolds_target": false
+    }
+  }
+}

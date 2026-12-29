@@ -169,22 +169,22 @@
     "accepted_sentence_count": 100,
     "review_accepted_sentence_count": 104,
     "counts_by_disposition": {
+      "excluded_redundant": 0,
       "imported": 17,
-      "split_imported": 4,
       "merged_into": 4,
-      "excluded_redundant": 0
+      "split_imported": 4
     },
     "counts_by_disposition_accepted": {
+      "excluded_redundant": 0,
       "imported": 17,
-      "split_imported": 4,
       "merged_into": 4,
-      "excluded_redundant": 0
+      "split_imported": 4
     },
     "counts_by_disposition_quarantined": {
+      "excluded_redundant": 0,
       "imported": 0,
-      "split_imported": 0,
       "merged_into": 0,
-      "excluded_redundant": 0
+      "split_imported": 0
     },
     "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 7 v2 LPs are staged under edition_id=unratified. Under review-b7-fixes (lse_212, #563) plus co-staging with Batch 8 v2 (lp:gram.te-oku.preparatory, lse_208, #552) and Batch 6 v2 (lp:disc.datte.excuse, lse_211, #566), all 25/25 files are accepted (17 imported + 4 split_imported -> 25 file-descendant LPs + 4 merged_into, plus 1 standalone LP lp:gram.datte.echo-disbelief = 26 staged LPs / 104 sentences, 0 quarantined). だって (but, however).yaml now pins merged_into_graph_ref=data/staged/batch6/lp-graph.json.",
     "standalone_lp_count": 1,
@@ -971,9 +971,9 @@
           "lp_id": "lp:disc.datte.excuse",
           "pack": "batch6",
           "graph_ref": "data/staged/batch6/lp-graph.json",
-          "graph_sha256": "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1",
+          "graph_sha256": "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149",
           "content_ref": "data/staged/batch6/content.json",
-          "content_sha256": "b29e9f800139c6f02bc0b758ba0313d3b4d20595d1caacb8e233ebb6fb5ac657",
+          "content_sha256": "e31a726329a774fc6744fd0de0938cdb4299f4f3b2d0d07b2191401eaaf31de4",
           "lp_canonical_sha256": "36768ba7706d2f8527e3884ac7bf986ffa396adbdb69ed57e0f3cadc452153c2",
           "source_content_sha256": "bbc2db6ad2026a90080f84bd0484898045b68eae2d7fa6575f21a55347292f6a",
           "source_file": "だって (because・since).yaml",
