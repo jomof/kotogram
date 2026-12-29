@@ -14,11 +14,12 @@ use crate::protocol::{
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
     METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
     METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
-    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
-    METHOD_SESSION_SET_MODE, PlacementDismissOfferParams, PlacementExitParams,
-    PlacementStartParams, ProfileBoostDailyNewParams, ProfileSummaryParams, SessionGiveUpParams,
-    SessionHintParams, SessionMode, SessionNextParams, SessionResumeParams, SessionSetModeParams,
-    is_valid_rpc_id,
+    METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
+    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    PlacementDismissOfferParams, PlacementExitParams, PlacementStartParams,
+    ProfileBoostDailyNewParams, ProfileSummaryParams, SessionFlushBatchParams, SessionGiveUpParams,
+    SessionHintParams, SessionMode, SessionNextParams, SessionPrefetchBatchParams,
+    SessionResumeParams, SessionSetModeParams, is_valid_rpc_id,
 };
 use crate::trust::{AuthContext, Clock, reject_untrusted_client_fields};
 
@@ -29,6 +30,7 @@ pub struct RpcDispatcher<S, E, C> {
     engine: E,
     clock: C,
     admin_inspector_enabled: bool,
+    strict_server: bool,
 }
 
 impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
@@ -38,6 +40,7 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             engine,
             clock,
             admin_inspector_enabled: false,
+            strict_server: false,
         }
     }
 
@@ -47,8 +50,18 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
         self
     }
 
+    /// Force `strict_server` mode and reject `session.prefetch_batch` / `session.flush_batch`.
+    pub fn with_strict_server(mut self, strict: bool) -> Self {
+        self.strict_server = strict;
+        self
+    }
+
     pub fn admin_inspector_enabled(&self) -> bool {
         self.admin_inspector_enabled
+    }
+
+    pub fn strict_server(&self) -> bool {
+        self.strict_server
     }
 
     pub fn store(&self) -> &S {
@@ -344,12 +357,14 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                             Ok(evs) => evs,
                             Err(err) => return map_store_error(id, err),
                         };
-                        let view = self.engine.build_resume_view_with_events_at(
+                        let view = self.engine.build_resume_view_with_capabilities(
                             &proj,
                             &events,
                             &p.session_id,
                             rev,
                             self.clock.now_ms(),
+                            p.client_capabilities.as_ref(),
+                            self.strict_server,
                         );
                         JsonRpcResponse::ok(id, view)
                     }
@@ -458,6 +473,72 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     &p.session_id,
                     EngineCommand::PlacementExit {
                         session_id: p.session_id.clone(),
+                    },
+                )
+            }
+
+            METHOD_SESSION_PREFETCH_BATCH => {
+                let p: SessionPrefetchBatchParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                if self.strict_server {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_INVALID_PARAMS,
+                        "wasm_batch is disabled under strict_server policy",
+                        None,
+                    );
+                }
+                let count = p.count.unwrap_or(4).clamp(1, 5);
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_PREFETCH_BATCH,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionPrefetchBatch {
+                        session_id: p.session_id.clone(),
+                        count,
+                        after_batch_id: p.after_batch_id,
+                    },
+                )
+            }
+
+            METHOD_SESSION_FLUSH_BATCH => {
+                let p: SessionFlushBatchParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                if self.strict_server {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_INVALID_PARAMS,
+                        "wasm_batch is disabled under strict_server policy",
+                        None,
+                    );
+                }
+                if p.actions.is_empty() || p.actions.len() > 64 {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_INVALID_PARAMS,
+                        "actions must contain between 1 and 64 entries",
+                        None,
+                    );
+                }
+                self.dispatch_mutating(
+                    id,
+                    auth,
+                    METHOD_SESSION_FLUSH_BATCH,
+                    &raw_params,
+                    p.request_id,
+                    p.session_rev,
+                    &p.session_id,
+                    EngineCommand::SessionFlushBatch {
+                        session_id: p.session_id.clone(),
+                        actions: p.actions,
                     },
                 )
             }

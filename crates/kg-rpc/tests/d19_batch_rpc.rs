@@ -1,0 +1,1481 @@
+#![forbid(unsafe_code)]
+#![recursion_limit = "256"]
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+
+use kg_contracts::StudyActivityMode;
+use kg_rpc::{
+    AuthContext, Clock, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_SESSION_REV_CONFLICT,
+    FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, LiveCorpusOutcome,
+    LiveCorpusRequest, LiveCorpusSelector, METHOD_ADMIN_SRS_INSPECTOR, METHOD_PLACEMENT_START,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_NEXT,
+    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
+};
+use kg_schedule::{HybridOverflowConfig, SelectorConfig};
+use kg_store::RedbEventStore;
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use uuid::Uuid;
+
+#[derive(Clone)]
+struct SharedClock(Arc<AtomicI64>);
+
+impl Clock for SharedClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+fn rpc<E: SessionEngine, C: Clock>(
+    d: &RpcDispatcher<RedbEventStore, E, C>,
+    auth: &AuthContext,
+    id: u64,
+    method: &str,
+    params: Value,
+) -> JsonRpcResponse {
+    d.handle_request(
+        auth,
+        JsonRpcRequest {
+            jsonrpc: JSONRPC_VERSION.to_owned(),
+            id: Some(json!(id)),
+            method: method.to_owned(),
+            params: Some(params),
+        },
+    )
+}
+
+fn romaji_converter(raw: &str) -> String {
+    match raw.trim() {
+        "kaku_a" => "あいが".to_owned(),
+        "kaku_i" => "いうが".to_owned(),
+        "kaku_u" => "うえが".to_owned(),
+        "kaku_e" => "えおが".to_owned(),
+        "kaku_o" => "おかが".to_owned(),
+        "kaku_ka" => "かきが".to_owned(),
+        "kaku_ki" => "きくが".to_owned(),
+        "kaku_alt_a" => "あいだ".to_owned(),
+        "tatsu" => "たつ".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn make_sentence_item(idx: usize, host: &str, particle: &str, alt_surface: Option<&str>) -> Value {
+    let prompt_id = format!("st:d19.item{idx}/intro");
+    let lp_id = format!("lp:d19.item{idx}");
+    let full_surface = format!("{host}{particle}");
+    let nm_surface = format!("{host}は");
+    let sentence_alternatives = match alt_surface {
+        Some(alt) => json!([
+            {
+                "id": format!("alt_{idx}"),
+                "accepted_surfaces": [alt],
+                "slot_readings": [alt],
+                "canonical_display": alt,
+                "probed_lps": [lp_id.clone()]
+            }
+        ]),
+        None => json!([]),
+    };
+    json!({
+        "id": prompt_id,
+        "target_lp": lp_id,
+        "role": "intro",
+        "band": "N5",
+        "explanation": format!("Explanation for {full_surface}."),
+        "example": format!("{full_surface}。"),
+        "target_surface": full_surface,
+        "example_ja": format!("{full_surface}。"),
+        "example_reading": full_surface,
+        "example_en": format!("Example {idx}."),
+        "prompt": format!("Prompt {idx}"),
+        "support": [format!("{host} (item {idx})")],
+        "hint": format!("Hint for item {idx}"),
+        "answer": format!("{full_surface}。"),
+        "answer_ruby": [{ "text": format!("{full_surface}。") }],
+        "answer_glosses": [{ "surface": full_surface, "gloss": format!("Item {idx}") }],
+        "slot_ruby": {
+            full_surface.clone(): [{ "text": full_surface }]
+        },
+        "slot_host_partials": [
+            {
+                "slot_id": "s0",
+                "host_surfaces": [host],
+                "host_display": host
+            }
+        ],
+        "sentence_alternatives": sentence_alternatives,
+        "near_miss_hints": {
+            "s0": {
+                nm_surface.clone(): format!("Near miss hint {idx}")
+            }
+        },
+        "lattice": {
+            "lattice_id": format!("preview:{prompt_id}"),
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": format!("r_{idx}_canon"),
+                            "accepted_surfaces": [full_surface],
+                            "canonical_display": full_surface,
+                            "probed_lps": [lp_id]
+                        },
+                        {
+                            "id": format!("r_{idx}_nm"),
+                            "accepted_surfaces": [nm_surface],
+                            "canonical_display": nm_surface,
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": [format!("lp:d19.item{idx}")],
+                            "contrast_code": "contrast_near_miss"
+                        }
+                    ]
+                }
+            ],
+            "ordering": [],
+            "lp_bindings": []
+        }
+    })
+}
+
+fn build_d19_pack(num_sentences: usize, include_multi_reading_vocab: bool) -> Vec<u8> {
+    let specs = [
+        ("あい", "が", Some("あいだ")),
+        ("いう", "が", None),
+        ("うえ", "が", None),
+        ("えお", "が", None),
+        ("おか", "が", None),
+        ("かき", "が", None),
+        ("きく", "が", None),
+    ];
+    let items: Vec<Value> = (0..num_sentences)
+        .map(|i| {
+            let (host, particle, alt) = specs[i % specs.len()];
+            make_sentence_item(i + 1, host, particle, alt)
+        })
+        .collect();
+
+    let vocab_items = if include_multi_reading_vocab {
+        json!([
+            {
+                "vocab_item_id": "voc:d19.tatsu",
+                "lp_id": "lp:lex.d19.tatsu",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "to stand up",
+                "accepted_surfaces": ["立つ", "たつ"],
+                "canonical_display": "立つ",
+                "canonical_reading": "たつ",
+                "accepted_readings": ["たつ", "だつ"],
+                "hint_cues": ["starts with ta"]
+            },
+            {
+                "vocab_item_id": "voc:d19.mizu",
+                "lp_id": "lp:lex.d19.mizu",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "cool drinking liquid",
+                "accepted_surfaces": ["水", "みず"],
+                "canonical_display": "水",
+                "canonical_reading": "みず",
+                "accepted_readings": ["みず"],
+                "hint_cues": ["starts with mi"]
+            }
+        ])
+    } else {
+        json!([])
+    };
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d19-test",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview",
+            "teach": "New",
+            "example": "Example",
+            "practice": "Practice",
+            "so_far": "So far",
+            "more_needed": "More needed",
+            "placed": "Placed",
+            "not_placed": "Not placed",
+            "duplicate": "Duplicate",
+            "bind": "Bind",
+            "register_mismatch": "Register mismatch",
+            "order": "Order",
+            "complete": "Complete",
+            "hint": "Hint",
+            "answer": "Answer",
+            "challenge": "Challenge",
+            "actions": "Actions",
+            "continue": "Continue",
+            "stop": "Stop",
+            "again": "Again",
+            "saved": "Saved",
+            "review": "Review"
+        },
+        "items": items,
+        "vocab_items": vocab_items
+    });
+    serde_json::to_vec(&pack).unwrap()
+}
+
+fn open_core_dispatcher(
+    db_path: &Path,
+    pack_bytes: &[u8],
+    ts_ms: i64,
+    strict_server: bool,
+) -> RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock> {
+    let engine = CoreSessionEngine::from_preview_pack_bytes(pack_bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter);
+    RpcDispatcher::new(
+        RedbEventStore::open(db_path).unwrap(),
+        engine,
+        FixedClock::new(ts_ms),
+    )
+    .with_admin_inspector(true)
+    .with_strict_server(strict_server)
+}
+
+const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
+    "prompt_id",
+    "slot_count",
+    "display_mask",
+    "target_lp_ids",
+    "lp_id",
+    "lp_ids",
+    "matched_slot",
+    "slot_id",
+    "slot_ids",
+    "hint_target_slot",
+    "hint_target_lp",
+    "recorded_evidence",
+    "recorded_evidence_count",
+    "closure_evidence",
+    "answer_key",
+    "expected_token",
+    "expected_tokens",
+    "lattice_id",
+    "answer_glosses",
+    "tried_attempts",
+    "attempt_diffs",
+];
+
+fn assert_no_forbidden_pre_close_keys(value: &Value, ctx: &str) {
+    match value {
+        Value::Object(map) => {
+            for (k, v) in map {
+                assert!(
+                    !FORBIDDEN_PRE_CLOSE_KEYS.contains(&k.as_str()),
+                    "{ctx}: forbidden pre-close key '{k}' leaked in {value}"
+                );
+                assert_no_forbidden_pre_close_keys(v, ctx);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                assert_no_forbidden_pre_close_keys(item, ctx);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn default_resume_without_capabilities_stays_strict_server_and_leak_free() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("default_strict.redb");
+    let bytes = build_d19_pack(4, false);
+    let d = open_core_dispatcher(&db_path, &bytes, 1_700_000_000_000, false);
+    let auth = AuthContext::new("learner-default");
+
+    let resume = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume["client_grading"], "strict_server");
+    assert_eq!(resume["batch_capable"], true);
+    assert!(resume.get("wasm_abi").is_none());
+    assert_no_forbidden_pre_close_keys(&resume, "default session.resume");
+
+    let next = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_no_forbidden_pre_close_keys(&next, "strict session.next");
+
+    let resume_active = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume_active["client_grading"], "strict_server");
+    assert_no_forbidden_pre_close_keys(&resume_active, "active session.resume");
+
+    // Unsupported wasm_abi also forces strict_server.
+    let bad_abi = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v2",
+                "max_batch_size": 5
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(bad_abi["client_grading"], "strict_server");
+    assert!(bad_abi.get("wasm_abi").is_none());
+}
+
+#[test]
+fn strict_server_and_active_placement_reject_batch_rpcs_with_err_invalid_params() {
+    let tmp = TempDir::new().unwrap();
+    let bytes = build_d19_pack(7, false);
+    let auth = AuthContext::new("learner-lockout");
+
+    // 1. Server policy --strict-server lockout.
+    let strict_db = tmp.path().join("strict.redb");
+    let d_strict = open_core_dispatcher(&strict_db, &bytes, 1_700_000_000_000, true);
+    let resume_strict = rpc(
+        &d_strict,
+        &auth,
+        1,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1",
+                "max_batch_size": 5
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume_strict["client_grading"], "strict_server");
+    assert_eq!(resume_strict["batch_capable"], false);
+
+    let err_prefetch = rpc(
+        &d_strict,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 4
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(err_prefetch.code, ERR_INVALID_PARAMS);
+
+    let err_flush = rpc(
+        &d_strict,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": "batch_0001",
+                "card_idx": 0,
+                "prompt_id": "st:d19.item1/intro",
+                "method": "attempt.submit",
+                "input": "kaku_a"
+            }]
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(err_flush.code, ERR_INVALID_PARAMS);
+
+    // 2. Active Placement lockout on non-strict dispatcher.
+    let place_db = tmp.path().join("placement.redb");
+    let d_place = open_core_dispatcher(&place_db, &bytes, 1_700_000_000_000, false);
+    let pre_batch = rpc(
+        &d_place,
+        &auth,
+        10,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    let pre_batch_id = pre_batch["batch_id"].as_str().unwrap().to_owned();
+    let pre_prompt_id = pre_batch["cards"][0]["prompt_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let start = rpc(
+        &d_place,
+        &auth,
+        11,
+        METHOD_PLACEMENT_START,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1"
+        }),
+    );
+    assert!(
+        start.error.is_none(),
+        "placement.start failed: {:?}",
+        start.error
+    );
+
+    let resume_during_place = rpc(
+        &d_place,
+        &auth,
+        12,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1",
+                "max_batch_size": 5
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume_during_place["client_grading"], "strict_server");
+    assert_eq!(resume_during_place["batch_capable"], false);
+
+    let err_place_prefetch = rpc(
+        &d_place,
+        &auth,
+        13,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "count": 4
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(err_place_prefetch.code, ERR_INVALID_PARAMS);
+
+    let err_place_flush = rpc(
+        &d_place,
+        &auth,
+        14,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": pre_batch_id,
+                "card_idx": 0,
+                "prompt_id": pre_prompt_id,
+                "method": "attempt.submit",
+                "input": "kaku_a"
+            }]
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(err_place_flush.code, ERR_INVALID_PARAMS);
+}
+
+#[test]
+fn wasm_batch_prefetch_single_tx_flush_and_replay_prefix_cache_parity() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("batch_flow.redb");
+    let bytes = build_d19_pack(7, true);
+    let ts = 1_700_000_000_000;
+    let clock = Arc::new(AtomicI64::new(ts));
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter);
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        engine,
+        SharedClock(Arc::clone(&clock)),
+    )
+    .with_admin_inspector(true);
+    let auth = AuthContext::new("learner-wasm");
+
+    // 1. Introduce 1 vocab LP first so MixedInterleaved interleaves both sentence & vocab cards.
+    let init_voc = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::VocabStandalone
+        }),
+    );
+    assert!(init_voc.error.is_none());
+    let b_voc = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "count": 1
+        }),
+    )
+    .result
+    .unwrap();
+    let voc_bid = b_voc["batch_id"].as_str().unwrap().to_owned();
+    let voc_pid = b_voc["cards"][0]["prompt_id"].as_str().unwrap().to_owned();
+    let voc_aid = Uuid::new_v4();
+    let voc_ans = if voc_pid == "voc:d19.tatsu" {
+        "tatsu"
+    } else {
+        "みず"
+    };
+    let f_voc = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": voc_aid,
+                "batch_id": voc_bid,
+                "card_idx": 0,
+                "prompt_id": voc_pid,
+                "method": "attempt.submit",
+                "input": voc_ans
+            }]
+        }),
+    );
+    assert!(f_voc.error.is_none());
+
+    // Advance clock +10 days so the introduced vocab LP is due for MixedInterleaved review.
+    let ts_day3 = ts + 10 * 86_400_000;
+    clock.store(ts_day3, Ordering::SeqCst);
+
+    // Switch to MixedInterleaved (rev 3 -> 4).
+    let set_mixed = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::MixedInterleaved
+        }),
+    );
+    assert!(set_mixed.error.is_none());
+
+    // Negotiate wasm_batch via session.resume.
+    let resume0 = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1",
+                "max_batch_size": 5
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume0["client_grading"], "wasm_batch");
+    assert_eq!(resume0["batch_capable"], true);
+    assert_eq!(resume0["wasm_abi"], "v1");
+    assert_eq!(resume0["recent_action_request_ids"], json!([voc_aid]));
+
+    // 2. Prefetch 4 cards: must return distinct non-repeating LPs with SentenceAlternative,
+    //    slot_host_partials, ruby, near_miss_hints, AND vocab_spec + canonical_reading when vocab is dealt.
+    let prefetch = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 4,
+            "session_id": "s1",
+            "count": 4
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(prefetch["session_rev"], 5);
+    let batch_id = prefetch["batch_id"].as_str().unwrap().to_owned();
+    let cards = prefetch["cards"].as_array().unwrap();
+    assert_eq!(cards.len(), 4);
+
+    let mut seen_prompts = BTreeSet::new();
+    let mut saw_vocab = false;
+    let mut saw_sentence_alt = false;
+    for (idx, card) in cards.iter().enumerate() {
+        assert_eq!(card["card_idx"], idx);
+        let pid = card["prompt_id"].as_str().unwrap().to_owned();
+        assert!(
+            seen_prompts.insert(pid.clone()),
+            "duplicate prompt_id {pid}"
+        );
+        if card["activity_channel"] == "vocab_standalone" {
+            saw_vocab = true;
+            assert!(card["vocab_spec"]["accepted_surfaces"].is_array());
+            if pid == "voc:d19.tatsu" {
+                assert_eq!(card["canonical_reading"], "たつ");
+                assert!(card["answer_ruby"].is_array());
+                assert!(card["answer_glosses"].is_array());
+            }
+        } else {
+            assert_eq!(card["activity_channel"], "sentence_production");
+            assert!(card["lattice"].is_object());
+            assert!(card["slot_host_partials"].is_array());
+            assert!(card["near_miss_hints"].is_object());
+            assert!(card["accepted_answer"].is_string());
+            assert!(card["answer_ruby"].is_array());
+            assert!(card["answer_glosses"].is_array());
+            if pid == "st:d19.item1/intro" {
+                let alts = card["sentence_alternatives"].as_array().unwrap();
+                assert_eq!(alts.len(), 1);
+                assert_eq!(alts[0]["canonical_display"], "あいだ");
+                saw_sentence_alt = true;
+            }
+        }
+    }
+    assert!(
+        saw_vocab,
+        "MixedInterleaved batch should include vocab card; cards={cards:?}"
+    );
+    assert!(
+        saw_sentence_alt,
+        "batch should carry SentenceAlternative from #372"
+    );
+
+    // 3. Single-transaction flush of all 4 cards (using alt input on item1, romaji on others,
+    //    and canonical kanji/reading on vocab).
+    let answer_for_card = |card: &Value| -> &'static str {
+        let pid = card["prompt_id"].as_str().unwrap();
+        match pid {
+            "st:d19.item1/intro" => "kaku_alt_a",
+            "st:d19.item2/intro" => "kaku_i",
+            "st:d19.item3/intro" => "kaku_u",
+            "st:d19.item4/intro" => "kaku_e",
+            "st:d19.item5/intro" => "kaku_o",
+            "st:d19.item6/intro" => "kaku_ka",
+            "st:d19.item7/intro" => "kaku_ki",
+            "voc:d19.tatsu" => "tatsu",
+            "voc:d19.mizu" => "みず",
+            other => panic!("unexpected prompt {other}"),
+        }
+    };
+
+    let mut actions = Vec::new();
+    let mut action_ids = vec![voc_aid];
+    for (idx, card) in cards.iter().enumerate() {
+        let aid = Uuid::new_v4();
+        action_ids.push(aid);
+        actions.push(json!({
+            "action_request_id": aid,
+            "batch_id": batch_id,
+            "card_idx": idx,
+            "prompt_id": card["prompt_id"],
+            "method": "attempt.submit",
+            "input": answer_for_card(card)
+        }));
+    }
+
+    let flush = rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 5,
+            "session_id": "s1",
+            "actions": actions
+        }),
+    )
+    .result
+    .unwrap();
+    // Single transaction advances session_rev by exactly +1 for all 4 cards.
+    assert_eq!(flush["session_rev"], 6);
+    assert!(flush["score"].as_u64().unwrap() > 0);
+    assert!(flush["level"].as_u64().unwrap() >= 1);
+    assert!(flush["high_water_level"].as_u64().unwrap() >= 1);
+    assert!(flush["level_progress_bps"].is_u64());
+    assert!(flush["durable_count"].is_u64());
+    assert!(flush["total_edition_lps"].is_u64());
+    assert_eq!(flush["edition_ratified"], false);
+    assert!(flush["leveled_up"].is_boolean());
+
+    let results = flush["action_results"].as_array().unwrap();
+    assert_eq!(results.len(), 4);
+    for r in results {
+        assert_eq!(r["skipped_duplicate"], false);
+        assert_eq!(r["accepted"], true);
+        assert_eq!(r["completed"], true);
+    }
+
+    // Advance +3 minutes so the Teach-introduced LPs pass same-day cooldown, then prefetch+flush
+    // a Review batch so FSRS-7 `tracked_production` records are populated.
+    let ts_review = ts_day3 + 180_000;
+    clock.store(ts_review, Ordering::SeqCst);
+    let prefetch_rev = rpc(
+        &d,
+        &auth,
+        8,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 6,
+            "session_id": "s1",
+            "count": 4,
+            "after_batch_id": batch_id
+        }),
+    )
+    .result
+    .unwrap();
+    let rev_bid = prefetch_rev["batch_id"].as_str().unwrap().to_owned();
+    let rev_cards = prefetch_rev["cards"].as_array().unwrap();
+    let mut rev_actions = Vec::new();
+    for (idx, card) in rev_cards.iter().enumerate() {
+        let aid = Uuid::new_v4();
+        action_ids.push(aid);
+        rev_actions.push(json!({
+            "action_request_id": aid,
+            "batch_id": rev_bid,
+            "card_idx": idx,
+            "prompt_id": card["prompt_id"],
+            "method": "attempt.submit",
+            "input": answer_for_card(card)
+        }));
+    }
+    let flush_rev = rpc(
+        &d,
+        &auth,
+        9,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 7,
+            "session_id": "s1",
+            "actions": rev_actions
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(flush_rev["session_rev"], 8);
+
+    // Verify FSRS-7 records were populated by the single-tx flushes.
+    let insp = rpc(
+        &d,
+        &auth,
+        10,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert!(insp["counts"]["tracked_production"].as_u64().unwrap() >= 2);
+    assert!(insp["counts"]["tracked_vocab"].as_u64().unwrap() >= 1);
+
+    // 4. ReplayPrefixCache incremental == full replay parity on freshly reopened engine.
+    let resume_cached = rpc(
+        &d,
+        &auth,
+        11,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1"
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    let summary_cached = rpc(&d, &auth, 12, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+
+    let d_fresh = open_core_dispatcher(&db_path, &bytes, ts_review, false);
+    let resume_fresh = rpc(
+        &d_fresh,
+        &auth,
+        1,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1"
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    let summary_fresh = rpc(&d_fresh, &auth, 2, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    let insp_fresh = rpc(
+        &d_fresh,
+        &auth,
+        3,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+
+    assert_eq!(resume_cached, resume_fresh);
+    assert_eq!(summary_cached, summary_fresh);
+    assert_eq!(insp, insp_fresh);
+    assert_eq!(resume_fresh["recent_action_request_ids"], json!(action_ids));
+}
+
+#[test]
+fn trust_rejects_forged_fields_and_stale_coordinates_prevent_cross_card_misgrading() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("trust_and_coords.redb");
+    let bytes = build_d19_pack(4, false);
+    let d = open_core_dispatcher(&db_path, &bytes, 1_700_000_000_000, false);
+    let auth = AuthContext::new("learner-trust");
+
+    let prefetch = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    let batch_id = prefetch["batch_id"].as_str().unwrap().to_owned();
+    let card0_pid = prefetch["cards"][0]["prompt_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let card1_pid = prefetch["cards"][1]["prompt_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    // 1. Forged client fields anywhere inside actions[0] must be rejected by trust.rs.
+    for (field, val) in [
+        ("grade", json!("unaided_correct")),
+        ("score", json!(9999)),
+        ("timestamp_ms", json!(1_700_000_000_000_i64)),
+        ("evidence", json!([])),
+        ("stability", json!(100.0)),
+    ] {
+        let mut action = json!({
+            "action_request_id": Uuid::new_v4(),
+            "batch_id": batch_id,
+            "card_idx": 0,
+            "prompt_id": card0_pid,
+            "method": "attempt.submit",
+            "input": "kaku_a"
+        });
+        action
+            .as_object_mut()
+            .unwrap()
+            .insert(field.to_owned(), val);
+        let resp = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "actions": [action]
+            }),
+        );
+        let err = resp.error.expect("forged action field must be rejected");
+        assert_eq!(err.code, ERR_INVALID_PARAMS, "field={field}");
+        assert_eq!(
+            err.data.unwrap()["code"],
+            "UNTRUSTED_CLIENT_FIELD",
+            "field={field}"
+        );
+    }
+
+    // 2. Mismatched (batch_id, card_idx, prompt_id) rejected cleanly without cross-card misgrading.
+    let wrong_prompt = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": batch_id,
+                "card_idx": 0,
+                "prompt_id": card1_pid, // card 1's prompt_id on card 0!
+                "method": "attempt.submit",
+                "input": "kaku_i"
+            }]
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(wrong_prompt.code, ERR_INVALID_PARAMS);
+
+    let wrong_batch = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": "batch_9999",
+                "card_idx": 0,
+                "prompt_id": card0_pid,
+                "method": "attempt.submit",
+                "input": "kaku_a"
+            }]
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(wrong_batch.code, ERR_INVALID_PARAMS);
+
+    // 3. Stale session_rev rejected with ERR_SESSION_REV_CONFLICT.
+    let stale_rev = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": batch_id,
+                "card_idx": 0,
+                "prompt_id": card0_pid,
+                "method": "attempt.submit",
+                "input": "kaku_a"
+            }]
+        }),
+    )
+    .error
+    .unwrap();
+    assert_eq!(stale_rev.code, ERR_SESSION_REV_CONFLICT);
+
+    // Verify zero score/events were committed by rejected flush attempts.
+    let resume = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resume["session_rev"], 1);
+    assert_eq!(resume["score"], 0);
+    assert_eq!(resume["prompts_completed"], 0);
+}
+
+#[test]
+fn duplicate_action_request_id_replay_across_restart_yields_zero_double_credit() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("crash_idemp.redb");
+    let bytes = build_d19_pack(4, false);
+    let ts = 1_700_000_000_000;
+    let auth = AuthContext::new("learner-crash");
+
+    let d1 = open_core_dispatcher(&db_path, &bytes, ts, false);
+    let prefetch = rpc(
+        &d1,
+        &auth,
+        1,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    let batch_id = prefetch["batch_id"].as_str().unwrap().to_owned();
+    let cards = prefetch["cards"].as_array().unwrap();
+
+    let a0_id = Uuid::new_v4();
+    let a1_id = Uuid::new_v4();
+    let a2_id = Uuid::new_v4();
+
+    let act0 = json!({
+        "action_request_id": a0_id,
+        "batch_id": batch_id,
+        "card_idx": 0,
+        "prompt_id": cards[0]["prompt_id"],
+        "method": "attempt.submit",
+        "input": "kaku_a"
+    });
+    let act1 = json!({
+        "action_request_id": a1_id,
+        "batch_id": batch_id,
+        "card_idx": 1,
+        "prompt_id": cards[1]["prompt_id"],
+        "method": "attempt.submit",
+        "input": "kaku_i"
+    });
+    let act2 = json!({
+        "action_request_id": a2_id,
+        "batch_id": batch_id,
+        "card_idx": 2,
+        "prompt_id": cards[2]["prompt_id"],
+        "method": "attempt.submit",
+        "input": "kaku_u"
+    });
+
+    // Commit [a0, a1].
+    let flush1 = rpc(
+        &d1,
+        &auth,
+        2,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [act0.clone(), act1.clone()]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(flush1["session_rev"], 2);
+    let score_after_2 = flush1["score"].as_u64().unwrap();
+    assert!(score_after_2 > 0);
+    drop(d1);
+
+    // Reopen fresh engine from disk (crash-restart) and replay larger outbox [a0, a1, a2]
+    // with a brand-new outer request_id!
+    let d2 = open_core_dispatcher(&db_path, &bytes, ts + 5_000, false);
+    let resumed = rpc(
+        &d2,
+        &auth,
+        1,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1",
+            "client_capabilities": {
+                "client_grading": "wasm_batch",
+                "wasm_abi": "v1"
+            }
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resumed["session_rev"], 2);
+    assert_eq!(resumed["recent_action_request_ids"], json!([a0_id, a1_id]));
+
+    let flush2 = rpc(
+        &d2,
+        &auth,
+        2,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [act0.clone(), act1.clone(), act2]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(flush2["session_rev"], 3);
+    let results2 = flush2["action_results"].as_array().unwrap();
+    assert_eq!(results2[0]["skipped_duplicate"], true);
+    assert_eq!(results2[0]["status"], "already_committed");
+    assert_eq!(results2[1]["skipped_duplicate"], true);
+    assert_eq!(results2[1]["status"], "already_committed");
+    assert_eq!(results2[2]["skipped_duplicate"], false);
+    assert_eq!(results2[2]["completed"], true);
+
+    let score_after_3 = flush2["score"].as_u64().unwrap();
+    let card2_delta = results2[2]["score_delta"].as_u64().unwrap();
+    assert_eq!(
+        score_after_3,
+        score_after_2 + card2_delta,
+        "replayed action_request_ids must yield 0 double credit"
+    );
+
+    // Replaying ONLY already-committed [a0, a1] with a new outer request_id succeeds with 0 delta.
+    let flush_only_dups = rpc(
+        &d2,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "actions": [act0, act1]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(flush_only_dups["session_rev"], 4);
+    assert_eq!(flush_only_dups["score"], score_after_3);
+
+    let summary = rpc(&d2, &auth, 4, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(summary["total_prompts_completed"], 3);
+}
+
+#[derive(Debug)]
+struct MockMissOnThirdSelector {
+    calls: AtomicUsize,
+}
+
+impl LiveCorpusSelector for MockMissOnThirdSelector {
+    fn select_or_request(&self, req: &LiveCorpusRequest) -> Result<LiveCorpusOutcome, String> {
+        let n = self.calls.fetch_add(1, Ordering::SeqCst);
+        if n >= 2 {
+            return Ok(LiveCorpusOutcome::Miss {
+                ticket_id: format!("tkt_{}", req.anchor_lp),
+                ticket_created: true,
+                demand_count: 1,
+                fallback_sentence_id: None,
+            });
+        }
+        let num: usize = req
+            .anchor_lp
+            .strip_prefix("lp:d19.item")
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(1);
+        Ok(LiveCorpusOutcome::Hit {
+            sentence_id: format!("st:d19.item{num}/intro"),
+        })
+    }
+}
+
+#[test]
+fn prefetch_respects_daily_new_cap_live_corpus_miss_and_vocab_canonical_reading() {
+    let tmp = TempDir::new().unwrap();
+    let bytes = build_d19_pack(7, true);
+    let ts = 1_700_000_000_000;
+    let auth = AuthContext::new("learner-bounds");
+
+    // 1. Respects daily_new_cap (strict cap = 5 with hybrid_overflow disabled): introduce 3 LPs
+    //    via batch 1, then batch 2 requesting count=4 stops at 2 remaining new cards.
+    let cap_db = tmp.path().join("cap.redb");
+    let cap_engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter)
+        .with_selector_config(SelectorConfig {
+            hybrid_overflow: HybridOverflowConfig::disabled(),
+            ..SelectorConfig::default()
+        });
+    let d_cap = RpcDispatcher::new(
+        RedbEventStore::open(&cap_db).unwrap(),
+        cap_engine,
+        FixedClock::new(ts),
+    );
+    // Force SentenceProduction so all 5 daily_new_cap slots go to sentence LPs predictably.
+    let set_mode = rpc(
+        &d_cap,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+    assert!(set_mode.error.is_none());
+
+    let b1 = rpc(
+        &d_cap,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    let b1_id = b1["batch_id"].as_str().unwrap().to_owned();
+    let b1_cards = b1["cards"].as_array().unwrap();
+    assert_eq!(b1_cards.len(), 3);
+    let mut b1_actions = Vec::new();
+    for (idx, c) in b1_cards.iter().enumerate() {
+        let pid = c["prompt_id"].as_str().unwrap();
+        let inp = match pid {
+            "st:d19.item1/intro" => "kaku_a",
+            "st:d19.item2/intro" => "kaku_i",
+            "st:d19.item3/intro" => "kaku_u",
+            "st:d19.item4/intro" => "kaku_e",
+            "st:d19.item5/intro" => "kaku_o",
+            "st:d19.item6/intro" => "kaku_ka",
+            "st:d19.item7/intro" => "kaku_ki",
+            _ => unreachable!(),
+        };
+        b1_actions.push(json!({
+            "action_request_id": Uuid::new_v4(),
+            "batch_id": b1_id,
+            "card_idx": idx,
+            "prompt_id": pid,
+            "method": "attempt.submit",
+            "input": inp
+        }));
+    }
+    let f1 = rpc(
+        &d_cap,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": b1_actions
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(f1["pacing"]["new_introduced_today"], 3);
+    let daily_cap = f1["pacing"]["daily_new_cap"].as_u64().unwrap();
+    assert_eq!(daily_cap, 5);
+
+    let b2 = rpc(
+        &d_cap,
+        &auth,
+        4,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "count": 4,
+            "after_batch_id": b1_id
+        }),
+    )
+    .result
+    .unwrap();
+    let b2_cards = b2["cards"].as_array().unwrap();
+    assert_eq!(
+        b2_cards.len(),
+        2,
+        "prefetch_batch(4) must stop at daily_new_cap (5 - 3 = 2)"
+    );
+
+    // 2. Stops at LiveCorpusOutcome::Miss without fallback.
+    let miss_db = tmp.path().join("live_miss.redb");
+    let engine_miss = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter)
+        .with_live_corpus(Arc::new(MockMissOnThirdSelector {
+            calls: AtomicUsize::new(0),
+        }));
+    let d_miss = RpcDispatcher::new(
+        RedbEventStore::open(&miss_db).unwrap(),
+        engine_miss,
+        FixedClock::new(ts),
+    );
+    rpc(
+        &d_miss,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+    let miss_batch = rpc(
+        &d_miss,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "count": 5
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(miss_batch["cards"].as_array().unwrap().len(), 2);
+
+    // 3. VocabStandalone mode returns multi-reading canonical_reading (#375) + hint/give_up/feedback flush.
+    let voc_db = tmp.path().join("vocab.redb");
+    let d_voc = open_core_dispatcher(&voc_db, &bytes, ts, false);
+    rpc(
+        &d_voc,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::VocabStandalone
+        }),
+    );
+    let voc_batch = rpc(
+        &d_voc,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "count": 4
+        }),
+    )
+    .result
+    .unwrap();
+    let voc_cards = voc_batch["cards"].as_array().unwrap();
+    assert_eq!(voc_cards.len(), 2);
+    let tatsu_card = voc_cards
+        .iter()
+        .find(|c| c["prompt_id"] == "voc:d19.tatsu")
+        .expect("voc:d19.tatsu in vocab batch");
+    assert_eq!(tatsu_card["canonical_reading"], "たつ");
+    assert_eq!(tatsu_card["accepted_answer"], "立つ");
+    assert_eq!(tatsu_card["answer_glosses"][0]["reading"], "たつ");
+    assert_eq!(tatsu_card["answer_ruby"][0]["reading"], "た");
+
+    // Flush hint + give_up on card 0 and feedback.submit unseen_alt_challenge on card 1 in one tx.
+    let voc_bid = voc_batch["batch_id"].as_str().unwrap();
+    let voc_flush = rpc(
+        &d_voc,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 0,
+                    "prompt_id": voc_cards[0]["prompt_id"],
+                    "method": "session.hint"
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 0,
+                    "prompt_id": voc_cards[0]["prompt_id"],
+                    "method": "session.give_up"
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 1,
+                    "prompt_id": voc_cards[1]["prompt_id"],
+                    "method": "feedback.submit",
+                    "kind": "unseen_alt_challenge",
+                    "note": "variant"
+                }
+            ]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(voc_flush["session_rev"], 3);
+    let vres = voc_flush["action_results"].as_array().unwrap();
+    assert_eq!(vres[0]["status"], "in_progress");
+    assert_eq!(vres[1]["given_up"], true);
+    assert_eq!(vres[2]["abstained"], true);
+}

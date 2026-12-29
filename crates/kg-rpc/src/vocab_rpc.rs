@@ -1241,7 +1241,7 @@ pub fn handle_vocab_give_up(
     })
 }
 
-fn canonical_vocab_reading(spec: &VocabItemSpec) -> Option<&str> {
+pub(crate) fn canonical_vocab_reading(spec: &VocabItemSpec) -> Option<&str> {
     spec.canonical_reading
         .as_deref()
         .map(str::trim)
@@ -1253,7 +1253,7 @@ fn canonical_vocab_reading(spec: &VocabItemSpec) -> Option<&str> {
         })
 }
 
-fn vocab_answer_glosses(spec: &VocabItemSpec) -> Vec<AnswerGlossPart> {
+pub(crate) fn vocab_answer_glosses(spec: &VocabItemSpec) -> Vec<AnswerGlossPart> {
     let reading = canonical_vocab_reading(spec)
         .filter(|r| *r != spec.canonical_display)
         .map(ToOwned::to_owned);
@@ -1266,7 +1266,10 @@ fn vocab_answer_glosses(spec: &VocabItemSpec) -> Vec<AnswerGlossPart> {
     }]
 }
 
-fn vocab_answer_ruby(spec: &VocabItemSpec, is_symbolic: bool) -> Option<Vec<RubySegment>> {
+pub(crate) fn vocab_answer_ruby(
+    spec: &VocabItemSpec,
+    is_symbolic: bool,
+) -> Option<Vec<RubySegment>> {
     if is_symbolic {
         return None;
     }

@@ -28,6 +28,8 @@ export const ALLOWED_RPC_METHODS = new Set([
   'placement.start',
   'placement.dismiss_offer',
   'placement.exit',
+  'session.prefetch_batch',
+  'session.flush_batch',
 ]);
 
 const DEFAULT_TIMEOUT_MS = 10_000;

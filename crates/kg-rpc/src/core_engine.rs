@@ -59,21 +59,30 @@ use crate::placement::{
     PlacementInputPayload, PlacementOfferDismissedPayload, PlacementProfileState,
     PlacementPromptInput, PlacementRunState, PlacementStartedPayload, PlacementTurnRecordedPayload,
 };
-use crate::protocol::{FeedbackKind, SessionMode};
+use crate::protocol::{
+    ClientCapabilities, ClientGradingMode, FeedbackKind, FlushActionKind, FlushBatchAction,
+    SessionMode,
+};
 use crate::vocab_rpc::{
     ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
-    decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode, handle_vocab_feedback,
-    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next_empty,
-    handle_vocab_next_spec, replay_vocab_into_dual_ingestor_with_meta,
-    replay_vocab_state_with_catalog,
+    canonical_vocab_reading, decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode,
+    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
+    handle_vocab_next_empty, handle_vocab_next_spec, replay_vocab_into_dual_ingestor_with_meta,
+    replay_vocab_state_with_catalog, vocab_answer_glosses, vocab_answer_ruby,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
 const CORE_DEAL_ACTION: &str = "core_deal";
 const CORE_SELECTION_META_ACTION: &str = "core:selection_meta";
+pub(crate) const CORE_PREFETCH_BATCH_ACTION: &str = "core:prefetch_batch";
+pub(crate) const CORE_FLUSH_ACTION_ACK: &str = "core:flush_action_ack";
 const CORE_CORPUS_WAIT_ACTION: &str = "corpus_wait";
 const CORE_CORPUS_MISCONFIG_ACTION: &str = "corpus_misconfigured";
 const MAX_RECENT_DEALS_HISTORY: usize = 32;
+const MAX_ISSUED_BATCHES_PER_SESSION: usize = 16;
+const MAX_COMMITTED_ACTION_IDS_PER_SESSION: usize = 64;
+const MAX_PREFETCH_BATCH_JSON_BYTES: usize = 512 * 1024;
+const MAX_FLUSH_ACTIONS_PER_CALL: usize = 64;
 const ADMIN_RECENT_DEALS_LIMIT: usize = 10;
 const MAX_TRIED_ATTEMPTS: usize = 5;
 const MAX_LIVE_CORPUS_CO_TARGETS: usize = 2;
@@ -621,6 +630,37 @@ struct RecentDealEntry {
     score_delta: u32,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct IssuedPrefetchCard {
+    card_idx: usize,
+    prompt_id: String,
+    is_vocab: bool,
+    deal_mode: Option<String>,
+    srs_update_eligible: bool,
+    reteach: bool,
+    scaffolded: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selection_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    consolidation_reason: Option<String>,
+    #[serde(default)]
+    optional_practice: bool,
+    #[serde(default)]
+    stop_cue: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct IssuedPrefetchBatch {
+    batch_id: String,
+    base_session_rev: u64,
+    cards: Vec<IssuedPrefetchCard>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct FlushActionAckRecord {
+    action_request_ids: Vec<Uuid>,
+}
+
 #[derive(Clone)]
 struct CachedReplaySnapshot {
     profile_id: String,
@@ -646,6 +686,9 @@ struct CachedReplaySnapshot {
     active_deal_by_session: BTreeMap<String, ActiveDealMeta>,
     recent_deals: VecDeque<RecentDealEntry>,
     next_deal_seq: u64,
+    next_batch_seq: u64,
+    issued_batches_by_session: BTreeMap<String, VecDeque<IssuedPrefetchBatch>>,
+    committed_action_ids_by_session: BTreeMap<String, VecDeque<Uuid>>,
     placement: PlacementProfileState,
     placement_sentence_turns_by_session: BTreeMap<String, ActiveTurn>,
 }
@@ -676,6 +719,9 @@ impl Default for CachedReplaySnapshot {
             active_deal_by_session: BTreeMap::new(),
             recent_deals: VecDeque::new(),
             next_deal_seq: 0,
+            next_batch_seq: 0,
+            issued_batches_by_session: BTreeMap::new(),
+            committed_action_ids_by_session: BTreeMap::new(),
             placement: PlacementProfileState::default(),
             placement_sentence_turns_by_session: BTreeMap::new(),
         }
@@ -1694,6 +1740,7 @@ impl CoreSessionEngine {
                             snap.pedagogy_active_by_session.remove(sid);
                             snap.score_turns_by_session.remove(sid);
                             snap.placement_sentence_turns_by_session.remove(sid);
+                            snap.issued_batches_by_session.remove(sid);
                             if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
                                 snap.update_recent_deal(prev_deal.deal_seq, |entry| {
                                     if entry.outcome == "in_progress" {
@@ -1846,6 +1893,47 @@ impl CoreSessionEngine {
                             dismissed_at_secs.saturating_add(PLACEMENT_DISMISS_COOLDOWN_SECS);
                     }
                     PLACEMENT_ACTION_EXITED => {}
+                    CORE_PREFETCH_BATCH_ACTION => {
+                        if let Some(batch) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<IssuedPrefetchBatch>(s).ok())
+                        {
+                            snap.next_batch_seq = snap.next_batch_seq.saturating_add(1);
+                            let queue = snap
+                                .issued_batches_by_session
+                                .entry(ev.session_id.clone())
+                                .or_default();
+                            if let Some(existing) =
+                                queue.iter_mut().find(|b| b.batch_id == batch.batch_id)
+                            {
+                                *existing = batch;
+                            } else {
+                                if queue.len() >= MAX_ISSUED_BATCHES_PER_SESSION {
+                                    queue.pop_front();
+                                }
+                                queue.push_back(batch);
+                            }
+                        }
+                    }
+                    CORE_FLUSH_ACTION_ACK => {
+                        if let Some(ack) = argument
+                            .as_deref()
+                            .and_then(|s| serde_json::from_str::<FlushActionAckRecord>(s).ok())
+                        {
+                            let queue = snap
+                                .committed_action_ids_by_session
+                                .entry(ev.session_id.clone())
+                                .or_default();
+                            for aid in ack.action_request_ids {
+                                if !queue.contains(&aid) {
+                                    if queue.len() >= MAX_COMMITTED_ACTION_IDS_PER_SESSION {
+                                        queue.pop_front();
+                                    }
+                                    queue.push_back(aid);
+                                }
+                            }
+                        }
+                    }
                     _ => {}
                 },
                 LearnerEventPayload::AttemptApplied {
@@ -2365,6 +2453,14 @@ impl CoreSessionEngine {
     }
 
     fn replay_snapshot(&self, events: &[StoredEvent]) -> Arc<CachedReplaySnapshot> {
+        self.replay_snapshot_with_cache(events, true)
+    }
+
+    fn replay_snapshot_with_cache(
+        &self,
+        events: &[StoredEvent],
+        update_cache: bool,
+    ) -> Arc<CachedReplaySnapshot> {
         let Some(first) = events.first() else {
             return Arc::new(CachedReplaySnapshot::default());
         };
@@ -2401,11 +2497,13 @@ impl CoreSessionEngine {
                 next_snap.last_seq = last.seq;
                 next_snap.last_request_id = last.request_id;
                 let arc = Arc::new(next_snap);
-                *self
-                    .replay_cache
-                    .0
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+                if update_cache {
+                    *self
+                        .replay_cache
+                        .0
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+                }
                 return arc;
             }
         }
@@ -2422,11 +2520,13 @@ impl CoreSessionEngine {
         let recent = events_since_last_reset(events);
         self.apply_events_to_snapshot(&mut fresh, recent);
         let arc = Arc::new(fresh);
-        *self
-            .replay_cache
-            .0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+        if update_cache {
+            *self
+                .replay_cache
+                .0
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+        }
         arc
     }
 
@@ -4866,13 +4966,35 @@ impl CoreSessionEngine {
         next_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
+        self.evaluate_inner_with_cache(
+            projection,
+            events,
+            request_id,
+            cmd,
+            next_session_rev,
+            server_timestamp_ms,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn evaluate_inner_with_cache(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        request_id: Uuid,
+        cmd: &EngineCommand,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+        update_cache: bool,
+    ) -> Result<EngineOutput, EngineError> {
         Self::require_event_history(projection, events)?;
         let edition_str = self.content_edition().to_owned();
 
         match cmd {
             EngineCommand::ProfileBoostDailyNew { session_id, delta } => {
                 let clamped = (*delta).clamp(1, 20);
-                let snap = self.replay_snapshot(events);
+                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
                 let early_consolidation = snap
                     .active_deal_by_session
@@ -6157,7 +6279,7 @@ impl CoreSessionEngine {
             EngineCommand::AttemptSubmit { session_id, input } => {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let snap = self.replay_snapshot(events);
+                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -6616,7 +6738,7 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
-                let snap = self.replay_snapshot(events);
+                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -6741,7 +6863,7 @@ impl CoreSessionEngine {
             EngineCommand::SessionGiveUp { session_id } => {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let snap = self.replay_snapshot(events);
+                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -6881,7 +7003,7 @@ impl CoreSessionEngine {
                 kind,
                 note: _,
             } if turn_id.as_deref().is_some_and(|tid| {
-                self.replay_snapshot(events)
+                self.replay_snapshot_with_cache(events, update_cache)
                     .placement
                     .active_run_by_session
                     .get(session_id)
@@ -6891,7 +7013,7 @@ impl CoreSessionEngine {
                     })
             }) =>
             {
-                let snap = self.replay_snapshot(events);
+                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 let mut run = snap
                     .placement
                     .active_run_by_session
@@ -7132,7 +7254,1207 @@ impl CoreSessionEngine {
                     })
                 }
             }
+
+            EngineCommand::SessionPrefetchBatch {
+                session_id,
+                count,
+                after_batch_id,
+            } => self.handle_prefetch_batch(
+                projection,
+                events,
+                session_id,
+                *count,
+                after_batch_id.as_deref(),
+                next_session_rev,
+                server_timestamp_ms,
+            ),
+
+            EngineCommand::SessionFlushBatch {
+                session_id,
+                actions,
+            } => self.handle_flush_batch(
+                projection,
+                events,
+                session_id,
+                actions,
+                next_session_rev,
+                server_timestamp_ms,
+            ),
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_prefetch_vocab_card_json(
+        &self,
+        card_idx: usize,
+        spec: &VocabItemSpec,
+        deal_mode: Option<&str>,
+        srs_update_eligible: bool,
+        stop_cue: bool,
+    ) -> Value {
+        let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+        let confusables: Vec<Value> = spec
+            .confusables
+            .iter()
+            .map(|c| {
+                json!({
+                    "sibling_lp_id": c.sibling_lp_id,
+                    "accepted_surfaces": c.accepted_surfaces,
+                })
+            })
+            .collect();
+        let vocab_spec = json!({
+            "quiz_kind": spec.quiz_kind,
+            "accepted_surfaces": spec.accepted_surfaces,
+            "accepted_readings": spec.accepted_readings,
+            "confusables": confusables,
+        });
+        let answer_glosses = (!is_symbolic).then(|| vocab_answer_glosses(spec));
+        json!({
+            "card_idx": card_idx,
+            "prompt_id": spec.vocab_item_id.as_str(),
+            "activity_channel": EvidenceChannel::VocabStandalone,
+            "deal_mode": deal_mode.unwrap_or("review"),
+            "reteach": false,
+            "scaffolded": false,
+            "srs_update_eligible": srs_update_eligible,
+            "stop_cue": stop_cue,
+            "band": spec.band,
+            "fixture_kind": spec.fixture_kind,
+            "prompt_token": spec.prompt_token,
+            "vocab_quiz_kind": spec.quiz_kind,
+            "hints": spec.hint_cues,
+            "vocab_spec": vocab_spec,
+            "accepted_answer": spec.canonical_display,
+            "canonical_reading": canonical_vocab_reading(spec),
+            "answer_ruby": vocab_answer_ruby(spec, is_symbolic),
+            "answer_glosses": answer_glosses,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_prefetch_sentence_card_json(
+        &self,
+        card_idx: usize,
+        prompt_id: &str,
+        spec: &PromptSpec,
+        deal_mode: DealMode,
+        reteach: bool,
+        srs_update_eligible: bool,
+        stop_cue: bool,
+    ) -> Value {
+        let pack_meta = self.pack_meta.get(prompt_id);
+        let prompt = pack_meta
+            .map(|m| m.prompt.as_str())
+            .unwrap_or(spec.prompt_token.as_str());
+        let required_register = self.required_register_str(prompt_id);
+        let teaching = if deal_mode == DealMode::Teach {
+            pack_meta.map(build_teaching_card_json)
+        } else {
+            None
+        };
+        let support = if deal_mode == DealMode::Teach {
+            pack_meta.map(|m| m.support.clone()).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let hints: Vec<Value> = pack_meta
+            .filter(|m| !m.hint.is_empty())
+            .map(|m| {
+                vec![json!({
+                    "text": m.hint,
+                    "ruby": m.hint_ruby,
+                })]
+            })
+            .unwrap_or_default();
+        let lattice = self.lattices.get(prompt_id).map(|(lat, _)| lat);
+        let slot_host_partials = self
+            .host_partials
+            .get(prompt_id)
+            .cloned()
+            .unwrap_or_default();
+        let sentence_alternatives = self
+            .sentence_alternatives
+            .get(prompt_id)
+            .cloned()
+            .unwrap_or_default();
+        let slot_ruby = pack_meta.map(|m| &m.slot_ruby);
+        let near_miss_hints = pack_meta.map(|m| &m.near_miss_hints);
+        let accepted_answer = pack_meta.map(|m| m.answer.as_str());
+        let answer_ruby = pack_meta.map(|m| &m.answer_ruby);
+        let answer_glosses = pack_meta.map(|m| &m.answer_glosses);
+
+        json!({
+            "card_idx": card_idx,
+            "prompt_id": prompt_id,
+            "activity_channel": EvidenceChannel::SentenceProduction,
+            "deal_mode": deal_mode,
+            "reteach": reteach,
+            "scaffolded": deal_mode == DealMode::Teach,
+            "srs_update_eligible": srs_update_eligible,
+            "stop_cue": stop_cue,
+            "band": spec.band,
+            "fixture_kind": spec.fixture_kind,
+            "prompt": prompt,
+            "required_register": required_register,
+            "teaching": teaching,
+            "support": support,
+            "hints": hints,
+            "lattice": lattice,
+            "slot_host_partials": slot_host_partials,
+            "sentence_alternatives": sentence_alternatives,
+            "slot_ruby": slot_ruby,
+            "near_miss_hints": near_miss_hints,
+            "accepted_answer": accepted_answer,
+            "answer_ruby": answer_ruby,
+            "answer_glosses": answer_glosses,
+            "vocab_spec": Value::Null,
+        })
+    }
+
+    fn apply_synthetic_provisional_events(
+        &self,
+        prov_snap: &mut CachedReplaySnapshot,
+        session_id: &str,
+        out_events: &[LearnerEventPayload],
+        synth_ts: i64,
+    ) {
+        let base_seq = prov_snap.last_seq.saturating_add(1);
+        let synthetic: Vec<StoredEvent> = out_events
+            .iter()
+            .enumerate()
+            .map(|(idx, payload)| StoredEvent {
+                seq: base_seq.saturating_add(idx as u64),
+                profile_id: prov_snap.profile_id.clone(),
+                session_id: session_id.to_owned(),
+                session_rev: 0,
+                request_id: Uuid::nil(),
+                server_timestamp_ms: synth_ts,
+                content_edition: self.content_edition().to_owned(),
+                payload: payload.clone(),
+            })
+            .collect();
+        self.apply_events_to_snapshot(prov_snap, &synthetic);
+        if let Some(last) = synthetic.last() {
+            prov_snap.last_seq = last.seq;
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn handle_prefetch_batch(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        count: u32,
+        after_batch_id: Option<&str>,
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        let snap = self.replay_snapshot(events);
+        if snap
+            .placement
+            .active_run_by_session
+            .contains_key(session_id)
+        {
+            return Err(EngineError::InvalidInput(
+                "wasm_batch prefetch is disabled while placement is active".to_owned(),
+            ));
+        }
+        if after_batch_id.is_some_and(|b| b.trim().is_empty()) {
+            return Err(EngineError::InvalidInput(
+                "after_batch_id must not be empty".to_owned(),
+            ));
+        }
+
+        let edition_str = self.content_edition().to_owned();
+        let target_count = count.clamp(1, 5) as usize;
+        let batch_seq = snap.next_batch_seq.saturating_add(1);
+        let batch_id = format!("batch_{batch_seq:04}");
+
+        let mut prov_snap = (*snap).clone();
+        let mut prov_vocab =
+            replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+        let mut prov_replayed = self.replay_session(events, session_id);
+        let effective_mode = self.effective_activity_mode(&prov_vocab);
+        let mut session_exists_prov = projection.sessions.contains_key(session_id);
+
+        let mut cards: Vec<Value> = Vec::with_capacity(target_count);
+        let mut issued_cards: Vec<IssuedPrefetchCard> = Vec::with_capacity(target_count);
+        let mut batch_seen_lps: BTreeSet<String> = BTreeSet::new();
+        let mut last_lp_id: Option<String> = None;
+        let mut serialized_bytes: usize = 1024;
+        let mut prev_stop_cue = false;
+
+        for card_idx in 0..target_count {
+            if prev_stop_cue {
+                break;
+            }
+            let synth_ts = server_timestamp_ms.saturating_add((card_idx as i64) * 30_000);
+            let vocab_choice = self.select_vocab_for_session_next(
+                &prov_snap,
+                SessionMode::Practice,
+                effective_mode,
+                &prov_vocab,
+                synth_ts,
+            )?;
+
+            match vocab_choice {
+                VocabDealChoice::NoApprovedVocab => break,
+                VocabDealChoice::Vocab {
+                    spec,
+                    deal_mode,
+                    optional_practice,
+                    srs_update_eligible,
+                    selection_reason,
+                    consolidation_reason,
+                } => {
+                    let lp_id = spec.lp_id.as_str().to_owned();
+                    let stop_cue = optional_practice
+                        || selection_reason == SelectionReason::EarlyConsolidation;
+                    if last_lp_id.as_deref() == Some(lp_id.as_str())
+                        || batch_seen_lps.contains(&lp_id)
+                    {
+                        break;
+                    }
+                    if card_idx > 0 && stop_cue {
+                        break;
+                    }
+                    if card_idx > 0 && selection_reason == SelectionReason::IntroduceNew {
+                        let (new_today, _, daily_new_cap) = self.compute_pacing_state(
+                            &prov_snap,
+                            SessionMode::Practice,
+                            stop_cue,
+                            None,
+                            synth_ts,
+                        );
+                        if new_today >= daily_new_cap {
+                            break;
+                        }
+                    }
+
+                    let card_json = self.build_prefetch_vocab_card_json(
+                        card_idx,
+                        spec,
+                        deal_mode,
+                        srs_update_eligible,
+                        stop_cue,
+                    );
+                    let card_bytes = serde_json::to_vec(&card_json).map(|v| v.len()).unwrap_or(0);
+                    if !cards.is_empty()
+                        && serialized_bytes + card_bytes > MAX_PREFETCH_BATCH_JSON_BYTES
+                    {
+                        break;
+                    }
+                    serialized_bytes += card_bytes;
+
+                    // Advance provisional lookahead state with optimistic clean completion.
+                    let deal_out = handle_vocab_next_spec(
+                        spec,
+                        &edition_str,
+                        session_id,
+                        session_exists_prov,
+                        SessionMode::Practice,
+                        effective_mode,
+                        &prov_vocab,
+                        next_session_rev,
+                        deal_mode,
+                        optional_practice,
+                        srs_update_eligible,
+                        Some(selection_reason.as_str()),
+                        consolidation_reason.map(consolidation_reason_str),
+                    );
+                    session_exists_prov = true;
+                    let turn_id = format!("vturn_{}", prov_vocab.vocab_served_in_session + 1);
+                    let grade_out = handle_vocab_input(
+                        &self.vocab_catalog,
+                        &edition_str,
+                        session_id,
+                        effective_mode,
+                        &crate::vocab_rpc::ActiveRpcVocabTurn {
+                            turn_id,
+                            vocab_item_id: spec.vocab_item_id.as_str().to_owned(),
+                            quiz_kind: spec.quiz_kind,
+                            deal_mode: deal_mode.map(ToOwned::to_owned),
+                            optional_practice,
+                            srs_update_eligible,
+                            hints_used: 0,
+                            hint_cues: Vec::new(),
+                            had_error: false,
+                            primary_recorded: false,
+                            tried_attempts: Vec::new(),
+                        },
+                        spec.accepted_readings
+                            .first()
+                            .or_else(|| spec.accepted_surfaces.first())
+                            .map(String::as_str)
+                            .unwrap_or(""),
+                        next_session_rev,
+                        None,
+                        false,
+                    )?;
+                    let mut step_events = deal_out.events;
+                    step_events.extend(grade_out.events);
+                    self.apply_synthetic_provisional_events(
+                        &mut prov_snap,
+                        session_id,
+                        &step_events,
+                        synth_ts,
+                    );
+                    prov_vocab.vocab_served_in_session += 1;
+                    prov_vocab.total_deals_in_session += 1;
+                    prov_vocab.sentences_since_last_vocab = 0;
+                    prov_vocab.last_deal_was_vocab = true;
+                    prov_vocab.last_vocab_turn_by_item.insert(
+                        spec.vocab_item_id.as_str().to_owned(),
+                        prov_vocab.total_deals_in_session,
+                    );
+                    prov_vocab
+                        .last_vocab_turn_by_lp
+                        .insert(lp_id.clone(), prov_vocab.total_deals_in_session);
+                    prov_vocab
+                        .last_vocab_dealt_ms_by_item
+                        .insert(spec.vocab_item_id.as_str().to_owned(), synth_ts);
+                    prov_vocab
+                        .last_vocab_dealt_ms_by_lp
+                        .insert(lp_id.clone(), synth_ts);
+                    prov_vocab.active = None;
+
+                    issued_cards.push(IssuedPrefetchCard {
+                        card_idx,
+                        prompt_id: spec.vocab_item_id.as_str().to_owned(),
+                        is_vocab: true,
+                        deal_mode: deal_mode.map(ToOwned::to_owned),
+                        srs_update_eligible,
+                        reteach: false,
+                        scaffolded: false,
+                        selection_reason: Some(selection_reason.as_str().to_owned()),
+                        consolidation_reason: consolidation_reason
+                            .map(|r| consolidation_reason_str(r).to_owned()),
+                        optional_practice,
+                        stop_cue,
+                    });
+                    cards.push(card_json);
+                    batch_seen_lps.insert(lp_id.clone());
+                    last_lp_id = Some(lp_id);
+                    prev_stop_cue = stop_cue;
+                    continue;
+                }
+                VocabDealChoice::Sentence => {}
+            }
+
+            if self.catalog().is_empty() {
+                break;
+            }
+
+            let (
+                mut chosen_idx,
+                mut deal_mode,
+                mut selection_reason,
+                mut consolidation_reason,
+                mut srs_update_eligible,
+                mut stop_cue,
+            ) = if self.is_pack_backed() {
+                let Some(choice) =
+                    self.select_next_pack_prompt(&prov_snap, SessionMode::Practice, synth_ts)?
+                else {
+                    break;
+                };
+                (
+                    choice.idx,
+                    choice.deal_mode,
+                    choice.reason,
+                    choice.consolidation_reason,
+                    choice.srs_update_eligible,
+                    choice.stop_cue,
+                )
+            } else {
+                let choice = self.select_next_prompt_index(
+                    &prov_snap,
+                    &prov_replayed,
+                    SessionMode::Practice,
+                    synth_ts,
+                )?;
+                (
+                    choice.idx,
+                    DealMode::Practice,
+                    choice.reason,
+                    choice.consolidation_reason,
+                    choice.srs_update_eligible,
+                    choice.stop_cue,
+                )
+            };
+
+            if let Some(ref selector) = self.live_corpus {
+                let chosen_spec = &self.catalog().prompts[chosen_idx];
+                let extra_anchor =
+                    self.next_pending_extra_lp(&prov_snap, chosen_spec.anchor_lp.as_str());
+                let (req_anchor, req_formality) = match extra_anchor {
+                    Some(ref extra) => (extra.as_str(), None),
+                    None => (
+                        chosen_spec.anchor_lp.as_str(),
+                        chosen_spec.required_register,
+                    ),
+                };
+                let req = self.build_live_corpus_request(
+                    &prov_snap,
+                    events,
+                    req_anchor,
+                    req_formality,
+                    synth_ts,
+                );
+                let outcome = selector
+                    .select_or_request(&req)
+                    .map_err(EngineError::InvalidInput)?;
+                match outcome {
+                    LiveCorpusOutcome::Hit { sentence_id } => {
+                        let Some(idx) = self
+                            .catalog()
+                            .prompts
+                            .iter()
+                            .position(|p| p.prompt_id.as_str() == sentence_id)
+                        else {
+                            return Err(EngineError::InvalidInput(
+                                "live corpus returned hit sentence absent from prompt catalog"
+                                    .to_owned(),
+                            ));
+                        };
+                        if idx != chosen_idx {
+                            chosen_idx = idx;
+                            if self.is_pack_backed() {
+                                deal_mode = self.recompute_pack_deal_mode(
+                                    &prov_snap,
+                                    idx,
+                                    SessionMode::Practice,
+                                    synth_ts,
+                                );
+                            }
+                        }
+                    }
+                    LiveCorpusOutcome::Miss {
+                        fallback_sentence_id: Some(sid),
+                        ..
+                    } => {
+                        let Some(fb_idx) = self
+                            .catalog()
+                            .prompts
+                            .iter()
+                            .position(|p| p.prompt_id.as_str() == sid)
+                        else {
+                            break;
+                        };
+                        chosen_idx = fb_idx;
+                        selection_reason = SelectionReason::Fallback;
+                        consolidation_reason = None;
+                        srs_update_eligible = true;
+                        stop_cue = false;
+                        if self.is_pack_backed() {
+                            let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
+                            deal_mode = if !prov_snap.pedagogy.introduced_lps.contains(fb_lp)
+                                || prov_snap.pedagogy.is_pending_reteach(fb_lp)
+                            {
+                                DealMode::Teach
+                            } else {
+                                DealMode::Review
+                            };
+                        }
+                    }
+                    LiveCorpusOutcome::Miss {
+                        fallback_sentence_id: None,
+                        ..
+                    }
+                    | LiveCorpusOutcome::MisconfiguredZeroContent => {
+                        break;
+                    }
+                }
+            }
+
+            let chosen_spec = &self.catalog().prompts[chosen_idx];
+            let prompt_id = chosen_spec.prompt_id.as_str().to_owned();
+            let target_lp = chosen_spec.anchor_lp.as_str().to_owned();
+            let reteach = self.pack_meta.contains_key(&prompt_id)
+                && deal_mode == DealMode::Teach
+                && prov_snap
+                    .pedagogy
+                    .introduced_lps
+                    .contains(target_lp.as_str());
+
+            if last_lp_id.as_deref() == Some(target_lp.as_str())
+                || batch_seen_lps.contains(&target_lp)
+            {
+                break;
+            }
+            if card_idx > 0 && stop_cue {
+                break;
+            }
+            if card_idx > 0 && deal_mode == DealMode::Teach && !reteach {
+                let (new_today, _, daily_new_cap) = self.compute_pacing_state(
+                    &prov_snap,
+                    SessionMode::Practice,
+                    stop_cue,
+                    None,
+                    synth_ts,
+                );
+                if new_today >= daily_new_cap {
+                    break;
+                }
+            }
+
+            let card_json = self.build_prefetch_sentence_card_json(
+                card_idx,
+                &prompt_id,
+                chosen_spec,
+                deal_mode,
+                reteach,
+                srs_update_eligible,
+                stop_cue,
+            );
+            let card_bytes = serde_json::to_vec(&card_json).map(|v| v.len()).unwrap_or(0);
+            if !cards.is_empty() && serialized_bytes + card_bytes > MAX_PREFETCH_BATCH_JSON_BYTES {
+                break;
+            }
+            serialized_bytes += card_bytes;
+
+            let target_lp_ids = self
+                .lattices
+                .get(&prompt_id)
+                .map(|(lat, _)| {
+                    lat.all_target_lps()
+                        .into_iter()
+                        .map(|lp| lp.0)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let is_symbolic = chosen_spec.fixture_kind == FixtureKind::SymbolicFixture;
+            let evidence_kind = if !srs_update_eligible {
+                StoreEvidenceKind::ExposedOnly
+            } else if deal_mode == DealMode::Teach {
+                StoreEvidenceKind::AssistedOrHint
+            } else {
+                StoreEvidenceKind::UnaidedCorrect
+            };
+            let completion_evidence: Vec<LpEvidenceRecord> = target_lp_ids
+                .iter()
+                .map(|lp| LpEvidenceRecord {
+                    lp_id: lp.clone(),
+                    kind: evidence_kind,
+                })
+                .collect();
+
+            let mut step_events = Vec::new();
+            if !session_exists_prov {
+                step_events.push(LearnerEventPayload::SessionStarted {
+                    session_id: session_id.to_owned(),
+                    content_edition: edition_str.clone(),
+                });
+                session_exists_prov = true;
+            }
+            step_events.push(LearnerEventPayload::PromptAssigned {
+                session_id: session_id.to_owned(),
+                prompt_id: prompt_id.clone(),
+                target_lp_ids,
+                is_symbolic_fixture: is_symbolic,
+            });
+            if self.pack_meta.contains_key(&prompt_id)
+                && let Some(ref sha256) = self.pack_sha256
+            {
+                step_events.push(LearnerEventPayload::PreviewCommand {
+                    session_id: session_id.to_owned(),
+                    pack_sha256: sha256.clone(),
+                    action: CORE_DEAL_ACTION.to_owned(),
+                    argument: Some(deal_mode.as_str().to_owned()),
+                });
+            }
+            let selection_meta = SelectionMetaRecord {
+                reason: selection_reason,
+                early_consolidation_reason: consolidation_reason,
+                deal_mode: self.pack_meta.contains_key(&prompt_id).then_some(deal_mode),
+                srs_update_eligible,
+                stop_cue,
+                reteach,
+            };
+            if let Some(encoded_meta) = selection_meta.encode() {
+                step_events.push(LearnerEventPayload::PreviewCommand {
+                    session_id: session_id.to_owned(),
+                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                    action: CORE_SELECTION_META_ACTION.to_owned(),
+                    argument: Some(encoded_meta),
+                });
+            }
+            step_events.push(LearnerEventPayload::AttemptSubmitted {
+                session_id: session_id.to_owned(),
+                prompt_id: prompt_id.clone(),
+                completed: true,
+                display_mask: String::new(),
+                evidence: completion_evidence,
+            });
+
+            self.apply_synthetic_provisional_events(
+                &mut prov_snap,
+                session_id,
+                &step_events,
+                synth_ts,
+            );
+            prov_vocab.sentence_served_in_session += 1;
+            prov_vocab.total_deals_in_session += 1;
+            prov_vocab.sentences_since_last_vocab += 1;
+            prov_vocab.last_deal_was_vocab = false;
+            prov_vocab.active = None;
+            prov_replayed.turn_count += 1;
+            prov_replayed.prompts_served_in_session += 1;
+            prov_replayed
+                .last_served_turn_by_prompt
+                .insert(prompt_id.clone(), prov_replayed.turn_count);
+
+            let deal_mode_str = self
+                .pack_meta
+                .contains_key(&prompt_id)
+                .then(|| deal_mode.as_str().to_owned());
+            issued_cards.push(IssuedPrefetchCard {
+                card_idx,
+                prompt_id,
+                is_vocab: false,
+                deal_mode: deal_mode_str,
+                srs_update_eligible,
+                reteach,
+                scaffolded: deal_mode == DealMode::Teach,
+                selection_reason: Some(selection_reason.as_str().to_owned()),
+                consolidation_reason: consolidation_reason
+                    .map(|r| consolidation_reason_str(r).to_owned()),
+                optional_practice: false,
+                stop_cue,
+            });
+            cards.push(card_json);
+            batch_seen_lps.insert(target_lp.clone());
+            last_lp_id = Some(target_lp);
+            prev_stop_cue = stop_cue;
+        }
+
+        let issued_batch = IssuedPrefetchBatch {
+            batch_id: batch_id.clone(),
+            base_session_rev: next_session_rev,
+            cards: issued_cards,
+        };
+        let mut out_events = Vec::new();
+        if !projection.sessions.contains_key(session_id) {
+            out_events.push(LearnerEventPayload::SessionStarted {
+                session_id: session_id.to_owned(),
+                content_edition: edition_str.clone(),
+            });
+        }
+        out_events.push(LearnerEventPayload::PreviewCommand {
+            session_id: session_id.to_owned(),
+            pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+            action: CORE_PREFETCH_BATCH_ACTION.to_owned(),
+            argument: serde_json::to_string(&issued_batch).ok(),
+        });
+
+        let pacing = self.build_pacing_json_for_session(
+            &snap,
+            Some(session_id),
+            SessionMode::Practice,
+            false,
+            None,
+            server_timestamp_ms,
+        );
+        let level_progress = self.compute_level_breakdown_for_snapshot(&snap).progress;
+        let mut view = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "batch_id": batch_id,
+            "base_session_rev": next_session_rev,
+            "cards": cards,
+            "pacing": pacing,
+            "high_water_level": level_progress.high_water_level,
+            "score": snap.total_score,
+        });
+        Self::attach_level_fields(&mut view, &level_progress);
+
+        Ok(EngineOutput {
+            content_edition: edition_str,
+            events: out_events,
+            view,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn handle_flush_batch(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        actions: &[FlushBatchAction],
+        next_session_rev: u64,
+        server_timestamp_ms: i64,
+    ) -> Result<EngineOutput, EngineError> {
+        if actions.is_empty() || actions.len() > MAX_FLUSH_ACTIONS_PER_CALL {
+            return Err(EngineError::InvalidInput(format!(
+                "actions must contain between 1 and {MAX_FLUSH_ACTIONS_PER_CALL} entries"
+            )));
+        }
+
+        let initial_snap = self.replay_snapshot(events);
+        if initial_snap
+            .placement
+            .active_run_by_session
+            .contains_key(session_id)
+        {
+            return Err(EngineError::InvalidInput(
+                "wasm_batch flush is disabled while placement is active".to_owned(),
+            ));
+        }
+
+        let edition_str = self.content_edition().to_owned();
+        let before_level = self
+            .compute_level_breakdown_for_snapshot(&initial_snap)
+            .progress;
+
+        let mut working_events: Vec<StoredEvent> = events.to_vec();
+        let mut working_snap: CachedReplaySnapshot = (*initial_snap).clone();
+        let mut working_projection: ProfileProjection = projection.clone();
+        let mut session_exists = working_projection.sessions.contains_key(session_id);
+        let mut synthetic_seq: u64 = working_events.last().map_or(1, |e| e.seq + 1);
+
+        let mut all_out_events: Vec<LearnerEventPayload> = Vec::new();
+        let mut newly_committed_ids: Vec<Uuid> = Vec::new();
+        let mut action_results: Vec<Value> = Vec::with_capacity(actions.len());
+        let mut any_completed = false;
+
+        let append_step_events = |step_events: Vec<LearnerEventPayload>,
+                                  req_id: Uuid,
+                                  working_events: &mut Vec<StoredEvent>,
+                                  working_snap: &mut CachedReplaySnapshot,
+                                  working_projection: &mut ProfileProjection,
+                                  all_out_events: &mut Vec<LearnerEventPayload>,
+                                  synthetic_seq: &mut u64| {
+            for payload in step_events {
+                let stored = StoredEvent {
+                    seq: *synthetic_seq,
+                    profile_id: working_projection.profile_id.clone(),
+                    session_id: session_id.to_owned(),
+                    session_rev: next_session_rev,
+                    request_id: req_id,
+                    server_timestamp_ms,
+                    content_edition: edition_str.clone(),
+                    payload: payload.clone(),
+                };
+                *synthetic_seq = synthetic_seq.saturating_add(1);
+                working_projection.apply_event(&stored);
+                self.apply_events_to_snapshot(working_snap, std::slice::from_ref(&stored));
+                working_events.push(stored);
+                all_out_events.push(payload);
+            }
+        };
+
+        for action in actions {
+            let kind = FlushActionKind::parse(&action.method).ok_or_else(|| {
+                EngineError::InvalidInput(format!(
+                    "unsupported flush action method '{}'",
+                    action.method
+                ))
+            })?;
+
+            let already_committed = working_snap
+                .committed_action_ids_by_session
+                .get(session_id)
+                .is_some_and(|q| q.contains(&action.action_request_id))
+                || newly_committed_ids.contains(&action.action_request_id);
+            if already_committed {
+                action_results.push(json!({
+                    "action_request_id": action.action_request_id,
+                    "batch_id": action.batch_id,
+                    "card_idx": action.card_idx,
+                    "prompt_id": action.prompt_id,
+                    "method": action.method,
+                    "skipped_duplicate": true,
+                    "status": "already_committed",
+                    "accepted": false,
+                    "completed": false,
+                }));
+                continue;
+            }
+
+            let bound_card = working_snap
+                .issued_batches_by_session
+                .get(session_id)
+                .and_then(|queue| queue.iter().find(|b| b.batch_id == action.batch_id))
+                .and_then(|batch| batch.cards.iter().find(|c| c.card_idx == action.card_idx))
+                .filter(|card| card.prompt_id == action.prompt_id)
+                .cloned()
+                .ok_or_else(|| {
+                    EngineError::InvalidInput(format!(
+                        "stale or mismatched batch coordinate ({}, {}, {})",
+                        action.batch_id, action.card_idx, action.prompt_id
+                    ))
+                })?;
+
+            let deal_bound_card = |working_events: &mut Vec<StoredEvent>,
+                                   working_snap: &mut CachedReplaySnapshot,
+                                   working_projection: &mut ProfileProjection,
+                                   all_out_events: &mut Vec<LearnerEventPayload>,
+                                   session_exists: &mut bool,
+                                   synthetic_seq: &mut u64|
+             -> Result<(), EngineError> {
+                let mut deal_events = Vec::new();
+                if !*session_exists {
+                    deal_events.push(LearnerEventPayload::SessionStarted {
+                        session_id: session_id.to_owned(),
+                        content_edition: edition_str.clone(),
+                    });
+                    *session_exists = true;
+                }
+                if bound_card.is_vocab {
+                    let vid = VocabItemId::new(&bound_card.prompt_id).map_err(|_| {
+                        EngineError::InvalidInput("invalid bound vocab_item_id".to_owned())
+                    })?;
+                    let spec = self.vocab_catalog.find(&vid).ok_or_else(|| {
+                        EngineError::InvalidInput("bound vocab item unavailable".to_owned())
+                    })?;
+                    let vocab_state = replay_vocab_state_with_catalog(
+                        working_events,
+                        session_id,
+                        Some(&self.vocab_catalog),
+                    );
+                    let effective_mode = self.effective_activity_mode(&vocab_state);
+                    let out = handle_vocab_next_spec(
+                        spec,
+                        &edition_str,
+                        session_id,
+                        true,
+                        SessionMode::Practice,
+                        effective_mode,
+                        &vocab_state,
+                        next_session_rev,
+                        bound_card.deal_mode.as_deref(),
+                        bound_card.optional_practice,
+                        bound_card.srs_update_eligible,
+                        bound_card.selection_reason.as_deref(),
+                        bound_card.consolidation_reason.as_deref(),
+                    );
+                    deal_events.extend(out.events);
+                } else {
+                    let prompt_id = &bound_card.prompt_id;
+                    let spec = self.prompt_spec(prompt_id).ok_or_else(|| {
+                        EngineError::InvalidInput("bound prompt unavailable".to_owned())
+                    })?;
+                    let target_lp_ids = self
+                        .lattices
+                        .get(prompt_id)
+                        .map(|(lat, _)| {
+                            lat.all_target_lps()
+                                .into_iter()
+                                .map(|lp| lp.0)
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
+                    deal_events.push(LearnerEventPayload::PromptAssigned {
+                        session_id: session_id.to_owned(),
+                        prompt_id: prompt_id.clone(),
+                        target_lp_ids,
+                        is_symbolic_fixture: is_symbolic,
+                    });
+                    let parsed_deal_mode =
+                        bound_card.deal_mode.as_deref().and_then(DealMode::parse);
+                    if self.pack_meta.contains_key(prompt_id)
+                        && let Some(ref sha256) = self.pack_sha256
+                        && let Some(dm) = parsed_deal_mode
+                    {
+                        deal_events.push(LearnerEventPayload::PreviewCommand {
+                            session_id: session_id.to_owned(),
+                            pack_sha256: sha256.clone(),
+                            action: CORE_DEAL_ACTION.to_owned(),
+                            argument: Some(dm.as_str().to_owned()),
+                        });
+                    }
+                    let sel_meta = SelectionMetaRecord {
+                        reason: bound_card
+                            .selection_reason
+                            .as_deref()
+                            .map(SelectionReason::parse)
+                            .unwrap_or(SelectionReason::None),
+                        early_consolidation_reason: bound_card
+                            .consolidation_reason
+                            .as_deref()
+                            .and_then(parse_consolidation_reason),
+                        deal_mode: self
+                            .pack_meta
+                            .contains_key(prompt_id)
+                            .then_some(parsed_deal_mode)
+                            .flatten(),
+                        srs_update_eligible: bound_card.srs_update_eligible,
+                        stop_cue: bound_card.stop_cue,
+                        reteach: bound_card.reteach,
+                    };
+                    if let Some(encoded_meta) = sel_meta.encode() {
+                        deal_events.push(LearnerEventPayload::PreviewCommand {
+                            session_id: session_id.to_owned(),
+                            pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                            action: CORE_SELECTION_META_ACTION.to_owned(),
+                            argument: Some(encoded_meta),
+                        });
+                    }
+                }
+                append_step_events(
+                    deal_events,
+                    action.action_request_id,
+                    working_events,
+                    working_snap,
+                    working_projection,
+                    all_out_events,
+                    synthetic_seq,
+                );
+                Ok(())
+            };
+
+            let sub_cmd = match kind {
+                FlushActionKind::AttemptSubmit
+                | FlushActionKind::SessionHint
+                | FlushActionKind::SessionGiveUp => {
+                    let is_active_bound = if bound_card.is_vocab {
+                        replay_vocab_state_with_catalog(
+                            &working_events,
+                            session_id,
+                            Some(&self.vocab_catalog),
+                        )
+                        .active
+                        .is_some_and(|av| av.vocab_item_id == bound_card.prompt_id)
+                    } else {
+                        let vocab_state = replay_vocab_state_with_catalog(
+                            &working_events,
+                            session_id,
+                            Some(&self.vocab_catalog),
+                        );
+                        !vocab_state.last_deal_was_vocab
+                            && self
+                                .replay_session(&working_events, session_id)
+                                .active
+                                .is_some_and(|a| a.prompt_id == bound_card.prompt_id)
+                    };
+                    if !is_active_bound {
+                        deal_bound_card(
+                            &mut working_events,
+                            &mut working_snap,
+                            &mut working_projection,
+                            &mut all_out_events,
+                            &mut session_exists,
+                            &mut synthetic_seq,
+                        )?;
+                    }
+                    match kind {
+                        FlushActionKind::AttemptSubmit => EngineCommand::AttemptSubmit {
+                            session_id: session_id.to_owned(),
+                            input: action.input.clone(),
+                        },
+                        FlushActionKind::SessionHint => EngineCommand::SessionHint {
+                            session_id: session_id.to_owned(),
+                        },
+                        FlushActionKind::SessionGiveUp => EngineCommand::SessionGiveUp {
+                            session_id: session_id.to_owned(),
+                        },
+                        FlushActionKind::FeedbackSubmit => unreachable!(),
+                    }
+                }
+                FlushActionKind::FeedbackSubmit => {
+                    let fb_kind = action.kind.ok_or_else(|| {
+                        EngineError::InvalidInput("feedback.submit action requires kind".to_owned())
+                    })?;
+                    let (turn_id, prompt_id) = if bound_card.is_vocab {
+                        let vocab_state = replay_vocab_state_with_catalog(
+                            &working_events,
+                            session_id,
+                            Some(&self.vocab_catalog),
+                        );
+                        if let Some(av) = vocab_state
+                            .active
+                            .as_ref()
+                            .filter(|av| av.vocab_item_id == bound_card.prompt_id)
+                        {
+                            (Some(av.turn_id.clone()), None)
+                        } else if vocab_state
+                            .turns
+                            .values()
+                            .any(|(vid, closed)| *closed && vid == &bound_card.prompt_id)
+                        {
+                            (None, Some(bound_card.prompt_id.clone()))
+                        } else {
+                            deal_bound_card(
+                                &mut working_events,
+                                &mut working_snap,
+                                &mut working_projection,
+                                &mut all_out_events,
+                                &mut session_exists,
+                                &mut synthetic_seq,
+                            )?;
+                            let after_vocab = replay_vocab_state_with_catalog(
+                                &working_events,
+                                session_id,
+                                Some(&self.vocab_catalog),
+                            );
+                            let tid = after_vocab.active.map(|av| av.turn_id).ok_or_else(|| {
+                                EngineError::InvalidInput(
+                                    "failed to activate bound vocab card".to_owned(),
+                                )
+                            })?;
+                            (Some(tid), None)
+                        }
+                    } else {
+                        let replayed = self.replay_session(&working_events, session_id);
+                        if let Some(active) = replayed
+                            .active
+                            .as_ref()
+                            .filter(|a| a.prompt_id == bound_card.prompt_id)
+                        {
+                            (Some(active.turn_id.clone()), None)
+                        } else if let Some(closed_tid) = replayed
+                            .turns
+                            .iter()
+                            .rev()
+                            .find(|(_, (pid, closed))| *closed && pid == &bound_card.prompt_id)
+                            .map(|(tid, _)| tid.clone())
+                        {
+                            (Some(closed_tid), None)
+                        } else {
+                            deal_bound_card(
+                                &mut working_events,
+                                &mut working_snap,
+                                &mut working_projection,
+                                &mut all_out_events,
+                                &mut session_exists,
+                                &mut synthetic_seq,
+                            )?;
+                            let after_replayed = self.replay_session(&working_events, session_id);
+                            let tid =
+                                after_replayed.active.map(|a| a.turn_id).ok_or_else(|| {
+                                    EngineError::InvalidInput(
+                                        "failed to activate bound sentence card".to_owned(),
+                                    )
+                                })?;
+                            (Some(tid), None)
+                        }
+                    };
+                    EngineCommand::FeedbackSubmit {
+                        session_id: session_id.to_owned(),
+                        turn_id,
+                        prompt_id,
+                        kind: fb_kind,
+                        note: action.note.clone(),
+                    }
+                }
+            };
+
+            let step_out = self.evaluate_inner_with_cache(
+                &working_projection,
+                &working_events,
+                action.action_request_id,
+                &sub_cmd,
+                next_session_rev,
+                server_timestamp_ms,
+                false,
+            )?;
+            let step_completed = step_out
+                .view
+                .get("completed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let step_accepted = step_out
+                .view
+                .get("accepted")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let step_given_up = step_out
+                .view
+                .get("given_up")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let step_abstained = step_out
+                .view
+                .get("abstained")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let step_status = step_out.view.get("status").cloned().unwrap_or(Value::Null);
+            let step_feedback_code = step_out
+                .view
+                .get("feedback_code")
+                .cloned()
+                .unwrap_or(Value::Null);
+            let step_score_delta = step_out
+                .view
+                .get("score_delta")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            if step_completed {
+                any_completed = true;
+            }
+
+            append_step_events(
+                step_out.events,
+                action.action_request_id,
+                &mut working_events,
+                &mut working_snap,
+                &mut working_projection,
+                &mut all_out_events,
+                &mut synthetic_seq,
+            );
+            newly_committed_ids.push(action.action_request_id);
+
+            action_results.push(json!({
+                "action_request_id": action.action_request_id,
+                "batch_id": action.batch_id,
+                "card_idx": action.card_idx,
+                "prompt_id": action.prompt_id,
+                "method": action.method,
+                "skipped_duplicate": false,
+                "accepted": step_accepted,
+                "completed": step_completed,
+                "given_up": step_given_up,
+                "abstained": step_abstained,
+                "status": step_status,
+                "feedback_code": step_feedback_code,
+                "score_delta": step_score_delta,
+                "view": step_out.view,
+            }));
+        }
+
+        // Record committed action_request_ids (or an empty ack if every action was already committed)
+        // so `kg-store::commit_command` always receives >= 1 domain event and crash-recovery
+        // replays deduplicate cleanly.
+        let ack_payload = FlushActionAckRecord {
+            action_request_ids: newly_committed_ids,
+        };
+        all_out_events.push(LearnerEventPayload::PreviewCommand {
+            session_id: session_id.to_owned(),
+            pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+            action: CORE_FLUSH_ACTION_ACK.to_owned(),
+            argument: serde_json::to_string(&ack_payload).ok(),
+        });
+
+        let after_level = self
+            .compute_level_breakdown_for_snapshot(&working_snap)
+            .progress;
+        let pacing = self.build_pacing_json_for_session(
+            &working_snap,
+            Some(session_id),
+            SessionMode::Practice,
+            false,
+            None,
+            server_timestamp_ms,
+        );
+        let mut view = json!({
+            "session_id": session_id,
+            "session_rev": next_session_rev,
+            "score": working_snap.total_score,
+            "high_water_level": after_level.high_water_level,
+            "pacing": pacing,
+            "action_results": action_results,
+        });
+        Self::attach_level_transition_fields(&mut view, &before_level, &after_level, any_completed);
+
+        Ok(EngineOutput {
+            content_edition: edition_str,
+            events: all_out_events,
+            view,
+        })
     }
 
     fn resume_inner(
@@ -7234,6 +8556,11 @@ impl CoreSessionEngine {
                     None,
                     server_timestamp_ms,
                 );
+                let recent_action_request_ids: Vec<Uuid> = snap
+                    .committed_action_ids_by_session
+                    .get(session_id)
+                    .map(|q| q.iter().copied().collect())
+                    .unwrap_or_default();
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
@@ -7245,6 +8572,7 @@ impl CoreSessionEngine {
                     "given_up_count": sess.given_up_count,
                     "score": snap.total_score,
                     "pacing": pacing,
+                    "recent_action_request_ids": recent_action_request_ids,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -7301,6 +8629,11 @@ impl CoreSessionEngine {
                     None,
                     server_timestamp_ms,
                 );
+                let recent_action_request_ids: Vec<Uuid> = snap
+                    .committed_action_ids_by_session
+                    .get(session_id)
+                    .map(|q| q.iter().copied().collect())
+                    .unwrap_or_default();
                 let mut view = json!({
                     "session_id": session_id,
                     "session_rev": current_session_rev,
@@ -7316,6 +8649,7 @@ impl CoreSessionEngine {
                     "given_up_count": 0,
                     "score": snap.total_score,
                     "pacing": pacing,
+                    "recent_action_request_ids": recent_action_request_ids,
                     "symbolic_fixture": is_symbolic,
                     "rubric_points": 0,
                 });
@@ -7736,6 +9070,49 @@ impl SessionEngine for CoreSessionEngine {
             current_session_rev,
             server_timestamp_ms,
         )
+    }
+
+    fn build_resume_view_with_capabilities(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+        server_timestamp_ms: i64,
+        client_capabilities: Option<&ClientCapabilities>,
+        strict_server: bool,
+    ) -> Value {
+        let mut view = self.resume_inner(
+            projection,
+            events,
+            session_id,
+            current_session_rev,
+            server_timestamp_ms,
+        );
+        let snap = self.replay_snapshot(events);
+        let placement_active = snap
+            .placement
+            .active_run_by_session
+            .contains_key(session_id);
+        let batch_capable = !strict_server && !placement_active;
+        let effective_mode = match client_capabilities {
+            Some(caps)
+                if batch_capable
+                    && caps.client_grading == Some(ClientGradingMode::WasmBatch)
+                    && caps.wasm_abi.as_deref() == Some("v1") =>
+            {
+                ClientGradingMode::WasmBatch
+            }
+            _ => ClientGradingMode::StrictServer,
+        };
+        if let Some(map) = view.as_object_mut() {
+            map.insert("client_grading".to_owned(), json!(effective_mode));
+            map.insert("batch_capable".to_owned(), json!(batch_capable));
+            if effective_mode == ClientGradingMode::WasmBatch {
+                map.insert("wasm_abi".to_owned(), json!("v1"));
+            }
+        }
+        view
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {

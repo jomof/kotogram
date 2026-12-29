@@ -68,8 +68,9 @@ fn run_rpc_with_pack(args: rpc_cmd::RpcArgs, pack_path: &Path) -> Result<(), &'s
     let auth = AuthContext::new(profile_id);
     let stdin = io::stdin();
     let stdout = io::stdout();
-    let dispatcher =
-        RpcDispatcher::new(store, engine, SystemClock).with_admin_inspector(admin_inspector);
+    let dispatcher = RpcDispatcher::new(store, engine, SystemClock)
+        .with_admin_inspector(admin_inspector)
+        .with_strict_server(args.strict_server);
     serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         .map_err(|_| "stdio transport I/O error")
 }

@@ -16,8 +16,9 @@ use kg_rpc::{
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
     METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
     METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
-    METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME,
-    METHOD_SESSION_SET_MODE, RpcDispatcher, SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
+    METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
+    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, RpcDispatcher,
+    SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
 };
 use kg_store::{
     Checkpoint, CommitInput, CommitOutcome, EventStore, ProfileExport, ProfileProjection,
@@ -168,6 +169,25 @@ fn valid_params_for(method: &str, request_id: Uuid, session_rev: u64, session_id
             "session_rev": session_rev,
             "session_id": session_id,
             "delta": 5
+        }),
+        METHOD_SESSION_PREFETCH_BATCH => json!({
+            "request_id": request_id,
+            "session_rev": session_rev,
+            "session_id": session_id,
+            "count": 4
+        }),
+        METHOD_SESSION_FLUSH_BATCH => json!({
+            "request_id": request_id,
+            "session_rev": session_rev,
+            "session_id": session_id,
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": "batch_0001",
+                "card_idx": 0,
+                "prompt_id": "sym_prompt_001",
+                "method": "attempt.submit",
+                "input": "tok_a"
+            }]
         }),
         other => panic!("unexpected method {other}"),
     }

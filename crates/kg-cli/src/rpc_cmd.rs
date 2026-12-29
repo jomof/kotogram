@@ -25,6 +25,10 @@ pub struct RpcArgs {
     /// Opt in to internal `admin.srs_inspector` stdio RPC (fail-closed by default).
     #[arg(long)]
     pub enable_admin_inspector: bool,
+
+    /// Disable `wasm_batch` client grading/batching and enforce `strict_server` mode.
+    #[arg(long)]
+    pub strict_server: bool,
 }
 
 pub fn admin_inspector_opt_in(flag: bool) -> bool {
@@ -52,12 +56,14 @@ pub fn run(args: RpcArgs) -> Result<(), &'static str> {
     match args.engine {
         EngineKind::Core => {
             let dispatcher = RpcDispatcher::new(store, CoreSessionEngine::default(), SystemClock)
-                .with_admin_inspector(admin_inspector);
+                .with_admin_inspector(admin_inspector)
+                .with_strict_server(args.strict_server);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
         EngineKind::Symbolic => {
             let dispatcher = RpcDispatcher::new(store, SymbolicFixtureEngine, SystemClock)
-                .with_admin_inspector(admin_inspector);
+                .with_admin_inspector(admin_inspector)
+                .with_strict_server(args.strict_server);
             serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
         }
     }

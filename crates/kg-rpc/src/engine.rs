@@ -16,7 +16,9 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::protocol::{FeedbackKind, SessionMode};
+use crate::protocol::{
+    ClientCapabilities, ClientGradingMode, FeedbackKind, FlushBatchAction, SessionMode,
+};
 use crate::vocab_rpc::{
     build_pre_close_vocab_prompt_json, handle_set_activity_mode, handle_vocab_feedback,
     handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next,
@@ -115,6 +117,15 @@ pub enum EngineCommand {
     PlacementExit {
         session_id: String,
     },
+    SessionPrefetchBatch {
+        session_id: String,
+        count: u32,
+        after_batch_id: Option<String>,
+    },
+    SessionFlushBatch {
+        session_id: String,
+        actions: Vec<FlushBatchAction>,
+    },
 }
 
 /// Deterministic reducer output: events to commit + client-safe view payload.
@@ -180,6 +191,35 @@ pub trait SessionEngine: Send + Sync {
         _server_timestamp_ms: i64,
     ) -> Value {
         self.build_resume_view_with_events(projection, events, session_id, current_session_rev)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_resume_view_with_capabilities(
+        &self,
+        projection: &ProfileProjection,
+        events: &[StoredEvent],
+        session_id: &str,
+        current_session_rev: u64,
+        server_timestamp_ms: i64,
+        client_capabilities: Option<&ClientCapabilities>,
+        strict_server: bool,
+    ) -> Value {
+        let _ = (client_capabilities, strict_server);
+        let mut view = self.build_resume_view_with_events_at(
+            projection,
+            events,
+            session_id,
+            current_session_rev,
+            server_timestamp_ms,
+        );
+        if let Some(map) = view.as_object_mut() {
+            map.insert(
+                "client_grading".to_owned(),
+                json!(ClientGradingMode::StrictServer),
+            );
+            map.insert("batch_capable".to_owned(), json!(false));
+        }
+        view
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value;
@@ -726,6 +766,10 @@ impl SymbolicFixtureEngine {
             | EngineCommand::PlacementDismissOffer { .. }
             | EngineCommand::PlacementExit { .. } => Err(EngineError::InvalidInput(
                 "adaptive placement requires CoreSessionEngine".to_owned(),
+            )),
+            EngineCommand::SessionPrefetchBatch { .. }
+            | EngineCommand::SessionFlushBatch { .. } => Err(EngineError::InvalidInput(
+                "wasm_batch requires CoreSessionEngine".to_owned(),
             )),
             EngineCommand::SessionSetActivityMode {
                 session_id,
