@@ -7954,6 +7954,11 @@ impl CoreSessionEngine {
             prev_stop_cue = stop_cue;
         }
 
+        let early_consolidation = issued_cards.first().is_some_and(|card| {
+            card.stop_cue
+                || card.selection_reason.as_deref()
+                    == Some(SelectionReason::EarlyConsolidation.as_str())
+        });
         let issued_batch = IssuedPrefetchBatch {
             batch_id: batch_id.clone(),
             base_session_rev: next_session_rev,
@@ -7978,7 +7983,7 @@ impl CoreSessionEngine {
             &snap,
             Some(session_id),
             SessionMode::Practice,
-            false,
+            early_consolidation,
             None,
             server_timestamp_ms,
         );
@@ -8000,6 +8005,72 @@ impl CoreSessionEngine {
             events: out_events,
             view,
         })
+    }
+
+    fn is_session_in_early_consolidation(
+        &self,
+        snap: &CachedReplaySnapshot,
+        events: &[StoredEvent],
+        session_id: &str,
+        server_timestamp_ms: i64,
+    ) -> bool {
+        if snap
+            .placement
+            .active_run_by_session
+            .contains_key(session_id)
+        {
+            return false;
+        }
+        if let Some(deal) = snap.active_deal_by_session.get(session_id) {
+            return deal.stop_cue || deal.action == SelectionReason::EarlyConsolidation;
+        }
+        let vocab_state =
+            replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+        let effective_mode = self.effective_activity_mode(&vocab_state);
+        match self.select_vocab_for_session_next(
+            snap,
+            SessionMode::Practice,
+            effective_mode,
+            &vocab_state,
+            server_timestamp_ms,
+        ) {
+            Ok(VocabDealChoice::Vocab {
+                selection_reason,
+                optional_practice,
+                ..
+            }) => optional_practice || selection_reason == SelectionReason::EarlyConsolidation,
+            Ok(VocabDealChoice::NoApprovedVocab) | Err(_) => false,
+            Ok(VocabDealChoice::Sentence) => {
+                if self.catalog().is_empty() {
+                    return false;
+                }
+                if self.is_pack_backed() {
+                    matches!(
+                        self.select_next_pack_prompt(
+                            snap,
+                            SessionMode::Practice,
+                            server_timestamp_ms
+                        ),
+                        Ok(Some(choice))
+                            if choice.stop_cue
+                                || choice.reason == SelectionReason::EarlyConsolidation
+                    )
+                } else {
+                    let replayed = self.replay_session(events, session_id);
+                    matches!(
+                        self.select_next_prompt_index(
+                            snap,
+                            &replayed,
+                            SessionMode::Practice,
+                            server_timestamp_ms
+                        ),
+                        Ok(choice)
+                            if choice.stop_cue
+                                || choice.reason == SelectionReason::EarlyConsolidation
+                    )
+                }
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -8490,11 +8561,17 @@ impl CoreSessionEngine {
         let after_level = self
             .compute_level_breakdown_for_snapshot(&working_snap)
             .progress;
+        let early_consolidation = self.is_session_in_early_consolidation(
+            &working_snap,
+            &working_events,
+            session_id,
+            server_timestamp_ms,
+        );
         let pacing = self.build_pacing_json_for_session(
             &working_snap,
             Some(session_id),
             SessionMode::Practice,
-            false,
+            early_consolidation,
             None,
             server_timestamp_ms,
         );

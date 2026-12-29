@@ -2251,7 +2251,7 @@ rl.on('line', (line) => {
         this.hidden = false;
         this.disabled = false;
         this.value = '';
-        this.textContent = '';
+        this._text = '';
         this.className = '';
         this.tabIndex = 0;
         this.max = 0;
@@ -2263,6 +2263,15 @@ rl.on('line', (line) => {
           remove: () => {},
           contains: () => false,
         };
+      }
+      get textContent() {
+        return this.children.length > 0
+          ? this.children.map((c) => c.textContent ?? '').join('')
+          : this._text;
+      }
+      set textContent(v) {
+        this._text = String(v ?? '');
+        this.children = [];
       }
       attachShadow() {
         this.shadowRoot = new MockEl('#shadow');
@@ -2305,6 +2314,7 @@ rl.on('line', (line) => {
         }
       }
       replaceChildren(...kids) {
+        this._text = '';
         this.children = [];
         this.append(...kids);
       }
@@ -2438,6 +2448,8 @@ rl.on('line', (line) => {
     // Part A (Bug #1): No duplicate concurrent session.prefetch_batch when finishing card N-1
     // while card N-2's background #prefetchNextBatch is still in flight.
     const kg1 = new KgPlay();
+    let kg2 = null;
+    try {
     kg1.isConnected = true;
     kg1.wasmBridge = {
       abi: 'v1',
@@ -2631,7 +2643,7 @@ rl.on('line', (line) => {
 
     // Part B (Bug #2): Offline flush error schedules exponential backoff AFTER #activeFlushPromise clears
     // and auto-drains from data-sync="offline" to "synced" once transport recovers.
-    const kg2 = new KgPlay();
+    kg2 = new KgPlay();
     kg2.isConnected = true;
     kg2.wasmBridge = kg1.wasmBridge;
     let flushShouldFail = true;
@@ -2695,7 +2707,12 @@ rl.on('line', (line) => {
     }
     await waitTicks(50);
     const syncEl = kg2.shadowRoot.querySelector('.sync-status');
+    const syncSr = syncEl.querySelector('.sr');
     assert.equal(syncEl.dataset.sync, 'offline', 'failed flush must enter offline sync state');
+    assert.equal(
+      syncSr.textContent,
+      'Your answers are kept here while this page stays open. They will be saved when the connection returns.'
+    );
 
     // Recover transport without reload/interaction; the scheduled 500ms backoff retry must flush it!
     flushShouldFail = false;
@@ -2705,5 +2722,14 @@ rl.on('line', (line) => {
       'synced',
       'Bug #2: backoff retry timer must auto-drain outbox back to synced'
     );
+    assert.equal(
+      syncSr.textContent,
+      'Your answers are saved.',
+      'Bug #5: reconnect drain must preserve "Your answers are saved." on syncSr'
+    );
+    } finally {
+      kg1?.disconnectedCallback?.();
+      kg2?.disconnectedCallback?.();
+    }
   });
 });

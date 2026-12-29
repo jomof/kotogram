@@ -11,9 +11,9 @@ use kg_rpc::{
     AuthContext, Clock, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_SESSION_REV_CONFLICT,
     FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, LiveCorpusOutcome,
     LiveCorpusRequest, LiveCorpusSelector, METHOD_ADMIN_SRS_INSPECTOR, METHOD_PLACEMENT_START,
-    METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_NEXT,
-    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
-    PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
+    METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH,
+    METHOD_SESSION_NEXT, METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME,
+    METHOD_SESSION_SET_MODE, PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
 };
 use kg_schedule::{HybridOverflowConfig, SelectorConfig};
 use kg_store::RedbEventStore;
@@ -2106,4 +2106,545 @@ fn idempotent_retry_survives_beyond_64_actions_within_16_batch_window() {
     .error
     .expect("fresh action_request_id on batch_0001 card 0 must be rejected");
     assert_eq!(fresh_err.code, ERR_INVALID_PARAMS);
+}
+
+#[test]
+fn prefetch_and_flush_batch_report_early_consolidation_matching_strict_server() {
+    let tmp = TempDir::new().unwrap();
+    let bytes = build_d19_pack(7, true);
+    let ts = 1_700_000_000_000;
+    let auth = AuthContext::new("learner-ec-parity");
+
+    let answer_for_sentence = |pid: &str| match pid {
+        "st:d19.item1/intro" => "kaku_a",
+        "st:d19.item2/intro" => "kaku_i",
+        "st:d19.item3/intro" => "kaku_u",
+        "st:d19.item4/intro" => "kaku_e",
+        "st:d19.item5/intro" => "kaku_o",
+        "st:d19.item6/intro" => "kaku_ka",
+        "st:d19.item7/intro" => "kaku_ki",
+        other => panic!("unexpected prompt_id {other}"),
+    };
+
+    let make_disp = |db_name: &str, strict: bool| {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(romaji_converter)
+            .with_selector_config(SelectorConfig {
+                hybrid_overflow: HybridOverflowConfig::disabled(),
+                ..SelectorConfig::default()
+            });
+        RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join(db_name)).unwrap(),
+            engine,
+            FixedClock::new(ts),
+        )
+        .with_strict_server(strict)
+    };
+
+    // 1. wasm_batch: introduce 5 LPs to reach daily_new_cap=5, then verify flush_batch,
+    //    prefetch_batch, and incomplete-card flush_batch all report early_consolidation=true.
+    let d_batch = make_disp("ec_batch.redb", false);
+    let mut rev = 0u64;
+    let set_mode = rpc(
+        &d_batch,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+    assert!(set_mode.error.is_none());
+    rev += 1;
+
+    let b1 = rpc(
+        &d_batch,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    rev = b1["session_rev"].as_u64().unwrap();
+    assert_eq!(b1["pacing"]["early_consolidation"], false);
+    assert_eq!(b1["pacing"]["daily_new_cap_reached"], false);
+
+    let b1_id = b1["batch_id"].as_str().unwrap().to_owned();
+    let b1_cards = b1["cards"].as_array().unwrap();
+    assert_eq!(b1_cards.len(), 3);
+    let b1_actions: Vec<Value> = b1_cards
+        .iter()
+        .enumerate()
+        .map(|(idx, c)| {
+            let pid = c["prompt_id"].as_str().unwrap();
+            json!({
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b1_id,
+                "card_idx": idx,
+                "prompt_id": pid,
+                "method": "attempt.submit",
+                "input": answer_for_sentence(pid)
+            })
+        })
+        .collect();
+    let f0 = rpc(
+        &d_batch,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": b1_actions
+        }),
+    )
+    .result
+    .unwrap();
+    rev = f0["session_rev"].as_u64().unwrap();
+    assert_eq!(f0["pacing"]["early_consolidation"], false);
+    assert_eq!(f0["pacing"]["daily_new_cap_reached"], false);
+
+    let b1b = rpc(
+        &d_batch,
+        &auth,
+        4,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "count": 4,
+            "after_batch_id": b1_id
+        }),
+    )
+    .result
+    .unwrap();
+    rev = b1b["session_rev"].as_u64().unwrap();
+    assert_eq!(b1b["pacing"]["early_consolidation"], false);
+    assert_eq!(b1b["pacing"]["daily_new_cap_reached"], false);
+    let b1b_id = b1b["batch_id"].as_str().unwrap().to_owned();
+    let b1b_cards = b1b["cards"].as_array().unwrap();
+    assert_eq!(b1b_cards.len(), 2);
+    let b1b_actions: Vec<Value> = b1b_cards
+        .iter()
+        .enumerate()
+        .map(|(idx, c)| {
+            let pid = c["prompt_id"].as_str().unwrap();
+            json!({
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b1b_id,
+                "card_idx": idx,
+                "prompt_id": pid,
+                "method": "attempt.submit",
+                "input": answer_for_sentence(pid)
+            })
+        })
+        .collect();
+    let f1 = rpc(
+        &d_batch,
+        &auth,
+        5,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": b1b_actions
+        }),
+    )
+    .result
+    .unwrap();
+    rev = f1["session_rev"].as_u64().unwrap();
+    assert_eq!(f1["pacing"]["new_introduced_today"], 5);
+    assert_eq!(f1["pacing"]["daily_new_cap"], 5);
+    assert_eq!(f1["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(f1["pacing"]["early_consolidation"], true);
+
+    let b2_ec = rpc(
+        &d_batch,
+        &auth,
+        6,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "count": 4,
+            "after_batch_id": b1b_id
+        }),
+    )
+    .result
+    .unwrap();
+    rev = b2_ec["session_rev"].as_u64().unwrap();
+    assert_eq!(b2_ec["pacing"]["new_introduced_today"], 5);
+    assert_eq!(b2_ec["pacing"]["daily_new_cap"], 5);
+    assert_eq!(b2_ec["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(b2_ec["pacing"]["early_consolidation"], true);
+
+    let b2_id = b2_ec["batch_id"].as_str().unwrap().to_owned();
+    let b2_c0 = &b2_ec["cards"].as_array().unwrap()[0];
+    assert_eq!(b2_c0["stop_cue"], true);
+    let b2_pid = b2_c0["prompt_id"].as_str().unwrap();
+    let f2_hint = rpc(
+        &d_batch,
+        &auth,
+        5,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b2_id,
+                "card_idx": 0,
+                "prompt_id": b2_pid,
+                "method": "session.hint"
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    rev = f2_hint["session_rev"].as_u64().unwrap();
+    assert_eq!(f2_hint["pacing"]["early_consolidation"], true);
+    assert_eq!(f2_hint["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(f2_hint["pacing"]["daily_new_cap"], 5);
+
+    // 2. Compare directly against strict_server session.next & session.resume after 5 completions.
+    let d_strict = make_disp("ec_strict.redb", true);
+    let mut s_rev = 0u64;
+    let mut s_id = 1u64;
+    rpc(
+        &d_strict,
+        &auth,
+        s_id,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": s_rev,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+    s_rev += 1;
+    s_id += 1;
+    for _ in 0..5 {
+        let n = rpc(
+            &d_strict,
+            &auth,
+            s_id,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": s_rev,
+                "session_id": "s1"
+            }),
+        )
+        .result
+        .unwrap();
+        s_rev = n["session_rev"].as_u64().unwrap();
+        s_id += 1;
+        let prompt_label = n["prompt"]["prompt"].as_str().unwrap();
+        let inp = match prompt_label {
+            "Prompt 1" => "kaku_a",
+            "Prompt 2" => "kaku_i",
+            "Prompt 3" => "kaku_u",
+            "Prompt 4" => "kaku_e",
+            "Prompt 5" => "kaku_o",
+            "Prompt 6" => "kaku_ka",
+            "Prompt 7" => "kaku_ki",
+            other => panic!("unexpected prompt label {other}"),
+        };
+        let sub = rpc(
+            &d_strict,
+            &auth,
+            s_id,
+            "attempt.submit",
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": s_rev,
+                "session_id": "s1",
+                "input": inp
+            }),
+        )
+        .result
+        .unwrap();
+        s_rev = sub["session_rev"].as_u64().unwrap();
+        s_id += 1;
+    }
+    let strict_next = rpc(
+        &d_strict,
+        &auth,
+        s_id,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": s_rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    let strict_resume = rpc(
+        &d_strict,
+        &auth,
+        s_id + 1,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    for field in [
+        "early_consolidation",
+        "daily_new_cap_reached",
+        "daily_new_cap",
+        "new_introduced_today",
+    ] {
+        assert_eq!(
+            b2_ec["pacing"][field], strict_next["pacing"][field],
+            "prefetch {field}"
+        );
+        assert_eq!(
+            f1["pacing"][field], strict_next["pacing"][field],
+            "flush complete {field}"
+        );
+        assert_eq!(
+            f2_hint["pacing"][field], strict_resume["pacing"][field],
+            "flush hint {field}"
+        );
+    }
+
+    // 3. Boosting daily_new_cap clears early_consolidation once the active EC card closes
+    //    and in subsequent prefetch & flush calls.
+    let boosted = rpc(
+        &d_batch,
+        &auth,
+        6,
+        METHOD_PROFILE_BOOST_DAILY_NEW,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "delta": 5
+        }),
+    )
+    .result
+    .unwrap();
+    rev = boosted["session_rev"].as_u64().unwrap();
+    assert_eq!(boosted["pacing"]["daily_new_cap"], 10);
+    assert_eq!(boosted["pacing"]["daily_new_cap_reached"], false);
+
+    let f2_close = rpc(
+        &d_batch,
+        &auth,
+        7,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b2_id,
+                "card_idx": 0,
+                "prompt_id": b2_pid,
+                "method": "session.give_up"
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    rev = f2_close["session_rev"].as_u64().unwrap();
+    assert_eq!(f2_close["pacing"]["early_consolidation"], false);
+    assert_eq!(f2_close["pacing"]["daily_new_cap"], 10);
+    assert_eq!(f2_close["pacing"]["daily_new_cap_reached"], false);
+
+    let b3 = rpc(
+        &d_batch,
+        &auth,
+        8,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "count": 2,
+            "after_batch_id": b2_id
+        }),
+    )
+    .result
+    .unwrap();
+    rev = b3["session_rev"].as_u64().unwrap();
+    assert_eq!(b3["pacing"]["early_consolidation"], false);
+    assert_eq!(b3["pacing"]["daily_new_cap"], 10);
+    assert_eq!(b3["pacing"]["daily_new_cap_reached"], false);
+
+    let b3_id = b3["batch_id"].as_str().unwrap().to_owned();
+    let b3_c0_pid = b3["cards"][0]["prompt_id"].as_str().unwrap();
+    let f3 = rpc(
+        &d_batch,
+        &auth,
+        8,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b3_id,
+                "card_idx": 0,
+                "prompt_id": b3_c0_pid,
+                "method": "attempt.submit",
+                "input": answer_for_sentence(b3_c0_pid)
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(f3["pacing"]["early_consolidation"], false);
+    assert_eq!(f3["pacing"]["daily_new_cap"], 10);
+    assert_eq!(f3["pacing"]["daily_new_cap_reached"], false);
+
+    // 4. VocabStandalone mode: reaching cap reports early_consolidation=true in flush & prefetch.
+    let vocab_items: Vec<Value> = ["みず", "たつ", "ねこ", "いぬ", "とり", "やま"]
+        .into_iter()
+        .enumerate()
+        .map(|(idx, word)| {
+            let i = idx + 1;
+            json!({
+                "vocab_item_id": format!("voc:d19.ec{i}"),
+                "lp_id": format!("lp:lex.d19.ec{i}"),
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": format!("word {i}"),
+                "accepted_surfaces": [word],
+                "canonical_display": word,
+                "canonical_reading": word,
+                "accepted_readings": [word],
+                "hint_cues": ["cue"]
+            })
+        })
+        .collect();
+    let v_pack_json = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d19-ec-vocab",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview", "teach": "New", "example": "Example", "practice": "Practice",
+            "so_far": "So far", "more_needed": "More needed", "placed": "Placed",
+            "not_placed": "Not placed", "duplicate": "Duplicate", "bind": "Bind",
+            "register_mismatch": "Register mismatch", "order": "Order", "complete": "Complete",
+            "hint": "Hint", "answer": "Answer", "challenge": "Challenge", "actions": "Actions",
+            "continue": "Continue", "stop": "Stop", "again": "Again", "saved": "Saved", "review": "Review"
+        },
+        "items": [make_sentence_item(1, "あい", "が", None)],
+        "vocab_items": vocab_items
+    });
+    let v_bytes = serde_json::to_vec(&v_pack_json).unwrap();
+    let v_engine = CoreSessionEngine::from_preview_pack_bytes(&v_bytes)
+        .unwrap()
+        .with_selector_config(SelectorConfig {
+            hybrid_overflow: HybridOverflowConfig::disabled(),
+            ..SelectorConfig::default()
+        });
+    let d_voc = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("ec_vocab.redb")).unwrap(),
+        v_engine,
+        FixedClock::new(ts),
+    );
+    rpc(
+        &d_voc,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "sv",
+            "activity_mode": StudyActivityMode::VocabStandalone
+        }),
+    );
+    let vb1 = rpc(
+        &d_voc,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "sv",
+            "count": 5
+        }),
+    )
+    .result
+    .unwrap();
+    let vb1_id = vb1["batch_id"].as_str().unwrap().to_owned();
+    let vb1_actions: Vec<Value> = vb1["cards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .map(|(idx, c)| {
+            json!({
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": vb1_id,
+                "card_idx": idx,
+                "prompt_id": c["prompt_id"],
+                "method": "attempt.submit",
+                "input": c["accepted_answer"]
+            })
+        })
+        .collect();
+    let vf1 = rpc(
+        &d_voc,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": vb1["session_rev"],
+            "session_id": "sv",
+            "actions": vb1_actions
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vf1["pacing"]["new_introduced_today"], 5);
+    assert_eq!(vf1["pacing"]["daily_new_cap"], 5);
+    assert_eq!(vf1["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(vf1["pacing"]["early_consolidation"], true);
+
+    let vb2 = rpc(
+        &d_voc,
+        &auth,
+        4,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": vf1["session_rev"],
+            "session_id": "sv",
+            "count": 4,
+            "after_batch_id": vb1_id
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(vb2["pacing"]["early_consolidation"], true);
+    assert_eq!(vb2["pacing"]["daily_new_cap_reached"], true);
+    assert_eq!(vb2["pacing"]["daily_new_cap"], 5);
 }

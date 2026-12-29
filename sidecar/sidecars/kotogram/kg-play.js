@@ -1935,6 +1935,7 @@ export class KgPlay extends HTMLElement {
   #savingDelayTimer = null;
   #savingVisible = false;
   #wasOffline = false;
+  #syncedSrActive = false;
   #onDocumentKeydown = (event) => this.#handleDocumentKeydown(event);
   #onWindowResize = () => this.#hideTip();
   #onBeforeUnload = (event) => {
@@ -2695,6 +2696,7 @@ export class KgPlay extends HTMLElement {
     this.#prefetchPromise = null;
     this.#savingVisible = false;
     this.#wasOffline = false;
+    this.#syncedSrActive = false;
     this.#phase = 'disconnected';
     this.#score = null;
     this.#scoreDelta = 0;
@@ -3000,6 +3002,7 @@ export class KgPlay extends HTMLElement {
       clearTimeout(this.#savingDelayTimer);
       this.#savingDelayTimer = null;
       this.#savingVisible = false;
+      this.#syncedSrActive = false;
       delete n.sync.dataset.sync;
       n.syncVis.textContent = '';
       this.#renderLive(n.syncSr, 'hidden', () => []);
@@ -3014,6 +3017,7 @@ export class KgPlay extends HTMLElement {
       this.#savingDelayTimer = null;
       this.#savingVisible = false;
       this.#wasOffline = true;
+      this.#syncedSrActive = false;
       displayState = 'offline';
       visText = SYNC_COPY.offline.text;
       srText = this.#outboxMemoryOnly
@@ -3031,9 +3035,12 @@ export class KgPlay extends HTMLElement {
         }, SAVING_LABEL_DELAY_MS);
       }
       if (this.#savingVisible) {
+        this.#syncedSrActive = false;
         displayState = 'saving';
         visText = SYNC_COPY.saving.text;
         srText = SYNC_COPY.saving.accessibleText;
+      } else if (this.#syncedSrActive) {
+        srText = SYNC_COPY.synced.accessibleText;
       }
     } else {
       clearTimeout(this.#savingDelayTimer);
@@ -3041,6 +3048,9 @@ export class KgPlay extends HTMLElement {
       this.#savingVisible = false;
       if (this.#wasOffline) {
         this.#wasOffline = false;
+        this.#syncedSrActive = true;
+      }
+      if (this.#syncedSrActive) {
         srText = SYNC_COPY.synced.accessibleText;
       }
     }
