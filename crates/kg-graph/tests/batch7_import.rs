@@ -718,10 +718,9 @@ fn build_simulated_approved_graph(source: &LpGraph) -> LpGraph {
         prompt.status = ApprovalStatus::Approved;
         prompt.external_scaffolds.clear();
         prompt.required_support.retain(|s| in_graph.contains(s));
-        prompt.scaffolded_support.retain(|s| {
-            prompt.required_support.contains(s)
-                && sim.nodes.get(s).is_some_and(|n| n.is_in_scaffold_pool())
-        });
+        prompt
+            .scaffolded_support
+            .retain(|s| prompt.required_support.contains(s));
         if sim
             .nodes
             .get(&prompt.target_lp)
