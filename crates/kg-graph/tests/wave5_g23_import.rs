@@ -57,9 +57,9 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "c8ab1a6f8fe2ef48c84466aa7c9963a872153ad36757d4f33b61f00e3c7c6d99",
         review_verdicts_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
         review_report_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
-        content_sha256: "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
-        graph_sha256: "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
-        lps_sha256: "557cb5fd61599b13b505e4d969acc7b135160b5c6512af918e7d3c0431d4c059",
+        content_sha256: "7d7b26fa6d8a14a2c8015801a9d6a197c304258a88b17a0d1b64de65ede25d4b",
+        graph_sha256: "dab1456a12cd51fcc54d656739da7aecc285dac86497d6f745d69a9e42be1bb6",
+        lps_sha256: "95c95d7518548a4eab9f4f55e2fa8bf9e278e05e898d7febb36ff0507d925b1d",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "277db6183a701070ea843136c2d2f21b955c88a1e9deed3111b0a2872c30582b",
         lp_count: 31,
@@ -77,9 +77,9 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "93513fc929d1e33cb4964d32fd248f77e8ef9b8e1e7303d976302d57adab1",
         review_verdicts_sha256: "18aa8d7c6856f59c0cf3ce3e5d5280eaac6e75cc14ee4141d93c16befaa66c2b",
         review_report_sha256: "18aa8d7c6856f59c0cf3ce3e5d5280eaac6e75cc14ee4141d93c16befaa66c2b",
-        content_sha256: "81e528d07246649bda0154cbf9461031a2107c923554104ba5f105c4d6d0624d",
+        content_sha256: "8c92b5ba1e000f0afdaa55be0164a1d873435801d3f8f4782ed15fa0aad1342d",
         graph_sha256: "c27b42dfa18ab2196e71e0e872fe8be22ddc431e86942d2285c105019ae2fc28",
-        lps_sha256: "1c047fbe217a361ed99e912f5dc28f8763ebd9bf636ef91392c18dde16a22847",
+        lps_sha256: "928324188f4958eb36b9a0911ed75a3d73d4a8bb8277f1eb4173b646d537e3e7",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "56d3494cd0cc12b3bcee0393d8721920a74564f413af7890832d93ceab4d5910",
         lp_count: 25,
@@ -234,7 +234,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 39);
+    assert_eq!(graph_cache.len(), 44);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -368,7 +368,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
         let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
-        assert_eq!(d_doc["edition"], "unratified");
+        assert_eq!(d_doc["edition"], "v1.0.0");
         assert_eq!(d_doc["staged_content_rubric_eligible"], false);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
@@ -542,7 +542,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "460be16f7623afa8346b46140414be2b786a5d4b9365f69cebcf7e02ed93c8e7"
+        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
     );
 
     // Verify zero CROSSWALK_5 old LP IDs across all 39 packs and presence of all 5 new IDs.
@@ -611,9 +611,9 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             "merged graph missing CROSSWALK_5 target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 1007);
-    assert_eq!(unique_lps.len(), 989);
-    assert_eq!(prompt_owners.len(), 3_988);
+    assert_eq!(raw_lps, 1118);
+    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(prompt_owners.len(), 4_432);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

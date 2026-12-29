@@ -29,9 +29,9 @@ const B16_REVIEW_VERDICTS_SHA256: &str =
     "60e7e738d8aaedfb02c2188286bbcaf5afc85829a97cb66bf4e45aabf69ac829";
 const B16_REVIEW_REPORT_SHA256: &str =
     "57bf226374a49b69163d0f13a62ecdfc0b96b3d4febacfa868338fe018873023";
-const B16_CONTENT_SHA256: &str = "ec05c7efa7871fea5c06618b0d3fce8a58c8571bb72387b9f33b608b2339abef";
-const B16_GRAPH_SHA256: &str = "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037";
-const B16_LPS_SHA256: &str = "45b3c15b5014b7fd679d4c77a882729781ec6a9e345151136e51a82cc5f58699";
+const B16_CONTENT_SHA256: &str = "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f";
+const B16_GRAPH_SHA256: &str = "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb";
+const B16_LPS_SHA256: &str = "61dd9313e26fe6113fe7c6b8fb3e999087327a22624affc43db9dee71671c07a";
 const B16_RULES_SHA256: &str = "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const B16_CROSSWALK_SHA256: &str =
     "0b2062ce79faba886cd208dafa930cd7557141f9d0456919c9e0cf5c401728ab";
@@ -147,7 +147,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 39);
+    assert_eq!(graph_cache.len(), 44);
 
     let b = "batch16";
     let g_path = root.join("data/staged/batch16/lp-graph.json");
@@ -286,7 +286,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
     assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
     assert_eq!(d_doc["batch"], b);
-    assert_eq!(d_doc["edition"], "unratified");
+    assert_eq!(d_doc["edition"], "v1.0.0");
     assert_eq!(d_doc["staged_content_rubric_eligible"], false);
     let sum = &d_doc["summary"];
     assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
@@ -418,9 +418,9 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1007);
-    assert_eq!(unique_lps.len(), 989);
-    assert_eq!(prompt_owners.len(), 3_988);
+    assert_eq!(raw_lps, 1118);
+    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(prompt_owners.len(), 4_432);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

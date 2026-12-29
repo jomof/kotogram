@@ -433,7 +433,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
             assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
             assert_eq!(d_doc["batch"], b);
-            assert_eq!(d_doc["edition"], "unratified");
+            assert_eq!(d_doc["edition"], "v1.0.0");
             assert_eq!(d_doc["staged_content_rubric_eligible"], false);
             assert_eq!(d_doc["provenance"]["author_ids"], json!(spec.author_ids));
             assert_eq!(

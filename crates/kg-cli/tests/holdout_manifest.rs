@@ -253,19 +253,32 @@ fn empty_scaffold_holdouts_audit_passes_deterministically() {
 
     // Also verify against real repo `data/staged` and `data/obligations/` in honest 0-holdout state.
     let root = repo_root();
+    let grammar_doc: Value =
+        serde_json::from_slice(&fs::read(root.join("data/obligations/grammar-v1.json")).unwrap())
+            .unwrap();
+    let edition_digest = grammar_doc["edition_digest"].as_str().unwrap().to_owned();
+    let prefixed_digest = format!("sha256:{edition_digest}");
+
+    let tmp = TempDir::new().unwrap();
+    let v1_empty = tmp.path().join("v1-empty-holdouts.json");
+    write_json(
+        &v1_empty,
+        &json!({
+            "schema": HOLDOUT_MANIFEST_SCHEMA,
+            "edition_id": "v1.0.0",
+            "edition_digest": prefixed_digest,
+            "rubric_eligible": false,
+            "author_ids": [],
+            "reviewer_id": null,
+            "entries": []
+        }),
+    );
+
     let repo_out = run_kg(&[
         "audit",
         "--holdouts",
         "--staged-dir",
         root.join("data/staged").to_str().unwrap(),
-        "--holdouts-grammar",
-        root.join("data/obligations/grammar-v1.json")
-            .to_str()
-            .unwrap(),
-        "--holdouts-vocab",
-        root.join("data/obligations/vocab-v1.json")
-            .to_str()
-            .unwrap(),
         "--format",
         "json",
     ]);
@@ -284,8 +297,29 @@ fn empty_scaffold_holdouts_audit_passes_deterministically() {
     assert!(repo_report.expected_lp_count > 0);
     assert!(repo_report.leaks.is_empty());
 
+    // Ratified obligations refuse an empty 0-entry holdout manifest fail-closed.
+    let v1_reject = run_kg(&[
+        "audit",
+        "--holdouts",
+        v1_empty.to_str().unwrap(),
+        "--staged-dir",
+        root.join("data/staged").to_str().unwrap(),
+        "--holdouts-grammar",
+        root.join("data/obligations/grammar-v1.json")
+            .to_str()
+            .unwrap(),
+        "--holdouts-vocab",
+        root.join("data/obligations/vocab-v1.json")
+            .to_str()
+            .unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!v1_reject.status.success());
+    assert!(String::from_utf8_lossy(&v1_reject.stderr)
+        .contains("ratified holdout manifest must contain at least one entry"));
+
     // Explicit empty manifest JSON file also passes cleanly.
-    let tmp = TempDir::new().unwrap();
     let empty_file = tmp.path().join("empty-holdouts.json");
     write_json(
         &empty_file,

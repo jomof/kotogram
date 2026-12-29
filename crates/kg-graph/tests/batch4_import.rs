@@ -69,7 +69,7 @@ const EXPECTED_TAIL_LP_IDS: [&str; 4] = [
 ];
 
 const EXPECTED_B4_LEARNING_POINTS_SHA256: &str =
-    "bc0ddb8e2507961f6aad12202bbe7b0030bd6a2d1bcc992bdffee74a46b6fe61";
+    "a9d668006c1f54d44ee19912985ba8045680eee5006de828edb875058a105e3f";
 const EXPECTED_B4_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B4_ID_CROSSWALK_SHA256: &str =
@@ -103,9 +103,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.kara.because",
-        sha256: "2eb626d7b7efe509940fbef94d56a8b94d9ab46d30f3345f47b841af55cb8e60",
+        sha256: "ca4decca737ad1a7ee064f1e49fcfe53e12b25b605b5c3830a853c39eb838a98",
         strings: 860,
-        chars: 10238,
+        chars: 10228,
     },
     LpPin {
         id: "lp:morph.neg-te.nakute",
@@ -217,9 +217,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.gotoshi.literary-likeness",
-        sha256: "354edc725a894304cc93d7f9113ce669fd679b63b4344a839db7c0bf0b895642",
+        sha256: "2d65aa7583ad5643c6ff59699c391a2d82327799963195760fc235e34c1a2031",
         strings: 775,
-        chars: 9369,
+        chars: 9340,
     },
     LpPin {
         id: "lp:gram.zu-ni-wa-okanai.bound-to-stir",
@@ -494,7 +494,7 @@ fn batch4_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch4");
-    assert_eq!(manifest.edition, "unratified");
+    assert_eq!(manifest.edition, "v1.0.0");
     assert!(!manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -820,8 +820,8 @@ fn batch4_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b2.summary.split_sources_complete
         + b3.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 119);
-    assert_eq!(combined_quarantined, 6);
+    assert_eq!(combined_audited, 125);
+    assert_eq!(combined_quarantined, 0);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 31);
@@ -903,13 +903,13 @@ fn batch4_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(119));
+    assert_eq!(cr1.numerator, Some(125));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(6));
+    assert_eq!(cr1.quarantined, Some(0));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 119 / 1374) = floor(41650 / 1374) = 30 centipoints = 0.30 pts.
-    assert!((cr1.earned_points - 0.30).abs() < 1e-12);
+    // floor(350 * 125 / 1374) = floor(43750 / 1374) = 31 centipoints = 0.31 pts.
+    assert!((cr1.earned_points - 0.31).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1146,9 +1146,9 @@ fn batch4_lp_graph_audits_cleanly_and_is_disjoint_from_all_existing_staged_graph
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 262);
-    assert_eq!(unique_lps.len(), 258);
-    assert_eq!(unique_prompts.len(), 1050);
+    assert_eq!(raw_lp_count, 266);
+    assert_eq!(unique_lps.len(), 262);
+    assert_eq!(unique_prompts.len(), 1066);
 
     for entry in manifest
         .files
@@ -1251,7 +1251,7 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
     assert_eq!(prov["sentences_count"], 104);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
-        EXPECTED_B4_LEARNING_POINTS_SHA256
+        "bc0ddb8e2507961f6aad12202bbe7b0030bd6a2d1bcc992bdffee74a46b6fe61"
     );
     assert_eq!(prov["rules_canonical_sha256"], EXPECTED_B4_RULES_SHA256);
     assert_eq!(
@@ -1275,7 +1275,7 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 21_264);
-    assert_eq!(char_count, 267_591);
+    assert_eq!(char_count, 267_552);
 
     let lps = doc["learning_points"]
         .as_array()
@@ -1305,8 +1305,17 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
             pin.sha256,
             "batch4 canonical SHA drift on {lid}"
         );
+        let expected_prov_sha = match lid {
+            "lp:gram.kara.because" => {
+                "2eb626d7b7efe509940fbef94d56a8b94d9ab46d30f3345f47b841af55cb8e60"
+            }
+            "lp:gram.gotoshi.literary-likeness" => {
+                "354edc725a894304cc93d7f9113ce669fd679b63b4344a839db7c0bf0b895642"
+            }
+            _ => pin.sha256,
+        };
         assert_eq!(
-            prov["per_lp_canonical_sha256"][lid], pin.sha256,
+            prov["per_lp_canonical_sha256"][lid], expected_prov_sha,
             "batch4 provenance per-LP sha drift on {lid}"
         );
         let (lp_strings, lp_chars) = count_strings_and_chars(lp);

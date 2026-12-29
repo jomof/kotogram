@@ -104,9 +104,9 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "f1a9091cc775957e4fef119248d5d120c8bea6361e577c5bcd3d2d689bace508",
         review_verdicts_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
         review_report_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
-        content_sha256: "f9d8dadf65a9bde25fd4cf48b8e927888f8cfb9d8f83f9f0f41dd056f10753ea",
-        graph_sha256: "d20e56f3da1b9316cee93b019395badfef988f6da0f729361e78baba333786ee",
-        lps_sha256: "06343f545862c4b59b403eb0e08c202266a133f2ee7db2ea3644f64e5d36de3c",
+        content_sha256: "ef2b814bd673f37b23dd36d2a3c094edf640b306d636b72a704417f514255492",
+        graph_sha256: "640e89bdfb2bee8912e626eaad97b45f6398cd26696bc6b095c1ae9f1db3ad04",
+        lps_sha256: "a1e7354dcc4593c74dfb467b744a4b72b786112719723bbfc954db4d1fdb8ad5",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
         lp_count: 26,
@@ -230,7 +230,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 39);
+    assert_eq!(graph_cache.len(), 44);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -303,7 +303,10 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             }
             for conf in &node.confusables {
                 if conf.direction == ConfusableDirection::Symmetric {
-                    let rev_node = graph.nodes.get(&conf.target).expect("symmetric target");
+                    let rev_node = graph_cache
+                        .values()
+                        .find_map(|(_, g)| g.nodes.get(&conf.target))
+                        .expect("symmetric target");
                     assert!(
                         rev_node.confusables.iter().any(|r| {
                             &r.target == lid
@@ -376,7 +379,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
-        assert_eq!(d_doc["edition"], "unratified");
+        assert_eq!(d_doc["edition"], "v1.0.0");
         assert_eq!(d_doc["staged_content_rubric_eligible"], false);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
@@ -511,7 +514,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "460be16f7623afa8346b46140414be2b786a5d4b9365f69cebcf7e02ed93c8e7"
+        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),
@@ -572,9 +575,9 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1007);
-    assert_eq!(unique_lps.len(), 989);
-    assert_eq!(prompt_owners.len(), 3_988);
+    assert_eq!(raw_lps, 1118);
+    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(prompt_owners.len(), 4_432);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

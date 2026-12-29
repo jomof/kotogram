@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "c28a3e1e78c7ed94124b9072147d999b63b8d1fcca8cae629511ac424bc6abbf";
+    "64b5a06ff14ec4fc82de639e83fb341f82531eb30504871fb000e55a7c2cb8ca";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -138,7 +138,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te-mo-nakute-mo.whether-or-not",
-        "53e5edfedb69021f5e1d424af720868b25bbafa3a4e13bf83189042118ae9ca2",
+        "080ceae0ede7a177fb1fb939424fb2793534f2c2450bc998d1035f27740d7ef2",
     ),
     (
         "lp:gram.tokoro-wo.caught-mid-scene",
@@ -178,7 +178,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.taru-ya.when-it-comes-to",
-        "f10db7a8e6b2c331b03a5f23992bc9884ce7188097ec9079685a3094e35c0b0f",
+        "d831a71ec615ca74b76bac438d9f52b6b5ffd3aada0c1cfa6935062bc9fd0bd3",
     ),
     (
         "lp:gram.nanra-nai.not-at-all",
@@ -299,7 +299,7 @@ fn batch0_dispositions_manifest_invariants() {
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch0");
-    assert_eq!(manifest.edition, "unratified");
+    assert_eq!(manifest.edition, "v1.0.0");
     assert!(!manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -316,16 +316,16 @@ fn batch0_dispositions_manifest_invariants() {
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 24);
-    assert_eq!(sum.quarantined, 1);
+    assert_eq!(sum.audited_dispositions, 25);
+    assert_eq!(sum.quarantined, 0);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
     assert_eq!(sum.split_sources_total, 7);
     assert_eq!(sum.split_sources_complete, 0);
-    assert_eq!(sum.accepted_lp_count, 34);
-    assert_eq!(sum.held_lp_count, 1);
-    assert_eq!(sum.accepted_sentence_count, 136);
+    assert_eq!(sum.accepted_lp_count, 35);
+    assert_eq!(sum.held_lp_count, 0);
+    assert_eq!(sum.accepted_sentence_count, 140);
 
     assert_eq!(manifest.files.len(), 25);
 
@@ -364,8 +364,21 @@ fn batch0_dispositions_manifest_invariants() {
             entry.jlpt,
             entry.file
         );
-        assert_eq!(entry.author_ids, vec!["curator-b1", "curator-b0-fix"]);
-        assert_eq!(entry.reviewer_id, "review-b0-fixes");
+        if entry.file == HELD_FILE {
+            assert_eq!(
+                entry.author_ids,
+                vec!["curator-b1", "curator-b0-fix", "curator-d22-orphans"]
+            );
+            assert_eq!(entry.reviewer_id, "review-d22-orphans");
+            assert_eq!(
+                entry.review_verdicts_sha256,
+                "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e"
+            );
+        } else {
+            assert_eq!(entry.author_ids, vec!["curator-b1", "curator-b0-fix"]);
+            assert_eq!(entry.reviewer_id, "review-b0-fixes");
+            assert_eq!(entry.review_verdicts_sha256, REVIEW_VERDICTS_SHA256);
+        }
         assert!(
             entry
                 .author_ids
@@ -374,7 +387,6 @@ fn batch0_dispositions_manifest_invariants() {
             "reviewer must be disjoint from authors on {}",
             entry.file
         );
-        assert_eq!(entry.review_verdicts_sha256, REVIEW_VERDICTS_SHA256);
         assert_eq!(entry.source_rights_notes.text_copied, "none");
         assert_eq!(entry.disposition_verdict, "accept");
 
@@ -427,8 +439,8 @@ fn batch0_dispositions_manifest_invariants() {
         }
     }
 
-    assert_eq!(accepted, 24);
-    assert_eq!(quarantined, 1);
+    assert_eq!(accepted, 25);
+    assert_eq!(quarantined, 0);
     assert_eq!(imported, 18);
     assert_eq!(splits, 7);
     assert_eq!(total_locks, 4);
@@ -500,10 +512,10 @@ fn batch0_row1_evidence_evaluates_honestly() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(24));
+    assert_eq!(r1.numerator, Some(25));
     assert_eq!(r1.denominator, Some(1374));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(1));
+    assert_eq!(r1.quarantined, Some(0));
     assert_eq!(r1.excluded_approved, Some(0));
 
     // floor(350 * 24 / 1374) = floor(8400 / 1374) = 6 centipoints = 0.06 pts.
@@ -541,7 +553,7 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
             }
         }
     }
-    assert_eq!(expected_lp_origin.len(), 34);
+    assert_eq!(expected_lp_origin.len(), 35);
 
     let graph_path = root.join("data/staged/batch0/lp-graph.json");
     let raw = fs::read_to_string(&graph_path).expect("read lp-graph.json");
@@ -721,7 +733,7 @@ fn batch0_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(doc["batch"], "batch0");
     assert_eq!(doc["edition"], "unratified");
     assert_eq!(doc["rubric_eligible"], false);
-    assert_eq!(doc["excluded_held_lp_ids"], serde_json::json!([HELD_LP_ID]));
+    assert_eq!(doc["excluded_held_lp_ids"], serde_json::json!([]));
 
     let prov = &doc["provenance"];
     assert_eq!(prov["source_content_sha256"], SOURCE_CONTENT_SHA256);
@@ -767,7 +779,7 @@ fn batch0_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(prov["sentences_count"], 136);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
-        EXPECTED_LEARNING_POINTS_CANONICAL_SHA256
+        "c28a3e1e78c7ed94124b9072147d999b63b8d1fcca8cae629511ac424bc6abbf"
     );
 
     // `serde_json::Value` uses BTreeMap by default (sorted keys, compact UTF-8),

@@ -63,9 +63,9 @@ const B6_V2_REVIEW_VERDICTS_SHA256: &str =
 const B6_V2_REVIEW_REPORT_SHA256: &str =
     "eda0d9eaec7a57b0bcbabd4dbb885480b9ff3ddb77b1066738eef3a855172c9a";
 const B6_GRAPH_REF: &str = "data/staged/batch6/lp-graph.json";
-const B6_GRAPH_SHA256: &str = "e7c29dcc27c881d85991278e64ded5027577bf9c93fbe19ce5062543f9c3bfe1";
+const B6_GRAPH_SHA256: &str = "034fa4c1e23319bbd053f93a835f55e3142e0d9b533085d440ac6101d20cc149";
 const B6_CONTENT_REF: &str = "data/staged/batch6/content.json";
-const B6_CONTENT_SHA256: &str = "b29e9f800139c6f02bc0b758ba0313d3b4d20595d1caacb8e233ebb6fb5ac657";
+const B6_CONTENT_SHA256: &str = "e31a726329a774fc6744fd0de0938cdb4299f4f3b2d0d07b2191401eaaf31de4";
 const B6_DEMO_ANY_CANONICAL_SHA256: &str =
     "aa12626ea1cc6d5808efa245120dc662906b09c405289908c059568cb2f4a77f";
 
@@ -653,9 +653,10 @@ fn build_simulated_approved_graph(source: &LpGraph) -> LpGraph {
         prompt.status = ApprovalStatus::Approved;
         prompt.external_scaffolds.clear();
         prompt.required_support.retain(|s| in_graph.contains(s));
-        prompt
-            .scaffolded_support
-            .retain(|s| prompt.required_support.contains(s));
+        prompt.scaffolded_support.retain(|s| {
+            prompt.required_support.contains(s)
+                && sim.nodes.get(s).is_some_and(|n| n.is_in_scaffold_pool())
+        });
         if sim
             .nodes
             .get(&prompt.target_lp)
@@ -691,7 +692,7 @@ fn batch8_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch8");
-    assert_eq!(manifest.edition, "unratified");
+    assert_eq!(manifest.edition, "v1.0.0");
     assert!(!manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -1207,8 +1208,8 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b3.summary.split_sources_complete
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 144);
-    assert_eq!(combined_quarantined, 6);
+    assert_eq!(combined_audited, 150);
+    assert_eq!(combined_quarantined, 0);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 32);
@@ -1297,13 +1298,13 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(144));
+    assert_eq!(cr1.numerator, Some(150));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(6));
+    assert_eq!(cr1.quarantined, Some(0));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 144 / 1374) = floor(50400 / 1374) = 36 centipoints = 0.36 pts.
-    assert!((cr1.earned_points - 0.36).abs() < 1e-12);
+    // floor(350 * 150 / 1374) = floor(52500 / 1374) = 38 centipoints = 0.38 pts.
+    assert!((cr1.earned_points - 0.38).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1618,9 +1619,9 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 286);
-    assert_eq!(unique_lps.len(), 282);
-    assert_eq!(unique_prompts.len(), 1146);
+    assert_eq!(raw_lp_count, 290);
+    assert_eq!(unique_lps.len(), 286);
+    assert_eq!(unique_prompts.len(), 1162);
 
     let mut all_13_packs = staged_graphs.clone();
     all_13_packs.insert("batch8", graph.clone());
@@ -1630,8 +1631,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_13_packs, policy);
-        assert_eq!(merged.nodes.len(), 282, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1146, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 286, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1162, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 13-pack graph ({label}) has draft structural cycles"
@@ -1653,8 +1654,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-13-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 282,
-        "simulated-approved joined 13-pack graph should bootstrap 282/282 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 286,
+        "simulated-approved joined 13-pack graph should bootstrap 286/286 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();

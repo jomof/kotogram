@@ -206,21 +206,26 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
     let (manifest, report) =
         load_grammar_obligations_file(&manifest_path).expect("grammar-v1.json should validate");
     assert!(report.valid, "violations: {:?}", report.violations);
-    assert_eq!(manifest.edition_status, EditionStatus::Unratified);
-    assert_eq!(manifest.edition_id, "unratified");
-    assert_eq!(manifest.edition_digest, None);
-    assert!(!manifest.rubric_eligible);
-    assert!(!report.rubric_eligible);
-    assert!(manifest.obligations.is_empty());
-    assert_eq!(manifest.stratum_counts.total_g, 0);
-    assert_eq!(manifest.kind_counts.sum(), Some(0));
+    assert_eq!(manifest.edition_status, EditionStatus::Ratified);
+    assert_eq!(manifest.edition_id, "v1.0.0");
+    assert_eq!(
+        manifest.edition_digest.as_deref(),
+        Some("b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+    );
+    assert!(manifest.rubric_eligible);
+    assert!(report.rubric_eligible);
+    assert_eq!(manifest.obligations.len(), 1607);
+    assert_eq!(manifest.stratum_counts.total_g, 1607);
+    assert!(manifest.stratum_counts.cross_extra >= 1);
+    assert_eq!(manifest.kind_counts.sum(), Some(1607));
     assert_eq!(manifest.morphology_skeleton.skeleton_total_lps, 262);
     assert_eq!(manifest.morphology_skeleton.row2_grammar_lps, 256);
     assert_eq!(
         manifest.morphology_skeleton.excluded_row3_orthography_lps,
         6
     );
-    assert_eq!(manifest.morphology_skeleton.covered_row2_lps, 0);
+    assert_eq!(manifest.morphology_skeleton.covered_row2_lps, 256);
+    assert_eq!(manifest.morphology_skeleton.covered_row2_cells, 346);
     assert_eq!(
         manifest
             .morphology_skeleton
@@ -228,8 +233,9 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
         0
     );
     assert_eq!(manifest.legacy_crosswalk.total_legacy_yaml_files, 1374);
+    assert_eq!(manifest.legacy_crosswalk.dispositioned_files_quarantined, 0);
     assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 0);
-    assert_eq!(manifest.source_data_cards.len(), 3);
+    assert_eq!(manifest.source_data_cards.len(), 2);
     for cid in ["ninjal-unidic", "worksapp-sudachidict"] {
         let card = manifest
             .source_data_cards
@@ -239,24 +245,11 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
         assert_eq!(card.clearance_status, ClearanceStatus::Cleared);
         assert_eq!(
             card.distribution_mode,
-            DistributionMode::PersonalUseCataloged
+            DistributionMode::OfflineReferenceOnly
         );
         assert!(card.source_sha256.is_some());
     }
-    let irodori = manifest
-        .source_data_cards
-        .iter()
-        .find(|c| c.card_id == "jpf-jf-standard-irodori")
-        .expect("jpf-jf-standard-irodori card present");
-    assert_eq!(irodori.source_sha256, None);
-    assert_eq!(
-        irodori.clearance_status,
-        ClearanceStatus::PendingPrincipalSignOff
-    );
-    assert!(report
-        .active_caps
-        .iter()
-        .any(|c| c.kind == HardCapKind::ContentEditionUnratified && c.kind.cap() == 89));
+    assert!(report.active_caps.is_empty());
 
     let canonical = manifest
         .to_canonical_json_pretty()
@@ -297,7 +290,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         })
         .collect();
     staged_packs.sort();
-    assert_eq!(staged_packs.len(), 39);
+    assert_eq!(staged_packs.len(), 44);
     let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
     assert_eq!(
         snap_pack_ids,

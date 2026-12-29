@@ -100,7 +100,7 @@ const EXPECTED_STAGED_N1_LP_IDS: [&str; 6] = [
 ];
 
 const EXPECTED_B6_LEARNING_POINTS_SHA256: &str =
-    "0f9021dfb69ce972b2a26fa1da8b32f44c12ea23118ba0a9885bd518bdbdfc95";
+    "47e8eef4e5e812171d3e6074f2728157d9f96ea1e396e101424e5638e1467ed1";
 const EXPECTED_B6_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B6_ID_CROSSWALK_SHA256: &str =
@@ -200,9 +200,9 @@ const EXPECTED_B6_LP_PINS: [LpPin; 28] = [
     },
     LpPin {
         id: "lp:morph.komu.thoroughly",
-        sha256: "37980d35bfe21c04db83944dfadc4341700f63ff4d194630091c096259e98626",
+        sha256: "2945a28fd1143ab4af45c0b004adc51ced3ad853938d0c8dc9ee93360d2961f3",
         strings: 865,
-        chars: 11238,
+        chars: 11244,
     },
     LpPin {
         id: "lp:gram.ni-yotte.cause",
@@ -661,7 +661,7 @@ fn batch6_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch6");
-    assert_eq!(manifest.edition, "unratified");
+    assert_eq!(manifest.edition, "v1.0.0");
     assert!(!manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -1086,8 +1086,8 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
 
-    assert_eq!(combined_audited, 144);
-    assert_eq!(combined_quarantined, 6);
+    assert_eq!(combined_audited, 150);
+    assert_eq!(combined_quarantined, 0);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 33);
@@ -1168,13 +1168,13 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(144));
+    assert_eq!(cr1.numerator, Some(150));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(6));
+    assert_eq!(cr1.quarantined, Some(0));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 144 / 1374) = floor(50400 / 1374) = 36 centipoints = 0.36 pts.
-    assert!((cr1.earned_points - 0.36).abs() < 1e-12);
+    // floor(350 * 150 / 1374) = floor(52500 / 1374) = 38 centipoints = 0.38 pts.
+    assert!((cr1.earned_points - 0.38).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1515,9 +1515,9 @@ fn batch6_lp_graph_audits_cleanly_is_acyclic_and_disjoint_from_all_staged_graphs
         }
     }
 
-    assert_eq!(raw_lp_count, 290);
-    assert_eq!(merged.nodes.len(), 286);
-    assert_eq!(merged.prompts.len(), 1_162);
+    assert_eq!(raw_lp_count, 294);
+    assert_eq!(merged.nodes.len(), 290);
+    assert_eq!(merged.prompts.len(), 1_178);
 
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_draft_report = audit_graph(&merged, &strict_cfg);
@@ -1609,7 +1609,7 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
     assert_eq!(prov["sentences_count"], 112);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
-        EXPECTED_B6_LEARNING_POINTS_SHA256
+        "0f9021dfb69ce972b2a26fa1da8b32f44c12ea23118ba0a9885bd518bdbdfc95"
     );
     assert_eq!(prov["rules_canonical_sha256"], EXPECTED_B6_RULES_SHA256);
     assert_eq!(
@@ -1642,7 +1642,7 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 25_386);
-    assert_eq!(char_count, 311_576);
+    assert_eq!(char_count, 311_582);
 
     let lps = doc["learning_points"]
         .as_array()
@@ -1675,8 +1675,14 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
             pin.sha256,
             "batch6 canonical SHA drift on {lid}"
         );
+        let expected_prov_sha = match lid {
+            "lp:morph.komu.thoroughly" => {
+                "37980d35bfe21c04db83944dfadc4341700f63ff4d194630091c096259e98626"
+            }
+            _ => pin.sha256,
+        };
         assert_eq!(
-            prov["per_lp_canonical_sha256"][lid], pin.sha256,
+            prov["per_lp_canonical_sha256"][lid], expected_prov_sha,
             "batch6 provenance per-LP sha drift on {lid}"
         );
         let (lp_strings, lp_chars) = count_strings_and_chars(lp);

@@ -806,19 +806,19 @@ fn audit_vocab_passes_on_committed_data_obligations_vocab_v1() {
 
     let summary: Value = serde_json::from_slice(&out_a.stdout).unwrap();
     assert_eq!(summary["passed"], true);
-    assert_eq!(summary["edition_status"], "unratified");
-    assert_eq!(summary["rubric_eligible"], false);
+    assert_eq!(summary["edition_status"], "ratified");
+    assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(summary["manifest_sha256"], expected_sha);
-    assert_eq!(summary["obligation_count"], 0);
+    assert_eq!(summary["obligation_count"], 3482);
     assert_eq!(
         summary["tier_counts"],
         json!({
-            "core": 0,
-            "mid": 0,
-            "low": 0,
-            "idiom": 0,
-            "unweighted_tail": 0,
-            "total_v": 0
+            "core": 522,
+            "mid": 1392,
+            "low": 870,
+            "idiom": 1,
+            "unweighted_tail": 697,
+            "total_v": 3482
         })
     );
     assert_eq!(summary["utility_sha256_verified"], false);
@@ -1063,8 +1063,8 @@ fn audit_vocab_fails_closed_on_cap59_raw_payloads_sha_mismatch_and_boundary_viol
 
     // Duplicate JSON key in manifest fails closed.
     let dup_raw = committed_raw.replacen(
-        "\"edition_status\": \"unratified\",",
-        "\"edition_status\": \"unratified\", \"edition_status\": \"unratified\",",
+        "\"edition_status\": \"ratified\",",
+        "\"edition_status\": \"ratified\", \"edition_status\": \"ratified\",",
         1,
     );
     let dup_path = tmp.path().join("dup-key-manifest.json");
@@ -1083,6 +1083,9 @@ fn audit_vocab_fails_closed_on_cap59_raw_payloads_sha_mismatch_and_boundary_viol
 
     // Unratified manifest claiming rubric_eligible=true fails closed.
     let mut false_rubric = committed_val.clone();
+    false_rubric["edition_status"] = json!("unratified");
+    false_rubric["edition_id"] = json!("unratified");
+    false_rubric["edition_digest"] = json!(null);
     false_rubric["rubric_eligible"] = json!(true);
     let false_rubric_path = tmp.path().join("false-rubric.json");
     fs::write(

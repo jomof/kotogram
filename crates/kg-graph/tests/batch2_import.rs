@@ -63,8 +63,8 @@ const B2_PROMOTED_DESU_RESOLVED_LP: &str = "lp:morph.na-adj.predicative";
 const B2_PROMOTED_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
 const B2_PROMOTED_PASSIVE_TARGET: &str = "lp:gram.passive.direct";
 const B16_GRAPH_REF: &str = "data/staged/batch16/lp-graph.json";
-const B16_GRAPH_SHA256: &str = "04f88f466b5bbd28577910b00d42f5e3d5fbb1a9b71fcf7c29a01a6320224037";
-const B16_CONTENT_SHA256: &str = "ec05c7efa7871fea5c06618b0d3fce8a58c8571bb72387b9f33b608b2339abef";
+const B16_GRAPH_SHA256: &str = "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb";
+const B16_CONTENT_SHA256: &str = "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f";
 const B16_SOURCE_CONTENT_SHA256: &str =
     "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8";
 const B16_REVIEW_VERDICTS_SHA256: &str =
@@ -489,7 +489,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch2");
-    assert_eq!(manifest.edition, "unratified");
+    assert_eq!(manifest.edition, "v1.0.0");
     assert!(!manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -871,8 +871,8 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     let combined_splits_complete = b0.summary.split_sources_complete
         + b1.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 73);
-    assert_eq!(combined_quarantined, 2);
+    assert_eq!(combined_audited, 75);
+    assert_eq!(combined_quarantined, 0);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 20);
@@ -948,13 +948,13 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(73));
+    assert_eq!(cr1.numerator, Some(75));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(2));
+    assert_eq!(cr1.quarantined, Some(0));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 73 / 1374) = floor(25550 / 1374) = 18 centipoints = 0.18 pts.
-    assert!((cr1.earned_points - 0.18).abs() < 1e-12);
+    // floor(350 * 75 / 1374) = floor(26250 / 1374) = 19 centipoints = 0.19 pts.
+    assert!((cr1.earned_points - 0.19).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap

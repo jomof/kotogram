@@ -54,9 +54,9 @@ const WAVE4_SPECS: [Wave4Spec; 4] = [
         source_dispositions_sha256: "480ed259227675b532288e2155df5b02ad479696dd613306a3eff5dd22bee714",
         review_verdicts_sha256: "df01267580ca62ae73ae1361c63d4a73c3a3ded2460f2d74ab45bdc70165adef",
         review_report_sha256: "df01267580ca62ae73ae1361c63d4a73c3a3ded2460f2d74ab45bdc70165adef",
-        content_sha256: "50d4e4928b2b1a304762f7be27e098d90b42fee7dd48b2c2a20558157418bd43",
+        content_sha256: "3b782807b43f15fe9b8c90505f5bf5574f18a565ccd59df47d89593a4ee480d9",
         graph_sha256: "f5e2b10731e6ea8fa815d34594e66234c1ac87b43a5f5b1bacaf8f4700a9321d",
-        lps_sha256: "ac2b86f4820b448f193c2e794291913fe1240dcff329f4c23edaa1e37e27255e",
+        lps_sha256: "07a241ae9ca6266fd95940ebdc71fc386da47315459554f8c7dfff6256ac951c",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "262f752f1598b732bbaff0294c75dc10875640d5229d339af457bc13cc61004b",
         lp_count: 26,
@@ -94,9 +94,9 @@ const WAVE4_SPECS: [Wave4Spec; 4] = [
         source_dispositions_sha256: "75c4e788573666a5a58a97a091d5d6006b1dc2310910ba64d1133a5c5da94d07",
         review_verdicts_sha256: "a5211c20d9d6838f281674fed802bde380cab5ebc90c15fc18631a31a2a10986",
         review_report_sha256: "a5211c20d9d6838f281674fed802bde380cab5ebc90c15fc18631a31a2a10986",
-        content_sha256: "fc6891c5fdfa40baca9a6165707e1378b0b80f00030fa25f1d795d4b504081c4",
-        graph_sha256: "37940677191937bff0a23bbc1ffb327e400b33a1dd952478d0c1e4bc84159a27",
-        lps_sha256: "8e0365fe7f832d66282b28918a00309fd5432ec2006b47d89ee19b91ad2f96b6",
+        content_sha256: "4935f671e1f7fdf5a5fd5f341f09a5be7dfeaa2edd2e66fb87e6446cb9aa6224",
+        graph_sha256: "6244d1059bf7d349cf48ac6c28a86c1633831291fec10861d2db20d6be2fd7c3",
+        lps_sha256: "ca7397b394ab4fdb6ad840cdbd069043df1428c4821831d0981d8de1c63fee04",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "77c1191a5289f98600d75a1de821f50a49e6bc10fe3834611c12377cb67180b9",
         lp_count: 29,
@@ -237,7 +237,7 @@ fn wave4_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 39);
+    assert_eq!(graph_cache.len(), 44);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -370,7 +370,7 @@ fn wave4_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
-        assert_eq!(d_doc["edition"], "unratified");
+        assert_eq!(d_doc["edition"], "v1.0.0");
         assert_eq!(d_doc["staged_content_rubric_eligible"], false);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
@@ -524,9 +524,9 @@ fn wave4_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1007);
-    assert_eq!(unique_lps.len(), 989);
-    assert_eq!(prompt_owners.len(), 3_988);
+    assert_eq!(raw_lps, 1118);
+    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(prompt_owners.len(), 4_432);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

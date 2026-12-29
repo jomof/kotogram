@@ -946,6 +946,9 @@ pub fn compile_staged_dir(
         options.allow_unratified,
         options.edition_id.as_deref(),
     )?;
+    let compiled_is_ratified = !any_unratified
+        && resolved_edition_id != EditionId::UNRATIFIED
+        && !is_unratified_edition_id(&resolved_edition_id);
 
     if merged_by_id.is_empty() {
         bail!(
@@ -1184,7 +1187,7 @@ pub fn compile_staged_dir(
     let pack = CompiledPack {
         schema: COMPILED_PACK_SCHEMA.to_owned(),
         edition_id: resolved_edition_id.clone(),
-        rubric_eligible: false,
+        rubric_eligible: compiled_is_ratified,
         author: PACK_AUTHOR.to_owned(),
         rubric_points: 0,
         labels: CompiledPackLabels::existing_preview_labels(),
@@ -1225,7 +1228,7 @@ pub fn compile_staged_dir(
         near_miss_hints_skipped,
         alt_compiled_count,
         alt_dropped_count,
-        rubric_eligible: false,
+        rubric_eligible: compiled_is_ratified,
     };
 
     Ok(CompiledPackArtifact {
