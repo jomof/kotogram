@@ -446,12 +446,12 @@
   "review_lease": "lse_313",
   "review_fence": 313,
   "reviewed_at": "2026-12-28T19:53:03Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 31,
   "sentences_count": 124,
-  "learning_points_canonical_sha256": "e57fd9602b15ef7a01d0c0cfbad9b118b439ef3609cc65218b0bdd7be4f06b9b",
+  "learning_points_canonical_sha256": "186a3430a532496cf20f8d62bfd5964d8bdd2317ccd826303232bf61b640b133",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "913a9e4de81ef082fc0275454acec0ad11f13fcc4d51373034ad7bc96258ad08",
   "per_lp_canonical_sha256": {
@@ -460,7 +460,7 @@
    "lp:morph.chain.desiderative-tai": "44c6369dc934122268fd786ebe698c937d6d6db890f18b49373fe63710489d04",
    "lp:lex.hotondo.almost-all": "f786e89ee8e831360a77ec68e45f5021d79abbba3c8387d107277061e0c9be01",
    "lp:gram.ka.embedded-after-noun-adj": "464c1960575218597f5f08e34fa214bec48cd2519438c6504d8c50ed62d5165c",
-   "lp:lex.ika.or-less": "1e5dfe8a43c295caf73ea891d3da3c9cf7aa9985f9c849eaf332c17d81c908d7",
+   "lp:lex.ika.or-less": "8f323cdfb371d4304faeb71d93d64a0b754c8f35e37b388595138ebfc509170e",
    "lp:lex.ika.the-following": "eab38f5328136ea41dc6b659d9926346e11d29474c30e1aeaf30994e1fcf6639",
    "lp:disc.kai.friendly-question": "0ecbb6c003c0ef1e7868456ad7fa6deadc62a2a9f5b1f258b3731d73b6c31ca4",
    "lp:disc.no-kai.friendly-explanation": "ae30a85b481205f06bee0a3fdb16f578b0002487275dd00c49bae48d6c89a9a2",
@@ -502,6 +502,18 @@
    "edition_normalized_from": "unratified",
    "edition_normalized_to": "unratified",
    "built_against_staged_pins_refreshed": 29
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:lex.ika.or-less"
+   ],
+   "content_refs_updated": 2,
+   "pre_crosswalk_content_sha256": "13b2d3b047b173fabbd78854a8b4d7e82afefdf7be937fb565c240e5d24bd004",
+   "pre_crosswalk_lp_graph_sha256": "b57558e743ac780f1e7caef7fa66758d9892ff3eeb2972a65613c4fc0180d4a6"
   }
  },
  "rules": {
@@ -12015,14 +12027,14 @@
           16
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.plain-past.godan-u-tsu-ru"
          ],
          "form_lps": []
         }
        ],
        "extra_support_lps": [
-        "lp:gram.ku-naru.become",
+        "lp:gram.ni-naru.become",
         "lp:gram.yori.comparative",
         "lp:lex.hikui.low",
         "lp:morph.i-adj.adv-ku"

@@ -1086,8 +1086,8 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
 
-    assert_eq!(combined_audited, 143);
-    assert_eq!(combined_quarantined, 7);
+    assert_eq!(combined_audited, 144);
+    assert_eq!(combined_quarantined, 6);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 33);
@@ -1168,12 +1168,12 @@ fn batch6_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(143));
+    assert_eq!(cr1.numerator, Some(144));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(7));
+    assert_eq!(cr1.quarantined, Some(6));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 143 / 1374) = floor(50050 / 1374) = 36 centipoints = 0.36 pts.
+    // floor(350 * 144 / 1374) = floor(50400 / 1374) = 36 centipoints = 0.36 pts.
     assert!((cr1.earned_points - 0.36).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1515,9 +1515,9 @@ fn batch6_lp_graph_audits_cleanly_is_acyclic_and_disjoint_from_all_staged_graphs
         }
     }
 
-    assert_eq!(raw_lp_count, 287);
-    assert_eq!(merged.nodes.len(), 283);
-    assert_eq!(merged.prompts.len(), 1_150);
+    assert_eq!(raw_lp_count, 290);
+    assert_eq!(merged.nodes.len(), 286);
+    assert_eq!(merged.prompts.len(), 1_162);
 
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_draft_report = audit_graph(&merged, &strict_cfg);

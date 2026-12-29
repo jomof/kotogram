@@ -24,7 +24,6 @@
     "ext:lp:gram.ka.question",
     "ext:lp:gram.kara.because",
     "ext:lp:gram.koto-ni-naru.end-up",
-    "ext:lp:gram.ku-naru.become",
     "ext:lp:gram.made.continuous-endpoint",
     "ext:lp:gram.made.limit",
     "ext:lp:gram.mo.also",
@@ -2342,7 +2341,7 @@
           "disambiguation_axis": "where_it_is_heading_versus_what_it_is_doing_now"
         },
         {
-          "target": "lp:gram.ku-naru.become",
+          "target": "lp:gram.ni-naru.become",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -3791,7 +3790,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:gram.ku-naru.become",
+        "ext:lp:gram.ni-naru.become",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.kono.this",
         "ext:lp:lex.omoshiroi.interesting",
@@ -4697,8 +4696,8 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
-        "ext:lp:gram.ku-naru.become",
         "ext:lp:gram.mo.also",
+        "ext:lp:gram.ni-naru.become",
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:lex.fueru.increase",
         "ext:lp:lex.kuruma.car",
@@ -4988,7 +4987,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:disc.yo.informing",
-        "ext:lp:gram.ku-naru.become",
+        "ext:lp:gram.ni-naru.become",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.korekara.from-now",
         "ext:lp:lex.samui.cold-weather",

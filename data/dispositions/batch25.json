@@ -28,8 +28,8 @@
     "d13_waivers_countersigned": {
       "signed_by": "kg-head-4",
       "decision": "approved_d13_consensus",
-      "file_count": 2,
-      "row_count": 3,
+      "file_count": 3,
+      "row_count": 5,
       "waivers": [
         {
           "file": "と思う (I think or thought).yaml",
@@ -51,6 +51,28 @@
           ],
           "signed_by": "kg-head-4",
           "decision": "approved_d13_consensus"
+        },
+        {
+          "file": "限りで (casual endpoint・limitation).yaml",
+          "file_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+          "row_count": 2,
+          "rows": [
+            "Verb[dictionary] + 限りで",
+            "Verb[ている] + 限りで"
+          ],
+          "signed_by": "kg-head-5",
+          "decision": "approved_d13_consensus"
+        },
+        {
+          "file": "限りで (casual endpoint・limitation).yaml",
+          "file_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+          "row_count": 2,
+          "rows": [
+            "Verb[dictionary] + 限りで",
+            "Verb[ている] + 限りで"
+          ],
+          "signed_by": "kg-head-5",
+          "decision": "approved_d13_consensus"
         }
       ]
     },
@@ -68,25 +90,40 @@
       "review_item": 246,
       "review_board_seq": 886,
       "prose_characters_edited": 0
+    },
+    "unquarantine_b25_kagiri_de": {
+      "applied_by": "stage-g23-39packs",
+      "file": "限りで (casual endpoint・limitation).yaml",
+      "file_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:gram.kagiri.as-far-as"
+      ],
+      "batch25_staged_graph_ref": "data/staged/batch25/lp-graph.json",
+      "batch25_staged_graph_sha256": "31e77ee9367bc2bfc54395521ae118eaf5150092e60cc7f94c4b205fb0389e01",
+      "batch25_staged_content_sha256": "8abfc8053b0cb6f71ba3224004f9429b042f4ede9002e7f6b44ae8016415be33",
+      "prior_batch25_dispositions_sha256": "77c8256c280c01d4b7c4a9324e7320463a2c4ef1a3a295bf41d2eaf35b0012ea",
+      "remaining_quarantined_files": []
     }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 24,
-    "quarantined": 1,
+    "audited_dispositions": 25,
+    "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 3,
     "split_sources_complete": 0,
-    "accepted_lp_count": 25,
-    "staged_lp_count": 25,
+    "accepted_lp_count": 26,
+    "staged_lp_count": 26,
     "review_accepted_lp_count": 26,
-    "quarantined_file_accepted_lp_count": 1,
+    "quarantined_file_accepted_lp_count": 0,
     "held_lp_count": 0,
     "defect_lp_count": 0,
-    "accepted_sentence_count": 100,
+    "accepted_sentence_count": 104,
     "review_accepted_sentence_count": 104,
     "counts_by_disposition": {
       "imported": 20,
@@ -95,18 +132,18 @@
       "excluded_redundant": 0
     },
     "counts_by_disposition_accepted": {
-      "imported": 19,
+      "imported": 20,
       "split_imported": 3,
       "merged_into": 2,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
-      "imported": 1,
+      "imported": 0,
       "split_imported": 0,
       "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch25 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b25 (lse_329, #886) with 2 concurred D13 §2.2 waiver(s) (3 row(s)) countersigned by kg-head-4, 24/25 files are accepted (19 imported, 3 split_imported, 2 merged_into; 25 staged LPs / 100 sentences) and 1 file(s) quarantined."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch25 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b25 (lse_329, #886) with 3 concurred D13 §2.2 waiver(s) (5 row(s)) countersigned and #647 限りで promoted alongside batch2 限り + batch32 #812, 25/25 files are accepted (20 imported, 3 split_imported, 2 merged_into; 26 staged LPs / 104 sentences) and 0 file(s) quarantined."
   },
   "exclusions": [],
   "files": [
@@ -202,9 +239,9 @@
           "lp_id": "lp:morph.copula.desu.past",
           "pack": "batch18",
           "graph_ref": "data/staged/batch18/lp-graph.json",
-          "graph_sha256": "a074b26912ecbea218a255d6fa838c2815485ce4fa595f998106a122e33ef528",
+          "graph_sha256": "434df00081557e0e997fe4c0af1faa17c29e256be904712dc0ae14f1cfa1fc8c",
           "content_ref": "data/staged/batch18/content.json",
-          "content_sha256": "7e2c8c9bfaf68b81061c5a67ec59a8c693d45ef8b1f8d924f993cf76baae0fbb",
+          "content_sha256": "ead5fac32d43e22b28d9cef9b1a5696a26b54cab5b5ae4a9149e079f3c9fafaf",
           "git_head": "887734fe0da081c70fe281c90df789c8b89308ee"
         },
         "target_batch": 18,
@@ -245,9 +282,9 @@
           "lp_id": "lp:morph.copula.desu.past",
           "pack": "batch18",
           "graph_ref": "data/staged/batch18/lp-graph.json",
-          "graph_sha256": "a074b26912ecbea218a255d6fa838c2815485ce4fa595f998106a122e33ef528",
+          "graph_sha256": "434df00081557e0e997fe4c0af1faa17c29e256be904712dc0ae14f1cfa1fc8c",
           "content_ref": "data/staged/batch18/content.json",
-          "content_sha256": "7e2c8c9bfaf68b81061c5a67ec59a8c693d45ef8b1f8d924f993cf76baae0fbb",
+          "content_sha256": "ead5fac32d43e22b28d9cef9b1a5696a26b54cab5b5ae4a9149e079f3c9fafaf",
           "lp_canonical_sha256": "35fcaf1b5815c9e106ce03f32f95b9ac4021f366284bb1dab4a2edebac41713c",
           "source_content_sha256": "1aea0edfe79681e95ce81883c822b1a9cd32b9c8911ab77a1c18429b883dd79e",
           "author_ids": [
@@ -392,7 +429,7 @@
             "graph_ref": "data/staged/batch8/lp-graph.json",
             "graph_sha256": "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873a8fd556f95cd009",
             "content_ref": "data/staged/batch8/content.json",
-            "content_sha256": "3de2f2bcb82e9bb30a68834ac8cb55c96ec0ee7a09f7e201bc7d49681c7071e7",
+            "content_sha256": "134638c35deb535ece4e0b9a33436903335573fb2bfa27b3f309da30a19c9772",
             "git_head": "887734fe0da081c70fe281c90df789c8b89308ee"
           },
           "sentences": [
@@ -503,7 +540,7 @@
           "graph_ref": "data/staged/batch8/lp-graph.json",
           "graph_sha256": "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873a8fd556f95cd009",
           "content_ref": "data/staged/batch8/content.json",
-          "content_sha256": "3de2f2bcb82e9bb30a68834ac8cb55c96ec0ee7a09f7e201bc7d49681c7071e7",
+          "content_sha256": "134638c35deb535ece4e0b9a33436903335573fb2bfa27b3f309da30a19c9772",
           "lp_canonical_sha256": "60d17315c7450759433316f2389b065af8c3fa25ef5dd43c50f94c12a2760364",
           "source_content_sha256": "d9d0acff17bc6f04a4190e64067a4c373567a4e8ec05e9f9730d64f4a865acef",
           "author_ids": [
@@ -530,7 +567,7 @@
           "graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
           "content_ref": "data/staged/p1/content.json",
           "content_sha256": "9b8fa973cf23e6ac028e750e1d681f564ca2a920d3e27543313cd892985b93af",
-          "lp_canonical_sha256": "e899e23fc13fd4c6c8c1cad4eb47e875dfbacc847b159c84216dd28f5a0a7ea9",
+          "lp_canonical_sha256": "0aeb11171f400448817a58faa98d638cea845c8416adb1fab115a9d6e7c0c718",
           "source_content_sha256": "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37",
           "author_ids": [
             "curator-support-a",
@@ -1354,17 +1391,43 @@
       "merge": null,
       "other_lps_covering_part": [],
       "other_lps_covering_part_graph_refs": {},
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "review-b25 (#886, lse_329, NB-1) quarantine: LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined until owed_descendant_lp_ids (lp:gram.kagiri.as-far-as in batch2, waiting on Batch 32) leave quarantine.",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.kagiri-de.as-of-the-last"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:gram.kagiri.as-far-as"
+      "owed_descendant_lp_ids": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.kagiri.as-far-as",
+          "pack": "batch2",
+          "graph_ref": "data/staged/batch2/lp-graph.json",
+          "graph_sha256": "19556388ebbabda952fb156aed980a8e56ee2b25080aff2cc227223161ae1fbf",
+          "content_ref": "data/staged/batch2/content.json",
+          "content_sha256": "aed681ec655c49e54408c197251e7e53b59ff1e024e919a687cd7378ef2f9918",
+          "lp_canonical_sha256": "e58512587eac5e343fad4eb4da49cb24db2fd179f357e706ab73b4d84bb1f3a7",
+          "source_content_sha256": "b5ed82416753fe6130d8251d9f8e918315cd97042a21e1e967c64b50f9bd674d",
+          "author_ids": [
+            "curator-b3",
+            "curator-b2-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b2-fixes",
+          "review_lease": "lse_75",
+          "review_fence": 75,
+          "review_verdicts_sha256": "6ff4cfb1ccfd440475528fbe33e2a235285a19aecf264ac017f94ca004db7fc9",
+          "review_report_sha256": "b03fe859e7406b566d7f056013a46c79e6335f0f7e5ed1218dc311a6d2d0f220",
+          "prompt_ids": [
+            "st:b2.gram.kagiri.as-far-as/delayed_1",
+            "st:b2.gram.kagiri.as-far-as/delayed_2",
+            "st:b2.gram.kagiri.as-far-as/intro",
+            "st:b2.gram.kagiri.as-far-as/probe"
+          ],
+          "formerly_owed": true
+        }
       ],
-      "staged_target_refs": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -1386,10 +1449,10 @@
         "in_legacy_table": true,
         "covers_whole_table": false,
         "owed_lp_required": false,
-        "signed_by": null,
-        "decision": null,
+        "signed_by": "kg-head-5",
+        "decision": "approved_d13_consensus",
         "basis": "docs/spec/legacy-triage-governance.md §2.2",
-        "state": "proposed by curator-b25, not reviewed, not signed",
+        "state": "approved_d13_consensus",
         "reviewer_concurrence": "review-b25 (#886, lse_329) concurs on non-duplication; held unsigned pending Batch 32 / Batch 2 unquarantine (NB-1)",
         "legacy_attestation": "Verb[dictionary]: 3 of 11 examples (5, 7 and 9). Verb[ている]: 2 of 11 (2 and 3).",
         "precedent": "data/dispositions/batch9.json, と (quotation marker).yaml, DEC-3",

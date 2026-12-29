@@ -446,12 +446,12 @@
   "review_lease": "lse_327",
   "review_fence": 327,
   "reviewed_at": "2026-12-28T22:01:05Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 29,
   "sentences_count": 116,
-  "learning_points_canonical_sha256": "b0f0a9718b45e67f1144e4555ee276b59931b45f0691bc80ae3e2fa3d8662326",
+  "learning_points_canonical_sha256": "114dfcc80a69117fb9208239ab4c6041e1e2f55cb367c0acb5df84759d279a49",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
   "per_lp_canonical_sha256": {
@@ -475,7 +475,7 @@
    "lp:gram.kke.recall-clause": "55153b97bc7570c6e777419aa3d1969cfae61201c2d99398aa26102e01a90275",
    "lp:gram.tokoro-datta.nearly-did": "87bd447b1cb380ea58d7c16a62a4ab59249a65da5b1dcd98046620c6f61fb598",
    "lp:gram.ni-oujite.depending-on": "c68023e7c4b1ecd019eaee20f60ae8c56ab1fc3b6f72eaa929e36ca76003e1a4",
-   "lp:gram.ni-kimatte-iru.surely-is": "cf9097609b219747c00233c29c53010b4f97be3ea1c804d068f15fd4a28c04ce",
+   "lp:gram.ni-kimatte-iru.surely-is": "68ab71796e9d99f17df9d4cd2d2fe89799515b2b5cd0c310a5a9afc13b30023e",
    "lp:gram.no-de-wa-nai-darou-ka.tentative-view": "320e1ebcaa7066a30dd1c3df4bdc941aa5968b1e69f8f8f571a157f18dd4fa4b",
    "lp:gram.wo-kaishite.through-an-intermediary": "96c820d60fc9eaf6acbb3f4ddd6c8c4be1a131151dab1c29ed97024c9e27e444",
    "lp:lex.issai.none-whatsoever": "b6c97c8d128ef79b5fbb874691dc66378a33c564ce23f229dd15b622051cbec7",
@@ -502,6 +502,18 @@
    "edition_normalized_from": "unratified",
    "edition_normalized_to": "unratified",
    "built_against_staged_pins_refreshed": 4
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:gram.ni-kimatte-iru.surely-is"
+   ],
+   "content_refs_updated": 4,
+   "pre_crosswalk_content_sha256": "7e2c8c9bfaf68b81061c5a67ec59a8c693d45ef8b1f8d924f993cf76baae0fbb",
+   "pre_crosswalk_lp_graph_sha256": "a074b26912ecbea218a255d6fa838c2815485ce4fa595f998106a122e33ef528"
   }
  },
  "rules": {
@@ -42019,7 +42031,7 @@
         16
        ],
        "lps": [
-        "lp:gram.ku-naru.become",
+        "lp:gram.ni-naru.become",
         "lp:morph.dict.godan"
        ],
        "form_lps": []
@@ -42116,7 +42128,7 @@
        "use": "evidence"
       },
       {
-       "lp": "lp:gram.ku-naru.become",
+       "lp": "lp:gram.ni-naru.become",
        "delivery": "on_screen_gloss",
        "source": "batch19_debt",
        "use": "evidence"
@@ -42292,7 +42304,7 @@
           18
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.dict.godan"
          ],
          "form_lps": []
@@ -42473,7 +42485,7 @@
           16
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.dict.godan"
          ],
          "form_lps": []

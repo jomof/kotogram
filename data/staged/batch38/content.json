@@ -318,12 +318,12 @@
   "reviewed_at": "2026-12-27T23:46:59Z",
   "prior_reviewer_id": "review-b38",
   "prior_review_board_seq": 601,
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 33,
   "sentences_count": 132,
-  "learning_points_canonical_sha256": "63066c75b6ed0836e1621b1031cfc046eb38387a542fed16e29ceadfb85e811e",
+  "learning_points_canonical_sha256": "9a7188017b53c92504f1b1267eaa7bb96a325c163eff3fab9985d4f2870be822",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
@@ -347,7 +347,7 @@
    "lp:gram.sai-ni.when-formal": "f00f90c547a244626caf89a90eec08205ff3c4e17df80d659d4fe8bd5b3944bc",
    "lp:lex.tonariawase.side-by-side": "d3bb5ff7977dc2cd3c3b74006e25efcfe89430124e4028c0aaedb830d853dd6f",
    "lp:lex.tonariawase.ever-present-risk": "87616064c9fe340efb99ce08bd2574bdfcae24cdae428f1137034128ce2b071f",
-   "lp:gram.to-wa-ienai-ga.cannot-say-but": "96119b31fb48c2a81640eb58accdf3e7870569e91d9f3c51a8a03bc19ac1c78f",
+   "lp:gram.to-wa-ienai-ga.cannot-say-but": "bb86b36b66d3c0ab729e83b1dbb5f60dd2b0c277a37e44d774dae039f330123e",
    "lp:gram.ni-ataishinai.not-deserving": "904fbd7719e78eab63ff323e99bca7f7e9e8d407a493ca1fe24e7822e729fd87",
    "lp:gram.hodo-no-koto-de-wa-nai.not-worth-fuss": "bbe545df58e37d64a87181df6b92636dfe8bc79a8206665524d21dc5e27e9a3d",
    "lp:gram.yara-yara.things-like": "23412bf30fa571c2ee7d0fb4e58b1110c9b0f01390e49e2eec161e5897c8a5ae",
@@ -376,6 +376,18 @@
    "edition_normalized_from": "unratified-batch38",
    "edition_normalized_to": "unratified",
    "note": "built_against pins preserved verbatim from reviewed batch-content.json; on base commit 9523ab4, data/staged/{starter,p1}/content.json include D14 5d33448 prompt-clarity updates with unchanged LP/prompt IDs."
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:gram.to-wa-ienai-ga.cannot-say-but"
+   ],
+   "content_refs_updated": 1,
+   "pre_crosswalk_content_sha256": "f0908786d6591fb3b7c512c956fbb1e460a24ec24cf49d370c727b68ffe0d6ef",
+   "pre_crosswalk_lp_graph_sha256": "3bc20c46a04e881de08091c278f72279416fd5b402ca53ca8adf79921f04dfc9"
   }
  },
  "rules": {
@@ -41579,7 +41591,7 @@
      "axis": "this_case_versus_general_rule"
     },
     {
-     "lp": "lp:gram.to-wa-ie.that-said",
+     "lp": "lp:gram.to-wa-ie.be-that-as-it-may",
      "relation": "false_friend",
      "axis": "claim_not_accepted_versus_accepted"
     }

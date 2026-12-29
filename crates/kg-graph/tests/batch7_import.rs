@@ -53,7 +53,7 @@ const B8_GRAPH_SHA256: &str = "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873
 const B8_CONTENT_REF: &str = "data/staged/batch8/content.json";
 const B8_V1_CONTENT_SHA256: &str =
     "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
-const B8_CONTENT_SHA256: &str = "3de2f2bcb82e9bb30a68834ac8cb55c96ec0ee7a09f7e201bc7d49681c7071e7";
+const B8_CONTENT_SHA256: &str = "134638c35deb535ece4e0b9a33436903335573fb2bfa27b3f309da30a19c9772";
 const B8_REVIEW_VERDICTS_SHA256: &str =
     "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
 const B8_REVIEW_REPORT_SHA256: &str =
@@ -1368,8 +1368,8 @@ fn batch7_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b4.summary.split_sources_complete
         + b8.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 168);
-    assert_eq!(combined_quarantined, 7);
+    assert_eq!(combined_audited, 169);
+    assert_eq!(combined_quarantined, 6);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 36);
@@ -1461,13 +1461,13 @@ fn batch7_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(168));
+    assert_eq!(cr1.numerator, Some(169));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(7));
+    assert_eq!(cr1.quarantined, Some(6));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 168 / 1374) = floor(58800 / 1374) = 42 centipoints = 0.42 pts.
-    assert!((cr1.earned_points - 0.42).abs() < 1e-12);
+    // floor(350 * 169 / 1374) = floor(59150 / 1374) = 43 centipoints = 0.43 pts.
+    assert!((cr1.earned_points - 0.43).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1770,9 +1770,9 @@ fn batch7_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 309);
-    assert_eq!(unique_lps.len(), 305);
-    assert_eq!(unique_prompts.len(), 1_238);
+    assert_eq!(raw_lp_count, 312);
+    assert_eq!(unique_lps.len(), 308);
+    assert_eq!(unique_prompts.len(), 1_250);
 
     let mut all_14_packs = staged_graphs.clone();
     all_14_packs.insert("batch7", graph.clone());
@@ -1782,8 +1782,8 @@ fn batch7_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_14_packs, policy);
-        assert_eq!(merged.nodes.len(), 305, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1_238, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 308, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1_250, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 14-pack graph ({label}) has draft structural cycles"
@@ -1805,8 +1805,8 @@ fn batch7_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-14-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 305,
-        "simulated-approved joined 14-pack graph should bootstrap 305/305 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 308,
+        "simulated-approved joined 14-pack graph should bootstrap 308/308 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();

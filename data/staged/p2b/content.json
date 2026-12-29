@@ -13347,6 +13347,16 @@
       "lp:gram.te-iru.progressive"
      ],
      "why": "Says the teacher is going to read something. You can see it happening through the window."
+    },
+    {
+     "japanese": "先生は何か呼びます。",
+     "reading": "せんせいはなにかよびます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.nanika.something/probe",
+     "fails_lps": [
+      "lp:lex.yomu.read"
+     ],
+     "why": "That verb means \"call\". The teacher is bent over some pages."
     }
    ],
    "adjudication_notes": [
@@ -16100,6 +16110,111 @@
         "lp:morph.polite-nonpast.ichidan": "unobserved"
        },
        "note": "Respectful, and a good fit for a teacher. The prompt only asks for polite."
+      },
+      {
+       "id": "st:lex.utau.sing/delayed_2#alt4",
+       "japanese": "先生がいつも歌っています。",
+       "reading": "せんせいがいつもうたっています",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "SUBJ.N",
+         "text": "先生",
+         "reading": "せんせい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sensei"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "いつも",
+         "reading": "いつも",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.itsumo.always"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "歌って",
+         "reading": "うたって",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.utau.sing"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "い",
+         "reading": "い",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.sensei": "unaided_correct",
+        "lp:gram.ga.subject": "unobserved",
+        "lp:lex.itsumo.always": "unaided_correct",
+        "lp:lex.utau.sing": "unaided_correct",
+        "lp:gram.te-iru.progressive": "unaided_correct",
+        "lp:morph.polite-nonpast.ichidan": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved"
+       },
+       "note": "\"It's the teacher who's always singing.\" It tells the parent whose voice that is."
       }
      ]
     }
@@ -16134,6 +16249,16 @@
       "lp:morph.plain-past.godan-u-tsu-ru"
      ],
      "why": "Verbs in う change to って before ている. んで is for ぬ, ぶ and む."
+    },
+    {
+     "japanese": "先生はいつも売っています。",
+     "reading": "せんせいはいつもうっています",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.utau.sing/delayed_2",
+     "fails_lps": [
+      "lp:lex.utau.sing"
+     ],
+     "why": "Says the teacher is always selling something. \"Sing\" has one more sound in it."
     }
    ],
    "adjudication_notes": [
@@ -17383,6 +17508,16 @@
       "lp:gram.wo.direct-object"
      ],
      "why": "が would make the medicine do the shopping. What you buy takes を."
+    },
+    {
+     "japanese": "薬、もらう？",
+     "reading": "くすりもらう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kusuri.medicine/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Asks if they're going to get some. Your friend is already on the way out of the clinic."
     }
    ],
    "adjudication_notes": [
@@ -19620,6 +19755,81 @@
         "lp:morph.plain-past.ichidan": "unaided_error"
        },
        "note": "Right words, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.kariru.borrow/delayed_1#alt4",
+       "japanese": "この本を借りた？",
+       "reading": "このほんをかりた",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "借りた",
+         "reading": "かりた",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.kariru.borrow",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kono.this": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wo.direct-object": "unobserved",
+        "lp:lex.kariru.borrow": "unaided_correct",
+        "lp:morph.plain-past.ichidan": "unaided_correct"
+       },
+       "note": "を often drops out in casual speech, but it's fine to keep it."
       }
      ]
     },
@@ -20144,6 +20354,26 @@
       "lp:gram.ni.source-giver"
      ],
      "why": "Now your friend is the borrower. The person you borrow from takes に."
+    },
+    {
+     "japanese": "この本、借りる？",
+     "reading": "このほんかりる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kariru.borrow/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.ichidan"
+     ],
+     "why": "Asks if they're going to borrow it. The book is already home on the table."
+    },
+    {
+     "japanese": "その本、借りた？",
+     "reading": "そのほんかりた",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.kariru.borrow/delayed_1",
+     "fails_lps": [
+      "lp:lex.kono.this"
+     ],
+     "why": "その puts the book over by your flatmate. You're asking about \"this\" one, close to you."
     }
    ],
    "adjudication_notes": [

@@ -359,9 +359,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.nanika.something",
-        sha256: "febb514f243e8e03ef584abbe0e6d76d7517c07ccfb040874f1e13ede04d1a27",
-        strings: 644,
-        chars: 9198,
+        sha256: "a654e4ece9b694f30359dc167aebb89527ead7fb9cfb93fb21bfb45bcd6d6348",
+        strings: 650,
+        chars: 9343,
     },
     LpPin {
         id: "lp:lex.asobu.hang-out",
@@ -371,15 +371,15 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.utau.sing",
-        sha256: "eb0cd1698e13fffbb41f47f584a25860e0adf6928a025430fc08885ad0536919",
-        strings: 540,
-        chars: 7306,
+        sha256: "6eb3f9b60889f0492d30181d21b1c023148ca5e27f297f824f0dcd692ccc83e0",
+        strings: 588,
+        chars: 8004,
     },
     LpPin {
         id: "lp:lex.kusuri.medicine",
-        sha256: "04c038e21e9faf996507f60de9e3f81457673e4e35b0af02429cff72c7e4b893",
-        strings: 509,
-        chars: 6591,
+        sha256: "2852030067bd311a2c55c683fc763b2f0ed3aa2263aab1937e7c55db4eb0b432",
+        strings: 515,
+        chars: 6774,
     },
     LpPin {
         id: "lp:lex.matsu.wait",
@@ -389,9 +389,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.kariru.borrow",
-        sha256: "077037f487f6f4ae1bba96ed3b663104cbea100eb15cc502b42a73b9b67e11ba",
-        strings: 550,
-        chars: 7221,
+        sha256: "d51d0196f72f130c1c3bee6fa3d58622b574071455dcdf51a7e1802cdf73eb19",
+        strings: 593,
+        chars: 7897,
     },
     LpPin {
         id: "lp:lex.narau.learn-from",
@@ -669,6 +669,24 @@ fn original_provenance_pin(pack: &str, lid: &str) -> Option<(&'static str, usize
             "lp:lex.nanika.something",
             "5bc11c6514b3b58de32f3d2445cf32734eb471a3a9a3b3c1335ba1e8cbfff61d",
             632,
+        ),
+        (
+            "p2b",
+            "lp:lex.utau.sing",
+            "eb0cd1698e13fffbb41f47f584a25860e0adf6928a025430fc08885ad0536919",
+            540,
+        ),
+        (
+            "p2b",
+            "lp:lex.kusuri.medicine",
+            "04c038e21e9faf996507f60de9e3f81457673e4e35b0af02429cff72c7e4b893",
+            509,
+        ),
+        (
+            "p2b",
+            "lp:lex.kariru.borrow",
+            "077037f487f6f4ae1bba96ed3b663104cbea100eb15cc502b42a73b9b67e11ba",
+            550,
         ),
     ];
     OVERRIDES
@@ -1076,9 +1094,9 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
-        expected_lps_sha256: "41898246b4e1d82498b7d06f54748ee37e9ea08b80b559c2664e1ebb10829b3f",
-        expected_total_strings: 12401,
-        expected_total_chars: 169883,
+        expected_lps_sha256: "9b0966fb78ba256347499a53bc7db49d94e37a0c8163af58495e960b6f313d19",
+        expected_total_strings: 12504,
+        expected_total_chars: 171585,
         check_no_held_id_in_staged_body: false,
         pins: &P2B_PINS,
     };
@@ -1184,7 +1202,7 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         prompt_collisions.is_empty(),
         "unexpected prompt ID collisions: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 720);
+    assert_eq!(prompt_owners.len(), 732);
 
     // Exactly 4 accepted LP IDs intentionally overlap with batch0 under Batch 0's
     // declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs).
@@ -1203,8 +1221,8 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 180);
-    assert_eq!(lp_owners.len(), 176);
+    assert_eq!(raw_lp_records, 183);
+    assert_eq!(lp_owners.len(), 179);
 
     // Cross-check all 4 against data/staged/batch0/content.json's overlaps array.
     let b0_doc: Value = serde_json::from_str(

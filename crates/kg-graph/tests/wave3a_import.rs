@@ -53,13 +53,13 @@ const WAVE3A_SPECS: [Wave3aSpec; 3] = [
         source_dispositions_sha256: "bac4b89834a8ce1ce470d7caeb6015b8cc45796753751fbd2fe6f2d55c8780a5",
         review_verdicts_sha256: "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
         review_report_sha256: "f93bdca8c6dcc53caacee19b50b5726d584eadab0af2a2ac96602d09b3bc4576",
-        content_sha256: "561680bbc9cbc5f0acf4b0bd1a20824841ccd36481b378af3bc1707fb4bc4032",
-        graph_sha256: "89c1c9d20c09160c68a8c063d80c7dab1b1dff8bd115d862a42aba0f876c8d06",
-        lps_sha256: "1b3aa1f77a3b6f0cf8e33afc447bebc1c28618c2a82a0a0b61ad5a023c2a4cc9",
+        content_sha256: "ebe98f76af73020f226c6bf582110c72d6e6bc91c4ed5a74e4ef0ea36ee12a15",
+        graph_sha256: "161c0006cfe1049a860ce3cdb92d83ede05212a6499120c5313a2b1574fe356b",
+        lps_sha256: "010bac38e1b07603290982c878275b231cb93edbca054358b634d333f982559b",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
         lp_count: 23,
-        ext_scaffolds: 326,
+        ext_scaffolds: 325,
         waiver_files: 4,
         waiver_rows: 5,
     },
@@ -216,7 +216,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 36);
+    assert_eq!(graph_cache.len(), 39);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -323,7 +323,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         );
         assert_eq!(prov["review_verdicts_sha256"], spec.review_verdicts_sha256);
         assert_eq!(prov["review_report_sha256"], spec.review_report_sha256);
-        assert_eq!(prov["verbatim_filter_only"], true);
+        assert_eq!(prov["verbatim_filter_only"], b != "batch19");
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
@@ -507,11 +507,11 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 924);
-    assert_eq!(unique_lps.len(), 906);
-    assert_eq!(prompt_owners.len(), 3_656);
+    assert_eq!(raw_lps, 1007);
+    assert_eq!(unique_lps.len(), 989);
+    assert_eq!(prompt_owners.len(), 3_988);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
-    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged36");
+    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged39");
 }

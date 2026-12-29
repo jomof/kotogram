@@ -69,7 +69,7 @@ const EXPECTED_TAIL_LP_IDS: [&str; 4] = [
 ];
 
 const EXPECTED_B4_LEARNING_POINTS_SHA256: &str =
-    "4231ca2a11826d5388bdb120646e1dbd314b99a00b98960df1614c2744525508";
+    "4ca6f1daa18d2254b511fbb55a6a2c962197ab0ac6e02c45f76464280455debd";
 const EXPECTED_B4_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B4_ID_CROSSWALK_SHA256: &str =
@@ -199,9 +199,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:lex.ki-wo-tsukeru.be-careful",
-        sha256: "fe46586d74e0d01d4a97a51ae5d3c721f7e7cbe81a5a52ee561e94af9df1e256",
+        sha256: "f3aae45e25bfb10e4f895c839095c2b9a7bb8248761eac730d6e60cc2c09a99a",
         strings: 881,
-        chars: 11_439,
+        chars: 11_425,
     },
     LpPin {
         id: "lp:gram.wa-wa.piled-up-troubles",
@@ -820,8 +820,8 @@ fn batch4_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b2.summary.split_sources_complete
         + b3.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 118);
-    assert_eq!(combined_quarantined, 7);
+    assert_eq!(combined_audited, 119);
+    assert_eq!(combined_quarantined, 6);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 31);
@@ -903,12 +903,12 @@ fn batch4_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(118));
+    assert_eq!(cr1.numerator, Some(119));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(7));
+    assert_eq!(cr1.quarantined, Some(6));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 118 / 1374) = floor(41300 / 1374) = 30 centipoints = 0.30 pts.
+    // floor(350 * 119 / 1374) = floor(41650 / 1374) = 30 centipoints = 0.30 pts.
     assert!((cr1.earned_points - 0.30).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1146,9 +1146,9 @@ fn batch4_lp_graph_audits_cleanly_and_is_disjoint_from_all_existing_staged_graph
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 259);
-    assert_eq!(unique_lps.len(), 255);
-    assert_eq!(unique_prompts.len(), 1038);
+    assert_eq!(raw_lp_count, 262);
+    assert_eq!(unique_lps.len(), 258);
+    assert_eq!(unique_prompts.len(), 1050);
 
     for entry in manifest
         .files
@@ -1275,7 +1275,7 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 21_255);
-    assert_eq!(char_count, 267_460);
+    assert_eq!(char_count, 267_446);
 
     let lps = doc["learning_points"]
         .as_array()

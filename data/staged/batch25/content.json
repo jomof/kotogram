@@ -5,25 +5,13 @@
  "edition": "unratified",
  "rubric_eligible": false,
  "staging_status": "draft_staged_ai_triaged_not_ratified",
- "staging_filter_policy": "strict_accepted_file_dispositions_only_25_of_26",
+ "staging_filter_policy": "strict_accepted_file_dispositions_only_26_of_26",
  "graph_ref": "data/staged/batch25/lp-graph.json",
  "dispositions_ref": "data/dispositions/batch25.json",
  "excluded_held_lp_ids": [],
  "excluded_defect_lp_ids": [],
- "excluded_quarantined_file_lp_ids": [
-  "lp:gram.kagiri-de.as-of-the-last"
- ],
- "quarantined_file_lps": [
-  {
-   "id": "lp:gram.kagiri-de.as-of-the-last",
-   "review_verdict": "accept",
-   "source_file": "限りで (casual endpoint・limitation).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.kagiri.as-far-as"
-   ],
-   "reason": "review-b25 (#886, lse_329, NB-1) quarantine: LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined until owed_descendant_lp_ids (lp:gram.kagiri.as-far-as in batch2, waiting on Batch 32) leave quarantine."
-  }
- ],
+ "excluded_quarantined_file_lp_ids": [],
+ "quarantined_file_lps": [],
  "provenance": {
   "source_provenance": {
    "author": "curator-b25",
@@ -458,12 +446,12 @@
   "review_lease": "lse_329",
   "review_fence": 329,
   "reviewed_at": "2026-12-28T22:22:09Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 25,
-  "sentences_count": 100,
-  "learning_points_canonical_sha256": "3820b2652094eea95cd29f80fd99133ed617870fb66a2d5439164e3e912ff44a",
+  "learning_points_count": 26,
+  "sentences_count": 104,
+  "learning_points_canonical_sha256": "2a583bbf32d15bbba017acdf48769ae2e7c3000f59731101849ab4f09ed2991e",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
   "per_lp_canonical_sha256": {
@@ -485,13 +473,14 @@
    "lp:lex.motomeru.seek": "f2f91b6c532c6fd0b0cec15a68b853f8be84dedbfbeec404072b53e5eb5ebd44",
    "lp:gram.toka.hearsay": "1f50386a9ef45a754433666b5e03cbc183db5102f66f05800dab3d68c55d4508",
    "lp:gram.tokoro-kara.given-that": "2e615af0aef9eb221703a17943fd7680776793574b456280fd51b683487ab53e",
-   "lp:gram.to-naru.turn-out-as": "f2af3cdd129a023f265ee808fdb79e31b1398dc535c7e4082b9aef641cdcbb9e",
+   "lp:gram.to-naru.turn-out-as": "ddacd9ef75647fa81e2b2dcb21297c6fb1573973fc1fb6ae2ce3cdc23fc69d41",
    "lp:lex.dochira-sama.who-honorific": "635fa98cd9725677ed44655ff54db0a1011854b7ce90138ddc5c5a15f4f57b0b",
    "lp:gram.naishi.or-range": "da7ca491533ea70fce9c75dc4f24646d967f98c3e4ead26144bb38de4defbeca",
    "lp:disc.itte-mireba.so-to-speak": "6f2f963a78e767f2b2a05d9a06e9db948027359066feb17ff9a3dc00f00ea2d0",
    "lp:gram.ikanaru.no-matter-what-kind": "93d8df80a6777715309f07b7aa06638294267d79195ae9f0e52ecfe76012436c",
    "lp:lex.kono-ue-nai.unsurpassed": "6e396ec38ddc2453ff6c13b80ea94475aa308d01ca2aacd36d7d272435bfd6ac",
-   "lp:gram.soba-kara.undone-as-soon-as": "a714ca6b76f77ff28c69c00ceb42a516db70c40439662bfac5cbb4120257294c"
+   "lp:gram.soba-kara.undone-as-soon-as": "a714ca6b76f77ff28c69c00ceb42a516db70c40439662bfac5cbb4120257294c",
+   "lp:gram.kagiri-de.as-of-the-last": "0ac348ba4013f8526e514cd6f4f262eab3c82abaf6da987c2ef8f020f87265d5"
   },
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "stage_g22": {
@@ -510,6 +499,32 @@
    "edition_normalized_from": "unratified",
    "edition_normalized_to": "unratified",
    "built_against_staged_pins_refreshed": 4
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:gram.to-naru.turn-out-as"
+   ],
+   "content_refs_updated": 1,
+   "pre_crosswalk_content_sha256": "cd667ba2682f8131388dd873f3afe94e2234927ef9b9494f67fc286920f19197",
+   "pre_crosswalk_lp_graph_sha256": "e67ff6d4b232a9a0c3bfb5c86fdab73919d677f346692bfd044610d3b334987f"
+  },
+  "unquarantine_b25_kagiri_de": {
+   "applied_by": "stage-g23-39packs",
+   "repo_base_commit": "86d594eb",
+   "repo_base_commit_full": "86d594eb9a23fa88dce051a9248682a21b5ec76f",
+   "promoted_files": [
+    "限りで (casual endpoint・limitation).yaml"
+   ],
+   "promoted_lp_ids": [
+    "lp:gram.kagiri-de.as-of-the-last"
+   ],
+   "pre_promotion_content_sha256": "0ceb9f1db79966647a7ab5dd55670a3bf8a68b2c1251f4101e49419449d1e69c",
+   "pre_promotion_lp_graph_sha256": "e67ff6d4b232a9a0c3bfb5c86fdab73919d677f346692bfd044610d3b334987f",
+   "prose_characters_edited": 0
   }
  },
  "rules": {
@@ -41427,7 +41442,7 @@
      "role": "negative_invalid",
      "error_class": "malformed",
      "against": "st:b25.gram.to-naru.turn-out-as/delayed_1",
-     "confused_with": "lp:gram.ku-naru.become",
+     "confused_with": "lp:gram.ni-naru.become",
      "blame_lp_id": "lp:gram.to-naru.turn-out-as",
      "fails_lps": [
       "lp:gram.to-naru.turn-out-as"
@@ -54542,6 +54557,2116 @@
       "lp:gram.soba-kara.undone-as-soon-as"
      ],
      "why": "そばから follows the dictionary form or the た form: 稼ぐそばから.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.kagiri-de.as-of-the-last",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N1",
+   "band_status": "unverified_estimate",
+   "is_tail": true,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "限りで (casual endpoint・limitation).yaml",
+    "sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+    "legacy_band": "N1",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Saying that something ends for good with a certain day or period: 今月限りで.",
+    "contrast_axis": "semantic",
+    "target_choice_tag": "time_noun_plus_kagiri_de_for_the_last_day_or_period_of_something",
+    "default_or_distractor_tags": [
+     "made_for_an_ordinary_end_point",
+     "wo_motte_for_a_ceremonial_end",
+     "kagiri_dewa_for_what_you_know"
+    ],
+    "falsifiable_criterion": "no_stands_between_the_noun_and_kagiri_or_de_is_missing_or_made_is_added"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:gram.made.limit"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.wo-motte.as-of",
+     "relation": "near_synonym",
+     "axis": "the_last_period_versus_the_moment_it_ends"
+    },
+    {
+     "lp": "lp:gram.kagiri.limited-to",
+     "relation": "near_synonym",
+     "axis": "it_stops_after_that_versus_only_that_much"
+    },
+    {
+     "lp": "lp:gram.kagiri.as-far-as",
+     "relation": "homophone",
+     "axis": "an_end_point_versus_what_you_know"
+    },
+    {
+     "lp": "lp:gram.kagiri-da.utmost-feeling",
+     "relation": "homophone",
+     "axis": "an_end_point_versus_a_feeling"
+    },
+    {
+     "lp": "lp:gram.made.limit",
+     "relation": "near_synonym",
+     "axis": "for_good_versus_an_ordinary_end_point"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "workplace",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "LAST",
+      "span_kind": "wrapper_clause",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "限り has to follow a time noun such as 今月 or 今日 directly, with で after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "限りで after a time word says that something stops for good when that time is over: 今月限りで, \"as of the end of this month\". It goes with ending, closing, quitting and giving up. The noun touches 限り, with no の. 今月で is the everyday version, and 今月をもって is for ceremonies. 限りで isn't casual or stiff in itself: you'll meet it on shop doors, in company news, and in a promise to a friend. 知っている限りでは, \"as far as I know\", is a different pattern.",
+    "author_id": "curator-b25",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b25.gram.kagiri-de.as-of-the-last/intro",
+     "role": "intro",
+     "prompt_en": "In a notice, politely state that the café in front of the station is closing as of the end of this month.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "駅前のカフェは、今月限りで閉店します。",
+     "reading": "えきまえのかふぇはこんげつかぎりでへいてんします",
+     "has_katakana": true,
+     "idiomatic_en": "The café in front of the station is closing as of the end of this month.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "駅前",
+       "reading": "えきまえ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.ekimae.station-front"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S2",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S3",
+       "text": "カフェ",
+       "reading": "かふぇ",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.kafe.cafe"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S4",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S5",
+       "text": "今月",
+       "reading": "こんげつ",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.kongetsu.this-month"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "LAST.1",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        10,
+        12
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST",
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "LAST.2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST"
+      },
+      {
+       "slot": "S8",
+       "text": "閉店し",
+       "reading": "へいてんし",
+       "span": [
+        13,
+        16
+       ],
+       "lps": [
+        "lp:lex.heiten.shop-closing",
+        "lp:morph.irreg-suru.core"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "閉店",
+         "へいてん"
+        ]
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        16,
+        18
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.ichidan"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "LAST",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "LAST.1",
+        "LAST.2"
+       ],
+       "span": [
+        10,
+        13
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "batch0",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.ekimae.station-front",
+       "delivery": "on_screen_gloss",
+       "source": "batch10_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.heiten.shop-closing",
+       "delivery": "on_screen_gloss",
+       "source": "batch16_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kafe.cafe",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kongetsu.this-month",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "morph-bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "p1",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "駅前の古いカフェは、今月限りで閉店します。",
+       "reading": "えきまえのふるいかふぇはこんげつかぎりでへいてんします",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"The old café\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅前",
+         "reading": "えきまえ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ekimae.station-front"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "古い",
+         "reading": "ふるい",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.furui.old"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "古",
+           "ふる"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "カフェ",
+         "reading": "かふぇ",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.kafe.cafe"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "今月",
+         "reading": "こんげつ",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.kongetsu.this-month"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LAST.1",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST",
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "LAST.2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST"
+        },
+        {
+         "slot": "S9",
+         "text": "閉店し",
+         "reading": "へいてんし",
+         "span": [
+          15,
+          18
+         ],
+         "lps": [
+          "lp:lex.heiten.shop-closing",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "閉店",
+           "へいてん"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          18,
+          20
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.furui.old"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "駅前のカフェは、今月で閉店します。",
+       "reading": "えきまえのかふぇはこんげつでへいてんします",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "今月で says the same thing in everyday words.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "駅前",
+         "reading": "えきまえ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ekimae.station-front"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "カフェ",
+         "reading": "かふぇ",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.kafe.cafe"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S4",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "今月",
+         "reading": "こんげつ",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.kongetsu.this-month"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.de.cut-off"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "閉店し",
+         "reading": "へいてんし",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:lex.heiten.shop-closing",
+          "lp:morph.irreg-suru.core"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "閉店",
+           "へいてん"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.de.cut-off"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b25.gram.kagiri-de.as-of-the-last/probe",
+     "role": "probe",
+     "prompt_en": "In your diary, in plain style, write that your mother is quitting the job as of the end of this year.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "母は、今年限りで仕事を辞める。",
+     "reading": "はははことしかぎりでしごとをやめる",
+     "has_katakana": false,
+     "idiomatic_en": "My mother is quitting the job as of the end of this year.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "母",
+       "reading": "はは",
+       "span": [
+        0,
+        1
+       ],
+       "lps": [
+        "lp:lex.haha.my-mother"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        1,
+        2
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S3",
+       "text": "今年",
+       "reading": "ことし",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.kotoshi.this-year"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "LAST.1",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST",
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "LAST.2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST"
+      },
+      {
+       "slot": "S6",
+       "text": "仕事",
+       "reading": "しごと",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.shigoto.job"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S8",
+       "text": "辞める",
+       "reading": "やめる",
+       "span": [
+        11,
+        14
+       ],
+       "lps": [
+        "lp:lex.yameru.quit-job",
+        "lp:morph.dict.ichidan"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "辞",
+         "や"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "LAST",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "LAST.1",
+        "LAST.2"
+       ],
+       "span": [
+        5,
+        8
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.haha.my-mother",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kotoshi.this-year",
+       "delivery": "on_screen_gloss",
+       "source": "batch10_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.shigoto.job",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.yameru.quit-job",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.dict.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "母は、今年限りで町の仕事を辞める。",
+       "reading": "はははことしかぎりでまちのしごとをやめる",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"The job in town\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "母",
+         "reading": "はは",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.haha.my-mother"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "今年",
+         "reading": "ことし",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.kotoshi.this-year"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LAST.1",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST",
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "LAST.2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST"
+        },
+        {
+         "slot": "S6",
+         "text": "町",
+         "reading": "まち",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.machi.town"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "仕事",
+         "reading": "しごと",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.shigoto.job"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S10",
+         "text": "辞める",
+         "reading": "やめる",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:lex.yameru.quit-job",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "辞",
+           "や"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.no.noun-link",
+        "lp:lex.machi.town"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "母は、今年いっぱいで仕事を辞める。",
+       "reading": "はははことしいっぱいでしごとをやめる",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "今年いっぱいで counts the year to its last day. It's just as natural.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "母",
+         "reading": "はは",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.haha.my-mother"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "今年",
+         "reading": "ことし",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.kotoshi.this-year"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S4",
+         "text": "いっぱい",
+         "reading": "いっぱい",
+         "span": [
+          5,
+          9
+         ],
+         "lps": [
+          "lp:gram.ippai-de.to-the-end-of"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.ippai-de.to-the-end-of"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "仕事",
+         "reading": "しごと",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.shigoto.job"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S8",
+         "text": "辞める",
+         "reading": "やめる",
+         "span": [
+          13,
+          16
+         ],
+         "lps": [
+          "lp:lex.yameru.quit-job",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "辞",
+           "や"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ippai-de.to-the-end-of"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b25.gram.kagiri-de.as-of-the-last/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "On a bus stop notice, politely state that this bus finishes as of the end of March.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "このバスは、三月限りで終わります。",
+     "reading": "このばすはさんがつかぎりでおわります",
+     "has_katakana": true,
+     "idiomatic_en": "This bus finishes as of the end of March.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "この",
+       "reading": "この",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.kono.this"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S2",
+       "text": "バス",
+       "reading": "ばす",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:lex.basu.bus"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S3",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S4",
+       "text": "三月",
+       "reading": "さんがつ",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.month-name.march"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "LAST.1",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST",
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "LAST.2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST"
+      },
+      {
+       "slot": "S7",
+       "text": "終わり",
+       "reading": "おわり",
+       "span": [
+        11,
+        14
+       ],
+       "lps": [
+        "lp:lex.owaru.end",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "終",
+         "お"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        14,
+        16
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.godan"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "LAST",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "LAST.1",
+        "LAST.2"
+       ],
+       "span": [
+        8,
+        11
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.basu.bus",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kono.this",
+       "delivery": "on_screen_gloss",
+       "source": "p2a",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.month-name.march",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.owaru.end",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.godan",
+       "delivery": "on_screen_gloss",
+       "source": "starter",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "renyou-stem",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "このバスは、来年の三月限りで終わります。",
+       "reading": "このばすはらいねんのさんがつかぎりでおわります",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"March of next year\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "バス",
+         "reading": "ばす",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.basu.bus"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S4",
+         "text": "来年",
+         "reading": "らいねん",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.rainen.next-year"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "三月",
+         "reading": "さんがつ",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.month-name.march"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LAST.1",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST",
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "LAST.2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST"
+        },
+        {
+         "slot": "S9",
+         "text": "終わり",
+         "reading": "おわり",
+         "span": [
+          14,
+          17
+         ],
+         "lps": [
+          "lp:lex.owaru.end",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "終",
+           "お"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.no.noun-link",
+        "lp:lex.rainen.next-year"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "このバスは、三月をもって終わります。",
+       "reading": "このばすはさんがつをもっておわります",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "をもって is more ceremonial. It suits a company's announcement.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "バス",
+         "reading": "ばす",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.basu.bus"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S4",
+         "text": "三月",
+         "reading": "さんがつ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.month-name.march"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wo-motte.as-of"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "もって",
+         "reading": "もって",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:gram.wo-motte.as-of"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S7",
+         "text": "終わり",
+         "reading": "おわり",
+         "span": [
+          12,
+          15
+         ],
+         "lps": [
+          "lp:lex.owaru.end",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "終",
+           "お"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          15,
+          17
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.wo-motte.as-of"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b25.gram.kagiri-de.as-of-the-last/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "Casually promise a friend that you're giving up staying up late as of today.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "夜更かしは、今日限りでやめるよ。",
+     "reading": "よふかしはきょうかぎりでやめるよ",
+     "has_katakana": false,
+     "idiomatic_en": "I'm giving up staying up late as of today.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "夜更かし",
+       "reading": "よふかし",
+       "span": [
+        0,
+        4
+       ],
+       "lps": [
+        "lp:lex.yofukashi.staying-up-late"
+       ],
+       "form_lps": [],
+       "furigana": [
+        [
+         "夜更",
+         "よふ"
+        ]
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S3",
+       "text": "今日",
+       "reading": "きょう",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:lex.kyou.today"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "LAST.1",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST",
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "LAST.2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:gram.kagiri-de.as-of-the-last"
+       ],
+       "form_lps": [],
+       "group": "LAST"
+      },
+      {
+       "slot": "S6",
+       "text": "やめる",
+       "reading": "やめる",
+       "span": [
+        11,
+        14
+       ],
+       "lps": [
+        "lp:lex.yameru.stop-doing",
+        "lp:morph.dict.ichidan"
+       ],
+       "form_lps": []
+      },
+      {
+       "slot": "S7",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ],
+       "form_lps": []
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "LAST",
+       "span_kind": "wrapper_clause",
+       "slots": [
+        "LAST.1",
+        "LAST.2"
+       ],
+       "span": [
+        8,
+        11
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "morph-bridge",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.kyou.today",
+       "delivery": "on_screen_gloss",
+       "source": "atomic-roots-v2_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.yameru.stop-doing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:lex.yofukashi.staying-up-late",
+       "delivery": "on_screen_gloss",
+       "source": "batch19_debt",
+       "use": "evidence"
+      },
+      {
+       "lp": "lp:morph.dict.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch1",
+       "use": "evidence"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "毎日の夜更かしは、今日限りでやめるよ。",
+       "reading": "まいにちのよふかしはきょうかぎりでやめるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Staying up late every day\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "毎日",
+         "reading": "まいにち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.mainichi.every-day"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "夜更かし",
+         "reading": "よふかし",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:lex.yofukashi.staying-up-late"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "夜更",
+           "よふ"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "今日",
+         "reading": "きょう",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.kyou.today"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LAST.1",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST",
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "LAST.2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.kagiri-de.as-of-the-last"
+         ],
+         "form_lps": [],
+         "group": "LAST"
+        },
+        {
+         "slot": "S8",
+         "text": "やめる",
+         "reading": "やめる",
+         "span": [
+          14,
+          17
+         ],
+         "lps": [
+          "lp:lex.yameru.stop-doing",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S9",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          17,
+          18
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.no.noun-link",
+        "lp:lex.mainichi.every-day"
+       ],
+       "form_only_lps": []
+      },
+      {
+       "japanese": "夜更かしは、今日でやめるよ。",
+       "reading": "よふかしはきょうでやめるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "今日で is lighter, and sounds less like a vow.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "夜更かし",
+         "reading": "よふかし",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.yofukashi.staying-up-late"
+         ],
+         "form_lps": [],
+         "furigana": [
+          [
+           "夜更",
+           "よふ"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S3",
+         "text": "今日",
+         "reading": "きょう",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.kyou.today"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S4",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.de.cut-off"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S5",
+         "text": "やめる",
+         "reading": "やめる",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.yameru.stop-doing",
+          "lp:morph.dict.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ],
+         "form_lps": []
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.de.cut-off"
+       ],
+       "form_only_lps": []
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "駅前のカフェは、今月の限りで閉店します。",
+     "reading": "えきまえのかふぇはこんげつのかぎりでへいてんします",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b25.gram.kagiri-de.as-of-the-last/intro",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.kagiri-de.as-of-the-last",
+     "fails_lps": [
+      "lp:gram.kagiri-de.as-of-the-last"
+     ],
+     "why": "The time word touches 限り, with no の.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "母は、今年限りを仕事を辞める。",
+     "reading": "はははことしかぎりをしごとをやめる",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b25.gram.kagiri-de.as-of-the-last/probe",
+     "confused_with": "lp:gram.wo.direct-object",
+     "blame_lp_id": "lp:gram.kagiri-de.as-of-the-last",
+     "fails_lps": [
+      "lp:gram.kagiri-de.as-of-the-last"
+     ],
+     "why": "限り takes で when it says when something ends.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "このバスは、三月限り終わります。",
+     "reading": "このばすはさんがつかぎりおわります",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b25.gram.kagiri-de.as-of-the-last/delayed_1",
+     "confused_with": "lp:gram.de.cut-off",
+     "blame_lp_id": "lp:gram.kagiri-de.as-of-the-last",
+     "fails_lps": [
+      "lp:gram.kagiri-de.as-of-the-last"
+     ],
+     "why": "Before a verb, 限り needs で.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "夜更かしは、今日限りまでやめるよ。",
+     "reading": "よふかしはきょうかぎりまでやめるよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b25.gram.kagiri-de.as-of-the-last/delayed_2",
+     "confused_with": "lp:gram.made.limit",
+     "blame_lp_id": "lp:gram.kagiri-de.as-of-the-last",
+     "fails_lps": [
+      "lp:gram.kagiri-de.as-of-the-last"
+     ],
+     "why": "限り already marks the end, so まで has no place.",
      "expected_target_evidence": "unaided_error",
      "expected_blamed_evidence": "unaided_error",
      "expected_view": "not_placed"

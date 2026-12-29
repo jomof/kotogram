@@ -105,7 +105,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B8_LEARNING_POINTS_SHA256: &str =
-    "05e6031a7fde8ea738e08fdb562d462e10a0f901657d2c4458a0d3fc843f5a64";
+    "3580367e20a43076f7fd15b6ff6020fd73c4f002f57c7f72ecd940d6679ed540";
 const EXPECTED_B8_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B8_ID_CROSSWALK_SHA256: &str =
@@ -235,9 +235,9 @@ const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.atte-no.owes-its-existence",
-        sha256: "41915cd124d7ad0a00272571c8a7bbba031e4b5b146d16352479f828ed1cbf31",
+        sha256: "dd9b34f12a82f315c4606f85a74450aa745458bbaf9b860d4d17c00ae90272dd",
         strings: 746,
-        chars: 9_806,
+        chars: 9_814,
     },
     LpPin {
         id: "lp:gram.gatera.while-at-it",
@@ -1207,8 +1207,8 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b3.summary.split_sources_complete
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 143);
-    assert_eq!(combined_quarantined, 7);
+    assert_eq!(combined_audited, 144);
+    assert_eq!(combined_quarantined, 6);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 32);
@@ -1297,12 +1297,12 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(143));
+    assert_eq!(cr1.numerator, Some(144));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(7));
+    assert_eq!(cr1.quarantined, Some(6));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 143 / 1374) = floor(50050 / 1374) = 36 centipoints = 0.36 pts.
+    // floor(350 * 144 / 1374) = floor(50400 / 1374) = 36 centipoints = 0.36 pts.
     assert!((cr1.earned_points - 0.36).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
@@ -1618,9 +1618,9 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 283);
-    assert_eq!(unique_lps.len(), 279);
-    assert_eq!(unique_prompts.len(), 1134);
+    assert_eq!(raw_lp_count, 286);
+    assert_eq!(unique_lps.len(), 282);
+    assert_eq!(unique_prompts.len(), 1146);
 
     let mut all_13_packs = staged_graphs.clone();
     all_13_packs.insert("batch8", graph.clone());
@@ -1630,8 +1630,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_13_packs, policy);
-        assert_eq!(merged.nodes.len(), 279, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1134, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 282, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1146, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 13-pack graph ({label}) has draft structural cycles"
@@ -1653,8 +1653,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-13-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 279,
-        "simulated-approved joined 13-pack graph should bootstrap 279/279 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 282,
+        "simulated-approved joined 13-pack graph should bootstrap 282/282 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();
@@ -1828,7 +1828,7 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
     assert_eq!(prov["review_verdicts_sha256"], B8_REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], B8_REVIEW_REPORT_SHA256);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(
         prov["hygiene_sweep_b0_b9"]["mechanical_non_prose_only"],
@@ -1866,7 +1866,7 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
     assert_eq!(str_count, 20_922);
-    assert_eq!(char_count, 258_629);
+    assert_eq!(char_count, 258_637);
 
     let lps = doc["learning_points"]
         .as_array()

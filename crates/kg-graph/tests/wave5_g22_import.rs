@@ -58,13 +58,13 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "38763b4dd66168dbb8debe1fe270d60a1d90f27e7135c7633edf73aa5c6d691f",
         review_verdicts_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
         review_report_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
-        content_sha256: "668bc1021050b77f5290779548531f51814bb874ed42382b5a43d0463c9e3a17",
-        graph_sha256: "8c633511b2f4f12347f4f5dbb982e4cfc331fd8af729eb68c90ebdd60a03e960",
-        lps_sha256: "05472ef1f321491730ed333d78719951bcf9e77a8c121af4e54c4bd27b57331c",
+        content_sha256: "7336975008abc53d930af355930b1287a020084f28feddf28a63e7b59add2e07",
+        graph_sha256: "82fbabc19eb4593c09495748a30cb9eceda8831c5bb242f8e2de70372a8b7fc2",
+        lps_sha256: "c180acb610ce8dd60d94e426642b12c06e04de1f38f447bf48c0b84f6679a826",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
         lp_count: 26,
-        ext_scaffolds: 373,
+        ext_scaffolds: 372,
         audited_files: 25,
         quarantined_files: 0,
         quarantined_lp_ids: &[],
@@ -81,13 +81,13 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "a6e6eebc65dbc1c6f63be693b342d99fd0742f453ec18a6a6b4b43ff0cae480f",
         review_verdicts_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
         review_report_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
-        content_sha256: "7e2c8c9bfaf68b81061c5a67ec59a8c693d45ef8b1f8d924f993cf76baae0fbb",
-        graph_sha256: "a074b26912ecbea218a255d6fa838c2815485ce4fa595f998106a122e33ef528",
-        lps_sha256: "b0f0a9718b45e67f1144e4555ee276b59931b45f0691bc80ae3e2fa3d8662326",
+        content_sha256: "ead5fac32d43e22b28d9cef9b1a5696a26b54cab5b5ae4a9149e079f3c9fafaf",
+        graph_sha256: "434df00081557e0e997fe4c0af1faa17c29e256be904712dc0ae14f1cfa1fc8c",
+        lps_sha256: "114dfcc80a69117fb9208239ab4c6041e1e2f55cb367c0acb5df84759d279a49",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
         lp_count: 29,
-        ext_scaffolds: 388,
+        ext_scaffolds: 387,
         audited_files: 25,
         quarantined_files: 0,
         quarantined_lp_ids: &[],
@@ -104,18 +104,18 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "f1a9091cc775957e4fef119248d5d120c8bea6361e577c5bcd3d2d689bace508",
         review_verdicts_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
         review_report_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
-        content_sha256: "cd667ba2682f8131388dd873f3afe94e2234927ef9b9494f67fc286920f19197",
-        graph_sha256: "e67ff6d4b232a9a0c3bfb5c86fdab73919d677f346692bfd044610d3b334987f",
-        lps_sha256: "3820b2652094eea95cd29f80fd99133ed617870fb66a2d5439164e3e912ff44a",
+        content_sha256: "8abfc8053b0cb6f71ba3224004f9429b042f4ede9002e7f6b44ae8016415be33",
+        graph_sha256: "31e77ee9367bc2bfc54395521ae118eaf5150092e60cc7f94c4b205fb0389e01",
+        lps_sha256: "2a583bbf32d15bbba017acdf48769ae2e7c3000f59731101849ab4f09ed2991e",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
-        lp_count: 25,
-        ext_scaffolds: 356,
-        audited_files: 24,
-        quarantined_files: 1,
-        quarantined_lp_ids: &["lp:gram.kagiri-de.as-of-the-last"],
-        waiver_files: 2,
-        waiver_rows: 3,
+        lp_count: 26,
+        ext_scaffolds: 363,
+        audited_files: 25,
+        quarantined_files: 0,
+        quarantined_lp_ids: &[],
+        waiver_files: 3,
+        waiver_rows: 5,
     },
 ];
 
@@ -230,7 +230,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 36);
+    assert_eq!(graph_cache.len(), 39);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -352,7 +352,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         );
         assert_eq!(prov["review_verdicts_sha256"], spec.review_verdicts_sha256);
         assert_eq!(prov["review_report_sha256"], spec.review_report_sha256);
-        assert_eq!(prov["verbatim_filter_only"], true);
+        assert_eq!(prov["verbatim_filter_only"], false);
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
@@ -410,7 +410,13 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
                 assert_eq!(entry["ready_for_publish_batch_strict"], true, "{b} {fname}");
                 assert_eq!(entry["owed_descendant_lp_ids"], json!([]), "{b} {fname}");
                 if let Some(waiver) = entry.get("waiver") {
-                    assert_eq!(waiver["signed_by"], "kg-head-4", "{b} {fname}");
+                    assert!(
+                        matches!(
+                            waiver["signed_by"].as_str(),
+                            Some("kg-head-4" | "kg-head-5")
+                        ),
+                        "{b} {fname}"
+                    );
                     assert_eq!(waiver["decision"], "approved_d13_consensus", "{b} {fname}");
                     let rows = waiver["rows"].as_array().map_or(0, Vec::len);
                     assert!(rows > 0, "{b} {fname}: waiver must list rows");
@@ -471,8 +477,8 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         total_waiver_rows += b_waiver_rows;
     }
 
-    assert_eq!(total_waiver_files, 7);
-    assert_eq!(total_waiver_rows, 10);
+    assert_eq!(total_waiver_files, 8);
+    assert_eq!(total_waiver_rows, 12);
 
     // Verify batch18 overlap declaration for lp:gram.darou.probably keeps bridge-b untouched.
     let b18_c: Value = serde_json::from_str(
@@ -505,7 +511,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "0c5c05bb231d52bf86b7aa56d70fea41bfb0613c10c5b59769959447591b2206"
+        "460be16f7623afa8346b46140414be2b786a5d4b9365f69cebcf7e02ed93c8e7"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),
@@ -566,11 +572,11 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 924);
-    assert_eq!(unique_lps.len(), 906);
-    assert_eq!(prompt_owners.len(), 3_656);
+    assert_eq!(raw_lps, 1007);
+    assert_eq!(unique_lps.len(), 989);
+    assert_eq!(prompt_owners.len(), 3_988);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
-    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged36");
+    assert_no_structural_or_cycle_blockers(&merged_report.report.blockers, "merged39");
 }

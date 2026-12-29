@@ -446,12 +446,12 @@
   "review_lease": "lse_320",
   "review_fence": 320,
   "reviewed_at": "2026-12-28T21:08:42Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 37,
   "sentences_count": 148,
-  "learning_points_canonical_sha256": "4b11c622ba9facb58e70b5ca389655fc6d13485c85af71aba3aea8e78e37832d",
+  "learning_points_canonical_sha256": "8cd0f95f8352f39da1a540d043d30c2826a06cce8aebca775e5fc57d124939b6",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "f2968e8200e5e0ed39ce6b856c73f0b17b6243ebb0cd43a830429dd1c1046e3a",
   "per_lp_canonical_sha256": {
@@ -476,7 +476,7 @@
    "lp:morph.causative-passive.godan-w": "441c15fe0384c1c409635b8130245bf97080b1afbc761e99dbdc23d91e5e129b",
    "lp:morph.causative-passive.irregular": "abd9990068a592d11f0878bc9057a77c2efcdcca73261c40b39d487b58c3c07f",
    "lp:gram.koto-ni.to-my-feeling": "d69688968eac237ba1dd0df0bde459c8b425a302b7a77d052d92b7fd2f714782",
-   "lp:disc.mata.in-addition": "4645560b173d15834b57e4aed3248823940fd03a8021f55af33ae194395a6aba",
+   "lp:disc.mata.in-addition": "4036d70b6718d89e9195295215adf9091e4c027ad457cb1a816a74ffb07f0969",
    "lp:lex.tsui.without-meaning-to": "b9dbc06974ce004bbe00c7383d157758a30b4bc7843c30c51413838340e8f4bb",
    "lp:lex.tsui.just-now": "e10cb81567c6e2c28287fc2031427afcdd46a517510d26f58a6b94e43f075602",
    "lp:lex.wazawaza.go-to-trouble": "3dec49fc2d87c39789831af9b4edb8baf10f61dd22d2a2da34aaedc8f071641c",
@@ -508,6 +508,18 @@
    "edition_normalized_from": "unratified",
    "edition_normalized_to": "unratified",
    "built_against_staged_pins_refreshed": 29
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:disc.mata.in-addition"
+   ],
+   "content_refs_updated": 4,
+   "pre_crosswalk_content_sha256": "2083fc0c030273ad01cc2b8cab704c46a01cd3ced125bcf24ecc88b973d40077",
+   "pre_crosswalk_lp_graph_sha256": "e369d18ac4b705b0745c0d2784250ef75610ad3bd6482023b2f665c2dce28804"
   }
  },
  "rules": {
@@ -44720,7 +44732,7 @@
         26
        ],
        "lps": [
-        "lp:gram.ku-naru.become",
+        "lp:gram.ni-naru.become",
         "lp:morph.renyou.stem.godan"
        ],
        "form_lps": []
@@ -44771,7 +44783,7 @@
        "use": "evidence"
       },
       {
-       "lp": "lp:gram.ku-naru.become",
+       "lp": "lp:gram.ni-naru.become",
        "delivery": "on_screen_gloss",
        "source": "batch19_debt",
        "use": "evidence"
@@ -45063,7 +45075,7 @@
           29
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.renyou.stem.godan"
          ],
          "form_lps": []
@@ -45274,7 +45286,7 @@
           27
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.renyou.stem.godan"
          ],
          "form_lps": []

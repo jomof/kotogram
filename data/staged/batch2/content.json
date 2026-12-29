@@ -5,47 +5,12 @@
  "edition": "unratified",
  "rubric_eligible": false,
  "staging_status": "draft_staged_ai_triaged_not_ratified",
- "staging_filter_policy": "strict_accepted_file_dispositions_only_30_of_33",
+ "staging_filter_policy": "strict_accepted_file_dispositions_only_33_of_33",
  "graph_ref": "data/staged/batch2/lp-graph.json",
  "dispositions_ref": "data/dispositions/batch2.json",
  "excluded_held_lp_ids": [],
- "excluded_quarantined_file_lp_ids": [
-  "lp:gram.kagiri.as-far-as",
-  "lp:gram.kagiri.as-long-as",
-  "lp:gram.kagiri.to-the-limit"
- ],
- "quarantined_file_lps": [
-  {
-   "id": "lp:gram.kagiri.as-far-as",
-   "review_verdict": "accept",
-   "source_file": "限り (limit・extent).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.kagiri.limited-to",
-    "lp:gram.kagiri-da.utmost-feeling"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1 convention until owed_descendant_lp_ids (lp:gram.kagiri.limited-to, lp:gram.kagiri-da.utmost-feeling) are authored."
-  },
-  {
-   "id": "lp:gram.kagiri.as-long-as",
-   "review_verdict": "accept",
-   "source_file": "限り (limit・extent).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.kagiri.limited-to",
-    "lp:gram.kagiri-da.utmost-feeling"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1 convention until owed_descendant_lp_ids (lp:gram.kagiri.limited-to, lp:gram.kagiri-da.utmost-feeling) are authored."
-  },
-  {
-   "id": "lp:gram.kagiri.to-the-limit",
-   "review_verdict": "accept",
-   "source_file": "限り (limit・extent).yaml",
-   "owed_descendant_lp_ids": [
-    "lp:gram.kagiri.limited-to",
-    "lp:gram.kagiri-da.utmost-feeling"
-   ],
-   "reason": "LP itself passed review (4/4 sentences accept), but parent legacy file is quarantined under strict Batch 0/1 convention until owed_descendant_lp_ids (lp:gram.kagiri.limited-to, lp:gram.kagiri-da.utmost-feeling) are authored."
-  }
- ],
+ "excluded_quarantined_file_lp_ids": [],
+ "quarantined_file_lps": [],
  "provenance": {
   "source_provenance": {
    "author": "curator-b3 (opus-5.6-high)",
@@ -103,9 +68,9 @@
   "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
-  "learning_points_count": 30,
-  "sentences_count": 120,
-  "learning_points_canonical_sha256": "d78fdd744fc890904c5d71664723f3e116bc0bea6ca894250f7b2a4ce3eebca8",
+  "learning_points_count": 33,
+  "sentences_count": 132,
+  "learning_points_canonical_sha256": "15c3580c31b88cc1bceca99f9a6b6e055774e07f2a7aaf0aee9c983e0ffeac0b",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "f5f10309f6c98b3c54bb46b96a52093ea2ecd47835280b5c6932aaa47c9a5b80",
   "per_lp_canonical_sha256": {
@@ -138,11 +103,14 @@
    "lp:gram.to-iu.every-single": "74bd76b0cb158a043c60e1929f231f1464572e59fba6a0212f23d0895aa2fa14",
    "lp:gram.ni-shite.at-once-both": "879a1ebbdb82bb79b1626a9facc1ab93a72250f5cbbc01b23acccc12233fadd8",
    "lp:gram.ni-shite.as-luck-has-it": "12c51a96584ff749405a46e18a685381c5e9eed78180b7e5ef85f11147dc84b2",
-   "lp:gram.ni-shite.at-the-stage": "9da319ce7711fda63ea4e23aa827c22e3c0d1f006489bccc713cf3adb21d4dd5"
+   "lp:gram.ni-shite.at-the-stage": "9da319ce7711fda63ea4e23aa827c22e3c0d1f006489bccc713cf3adb21d4dd5",
+   "lp:gram.kagiri.as-long-as": "7f4324f1b22a917e8dda0b40eedbefbb5396b03b47c256573937f121fb00e967",
+   "lp:gram.kagiri.as-far-as": "e58512587eac5e343fad4eb4da49cb24db2fd179f357e706ab73b4d84bb1f3a7",
+   "lp:gram.kagiri.to-the-limit": "e89ad6f9dad8b96b1f2b07365cdf25de1254482b9d8fa2b0f03b652c56929227"
   },
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_ratification_not_holdout_0_pts",
   "author_id_note": "Individual LP intro_spec.author_id remains unchanged verbatim from batch2-content-v2.json ('curator-b3 (opus-5.6-high)') for zero-edit parity; provenance.author_ids lists both curator-b3 and curator-b2-fix (matching review-b2-fixes section 2.4).",
-  "quarantined_lp_reference_note": "The 3 remaining excluded quarantined-file LP objects (and all of their prose) are omitted from learning_points and lp-graph.json nodes. Inbound ID references inside the 30 staged LP objects remain untouched verbatim for zero-edit parity and map to external scaffolds/prereqs/confusables in data/staged/batch2/lp-graph.json.",
+  "quarantined_lp_reference_note": "All 25 legacy files (33 LPs / 132 sentences) are now accepted and staged; zero excluded quarantined-file LP objects remain.",
   "renyou_stem_migration": {
    "applied_by": "migrate-renyou",
    "lease": "lse_93",
@@ -273,6 +241,34 @@
      "retag_godan": 1,
      "support_lps_edits": 5,
      "extra_support_lps_edits": 7
+    }
+   },
+   "prose_characters_edited": 0
+  },
+  "unquarantine_b2_kagiri": {
+   "applied_by": "stage-g23-39packs",
+   "repo_base_commit": "86d594eb",
+   "repo_base_commit_full": "86d594eb9a23fa88dce051a9248682a21b5ec76f",
+   "promoted_files": [
+    "限り (limit・extent).yaml"
+   ],
+   "promoted_lp_ids": [
+    "lp:gram.kagiri.as-long-as",
+    "lp:gram.kagiri.as-far-as",
+    "lp:gram.kagiri.to-the-limit"
+   ],
+   "pre_promotion_content_sha256": "f41133b32331d3ba2ddfe436cb99d7a9cc45f339b6ee2468a94fe878d44afe2f",
+   "pre_promotion_lp_graph_sha256": "4e58a16e2b6f1d77788ed7e26678bd94fd56cd3ede92c9f42275d18dfad5da85",
+   "renyou_stem_migration_on_promoted_lps": {
+    "source_map_sha256": "61e59063a893d3daa124c5d0bf0070f475a9c82b1bb2ad0f14ed4ea4ffe829b9",
+    "mechanical_lp_id_only": true,
+    "prose_characters_edited": 0,
+    "counts": {
+     "slot_hits": 13,
+     "retag_godan": 11,
+     "retag_ichidan": 2,
+     "support_lps_edits": 3,
+     "extra_support_lps_edits": 4
     }
    },
    "prose_characters_edited": 0
@@ -53254,6 +53250,5928 @@
      "confused_with": null,
      "blame_lp_id": "lp:gram.ni-shite.at-the-stage",
      "why": "What happened at that age is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.kagiri.as-long-as",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N3",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "限り (limit・extent).yaml",
+    "sha256": "040e8fbe19524efd95ca7bcccfec27d0b772adfe8bfe653c643018b89080bd0b",
+    "legacy_band": "N3",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Something holds while a condition lasts, as opposed to up to a point in time.",
+    "contrast_axis": "discourse",
+    "target_choice_tag": "holds_while_the_condition_lasts",
+    "default_or_distractor_tags": [
+     "time_limit_made",
+     "plain_if_nakereba",
+     "as_far_as_known"
+    ],
+    "falsifiable_criterion": "no_is_put_after_a_verb_or_the_main_clause_is_missing"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:gram.nakereba.if-not",
+       "lp:morph.dict.godan"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.kagiri.as-far-as",
+     "relation": "morphological_syncretism",
+     "axis": "condition_versus_extent_of_knowledge"
+    },
+    {
+     "lp": "lp:gram.nakereba.if-not",
+     "relation": "near_synonym",
+     "axis": "ongoing_condition_versus_simple_if"
+    },
+    {
+     "lp": "lp:gram.uchi-ni.while",
+     "relation": "near_synonym",
+     "axis": "condition_versus_window_of_time"
+    },
+    {
+     "lp": "lp:gram.made.continuous-endpoint",
+     "relation": "false_friend",
+     "axis": "condition_versus_end_point"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "authoritative",
+    "setting": "everyday",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "CONDITION",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "KAGIRI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "MAIN",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [],
+    "discontinuous_groups": [
+     {
+      "group_id": "ongoing_condition_frame",
+      "member_roles": [
+       "CONDITION",
+       "KAGIRI",
+       "MAIN"
+      ],
+      "ordered": true
+     }
+    ],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs the condition before it and what holds after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "限り after a plain verb means \"as long as\": while this stays true, so does the rest. The verb usually describes a state, such as 歩ける or いる. After ない it means \"unless\": 台風が来ない限り is \"as long as no typhoon comes\". It sounds firmer than an ordinary \"if\", so it's good for promises and rules.",
+    "author_id": "curator-b3 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b2.gram.kagiri.as-long-as/intro",
+     "role": "intro",
+     "prompt_en": "Your doctor asks if you mean to keep hiking at your age. Politely say that as long as you can walk, you'll climb mountains.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "歩ける限り、山に登ります。",
+     "reading": "あるけるかぎりやまにのぼります",
+     "has_katakana": false,
+     "idiomatic_en": "As long as I can walk, I'll climb mountains.",
+     "slots": [
+      {
+       "slot": "CONDITION",
+       "text": "歩ける",
+       "reading": "あるける",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.aruku.walk",
+        "lp:morph.potential.godan"
+       ],
+       "furigana": [
+        [
+         "歩",
+         "ある"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-long-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "山",
+       "reading": "やま",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:lex.yama.mountain"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        7,
+        8
+       ],
+       "lps": [
+        "lp:gram.ni.destination"
+       ]
+      },
+      {
+       "slot": "MAIN",
+       "text": "登り",
+       "reading": "のぼり",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.noboru.climb",
+        "lp:morph.renyou.stem.godan"
+       ],
+       "furigana": [
+        [
+         "登",
+         "のぼ"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        10,
+        12
+       ],
+       "lps": [
+        "lp:morph.polite-nonpast.godan"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "CONDITION",
+       "span_kind": "continuous",
+       "slots": [
+        "CONDITION"
+       ],
+       "span": [
+        0,
+        3
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "MAIN",
+       "span_kind": "continuous",
+       "slots": [
+        "MAIN"
+       ],
+       "span": [
+        8,
+        10
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ni.destination",
+       "delivery": "on_screen_gloss",
+       "source": "p2b_pack"
+      },
+      {
+       "lp": "lp:lex.aruku.walk",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.noboru.climb",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.yama.mountain",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-nonpast.godan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.potential.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch2"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "歩けるうちは、山に登ります。",
+       "reading": "あるけるうちはやまにのぼります",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"While I still can\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "CONDITION",
+         "text": "歩ける",
+         "reading": "あるける",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.potential.godan"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "うち",
+         "reading": "うち",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.uchi-ni.while"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "山",
+         "reading": "やま",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.yama.mountain"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "登り",
+         "reading": "のぼり",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.noboru.climb",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "登",
+           "のぼ"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.uchi-ni.while",
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "japanese": "歩ける限り、山に登り続けます。",
+       "reading": "あるけるかぎりやまにのぼりつづけます",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"I'll keep on climbing\".",
+       "slots": [
+        {
+         "slot": "CONDITION",
+         "text": "歩ける",
+         "reading": "あるける",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.potential.godan"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-long-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "山",
+         "reading": "やま",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.yama.mountain"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "登り続け",
+         "reading": "のぼりつづけ",
+         "span": [
+          8,
+          12
+         ],
+         "lps": [
+          "lp:lex.noboru.climb",
+          "lp:gram.tsuzukeru.keep-doing",
+          "lp:morph.renyou.stem.ichidan"
+         ],
+         "furigana": [
+          [
+           "登",
+           "のぼ"
+          ],
+          [
+           "続",
+           "つづ"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.tsuzukeru.keep-doing",
+        "lp:morph.polite-nonpast.ichidan",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      },
+      {
+       "japanese": "歩ける限り、山に登るよ。",
+       "reading": "あるけるかぎりやまにのぼるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "target_credit_register_missed",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "Plain style. The prompt asks for polite.",
+       "slots": [
+        {
+         "slot": "CONDITION",
+         "text": "歩ける",
+         "reading": "あるける",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.aruku.walk",
+          "lp:morph.potential.godan"
+         ],
+         "furigana": [
+          [
+           "歩",
+           "ある"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-long-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "山",
+         "reading": "やま",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:lex.yama.mountain"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.ni.destination"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "登る",
+         "reading": "のぼる",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.noboru.climb"
+         ],
+         "furigana": [
+          [
+           "登",
+           "のぼ"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-long-as/probe",
+     "role": "probe",
+     "prompt_en": "A friend wonders if tomorrow's beach trip is still on. Casually say that you're going unless a typhoon comes.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "台風が来ない限り、行くよ。",
+     "reading": "たいふうがこないかぎりいくよ",
+     "has_katakana": false,
+     "idiomatic_en": "I'm going unless a typhoon comes.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "台風",
+       "reading": "たいふう",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.taifuu.typhoon"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "CONDITION",
+       "text": "来ない",
+       "reading": "こない",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.kuru.come",
+        "lp:morph.irreg-kuru.core"
+       ],
+       "furigana": [
+        [
+         "来",
+         "こ"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-long-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "MAIN",
+       "text": "行く",
+       "reading": "いく",
+       "span": [
+        9,
+        11
+       ],
+       "lps": [
+        "lp:lex.iku.go"
+       ],
+       "furigana": [
+        [
+         "行",
+         "い"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        11,
+        12
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "CONDITION",
+       "span_kind": "continuous",
+       "slots": [
+        "CONDITION"
+       ],
+       "span": [
+        3,
+        6
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        6,
+        8
+       ]
+      },
+      {
+       "role": "MAIN",
+       "span_kind": "continuous",
+       "slots": [
+        "MAIN"
+       ],
+       "span": [
+        9,
+        11
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.iku.go",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.kuru.come",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.taifuu.typhoon",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.irreg-kuru.core",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "台風が来なければ、行くよ。",
+       "reading": "たいふうがこなければいくよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "A plain \"if no typhoon comes\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "台風",
+         "reading": "たいふう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.taifuu.typhoon"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "来なければ",
+         "reading": "こなければ",
+         "span": [
+          3,
+          8
+         ],
+         "lps": [
+          "lp:lex.kuru.come",
+          "lp:morph.irreg-kuru.core",
+          "lp:gram.nakereba.if-not"
+         ],
+         "furigana": [
+          [
+           "来",
+           "こ"
+          ]
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "furigana": [
+          [
+           "行",
+           "い"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.nakereba.if-not"
+       ]
+      },
+      {
+       "japanese": "台風が来ない限り、行く。",
+       "reading": "たいふうがこないかぎりいく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Flatter without よ, but correct.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "台風",
+         "reading": "たいふう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.taifuu.typhoon"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "CONDITION",
+         "text": "来ない",
+         "reading": "こない",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.kuru.come",
+          "lp:morph.irreg-kuru.core"
+         ],
+         "furigana": [
+          [
+           "来",
+           "こ"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-long-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "furigana": [
+          [
+           "行",
+           "い"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-long-as/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're writing the house rules for a student residence in plain style. Say that as long as people live here, they must follow the rules.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "ここに住んでいる限り、規則を守らなければならない。",
+     "reading": "ここにすんでいるかぎりきそくをまもらなければならない",
+     "has_katakana": false,
+     "idiomatic_en": "As long as you live here, you must follow the rules.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "ここ",
+       "reading": "ここ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.koko.here"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.ni.static-existence"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "住んで",
+       "reading": "すんで",
+       "span": [
+        3,
+        6
+       ],
+       "lps": [
+        "lp:lex.sumu.reside",
+        "lp:morph.te-form.godan-nu-bu-mu"
+       ],
+       "furigana": [
+        [
+         "住",
+         "す"
+        ]
+       ]
+      },
+      {
+       "slot": "CONDITION",
+       "text": "いる",
+       "reading": "いる",
+       "span": [
+        6,
+        8
+       ],
+       "lps": [
+        "lp:gram.te-iru.resultative"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-long-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "規則",
+       "reading": "きそく",
+       "span": [
+        11,
+        13
+       ],
+       "lps": [
+        "lp:lex.kisoku.rule"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "MAIN",
+       "text": "守らなければ",
+       "reading": "まもらなければ",
+       "span": [
+        14,
+        20
+       ],
+       "lps": [
+        "lp:lex.mamoru.protect",
+        "lp:gram.nakereba-naranai.must"
+       ],
+       "furigana": [
+        [
+         "守",
+         "まも"
+        ]
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "ならない",
+       "reading": "ならない",
+       "span": [
+        20,
+        24
+       ],
+       "lps": [
+        "lp:gram.nakereba-naranai.must"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "CONDITION",
+       "span_kind": "continuous",
+       "slots": [
+        "CONDITION"
+       ],
+       "span": [
+        6,
+        8
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        8,
+        10
+       ]
+      },
+      {
+       "role": "MAIN",
+       "span_kind": "continuous",
+       "slots": [
+        "MAIN"
+       ],
+       "span": [
+        14,
+        20
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.nakereba-naranai.must",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:gram.ni.static-existence",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.te-iru.resultative",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.kisoku.rule",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.koko.here",
+       "delivery": "on_screen_gloss",
+       "source": "batch2"
+      },
+      {
+       "lp": "lp:lex.mamoru.protect",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.sumu.reside",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-nu-bu-mu",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "ここに住んでいる以上は、規則を守らなければならない。",
+       "reading": "ここにすんでいるいじょうはきそくをまもらなければならない",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"Since you live here\". It gives a reason instead of a condition.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "ここ",
+         "reading": "ここ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.koko.here"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "住んで",
+         "reading": "すんで",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.sumu.reside",
+          "lp:morph.te-form.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "住",
+           "す"
+          ]
+         ]
+        },
+        {
+         "slot": "CONDITION",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "以上",
+         "reading": "いじょう",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.ijou-wa.now-that"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ijou-wa.now-that"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "規則",
+         "reading": "きそく",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.kisoku.rule"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "守らなければ",
+         "reading": "まもらなければ",
+         "span": [
+          15,
+          21
+         ],
+         "lps": [
+          "lp:lex.mamoru.protect",
+          "lp:gram.nakereba-naranai.must"
+         ],
+         "furigana": [
+          [
+           "守",
+           "まも"
+          ]
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ならない",
+         "reading": "ならない",
+         "span": [
+          21,
+          25
+         ],
+         "lps": [
+          "lp:gram.nakereba-naranai.must"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ijou-wa.now-that"
+       ]
+      },
+      {
+       "japanese": "ここに住んでいる限り、規則を守らなければなりません。",
+       "reading": "ここにすんでいるかぎりきそくをまもらなければなりません",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "ここ",
+         "reading": "ここ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.koko.here"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "住んで",
+         "reading": "すんで",
+         "span": [
+          3,
+          6
+         ],
+         "lps": [
+          "lp:lex.sumu.reside",
+          "lp:morph.te-form.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "住",
+           "す"
+          ]
+         ]
+        },
+        {
+         "slot": "CONDITION",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-long-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "規則",
+         "reading": "きそく",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.kisoku.rule"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "守らなければ",
+         "reading": "まもらなければ",
+         "span": [
+          14,
+          20
+         ],
+         "lps": [
+          "lp:lex.mamoru.protect",
+          "lp:gram.nakereba-naranai.must"
+         ],
+         "furigana": [
+          [
+           "守",
+           "まも"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "なり",
+         "reading": "なり",
+         "span": [
+          20,
+          22
+         ],
+         "lps": [
+          "lp:gram.nakereba-naranai.must",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S10",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          22,
+          25
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-neg.masen",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-long-as/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "A colleague asks if Friday's meeting is still happening. Politely say that unless there's word from the client, it goes ahead as planned.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "先方から連絡がない限り、予定どおりです。",
+     "reading": "せんぽうかられんらくがないかぎりよていどおりです",
+     "has_katakana": false,
+     "idiomatic_en": "Unless we hear from the client, it's going ahead as planned.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "先方",
+       "reading": "せんぽう",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.senpou.other-party"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "から",
+       "reading": "から",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:gram.kara.source"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "連絡",
+       "reading": "れんらく",
+       "span": [
+        4,
+        6
+       ],
+       "lps": [
+        "lp:lex.renraku.message"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "が",
+       "reading": "が",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "slot": "CONDITION",
+       "text": "ない",
+       "reading": "ない",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:exc.aru.negative"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        9,
+        11
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-long-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "MAIN",
+       "text": "予定どおり",
+       "reading": "よていどおり",
+       "span": [
+        12,
+        17
+       ],
+       "lps": [
+        "lp:lex.yotei-doori.as-planned"
+       ],
+       "furigana": [
+        [
+         "予定",
+         "よてい"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "です",
+       "reading": "です",
+       "span": [
+        17,
+        19
+       ],
+       "lps": [
+        "lp:gram.desu.polite-copula"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "CONDITION",
+       "span_kind": "continuous",
+       "slots": [
+        "CONDITION"
+       ],
+       "span": [
+        7,
+        9
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        9,
+        11
+       ]
+      },
+      {
+       "role": "MAIN",
+       "span_kind": "continuous",
+       "slots": [
+        "MAIN"
+       ],
+       "span": [
+        12,
+        17
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:exc.aru.negative",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.desu.polite-copula",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:gram.ga.subject",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:gram.kara.source",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.renraku.message",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.senpou.other-party",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.yotei-doori.as-planned",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "先方から連絡がなければ、予定どおりです。",
+       "reading": "せんぽうかられんらくがなければよていどおりです",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "A plain \"if there's no word\". Natural, but a different pattern.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "先方",
+         "reading": "せんぽう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.senpou.other-party"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.kara.source"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "連絡",
+         "reading": "れんらく",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.renraku.message"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "なければ",
+         "reading": "なければ",
+         "span": [
+          7,
+          11
+         ],
+         "lps": [
+          "lp:exc.aru.negative",
+          "lp:gram.nakereba.if-not"
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "予定どおり",
+         "reading": "よていどおり",
+         "span": [
+          12,
+          17
+         ],
+         "lps": [
+          "lp:lex.yotei-doori.as-planned"
+         ],
+         "furigana": [
+          [
+           "予定",
+           "よてい"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "です",
+         "reading": "です",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:gram.desu.polite-copula"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.nakereba.if-not"
+       ]
+      },
+      {
+       "japanese": "先方から連絡がない限り、予定どおり行います。",
+       "reading": "せんぽうかられんらくがないかぎりよていどおりおこないます",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"We'll hold it as planned\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "先方",
+         "reading": "せんぽう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.senpou.other-party"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "から",
+         "reading": "から",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:gram.kara.source"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "連絡",
+         "reading": "れんらく",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.renraku.message"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "CONDITION",
+         "text": "ない",
+         "reading": "ない",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:exc.aru.negative"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-long-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "予定どおり",
+         "reading": "よていどおり",
+         "span": [
+          12,
+          17
+         ],
+         "lps": [
+          "lp:lex.yotei-doori.as-planned"
+         ],
+         "furigana": [
+          [
+           "予定",
+           "よてい"
+          ]
+         ]
+        },
+        {
+         "slot": "MAIN",
+         "text": "行い",
+         "reading": "おこない",
+         "span": [
+          17,
+          19
+         ],
+         "lps": [
+          "lp:lex.okonau.hold-event",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "行",
+           "おこな"
+          ]
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          19,
+          21
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.okonau.hold-event",
+        "lp:morph.polite-nonpast.godan",
+        "lp:morph.renyou.stem.godan"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "歩けない限り、山に登ります。",
+     "reading": "あるけないかぎりやまにのぼります",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b2.gram.kagiri.as-long-as/intro",
+     "confused_with": "lp:morph.plain-neg.ichidan",
+     "blame_lp_id": "lp:morph.plain-neg.ichidan",
+     "why": "Says that you'll climb unless you can walk.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "台風が来る限り、行くよ。",
+     "reading": "たいふうがくるかぎりいくよ",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b2.gram.kagiri.as-long-as/probe",
+     "confused_with": "lp:lex.kuru.come",
+     "blame_lp_id": "lp:morph.irreg-kuru.core",
+     "why": "Says that you're going as long as typhoons keep coming.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "歩けるの限り、山に登ります。",
+     "reading": "あるけるのかぎりやまにのぼります",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b2.gram.kagiri.as-long-as/intro",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.kagiri.as-long-as",
+     "why": "A verb goes straight before 限り. Only a noun takes の.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "歩けるまで、山に登ります。",
+     "reading": "あるけるまでやまにのぼります",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b2.gram.kagiri.as-long-as/intro",
+     "confused_with": "lp:gram.made.continuous-endpoint",
+     "blame_lp_id": "lp:gram.kagiri.as-long-as",
+     "why": "Says that you'll stop once you're able to walk.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "歩ける限り。",
+     "reading": "あるけるかぎり",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b2.gram.kagiri.as-long-as/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:gram.kagiri.as-long-as",
+     "why": "What you'll do is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.kagiri.as-far-as",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N2",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "限り (limit・extent).yaml",
+    "sha256": "040e8fbe19524efd95ca7bcccfec27d0b772adfe8bfe653c643018b89080bd0b",
+    "legacy_band": "N3",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Limiting a claim to what you've seen or checked, as opposed to setting a condition.",
+    "contrast_axis": "semantic",
+    "target_choice_tag": "claim_limited_to_what_was_seen_or_checked",
+    "default_or_distractor_tags": [
+     "ongoing_condition_kagiri",
+     "now_that_ijou_wa",
+     "reported_source_ni_yoru_to"
+    ],
+    "falsifiable_criterion": "the_first_half_is_not_a_way_of_finding_out"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:morph.plain-past.ichidan",
+       "lp:gram.kagiri.as-long-as"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.kagiri.as-long-as",
+     "relation": "morphological_syncretism",
+     "axis": "extent_of_knowledge_versus_condition"
+    },
+    {
+     "lp": "lp:gram.ni-yoru-to.according-to",
+     "relation": "near_synonym",
+     "axis": "own_check_versus_source"
+    },
+    {
+     "lp": "lp:gram.ijou-wa.now-that",
+     "relation": "false_friend",
+     "axis": "limit_versus_reason"
+    },
+    {
+     "lp": "lp:gram.to-omou.think",
+     "relation": "near_synonym",
+     "axis": "checked_versus_opinion"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "workplace",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "SOURCE",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "KAGIRI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "FINDING",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [
+     "DEWA"
+    ],
+    "discontinuous_groups": [
+     {
+      "group_id": "limited_claim_frame",
+      "member_roles": [
+       "SOURCE",
+       "KAGIRI",
+       "FINDING"
+      ],
+      "ordered": true
+     }
+    ],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs a way of finding out before it and what you found after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "With a verb of looking, hearing, checking or remembering, 限り means \"as far as\". It limits what you say to what you know, so you don't promise too much. 調べた限りでは is \"as far as I've checked\", and 見る限り is \"from what can be seen\". で and は are optional, and では makes the limit clearer.",
+    "author_id": "curator-b3 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b2.gram.kagiri.as-far-as/intro",
+     "role": "intro",
+     "prompt_en": "Your manager asks if the figures in the report can be trusted. Politely say that as far as you've checked, there are no mistakes.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "調べた限りでは、間違いはありません。",
+     "reading": "しらべたかぎりではまちがいはありません",
+     "has_katakana": false,
+     "idiomatic_en": "As far as I've checked, there are no mistakes.",
+     "slots": [
+      {
+       "slot": "SOURCE",
+       "text": "調べた",
+       "reading": "しらべた",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.shiraberu.look-up",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "furigana": [
+        [
+         "調",
+         "しら"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "DEWA",
+       "text": "では",
+       "reading": "では",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "間違い",
+       "reading": "まちがい",
+       "span": [
+        8,
+        11
+       ],
+       "lps": [
+        "lp:lex.machigai.mistake"
+       ],
+       "furigana": [
+        [
+         "間違",
+         "まちが"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        11,
+        12
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "FINDING",
+       "text": "あり",
+       "reading": "あり",
+       "span": [
+        12,
+        14
+       ],
+       "lps": [
+        "lp:lex.aru.exist",
+        "lp:morph.renyou.stem.godan"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "ません",
+       "reading": "ません",
+       "span": [
+        14,
+        17
+       ],
+       "lps": [
+        "lp:morph.polite-neg.masen"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "SOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "SOURCE"
+       ],
+       "span": [
+        0,
+        3
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "FINDING",
+       "span_kind": "continuous",
+       "slots": [
+        "FINDING"
+       ],
+       "span": [
+        12,
+        14
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.aru.exist",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.machigai.mistake",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.shiraberu.look-up",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "prerequisite",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.polite-neg.masen",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "調べた限り、間違いはありません。",
+       "reading": "しらべたかぎりまちがいはありません",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "では can be left out. With it, the limit is clearer.",
+       "slots": [
+        {
+         "slot": "SOURCE",
+         "text": "調べた",
+         "reading": "しらべた",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.shiraberu.look-up",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "furigana": [
+          [
+           "調",
+           "しら"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "間違い",
+         "reading": "まちがい",
+         "span": [
+          6,
+          9
+         ],
+         "lps": [
+          "lp:lex.machigai.mistake"
+         ],
+         "furigana": [
+          [
+           "間違",
+           "まちが"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          12,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      },
+      {
+       "japanese": "確認した限りでは、間違いはありません。",
+       "reading": "かくにんしたかぎりではまちがいはありません",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "A more businesslike verb for checking.",
+       "slots": [
+        {
+         "slot": "SOURCE",
+         "text": "確認した",
+         "reading": "かくにんした",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.kakunin-suru.check",
+          "lp:morph.irreg-suru.core"
+         ],
+         "furigana": [
+          [
+           "確認",
+           "かくにん"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "DEWA",
+         "text": "では",
+         "reading": "では",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "間違い",
+         "reading": "まちがい",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.machigai.mistake"
+         ],
+         "furigana": [
+          [
+           "間違",
+           "まちが"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          15,
+          18
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.kakunin-suru.check",
+        "lp:morph.irreg-suru.core"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-far-as/probe",
+     "role": "probe",
+     "prompt_en": "A friend asks if anyone has moved into the flat upstairs from you. Casually say that as far as you've heard, it's still empty.",
+     "register": {
+      "politeness": "plain",
+      "formality": "casual",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "聞いた限りでは、まだ空いてるよ。",
+     "reading": "きいたかぎりではまだあいてるよ",
+     "has_katakana": false,
+     "idiomatic_en": "As far as I've heard, it's still empty.",
+     "slots": [
+      {
+       "slot": "SOURCE",
+       "text": "聞いた",
+       "reading": "きいた",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.kiku.hear",
+        "lp:morph.plain-past.godan-ku"
+       ],
+       "furigana": [
+        [
+         "聞",
+         "き"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "DEWA",
+       "text": "では",
+       "reading": "では",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "まだ",
+       "reading": "まだ",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.mada.still"
+       ]
+      },
+      {
+       "slot": "FINDING",
+       "text": "空いて",
+       "reading": "あいて",
+       "span": [
+        10,
+        13
+       ],
+       "lps": [
+        "lp:lex.aku.be-vacant",
+        "lp:morph.te-form.godan-ku"
+       ],
+       "furigana": [
+        [
+         "空",
+         "あ"
+        ]
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "る",
+       "reading": "る",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:morph.contraction.i-nuki-teru"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "よ",
+       "reading": "よ",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:disc.yo.informing"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "SOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "SOURCE"
+       ],
+       "span": [
+        0,
+        3
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "FINDING",
+       "span_kind": "continuous",
+       "slots": [
+        "FINDING"
+       ],
+       "span": [
+        10,
+        13
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:disc.yo.informing",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.aku.be-vacant",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.kiku.hear",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.mada.still",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.contraction.i-nuki-teru",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-ku",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:morph.te-form.godan-ku",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "聞いた限り、まだ空いてるよ。",
+       "reading": "きいたかぎりまだあいてるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "では can be left out.",
+       "slots": [
+        {
+         "slot": "SOURCE",
+         "text": "聞いた",
+         "reading": "きいた",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.kiku.hear",
+          "lp:morph.plain-past.godan-ku"
+         ],
+         "furigana": [
+          [
+           "聞",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "まだ",
+         "reading": "まだ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.mada.still"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "空いて",
+         "reading": "あいて",
+         "span": [
+          8,
+          11
+         ],
+         "lps": [
+          "lp:lex.aku.be-vacant",
+          "lp:morph.te-form.godan-ku"
+         ],
+         "furigana": [
+          [
+           "空",
+           "あ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "る",
+         "reading": "る",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:morph.contraction.i-nuki-teru"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      },
+      {
+       "japanese": "聞いた話では、まだ空いてるよ。",
+       "reading": "きいたはなしではまだあいてるよ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"From what I've heard\". Natural, but it doesn't put a limit on the claim.",
+       "slots": [
+        {
+         "slot": "SOURCE",
+         "text": "聞いた",
+         "reading": "きいた",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.kiku.hear",
+          "lp:morph.plain-past.godan-ku"
+         ],
+         "furigana": [
+          [
+           "聞",
+           "き"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "話",
+         "reading": "はなし",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.hanashi.story"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "では",
+         "reading": "では",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:gram.de.scope-limit"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "まだ",
+         "reading": "まだ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.mada.still"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "空いて",
+         "reading": "あいて",
+         "span": [
+          9,
+          12
+         ],
+         "lps": [
+          "lp:lex.aku.be-vacant",
+          "lp:morph.te-form.godan-ku"
+         ],
+         "furigana": [
+          [
+           "空",
+           "あ"
+          ]
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "る",
+         "reading": "る",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:morph.contraction.i-nuki-teru"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "よ",
+         "reading": "よ",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:disc.yo.informing"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.de.scope-limit",
+        "lp:lex.hanashi.story"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-far-as/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're writing an insurance report in plain style. Say that from what can be seen in the photo, the roof isn't damaged.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "写真で見る限り、屋根は壊れていない。",
+     "reading": "しゃしんでみるかぎりやねはこわれていない",
+     "has_katakana": false,
+     "idiomatic_en": "From what the photo shows, the roof isn't damaged.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "写真",
+       "reading": "しゃしん",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.shashin.photo"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "で",
+       "reading": "で",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.de.means-instrument"
+       ]
+      },
+      {
+       "slot": "SOURCE",
+       "text": "見る",
+       "reading": "みる",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.miru.watch"
+       ],
+       "furigana": [
+        [
+         "見",
+         "み"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "屋根",
+       "reading": "やね",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:lex.yane.roof"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "FINDING",
+       "text": "壊れて",
+       "reading": "こわれて",
+       "span": [
+        11,
+        14
+       ],
+       "lps": [
+        "lp:lex.kowareru.be-broken",
+        "lp:morph.te-form.ichidan"
+       ],
+       "furigana": [
+        [
+         "壊",
+         "こわ"
+        ]
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "いない",
+       "reading": "いない",
+       "span": [
+        14,
+        17
+       ],
+       "lps": [
+        "lp:gram.te-iru.resultative",
+        "lp:morph.plain-neg.ichidan"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "SOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "SOURCE"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        5,
+        7
+       ]
+      },
+      {
+       "role": "FINDING",
+       "span_kind": "continuous",
+       "slots": [
+        "FINDING"
+       ],
+       "span": [
+        11,
+        14
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.de.means-instrument",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.te-iru.resultative",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.kowareru.be-broken",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.miru.watch",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.shashin.photo",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:lex.yane.roof",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.plain-neg.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "写真で見た限り、屋根は壊れていない。",
+       "reading": "しゃしんでみたかぎりやねはこわれていない",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "The past form works too.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.means-instrument"
+         ]
+        },
+        {
+         "slot": "SOURCE",
+         "text": "見た",
+         "reading": "みた",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.miru.watch",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "屋根",
+         "reading": "やね",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.yane.roof"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "壊れて",
+         "reading": "こわれて",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:lex.kowareru.be-broken",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "壊",
+           "こわ"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "いない",
+         "reading": "いない",
+         "span": [
+          14,
+          17
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative",
+          "lp:morph.plain-neg.ichidan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.plain-past.ichidan"
+       ]
+      },
+      {
+       "japanese": "写真で見る限り、屋根は壊れていません。",
+       "reading": "しゃしんでみるかぎりやねはこわれていません",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The polite version.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "写真",
+         "reading": "しゃしん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.shashin.photo"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "で",
+         "reading": "で",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.de.means-instrument"
+         ]
+        },
+        {
+         "slot": "SOURCE",
+         "text": "見る",
+         "reading": "みる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.miru.watch"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "屋根",
+         "reading": "やね",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:lex.yane.roof"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "壊れて",
+         "reading": "こわれて",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:lex.kowareru.be-broken",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "壊",
+           "こわ"
+          ]
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "い",
+         "reading": "い",
+         "span": [
+          14,
+          15
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative",
+          "lp:morph.renyou.stem.ichidan"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "ません",
+         "reading": "ません",
+         "span": [
+          15,
+          18
+         ],
+         "lps": [
+          "lp:morph.polite-neg.masen"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:morph.polite-neg.masen",
+        "lp:morph.renyou.stem.ichidan"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.as-far-as/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "The shed has been found unlocked, and you were there last. Politely say that as far as you remember, the key was on the desk.",
+     "register": {
+      "politeness": "polite",
+      "formality": "neutral",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "覚えている限りでは、鍵は机の上にありました。",
+     "reading": "おぼえているかぎりではかぎはつくえのうえにありました",
+     "has_katakana": false,
+     "idiomatic_en": "As far as I remember, the key was on the desk.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "覚えて",
+       "reading": "おぼえて",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:lex.oboeru.memorise",
+        "lp:morph.te-form.ichidan"
+       ],
+       "furigana": [
+        [
+         "覚",
+         "おぼ"
+        ]
+       ]
+      },
+      {
+       "slot": "SOURCE",
+       "text": "いる",
+       "reading": "いる",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:gram.te-iru.resultative"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "DEWA",
+       "text": "では",
+       "reading": "では",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:gram.kagiri.as-far-as"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "鍵",
+       "reading": "かぎ",
+       "span": [
+        10,
+        11
+       ],
+       "lps": [
+        "lp:lex.kagi.key"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        11,
+        12
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "S7",
+       "text": "机",
+       "reading": "つくえ",
+       "span": [
+        12,
+        13
+       ],
+       "lps": [
+        "lp:lex.tsukue.desk"
+       ]
+      },
+      {
+       "slot": "S8",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        13,
+        14
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "S9",
+       "text": "上",
+       "reading": "うえ",
+       "span": [
+        14,
+        15
+       ],
+       "lps": [
+        "lp:lex.ue.top"
+       ]
+      },
+      {
+       "slot": "S10",
+       "text": "に",
+       "reading": "に",
+       "span": [
+        15,
+        16
+       ],
+       "lps": [
+        "lp:gram.ni.static-existence"
+       ]
+      },
+      {
+       "slot": "FINDING",
+       "text": "あり",
+       "reading": "あり",
+       "span": [
+        16,
+        18
+       ],
+       "lps": [
+        "lp:lex.aru.exist",
+        "lp:morph.renyou.stem.godan"
+       ]
+      },
+      {
+       "slot": "S12",
+       "text": "ました",
+       "reading": "ました",
+       "span": [
+        18,
+        21
+       ],
+       "lps": [
+        "lp:morph.polite-past.mashita"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "SOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "SOURCE"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        5,
+        7
+       ]
+      },
+      {
+       "role": "FINDING",
+       "span_kind": "continuous",
+       "slots": [
+        "FINDING"
+       ],
+       "span": [
+        16,
+        18
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.ni.static-existence",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.te-iru.resultative",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.aru.exist",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.kagi.key",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.oboeru.memorise",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.tsukue.desk",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.ue.top",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.polite-past.mashita",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:morph.renyou.stem.godan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.te-form.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "覚えている限り、鍵は机の上にありました。",
+       "reading": "おぼえているかぎりかぎはつくえのうえにありました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "では can be left out.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "覚えて",
+         "reading": "おぼえて",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.oboeru.memorise",
+          "lp:morph.te-form.ichidan"
+         ],
+         "furigana": [
+          [
+           "覚",
+           "おぼ"
+          ]
+         ]
+        },
+        {
+         "slot": "SOURCE",
+         "text": "いる",
+         "reading": "いる",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.te-iru.resultative"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri.as-far-as"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "鍵",
+         "reading": "かぎ",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.kagi.key"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "机",
+         "reading": "つくえ",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:lex.tsukue.desk"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S8",
+         "text": "上",
+         "reading": "うえ",
+         "span": [
+          12,
+          13
+         ],
+         "lps": [
+          "lp:lex.ue.top"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          13,
+          14
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          14,
+          16
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S11",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          16,
+          19
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      },
+      {
+       "japanese": "確か、鍵は机の上にありました。",
+       "reading": "たしかかぎはつくえのうえにありました",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"If I remember rightly\". Natural and shorter, but a different phrase.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "確か",
+         "reading": "たしか",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tashika.if-i-remember-rightly"
+         ],
+         "furigana": [
+          [
+           "確",
+           "たし"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "鍵",
+         "reading": "かぎ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.kagi.key"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "机",
+         "reading": "つくえ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.tsukue.desk"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "上",
+         "reading": "うえ",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.ue.top"
+         ]
+        },
+        {
+         "slot": "S7",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ]
+        },
+        {
+         "slot": "FINDING",
+         "text": "あり",
+         "reading": "あり",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.aru.exist",
+          "lp:morph.renyou.stem.godan"
+         ]
+        },
+        {
+         "slot": "S9",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          11,
+          14
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.tashika.if-i-remember-rightly"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "調べた以上は、間違いはありません。",
+     "reading": "しらべたいじょうはまちがいはありません",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b2.gram.kagiri.as-far-as/intro",
+     "confused_with": "lp:gram.ijou-wa.now-that",
+     "blame_lp_id": "lp:gram.kagiri.as-far-as",
+     "why": "\"Now that I've checked\" claims that your checking settled it.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "調べない限り、間違いはありません。",
+     "reading": "しらべないかぎりまちがいはありません",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b2.gram.kagiri.as-far-as/intro",
+     "confused_with": "lp:gram.kagiri.as-long-as",
+     "blame_lp_id": "lp:morph.plain-neg.ichidan",
+     "why": "Says that there are no mistakes unless you check.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "聞いたの限りでは、まだ空いてるよ。",
+     "reading": "きいたのかぎりではまだあいてるよ",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b2.gram.kagiri.as-far-as/probe",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.kagiri.as-far-as",
+     "why": "A verb goes straight before 限り, with no の.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "調べた限りでは。",
+     "reading": "しらべたかぎりでは",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b2.gram.kagiri.as-far-as/intro",
+     "confused_with": null,
+     "blame_lp_id": "lp:gram.kagiri.as-far-as",
+     "why": "What you found is still missing.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unobserved",
+     "expected_view": "more_needed"
+    }
+   ]
+  },
+  {
+   "id": "lp:gram.kagiri.to-the-limit",
+   "kind": "grammar",
+   "domain": "grammar",
+   "band": "N2",
+   "band_status": "unverified_estimate",
+   "is_tail": false,
+   "status": "staged_pending_independent_review",
+   "supersedes_starter_pack_entry": false,
+   "legacy_lead": {
+    "file": "限り (limit・extent).yaml",
+    "sha256": "040e8fbe19524efd95ca7bcccfec27d0b772adfe8bfe653c643018b89080bd0b",
+    "legacy_band": "N3",
+    "use": "topic lead only"
+   },
+   "production_contrast": {
+    "summary": "Using up everything you have, as opposed to setting a condition.",
+    "contrast_axis": "discourse",
+    "target_choice_tag": "uses_up_all_of_a_resource",
+    "default_or_distractor_tags": [
+     "ongoing_condition_kagiri",
+     "plain_only_dake",
+     "everyday_dekiru_dake"
+    ],
+    "falsifiable_criterion": "no_is_missing_after_a_noun"
+   },
+   "prereqs": {
+    "any_of": [
+     {
+      "all_of": [
+       "lp:gram.no.noun-link",
+       "lp:gram.kagiri.as-long-as"
+      ]
+     }
+    ]
+   },
+   "confusables": [
+    {
+     "lp": "lp:gram.kagiri.as-long-as",
+     "relation": "morphological_syncretism",
+     "axis": "full_use_versus_condition"
+    },
+    {
+     "lp": "lp:gram.dekiru-dake.as-much-as-possible",
+     "relation": "near_synonym",
+     "axis": "formality"
+    },
+    {
+     "lp": "lp:gram.wo-kagiri-ni.with-all-ones",
+     "relation": "near_synonym",
+     "axis": "fixed_idiom"
+    },
+    {
+     "lp": "lp:gram.kagiri.limited-to",
+     "relation": "homophone",
+     "axis": "all_of_it_versus_only_it"
+    }
+   ],
+   "register_profile": {
+    "politeness": "any",
+    "formality": "any",
+    "channel": "any",
+    "honorific": "none",
+    "stance": "neutral",
+    "setting": "broadcast",
+    "gating": "required_min_politeness",
+    "tags": []
+   },
+   "morphology_refs": [],
+   "ending_coverage": null,
+   "utility": null,
+   "utility_status": "unscored_no_frequency_data",
+   "evidence_rules": {
+    "required_spans": [
+     {
+      "role": "RESOURCE",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "KAGIRI",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     },
+     {
+      "role": "ACT",
+      "span_kind": "continuous",
+      "varies_by_sentence": false,
+      "host_required": true
+     }
+    ],
+    "optional_roles": [
+     "NI"
+    ],
+    "discontinuous_groups": [
+     {
+      "group_id": "all_out_frame",
+      "member_roles": [
+       "RESOURCE",
+       "KAGIRI",
+       "ACT"
+      ],
+      "ordered": true
+     }
+    ],
+    "lone_fragment_guard": true,
+    "register_branch_lock": true,
+    "accepts_unseen_alt_abstain": true,
+    "fragment_guard_note": "It needs what's being used up before it and the action after it."
+   },
+   "intro_spec": {
+    "status": "draft",
+    "text": "限り can also mean \"to the very limit of\". It follows a noun with の, as in 力の限り, \"with all one's strength\". It can follow a short clause as well: できる限り, \"as much as possible\", or 時間の許す限り, \"as long as time allows\". After a noun you may also see 限りに. It's stronger and more formal than できるだけ.",
+    "author_id": "curator-b3 (opus-5.6-high)",
+    "author_model_family": "claude_opus",
+    "reviewer_id": null
+   },
+   "sentences": [
+    {
+     "id": "st:b2.gram.kagiri.to-the-limit/intro",
+     "role": "intro",
+     "prompt_en": "You're writing a children's adventure in plain style. Say that the children shouted at the top of their voices.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "子供たちは声の限り叫んだ。",
+     "reading": "こどもたちはこえのかぎりさけんだ",
+     "has_katakana": false,
+     "idiomatic_en": "The children shouted at the top of their voices.",
+     "literal_en": "The children shouted to the limit of their voices.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "子供たち",
+       "reading": "こどもたち",
+       "span": [
+        0,
+        4
+       ],
+       "lps": [
+        "lp:lex.kodomotachi.children"
+       ],
+       "furigana": [
+        [
+         "子供",
+         "こども"
+        ]
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "RESOURCE",
+       "text": "声",
+       "reading": "こえ",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:lex.koe.voice"
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:gram.kagiri.to-the-limit"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "ACT",
+       "text": "叫んだ",
+       "reading": "さけんだ",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:lex.sakebu.shout",
+        "lp:morph.plain-past.godan-nu-bu-mu"
+       ],
+       "furigana": [
+        [
+         "叫",
+         "さけ"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "RESOURCE"
+       ],
+       "span": [
+        5,
+        6
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        7,
+        9
+       ]
+      },
+      {
+       "role": "ACT",
+       "span_kind": "continuous",
+       "slots": [
+        "ACT"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "prerequisite",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.kodomotachi.children",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.koe.voice",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.sakebu.shout",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-nu-bu-mu",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "子供たちは声の限りに叫んだ。",
+       "reading": "こどもたちはこえのかぎりにさけんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "に may follow. It sounds a touch more literary.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "子供たち",
+         "reading": "こどもたち",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.kodomotachi.children"
+         ],
+         "furigana": [
+          [
+           "子供",
+           "こども"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "RESOURCE",
+         "text": "声",
+         "reading": "こえ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.koe.voice"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "NI",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "叫んだ",
+         "reading": "さけんだ",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.sakebu.shout",
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "叫",
+           "さけ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": []
+      },
+      {
+       "japanese": "子供たちは声を限りに叫んだ。",
+       "reading": "こどもたちはこえをかぎりにさけんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "A set phrase with the same meaning, but it's built with を.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "子供たち",
+         "reading": "こどもたち",
+         "span": [
+          0,
+          4
+         ],
+         "lps": [
+          "lp:lex.kodomotachi.children"
+         ],
+         "furigana": [
+          [
+           "子供",
+           "こども"
+          ]
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "声",
+         "reading": "こえ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.koe.voice"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wo-kagiri-ni.with-all-ones"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "限りに",
+         "reading": "かぎりに",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo-kagiri-ni.with-all-ones"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "叫んだ",
+         "reading": "さけんだ",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.sakebu.shout",
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ],
+         "furigana": [
+          [
+           "叫",
+           "さけ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.wo-kagiri-ni.with-all-ones"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.to-the-limit/probe",
+     "role": "probe",
+     "prompt_en": "A client needs the bridge design by spring. Formally and politely say that you'll make every effort you can.",
+     "register": {
+      "politeness": "polite",
+      "formality": "formal",
+      "channel": "spoken",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "できる限り努力します。",
+     "reading": "できるかぎりどりょくします",
+     "has_katakana": false,
+     "idiomatic_en": "We'll make every effort we can.",
+     "slots": [
+      {
+       "slot": "RESOURCE",
+       "text": "できる",
+       "reading": "できる",
+       "span": [
+        0,
+        3
+       ],
+       "lps": [
+        "lp:morph.irreg-suru.potential-dekiru"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:gram.kagiri.to-the-limit"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "ACT",
+       "text": "努力し",
+       "reading": "どりょくし",
+       "span": [
+        5,
+        8
+       ],
+       "lps": [
+        "lp:lex.doryoku-suru.make-effort",
+        "lp:morph.irreg-suru.core"
+       ],
+       "furigana": [
+        [
+         "努力",
+         "どりょく"
+        ]
+       ]
+      },
+      {
+       "slot": "S4",
+       "text": "ます",
+       "reading": "ます",
+       "span": [
+        8,
+        10
+       ],
+       "lps": [
+        "lp:morph.irreg-suru.core"
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "RESOURCE"
+       ],
+       "span": [
+        0,
+        3
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "ACT",
+       "span_kind": "continuous",
+       "slots": [
+        "ACT"
+       ],
+       "span": [
+        5,
+        8
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:lex.doryoku-suru.make-effort",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.core",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:morph.irreg-suru.potential-dekiru",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "できる限り努力いたします。",
+       "reading": "できるかぎりどりょくいたします",
+       "register": {
+        "politeness": "polite",
+        "formality": "formal",
+        "channel": "spoken",
+        "honorific": "kenjougo_ii"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": "unobserved",
+       "note": "More formal, and a good fit for a client.",
+       "slots": [
+        {
+         "slot": "RESOURCE",
+         "text": "できる",
+         "reading": "できる",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.potential-dekiru"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "努力いたし",
+         "reading": "どりょくいたし",
+         "span": [
+          5,
+          10
+         ],
+         "lps": [
+          "lp:lex.doryoku-suru.make-effort",
+          "lp:lex.itasu.do-humble",
+          "lp:morph.renyou.stem.godan"
+         ],
+         "furigana": [
+          [
+           "努力",
+           "どりょく"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.itasu.do-humble",
+        "lp:morph.polite-nonpast.godan",
+        "lp:morph.renyou.stem.godan"
+       ]
+      },
+      {
+       "japanese": "できるだけ努力します。",
+       "reading": "できるだけどりょくします",
+       "register": {
+        "politeness": "polite",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": "unobserved",
+       "note": "The everyday way to say it. Fine, but less formal.",
+       "slots": [
+        {
+         "slot": "RESOURCE",
+         "text": "できる",
+         "reading": "できる",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.potential-dekiru"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "だけ",
+         "reading": "だけ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:gram.dekiru-dake.as-much-as-possible"
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "努力し",
+         "reading": "どりょくし",
+         "span": [
+          5,
+          8
+         ],
+         "lps": [
+          "lp:lex.doryoku-suru.make-effort",
+          "lp:morph.irreg-suru.core"
+         ],
+         "furigana": [
+          [
+           "努力",
+           "どりょく"
+          ]
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          8,
+          10
+         ],
+         "lps": [
+          "lp:morph.irreg-suru.core"
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.dekiru-dake.as-much-as-possible"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.to-the-limit/delayed_1",
+     "role": "delayed_1",
+     "prompt_en": "You're writing a sports report in plain style. Say that the runners ran with all their strength.",
+     "register": {
+      "politeness": "plain",
+      "formality": "formal",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "選手たちは力の限り走った。",
+     "reading": "せんしゅたちはちからのかぎりはしった",
+     "has_katakana": false,
+     "idiomatic_en": "The runners ran with all their strength.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "選手",
+       "reading": "せんしゅ",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.senshu.athlete"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "たち",
+       "reading": "たち",
+       "span": [
+        2,
+        4
+       ],
+       "lps": [
+        "lp:lex.tachi.plural-suffix"
+       ]
+      },
+      {
+       "slot": "S3",
+       "text": "は",
+       "reading": "は",
+       "span": [
+        4,
+        5
+       ],
+       "lps": [
+        "lp:gram.wa.topic"
+       ]
+      },
+      {
+       "slot": "RESOURCE",
+       "text": "力",
+       "reading": "ちから",
+       "span": [
+        5,
+        6
+       ],
+       "lps": [
+        "lp:lex.chikara.strength"
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        6,
+        7
+       ],
+       "lps": [
+        "lp:gram.no.noun-link"
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        7,
+        9
+       ],
+       "lps": [
+        "lp:gram.kagiri.to-the-limit"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "ACT",
+       "text": "走った",
+       "reading": "はしった",
+       "span": [
+        9,
+        12
+       ],
+       "lps": [
+        "lp:lex.hashiru.run",
+        "lp:morph.plain-past.godan-u-tsu-ru"
+       ],
+       "furigana": [
+        [
+         "走",
+         "はし"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "RESOURCE"
+       ],
+       "span": [
+        5,
+        6
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        7,
+        9
+       ]
+      },
+      {
+       "role": "ACT",
+       "span_kind": "continuous",
+       "slots": [
+        "ACT"
+       ],
+       "span": [
+        9,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.noun-link",
+       "delivery": "prerequisite",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:gram.wa.topic",
+       "delivery": "on_screen_gloss",
+       "source": "p1_pack"
+      },
+      {
+       "lp": "lp:lex.chikara.strength",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:lex.hashiru.run",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.senshu.athlete",
+       "delivery": "on_screen_gloss",
+       "source": "batch1_debt"
+      },
+      {
+       "lp": "lp:lex.tachi.plural-suffix",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.godan-u-tsu-ru",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "選手たちは力いっぱい走った。",
+       "reading": "せんしゅたちはちからいっぱいはしった",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "meaning_ok_no_target_credit",
+       "expected_target_evidence": "unobserved",
+       "unrequested_register_evidence": null,
+       "note": "\"With all their might\". Natural and more everyday, but a different phrase.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "選手",
+         "reading": "せんしゅ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.senshu.athlete"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "たち",
+         "reading": "たち",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.tachi.plural-suffix"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "S4",
+         "text": "力いっぱい",
+         "reading": "ちからいっぱい",
+         "span": [
+          5,
+          10
+         ],
+         "lps": [
+          "lp:lex.chikara-ippai.with-all-might"
+         ],
+         "furigana": [
+          [
+           "力",
+           "ちから"
+          ]
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "走った",
+         "reading": "はしった",
+         "span": [
+          10,
+          13
+         ],
+         "lps": [
+          "lp:lex.hashiru.run",
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ],
+         "furigana": [
+          [
+           "走",
+           "はし"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.chikara-ippai.with-all-might"
+       ]
+      },
+      {
+       "japanese": "選手たちは力の限り走り抜いた。",
+       "reading": "せんしゅたちはちからのかぎりはしりぬいた",
+       "register": {
+        "politeness": "plain",
+        "formality": "formal",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "Adds that they ran right to the end.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "選手",
+         "reading": "せんしゅ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.senshu.athlete"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "たち",
+         "reading": "たち",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.tachi.plural-suffix"
+         ]
+        },
+        {
+         "slot": "S3",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ]
+        },
+        {
+         "slot": "RESOURCE",
+         "text": "力",
+         "reading": "ちから",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.chikara.strength"
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "走り抜いた",
+         "reading": "はしりぬいた",
+         "span": [
+          9,
+          14
+         ],
+         "lps": [
+          "lp:lex.hashirinuku.run-to-the-end",
+          "lp:morph.plain-past.godan-ku"
+         ],
+         "furigana": [
+          [
+           "走",
+           "はし"
+          ],
+          [
+           "抜",
+           "ぬ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.hashirinuku.run-to-the-end",
+        "lp:morph.plain-past.godan-ku"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st:b2.gram.kagiri.to-the-limit/delayed_2",
+     "role": "delayed_2",
+     "prompt_en": "You're writing a travel diary in plain style. Say that you looked at paintings for as long as time allowed.",
+     "register": {
+      "politeness": "plain",
+      "formality": "neutral",
+      "channel": "written",
+      "honorific": "none"
+     },
+     "register_gating": "required_min_politeness",
+     "japanese": "時間の許す限り、絵を見た。",
+     "reading": "じかんのゆるすかぎりえをみた",
+     "has_katakana": false,
+     "idiomatic_en": "I looked at paintings for as long as time allowed.",
+     "slots": [
+      {
+       "slot": "S1",
+       "text": "時間",
+       "reading": "じかん",
+       "span": [
+        0,
+        2
+       ],
+       "lps": [
+        "lp:lex.jikan.time"
+       ]
+      },
+      {
+       "slot": "S2",
+       "text": "の",
+       "reading": "の",
+       "span": [
+        2,
+        3
+       ],
+       "lps": [
+        "lp:gram.no.subject-in-modifier"
+       ]
+      },
+      {
+       "slot": "RESOURCE",
+       "text": "許す",
+       "reading": "ゆるす",
+       "span": [
+        3,
+        5
+       ],
+       "lps": [
+        "lp:lex.yurusu.allow"
+       ],
+       "furigana": [
+        [
+         "許",
+         "ゆる"
+        ]
+       ]
+      },
+      {
+       "slot": "KAGIRI",
+       "text": "限り",
+       "reading": "かぎり",
+       "span": [
+        5,
+        7
+       ],
+       "lps": [
+        "lp:gram.kagiri.to-the-limit"
+       ],
+       "furigana": [
+        [
+         "限",
+         "かぎ"
+        ]
+       ]
+      },
+      {
+       "slot": "S5",
+       "text": "絵",
+       "reading": "え",
+       "span": [
+        8,
+        9
+       ],
+       "lps": [
+        "lp:lex.e.painting"
+       ]
+      },
+      {
+       "slot": "S6",
+       "text": "を",
+       "reading": "を",
+       "span": [
+        9,
+        10
+       ],
+       "lps": [
+        "lp:gram.wo.direct-object"
+       ]
+      },
+      {
+       "slot": "ACT",
+       "text": "見た",
+       "reading": "みた",
+       "span": [
+        10,
+        12
+       ],
+       "lps": [
+        "lp:lex.miru.watch",
+        "lp:morph.plain-past.ichidan"
+       ],
+       "furigana": [
+        [
+         "見",
+         "み"
+        ]
+       ]
+      }
+     ],
+     "target_spans": [
+      {
+       "role": "RESOURCE",
+       "span_kind": "continuous",
+       "slots": [
+        "RESOURCE"
+       ],
+       "span": [
+        3,
+        5
+       ]
+      },
+      {
+       "role": "KAGIRI",
+       "span_kind": "continuous",
+       "slots": [
+        "KAGIRI"
+       ],
+       "span": [
+        5,
+        7
+       ]
+      },
+      {
+       "role": "ACT",
+       "span_kind": "continuous",
+       "slots": [
+        "ACT"
+       ],
+       "span": [
+        10,
+        12
+       ]
+      }
+     ],
+     "support_lps": [
+      {
+       "lp": "lp:gram.no.subject-in-modifier",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:gram.wo.direct-object",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      },
+      {
+       "lp": "lp:lex.e.painting",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack_debt"
+      },
+      {
+       "lp": "lp:lex.jikan.time",
+       "delivery": "on_screen_gloss",
+       "source": "batch0_debt"
+      },
+      {
+       "lp": "lp:lex.miru.watch",
+       "delivery": "on_screen_gloss",
+       "source": "p2a_pack"
+      },
+      {
+       "lp": "lp:lex.yurusu.allow",
+       "delivery": "on_screen_gloss",
+       "source": "new_debt"
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "delivery": "on_screen_gloss",
+       "source": "starter_pack"
+      }
+     ],
+     "valid_alternatives": [
+      {
+       "japanese": "時間が許す限り、絵を見た。",
+       "reading": "じかんがゆるすかぎりえをみた",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "が is just as correct inside the clause.",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "時間",
+         "reading": "じかん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.jikan.time"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ]
+        },
+        {
+         "slot": "RESOURCE",
+         "text": "許す",
+         "reading": "ゆるす",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.yurusu.allow"
+         ],
+         "furigana": [
+          [
+           "許",
+           "ゆる"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "絵",
+         "reading": "え",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.e.painting"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "見た",
+         "reading": "みた",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.miru.watch",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:gram.ga.subject"
+       ]
+      },
+      {
+       "japanese": "時間の許す限り、絵を見て回った。",
+       "reading": "じかんのゆるすかぎりえをみてまわった",
+       "register": {
+        "politeness": "plain",
+        "formality": "neutral",
+        "channel": "written",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "expected_target_evidence": "unaided_correct",
+       "unrequested_register_evidence": null,
+       "note": "\"Went round looking at\".",
+       "slots": [
+        {
+         "slot": "S1",
+         "text": "時間",
+         "reading": "じかん",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.jikan.time"
+         ]
+        },
+        {
+         "slot": "S2",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.no.subject-in-modifier"
+         ]
+        },
+        {
+         "slot": "RESOURCE",
+         "text": "許す",
+         "reading": "ゆるす",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.yurusu.allow"
+         ],
+         "furigana": [
+          [
+           "許",
+           "ゆる"
+          ]
+         ]
+        },
+        {
+         "slot": "KAGIRI",
+         "text": "限り",
+         "reading": "かぎり",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:gram.kagiri.to-the-limit"
+         ],
+         "furigana": [
+          [
+           "限",
+           "かぎ"
+          ]
+         ]
+        },
+        {
+         "slot": "S5",
+         "text": "絵",
+         "reading": "え",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.e.painting"
+         ]
+        },
+        {
+         "slot": "S6",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ]
+        },
+        {
+         "slot": "ACT",
+         "text": "見て回った",
+         "reading": "みてまわった",
+         "span": [
+          10,
+          15
+         ],
+         "lps": [
+          "lp:lex.mite-mawaru.go-round-looking",
+          "lp:morph.plain-past.godan-u-tsu-ru"
+         ],
+         "furigana": [
+          [
+           "見",
+           "み"
+          ],
+          [
+           "回",
+           "まわ"
+          ]
+         ]
+        }
+       ],
+       "extra_support_lps": [
+        "lp:lex.mite-mawaru.go-round-looking",
+        "lp:morph.plain-past.godan-u-tsu-ru"
+       ]
+      }
+     ]
+    }
+   ],
+   "contrast_near_misses": [
+    {
+     "japanese": "選手たちは力限り走った。",
+     "reading": "せんしゅたちはちからかぎりはしった",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b2.gram.kagiri.to-the-limit/delayed_1",
+     "confused_with": null,
+     "blame_lp_id": "lp:gram.kagiri.to-the-limit",
+     "why": "The noun needs の before 限り.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "できるの限り努力します。",
+     "reading": "できるのかぎりどりょくします",
+     "role": "negative_invalid",
+     "error_class": "malformed",
+     "against": "st:b2.gram.kagiri.to-the-limit/probe",
+     "confused_with": "lp:gram.no.noun-link",
+     "blame_lp_id": "lp:gram.kagiri.to-the-limit",
+     "why": "できる is a verb, so it goes straight before 限り.",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "時間の許すまで、絵を見た。",
+     "reading": "じかんのゆるすまでえをみた",
+     "role": "contrast_near_miss",
+     "error_class": "wrong_lp",
+     "against": "st:b2.gram.kagiri.to-the-limit/delayed_2",
+     "confused_with": "lp:gram.made.continuous-endpoint",
+     "blame_lp_id": "lp:gram.kagiri.to-the-limit",
+     "why": "まで marks an end point, so it means \"until time allowed it\".",
+     "expected_target_evidence": "unaided_error",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "できない限り努力します。",
+     "reading": "できないかぎりどりょくします",
+     "role": "contrast_near_miss",
+     "error_class": "altered_polarity",
+     "against": "st:b2.gram.kagiri.to-the-limit/probe",
+     "confused_with": "lp:gram.kagiri.as-long-as",
+     "blame_lp_id": "lp:morph.plain-neg.ichidan",
+     "why": "Says that you'll try unless you can do it.",
+     "expected_target_evidence": "unobserved",
+     "expected_blamed_evidence": "unaided_error",
+     "expected_view": "not_placed"
+    },
+    {
+     "japanese": "選手たちは力の限り。",
+     "reading": "せんしゅたちはちからのかぎり",
+     "role": "contrast_near_miss",
+     "error_class": "omitted_closure",
+     "against": "st:b2.gram.kagiri.to-the-limit/delayed_1",
+     "confused_with": null,
+     "blame_lp_id": "lp:gram.kagiri.to-the-limit",
+     "why": "What they did is still missing.",
      "expected_target_evidence": "unobserved",
      "expected_blamed_evidence": "unobserved",
      "expected_view": "more_needed"

@@ -117,6 +117,7 @@
     "ext:lp:lex.happa.leaf",
     "ext:lp:lex.hashi.bridge",
     "ext:lp:lex.hataraku.work",
+    "ext:lp:lex.heiten.shop-closing",
     "ext:lp:lex.henkin.refund",
     "ext:lp:lex.herasu.reduce",
     "ext:lp:lex.heya.room",
@@ -157,6 +158,7 @@
     "ext:lp:lex.kaaten.curtain",
     "ext:lp:lex.kaban.bag",
     "ext:lp:lex.kaeru.change-something",
+    "ext:lp:lex.kafe.cafe",
     "ext:lp:lex.kagi.key",
     "ext:lp:lex.kaigi.meeting",
     "ext:lp:lex.kaijou.venue",
@@ -180,10 +182,12 @@
     "ext:lp:lex.kodomo.child",
     "ext:lp:lex.kodomotachi.children",
     "ext:lp:lex.koko.here",
+    "ext:lp:lex.kongetsu.this-month",
     "ext:lp:lex.kono.this",
     "ext:lp:lex.konsaato.concert",
     "ext:lp:lex.koohii.coffee",
     "ext:lp:lex.kooru.freeze",
+    "ext:lp:lex.kotoshi.this-year",
     "ext:lp:lex.kouji.construction-work",
     "ext:lp:lex.koujou.factory",
     "ext:lp:lex.kowasu.break-something",
@@ -210,6 +214,7 @@
     "ext:lp:lex.minato.harbour",
     "ext:lp:lex.mise.shop",
     "ext:lp:lex.mizu.water",
+    "ext:lp:lex.month-name.march",
     "ext:lp:lex.motsu.hold",
     "ext:lp:lex.mou.already",
     "ext:lp:lex.moufu.blanket",
@@ -316,11 +321,13 @@
     "ext:lp:lex.watashi-tachi.we",
     "ext:lp:lex.watashi.i",
     "ext:lp:lex.yameru.give-up-plan",
+    "ext:lp:lex.yameru.quit-job",
     "ext:lp:lex.yameru.stop-doing",
     "ext:lp:lex.yasai.vegetable",
     "ext:lp:lex.yasumi.day-off",
     "ext:lp:lex.yatto.finally",
     "ext:lp:lex.yobu.call",
+    "ext:lp:lex.yofukashi.staying-up-late",
     "ext:lp:lex.yogosu.make-dirty",
     "ext:lp:lex.yonaka.middle-of-night",
     "ext:lp:lex.yuki.snow",
@@ -3511,6 +3518,137 @@
         "data_card_ref": "data/dispositions/batch25.json",
         "license_tag": "original_opus_draft_unratified"
       }
+    },
+    "lp:gram.kagiri-de.as-of-the-last": {
+      "id": "lp:gram.kagiri-de.as-of-the-last",
+      "slug": "gram.kagiri-de.as-of-the-last",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "grammar",
+      "band": "n1",
+      "is_tail": true,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "semantic",
+        "target_choice_tag": "time_noun_plus_kagiri_de_for_the_last_day_or_period_of_something",
+        "default_or_distractor_tags": [
+          "made_for_an_ordinary_end_point",
+          "wo_motte_for_a_ceremonial_end",
+          "kagiri_dewa_for_what_you_know"
+        ],
+        "falsifiable_criterion": "no_stands_between_the_noun_and_kagiri_or_de_is_missing_or_made_is_added"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.made.limit"
+          ],
+          "rationale_tag": "batch25_any_of_0"
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.wo-motte.as-of",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "the_last_period_versus_the_moment_it_ends"
+        },
+        {
+          "target": "lp:gram.kagiri.limited-to",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "it_stops_after_that_versus_only_that_much"
+        },
+        {
+          "target": "lp:gram.kagiri.as-far-as",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "an_end_point_versus_what_you_know"
+        },
+        {
+          "target": "lp:gram.kagiri-da.utmost-feeling",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "an_end_point_versus_a_feeling"
+        },
+        {
+          "target": "lp:gram.made.limit",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "for_good_versus_an_ordinary_end_point"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "workplace",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.1,
+        "blend_tag": "unscored_staged_placeholder",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "LAST",
+            "span_kind": "wrapper_clause",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:gram.kagiri-de.as-of-the-last",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b25",
+        "distinct_intro_prompt_id": "st:b25.gram.kagiri-de.as-of-the-last/intro",
+        "content_ref": "data/staged/batch25/content.json#lp:gram.kagiri-de.as-of-the-last#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-b25:lse_329"
+      },
+      "source_provenance": {
+        "legacy_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+        "disposition": "imported",
+        "data_card_ref": "data/dispositions/batch25.json",
+        "license_tag": "original_opus_draft_unratified"
+      },
+      "co_practice": [],
+      "soft_sequence": []
     }
   },
   "prompts": {
@@ -5490,6 +5628,82 @@
         "ext:lp:lex.konsaato.concert",
         "ext:lp:lex.yatto.finally",
         "ext:lp:morph.plain-past.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b25.gram.kagiri-de.as-of-the-last/intro": {
+      "id": "st:b25.gram.kagiri-de.as-of-the-last/intro",
+      "target_lp": "lp:gram.kagiri-de.as-of-the-last",
+      "role": "intro_only",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.no.noun-link",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.ekimae.station-front",
+        "ext:lp:lex.heiten.shop-closing",
+        "ext:lp:lex.kafe.cafe",
+        "ext:lp:lex.kongetsu.this-month",
+        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.polite-nonpast.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b25.gram.kagiri-de.as-of-the-last/probe": {
+      "id": "st:b25.gram.kagiri-de.as-of-the-last/probe",
+      "target_lp": "lp:gram.kagiri-de.as-of-the-last",
+      "role": "immediate_probe",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.wa.topic",
+        "ext:lp:gram.wo.direct-object",
+        "ext:lp:lex.haha.my-mother",
+        "ext:lp:lex.kotoshi.this-year",
+        "ext:lp:lex.shigoto.job",
+        "ext:lp:lex.yameru.quit-job",
+        "ext:lp:morph.dict.ichidan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b25.gram.kagiri-de.as-of-the-last/delayed_1": {
+      "id": "st:b25.gram.kagiri-de.as-of-the-last/delayed_1",
+      "target_lp": "lp:gram.kagiri-de.as-of-the-last",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.basu.bus",
+        "ext:lp:lex.kono.this",
+        "ext:lp:lex.month-name.march",
+        "ext:lp:lex.owaru.end",
+        "ext:lp:morph.polite-nonpast.godan",
+        "ext:lp:morph.renyou.stem.godan"
+      ],
+      "scaffolds_target": false
+    },
+    "st:b25.gram.kagiri-de.as-of-the-last/delayed_2": {
+      "id": "st:b25.gram.kagiri-de.as-of-the-last/delayed_2",
+      "target_lp": "lp:gram.kagiri-de.as-of-the-last",
+      "role": "delayed_review",
+      "status": "draft",
+      "is_holdout": false,
+      "required_support": [],
+      "scaffolded_support": [],
+      "external_scaffolds": [
+        "ext:lp:disc.yo.informing",
+        "ext:lp:gram.wa.topic",
+        "ext:lp:lex.kyou.today",
+        "ext:lp:lex.yameru.stop-doing",
+        "ext:lp:lex.yofukashi.staying-up-late",
+        "ext:lp:morph.dict.ichidan"
       ],
       "scaffolds_target": false
     }

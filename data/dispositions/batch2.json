@@ -117,24 +117,40 @@
       "remaining_quarantined_files": [
         "限り (limit・extent).yaml"
       ]
+    },
+    "unquarantine_b2_kagiri": {
+      "applied_by": "stage-g23-39packs",
+      "file": "限り (limit・extent).yaml",
+      "file_sha256": "040e8fbe19524efd95ca7bcccfec27d0b772adfe8bfe653c643018b89080bd0b",
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:gram.kagiri.limited-to",
+        "lp:gram.kagiri-da.utmost-feeling"
+      ],
+      "batch2_staged_graph_ref": "data/staged/batch2/lp-graph.json",
+      "batch2_staged_graph_sha256": "19556388ebbabda952fb156aed980a8e56ee2b25080aff2cc227223161ae1fbf",
+      "batch2_staged_content_sha256": "aed681ec655c49e54408c197251e7e53b59ff1e024e919a687cd7378ef2f9918",
+      "prior_batch2_dispositions_sha256": "6179879dc660b165618eec99e7abed47d4dd1af637fe8089c0060b4f8cb9b3c1",
+      "remaining_quarantined_files": []
     }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 24,
-    "quarantined": 1,
+    "audited_dispositions": 25,
+    "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 7,
     "split_sources_complete": 0,
-    "accepted_lp_count": 30,
-    "staged_lp_count": 30,
+    "accepted_lp_count": 33,
+    "staged_lp_count": 33,
     "review_accepted_lp_count": 33,
-    "quarantined_file_accepted_lp_count": 3,
+    "quarantined_file_accepted_lp_count": 0,
     "held_lp_count": 0,
-    "accepted_sentence_count": 120,
+    "accepted_sentence_count": 132,
     "review_accepted_sentence_count": 132,
     "counts_by_disposition": {
       "imported": 15,
@@ -144,17 +160,17 @@
     },
     "counts_by_disposition_accepted": {
       "imported": 15,
-      "split_imported": 6,
+      "split_imported": 7,
       "merged_into": 3,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 0,
-      "split_imported": 1,
+      "split_imported": 0,
       "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml was promoted from quarantined to accepted once lp:gram.desu.polite-copula landed in data/staged/starter/lp-graph.json and lp:morph.na-adj.predicative landed in data/staged/batch8/lp-graph.json (review-b9 #337, accept). Verb[(ら)れる] (direct passive).yaml was promoted from quarantined to accepted once both of its owed irregular voice LPs (lp:morph.irreg-suru.voice and lp:morph.irreg-kuru.voice) landed in data/staged/batch16/lp-graph.json (review-b16 #719, accept). ばかり (only・just, often with nuance of excess).yaml (+4 LPs) was promoted once lp:gram.ta-bakari.just-did landed in Batch 13, and Verb[(ら)れる] (potential).yaml (+2 LPs) was promoted once lp:morph.irreg-suru.potential-dekiru landed in Batch 17 alongside lp:morph.irreg-kuru.voice in Batch 16. Only 1 quarantined file remains (限り (limit・extent).yaml, 3 LPs, awaiting Batch 32)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml, Verb[(ら)れる] (direct passive).yaml, ばかり (only・just, often with nuance of excess).yaml, Verb[(ら)れる] (potential).yaml, and 限り (limit・extent).yaml (3 LPs / 12 sentences, once lp:gram.kagiri.limited-to landed in Batch 32 alongside lp:gram.kagiri-da.utmost-feeling in Batch 29) are all promoted: 25/25 files accepted, 0 quarantined, 33 staged LPs / 132 sentences."
   },
   "exclusions": [],
   "files": [
@@ -205,9 +221,9 @@
           "lp_id": "lp:morph.na-adj.predicative",
           "pack": "batch8",
           "graph_ref": "data/staged/batch8/lp-graph.json",
-          "graph_sha256": "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b",
+          "graph_sha256": "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873a8fd556f95cd009",
           "content_ref": "data/staged/batch8/content.json",
-          "content_sha256": "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b",
+          "content_sha256": "134638c35deb535ece4e0b9a33436903335573fb2bfa27b3f309da30a19c9772",
           "source_content_sha256": "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e",
           "source_file": "な-Adjective (predicate form).yaml",
           "source_file_sha256": "9263f486bbe03fd438f3dc73540e733a96d4801805068a2bb7af85b53808cdad",
@@ -230,7 +246,8 @@
             "st:b8.morph.na-adj.predicative/intro",
             "st:b8.morph.na-adj.predicative/delayed_1"
           ],
-          "formerly_owed": true
+          "formerly_owed": true,
+          "lp_canonical_sha256": "60d17315c7450759433316f2389b065af8c3fa25ef5dd43c50f94c12a2760364"
         }
       ],
       "covered_by_files": [],
@@ -519,9 +536,9 @@
           "lp_id": "lp:morph.irreg-suru.potential-dekiru",
           "pack": "batch17",
           "graph_ref": "data/staged/batch17/lp-graph.json",
-          "graph_sha256": "8c633511b2f4f12347f4f5dbb982e4cfc331fd8af729eb68c90ebdd60a03e960",
+          "graph_sha256": "82fbabc19eb4593c09495748a30cb9eceda8831c5bb242f8e2de70372a8b7fc2",
           "content_ref": "data/staged/batch17/content.json",
-          "content_sha256": "668bc1021050b77f5290779548531f51814bb874ed42382b5a43d0463c9e3a17",
+          "content_sha256": "7336975008abc53d930af355930b1287a020084f28feddf28a63e7b59add2e07",
           "lp_canonical_sha256": "93b72c8d7e03e337504b46220a93dd253fd2f357d473091d9bb7efa974fa7b8f",
           "source_content_sha256": "bf4d8e766bf6ca57191010f382cd67361e8cc6d2fc2073080f01fe7b7d3bb847",
           "author_ids": [
@@ -838,7 +855,7 @@
           "graph_ref": "data/staged/batch13/lp-graph.json",
           "graph_sha256": "b57558e743ac780f1e7caef7fa66758d9892ff3eeb2972a65613c4fc0180d4a6",
           "content_ref": "data/staged/batch13/content.json",
-          "content_sha256": "13b2d3b047b173fabbd78854a8b4d7e82afefdf7be937fb565c240e5d24bd004",
+          "content_sha256": "6e87c68f3af049662ca1c86139c64550f67ca1106fc2837092a3d4b77179484b",
           "lp_canonical_sha256": "ebeaad2572e025f6d8204de2f0448b65e4b399e01b1a75d800dc76a54afffb2d",
           "source_content_sha256": "d0c4d2e5b004b586ecd63ffe238a69d32133ac170695779d9fb5f36d705513a2",
           "author_ids": [
@@ -869,19 +886,16 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 2 unauthored owed_descendant_lp_ids: lp:gram.kagiri.limited-to, lp:gram.kagiri-da.utmost-feeling",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.kagiri.as-long-as",
         "lp:gram.kagiri.as-far-as",
         "lp:gram.kagiri.to-the-limit"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:gram.kagiri.limited-to",
-        "lp:gram.kagiri-da.utmost-feeling"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -909,6 +923,61 @@
           "proposal": "Duplicate topic. Merges into lp:gram.kagiri.as-long-as and lp:gram.kagiri.to-the-limit once audited in Batch 43.",
           "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review.",
           "verified_on_disk_and_plan": true
+        }
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.kagiri.limited-to",
+          "pack": "batch32",
+          "graph_ref": "data/staged/batch32/lp-graph.json",
+          "graph_sha256": "80f54aefac7123af894e74489cd7736d86871853177260883d2efd56681ae1f6",
+          "content_ref": "data/staged/batch32/content.json",
+          "content_sha256": "9dbbb03398359b7481b22db790b69398486d4771ffa29dbb003bdc1cdcfb8476",
+          "lp_canonical_sha256": "9a0bfc89a0cb3d0d371e51a907ff6e2110bd87bf0dc63a735c3186e32b36e467",
+          "source_content_sha256": "563d68daf6dde2ccabd408824a8989c6ee5ab9074d43eb56101ac88bac255176",
+          "author_ids": [
+            "curator-b32"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b32",
+          "review_lease": "lse_357",
+          "review_fence": 357,
+          "review_verdicts_sha256": "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
+          "review_report_sha256": "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
+          "prompt_ids": [
+            "st:b32.gram.kagiri.limited-to/delayed_1",
+            "st:b32.gram.kagiri.limited-to/delayed_2",
+            "st:b32.gram.kagiri.limited-to/intro",
+            "st:b32.gram.kagiri.limited-to/probe"
+          ],
+          "formerly_owed": true
+        },
+        {
+          "lp_id": "lp:gram.kagiri-da.utmost-feeling",
+          "pack": "batch29",
+          "graph_ref": "data/staged/batch29/lp-graph.json",
+          "graph_sha256": "ccc70494d2f939900eb77a0c542f2359835e335c146fbb71a8f24a6098db8cc4",
+          "content_ref": "data/staged/batch29/content.json",
+          "content_sha256": "91865f271e62413076fd7d9e9b24872e8715d21a715debe7dc53599c87fb665d",
+          "lp_canonical_sha256": "1d107fb641cab5e91093aa6172af7b6d53efbd75591054fa4a0a97f0fb9651f4",
+          "source_content_sha256": "c968382ed82314896e0ff2b5ff094526a835747a47416ca01233b5717efb4f76",
+          "author_ids": [
+            "curator-b29",
+            "curator-b29-fix"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b29-fix",
+          "review_lease": "lse_243",
+          "review_fence": 243,
+          "review_verdicts_sha256": "f33b8e14df87e951c3f974f4dcd09ccf7eb610454645611495a182ec3ccd5c0e",
+          "review_report_sha256": "379ba3ad66cf68506b9aaa07c41066b6bff57c339ded5cf8802f2783e1cd92e1",
+          "prompt_ids": [
+            "st:b29.gram.kagiri-da.utmost-feeling/delayed_1",
+            "st:b29.gram.kagiri-da.utmost-feeling/delayed_2",
+            "st:b29.gram.kagiri-da.utmost-feeling/intro",
+            "st:b29.gram.kagiri-da.utmost-feeling/probe"
+          ],
+          "formerly_owed": true
         }
       ]
     },

@@ -310,12 +310,12 @@
   "review_lease": "lse_254",
   "review_fence": 254,
   "reviewed_at": "2026-12-28T00:26:00Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 23,
   "sentences_count": 92,
-  "learning_points_canonical_sha256": "1b3aa1f77a3b6f0cf8e33afc447bebc1c28618c2a82a0a0b61ad5a023c2a4cc9",
+  "learning_points_canonical_sha256": "010bac38e1b07603290982c878275b231cb93edbca054358b634d333f982559b",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
@@ -335,8 +335,8 @@
    "lp:gram.ka-no-you-ni.as-though": "b286e27d21860ff15ebb27c849de1597c3d922779b7afbdfee77915a745faed2",
    "lp:gram.koto-ni-natte-iru.supposed-to": "218cd85100227ceef10df8f096d3e93cba522b8a9b9529f4ac673f48bea9a0cd",
    "lp:gram.koto-ni-wa-naranai.doesnt-mean": "0dc02346cfec39f50557c441f930cde191d4beaa089bd39aa48bb3adfae0b458",
-   "lp:gram.koto-ni-yoru.due-to": "489681966bda53026216452a5914d81dd3e0b7c67964944de7a66ddb775c463a",
-   "lp:gram.shii.feeling-word": "ae222946e1575881dd1a928a326407705901c363dfbe4086d452383ae0237806",
+   "lp:gram.koto-ni-yoru.due-to": "dd75a5d67d5f0db750870fb4aa8c1c92a1131ac6ba34b1eaf126358714f08fc2",
+   "lp:gram.shii.feeling-word": "dd6d46ce2cb2892f4de9251e34b2aeacbd6e74f7d5f0b7b86c26d5df58585e4b",
    "lp:gram.to-kitara.when-it-comes-to": "10d718a7094d33c5ad84c39af3e7424564f9dff7409d23c6da2cdac28f3842f4",
    "lp:gram.to-kureba.naturally-follows": "9011926289b51721aac46724851ed9e120b5853648761b1d46e6a5900cead508",
    "lp:gram.to-wa-hikaku-ni-naranai.no-comparison-formal": "d83df3aa5c840bd795e2247183cf1d01f0241461b1f868645d158d686485d165",
@@ -359,6 +359,19 @@
    "edition_normalized_from": "unratified",
    "edition_normalized_to": "unratified",
    "built_against_staged_pins_refreshed": 7
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:gram.koto-ni-yoru.due-to",
+    "lp:gram.shii.feeling-word"
+   ],
+   "content_refs_updated": 7,
+   "pre_crosswalk_content_sha256": "561680bbc9cbc5f0acf4b0bd1a20824841ccd36481b378af3bc1707fb4bc4032",
+   "pre_crosswalk_lp_graph_sha256": "89c1c9d20c09160c68a8c063d80c7dab1b1dff8bd115d862a42aba0f876c8d06"
   }
  },
  "rules": {
@@ -33878,7 +33891,7 @@
         16
        ],
        "lps": [
-        "lp:gram.ku-naru.become",
+        "lp:gram.ni-naru.become",
         "lp:morph.plain-past.godan-u-tsu-ru"
        ],
        "form_lps": [],
@@ -33978,7 +33991,7 @@
        "use": "evidence"
       },
       {
-       "lp": "lp:gram.ku-naru.become",
+       "lp": "lp:gram.ni-naru.become",
        "delivery": "on_screen_gloss",
        "source": "new_debt",
        "use": "evidence"
@@ -34374,7 +34387,7 @@
           16
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.plain-past.godan-u-tsu-ru"
          ],
          "form_lps": [],
@@ -34973,7 +34986,7 @@
         9
        ],
        "lps": [
-        "lp:gram.ku-naru.become",
+        "lp:gram.ni-naru.become",
         "lp:morph.renyou.stem.godan"
        ],
        "form_lps": []
@@ -35032,7 +35045,7 @@
        "use": "evidence"
       },
       {
-       "lp": "lp:gram.ku-naru.become",
+       "lp": "lp:gram.ni-naru.become",
        "delivery": "on_screen_gloss",
        "source": "new_debt",
        "use": "evidence"
@@ -35158,7 +35171,7 @@
           11
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.renyou.stem.godan"
          ],
          "form_lps": []
@@ -35258,7 +35271,7 @@
           9
          ],
          "lps": [
-          "lp:gram.ku-naru.become",
+          "lp:gram.ni-naru.become",
           "lp:morph.renyou.stem.godan"
          ],
          "form_lps": []

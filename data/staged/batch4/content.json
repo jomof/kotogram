@@ -100,7 +100,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 26,
   "sentences_count": 104,
-  "learning_points_canonical_sha256": "4231ca2a11826d5388bdb120646e1dbd314b99a00b98960df1614c2744525508",
+  "learning_points_canonical_sha256": "4ca6f1daa18d2254b511fbb55a6a2c962197ab0ac6e02c45f76464280455debd",
   "rules_canonical_sha256": "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224",
   "id_crosswalk_canonical_sha256": "b1176955d4f7ff35df7246122265fba072c3933449f041f30f4f5b309759c8f6",
   "per_lp_canonical_sha256": {
@@ -123,7 +123,7 @@
    "lp:gram.wa.grudging-yes": "a9d6abf76882835c263638dd5728b98ceb26fd193b631bbf2ef42aaa19a6a17f",
    "lp:gram.kaneru.unable-to-politely": "212b360b92871ae975ba7ac059c1802635368ec0a73c8ddf09cf7da18d9e501d",
    "lp:gram.zu-ni-wa-irarenai.cannot-help": "4c99a99dc46149f672e4104f4d41abc19d463fa9ff6b890d2218f0f55d7681f5",
-   "lp:lex.ki-wo-tsukeru.be-careful": "fe46586d74e0d01d4a97a51ae5d3c721f7e7cbe81a5a52ee561e94af9df1e256",
+   "lp:lex.ki-wo-tsukeru.be-careful": "f3aae45e25bfb10e4f895c839095c2b9a7bb8248761eac730d6e60cc2c09a99a",
    "lp:gram.wa-wa.piled-up-troubles": "b35318dad630ad1ffb535580f0e1ca659f5f6126d4da178492d35a8eb0940963",
    "lp:gram.wa-wa.endless-supply": "60a45799d95d56f097bf5a7e91712c1bb8bf400c82b7ea42281fc5307f1fbec5",
    "lp:gram.gotoshi.literary-likeness": "354edc725a894304cc93d7f9113ce669fd679b63b4344a839db7c0bf0b895642",
@@ -157,6 +157,18 @@
     "pw_b8_1_dec_1_graph_prompt_refs": 1,
     "pw_b8_1_dec_1_graph_top_edits": 1
    }
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:lex.ki-wo-tsukeru.be-careful"
+   ],
+   "content_refs_updated": 2,
+   "pre_crosswalk_content_sha256": "e8778bb84d0fc8c1e9c7ff071ce7494df92b51fc8f3c0da0f0fc76eea7be40ac",
+   "pre_crosswalk_lp_graph_sha256": "257ae0a15c4425a54870d2683a2a953dcc865e391b8285e37759cb4fd144cf00"
   }
  },
  "rules": {
@@ -36593,7 +36605,7 @@
      "axis": "on_purpose_versus_by_chance"
     },
     {
-     "lp": "lp:lex.ki-ni-suru.worry-about",
+     "lp": "lp:lex.ki-ni-suru.mind",
      "relation": "false_friend",
      "axis": "watching_out_versus_worrying"
     },
@@ -38691,7 +38703,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_lp",
      "against": "st:b4.lex.ki-wo-tsukeru.be-careful/delayed_2",
-     "confused_with": "lp:lex.ki-ni-suru.worry-about",
+     "confused_with": "lp:lex.ki-ni-suru.mind",
      "blame_lp_id": "lp:lex.ki-wo-tsukeru.be-careful",
      "fails_lps": [
       "lp:lex.ki-wo-tsukeru.be-careful"

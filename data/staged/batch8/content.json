@@ -115,12 +115,12 @@
   "review_lease": "lse_208",
   "review_fence": 208,
   "reviewed_at": "2026-12-27T22:43:15Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 24,
   "sentences_count": 96,
-  "learning_points_canonical_sha256": "05e6031a7fde8ea738e08fdb562d462e10a0f901657d2c4458a0d3fc843f5a64",
+  "learning_points_canonical_sha256": "3580367e20a43076f7fd15b6ff6020fd73c4f002f57c7f72ecd940d6679ed540",
   "rules_canonical_sha256": "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
   "id_crosswalk_canonical_sha256": "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a",
   "per_lp_canonical_sha256": {
@@ -143,7 +143,7 @@
    "lp:gram.to-iu-mono-da.thats-what-it-is": "68cc7b3133098d31ecbb0b7cb32bd8dffbf9041ee685c859861b2bb39b408648",
    "lp:gram.to-shite-mo.even-supposing": "3fd347b937053945a6a5864a751a4e3cced58ec387971980632624480284a6be",
    "lp:gram.ni-kakete-wa.when-it-comes-to-skill": "4c54bbfc85e467da00231bbda7776b2523aa6d5b026504a855704634ea6506b8",
-   "lp:gram.atte-no.owes-its-existence": "41915cd124d7ad0a00272571c8a7bbba031e4b5b146d16352479f828ed1cbf31",
+   "lp:gram.atte-no.owes-its-existence": "dd9b34f12a82f315c4606f85a74450aa745458bbaf9b860d4d17c00ae90272dd",
    "lp:gram.gatera.while-at-it": "848dd260a72ccb3355972c9fab39a5702748cca68d343e633251226491371a42",
    "lp:gram.sura.even": "55c127b255b6e0c74838fd329a1dae183df94ffc85d04fa1076dc4d5e3628a41",
    "lp:gram.to-iou-ka.how-to-put-it": "fc61113de55cbbf39a6cc3104e9062b561a410749a67339c3be67e7f542f0a59",
@@ -198,6 +198,18 @@
    ],
    "unchanged_staged_lp_count": 18,
    "prose_characters_edited": 0
+  },
+  "d13_g23_crosswalk_5": {
+   "applied_by": "stage-g23-39packs",
+   "ruling": "D13 §2.5 (review-b33 #340 / review-b21 #342)",
+   "mechanical_lp_id_only": true,
+   "prose_characters_edited": 0,
+   "lps_changed": [
+    "lp:gram.atte-no.owes-its-existence"
+   ],
+   "content_refs_updated": 2,
+   "pre_crosswalk_content_sha256": "3de2f2bcb82e9bb30a68834ac8cb55c96ec0ee7a09f7e201bc7d49681c7071e7",
+   "pre_crosswalk_lp_graph_sha256": "21fdf736bf2bf87e4803d8330982492257041d8b9965ed873a8fd556f95cd009"
   }
  },
  "rules": {
@@ -43692,7 +43704,7 @@
           7
          ],
          "lps": [
-          "lp:lex.okage.thanks-to"
+          "lp:gram.okage-de.thanks-to"
          ],
          "form_lps": []
         },
@@ -43795,7 +43807,7 @@
         "lp:gram.no-da.explanatory",
         "lp:gram.no.noun-link",
         "lp:lex.dekiru.be-completed",
-        "lp:lex.okage.thanks-to",
+        "lp:gram.okage-de.thanks-to",
         "lp:morph.plain-past.ichidan"
        ],
        "form_only_lps": []
