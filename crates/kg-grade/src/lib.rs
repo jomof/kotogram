@@ -9,6 +9,7 @@
 pub mod diff;
 pub mod grader;
 pub mod types;
+pub mod vocab;
 
 #[cfg(any(feature = "wasm", target_arch = "wasm32"))]
 pub mod wasm;
@@ -31,4 +32,8 @@ pub use types::{
     EvidenceRecord, FixtureKind, HostStemPartial, LatticeValidationError, LpId, LpSpanBinding,
     OrderingConstraint, Realization, RealizationId, RealizationLattice, Register,
     RegisterFormality, RegisterPolicy, SentenceAlternative, SlotId, SlotSpec, BARE_PARTICLES,
+};
+pub use vocab::{
+    grade_vocab_input, normalize_vocab_surface, VocabConfusableRef, VocabGradeOutcome,
+    VocabMatchSpec,
 };

@@ -6,10 +6,11 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod host_parity {
     use std::env;
+    use std::io::Write;
     use std::path::{Path, PathBuf};
-    use std::process::Command;
+    use std::process::{Command, Stdio};
 
-    use serde_json::Value;
+    use serde_json::{json, Value};
 
     fn workspace_root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -232,6 +233,578 @@ mod host_parity {
                 "wasm",
             ],
             &target_dir,
+        );
+    }
+
+    fn run_bridge_with_stdin(exe: &Path, extra_arg: Option<&Path>, req: &Value) -> Vec<u8> {
+        let mut cmd = Command::new(exe);
+        if let Some(arg) = extra_arg {
+            cmd.arg(arg);
+        }
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap_or_else(|e| panic!("failed to spawn {}: {e}", exe.display()));
+        {
+            let stdin = child.stdin.as_mut().expect("piped stdin");
+            let body = serde_json::to_vec(req).expect("serialize request");
+            stdin.write_all(&body).expect("write request to stdin");
+        }
+        let output = child.wait_with_output().expect("wait for bridge child");
+        assert!(
+            output.status.success(),
+            "{} failed (status {:?}): {}",
+            exe.display(),
+            output.status.code(),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            output.stderr.is_empty(),
+            "unexpected stderr from {}: {}",
+            exe.display(),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output.stdout
+    }
+
+    fn assert_bridge_parity(
+        native_bin: &Path,
+        wasmtime: &Path,
+        wasm_bin: &Path,
+        req: &Value,
+    ) -> Value {
+        let native_out = run_bridge_with_stdin(native_bin, None, req);
+        let wasm_out = run_bridge_with_stdin(wasmtime, Some(wasm_bin), req);
+        assert!(
+            native_out == wasm_out,
+            "native != wasmtime stdout for kg_wasm_bridge:\n{}",
+            first_diff_context(&native_out, &wasm_out)
+        );
+        serde_json::from_slice(&native_out).expect("bridge stdout must be valid JSON")
+    }
+
+    #[test]
+    fn kg_wasm_bridge_native_and_wasmtime_outputs_are_byte_identical_across_all_ops() {
+        let target_dir = isolated_target_dir("nested-wasm-parity-kg-grade");
+        let wasmtime = find_wasmtime();
+
+        run_cargo(
+            &[
+                "build",
+                "--offline",
+                "--locked",
+                "-p",
+                "kg-grade",
+                "--example",
+                "kg_wasm_bridge",
+                "--features",
+                "wasm",
+            ],
+            &target_dir,
+        );
+        run_cargo(
+            &[
+                "build",
+                "--offline",
+                "--locked",
+                "-p",
+                "kg-grade",
+                "--example",
+                "kg_wasm_bridge",
+                "--target",
+                "wasm32-wasip1",
+                "--features",
+                "wasm",
+            ],
+            &target_dir,
+        );
+
+        let native_bin = target_dir
+            .join("debug")
+            .join("examples")
+            .join(format!("kg_wasm_bridge{}", env::consts::EXE_SUFFIX));
+        let wasm_bin = target_dir
+            .join("wasm32-wasip1")
+            .join("debug")
+            .join("examples")
+            .join("kg_wasm_bridge.wasm");
+        assert!(native_bin.is_file(), "missing {}", native_bin.display());
+        assert!(wasm_bin.is_file(), "missing {}", wasm_bin.display());
+
+        // 1. input_apply
+        let inp_res = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "input_apply",
+                "mode": "auto",
+                "committed": "き",
+                "pending_romaji": "n",
+                "ime_composing": false,
+                "ime_preedit": "",
+                "events": [{ "kind": "key", "ch": "o" }, { "kind": "enter" }]
+            }),
+        );
+        assert_eq!(inp_res["ok"], json!(true));
+        assert_eq!(inp_res["submitted"], json!("きの"));
+        assert_eq!(inp_res["snapshot"]["display"], json!(""));
+
+        // Shared lattice + side tables for grade_card & diff_attempts
+        let lattice = json!({
+            "lattice_id": "lat:bridge_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": {
+                "kind": "required",
+                "required": "polite",
+                "required_target_lps": ["lp:lex:nomu"]
+            },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_mizu_wo",
+                            "accepted_surfaces": ["みずを", "水を"],
+                            "canonical_display": "みずを",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex:mizu", "lp:gram.wo"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        },
+                        {
+                            "id": "r_mizu_ha_nm",
+                            "accepted_surfaces": ["みずは", "水は"],
+                            "canonical_display": "みずは",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": [],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": ["lp:gram.wo"],
+                            "contrast_code": "wrong_particle_wa"
+                        }
+                    ]
+                },
+                {
+                    "id": "s1",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_nomimashita",
+                            "accepted_surfaces": ["のみました", "飲みました"],
+                            "canonical_display": "のみました",
+                            "register": "polite",
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex:nomu"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                }
+            ],
+            "ordering": [{ "before": "s0", "after": "s1" }],
+            "lp_bindings": []
+        });
+        let host_partials = json!([
+            {
+                "slot_id": "s0",
+                "host_surfaces": ["みず", "水"],
+                "host_display": "みず"
+            }
+        ]);
+        let sentence_alts = json!([
+            {
+                "id": "salt_nomimasu",
+                "accepted_surfaces": ["みずをのみます", "水を飲みます"],
+                "slot_readings": ["みずを", "のみます"],
+                "canonical_display": "みずをのみます",
+                "register": "polite",
+                "is_alternate_only": false,
+                "probed_lps": ["lp:lex:mizu", "lp:gram.wo", "lp:lex:nomu"],
+                "exposed_lps": []
+            }
+        ]);
+        let near_miss_hints = json!({
+            "s0": { "みずは": "Use を to mark the direct object." }
+        });
+
+        // 2a. grade_card: SentenceAlternative one-shot
+        let g_alt = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "near_miss_hints": near_miss_hints,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "水を飲みます" }
+            }),
+        );
+        assert_eq!(g_alt["completed"], json!(true));
+        assert_eq!(g_alt["ready_to_submit"], json!(true));
+        assert_eq!(g_alt["credit_bps"], json!(10000));
+        assert_eq!(g_alt["effective_score"], json!(20));
+        assert_eq!(g_alt["score_delta"], json!(20));
+        assert_eq!(g_alt["locked_register"], json!("polite"));
+        assert_eq!(
+            g_alt["damped_evidence"]["lp:lex:nomu"],
+            json!("unaided_correct")
+        );
+
+        // 2b. grade_card: HostStemPartial + near-miss hint + iterative completion
+        let g_nm = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "near_miss_hints": near_miss_hints,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [{ "kind": "submit", "input": "mizu" }],
+                "action": { "kind": "submit", "input": "mizuha" }
+            }),
+        );
+        assert_eq!(g_nm["accepted"], json!(false));
+        assert_eq!(g_nm["feedback_code"], json!("REJECT_CONTRAST_NEAR_MISS"));
+        assert_eq!(
+            g_nm["near_miss_hint"],
+            json!("Use を to mark the direct object.")
+        );
+        assert_eq!(g_nm["last_contrast_near_misses"], json!([["s0", "みずは"]]));
+        assert_eq!(g_nm["collapsed_partial"], json!("みず___"));
+
+        // 2c. grade_card: hint + Teach damping
+        let g_teach = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "near_miss_hints": near_miss_hints,
+                "deal_mode": "teach",
+                "srs_update_eligible": true,
+                "history": [{ "kind": "hint" }],
+                "action": { "kind": "submit", "input": "水を飲みました" }
+            }),
+        );
+        assert_eq!(g_teach["completed"], json!(true));
+        assert_eq!(g_teach["hints_used"], json!(1));
+        assert_eq!(g_teach["credit_tier"], json!("assisted_partial"));
+        assert_eq!(g_teach["credit_bps"], json!(5000));
+        assert_eq!(g_teach["effective_score"], json!(10));
+        assert_eq!(
+            g_teach["damped_evidence"]["lp:lex:nomu"],
+            json!("assisted_or_hint")
+        );
+
+        // 2d. grade_card: give_up
+        let g_give_up = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "near_miss_hints": near_miss_hints,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [{ "kind": "submit", "input": "みずは" }],
+                "action": { "kind": "give_up", "answer_revealed": true }
+            }),
+        );
+        assert_eq!(g_give_up["given_up"], json!(true));
+        assert_eq!(g_give_up["status"], json!("given_up"));
+        assert_eq!(g_give_up["feedback_code"], json!("ATTEMPT_GIVEN_UP"));
+        assert_eq!(
+            g_give_up["damped_evidence"]["lp:gram.wo"],
+            json!("unaided_error")
+        );
+        assert_eq!(
+            g_give_up["damped_evidence"]["lp:lex:nomu"],
+            json!("exposed_only")
+        );
+
+        // 2e. grade_card: challenge_unseen_alt
+        let g_chal = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "near_miss_hints": near_miss_hints,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "challenge_unseen_alt", "candidate": "水をいただきました" }
+            }),
+        );
+        assert_eq!(g_chal["abstained"], json!(true));
+        assert_eq!(g_chal["status"], json!("abstained"));
+        assert_eq!(g_chal["feedback_code"], json!("ABSTAIN_UNSEEN_ALT"));
+        assert_eq!(
+            g_chal["damped_evidence"]["lp:lex:nomu"],
+            json!("abstain_unseen_alt")
+        );
+
+        // 3. grade_vocab
+        let vocab_spec = json!({
+            "quiz_kind": "meaning_to_surface",
+            "accepted_surfaces": ["水", "みず"],
+            "accepted_readings": ["みず"],
+            "confusables": [{ "sibling_lp_id": "lp:lex.ocha", "accepted_surfaces": ["お茶", "おちゃ"] }]
+        });
+        let v_ok = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_vocab",
+                "vocab_spec": vocab_spec,
+                "raw_input": "mizu",
+                "had_error": false,
+                "hints_used": 0
+            }),
+        );
+        assert_eq!(v_ok["accepted"], json!(true));
+        assert_eq!(v_ok["feedback_code"], json!("VOCAB_RECALL_CORRECT"));
+        assert_eq!(v_ok["score_delta"], json!(10));
+
+        let v_nm = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_vocab",
+                "vocab_spec": vocab_spec,
+                "raw_input": "ocha",
+                "had_error": false,
+                "hints_used": 0
+            }),
+        );
+        assert_eq!(v_nm["accepted"], json!(false));
+        assert_eq!(v_nm["confusable_near_miss"], json!(true));
+        assert_eq!(v_nm["feedback_code"], json!("VOCAB_CONFUSABLE_NEAR_MISS"));
+
+        let v_err = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_vocab",
+                "vocab_spec": vocab_spec,
+                "raw_input": "yama",
+                "had_error": false,
+                "hints_used": 0
+            }),
+        );
+        assert_eq!(v_err["accepted"], json!(false));
+        assert_eq!(v_err["feedback_code"], json!("VOCAB_RECALL_ERROR"));
+        assert_eq!(v_err["score_delta"], json!(0));
+
+        // 4. diff_attempts (sentence with alts + vocab)
+        let d_sent = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "diff_attempts",
+                "lattice": lattice,
+                "slot_host_partials": host_partials,
+                "sentence_alternatives": sentence_alts,
+                "extra_readings": [["水", "みず"], ["飲", "の"]],
+                "attempts": [{ "raw_input": "水を飲みまそ" }]
+            }),
+        );
+        assert_eq!(
+            d_sent["attempt_diffs"][0]["aligned_target"],
+            json!("みずをのみます")
+        );
+        assert_eq!(d_sent["attempt_diffs"][0]["edit_distance"], json!(1));
+
+        let d_vocab = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "diff_attempts",
+                "vocab_targets": ["みず"],
+                "attempts": [{ "raw_input": "みじ" }]
+            }),
+        );
+        assert_eq!(d_vocab["attempt_diffs"][0]["aligned_target"], json!("みず"));
+        assert_eq!(d_vocab["attempt_diffs"][0]["edit_distance"], json!(1));
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "wasm"))]
+mod wasm_surface_parity {
+    use std::collections::BTreeMap;
+
+    use kg_grade::wasm::WasmGradeSession;
+    use kg_grade::{
+        CreditTier, EvidenceKind, GradeSession, HostStemPartial, LpId, Realization, RealizationId,
+        RealizationLattice, Register, RegisterPolicy, SentenceAlternative, SessionStatus, SlotId,
+        SlotSpec,
+    };
+
+    #[test]
+    fn wasm_grade_session_extended_methods_match_grade_session() {
+        let lattice = RealizationLattice {
+            lattice_id: "symbolic_fixture:extended_surface".to_owned(),
+            is_symbolic_fixture: true,
+            register_policy: RegisterPolicy::Required {
+                required: Register::Polite,
+                required_target_lps: vec![LpId::new("lp:lex:nomu")],
+            },
+            terminal_punctuation: "。".to_owned(),
+            slots: vec![SlotSpec {
+                id: SlotId::new("s0"),
+                display_order: 0,
+                optional: false,
+                placeholder: "＿＿".to_owned(),
+                requires_bound_host: true,
+                realizations: vec![
+                    Realization {
+                        id: RealizationId::new("r0"),
+                        accepted_surfaces: vec!["みずをのみました".to_owned()],
+                        canonical_display: "みずをのみました".to_owned(),
+                        register: Some(Register::Polite),
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![LpId::new("lp:lex:nomu")],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![],
+                        contrast_code: None,
+                    },
+                    Realization {
+                        id: RealizationId::new("r0_nm"),
+                        accepted_surfaces: vec!["みずはのみました".to_owned()],
+                        canonical_display: "みずはのみました".to_owned(),
+                        register: Some(Register::Polite),
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![],
+                        exposed_lps: vec![],
+                        is_contrast_near_miss: true,
+                        contrast_failed_lps: vec![LpId::new("lp:lex:nomu")],
+                        contrast_code: Some("wrong_wa".to_owned()),
+                    },
+                ],
+            }],
+            ordering: vec![],
+            lp_bindings: vec![],
+        };
+        let partials = vec![HostStemPartial {
+            slot_id: SlotId::new("s0"),
+            host_surfaces: vec!["みず".to_owned()],
+            host_display: "みず".to_owned(),
+        }];
+        let alts = vec![SentenceAlternative {
+            id: RealizationId::new("salt_1"),
+            accepted_surfaces: vec!["みずをのみます".to_owned()],
+            slot_readings: vec!["みずをのみます".to_owned()],
+            canonical_display: "みずをのみます".to_owned(),
+            register: Some(Register::Polite),
+            is_alternate_only: false,
+            probed_lps: vec![LpId::new("lp:lex:nomu")],
+            exposed_lps: vec![],
+        }];
+
+        let mut native =
+            GradeSession::with_side_tables(lattice.clone(), partials.clone(), alts.clone())
+                .expect("valid side tables");
+        let mut wasm =
+            WasmGradeSession::with_side_tables(lattice, partials, alts).expect("valid side tables");
+
+        assert_eq!(wasm.status(), native.status());
+        assert_eq!(wasm.ready_to_submit(), false);
+        assert_eq!(wasm.locked_register(), None);
+        assert_eq!(wasm.lattice(), native.lattice());
+
+        let _ = native.submit("みずはのみました");
+        let _ = wasm.submit("みずはのみました");
+        assert_eq!(
+            wasm.last_contrast_near_misses(),
+            vec![(SlotId::new("s0"), "みずはのみました".to_owned())]
+        );
+        assert_eq!(wasm.audit_log(), native.audit_log());
+        assert_eq!(wasm.learner_view(), native.learner_view());
+
+        let _ = native.submit("みずをのみます");
+        let _ = wasm.submit("みずをのみます");
+        assert_eq!(wasm.status(), SessionStatus::Completed);
+        assert!(wasm.ready_to_submit());
+        assert_eq!(wasm.locked_register(), Some("polite"));
+        assert_eq!(wasm.metrics(), native.metrics());
+        assert_eq!(wasm.effective_score(), native.metrics().effective_score);
+        assert_eq!(wasm.credit_bps(), native.metrics().credit_bps);
+        assert_eq!(wasm.credit_tier(), CreditTier::AssistedPartial);
+
+        // Also check give_up & give_up_with_reveal on a fresh session.
+        let lat_gu = wasm.lattice().clone();
+        let mut g_native = GradeSession::new(lat_gu.clone()).unwrap();
+        let mut g_wasm = WasmGradeSession::new(lat_gu).unwrap();
+        assert_eq!(g_wasm.give_up(), g_native.give_up());
+        assert_eq!(g_wasm.status(), SessionStatus::GivenUp);
+
+        let lat_rev = wasm.lattice().clone();
+        let mut r_native = GradeSession::new(lat_rev.clone()).unwrap();
+        let mut r_wasm = WasmGradeSession::new(lat_rev).unwrap();
+        assert_eq!(
+            r_wasm.give_up_with_reveal(true),
+            r_native.give_up_with_reveal(true)
+        );
+        assert_eq!(
+            r_wasm.damped_srs_evidence().get(&LpId::new("lp:lex:nomu")),
+            Some(&EvidenceKind::ExposedOnly)
         );
     }
 }

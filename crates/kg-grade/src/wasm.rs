@@ -5,8 +5,9 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    AdjudicationTicket, CreditTier, EvidenceKind, FeedbackCode, GradeSession, HostStemPartial,
-    LatticeValidationError, LpId, RealizationLattice, SentenceAlternative, SlotId, TurnResult,
+    AdjudicationTicket, AuditEntry, CreditTier, EvidenceKind, FeedbackCode, FluencyMetrics,
+    GradeSession, HostStemPartial, LatticeValidationError, LearnerView, LpId, RealizationLattice,
+    SentenceAlternative, SessionStatus, SlotId, TurnResult,
 };
 
 /// Thin WASM-ready handle wrapping [`GradeSession`].
@@ -71,6 +72,61 @@ impl WasmGradeSession {
 
     pub fn damped_srs_evidence(&self) -> BTreeMap<LpId, EvidenceKind> {
         self.session.damped_srs_evidence()
+    }
+
+    pub fn status(&self) -> SessionStatus {
+        self.session.status()
+    }
+
+    pub fn give_up(&mut self) -> BTreeMap<LpId, EvidenceKind> {
+        self.session.give_up()
+    }
+
+    pub fn give_up_with_reveal(&mut self, answer_revealed: bool) -> BTreeMap<LpId, EvidenceKind> {
+        self.session.give_up_with_reveal(answer_revealed)
+    }
+
+    pub fn last_contrast_near_misses(&self) -> Vec<(SlotId, String)> {
+        self.session
+            .last_contrast_near_misses()
+            .iter()
+            .map(|(slot_id, real)| (slot_id.clone(), real.canonical_display.clone()))
+            .collect()
+    }
+
+    pub fn learner_view(&self) -> LearnerView {
+        self.session.learner_view()
+    }
+
+    pub fn ready_to_submit(&self) -> bool {
+        self.session.status() == SessionStatus::Completed
+    }
+
+    pub fn locked_register(&self) -> Option<&str> {
+        self.session
+            .locked_branches()
+            .get("register")
+            .map(String::as_str)
+    }
+
+    pub fn metrics(&self) -> FluencyMetrics {
+        self.session.metrics()
+    }
+
+    pub fn effective_score(&self) -> u32 {
+        self.session.metrics().effective_score
+    }
+
+    pub fn credit_bps(&self) -> u16 {
+        self.session.metrics().credit_bps
+    }
+
+    pub fn audit_log(&self) -> &[AuditEntry] {
+        self.session.audit_log()
+    }
+
+    pub fn lattice(&self) -> &RealizationLattice {
+        self.session.lattice()
     }
 }
 
