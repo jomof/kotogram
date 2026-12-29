@@ -416,15 +416,17 @@ pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
       }
     })();
 
+    let connectGen = 0;
     async function connect(rawToken) {
+      const gen = ++connectGen;
       const token = (rawToken || '').trim();
       if (!token) {
         kg.transport = null;
         form.hidden = false;
         return;
       }
-      form.hidden = true;
       await wasmReady;
+      if (gen !== connectGen) return;
       kg.transport = async (request) => {
         const res = await fetch('/rpc', {
           method: 'POST',
@@ -435,9 +437,14 @@ pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
           body: JSON.stringify(request),
         });
         if (res.status === 401) {
-          kg.transport = null;
-          form.hidden = false;
+          if (gen === connectGen) {
+            kg.transport = null;
+            form.hidden = false;
+          }
           throw new Error('Unauthorized');
+        }
+        if (gen === connectGen) {
+          form.hidden = true;
         }
         const text = await res.text();
         if (!text) return null;

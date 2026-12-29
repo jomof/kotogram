@@ -1929,7 +1929,7 @@ export class KgPlay extends HTMLElement {
   #cardVocabHadError = false;
   #cardVocabHintsUsed = 0;
   #queuedBatch = null;
-  #prefetchInFlight = false;
+  #prefetchPromise = null;
   #flushTimer = null;
   #activeFlushPromise = null;
   #savingDelayTimer = null;
@@ -1990,6 +1990,8 @@ export class KgPlay extends HTMLElement {
     const gen = this.#connectionGen;
     this.#cancelAdvance();
     this.#clearFlushTimers();
+    this.#queuedBatch = null;
+    this.#prefetchPromise = null;
     this.#inFlight = false;
     this.#retryState = null;
     this.#openPanel = null;
@@ -2029,6 +2031,8 @@ export class KgPlay extends HTMLElement {
         this.#cancelAdvance();
         if (this.#transport && this.isConnected) {
           this.#connectionGen += 1;
+          this.#queuedBatch = null;
+          this.#prefetchPromise = null;
           this.#inFlight = false;
           void this.#bootstrap(this.#connectionGen);
         }
@@ -2688,7 +2692,7 @@ export class KgPlay extends HTMLElement {
     this.#cardVocabHadError = false;
     this.#cardVocabHintsUsed = 0;
     this.#queuedBatch = null;
-    this.#prefetchInFlight = false;
+    this.#prefetchPromise = null;
     this.#savingVisible = false;
     this.#wasOffline = false;
     this.#phase = 'disconnected';
@@ -3057,6 +3061,19 @@ export class KgPlay extends HTMLElement {
     this.#renderSyncStatus();
   }
 
+  #resumeParams() {
+    return this.#hasValidWasmBridge()
+      ? {
+          session_id: this.#sessionId,
+          client_capabilities: {
+            client_grading: 'wasm_batch',
+            wasm_abi: 'v1',
+            max_batch_size: 5,
+          },
+        }
+      : { session_id: this.#sessionId };
+  }
+
   #scheduleFlush(delayMs = 0) {
     if (this.#outboxCtrl.outboxLength === 0 || !this.#transport) return;
     if (this.#activeFlushPromise) return;
@@ -3075,6 +3092,7 @@ export class KgPlay extends HTMLElement {
     if (this.#activeFlushPromise) {
       return this.#activeFlushPromise;
     }
+    let retryDelayMs = null;
     const task = (async () => {
       let conflictResyncs = 0;
       while (gen === this.#connectionGen && this.#transport && this.#outboxCtrl.outboxLength > 0) {
@@ -3109,7 +3127,7 @@ export class KgPlay extends HTMLElement {
               if (resyncOk) continue;
             }
             this.#renderSyncStatus();
-            this.#scheduleFlush(step.delayMs || 500);
+            retryDelayMs = step.delayMs ?? 500;
             return false;
           }
           const result = isPlainObject(response.result) ? response.result : {};
@@ -3128,7 +3146,7 @@ export class KgPlay extends HTMLElement {
           if (gen !== this.#connectionGen) return false;
           const step = this.#outboxCtrl.handleFlushError(ERR_BRIDGE_OR_STORE);
           this.#renderSyncStatus();
-          this.#scheduleFlush(step.delayMs);
+          retryDelayMs = step.delayMs ?? 500;
           return false;
         }
       }
@@ -3142,18 +3160,15 @@ export class KgPlay extends HTMLElement {
       if (this.#activeFlushPromise === task) {
         this.#activeFlushPromise = null;
       }
+      if (retryDelayMs !== null && gen === this.#connectionGen) {
+        this.#scheduleFlush(retryDelayMs);
+      }
     }
   }
 
   async #resyncForFlush(gen) {
     try {
-      const caps = this.#hasValidWasmBridge()
-        ? { client_grading: 'wasm_batch', wasm_abi: 'v1', max_batch_size: 5 }
-        : undefined;
-      const params = caps
-        ? { session_id: this.#sessionId, client_capabilities: caps }
-        : { session_id: this.#sessionId };
-      const outcome = await this.#rpc('session.resume', params, gen);
+      const outcome = await this.#rpc('session.resume', this.#resumeParams(), gen);
       if (outcome.stale || outcome.response.error) return false;
       const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
       if (Number.isFinite(result.session_rev)) {
@@ -3180,8 +3195,10 @@ export class KgPlay extends HTMLElement {
   }
 
   async #prefetchNextBatch(gen) {
+    if (this.#prefetchPromise) {
+      return this.#prefetchPromise;
+    }
     if (
-      this.#prefetchInFlight ||
       this.#queuedBatch !== null ||
       this.#outboxCtrl.mode !== 'wasm_batch' ||
       this.#outboxCtrl.batchDirty ||
@@ -3189,51 +3206,56 @@ export class KgPlay extends HTMLElement {
     ) {
       return;
     }
-    this.#prefetchInFlight = true;
     const ctrl = this.#outboxCtrl;
     const afterBatchId = ctrl.batchId;
     const epochBefore = ctrl.batchEpoch;
-    try {
-      const flushed = await this.#flushOutboxBarrier(gen);
-      if (
-        !flushed ||
-        gen !== this.#connectionGen ||
-        this.#outboxCtrl !== ctrl ||
-        ctrl.mode !== 'wasm_batch' ||
-        ctrl.batchDirty ||
-        ctrl.batchEpoch !== epochBefore
-      ) {
-        return;
+    const task = (async () => {
+      try {
+        const flushed = await this.#flushOutboxBarrier(gen);
+        if (
+          !flushed ||
+          gen !== this.#connectionGen ||
+          this.#outboxCtrl !== ctrl ||
+          ctrl.mode !== 'wasm_batch' ||
+          ctrl.batchDirty ||
+          ctrl.batchEpoch !== epochBefore
+        ) {
+          return;
+        }
+        const params = {
+          request_id: newUuid(),
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          count: 4,
+        };
+        if (afterBatchId) params.after_batch_id = afterBatchId;
+        const outcome = await this.#rpc('session.prefetch_batch', params, gen);
+        if (outcome.stale || outcome.response.error || this.#outboxCtrl !== ctrl) return;
+        const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+        if (Number.isFinite(result.session_rev) && result.session_rev > this.#sessionRev) {
+          this.#sessionRev = result.session_rev;
+        }
+        this.#syncProgress(result);
+        if (
+          ctrl.mode !== 'wasm_batch' ||
+          ctrl.batchDirty ||
+          ctrl.batchEpoch !== epochBefore
+        ) {
+          return;
+        }
+        if (Array.isArray(result.cards) && result.cards.length > 0) {
+          this.#queuedBatch = result;
+        }
+      } catch {
+        // Background prefetch failure is non-fatal; #handleNext retries synchronously when needed.
+      } finally {
+        if (this.#prefetchPromise === task) {
+          this.#prefetchPromise = null;
+        }
       }
-      const params = {
-        request_id: newUuid(),
-        session_rev: this.#sessionRev,
-        session_id: this.#sessionId,
-        count: 4,
-      };
-      if (afterBatchId) params.after_batch_id = afterBatchId;
-      const outcome = await this.#rpc('session.prefetch_batch', params, gen);
-      if (outcome.stale || outcome.response.error || this.#outboxCtrl !== ctrl) return;
-      const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
-      if (Number.isFinite(result.session_rev) && result.session_rev > this.#sessionRev) {
-        this.#sessionRev = result.session_rev;
-      }
-      this.#syncProgress(result);
-      if (
-        ctrl.mode !== 'wasm_batch' ||
-        ctrl.batchDirty ||
-        ctrl.batchEpoch !== epochBefore
-      ) {
-        return;
-      }
-      if (Array.isArray(result.cards) && result.cards.length > 0) {
-        this.#queuedBatch = result;
-      }
-    } catch {
-      // Background prefetch failure is non-fatal; #handleNext retries synchronously when needed.
-    } finally {
-      this.#prefetchInFlight = false;
-    }
+    })();
+    this.#prefetchPromise = task;
+    return task;
   }
 
   #invalidateTail(trigger, placementActive = false) {
@@ -3376,6 +3398,7 @@ export class KgPlay extends HTMLElement {
       this.#activeBatchCard = null;
       this.#cardBatchMeta = null;
       this.#queuedBatch = null;
+      this.#prefetchPromise = null;
       if (this.#outboxStore && typeof this.#outboxStore.load === 'function') {
         try {
           const saved = await this.#outboxStore.load(this.#outboxScopeKey());
@@ -3391,16 +3414,7 @@ export class KgPlay extends HTMLElement {
       }
 
       const hasBridge = this.#hasValidWasmBridge();
-      const resumeParams = hasBridge
-        ? {
-            session_id: this.#sessionId,
-            client_capabilities: {
-              client_grading: 'wasm_batch',
-              wasm_abi: 'v1',
-              max_batch_size: 5,
-            },
-          }
-        : { session_id: this.#sessionId };
+      const resumeParams = this.#resumeParams();
 
       const outcome = await this.#rpc('session.resume', resumeParams, gen);
       if (outcome.stale) return;
@@ -3771,88 +3785,105 @@ export class KgPlay extends HTMLElement {
       }
       this.#activeBatchCard = null;
       this.#cardBatchMeta = null;
-      if (this.#queuedBatch && Array.isArray(this.#queuedBatch.cards) && this.#queuedBatch.cards.length > 0) {
-        const nextBatch = this.#queuedBatch;
-        this.#queuedBatch = null;
-        const firstCard = this.#outboxCtrl.setBatch(nextBatch);
-        if (firstCard) {
-          this.#openBatchCard(firstCard, { keepTyped });
-          this.#emitReadyOnce();
-          if (focusInput) {
-            if (this.#canAnswer()) this.#n.input.focus();
-            else this.#n.resume.focus();
+      if (!this.#queuedBatch && this.#prefetchPromise) {
+        this.#setBusy(true);
+        try {
+          await this.#prefetchPromise;
+        } finally {
+          if (gen === this.#connectionGen) {
+            this.#setBusy(false);
           }
-          return;
         }
-      }
-      this.#setBusy(true);
-      try {
-        const flushed = await this.#flushOutboxBarrier(gen);
         if (gen !== this.#connectionGen) return;
-        if (!flushed) {
+      }
+      if (this.#outboxCtrl.mode === 'wasm_batch') {
+        if (
+          this.#queuedBatch &&
+          Array.isArray(this.#queuedBatch.cards) &&
+          this.#queuedBatch.cards.length > 0
+        ) {
+          const nextBatch = this.#queuedBatch;
+          this.#queuedBatch = null;
+          const firstCard = this.#outboxCtrl.setBatch(nextBatch);
+          if (firstCard) {
+            this.#openBatchCard(firstCard, { keepTyped });
+            this.#emitReadyOnce();
+            if (focusInput) {
+              if (this.#canAnswer()) this.#n.input.focus();
+              else this.#n.resume.focus();
+            }
+            return;
+          }
+        }
+        this.#setBusy(true);
+        try {
+          const flushed = await this.#flushOutboxBarrier(gen);
+          if (gen !== this.#connectionGen) return;
+          if (!flushed) {
+            this.#feedbackCode = 'offline';
+            this.#feedbackTextOverride = '';
+            this.#render();
+            if (focusInput && this.#phase === 'complete') this.#n.next.focus();
+            return;
+          }
+          const afterBatchId = this.#outboxCtrl.batchId;
+          const params = {
+            request_id: this.#requestIdFor('session.prefetch_batch', afterBatchId || ''),
+            session_rev: this.#sessionRev,
+            session_id: this.#sessionId,
+            count: 4,
+          };
+          if (afterBatchId) params.after_batch_id = afterBatchId;
+          const outcome = await this.#rpc('session.prefetch_batch', params, gen);
+          if (outcome.stale) return;
+          const { response } = outcome;
+          if (response.error) {
+            await this.#handleRpcError(response.error, gen);
+            return;
+          }
+          this.#retryState = null;
+          const result = isPlainObject(response.result) ? response.result : {};
+          if (Number.isFinite(result.session_rev)) {
+            this.#sessionRev = result.session_rev;
+          }
+          this.#syncProgress(result);
+          const cards = Array.isArray(result.cards) ? result.cards : [];
+          if (cards.length > 0) {
+            const firstCard = this.#outboxCtrl.setBatch(result);
+            this.#openBatchCard(firstCard, { keepTyped });
+            this.#emitReadyOnce();
+            if (focusInput) {
+              if (this.#canAnswer()) this.#n.input.focus();
+              else this.#n.resume.focus();
+            }
+          } else {
+            this.#teaching = null;
+            this.#phase = 'complete';
+            this.#feedbackCode = 'no_content';
+            this.#feedbackTextOverride = '';
+            this.#results = [];
+            this.#sofarWords = null;
+            this.#render();
+            if (focusInput) this.#n.next.focus();
+            this.#emitReadyOnce();
+          }
+        } catch {
+          if (gen !== this.#connectionGen) return;
+          if (this.#phase === 'disconnected') {
+            this.#pauseOffline();
+            return;
+          }
           this.#feedbackCode = 'offline';
           this.#feedbackTextOverride = '';
           this.#render();
           if (focusInput && this.#phase === 'complete') this.#n.next.focus();
-          return;
-        }
-        const afterBatchId = this.#outboxCtrl.batchId;
-        const params = {
-          request_id: this.#requestIdFor('session.prefetch_batch', afterBatchId || ''),
-          session_rev: this.#sessionRev,
-          session_id: this.#sessionId,
-          count: 4,
-        };
-        if (afterBatchId) params.after_batch_id = afterBatchId;
-        const outcome = await this.#rpc('session.prefetch_batch', params, gen);
-        if (outcome.stale) return;
-        const { response } = outcome;
-        if (response.error) {
-          await this.#handleRpcError(response.error, gen);
-          return;
-        }
-        this.#retryState = null;
-        const result = isPlainObject(response.result) ? response.result : {};
-        if (Number.isFinite(result.session_rev)) {
-          this.#sessionRev = result.session_rev;
-        }
-        this.#syncProgress(result);
-        const cards = Array.isArray(result.cards) ? result.cards : [];
-        if (cards.length > 0) {
-          const firstCard = this.#outboxCtrl.setBatch(result);
-          this.#openBatchCard(firstCard, { keepTyped });
-          this.#emitReadyOnce();
-          if (focusInput) {
-            if (this.#canAnswer()) this.#n.input.focus();
-            else this.#n.resume.focus();
+        } finally {
+          if (gen === this.#connectionGen) {
+            this.#setBusy(false);
           }
-        } else {
-          this.#teaching = null;
-          this.#phase = 'complete';
-          this.#feedbackCode = 'no_content';
-          this.#feedbackTextOverride = '';
-          this.#results = [];
-          this.#sofarWords = null;
-          this.#render();
-          if (focusInput) this.#n.next.focus();
-          this.#emitReadyOnce();
         }
-      } catch {
-        if (gen !== this.#connectionGen) return;
-        if (this.#phase === 'disconnected') {
-          this.#pauseOffline();
-          return;
-        }
-        this.#feedbackCode = 'offline';
-        this.#feedbackTextOverride = '';
-        this.#render();
-        if (focusInput && this.#phase === 'complete') this.#n.next.focus();
-      } finally {
-        if (gen === this.#connectionGen) {
-          this.#setBusy(false);
-        }
+        return;
       }
-      return;
     }
 
     const requestId = this.#requestIdFor('session.next', '');
@@ -5149,11 +5180,16 @@ export class KgPlay extends HTMLElement {
       this.#feedbackCode = 'conflict';
       this.#feedbackTextOverride = '';
       try {
-        const resync = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+        const resync = await this.#rpc('session.resume', this.#resumeParams(), gen);
         if (resync.stale) return;
         const result = isPlainObject(resync.response?.result) ? resync.response.result : null;
         if (result && Number.isFinite(result.session_rev)) {
           this.#sessionRev = result.session_rev;
+          const resumeInfo = this.#outboxCtrl.applyResume(result, this.#hasValidWasmBridge());
+          if (resumeInfo.dedupedCount > 0) {
+            await this.#persistOutbox();
+            if (gen !== this.#connectionGen) return;
+          }
           this.#syncProgress(result);
           const active = isPlainObject(result.active_prompt) ? result.active_prompt : null;
           if (active) {
@@ -5200,7 +5236,7 @@ export class KgPlay extends HTMLElement {
       let committed = false;
       let acceptedInput = false;
       try {
-        const resync = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+        const resync = await this.#rpc('session.resume', this.#resumeParams(), gen);
         if (resync.stale) return;
         if (resync.response?.error?.code === ERR_UNAUTHORIZED) {
           this.#resetDisconnected();
@@ -5209,6 +5245,11 @@ export class KgPlay extends HTMLElement {
         const result = isPlainObject(resync.response?.result) ? resync.response.result : null;
         if (result && Number.isFinite(result.session_rev)) {
           this.#sessionRev = result.session_rev;
+          const resumeInfo = this.#outboxCtrl.applyResume(result, this.#hasValidWasmBridge());
+          if (resumeInfo.dedupedCount > 0) {
+            await this.#persistOutbox();
+            if (gen !== this.#connectionGen) return;
+          }
           this.#syncProgress(result);
           if (result.session_rev !== prevRev) {
             committed = true;

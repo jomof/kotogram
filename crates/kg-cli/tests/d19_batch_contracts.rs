@@ -504,3 +504,78 @@ fn serve_wasm_endpoint_csp_and_strict_server_lockout() {
     assert_eq!(err_flush["error"]["code"], ERR_INVALID_PARAMS);
     assert!(strict_guard.stop_and_read_stderr().is_empty());
 }
+
+#[test]
+fn bug1_bug2_bug3_client_and_standalone_shell_contracts() {
+    let root = repo_root();
+    let raw_js = fs::read_to_string(root.join("web/kg-play.js")).expect("read web/kg-play.js");
+
+    // Bug #1: #prefetchPromise replaces #prefetchInFlight, awaited in #handleNext, and all
+    // session.resume calls use #resumeParams() preserving client_capabilities on conflict recovery.
+    assert!(
+        !raw_js.contains("#prefetchInFlight"),
+        "web/kg-play.js must use #prefetchPromise rather than #prefetchInFlight"
+    );
+    assert!(
+        raw_js.contains("await this.#prefetchPromise;"),
+        "web/kg-play.js #handleNext must await in-flight #prefetchPromise"
+    );
+    assert_eq!(
+        raw_js
+            .matches("#rpc('session.resume', this.#resumeParams()")
+            .count(),
+        3,
+        "all recovery/bootstrap session.resume calls in #rpc must use #resumeParams()"
+    );
+    assert!(
+        raw_js.contains("this.#rpc('session.resume', resumeParams, gen)"),
+        "#bootstrap must call session.resume with #resumeParams()"
+    );
+    assert!(
+        !raw_js.contains("#rpc('session.resume', { session_id: this.#sessionId }"),
+        "no session.resume call may drop client_capabilities on conflict/timeout recovery"
+    );
+
+    // Bug #2: #runFlushLoop must clear #activeFlushPromise in finally before calling #scheduleFlush.
+    let run_flush_start = raw_js
+        .find("async #runFlushLoop(gen)")
+        .expect("#runFlushLoop present");
+    let resync_start = raw_js[run_flush_start..]
+        .find("async #resyncForFlush(gen)")
+        .expect("#resyncForFlush after #runFlushLoop");
+    let run_flush_body = &raw_js[run_flush_start..run_flush_start + resync_start];
+    let finally_pos = run_flush_body
+        .find("} finally {")
+        .expect("#runFlushLoop has finally");
+    let clear_pos = run_flush_body[finally_pos..]
+        .find("this.#activeFlushPromise = null;")
+        .expect("finally clears #activeFlushPromise");
+    let sched_pos = run_flush_body[finally_pos..]
+        .find("this.#scheduleFlush(retryDelayMs);")
+        .expect("finally calls #scheduleFlush(retryDelayMs)");
+    assert!(
+        clear_pos < sched_pos,
+        "#activeFlushPromise must be cleared before #scheduleFlush(retryDelayMs)"
+    );
+    assert!(
+        !run_flush_body[..finally_pos].contains("this.#scheduleFlush("),
+        "#runFlushLoop try/task body must not call #scheduleFlush before finally clears #activeFlushPromise"
+    );
+
+    // Bug #3: STANDALONE_INDEX_HTML connect() must not hide #auth-form before await wasmReady.
+    let connect_pos = STANDALONE_INDEX_HTML
+        .find("async function connect(rawToken)")
+        .expect("connect() in STANDALONE_INDEX_HTML");
+    let wasm_wait_pos = STANDALONE_INDEX_HTML[connect_pos..]
+        .find("await wasmReady;")
+        .expect("await wasmReady in connect()");
+    let early_slice = &STANDALONE_INDEX_HTML[connect_pos..connect_pos + wasm_wait_pos];
+    assert!(
+        !early_slice.contains("form.hidden = true"),
+        "STANDALONE_INDEX_HTML connect() must not hide #auth-form before await wasmReady"
+    );
+    assert!(
+        STANDALONE_INDEX_HTML.contains("connectGen"),
+        "STANDALONE_INDEX_HTML connect() must guard stale async calls with connectGen"
+    );
+}

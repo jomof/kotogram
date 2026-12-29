@@ -28,6 +28,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 
 import { KgRpcBridge } from './rpc_bridge.mjs';
 
@@ -2232,5 +2233,477 @@ rl.on('line', (line) => {
       assert.equal(exitInfo?.code, 0);
       assert.deepEqual(sidecar.kgChildPids(), []);
     }
+  });
+
+  test('Bug #1 & Bug #2: KgPlay awaits #prefetchPromise, keeps client_capabilities on conflict, and retries #scheduleFlush after #activeFlushPromise clears', async () => {
+    const src = readFileSync(WEB_KG_PLAY_JS, 'utf8')
+      .replace(/^export /gm, '')
+      .concat('\n;({ KgPlay, BatchOutboxController });');
+
+    const registered = new Map();
+    class MockEl {
+      constructor(tag) {
+        this.tagName = String(tag).toUpperCase();
+        this.children = [];
+        this.attrs = new Map();
+        this.listeners = new Map();
+        this.dataset = {};
+        this.hidden = false;
+        this.disabled = false;
+        this.value = '';
+        this.textContent = '';
+        this.className = '';
+        this.tabIndex = 0;
+        this.max = 0;
+        this.isConnected = false;
+        this.shadowRoot = null;
+        this.classList = {
+          toggle: () => {},
+          add: () => {},
+          remove: () => {},
+          contains: () => false,
+        };
+      }
+      attachShadow() {
+        this.shadowRoot = new MockEl('#shadow');
+        return this.shadowRoot;
+      }
+      setAttribute(k, v) {
+        this.attrs.set(k, String(v));
+      }
+      getAttribute(k) {
+        return this.attrs.has(k) ? this.attrs.get(k) : null;
+      }
+      removeAttribute(k) {
+        this.attrs.delete(k);
+      }
+      toggleAttribute(k, force) {
+        if (force === undefined) {
+          if (this.attrs.has(k)) this.attrs.delete(k);
+          else this.attrs.set(k, '');
+        } else if (force) {
+          this.attrs.set(k, '');
+        } else {
+          this.attrs.delete(k);
+        }
+      }
+      addEventListener(type, fn) {
+        if (!this.listeners.has(type)) this.listeners.set(type, []);
+        this.listeners.get(type).push(fn);
+      }
+      removeEventListener() {}
+      dispatchEvent() {
+        return true;
+      }
+      append(...kids) {
+        for (const k of kids) {
+          if (typeof k === 'string') {
+            this.children.push({ textContent: k });
+          } else if (k) {
+            this.children.push(k);
+          }
+        }
+      }
+      replaceChildren(...kids) {
+        this.children = [];
+        this.append(...kids);
+      }
+      focus() {}
+      matches() {
+        return false;
+      }
+      contains() {
+        return false;
+      }
+      getBoundingClientRect() {
+        return { top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20 };
+      }
+      querySelector(sel) {
+        const find = (node) => {
+          for (const ch of node.children || []) {
+            if (sel.startsWith('.') && ch.className && ch.className.split(/\s+/).includes(sel.slice(1))) {
+              return ch;
+            }
+            if (sel === 'input' && ch.tagName === 'INPUT') return ch;
+            if (sel === 'section' && ch.tagName === 'SECTION') return ch;
+            const nested = find(ch);
+            if (nested) return nested;
+          }
+          return null;
+        };
+        return find(this);
+      }
+      querySelectorAll() {
+        return [];
+      }
+      getContext() {
+        return {
+          set fillStyle(_) {},
+          get fillStyle() {
+            return '#ffffff';
+          },
+          fillRect() {},
+          getImageData() {
+            return { data: [255, 255, 255, 255] };
+          },
+        };
+      }
+    }
+
+    const docEl = new MockEl('html');
+    const mockDoc = {
+      documentElement: docEl,
+      body: new MockEl('body'),
+      activeElement: null,
+      createElement: (tag) => new MockEl(tag),
+      createTextNode: (t) => ({ textContent: String(t) }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      querySelectorAll: () => [],
+    };
+    const sandbox = {
+      HTMLElement: MockEl,
+      CSSStyleSheet: class {
+        replaceSync() {}
+      },
+      MutationObserver: class {
+        observe() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+      CustomEvent: class {
+        constructor(type, init) {
+          this.type = type;
+          this.detail = init?.detail;
+        }
+      },
+      customElements: {
+        get: (n) => registered.get(n),
+        define: (n, c) => registered.set(n, c),
+      },
+      document: mockDoc,
+      window: {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        innerHeight: 800,
+      },
+      getComputedStyle: () => ({
+        getPropertyValue: () => '',
+        color: '#000000',
+        backgroundColor: '#ffffff',
+      }),
+      crypto,
+      setTimeout,
+      clearTimeout,
+      console,
+      Object,
+      Array,
+      Map,
+      Set,
+      Promise,
+      JSON,
+      Number,
+      String,
+      Boolean,
+      Error,
+      TypeError,
+      Math,
+      RegExp,
+      Intl,
+    };
+    const { KgPlay } = vm.runInNewContext(src, sandbox);
+
+    const makeCard = (idx, pid) => ({
+      card_idx: idx,
+      prompt_id: pid,
+      activity_channel: 'sentence_production',
+      deal_mode: 'practice',
+      srs_update_eligible: true,
+      prompt: `Prompt ${pid}`,
+      support: [],
+      hints: [],
+      lattice: { lattice_id: `lat:${pid}` },
+      slot_host_partials: [],
+      sentence_alternatives: [],
+      slot_ruby: {},
+      near_miss_hints: {},
+      accepted_answer: 'あいう。',
+      answer_ruby: [{ text: 'あいう。' }],
+      answer_glosses: [],
+      vocab_spec: null,
+    });
+
+    // Part A (Bug #1): No duplicate concurrent session.prefetch_batch when finishing card N-1
+    // while card N-2's background #prefetchNextBatch is still in flight.
+    const kg1 = new KgPlay();
+    kg1.isConnected = true;
+    kg1.wasmBridge = {
+      abi: 'v1',
+      inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+      gradeCard: ({ action }) => ({
+        ok: true,
+        accepted: action.input === 'あいう',
+        completed: action.input === 'あいう',
+        given_up: false,
+        feedback_code: action.input === 'あいう' ? 'ATTEMPT_COMPLETED' : 'ATTEMPT_NO_MATCH',
+        placed_fragments: action.input === 'あいう' ? ['あいう'] : [],
+        collapsed_partial: action.input === 'あいう' ? 'あいう' : '___',
+        completed_sentence: action.input === 'あいう' ? 'あいう。' : null,
+        more_needed: action.input !== 'あいう',
+        ready_to_submit: false,
+        score_delta: 10,
+        evidence_summary: [],
+      }),
+      gradeVocab: () => ({ ok: true }),
+      diffAttempts: () => ({ ok: true, diffs: [] }),
+    };
+
+    let releasePrefetch2;
+    const prefetch2Gate = new Promise((res) => {
+      releasePrefetch2 = res;
+    });
+    const rpcLog = [];
+    let prefetchCount = 0;
+    let rev = 0;
+    kg1.transport = async (req) => {
+      rpcLog.push(req);
+      if (req.method === 'session.resume') {
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            client_grading: 'wasm_batch',
+            wasm_abi: 'v1',
+            batch_capable: true,
+            score: 0,
+            active_prompt: null,
+            recent_action_request_ids: [],
+          },
+        };
+      }
+      if (req.method === 'session.prefetch_batch') {
+        prefetchCount += 1;
+        if (prefetchCount === 1) {
+          rev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              batch_id: 'batch_0001',
+              cards: [makeCard(0, 'p0'), makeCard(1, 'p1')],
+            },
+          };
+        }
+        await prefetch2Gate;
+        rev += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            batch_id: 'batch_0002',
+            cards: [makeCard(0, 'p2'), makeCard(1, 'p3')],
+          },
+        };
+      }
+      if (req.method === 'session.flush_batch') {
+        rev += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            score: 20,
+            action_results: req.params.actions.map((a) => ({
+              action_request_id: a.action_request_id,
+              skipped_duplicate: false,
+              accepted: true,
+              completed: true,
+            })),
+          },
+        };
+      }
+      throw new Error(`unexpected RPC ${req.method}`);
+    };
+
+    const waitTicks = async (ms = 20) => new Promise((r) => setTimeout(r, ms));
+    await waitTicks(40);
+    const inputEl = kg1.shadowRoot.querySelector('input');
+    const submitAnswer = async () => {
+      inputEl.value = 'あいう';
+      for (const fn of inputEl.listeners.get('input') || []) fn({ target: inputEl });
+      for (const fn of inputEl.listeners.get('keydown') || []) {
+        fn({ key: 'Enter', isComposing: false, preventDefault() {} });
+      }
+      await waitTicks(20);
+    };
+
+    // Complete card 0 -> opens card 1 (remaining=1) -> starts background prefetch_batch #2 (held on gate).
+    await submitAnswer();
+    await waitTicks(800);
+    assert.equal(prefetchCount, 2, 'background prefetch #2 must be in flight');
+
+    // Complete card 1 while prefetch_batch #2 is still in flight, then advance past card 1.
+    await submitAnswer();
+    await waitTicks(750);
+    assert.equal(
+      prefetchCount,
+      2,
+      'Bug #1: #handleNext must await #prefetchPromise instead of issuing duplicate prefetch_batch'
+    );
+    releasePrefetch2();
+    await waitTicks(40);
+    assert.equal(prefetchCount, 2, 'still only 2 total prefetch_batch calls');
+
+    // Part A2 (Bug #1): -32001 conflict recovery in #handleRpcError preserves client_capabilities.
+    let failConflictOnce = true;
+    kg1.transport = async (req) => {
+      rpcLog.push(req);
+      if (req.method === 'session.resume') {
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            client_grading: 'wasm_batch',
+            wasm_abi: 'v1',
+            batch_capable: true,
+            score: 20,
+            active_prompt: null,
+            recent_action_request_ids: [],
+          },
+        };
+      }
+      if (req.method === 'session.prefetch_batch') {
+        if (failConflictOnce) {
+          failConflictOnce = false;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            error: { code: -32001, message: 'conflict' },
+          };
+        }
+        rev += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            batch_id: 'batch_0003',
+            cards: [makeCard(0, 'p4')],
+          },
+        };
+      }
+      if (req.method === 'session.flush_batch') {
+        rev += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev,
+            score: 30,
+            action_results: req.params.actions.map((a) => ({
+              action_request_id: a.action_request_id,
+              skipped_duplicate: false,
+              accepted: true,
+              completed: true,
+            })),
+          },
+        };
+      }
+      throw new Error(`unexpected RPC ${req.method}`);
+    };
+    await waitTicks(40);
+    // Complete p2 and p3 to trigger a new session.prefetch_batch that hits -32001.
+    await submitAnswer();
+    await waitTicks(800);
+    const conflictResumes = rpcLog.filter(
+      (r) =>
+        r.method === 'session.resume' &&
+        r.params?.client_capabilities?.client_grading === 'wasm_batch'
+    );
+    assert.ok(conflictResumes.length >= 2, 'conflict recovery must send wasm_batch client_capabilities');
+    assert.equal(kg1.gradingMode, 'wasm_batch');
+
+    // Part B (Bug #2): Offline flush error schedules exponential backoff AFTER #activeFlushPromise clears
+    // and auto-drains from data-sync="offline" to "synced" once transport recovers.
+    const kg2 = new KgPlay();
+    kg2.isConnected = true;
+    kg2.wasmBridge = kg1.wasmBridge;
+    let flushShouldFail = true;
+    let rev2 = 0;
+    kg2.transport = async (req) => {
+      if (req.method === 'session.resume') {
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev2,
+            client_grading: 'wasm_batch',
+            wasm_abi: 'v1',
+            batch_capable: true,
+            score: 0,
+            active_prompt: null,
+            recent_action_request_ids: [],
+          },
+        };
+      }
+      if (req.method === 'session.prefetch_batch') {
+        rev2 += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev2,
+            batch_id: 'batch_b1',
+            cards: [makeCard(0, 'pb0'), makeCard(1, 'pb1')],
+          },
+        };
+      }
+      if (req.method === 'session.flush_batch') {
+        if (flushShouldFail) {
+          throw new Error('502 Bad Gateway');
+        }
+        rev2 += 1;
+        return {
+          jsonrpc: '2.0',
+          id: req.id,
+          result: {
+            session_rev: rev2,
+            score: 10,
+            action_results: req.params.actions.map((a) => ({
+              action_request_id: a.action_request_id,
+              skipped_duplicate: false,
+              accepted: true,
+              completed: true,
+            })),
+          },
+        };
+      }
+      throw new Error(`unexpected RPC ${req.method}`);
+    };
+    await waitTicks(40);
+    const in2 = kg2.shadowRoot.querySelector('input');
+    in2.value = 'あいう';
+    for (const fn of in2.listeners.get('input') || []) fn({ target: in2 });
+    for (const fn of in2.listeners.get('keydown') || []) {
+      fn({ key: 'Enter', isComposing: false, preventDefault() {} });
+    }
+    await waitTicks(50);
+    const syncEl = kg2.shadowRoot.querySelector('.sync-status');
+    assert.equal(syncEl.dataset.sync, 'offline', 'failed flush must enter offline sync state');
+
+    // Recover transport without reload/interaction; the scheduled 500ms backoff retry must flush it!
+    flushShouldFail = false;
+    await waitTicks(750);
+    assert.equal(
+      syncEl.dataset.sync,
+      'synced',
+      'Bug #2: backoff retry timer must auto-drain outbox back to synced'
+    );
   });
 });
