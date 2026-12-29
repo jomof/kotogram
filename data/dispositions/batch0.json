@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch0",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b1",
@@ -40,9 +40,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 7,
-    "split_sources_complete": 0,
+    "split_sources_complete": 7,
     "accepted_lp_count": 35,
     "held_lp_count": 0,
     "accepted_sentence_count": 140,
@@ -58,7 +58,7 @@
       "imported": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 0 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability."
+    "strict_import_note": "batch0 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=7/7)."
   },
   "files": [
     {
@@ -519,9 +519,9 @@
           "lp_id": "lp:gram.no-wa-no-koto-da.time-cleft",
           "pack": "d22-orphans",
           "graph_ref": "data/staged/d22-orphans/lp-graph.json",
-          "graph_sha256": "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+          "graph_sha256": "69cd8fec75f7f9e8ea22a66d5f731838ee98e2713200b366f91e5a20dc98b6bd",
           "content_ref": "data/staged/d22-orphans/content.json",
-          "content_sha256": "dccea661dcc9491ffdd8f318413fd839dd45c2d7f78de02d29f6571b87c2a79f",
+          "content_sha256": "e134fefcc225e525bca5711bb63baef2d8780c57a54e6607d50b7215e8293e71",
           "lp_canonical_sha256": "23c9d0bec87d75d627ff089581d40a79be9f7a365876b2a6e49e33547036c083",
           "author_ids": [
             "curator-d22-orphans"

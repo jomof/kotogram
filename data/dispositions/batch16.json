@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch16",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b16"
@@ -66,9 +66,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 6,
-    "split_sources_complete": 0,
+    "split_sources_complete": 6,
     "accepted_lp_count": 40,
     "staged_lp_count": 40,
     "review_accepted_lp_count": 40,
@@ -95,7 +95,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch16 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b16 (lse_279, #719) with 1 concurred D13 §2.2 waiver (2 rows) countersigned by kg-head-3, all 25/25 files are accepted (19 imported, 6 split_imported, 0 merged_into; 40 staged LPs / 160 sentences)."
+    "strict_import_note": "batch16 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=6/6)."
   },
   "exclusions": [],
   "files": [
@@ -272,9 +272,9 @@
             "lp_id": "lp:lex.nanika.something",
             "pack": "p2b",
             "graph_ref": "data/staged/p2b/lp-graph.json",
-            "graph_sha256": "dbb2b7371606db9cf91490acac1d9e6ae93ae68b70409e12f2898e8f923af671",
+            "graph_sha256": "bfea4967fcf92376cb01ccef9dd96b3b0dc27f57192a20b31fd4c83eb4086f9a",
             "content_ref": "data/staged/p2b/content.json",
-            "content_sha256": "a0c0a3c04787a49c0da320afd9d4ec26e0c8fc95832089cbff3c954c98e9237b",
+            "content_sha256": "b812196ed43bd704035fffb095b6b073f9c40ce9a558c83e647a03f72712f3b4",
             "git_head": "144794c27cf6a928deceb04d13ba32253dd67d84"
           },
           "sentences": [
@@ -306,9 +306,9 @@
           "lp_id": "lp:lex.nanika.something",
           "pack": "p2b",
           "graph_ref": "data/staged/p2b/lp-graph.json",
-          "graph_sha256": "dbb2b7371606db9cf91490acac1d9e6ae93ae68b70409e12f2898e8f923af671",
+          "graph_sha256": "bfea4967fcf92376cb01ccef9dd96b3b0dc27f57192a20b31fd4c83eb4086f9a",
           "content_ref": "data/staged/p2b/content.json",
-          "content_sha256": "a0c0a3c04787a49c0da320afd9d4ec26e0c8fc95832089cbff3c954c98e9237b",
+          "content_sha256": "b812196ed43bd704035fffb095b6b073f9c40ce9a558c83e647a03f72712f3b4",
           "lp_canonical_sha256": "c23c4e50a8593cd5da7e41fee08faf19f689327cd93b2c85fd280bd346174127",
           "source_content_sha256": "4f443458a160239166c025de12f79daaf7b5d781079810434fa27ac2ba6a3f66",
           "author_ids": [
@@ -1136,9 +1136,9 @@
             "lp_id": "lp:lex.nashi.without",
             "pack": "batch39",
             "graph_ref": "data/staged/batch39/lp-graph.json",
-            "graph_sha256": "965089b8fe0bd30c58efb78707cc8024a471f796e00ccb85659436c88cd78164",
+            "graph_sha256": "25a7ed3bdc15fb3d2ed42f304e6ad3a0bc315efe672109ac4937676217fd86dc",
             "content_ref": "data/staged/batch39/content.json",
-            "content_sha256": "cc96e1543cc9d25752fd46d62cdae7e26714f0aacf972835194e3cd614bbcb37",
+            "content_sha256": "b4a8bace7f90a3a3209cdac62e23b3318e20dd74c46ad7b34fd698580a7c3c53",
             "git_head": "144794c27cf6a928deceb04d13ba32253dd67d84"
           },
           "sentences": [
@@ -1172,9 +1172,9 @@
           "lp_id": "lp:lex.nashi.without",
           "pack": "batch39",
           "graph_ref": "data/staged/batch39/lp-graph.json",
-          "graph_sha256": "965089b8fe0bd30c58efb78707cc8024a471f796e00ccb85659436c88cd78164",
+          "graph_sha256": "25a7ed3bdc15fb3d2ed42f304e6ad3a0bc315efe672109ac4937676217fd86dc",
           "content_ref": "data/staged/batch39/content.json",
-          "content_sha256": "cc96e1543cc9d25752fd46d62cdae7e26714f0aacf972835194e3cd614bbcb37",
+          "content_sha256": "b4a8bace7f90a3a3209cdac62e23b3318e20dd74c46ad7b34fd698580a7c3c53",
           "lp_canonical_sha256": "b0998da434b4ad55aa5afcfd71708f60e7ae75b8c0985d685ddd8cfbd3f1c95d",
           "source_content_sha256": "ff9ff9af800c604d8b6a0178caa0bba12655dbbd0cf48fac9ae1c3cfcc3bfca4",
           "author_ids": [

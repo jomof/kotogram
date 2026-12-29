@@ -2,9 +2,9 @@
  "schema": "kotogram-staged-content/v1",
  "source_schema": "kotogram-curator-starter-pack/v1",
  "batch": "starter",
- "edition": "unratified",
- "rubric_eligible": false,
- "staging_status": "draft_staged_ai_triaged_not_ratified",
+ "edition": "v1.0.0",
+ "rubric_eligible": true,
+ "staging_status": "ratified",
  "graph_ref": "data/staged/starter/lp-graph.json",
  "dispositions_ref": null,
  "excluded_held_lp_ids": [
@@ -280,7 +280,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Daytime greeting, as opposed to the morning and evening greetings.",
    "prereqs": {
@@ -735,7 +735,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Light apology or attention-getter, as opposed to thanks or a heavy apology.",
    "prereqs": {
@@ -1579,7 +1579,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Polite thanks, as opposed to casual ありがとう and to past-tense thanks for a finished favour.",
    "prereqs": {
@@ -2099,7 +2099,7 @@
    "band": "N5",
    "kind": "lexeme_sense",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Cool or room-temperature water. Hot water has its own word.",
    "prereqs": {
@@ -2903,7 +2903,7 @@
    "band": "N5",
    "kind": "lexeme_sense",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Drinking, as opposed to eating.",
    "prereqs": {
@@ -3778,7 +3778,7 @@
    "band": "N5",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Naming what something is, politely, with no word for \"it\".",
    "prereqs": {
@@ -4374,7 +4374,7 @@
    "band": "N5",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Changing u to i before ます, as opposed to dropping る.",
    "prereqs": {
@@ -5145,7 +5145,7 @@
    "band": "N5",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Finished and polite, as opposed to finished and casual.",
    "prereqs": {
@@ -6311,7 +6311,7 @@
    "band": "N5",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "The んだ sound change, as opposed to った, いた or a bare た.",
    "prereqs": {
@@ -7161,7 +7161,7 @@
    "band": "N5",
    "kind": "lexeme_sense",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "The day before today, with no particle needed.",
    "prereqs": {
@@ -7798,7 +7798,7 @@
    "band": "N5",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Marking the thing acted on, as opposed to the topic or the doer.",
    "prereqs": {
@@ -8726,7 +8726,7 @@
    "band": "N5",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "る simply comes off, as opposed to the っ or ん sound changes.",
    "prereqs": {
@@ -9440,7 +9440,7 @@
    "band": "N5",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "The small っ sound change, as opposed to simply dropping る.",
    "prereqs": {
@@ -9982,7 +9982,7 @@
    "band": "N5",
    "kind": "lexical_exception",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "行った, as opposed to the regular く pattern in いた.",
    "prereqs": {
@@ -10495,7 +10495,7 @@
    "band": "N4",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "The person something came from, as opposed to the person who gets it or who does the action.",
    "prereqs": {
@@ -11899,7 +11899,7 @@
    "band": "N4",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Something is done to you, as opposed to you doing it.",
    "prereqs": {
@@ -12593,7 +12593,7 @@
    "band": "N4",
    "kind": "morphology_rule",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "られる added after る comes off, as opposed to the れる of the 飲む group.",
    "prereqs": {
@@ -13754,7 +13754,7 @@
    "band": "N4",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "The one who did it to you, as opposed to the giver of something you received.",
    "prereqs": {
@@ -14734,7 +14734,7 @@
    "band": "N4",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Telling it from the side of the person acted on, when English would happily stay active.",
    "prereqs": {
@@ -16285,7 +16285,7 @@
    "band": "N3",
    "kind": "grammar",
    "root": false,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "You suffer from something that was never aimed at you, as opposed to being the target of the action.",
    "prereqs": {

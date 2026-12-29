@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "unratified",
-  "edition_digest": null,
+  "edition_id": "v1.0.0",
+  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.arigatou-gozaimasu.polite-thanks",
@@ -66,7 +66,7 @@
     "lp:colloc.dekite-iru.be-made-of": {
       "id": "lp:colloc.dekite-iru.be-made-of",
       "slug": "colloc.dekite-iru.be-made-of",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "collocation",
       "band": "n4",
@@ -143,11 +143,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.dekite-iru.be-made-of",
         "content_ref": "data/staged/p3/content.json#lp:colloc.dekite-iru.be-made-of#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.dekite-iru.be-made-of/intro"
       },
       "lineage": {
@@ -161,7 +162,7 @@
     "lp:colloc.oyasumi-no.time-off": {
       "id": "lp:colloc.oyasumi-no.time-off",
       "slug": "colloc.oyasumi-no.time-off",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "collocation",
       "band": "n4",
@@ -238,11 +239,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.oyasumi-no.time-off",
         "content_ref": "data/staged/p3/content.json#lp:colloc.oyasumi-no.time-off#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.oyasumi-no.time-off/intro"
       },
       "lineage": {
@@ -256,7 +258,7 @@
     "lp:colloc.shiranai-hito.stranger": {
       "id": "lp:colloc.shiranai-hito.stranger",
       "slug": "colloc.shiranai-hito.stranger",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "collocation",
       "band": "n4",
@@ -333,11 +335,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.shiranai-hito.stranger",
         "content_ref": "data/staged/p3/content.json#lp:colloc.shiranai-hito.stranger#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.shiranai-hito.stranger/intro"
       },
       "lineage": {
@@ -351,7 +354,7 @@
     "lp:gram.de.material": {
       "id": "lp:gram.de.material",
       "slug": "gram.de.material",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -428,11 +431,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.de.material",
         "content_ref": "data/staged/p3/content.json#lp:gram.de.material#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:gram.de.material/intro"
       },
       "lineage": {
@@ -446,7 +450,7 @@
     "lp:lex.daidokoro.kitchen": {
       "id": "lp:lex.daidokoro.kitchen",
       "slug": "lex.daidokoro.kitchen",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -523,11 +527,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.daidokoro.kitchen",
         "content_ref": "data/staged/p3/content.json#lp:lex.daidokoro.kitchen#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.daidokoro.kitchen/intro"
       },
       "lineage": {
@@ -541,7 +546,7 @@
     "lp:lex.hi.day": {
       "id": "lp:lex.hi.day",
       "slug": "lex.hi.day",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -618,11 +623,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.hi.day",
         "content_ref": "data/staged/p3/content.json#lp:lex.hi.day#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.hi.day/intro"
       },
       "lineage": {
@@ -636,7 +642,7 @@
     "lp:lex.ie.house": {
       "id": "lp:lex.ie.house",
       "slug": "lex.ie.house",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -713,11 +719,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.ie.house",
         "content_ref": "data/staged/p3/content.json#lp:lex.ie.house#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.ie.house/intro"
       },
       "lineage": {
@@ -731,7 +738,7 @@
     "lp:lex.machi.town": {
       "id": "lp:lex.machi.town",
       "slug": "lex.machi.town",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -808,11 +815,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.machi.town",
         "content_ref": "data/staged/p3/content.json#lp:lex.machi.town#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.machi.town/intro"
       },
       "lineage": {
@@ -826,7 +834,7 @@
     "lp:lex.odoru.dance": {
       "id": "lp:lex.odoru.dance",
       "slug": "lex.odoru.dance",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -903,11 +911,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.odoru.dance",
         "content_ref": "data/staged/p3/content.json#lp:lex.odoru.dance#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.odoru.dance/intro"
       },
       "lineage": {
@@ -921,7 +930,7 @@
     "lp:lex.saka.slope": {
       "id": "lp:lex.saka.slope",
       "slug": "lex.saka.slope",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -998,11 +1007,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.saka.slope",
         "content_ref": "data/staged/p3/content.json#lp:lex.saka.slope#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.saka.slope/intro"
       },
       "lineage": {
@@ -1016,7 +1026,7 @@
     "lp:lex.sobo.my-grandmother": {
       "id": "lp:lex.sobo.my-grandmother",
       "slug": "lex.sobo.my-grandmother",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -1093,11 +1103,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.sobo.my-grandmother",
         "content_ref": "data/staged/p3/content.json#lp:lex.sobo.my-grandmother#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.sobo.my-grandmother/intro"
       },
       "lineage": {
@@ -1111,7 +1122,7 @@
     "lp:reg.o-prefix.polite": {
       "id": "lp:reg.o-prefix.polite",
       "slug": "reg.o-prefix.polite",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "register_choice",
       "band": "n5",
@@ -1181,11 +1192,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.o-prefix.polite",
         "content_ref": "data/staged/p3/content.json#lp:reg.o-prefix.polite#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-support-d (opus-5.6-high)",
+        "reviewer_id": "review-support-p3",
         "distinct_intro_prompt_id": "st:lex.o-prefix.polite/intro"
       },
       "lineage": {
@@ -1202,7 +1214,7 @@
       "id": "st:gram.de.material/delayed_1",
       "target_lp": "lp:gram.de.material",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:colloc.dekite-iru.be-made-of",
@@ -1221,7 +1233,7 @@
       "id": "st:gram.de.material/delayed_2",
       "target_lp": "lp:gram.de.material",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:colloc.dekite-iru.be-made-of",
@@ -1238,7 +1250,7 @@
       "id": "st:gram.de.material/intro",
       "target_lp": "lp:gram.de.material",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:colloc.dekite-iru.be-made-of"
@@ -1254,7 +1266,7 @@
       "id": "st:gram.de.material/probe",
       "target_lp": "lp:gram.de.material",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1267,7 +1279,7 @@
       "id": "st:lex.daidokoro.kitchen/delayed_1",
       "target_lp": "lp:lex.daidokoro.kitchen",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1283,7 +1295,7 @@
       "id": "st:lex.daidokoro.kitchen/delayed_2",
       "target_lp": "lp:lex.daidokoro.kitchen",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1302,7 +1314,7 @@
       "id": "st:lex.daidokoro.kitchen/intro",
       "target_lp": "lp:lex.daidokoro.kitchen",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1313,7 +1325,7 @@
       "id": "st:lex.daidokoro.kitchen/probe",
       "target_lp": "lp:lex.daidokoro.kitchen",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sobo.my-grandmother"
@@ -1333,7 +1345,7 @@
       "id": "st:lex.dekite-iru.be-made-of/delayed_1",
       "target_lp": "lp:colloc.dekite-iru.be-made-of",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.de.material",
@@ -1353,7 +1365,7 @@
       "id": "st:lex.dekite-iru.be-made-of/delayed_2",
       "target_lp": "lp:colloc.dekite-iru.be-made-of",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.de.material"
@@ -1374,7 +1386,7 @@
       "id": "st:lex.dekite-iru.be-made-of/intro",
       "target_lp": "lp:colloc.dekite-iru.be-made-of",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.de.material"
@@ -1390,7 +1402,7 @@
       "id": "st:lex.dekite-iru.be-made-of/probe",
       "target_lp": "lp:colloc.dekite-iru.be-made-of",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.de.material",
@@ -1407,7 +1419,7 @@
       "id": "st:lex.hi.day/delayed_1",
       "target_lp": "lp:lex.hi.day",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1423,7 +1435,7 @@
       "id": "st:lex.hi.day/delayed_2",
       "target_lp": "lp:lex.hi.day",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1439,7 +1451,7 @@
       "id": "st:lex.hi.day/intro",
       "target_lp": "lp:lex.hi.day",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1452,7 +1464,7 @@
       "id": "st:lex.hi.day/probe",
       "target_lp": "lp:lex.hi.day",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1470,7 +1482,7 @@
       "id": "st:lex.ie.house/delayed_1",
       "target_lp": "lp:lex.ie.house",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1487,7 +1499,7 @@
       "id": "st:lex.ie.house/delayed_2",
       "target_lp": "lp:lex.ie.house",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1506,7 +1518,7 @@
       "id": "st:lex.ie.house/intro",
       "target_lp": "lp:lex.ie.house",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1517,7 +1529,7 @@
       "id": "st:lex.ie.house/probe",
       "target_lp": "lp:lex.ie.house",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1532,7 +1544,7 @@
       "id": "st:lex.machi.town/delayed_1",
       "target_lp": "lp:lex.machi.town",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1549,7 +1561,7 @@
       "id": "st:lex.machi.town/delayed_2",
       "target_lp": "lp:lex.machi.town",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1567,7 +1579,7 @@
       "id": "st:lex.machi.town/intro",
       "target_lp": "lp:lex.machi.town",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1581,7 +1593,7 @@
       "id": "st:lex.machi.town/probe",
       "target_lp": "lp:lex.machi.town",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1596,7 +1608,7 @@
       "id": "st:lex.o-prefix.polite/delayed_1",
       "target_lp": "lp:reg.o-prefix.polite",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1614,7 +1626,7 @@
       "id": "st:lex.o-prefix.polite/delayed_2",
       "target_lp": "lp:reg.o-prefix.polite",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1630,7 +1642,7 @@
       "id": "st:lex.o-prefix.polite/intro",
       "target_lp": "lp:reg.o-prefix.polite",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1644,7 +1656,7 @@
       "id": "st:lex.o-prefix.polite/probe",
       "target_lp": "lp:reg.o-prefix.polite",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1658,7 +1670,7 @@
       "id": "st:lex.odoru.dance/delayed_1",
       "target_lp": "lp:lex.odoru.dance",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1674,7 +1686,7 @@
       "id": "st:lex.odoru.dance/delayed_2",
       "target_lp": "lp:lex.odoru.dance",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1693,7 +1705,7 @@
       "id": "st:lex.odoru.dance/intro",
       "target_lp": "lp:lex.odoru.dance",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1704,7 +1716,7 @@
       "id": "st:lex.odoru.dance/probe",
       "target_lp": "lp:lex.odoru.dance",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1720,7 +1732,7 @@
       "id": "st:lex.oyasumi-no.time-off/delayed_1",
       "target_lp": "lp:colloc.oyasumi-no.time-off",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hi.day",
@@ -1739,7 +1751,7 @@
       "id": "st:lex.oyasumi-no.time-off/delayed_2",
       "target_lp": "lp:colloc.oyasumi-no.time-off",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hi.day"
@@ -1755,7 +1767,7 @@
       "id": "st:lex.oyasumi-no.time-off/intro",
       "target_lp": "lp:colloc.oyasumi-no.time-off",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hi.day"
@@ -1770,7 +1782,7 @@
       "id": "st:lex.oyasumi-no.time-off/probe",
       "target_lp": "lp:colloc.oyasumi-no.time-off",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1784,7 +1796,7 @@
       "id": "st:lex.saka.slope/delayed_1",
       "target_lp": "lp:lex.saka.slope",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1799,7 +1811,7 @@
       "id": "st:lex.saka.slope/delayed_2",
       "target_lp": "lp:lex.saka.slope",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1821,7 +1833,7 @@
       "id": "st:lex.saka.slope/intro",
       "target_lp": "lp:lex.saka.slope",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1832,7 +1844,7 @@
       "id": "st:lex.saka.slope/probe",
       "target_lp": "lp:lex.saka.slope",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1846,7 +1858,7 @@
       "id": "st:lex.shiranai-hito.stranger/delayed_1",
       "target_lp": "lp:colloc.shiranai-hito.stranger",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.odoru.dance"
@@ -1863,7 +1875,7 @@
       "id": "st:lex.shiranai-hito.stranger/delayed_2",
       "target_lp": "lp:colloc.shiranai-hito.stranger",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1879,7 +1891,7 @@
       "id": "st:lex.shiranai-hito.stranger/intro",
       "target_lp": "lp:colloc.shiranai-hito.stranger",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1890,7 +1902,7 @@
       "id": "st:lex.shiranai-hito.stranger/probe",
       "target_lp": "lp:colloc.shiranai-hito.stranger",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1907,7 +1919,7 @@
       "id": "st:lex.sobo.my-grandmother/delayed_1",
       "target_lp": "lp:lex.sobo.my-grandmother",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.machi.town"
@@ -1926,7 +1938,7 @@
       "id": "st:lex.sobo.my-grandmother/delayed_2",
       "target_lp": "lp:lex.sobo.my-grandmother",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1944,7 +1956,7 @@
       "id": "st:lex.sobo.my-grandmother/intro",
       "target_lp": "lp:lex.sobo.my-grandmother",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1957,7 +1969,7 @@
       "id": "st:lex.sobo.my-grandmother/probe",
       "target_lp": "lp:lex.sobo.my-grandmother",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],

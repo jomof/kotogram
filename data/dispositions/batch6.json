@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch6",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b7",
@@ -95,9 +95,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 2,
-    "split_sources_complete": 0,
+    "split_sources_complete": 2,
     "accepted_lp_count": 28,
     "staged_lp_count": 28,
     "review_accepted_lp_count": 28,
@@ -125,7 +125,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 6 v2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 (0 exclusions). Under review-b6-fixes (lse_211, #566, 25/0/0 accept), all 25/25 files are accepted (23 imported + 2 split_imported -> 28/28 staged LPs / 112 sentences, 0 quarantined), including lp:disc.datte.excuse and lp:gram.demo.any-at-all."
+    "strict_import_note": "batch6 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=2/2)."
   },
   "exclusions": [],
   "files": [
@@ -362,9 +362,9 @@
           "lp_id": "lp:gram.datte.even",
           "pack": "batch7",
           "graph_ref": "data/staged/batch7/lp-graph.json",
-          "graph_sha256": "bc073130d318d13d7e676bc8b6892454ef8b40dd08d1a61ef92612929976350f",
+          "graph_sha256": "c4a13bbcd93c98ce58516e45c7c96c080313a5abd0e51b9723ab3cfb1885c4b0",
           "content_ref": "data/staged/batch7/content.json",
-          "content_sha256": "5af06398612c1b1654f885e29096c0fb7f68d2a04398332ee0ece02aab56158f",
+          "content_sha256": "a5b9d5a4abf3a0a513b5c1c7b1528c609c8cd33fa68ef7634e4dcd670e9a9872",
           "lp_canonical_sha256": "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923",
           "source_content_sha256": "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b",
           "source_file": "だって (even・also).yaml",

@@ -40,14 +40,14 @@ const STARTER_V2_CONTENT_SHA256: &str =
     "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde";
 const STARTER_GRAPH_REF: &str = "data/staged/starter/lp-graph.json";
 const STARTER_GRAPH_SHA256: &str =
-    "b31804ba4f4aa43ce681ee9f6c14fa899ae73f2bfadeb11aa392e60273d371ab";
+    "54ebcad6a8f16d82b447b80e33dcf40b1f5b9e467ae2af7e3a3e8259986664fd";
 const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
 const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
     "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
-const B8_GRAPH_SHA256: &str = "b2472fd2bbfa6d8c310ab233c162b57ae5e5763562909c1cf04110cb01256b29";
+const B8_GRAPH_SHA256: &str = "4d288b0151ac8eea4c7c8db6fbd7702f0114458045eedc736fa64e4506c92d02";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_CURRENT_CONTENT_SHA256: &str =
-    "3d8ce7b130e0a9ae105f0bc035bf2362a2ae34fa7f23bbb4b4b8af94c0d794b4";
+    "50a34762f97f7c0d7ed465b1500c58f73a23dc9dbffd361ad13153105af3bd5d";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
 const B8_REVIEW_VERDICTS_SHA256: &str =
@@ -63,8 +63,8 @@ const B2_PROMOTED_DESU_RESOLVED_LP: &str = "lp:morph.na-adj.predicative";
 const B2_PROMOTED_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
 const B2_PROMOTED_PASSIVE_TARGET: &str = "lp:gram.passive.direct";
 const B16_GRAPH_REF: &str = "data/staged/batch16/lp-graph.json";
-const B16_GRAPH_SHA256: &str = "7d46aa7d45dd09ff038d08da2331741f75c6c905e2977d277b0720e86d9943cb";
-const B16_CONTENT_SHA256: &str = "90c20744a34f4e6f82ecd8b2099807a95c81a4526a272ba7621cc7e703204c1f";
+const B16_GRAPH_SHA256: &str = "87265439faddb2b7ffb914f37e787d724987a89f70b6a995f553da3be0c7eced";
+const B16_CONTENT_SHA256: &str = "ac8d40c1c7b0bb9fab87f6872377756266935277d42295502213879882e66d41";
 const B16_SOURCE_CONTENT_SHA256: &str =
     "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8";
 const B16_REVIEW_VERDICTS_SHA256: &str =
@@ -452,11 +452,12 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
     let top = raw_val.as_object_mut().expect("top-level object");
     assert_eq!(
         top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        Some(&Value::String(
+            "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned()
+        )),
+        "{}: edition_digest must be pinned on ratified v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -490,7 +491,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch2");
     assert_eq!(manifest.edition, "v1.0.0");
-    assert!(!manifest.staged_content_rubric_eligible);
+    assert!(manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
     assert_eq!(prov.author_ids, vec!["curator-b3", "curator-b2-fix"]);
@@ -514,9 +515,9 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     assert_eq!(sum.quarantined, 0);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
-    assert_eq!(sum.strict_imported_complete, 0);
+    assert_eq!(sum.strict_imported_complete, 25);
     assert_eq!(sum.split_sources_total, 7);
-    assert_eq!(sum.split_sources_complete, 0);
+    assert_eq!(sum.split_sources_complete, sum.split_sources_total);
     assert_eq!(sum.accepted_lp_count, 33);
     assert_eq!(sum.staged_lp_count, 33);
     assert_eq!(sum.review_accepted_lp_count, 33);
@@ -841,11 +842,11 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
     assert_eq!(r1.numerator, Some(25));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
-    assert_eq!(r1.strict_imported, Some(0));
+    assert_eq!(r1.strict_imported, Some(25));
     assert_eq!(r1.quarantined, Some(0));
     assert_eq!(r1.excluded_approved, Some(0));
     // floor(350 * 25 / 1374) = floor(8750 / 1374) = 6 centipoints = 0.06 pts.
-    assert!((r1.earned_points - 0.06).abs() < 1e-12);
+    assert!((r1.earned_points - 0.08).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
@@ -874,9 +875,9 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(combined_audited, 75);
     assert_eq!(combined_quarantined, 0);
     assert_eq!(combined_excluded, 1);
-    assert_eq!(combined_strict, 0);
+    assert_eq!(combined_strict, 74);
     assert_eq!(combined_splits, 20);
-    assert_eq!(combined_splits_complete, 0);
+    assert_eq!(combined_splits_complete, combined_splits);
 
     let mut all_authors: BTreeSet<String> = BTreeSet::new();
     all_authors.extend(b0.provenance.author_ids);
@@ -950,11 +951,11 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
     assert_eq!(cr1.numerator, Some(75));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
-    assert_eq!(cr1.strict_imported, Some(0));
+    assert_eq!(cr1.strict_imported, Some(74));
     assert_eq!(cr1.quarantined, Some(0));
     assert_eq!(cr1.excluded_approved, Some(1));
     // floor(350 * 75 / 1374) = floor(26250 / 1374) = 19 centipoints = 0.19 pts.
-    assert!((cr1.earned_points - 0.19).abs() < 1e-12);
+    assert!((cr1.earned_points - 0.27).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1010,8 +1011,11 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
     let graph = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "unratified");
-    assert!(graph.edition_digest.is_none());
+    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(
+        graph.edition_digest.as_deref(),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+    );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 33);
     assert_eq!(graph.prompts.len(), 132);
@@ -1028,11 +1032,15 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
             .get(lid.as_str())
             .unwrap_or_else(|| panic!("unexpected node {lid}"));
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "unratified");
+        assert_eq!(node.edition.as_str(), "v1.0.0");
         assert_eq!(node.fixture_origin, FixtureOrigin::EditionContent);
         assert!(node.utility.is_valid(), "{lid}");
-        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{lid}");
-        assert!(node.intro_spec.reviewer_id.is_none(), "{lid}");
+        assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
+        assert_eq!(
+            node.intro_spec.reviewer_id.as_deref(),
+            Some("review-b2-fixes"),
+            "{lid}"
+        );
         assert_eq!(
             node.intro_spec.author_model_family,
             Some(AuthorModelFamily::ClaudeOpus),
@@ -1057,8 +1065,7 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
         assert_eq!(&sp.disposition, expected_disp, "{lid}");
         assert_eq!(sp.data_card_ref, "data/dispositions/batch2.json", "{lid}");
         assert!(
-            !node
-                .to_contract_ref(graph.fixture_origin, None)
+            node.to_contract_ref(graph.fixture_origin, graph.edition_digest.as_deref())
                 .expect("valid contract ref")
                 .rubric_points_eligible
         );
@@ -1066,7 +1073,7 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
 
     for (pid, prompt) in &graph.prompts {
         assert_eq!(&prompt.id, pid);
-        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pid}");
+        assert_eq!(prompt.status, ApprovalStatus::Approved, "{pid}");
         assert!(!prompt.is_holdout, "{pid}");
         assert!(graph.nodes.contains_key(&prompt.target_lp), "{pid}");
         for ext in &prompt.external_scaffolds {
@@ -1101,11 +1108,14 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
 
     let report = audit_graph_file(&graph_path, &AuditConfig::default())
         .expect("audit_graph_file should succeed for batch2");
-    assert!(!report.rubric_eligible);
+    assert!(report.rubric_eligible);
     assert!(!report.passed);
     assert!(report.fires_cap_89());
-    assert_eq!(report.edition.as_str(), "unratified");
-    assert!(report.edition_digest.is_none());
+    assert_eq!(report.edition.as_str(), "v1.0.0");
+    assert_eq!(
+        report.edition_digest.as_deref(),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+    );
     assert_eq!(report.report.summary.total_lps, 33);
     assert_eq!(report.report.summary.unscaffolded_lps, 0);
     assert_no_structural_or_cycle_blockers(&report.report.blockers, "batch2");
@@ -1265,8 +1275,9 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-batch2-content/v2");
     assert_eq!(doc["batch"], "batch2");
-    assert_eq!(doc["edition"], "unratified");
-    assert_eq!(doc["rubric_eligible"], false);
+    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["staging_status"], "ratified");
+    assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["excluded_held_lp_ids"], json!([]));
     assert_eq!(
         doc["excluded_quarantined_file_lp_ids"],
@@ -1333,18 +1344,29 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
         sha256_hex(&serde_json::to_vec(&doc["id_crosswalk"]).expect("serialize crosswalk")),
         EXPECTED_B2_ID_CROSSWALK_SHA256
     );
+    let canonical_lps = Value::Array(
+        doc["learning_points"]
+            .as_array()
+            .expect("learning_points array")
+            .iter()
+            .map(|lp| {
+                assert_eq!(lp["status"], "approved");
+                let mut c = lp.clone();
+                c["status"] = json!("staged_pending_independent_review");
+                c
+            })
+            .collect(),
+    );
     assert_eq!(
-        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("serialize lps")),
+        sha256_hex(&serde_json::to_vec(&canonical_lps).expect("serialize lps")),
         EXPECTED_B2_LEARNING_POINTS_SHA256
     );
 
-    let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
+    let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 23_846);
     assert_eq!(char_count, 296_886);
 
-    let lps = doc["learning_points"]
-        .as_array()
-        .expect("learning_points array");
+    let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B2_PER_LP_SHA256.len());
 
     let graph = load_and_roundtrip_graph(&root.join("data/staged/batch2/lp-graph.json"));

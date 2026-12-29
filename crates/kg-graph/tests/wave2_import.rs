@@ -52,8 +52,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "1b6a1abf97b41000279f94737c25f04c5de79be50b940065d8822a4e69860acf",
         review_verdicts_sha256: "27f5eb07a8597eef1e1233a0f3701356111913bf22e1ebbc6e1cf76428fa7dc6",
         review_report_sha256: "a415c8de46f5966657cdfc14424cf7cefec98c0c2c9d75342e3e9693f7508e93",
-        content_sha256: "4cfeef84e685775fd120447cde38051d1ac7ccb19ef0b6d44ee030a5110cb34a",
-        graph_sha256: "ff532e9e8aee893762046aa0da33c95fd50685fb41506494470ff5c67da2d844",
+        content_sha256: "391d75a06a01ef8650dec87958fc103d0c865c6ef7249fa796c8ac0e8a7c5742",
+        graph_sha256: "2c66ce62166d324fd0de9cb4704e5b512b2b3cd6ff935f48ad089093157fa733",
         lps_sha256: "2e967c08919d595c95faac630899a893cb71ad475727432f2255f619bc613489",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -72,8 +72,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "9a3836d9e4dbc79479ac347971983f986a648085cf432859e0484460c94866c6",
         review_verdicts_sha256: "dd5ddda7985178bbd81aca37decb9dd95b6b3b5d930313da92874933d46e38aa",
         review_report_sha256: "26ac17e4587f58865d4008be7aab9e3f3bc91e12b9d99f6b665da54179a35798",
-        content_sha256: "a8ec4dc703d1d901bb51f065187cffe72b6b0162b5e4b9625b320db396865794",
-        graph_sha256: "10240cc990b6481692e4ffbb696473bc9c7026a716343efecc61aa5b097c3a41",
+        content_sha256: "255d49241f3292d0335972aa5fd3859622d05f921c9320ea138bece644e79928",
+        graph_sha256: "8b70b74797b4591cf25a94e0a8361d3971670b2651b0410537f599f13b927416",
         lps_sha256: "a9f4e2e90868907a45443e4b534bec8e190d64343c9e5dec64c88552f8d3285c",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -92,8 +92,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "b083e554e7dc6906e4bbdf68ba97abaebce6f428023ae5256b6456bf48e17040",
         review_verdicts_sha256: "7a1ba7d81e017a0542430b29c78710454aac545e9de284872d77b981d0e705f6",
         review_report_sha256: "f8fc32c20736bdb012dacce43ea228d2af54e9fe1ccf81b50d9942bb65a5ff88",
-        content_sha256: "2bff2339faaca871ae0e6b89b2cd39b30a18958d8cf2cbe5d282795b8154a613",
-        graph_sha256: "73edb3fac60adfa39a4ce60b06700fa37d6457935c60b32f1658633d07a41fb0",
+        content_sha256: "1d37f7f5636b2aba338a46625d6670b2924a915c1554b47de6dfb1e6c200fc44",
+        graph_sha256: "d329ef9db93277fa3c13807db21f7f56552ab444d1658256c224a82de7780fa0",
         lps_sha256: "9c2709923e3ab029f92a1da89f6f44b87374dc0533c2a16f7374dad966e6c2b9",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -112,8 +112,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "8dad059af57b8853c6d751dee665264c3c8f9e69f6b592ef310a6c423c8f29d9",
         review_verdicts_sha256: "f33b8e14df87e951c3f974f4dcd09ccf7eb610454645611495a182ec3ccd5c0e",
         review_report_sha256: "379ba3ad66cf68506b9aaa07c41066b6bff57c339ded5cf8802f2783e1cd92e1",
-        content_sha256: "50053aa0659322467900872feb2fab830705eecda6113c176fc736a2520b1fff",
-        graph_sha256: "06ada8c3a46ee736f052c1a8bfa1e84daf9cfc4ce235a4d30d4fbb7a10896de1",
+        content_sha256: "a452788254752c6bdf2cee6ca9b581b695593a5e140889b83b0062a70158cdca",
+        graph_sha256: "c002a17d98b4662ef8ad8c3227694e7166b259ea8f44c3fd786c884c12504177",
         lps_sha256: "ea0a2830cf593a1fb70be90af728dc03cbb1f89be191be8d492fca3a4234e00d",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -132,8 +132,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "e14a7f6094964a620a7dd81a92670a4e0a17288927db3a4521f9470fc05ef276",
         review_verdicts_sha256: "64b6f9c81d3ac6a0f4d77e8e123f27dfffaf0061e9077e25c0bdf01183d9c64b",
         review_report_sha256: "a389ef6636f79f133d5a510f710a4195cebab8d07442eda51633ee18bd5921b8",
-        content_sha256: "594cf97afaac66ff0bc4e93a86d37e987d89407dda75d5dc08a45d457c06c5cb",
-        graph_sha256: "cfc63df47861baa95944a9c2a03abf50b231eebf1a752f1c71fc1a18832890bd",
+        content_sha256: "a5ad0b8b0c23eeb09c7d3929429f031cdc4bccb385410ac758cb3d9d4c28808a",
+        graph_sha256: "c8451e760991ae249bd4e897b18eb35cff7c33e63430660b908b0f0aa3de9c1d",
         lps_sha256: "3fe7d02e4030aa5e87f5943411533abd4942504a1208a43532e28914fb08815e",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -152,8 +152,8 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "dbd56533fd94afd45808d59e7d4c4c646425bb64960a1bd895eae0c1e2fd62ac",
         review_verdicts_sha256: "87e463c3a2bb00e697941e0df404fafab4f12a86a5d4da04ad00202eeca0d25d",
         review_report_sha256: "d05e96753e2d5b4e2b97a43b4e076c2daeab7e18d4d2dd58bb5036626b443b25",
-        content_sha256: "0a764ac403e3dc2508d063a1057cd7dfaa6d7ee3e8f720ec8e340010a0f71d7f",
-        graph_sha256: "25e11481e6bac234fded5544d5b3deab5e9860f71f9599ab6a80274ac83155b9",
+        content_sha256: "8c42ce5d8eb125e6d9f9582f20b93ea9b18088159f3ae7c216560a74f9a39db3",
+        graph_sha256: "00a1b8c36770cc6a437dce2756e3530fb2448676b9dfb009b6caeff7d703a050",
         lps_sha256: "007e58e619a332f0cd3a4281b2e66a04cd521ea16689f1e36c833705718a02b9",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -228,15 +228,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     assert_no_local_paths(&raw, &path.display().to_string());
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -291,8 +289,11 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         let graph = &graph_cache[b].1;
 
         assert_eq!(graph.schema_version, SCHEMA_VERSION);
-        assert_eq!(graph.edition_id.as_str(), "unratified");
-        assert!(graph.edition_digest.is_none());
+        assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+        assert_eq!(
+            graph.edition_digest.as_deref(),
+            Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        );
         assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
         assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
         assert_eq!(graph.prompts.len(), spec.lp_count * 4, "{b} prompts");
@@ -304,7 +305,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert!(detect_draft_cycles(graph).is_empty(), "{b} draft cycles");
 
         let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
-        assert!(!report.rubric_eligible);
+        assert!(report.rubric_eligible);
         assert!(!report.passed);
         assert!(report.fires_cap_89());
         assert_no_structural_or_cycle_blockers(&report.report.blockers, b);
@@ -312,10 +313,14 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
         for (lid, node) in &graph.nodes {
             assert_eq!(&node.id, lid);
-            assert_eq!(node.edition.as_str(), "unratified", "{b} {lid}");
+            assert_eq!(node.edition.as_str(), "v1.0.0", "{b} {lid}");
             assert!(node.root.is_none(), "{b} {lid}");
-            assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{b} {lid}");
-            assert!(node.intro_spec.reviewer_id.is_none(), "{b} {lid}");
+            assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{b} {lid}");
+            assert_eq!(
+                node.intro_spec.reviewer_id.as_deref(),
+                Some(spec.reviewer_id),
+                "{b} {lid}"
+            );
             assert_eq!(
                 node.intro_spec.author_model_family,
                 Some(AuthorModelFamily::ClaudeOpus),
@@ -353,7 +358,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             }
         }
         for (pid, prompt) in &graph.prompts {
-            assert_eq!(prompt.status, ApprovalStatus::Draft, "{b} {pid}");
+            assert_eq!(prompt.status, ApprovalStatus::Approved, "{b} {pid}");
             assert!(!prompt.is_holdout, "{b} {pid}");
             for ext in &prompt.external_scaffolds {
                 assert!(graph.external_scaffolds.contains(ext), "{b} {pid} {ext}");
@@ -364,8 +369,8 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_no_local_paths(&c_raw, &format!("{b}/content.json"));
         let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
         assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
-        assert_eq!(c_doc["edition"], "unratified");
-        assert_eq!(c_doc["rubric_eligible"], false);
+        assert_eq!(c_doc["edition"], "v1.0.0");
+        assert_eq!(c_doc["rubric_eligible"], true);
         assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_quarantined_file_lp_ids"], json!([]));
@@ -389,7 +394,22 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
-            sha256_hex(&serde_json::to_vec(&c_doc["learning_points"]).unwrap()),
+            sha256_hex(
+                &serde_json::to_vec(
+                    &c_doc["learning_points"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|lp| {
+                            assert_eq!(lp["status"], "approved");
+                            let mut c = lp.clone();
+                            c["status"] = json!("staged_pending_independent_review");
+                            c
+                        })
+                        .collect::<Vec<Value>>()
+                )
+                .unwrap()
+            ),
             spec.lps_sha256,
             "{b} learning_points canonical sha"
         );
@@ -410,14 +430,14 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
         assert_eq!(d_doc["edition"], "v1.0.0");
-        assert_eq!(d_doc["staged_content_rubric_eligible"], false);
+        assert_eq!(d_doc["staged_content_rubric_eligible"], true);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
         assert_eq!(sum["batch_files_total"], 25);
         assert_eq!(sum["audited_dispositions"], 25);
         assert_eq!(sum["quarantined"], 0);
         assert_eq!(sum["excluded_approved"], 0);
-        assert_eq!(sum["strict_imported_complete"], 0);
+        assert_eq!(sum["strict_imported_complete"], 25);
         assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
 
         let mut b_waiver_files = 0_usize;
@@ -522,7 +542,9 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
     );
 
     // Verify zero LP/prompt collisions from Wave 2 across all 25 staged packs and 0 draft cycles.
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();

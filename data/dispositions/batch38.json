@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch38",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b38",
@@ -101,9 +101,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 5,
-    "split_sources_complete": 0,
+    "split_sources_complete": 5,
     "accepted_lp_count": 33,
     "staged_lp_count": 33,
     "review_accepted_lp_count": 33,
@@ -130,7 +130,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch38 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b38-fix (lse_244, #634) with 4 concurred D13 §2.2 waiver(s) (8 row(s)) countersigned by kg-head-3, all 25/25 files are accepted (20 imported, 5 split_imported, 0 merged_into; 33 staged LPs / 132 sentences)."
+    "strict_import_note": "batch38 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=5/5)."
   },
   "exclusions": [],
   "files": [
@@ -217,9 +217,9 @@
           "lp_id": "lp:gram.no.question",
           "pack": "bridge-b",
           "graph_ref": "data/staged/bridge-b/lp-graph.json",
-          "graph_sha256": "8179793d9f42f0fb4296c247b1d80d1e3972bfec0462445a740419037e175298",
+          "graph_sha256": "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5",
           "content_ref": "data/staged/bridge-b/content.json",
-          "content_sha256": "b58ada80418171a6765af33c8d199874524ec14526a920a6bf433b2adcec82dc",
+          "content_sha256": "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b",
           "lp_canonical_sha256": "e01f82280012157da602532e64f14036fe656113aa28838e2163e87d570a7f14",
           "source_content_sha256": "a9ede436b22e2daf3a9e9a04295181fb20f1b550c0258a666983469839ad7c24",
           "author_ids": [

@@ -58,8 +58,8 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "38763b4dd66168dbb8debe1fe270d60a1d90f27e7135c7633edf73aa5c6d691f",
         review_verdicts_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
         review_report_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
-        content_sha256: "5ab439883494f645b50a240c504f6e110d8dcbf57a43a3a5205784b8b9f42622",
-        graph_sha256: "a71c128ed17594ef0f01af0cc81c892a03d1528bd94b015f6975af82ddd8708b",
+        content_sha256: "c022f1a0f7e90f5c20778a07952885dc2f174b8e86cfecd8cd1d33351e4c0236",
+        graph_sha256: "d0876786b81b4392e37a90d33d1633198ebac8b94a0407939aa58c41bc993650",
         lps_sha256: "7c51d047b191088df13c07d8765bca3fb27a7b2a6699fecca8a16610002e647f",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
@@ -81,8 +81,8 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "a6e6eebc65dbc1c6f63be693b342d99fd0742f453ec18a6a6b4b43ff0cae480f",
         review_verdicts_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
         review_report_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
-        content_sha256: "f41c7aaf917d680bfafdd4d0cd23b85b405a8e8f2cfa25db8fa831787faf34b8",
-        graph_sha256: "077b0583ec48022ec9ca7f94be81fa57b81f9e0e5cc7f6684ceeee7f407214c1",
+        content_sha256: "4f134a760aad26710004fa9a372ef30502178d443097dae1af4a38309db993fe",
+        graph_sha256: "dab2c62cf7623c833800729538c1413ae24b1e1d1608bfb197bdad6d4189bcb3",
         lps_sha256: "a7e6b945126e805b38e006694affe8f4f007efd70160b25ef8a40a68b9e2c9f5",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
@@ -104,8 +104,8 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "f1a9091cc775957e4fef119248d5d120c8bea6361e577c5bcd3d2d689bace508",
         review_verdicts_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
         review_report_sha256: "6f83ffacfe30c25b253d5963e5d6628fb48f97ad8d1512d58f563b971b16bebd",
-        content_sha256: "ef2b814bd673f37b23dd36d2a3c094edf640b306d636b72a704417f514255492",
-        graph_sha256: "640e89bdfb2bee8912e626eaad97b45f6398cd26696bc6b095c1ae9f1db3ad04",
+        content_sha256: "c513eaf9117a328a70a7ef9b6337676fdb3858e5ed5d2fb5c5f55cb71afd3d10",
+        graph_sha256: "9decfada1a95b5db61764a2bfdfcb359c77d6bb310c8b835ff699e2517ea8273",
         lps_sha256: "a1e7354dcc4593c74dfb467b744a4b72b786112719723bbfc954db4d1fdb8ad5",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
@@ -183,15 +183,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     assert_no_local_paths(&raw, &path.display().to_string());
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -246,8 +244,11 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         let graph = &graph_cache[b].1;
 
         assert_eq!(graph.schema_version, SCHEMA_VERSION);
-        assert_eq!(graph.edition_id.as_str(), "unratified");
-        assert!(graph.edition_digest.is_none());
+        assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+        assert_eq!(
+            graph.edition_digest.as_deref(),
+            Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        );
         assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
         assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
         assert_eq!(graph.prompts.len(), spec.lp_count * 4, "{b} prompts");
@@ -266,7 +267,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         }
 
         let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
-        assert!(!report.rubric_eligible);
+        assert!(report.rubric_eligible);
         assert!(!report.passed);
         assert!(report.fires_cap_89());
         assert_no_structural_or_cycle_blockers(&report.report.blockers, b);
@@ -274,10 +275,14 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
         for (lid, node) in &graph.nodes {
             assert_eq!(&node.id, lid);
-            assert_eq!(node.edition.as_str(), "unratified", "{b} {lid}");
+            assert_eq!(node.edition.as_str(), "v1.0.0", "{b} {lid}");
             assert!(node.root.is_none(), "{b} {lid}");
-            assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{b} {lid}");
-            assert!(node.intro_spec.reviewer_id.is_none(), "{b} {lid}");
+            assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{b} {lid}");
+            assert_eq!(
+                node.intro_spec.reviewer_id.as_deref(),
+                Some(spec.reviewer_id),
+                "{b} {lid}"
+            );
             assert_eq!(
                 node.intro_spec.author_model_family,
                 Some(AuthorModelFamily::ClaudeOpus),
@@ -320,7 +325,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             }
         }
         for (pid, prompt) in &graph.prompts {
-            assert_eq!(prompt.status, ApprovalStatus::Draft, "{b} {pid}");
+            assert_eq!(prompt.status, ApprovalStatus::Approved, "{b} {pid}");
             assert!(!prompt.is_holdout, "{b} {pid}");
             for ext in &prompt.external_scaffolds {
                 assert!(graph.external_scaffolds.contains(ext), "{b} {pid} {ext}");
@@ -331,8 +336,8 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         assert_no_local_paths(&c_raw, &format!("{b}/content.json"));
         let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
         assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
-        assert_eq!(c_doc["edition"], "unratified");
-        assert_eq!(c_doc["rubric_eligible"], false);
+        assert_eq!(c_doc["edition"], "v1.0.0");
+        assert_eq!(c_doc["rubric_eligible"], true);
         assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
         assert_eq!(
@@ -359,7 +364,22 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
-            sha256_hex(&serde_json::to_vec(&c_doc["learning_points"]).unwrap()),
+            sha256_hex(
+                &serde_json::to_vec(
+                    &c_doc["learning_points"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|lp| {
+                            assert_eq!(lp["status"], "approved");
+                            let mut c = lp.clone();
+                            c["status"] = json!("staged_pending_independent_review");
+                            c
+                        })
+                        .collect::<Vec<Value>>()
+                )
+                .unwrap()
+            ),
             spec.lps_sha256,
             "{b} learning_points canonical sha"
         );
@@ -380,14 +400,14 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
         assert_eq!(d_doc["edition"], "v1.0.0");
-        assert_eq!(d_doc["staged_content_rubric_eligible"], false);
+        assert_eq!(d_doc["staged_content_rubric_eligible"], true);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
         assert_eq!(sum["batch_files_total"], 25);
         assert_eq!(sum["audited_dispositions"], spec.audited_files);
         assert_eq!(sum["quarantined"], spec.quarantined_files);
         assert_eq!(sum["excluded_approved"], 0);
-        assert_eq!(sum["strict_imported_complete"], 0);
+        assert_eq!(sum["strict_imported_complete"], 25);
         assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
 
         let mut b_waiver_files = 0_usize;
@@ -491,7 +511,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     assert_eq!(b18_c["overlaps"][0]["lp"], "lp:gram.darou.probably");
     assert_eq!(
         content_sha_cache["bridge-b"],
-        "b58ada80418171a6765af33c8d199874524ec14526a920a6bf433b2adcec82dc"
+        "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b"
     );
 
     // Verify batch25 #628 staged_target_ref points to co-staged batch18.
@@ -537,7 +557,9 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     );
 
     // Verify zero LP/prompt collisions from Wave 5 across all 36 staged packs and 0 draft cycles.
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();

@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch4",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b5",
@@ -34,9 +34,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 3,
-    "split_sources_complete": 0,
+    "split_sources_complete": 3,
     "accepted_lp_count": 26,
     "staged_lp_count": 26,
     "review_accepted_lp_count": 26,
@@ -62,7 +62,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 4 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 4). All 25/25 files passed review-b4-fixes with 0 defects, 0 holds, and 0 owed_descendant_lp_ids under uniform Option A (20 imported, 3 split_imported, 2 merged_into; 26 LPs / 104 sentences), and both accepted merged_into targets already resolve in committed staged graphs (lp:gram.kudasai.request in data/staged/p2a/lp-graph.json and lp:gram.nari-nari.either-suggestion in data/staged/batch3/lp-graph.json, under the PW-B4-1 and なり~なり governance rulings recorded in review-b4-fixes)."
+    "strict_import_note": "batch4 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=3/3)."
   },
   "exclusions": [],
   "files": [

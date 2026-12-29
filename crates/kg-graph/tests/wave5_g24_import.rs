@@ -57,8 +57,8 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "0ed0a11b9d29744b7950ef21dfaababc067008a67f6e2133423d4a2492003732",
         source_dispositions_sha256: "09d3bed353e7fb96dbd3ea0e1a5e6d7b934baf646816cdf00ae241ba96c99b95",
         review_report_sha256: "456856765528840460120f3278eeb0ecf4bde8e1e235337493c968be9563ba56",
-        content_sha256: "2d00ad425fc635114b47414a1c7e3320fbadc761dfba6a1cf6ed6d60e9f12888",
-        graph_sha256: "f7a8fcc59a4ebf83827da781712ea2504c1a0427d07af7a2800a03149aadbf9b",
+        content_sha256: "345e541acaba0b9ff8572e396c140ded17892a2be3a67505607ea248ec3f7e45",
+        graph_sha256: "82c2355b0deeb7a66c4008cdb7e77531e6de563fc0deb64c33bc90c7b2ad04a1",
         lps_sha256: "278d57f67a46f52a3b248611d7185e4b814869d2a87a16ff15db52efdbe0c25d",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e63097870bf4a7220a7c133ee4fb62d82862fe4e686c9a94dde3609cdd199ada",
@@ -78,8 +78,8 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "ab373da5fac6b67fe0e9cf94607784377b29a4b0290bcdecf9555d1b8049d004",
         source_dispositions_sha256: "3c2557403e0307ea3b0c72fa385bf6bcc613ef56cd47ae1f678fcada64b8d2ea",
         review_report_sha256: "772b659ce9a868b2f0693d8328d50c91bfa61d506c99a851552ff57385622f60",
-        content_sha256: "d19e963e8838bebe7d7f52f83e780a5a6a1b936f54678b8770183bf6610444f1",
-        graph_sha256: "dca308d9b588f2e1d3a684b3f596f0a446c418b74a88ecddfda30a85e27a9260",
+        content_sha256: "23dd95870e08ad614254db2b85a868b42256c8dc7c2701c03eda65dd39b6f207",
+        graph_sha256: "17441d8cf41ebf1c0744bcfa9a5c89b3addba9472d3592eb9d6e7433fac38847",
         lps_sha256: "f9a511150d546ccac567c4fb08f57a429990ec30701dce56542cc1b0ecbcde05",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "aadc1b776971c68fb0501d053bd1b5a28149d3f6edd4dca46f6928e0dc2b6200",
@@ -99,8 +99,8 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "6c08b98a9b9ed96be01d6a0cd4df0d7536f1ad0e016c93a4855358c792f63fec",
         source_dispositions_sha256: "8f010f3999b9ef21ee0ffad17e2bacb9ec5b34b5354657778f05ec4bc073a87e",
         review_report_sha256: "f9a83dac43a6cda978150f6fa2a903c28f80e07e0df2cfcf350e35af48991510",
-        content_sha256: "f03025cbeed076b01e69ca73e3ba53dbe2c862a5d850dccbbf635ec73d0f71e3",
-        graph_sha256: "9430010cf724d6d4f2cfd70137a5348d873dc80a7b31af71070349db31cadf4e",
+        content_sha256: "241b3b73372d29296a5139ee827630ebf9a92f1101e6c3a6c8566789689dd078",
+        graph_sha256: "4aac94811825fbc60de5a46d7201f36a3982450c4d72e7a30edbc1762c4386ee",
         lps_sha256: "1295efebc7b96fc34af330ede987348352b3316908c6f573ae605a930045b84f",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "470228cf4c1ecc21a9facc2d9c43ea296094975737c55bb075740e710be4819b",
@@ -120,8 +120,8 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "48d27db959e60c80351d75802776ace7eb9d6414e08c305d28526d214c5e54ae",
         source_dispositions_sha256: "76206ec7f6241fc314279dbe416cc329770d49c9ce6adf3ea9f26e3f88c7592c",
         review_report_sha256: "1365e495a47ea2d181c9863ffc2904da4da43128015023c80875dc00cb0a552e",
-        content_sha256: "dccea661dcc9491ffdd8f318413fd839dd45c2d7f78de02d29f6571b87c2a79f",
-        graph_sha256: "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+        content_sha256: "e134fefcc225e525bca5711bb63baef2d8780c57a54e6607d50b7215e8293e71",
+        graph_sha256: "69cd8fec75f7f9e8ea22a66d5f731838ee98e2713200b366f91e5a20dc98b6bd",
         lps_sha256: "ea11b57b041a0c44ca970d00dcf5bc2a47b56f73f3e8a437aaf73eac4415c3e6",
         rules_sha256: "5f78c8931dda331b51c3a39a6b951d530c34b6c36ad3c80b1a293d5295ca799f",
         crosswalk_sha256: "e9c0a118275e27d8500900650bf731efdefe5d0a5f8fe4a1c109a42677be264e",
@@ -141,8 +141,8 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "e9f47b212746b08b2d3c13aabc89180e8c9d0e6272b2019a2bbe5e9172666a9f",
         source_dispositions_sha256: "027645a6e6169f884b0c2846028db08d1ec665d0f4194bed0d7ea47e7516f913",
         review_report_sha256: "2af7a2732d841d24aa3d16e70835b8f4b61834b08b21aac9b3d6df9c687d6e2c",
-        content_sha256: "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
-        graph_sha256: "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+        content_sha256: "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
+        graph_sha256: "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
         lps_sha256: "16490520c4ca05976cdfdd0fc4bc4157626e3d1eb473b4971c9435254be178f6",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "5105d26aca6e5a915bab6a22cef64f346dc62f1c3489df87434ac8d55e86b9c9",
@@ -226,15 +226,13 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
     assert_no_local_paths(&raw, &path.display().to_string());
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -278,11 +276,11 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
         content_sha_cache["bridge-b"],
-        "b58ada80418171a6765af33c8d199874524ec14526a920a6bf433b2adcec82dc"
+        "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b"
     );
     assert_eq!(
         graph_cache["bridge-b"].0,
-        "8179793d9f42f0fb4296c247b1d80d1e3972bfec0462445a740419037e175298"
+        "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5"
     );
 
     // Accepted Gate 24B prose-ruby.json.
@@ -304,8 +302,11 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         let graph = &graph_cache[b].1;
 
         assert_eq!(graph.schema_version, SCHEMA_VERSION);
-        assert_eq!(graph.edition_id.as_str(), "unratified");
-        assert!(graph.edition_digest.is_none());
+        assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+        assert_eq!(
+            graph.edition_digest.as_deref(),
+            Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        );
         assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
         assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
         assert_eq!(graph.prompts.len(), spec.lp_count * 4, "{b} prompts");
@@ -317,7 +318,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         assert!(detect_draft_cycles(graph).is_empty(), "{b} draft cycles");
 
         let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
-        assert!(!report.rubric_eligible);
+        assert!(report.rubric_eligible);
         assert!(!report.passed);
         assert!(report.fires_cap_89());
         assert_no_structural_or_cycle_blockers(&report.report.blockers, b);
@@ -325,10 +326,14 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
         for (lid, node) in &graph.nodes {
             assert_eq!(&node.id, lid);
-            assert_eq!(node.edition.as_str(), "unratified", "{b} {lid}");
+            assert_eq!(node.edition.as_str(), "v1.0.0", "{b} {lid}");
             assert!(node.root.is_none(), "{b} {lid}");
-            assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{b} {lid}");
-            assert!(node.intro_spec.reviewer_id.is_none(), "{b} {lid}");
+            assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{b} {lid}");
+            assert_eq!(
+                node.intro_spec.reviewer_id.as_deref(),
+                Some(spec.reviewer_id),
+                "{b} {lid}"
+            );
             assert_eq!(
                 node.intro_spec.content_ref.as_deref(),
                 Some(format!("data/staged/{b}/content.json#{lid}#intro").as_str()),
@@ -366,7 +371,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             }
         }
         for (pid, prompt) in &graph.prompts {
-            assert_eq!(prompt.status, ApprovalStatus::Draft, "{b} {pid}");
+            assert_eq!(prompt.status, ApprovalStatus::Approved, "{b} {pid}");
             assert!(!prompt.is_holdout, "{b} {pid}");
             for ext in &prompt.external_scaffolds {
                 assert!(graph.external_scaffolds.contains(ext), "{b} {pid} {ext}");
@@ -378,8 +383,8 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
         assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
         assert_eq!(c_doc["batch"], b);
-        assert_eq!(c_doc["edition"], "unratified");
-        assert_eq!(c_doc["rubric_eligible"], false);
+        assert_eq!(c_doc["edition"], "v1.0.0");
+        assert_eq!(c_doc["rubric_eligible"], true);
         assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_quarantined_file_lp_ids"], json!([]));
@@ -406,7 +411,22 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         );
         assert_eq!(prov["stage_g24"]["prose_characters_edited"], 0);
         assert_eq!(
-            sha256_hex(&serde_json::to_vec(&c_doc["learning_points"]).unwrap()),
+            sha256_hex(
+                &serde_json::to_vec(
+                    &c_doc["learning_points"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|lp| {
+                            assert_eq!(lp["status"], "approved");
+                            let mut c = lp.clone();
+                            c["status"] = json!("staged_pending_independent_review");
+                            c
+                        })
+                        .collect::<Vec<Value>>()
+                )
+                .unwrap()
+            ),
             spec.lps_sha256,
             "{b} learning_points canonical sha"
         );
@@ -434,7 +454,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
             assert_eq!(d_doc["batch"], b);
             assert_eq!(d_doc["edition"], "v1.0.0");
-            assert_eq!(d_doc["staged_content_rubric_eligible"], false);
+            assert_eq!(d_doc["staged_content_rubric_eligible"], true);
             assert_eq!(d_doc["provenance"]["author_ids"], json!(spec.author_ids));
             assert_eq!(
                 d_doc["provenance"]["source_dispositions_sha256"],
@@ -447,7 +467,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             assert_eq!(sum["audited_dispositions"], 25);
             assert_eq!(sum["quarantined"], 0);
             assert_eq!(sum["excluded_approved"], 0);
-            assert_eq!(sum["strict_imported_complete"], 0);
+            assert_eq!(sum["strict_imported_complete"], 25);
             assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
 
             let mut b_waiver_files = 0_usize;
@@ -575,7 +595,9 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
     assert_eq!(disp_excluded, 1);
 
     // Verify full 44-pack cycle-free composition (1,118 raw / 1,100 unique / 4,432 prompts).
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();

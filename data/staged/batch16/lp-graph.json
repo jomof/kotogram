@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "unratified",
-  "edition_digest": null,
+  "edition_id": "v1.0.0",
+  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:colloc.shiranai-hito.stranger",
@@ -517,7 +517,7 @@
     "lp:exc.ii-yoi.suppletive": {
       "id": "lp:exc.ii-yoi.suppletive",
       "slug": "exc.ii-yoi.suppletive",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "lexical_exception",
       "band": "n5",
@@ -614,11 +614,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:exc.ii-yoi.suppletive",
         "content_ref": "data/staged/batch16/content.json#lp:exc.ii-yoi.suppletive#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.exc.ii-yoi.suppletive/intro"
       },
       "lineage": {
@@ -638,7 +639,7 @@
     "lp:gram.beku-mo-nai.no-way-to": {
       "id": "lp:gram.beku-mo-nai.no-way-to",
       "slug": "gram.beku-mo-nai.no-way-to",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -734,11 +735,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.beku-mo-nai.no-way-to",
         "content_ref": "data/staged/batch16/content.json#lp:gram.beku-mo-nai.no-way-to#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.beku-mo-nai.no-way-to/intro"
       },
       "lineage": {
@@ -758,7 +760,7 @@
     "lp:gram.de-shika-nai.nothing-but": {
       "id": "lp:gram.de-shika-nai.nothing-but",
       "slug": "gram.de-shika-nai.nothing-but",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -852,11 +854,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.de-shika-nai.nothing-but",
         "content_ref": "data/staged/batch16/content.json#lp:gram.de-shika-nai.nothing-but#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.de-shika-nai.nothing-but/intro"
       },
       "lineage": {
@@ -876,7 +879,7 @@
     "lp:gram.dokoro-de-wa-nai.far-beyond": {
       "id": "lp:gram.dokoro-de-wa-nai.far-beyond",
       "slug": "gram.dokoro-de-wa-nai.far-beyond",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -978,11 +981,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.dokoro-de-wa-nai.far-beyond",
         "content_ref": "data/staged/batch16/content.json#lp:gram.dokoro-de-wa-nai.far-beyond#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.dokoro-de-wa-nai.far-beyond/intro"
       },
       "lineage": {
@@ -1002,7 +1006,7 @@
     "lp:gram.dokoro-de-wa-nai.no-time-for": {
       "id": "lp:gram.dokoro-de-wa-nai.no-time-for",
       "slug": "gram.dokoro-de-wa-nai.no-time-for",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -1096,11 +1100,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.dokoro-de-wa-nai.no-time-for",
         "content_ref": "data/staged/batch16/content.json#lp:gram.dokoro-de-wa-nai.no-time-for#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.dokoro-de-wa-nai.no-time-for/intro"
       },
       "lineage": {
@@ -1120,7 +1125,7 @@
     "lp:gram.hajimeru.start-doing": {
       "id": "lp:gram.hajimeru.start-doing",
       "slug": "gram.hajimeru.start-doing",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1234,11 +1239,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.hajimeru.start-doing",
         "content_ref": "data/staged/batch16/content.json#lp:gram.hajimeru.start-doing#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.hajimeru.start-doing/intro"
       },
       "lineage": {
@@ -1258,7 +1264,7 @@
     "lp:gram.hazu-ga-nai.cannot-be": {
       "id": "lp:gram.hazu-ga-nai.cannot-be",
       "slug": "gram.hazu-ga-nai.cannot-be",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1352,11 +1358,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.hazu-ga-nai.cannot-be",
         "content_ref": "data/staged/batch16/content.json#lp:gram.hazu-ga-nai.cannot-be#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.hazu-ga-nai.cannot-be/intro"
       },
       "lineage": {
@@ -1376,7 +1383,7 @@
     "lp:gram.hazu.supposed-to": {
       "id": "lp:gram.hazu.supposed-to",
       "slug": "gram.hazu.supposed-to",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1498,11 +1505,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.hazu.supposed-to",
         "content_ref": "data/staged/batch16/content.json#lp:gram.hazu.supposed-to#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.hazu.supposed-to/intro"
       },
       "lineage": {
@@ -1522,7 +1530,7 @@
     "lp:gram.koso.emphasis": {
       "id": "lp:gram.koso.emphasis",
       "slug": "gram.koso.emphasis",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n3",
@@ -1623,11 +1631,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.koso.emphasis",
         "content_ref": "data/staged/batch16/content.json#lp:gram.koso.emphasis#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.koso.emphasis/intro"
       },
       "lineage": {
@@ -1647,7 +1656,7 @@
     "lp:gram.koto-ga-aru.sometimes": {
       "id": "lp:gram.koto-ga-aru.sometimes",
       "slug": "gram.koto-ga-aru.sometimes",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1741,11 +1750,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.koto-ga-aru.sometimes",
         "content_ref": "data/staged/batch16/content.json#lp:gram.koto-ga-aru.sometimes#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.koto-ga-aru.sometimes/intro"
       },
       "lineage": {
@@ -1765,7 +1775,7 @@
     "lp:gram.meku.show-signs-of": {
       "id": "lp:gram.meku.show-signs-of",
       "slug": "gram.meku.show-signs-of",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1867,11 +1877,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.meku.show-signs-of",
         "content_ref": "data/staged/batch16/content.json#lp:gram.meku.show-signs-of#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.meku.show-signs-of/intro"
       },
       "lineage": {
@@ -1891,7 +1902,7 @@
     "lp:gram.nakushite.without": {
       "id": "lp:gram.nakushite.without",
       "slug": "gram.nakushite.without",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -2008,11 +2019,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.nakushite.without",
         "content_ref": "data/staged/batch16/content.json#lp:gram.nakushite.without#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.nakushite.without/intro"
       },
       "lineage": {
@@ -2032,7 +2044,7 @@
     "lp:gram.nashi-ni.without-doing": {
       "id": "lp:gram.nashi-ni.without-doing",
       "slug": "gram.nashi-ni.without-doing",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -2135,11 +2147,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.nashi-ni.without-doing",
         "content_ref": "data/staged/batch16/content.json#lp:gram.nashi-ni.without-doing#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.nashi-ni.without-doing/intro"
       },
       "lineage": {
@@ -2159,7 +2172,7 @@
     "lp:gram.ni-kakete.over-range": {
       "id": "lp:gram.ni-kakete.over-range",
       "slug": "gram.ni-kakete.over-range",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n3",
@@ -2259,11 +2272,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.ni-kakete.over-range",
         "content_ref": "data/staged/batch16/content.json#lp:gram.ni-kakete.over-range#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.ni-kakete.over-range/intro"
       },
       "lineage": {
@@ -2283,7 +2297,7 @@
     "lp:gram.ni.causative-causee": {
       "id": "lp:gram.ni.causative-causee",
       "slug": "gram.ni.causative-causee",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -2384,11 +2398,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.ni.causative-causee",
         "content_ref": "data/staged/batch16/content.json#lp:gram.ni.causative-causee#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.ni.causative-causee/intro"
       },
       "lineage": {
@@ -2408,7 +2423,7 @@
     "lp:gram.nuki.excluded": {
       "id": "lp:gram.nuki.excluded",
       "slug": "gram.nuki.excluded",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -2509,11 +2524,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.nuki.excluded",
         "content_ref": "data/staged/batch16/content.json#lp:gram.nuki.excluded#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.nuki.excluded/intro"
       },
       "lineage": {
@@ -2533,7 +2549,7 @@
     "lp:gram.owaru.finish-doing": {
       "id": "lp:gram.owaru.finish-doing",
       "slug": "gram.owaru.finish-doing",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -2647,11 +2663,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.owaru.finish-doing",
         "content_ref": "data/staged/batch16/content.json#lp:gram.owaru.finish-doing#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.owaru.finish-doing/intro"
       },
       "lineage": {
@@ -2671,7 +2688,7 @@
     "lp:gram.tabi-ni.every-time": {
       "id": "lp:gram.tabi-ni.every-time",
       "slug": "gram.tabi-ni.every-time",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n3",
@@ -2778,11 +2795,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.tabi-ni.every-time",
         "content_ref": "data/staged/batch16/content.json#lp:gram.tabi-ni.every-time#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.tabi-ni.every-time/intro"
       },
       "lineage": {
@@ -2802,7 +2820,7 @@
     "lp:gram.tatoe-te-mo.even-if": {
       "id": "lp:gram.tatoe-te-mo.even-if",
       "slug": "gram.tatoe-te-mo.even-if",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n3",
@@ -2917,11 +2935,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.tatoe-te-mo.even-if",
         "content_ref": "data/staged/batch16/content.json#lp:gram.tatoe-te-mo.even-if#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.tatoe-te-mo.even-if/intro"
       },
       "lineage": {
@@ -2941,7 +2960,7 @@
     "lp:gram.to-iu-mono-de-wa-nai.not-necessarily": {
       "id": "lp:gram.to-iu-mono-de-wa-nai.not-necessarily",
       "slug": "gram.to-iu-mono-de-wa-nai.not-necessarily",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -3042,11 +3061,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.to-iu-mono-de-wa-nai.not-necessarily",
         "content_ref": "data/staged/batch16/content.json#lp:gram.to-iu-mono-de-wa-nai.not-necessarily#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.to-iu-mono-de-wa-nai.not-necessarily/intro"
       },
       "lineage": {
@@ -3066,7 +3086,7 @@
     "lp:gram.to-naru-to.if-it-comes-to-that": {
       "id": "lp:gram.to-naru-to.if-it-comes-to-that",
       "slug": "gram.to-naru-to.if-it-comes-to-that",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -3160,11 +3180,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.to-naru-to.if-it-comes-to-that",
         "content_ref": "data/staged/batch16/content.json#lp:gram.to-naru-to.if-it-comes-to-that#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.to-naru-to.if-it-comes-to-that/intro"
       },
       "lineage": {
@@ -3184,7 +3205,7 @@
     "lp:gram.tokoro-wo-miru-to.judging-from": {
       "id": "lp:gram.tokoro-wo-miru-to.judging-from",
       "slug": "gram.tokoro-wo-miru-to.judging-from",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -3293,11 +3314,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.tokoro-wo-miru-to.judging-from",
         "content_ref": "data/staged/batch16/content.json#lp:gram.tokoro-wo-miru-to.judging-from#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.tokoro-wo-miru-to.judging-from/intro"
       },
       "lineage": {
@@ -3317,7 +3339,7 @@
     "lp:gram.wo-yogi-naku-saseru.force-into": {
       "id": "lp:gram.wo-yogi-naku-saseru.force-into",
       "slug": "gram.wo-yogi-naku-saseru.force-into",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -3406,11 +3428,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.wo-yogi-naku-saseru.force-into",
         "content_ref": "data/staged/batch16/content.json#lp:gram.wo-yogi-naku-saseru.force-into#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.wo-yogi-naku-saseru.force-into/intro"
       },
       "lineage": {
@@ -3430,7 +3453,7 @@
     "lp:gram.wo.intransitive-causee": {
       "id": "lp:gram.wo.intransitive-causee",
       "slug": "gram.wo.intransitive-causee",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -3530,11 +3553,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.wo.intransitive-causee",
         "content_ref": "data/staged/batch16/content.json#lp:gram.wo.intransitive-causee#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.wo.intransitive-causee/intro"
       },
       "lineage": {
@@ -3554,7 +3578,7 @@
     "lp:gram.ya.among-others": {
       "id": "lp:gram.ya.among-others",
       "slug": "gram.ya.among-others",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -3654,11 +3678,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.ya.among-others",
         "content_ref": "data/staged/batch16/content.json#lp:gram.ya.among-others#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.ya.among-others/intro"
       },
       "lineage": {
@@ -3678,7 +3703,7 @@
     "lp:gram.zukume.nothing-but": {
       "id": "lp:gram.zukume.nothing-but",
       "slug": "gram.zukume.nothing-but",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -3767,11 +3792,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.zukume.nothing-but",
         "content_ref": "data/staged/batch16/content.json#lp:gram.zukume.nothing-but#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.gram.zukume.nothing-but/intro"
       },
       "lineage": {
@@ -3791,7 +3817,7 @@
     "lp:lex.dai-ichi.foremost": {
       "id": "lp:lex.dai-ichi.foremost",
       "slug": "lex.dai-ichi.foremost",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3885,11 +3911,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.dai-ichi.foremost",
         "content_ref": "data/staged/batch16/content.json#lp:lex.dai-ichi.foremost#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.dai-ichi.foremost/intro"
       },
       "lineage": {
@@ -3909,7 +3936,7 @@
     "lp:lex.hou.direction": {
       "id": "lp:lex.hou.direction",
       "slug": "lex.hou.direction",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4009,11 +4036,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.hou.direction",
         "content_ref": "data/staged/batch16/content.json#lp:lex.hou.direction#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.hou.direction/intro"
       },
       "lineage": {
@@ -4033,7 +4061,7 @@
     "lp:lex.ii.good": {
       "id": "lp:lex.ii.good",
       "slug": "lex.ii.good",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4133,11 +4161,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.ii.good",
         "content_ref": "data/staged/batch16/content.json#lp:lex.ii.good#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.ii.good/intro"
       },
       "lineage": {
@@ -4157,7 +4186,7 @@
     "lp:lex.kekkou.fairly": {
       "id": "lp:lex.kekkou.fairly",
       "slug": "lex.kekkou.fairly",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4257,11 +4286,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.kekkou.fairly",
         "content_ref": "data/staged/batch16/content.json#lp:lex.kekkou.fairly#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.kekkou.fairly/intro"
       },
       "lineage": {
@@ -4281,7 +4311,7 @@
     "lp:lex.kekkou.no-thank-you": {
       "id": "lp:lex.kekkou.no-thank-you",
       "slug": "lex.kekkou.no-thank-you",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4381,11 +4411,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.kekkou.no-thank-you",
         "content_ref": "data/staged/batch16/content.json#lp:lex.kekkou.no-thank-you#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.kekkou.no-thank-you/intro"
       },
       "lineage": {
@@ -4405,7 +4436,7 @@
     "lp:lex.nani-mo.nothing": {
       "id": "lp:lex.nani-mo.nothing",
       "slug": "lex.nani-mo.nothing",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4520,11 +4551,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.nani-mo.nothing",
         "content_ref": "data/staged/batch16/content.json#lp:lex.nani-mo.nothing#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.lex.nani-mo.nothing/intro"
       },
       "lineage": {
@@ -4544,7 +4576,7 @@
     "lp:morph.causative.godan": {
       "id": "lp:morph.causative.godan",
       "slug": "morph.causative.godan",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4644,11 +4676,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.godan",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.godan#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.godan/intro"
       },
       "lineage": {
@@ -4668,7 +4701,7 @@
     "lp:morph.causative.godan-k": {
       "id": "lp:morph.causative.godan-k",
       "slug": "morph.causative.godan-k",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4764,11 +4797,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.godan-k",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.godan-k#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.godan-k/intro"
       },
       "lineage": {
@@ -4788,7 +4822,7 @@
     "lp:morph.causative.godan-m": {
       "id": "lp:morph.causative.godan-m",
       "slug": "morph.causative.godan-m",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4884,11 +4918,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.godan-m",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.godan-m#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.godan-m/intro"
       },
       "lineage": {
@@ -4908,7 +4943,7 @@
     "lp:morph.causative.godan-r": {
       "id": "lp:morph.causative.godan-r",
       "slug": "morph.causative.godan-r",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -5004,11 +5039,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.godan-r",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.godan-r#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.godan-r/intro"
       },
       "lineage": {
@@ -5028,7 +5064,7 @@
     "lp:morph.causative.godan-t": {
       "id": "lp:morph.causative.godan-t",
       "slug": "morph.causative.godan-t",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -5124,11 +5160,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.godan-t",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.godan-t#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.godan-t/intro"
       },
       "lineage": {
@@ -5148,7 +5185,7 @@
     "lp:morph.causative.ichidan": {
       "id": "lp:morph.causative.ichidan",
       "slug": "morph.causative.ichidan",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -5244,11 +5281,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.causative.ichidan",
         "content_ref": "data/staged/batch16/content.json#lp:morph.causative.ichidan#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.causative.ichidan/intro"
       },
       "lineage": {
@@ -5268,7 +5306,7 @@
     "lp:morph.irreg-kuru.voice": {
       "id": "lp:morph.irreg-kuru.voice",
       "slug": "morph.irreg-kuru.voice",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -5367,11 +5405,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.irreg-kuru.voice",
         "content_ref": "data/staged/batch16/content.json#lp:morph.irreg-kuru.voice#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.irreg-kuru.voice/intro"
       },
       "lineage": {
@@ -5391,7 +5430,7 @@
     "lp:morph.irreg-suru.voice": {
       "id": "lp:morph.irreg-suru.voice",
       "slug": "morph.irreg-suru.voice",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -5489,11 +5528,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.irreg-suru.voice",
         "content_ref": "data/staged/batch16/content.json#lp:morph.irreg-suru.voice#intro",
         "author_model_family": "claude_opus",
         "author_id": "curator-b16",
+        "reviewer_id": "review-b16",
         "distinct_intro_prompt_id": "st:b16.morph.irreg-suru.voice/intro"
       },
       "lineage": {
@@ -5516,7 +5556,7 @@
       "id": "st:b16.exc.ii-yoi.suppletive/delayed_1",
       "target_lp": "lp:exc.ii-yoi.suppletive",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ii.good"
@@ -5538,7 +5578,7 @@
       "id": "st:b16.exc.ii-yoi.suppletive/delayed_2",
       "target_lp": "lp:exc.ii-yoi.suppletive",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ii.good"
@@ -5562,7 +5602,7 @@
       "id": "st:b16.exc.ii-yoi.suppletive/intro",
       "target_lp": "lp:exc.ii-yoi.suppletive",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ii.good"
@@ -5581,7 +5621,7 @@
       "id": "st:b16.exc.ii-yoi.suppletive/probe",
       "target_lp": "lp:exc.ii-yoi.suppletive",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ii.good"
@@ -5605,7 +5645,7 @@
       "id": "st:b16.gram.beku-mo-nai.no-way-to/delayed_1",
       "target_lp": "lp:gram.beku-mo-nai.no-way-to",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5626,7 +5666,7 @@
       "id": "st:b16.gram.beku-mo-nai.no-way-to/delayed_2",
       "target_lp": "lp:gram.beku-mo-nai.no-way-to",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5649,7 +5689,7 @@
       "id": "st:b16.gram.beku-mo-nai.no-way-to/intro",
       "target_lp": "lp:gram.beku-mo-nai.no-way-to",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5673,7 +5713,7 @@
       "id": "st:b16.gram.beku-mo-nai.no-way-to/probe",
       "target_lp": "lp:gram.beku-mo-nai.no-way-to",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5695,7 +5735,7 @@
       "id": "st:b16.gram.de-shika-nai.nothing-but/delayed_1",
       "target_lp": "lp:gram.de-shika-nai.nothing-but",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5713,7 +5753,7 @@
       "id": "st:b16.gram.de-shika-nai.nothing-but/delayed_2",
       "target_lp": "lp:gram.de-shika-nai.nothing-but",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5731,7 +5771,7 @@
       "id": "st:b16.gram.de-shika-nai.nothing-but/intro",
       "target_lp": "lp:gram.de-shika-nai.nothing-but",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5748,7 +5788,7 @@
       "id": "st:b16.gram.de-shika-nai.nothing-but/probe",
       "target_lp": "lp:gram.de-shika-nai.nothing-but",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5768,7 +5808,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.far-beyond/delayed_1",
       "target_lp": "lp:gram.dokoro-de-wa-nai.far-beyond",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5788,7 +5828,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.far-beyond/delayed_2",
       "target_lp": "lp:gram.dokoro-de-wa-nai.far-beyond",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5813,7 +5853,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.far-beyond/intro",
       "target_lp": "lp:gram.dokoro-de-wa-nai.far-beyond",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5833,7 +5873,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.far-beyond/probe",
       "target_lp": "lp:gram.dokoro-de-wa-nai.far-beyond",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5853,7 +5893,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.no-time-for/delayed_1",
       "target_lp": "lp:gram.dokoro-de-wa-nai.no-time-for",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5875,7 +5915,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.no-time-for/delayed_2",
       "target_lp": "lp:gram.dokoro-de-wa-nai.no-time-for",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5899,7 +5939,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.no-time-for/intro",
       "target_lp": "lp:gram.dokoro-de-wa-nai.no-time-for",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5917,7 +5957,7 @@
       "id": "st:b16.gram.dokoro-de-wa-nai.no-time-for/probe",
       "target_lp": "lp:gram.dokoro-de-wa-nai.no-time-for",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5939,7 +5979,7 @@
       "id": "st:b16.gram.hajimeru.start-doing/delayed_1",
       "target_lp": "lp:gram.hajimeru.start-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5960,7 +6000,7 @@
       "id": "st:b16.gram.hajimeru.start-doing/delayed_2",
       "target_lp": "lp:gram.hajimeru.start-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -5981,7 +6021,7 @@
       "id": "st:b16.gram.hajimeru.start-doing/intro",
       "target_lp": "lp:gram.hajimeru.start-doing",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6001,7 +6041,7 @@
       "id": "st:b16.gram.hajimeru.start-doing/probe",
       "target_lp": "lp:gram.hajimeru.start-doing",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6021,7 +6061,7 @@
       "id": "st:b16.gram.hazu-ga-nai.cannot-be/delayed_1",
       "target_lp": "lp:gram.hazu-ga-nai.cannot-be",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6040,7 +6080,7 @@
       "id": "st:b16.gram.hazu-ga-nai.cannot-be/delayed_2",
       "target_lp": "lp:gram.hazu-ga-nai.cannot-be",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6059,7 +6099,7 @@
       "id": "st:b16.gram.hazu-ga-nai.cannot-be/intro",
       "target_lp": "lp:gram.hazu-ga-nai.cannot-be",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6078,7 +6118,7 @@
       "id": "st:b16.gram.hazu-ga-nai.cannot-be/probe",
       "target_lp": "lp:gram.hazu-ga-nai.cannot-be",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6099,7 +6139,7 @@
       "id": "st:b16.gram.hazu.supposed-to/delayed_1",
       "target_lp": "lp:gram.hazu.supposed-to",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6119,7 +6159,7 @@
       "id": "st:b16.gram.hazu.supposed-to/delayed_2",
       "target_lp": "lp:gram.hazu.supposed-to",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6137,7 +6177,7 @@
       "id": "st:b16.gram.hazu.supposed-to/intro",
       "target_lp": "lp:gram.hazu.supposed-to",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6157,7 +6197,7 @@
       "id": "st:b16.gram.hazu.supposed-to/probe",
       "target_lp": "lp:gram.hazu.supposed-to",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6174,7 +6214,7 @@
       "id": "st:b16.gram.koso.emphasis/delayed_1",
       "target_lp": "lp:gram.koso.emphasis",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6191,7 +6231,7 @@
       "id": "st:b16.gram.koso.emphasis/delayed_2",
       "target_lp": "lp:gram.koso.emphasis",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6211,7 +6251,7 @@
       "id": "st:b16.gram.koso.emphasis/intro",
       "target_lp": "lp:gram.koso.emphasis",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6229,7 +6269,7 @@
       "id": "st:b16.gram.koso.emphasis/probe",
       "target_lp": "lp:gram.koso.emphasis",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6246,7 +6286,7 @@
       "id": "st:b16.gram.koto-ga-aru.sometimes/delayed_1",
       "target_lp": "lp:gram.koto-ga-aru.sometimes",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6268,7 +6308,7 @@
       "id": "st:b16.gram.koto-ga-aru.sometimes/delayed_2",
       "target_lp": "lp:gram.koto-ga-aru.sometimes",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6289,7 +6329,7 @@
       "id": "st:b16.gram.koto-ga-aru.sometimes/intro",
       "target_lp": "lp:gram.koto-ga-aru.sometimes",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6309,7 +6349,7 @@
       "id": "st:b16.gram.koto-ga-aru.sometimes/probe",
       "target_lp": "lp:gram.koto-ga-aru.sometimes",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6328,7 +6368,7 @@
       "id": "st:b16.gram.meku.show-signs-of/delayed_1",
       "target_lp": "lp:gram.meku.show-signs-of",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6351,7 +6391,7 @@
       "id": "st:b16.gram.meku.show-signs-of/delayed_2",
       "target_lp": "lp:gram.meku.show-signs-of",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6372,7 +6412,7 @@
       "id": "st:b16.gram.meku.show-signs-of/intro",
       "target_lp": "lp:gram.meku.show-signs-of",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6393,7 +6433,7 @@
       "id": "st:b16.gram.meku.show-signs-of/probe",
       "target_lp": "lp:gram.meku.show-signs-of",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6414,7 +6454,7 @@
       "id": "st:b16.gram.nakushite.without/delayed_1",
       "target_lp": "lp:gram.nakushite.without",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6431,7 +6471,7 @@
       "id": "st:b16.gram.nakushite.without/delayed_2",
       "target_lp": "lp:gram.nakushite.without",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6451,7 +6491,7 @@
       "id": "st:b16.gram.nakushite.without/intro",
       "target_lp": "lp:gram.nakushite.without",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6468,7 +6508,7 @@
       "id": "st:b16.gram.nakushite.without/probe",
       "target_lp": "lp:gram.nakushite.without",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6491,7 +6531,7 @@
       "id": "st:b16.gram.nashi-ni.without-doing/delayed_1",
       "target_lp": "lp:gram.nashi-ni.without-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6511,7 +6551,7 @@
       "id": "st:b16.gram.nashi-ni.without-doing/delayed_2",
       "target_lp": "lp:gram.nashi-ni.without-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6532,7 +6572,7 @@
       "id": "st:b16.gram.nashi-ni.without-doing/intro",
       "target_lp": "lp:gram.nashi-ni.without-doing",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6551,7 +6591,7 @@
       "id": "st:b16.gram.nashi-ni.without-doing/probe",
       "target_lp": "lp:gram.nashi-ni.without-doing",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6575,7 +6615,7 @@
       "id": "st:b16.gram.ni-kakete.over-range/delayed_1",
       "target_lp": "lp:gram.ni-kakete.over-range",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6599,7 +6639,7 @@
       "id": "st:b16.gram.ni-kakete.over-range/delayed_2",
       "target_lp": "lp:gram.ni-kakete.over-range",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6617,7 +6657,7 @@
       "id": "st:b16.gram.ni-kakete.over-range/intro",
       "target_lp": "lp:gram.ni-kakete.over-range",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6640,7 +6680,7 @@
       "id": "st:b16.gram.ni-kakete.over-range/probe",
       "target_lp": "lp:gram.ni-kakete.over-range",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6660,7 +6700,7 @@
       "id": "st:b16.gram.ni.causative-causee/delayed_1",
       "target_lp": "lp:gram.ni.causative-causee",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan"
@@ -6681,7 +6721,7 @@
       "id": "st:b16.gram.ni.causative-causee/delayed_2",
       "target_lp": "lp:gram.ni.causative-causee",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan"
@@ -6703,7 +6743,7 @@
       "id": "st:b16.gram.ni.causative-causee/intro",
       "target_lp": "lp:gram.ni.causative-causee",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan"
@@ -6723,7 +6763,7 @@
       "id": "st:b16.gram.ni.causative-causee/probe",
       "target_lp": "lp:gram.ni.causative-causee",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan-k"
@@ -6747,7 +6787,7 @@
       "id": "st:b16.gram.nuki.excluded/delayed_1",
       "target_lp": "lp:gram.nuki.excluded",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6768,7 +6808,7 @@
       "id": "st:b16.gram.nuki.excluded/delayed_2",
       "target_lp": "lp:gram.nuki.excluded",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6789,7 +6829,7 @@
       "id": "st:b16.gram.nuki.excluded/intro",
       "target_lp": "lp:gram.nuki.excluded",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6809,7 +6849,7 @@
       "id": "st:b16.gram.nuki.excluded/probe",
       "target_lp": "lp:gram.nuki.excluded",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6829,7 +6869,7 @@
       "id": "st:b16.gram.owaru.finish-doing/delayed_1",
       "target_lp": "lp:gram.owaru.finish-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6848,7 +6888,7 @@
       "id": "st:b16.gram.owaru.finish-doing/delayed_2",
       "target_lp": "lp:gram.owaru.finish-doing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6869,7 +6909,7 @@
       "id": "st:b16.gram.owaru.finish-doing/intro",
       "target_lp": "lp:gram.owaru.finish-doing",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6885,7 +6925,7 @@
       "id": "st:b16.gram.owaru.finish-doing/probe",
       "target_lp": "lp:gram.owaru.finish-doing",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6903,7 +6943,7 @@
       "id": "st:b16.gram.tabi-ni.every-time/delayed_1",
       "target_lp": "lp:gram.tabi-ni.every-time",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6921,7 +6961,7 @@
       "id": "st:b16.gram.tabi-ni.every-time/delayed_2",
       "target_lp": "lp:gram.tabi-ni.every-time",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6942,7 +6982,7 @@
       "id": "st:b16.gram.tabi-ni.every-time/intro",
       "target_lp": "lp:gram.tabi-ni.every-time",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6960,7 +7000,7 @@
       "id": "st:b16.gram.tabi-ni.every-time/probe",
       "target_lp": "lp:gram.tabi-ni.every-time",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -6981,7 +7021,7 @@
       "id": "st:b16.gram.tatoe-te-mo.even-if/delayed_1",
       "target_lp": "lp:gram.tatoe-te-mo.even-if",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7001,7 +7041,7 @@
       "id": "st:b16.gram.tatoe-te-mo.even-if/delayed_2",
       "target_lp": "lp:gram.tatoe-te-mo.even-if",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7023,7 +7063,7 @@
       "id": "st:b16.gram.tatoe-te-mo.even-if/intro",
       "target_lp": "lp:gram.tatoe-te-mo.even-if",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7044,7 +7084,7 @@
       "id": "st:b16.gram.tatoe-te-mo.even-if/probe",
       "target_lp": "lp:gram.tatoe-te-mo.even-if",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7064,7 +7104,7 @@
       "id": "st:b16.gram.to-iu-mono-de-wa-nai.not-necessarily/delayed_1",
       "target_lp": "lp:gram.to-iu-mono-de-wa-nai.not-necessarily",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7081,7 +7121,7 @@
       "id": "st:b16.gram.to-iu-mono-de-wa-nai.not-necessarily/delayed_2",
       "target_lp": "lp:gram.to-iu-mono-de-wa-nai.not-necessarily",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7100,7 +7140,7 @@
       "id": "st:b16.gram.to-iu-mono-de-wa-nai.not-necessarily/intro",
       "target_lp": "lp:gram.to-iu-mono-de-wa-nai.not-necessarily",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ii.good"
@@ -7121,7 +7161,7 @@
       "id": "st:b16.gram.to-iu-mono-de-wa-nai.not-necessarily/probe",
       "target_lp": "lp:gram.to-iu-mono-de-wa-nai.not-necessarily",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7141,7 +7181,7 @@
       "id": "st:b16.gram.to-naru-to.if-it-comes-to-that/delayed_1",
       "target_lp": "lp:gram.to-naru-to.if-it-comes-to-that",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7162,7 +7202,7 @@
       "id": "st:b16.gram.to-naru-to.if-it-comes-to-that/delayed_2",
       "target_lp": "lp:gram.to-naru-to.if-it-comes-to-that",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7184,7 +7224,7 @@
       "id": "st:b16.gram.to-naru-to.if-it-comes-to-that/intro",
       "target_lp": "lp:gram.to-naru-to.if-it-comes-to-that",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7203,7 +7243,7 @@
       "id": "st:b16.gram.to-naru-to.if-it-comes-to-that/probe",
       "target_lp": "lp:gram.to-naru-to.if-it-comes-to-that",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7224,7 +7264,7 @@
       "id": "st:b16.gram.tokoro-wo-miru-to.judging-from/delayed_1",
       "target_lp": "lp:gram.tokoro-wo-miru-to.judging-from",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7247,7 +7287,7 @@
       "id": "st:b16.gram.tokoro-wo-miru-to.judging-from/delayed_2",
       "target_lp": "lp:gram.tokoro-wo-miru-to.judging-from",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7273,7 +7313,7 @@
       "id": "st:b16.gram.tokoro-wo-miru-to.judging-from/intro",
       "target_lp": "lp:gram.tokoro-wo-miru-to.judging-from",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7298,7 +7338,7 @@
       "id": "st:b16.gram.tokoro-wo-miru-to.judging-from/probe",
       "target_lp": "lp:gram.tokoro-wo-miru-to.judging-from",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7321,7 +7361,7 @@
       "id": "st:b16.gram.wo-yogi-naku-saseru.force-into/delayed_1",
       "target_lp": "lp:gram.wo-yogi-naku-saseru.force-into",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-suru.voice"
@@ -7344,7 +7384,7 @@
       "id": "st:b16.gram.wo-yogi-naku-saseru.force-into/delayed_2",
       "target_lp": "lp:gram.wo-yogi-naku-saseru.force-into",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee",
@@ -7371,7 +7411,7 @@
       "id": "st:b16.gram.wo-yogi-naku-saseru.force-into/intro",
       "target_lp": "lp:gram.wo-yogi-naku-saseru.force-into",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-suru.voice"
@@ -7392,7 +7432,7 @@
       "id": "st:b16.gram.wo-yogi-naku-saseru.force-into/probe",
       "target_lp": "lp:gram.wo-yogi-naku-saseru.force-into",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-suru.voice"
@@ -7413,7 +7453,7 @@
       "id": "st:b16.gram.wo.intransitive-causee/delayed_1",
       "target_lp": "lp:gram.wo.intransitive-causee",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan-r"
@@ -7435,7 +7475,7 @@
       "id": "st:b16.gram.wo.intransitive-causee/delayed_2",
       "target_lp": "lp:gram.wo.intransitive-causee",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-suru.voice"
@@ -7457,7 +7497,7 @@
       "id": "st:b16.gram.wo.intransitive-causee/intro",
       "target_lp": "lp:gram.wo.intransitive-causee",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan"
@@ -7479,7 +7519,7 @@
       "id": "st:b16.gram.wo.intransitive-causee/probe",
       "target_lp": "lp:gram.wo.intransitive-causee",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.causative.godan-r"
@@ -7501,7 +7541,7 @@
       "id": "st:b16.gram.ya.among-others/delayed_1",
       "target_lp": "lp:gram.ya.among-others",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7525,7 +7565,7 @@
       "id": "st:b16.gram.ya.among-others/delayed_2",
       "target_lp": "lp:gram.ya.among-others",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7547,7 +7587,7 @@
       "id": "st:b16.gram.ya.among-others/intro",
       "target_lp": "lp:gram.ya.among-others",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7567,7 +7607,7 @@
       "id": "st:b16.gram.ya.among-others/probe",
       "target_lp": "lp:gram.ya.among-others",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7588,7 +7628,7 @@
       "id": "st:b16.gram.zukume.nothing-but/delayed_1",
       "target_lp": "lp:gram.zukume.nothing-but",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7608,7 +7648,7 @@
       "id": "st:b16.gram.zukume.nothing-but/delayed_2",
       "target_lp": "lp:gram.zukume.nothing-but",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7626,7 +7666,7 @@
       "id": "st:b16.gram.zukume.nothing-but/intro",
       "target_lp": "lp:gram.zukume.nothing-but",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7642,7 +7682,7 @@
       "id": "st:b16.gram.zukume.nothing-but/probe",
       "target_lp": "lp:gram.zukume.nothing-but",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7666,7 +7706,7 @@
       "id": "st:b16.lex.dai-ichi.foremost/delayed_1",
       "target_lp": "lp:lex.dai-ichi.foremost",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7686,7 +7726,7 @@
       "id": "st:b16.lex.dai-ichi.foremost/delayed_2",
       "target_lp": "lp:lex.dai-ichi.foremost",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7708,7 +7748,7 @@
       "id": "st:b16.lex.dai-ichi.foremost/intro",
       "target_lp": "lp:lex.dai-ichi.foremost",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7725,7 +7765,7 @@
       "id": "st:b16.lex.dai-ichi.foremost/probe",
       "target_lp": "lp:lex.dai-ichi.foremost",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7746,7 +7786,7 @@
       "id": "st:b16.lex.hou.direction/delayed_1",
       "target_lp": "lp:lex.hou.direction",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7767,7 +7807,7 @@
       "id": "st:b16.lex.hou.direction/delayed_2",
       "target_lp": "lp:lex.hou.direction",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7786,7 +7826,7 @@
       "id": "st:b16.lex.hou.direction/intro",
       "target_lp": "lp:lex.hou.direction",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7806,7 +7846,7 @@
       "id": "st:b16.lex.hou.direction/probe",
       "target_lp": "lp:lex.hou.direction",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7826,7 +7866,7 @@
       "id": "st:b16.lex.ii.good/delayed_1",
       "target_lp": "lp:lex.ii.good",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7844,7 +7884,7 @@
       "id": "st:b16.lex.ii.good/delayed_2",
       "target_lp": "lp:lex.ii.good",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7862,7 +7902,7 @@
       "id": "st:b16.lex.ii.good/intro",
       "target_lp": "lp:lex.ii.good",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7877,7 +7917,7 @@
       "id": "st:b16.lex.ii.good/probe",
       "target_lp": "lp:lex.ii.good",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7896,7 +7936,7 @@
       "id": "st:b16.lex.kekkou.fairly/delayed_1",
       "target_lp": "lp:lex.kekkou.fairly",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7917,7 +7957,7 @@
       "id": "st:b16.lex.kekkou.fairly/delayed_2",
       "target_lp": "lp:lex.kekkou.fairly",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7937,7 +7977,7 @@
       "id": "st:b16.lex.kekkou.fairly/intro",
       "target_lp": "lp:lex.kekkou.fairly",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7953,7 +7993,7 @@
       "id": "st:b16.lex.kekkou.fairly/probe",
       "target_lp": "lp:lex.kekkou.fairly",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7970,7 +8010,7 @@
       "id": "st:b16.lex.kekkou.no-thank-you/delayed_1",
       "target_lp": "lp:lex.kekkou.no-thank-you",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -7985,7 +8025,7 @@
       "id": "st:b16.lex.kekkou.no-thank-you/delayed_2",
       "target_lp": "lp:lex.kekkou.no-thank-you",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8004,7 +8044,7 @@
       "id": "st:b16.lex.kekkou.no-thank-you/intro",
       "target_lp": "lp:lex.kekkou.no-thank-you",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8019,7 +8059,7 @@
       "id": "st:b16.lex.kekkou.no-thank-you/probe",
       "target_lp": "lp:lex.kekkou.no-thank-you",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8035,7 +8075,7 @@
       "id": "st:b16.lex.nani-mo.nothing/delayed_1",
       "target_lp": "lp:lex.nani-mo.nothing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8051,7 +8091,7 @@
       "id": "st:b16.lex.nani-mo.nothing/delayed_2",
       "target_lp": "lp:lex.nani-mo.nothing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8072,7 +8112,7 @@
       "id": "st:b16.lex.nani-mo.nothing/intro",
       "target_lp": "lp:lex.nani-mo.nothing",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8087,7 +8127,7 @@
       "id": "st:b16.lex.nani-mo.nothing/probe",
       "target_lp": "lp:lex.nani-mo.nothing",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8109,7 +8149,7 @@
       "id": "st:b16.morph.causative.godan-k/delayed_1",
       "target_lp": "lp:morph.causative.godan-k",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8135,7 +8175,7 @@
       "id": "st:b16.morph.causative.godan-k/delayed_2",
       "target_lp": "lp:morph.causative.godan-k",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8158,7 +8198,7 @@
       "id": "st:b16.morph.causative.godan-k/intro",
       "target_lp": "lp:morph.causative.godan-k",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8177,7 +8217,7 @@
       "id": "st:b16.morph.causative.godan-k/probe",
       "target_lp": "lp:morph.causative.godan-k",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8199,7 +8239,7 @@
       "id": "st:b16.morph.causative.godan-m/delayed_1",
       "target_lp": "lp:morph.causative.godan-m",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8222,7 +8262,7 @@
       "id": "st:b16.morph.causative.godan-m/delayed_2",
       "target_lp": "lp:morph.causative.godan-m",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8245,7 +8285,7 @@
       "id": "st:b16.morph.causative.godan-m/intro",
       "target_lp": "lp:morph.causative.godan-m",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8267,7 +8307,7 @@
       "id": "st:b16.morph.causative.godan-m/probe",
       "target_lp": "lp:morph.causative.godan-m",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8289,7 +8329,7 @@
       "id": "st:b16.morph.causative.godan-r/delayed_1",
       "target_lp": "lp:morph.causative.godan-r",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8312,7 +8352,7 @@
       "id": "st:b16.morph.causative.godan-r/delayed_2",
       "target_lp": "lp:morph.causative.godan-r",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8336,7 +8376,7 @@
       "id": "st:b16.morph.causative.godan-r/intro",
       "target_lp": "lp:morph.causative.godan-r",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8356,7 +8396,7 @@
       "id": "st:b16.morph.causative.godan-r/probe",
       "target_lp": "lp:morph.causative.godan-r",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8379,7 +8419,7 @@
       "id": "st:b16.morph.causative.godan-t/delayed_1",
       "target_lp": "lp:morph.causative.godan-t",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8404,7 +8444,7 @@
       "id": "st:b16.morph.causative.godan-t/delayed_2",
       "target_lp": "lp:morph.causative.godan-t",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8429,7 +8469,7 @@
       "id": "st:b16.morph.causative.godan-t/intro",
       "target_lp": "lp:morph.causative.godan-t",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8451,7 +8491,7 @@
       "id": "st:b16.morph.causative.godan-t/probe",
       "target_lp": "lp:morph.causative.godan-t",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8475,7 +8515,7 @@
       "id": "st:b16.morph.causative.godan/delayed_1",
       "target_lp": "lp:morph.causative.godan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8496,7 +8536,7 @@
       "id": "st:b16.morph.causative.godan/delayed_2",
       "target_lp": "lp:morph.causative.godan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8520,7 +8560,7 @@
       "id": "st:b16.morph.causative.godan/intro",
       "target_lp": "lp:morph.causative.godan",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8535,7 +8575,7 @@
       "id": "st:b16.morph.causative.godan/probe",
       "target_lp": "lp:morph.causative.godan",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8557,7 +8597,7 @@
       "id": "st:b16.morph.causative.ichidan/delayed_1",
       "target_lp": "lp:morph.causative.ichidan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8580,7 +8620,7 @@
       "id": "st:b16.morph.causative.ichidan/delayed_2",
       "target_lp": "lp:morph.causative.ichidan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8604,7 +8644,7 @@
       "id": "st:b16.morph.causative.ichidan/intro",
       "target_lp": "lp:morph.causative.ichidan",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8626,7 +8666,7 @@
       "id": "st:b16.morph.causative.ichidan/probe",
       "target_lp": "lp:morph.causative.ichidan",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8650,7 +8690,7 @@
       "id": "st:b16.morph.irreg-kuru.voice/delayed_1",
       "target_lp": "lp:morph.irreg-kuru.voice",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8672,7 +8712,7 @@
       "id": "st:b16.morph.irreg-kuru.voice/delayed_2",
       "target_lp": "lp:morph.irreg-kuru.voice",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8698,7 +8738,7 @@
       "id": "st:b16.morph.irreg-kuru.voice/intro",
       "target_lp": "lp:morph.irreg-kuru.voice",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8714,7 +8754,7 @@
       "id": "st:b16.morph.irreg-kuru.voice/probe",
       "target_lp": "lp:morph.irreg-kuru.voice",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.wo.intransitive-causee"
@@ -8736,7 +8776,7 @@
       "id": "st:b16.morph.irreg-suru.voice/delayed_1",
       "target_lp": "lp:morph.irreg-suru.voice",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8760,7 +8800,7 @@
       "id": "st:b16.morph.irreg-suru.voice/delayed_2",
       "target_lp": "lp:morph.irreg-suru.voice",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -8778,7 +8818,7 @@
       "id": "st:b16.morph.irreg-suru.voice/intro",
       "target_lp": "lp:morph.irreg-suru.voice",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.ni.causative-causee"
@@ -8800,7 +8840,7 @@
       "id": "st:b16.morph.irreg-suru.voice/probe",
       "target_lp": "lp:morph.irreg-suru.voice",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],

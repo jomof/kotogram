@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch5",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b6",
@@ -50,9 +50,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 6,
-    "split_sources_complete": 0,
+    "split_sources_complete": 6,
     "accepted_lp_count": 30,
     "staged_lp_count": 30,
     "review_accepted_lp_count": 30,
@@ -79,7 +79,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 5 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 5). Under strict Option A, 24/25 zero-defect files are accepted (17 imported, 6 split_imported -> 30 LPs / 120 sentences, plus 1 merged_into てもかまわない resolving to data/staged/batch2/lp-graph.json lp:gram.te-mo-kamawanai.dont-mind under ruling #4 with 0 new co-staging). 1/25 file ([な-Adjective]に (adverbial form).yaml) is honestly quarantined citing review-b5-fixes (#359, lse_134): its accepted target lp:morph.na-adj.adverbial-ni sits under quarantined_file_lps in data/staged/batch3/content.json and is absent from data/staged/batch3/lp-graph.json while parent に (adverbializer).yaml owes lp:gram.ni.purpose."
+    "strict_import_note": "batch5 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=6/6)."
   },
   "exclusions": [],
   "files": [
@@ -144,9 +144,9 @@
           "lp_id": "lp:morph.na-adj.adverbial-ni",
           "pack": "batch3",
           "graph_ref": "data/staged/batch3/lp-graph.json",
-          "graph_sha256": "7c03c0882b36acb4f3598041f1969d7b52c17b09d34395cbaeba3e38d3c3f3d1",
+          "graph_sha256": "0aa4444fe1a057c0e60afa8cfd66d2e98d0fb6c79c9fc6d12ae1b83282411344",
           "content_ref": "data/staged/batch3/content.json",
-          "content_sha256": "0bb3db1c6ba55432754b45051f8513265c07dc43622106ee6ca701258732af1f",
+          "content_sha256": "904ef1c67d8dcf6c01f77e51a597e5f9c2d0666618aa7f54af1c92b1b1811463",
           "lp_canonical_sha256": "e3687499afabd8d468cd34f7294646dcf05a43636750a93e591a66e6612beb19",
           "source_content_sha256": "f891b2d53b0e981e4d82f11ab922645751ec4f7c2ffeb0cd507a0d2e57f2f1d3",
           "author_ids": [

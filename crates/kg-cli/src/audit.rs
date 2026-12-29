@@ -849,8 +849,13 @@ fn print_holdouts_text_report(manifest_path: Option<&Path>, report: &HoldoutAudi
 }
 
 fn print_staged_text_report(dir: &Path, report: &StagedAuditReport) {
+    let posture = if report.edition_id == "unratified" {
+        "unratified"
+    } else {
+        "ratified"
+    };
     println!(
-        "Kotogram Staged Packs Audit ({}) — honest unratified gate (no rubric self-certification):",
+        "Kotogram Staged Packs Audit ({}) — honest {posture} gate (no rubric self-certification):",
         report.schema
     );
     println!("  staged dir                     : {}", dir.display());

@@ -1,7 +1,7 @@
 {
  "batch": "atomic-roots-v2",
  "dispositions_ref": null,
- "edition": "unratified",
+ "edition": "v1.0.0",
  "excluded_held_lp_ids": [],
  "graph_ref": "data/staged/atomic-roots-v2/lp-graph.json",
  "id_crosswalk": [],
@@ -11,7 +11,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Daytime greeting, as opposed to the morning and evening greetings.",
    "prereqs": {
@@ -209,7 +209,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Light apology or attention-getter, as opposed to thanks or a heavy apology.",
    "prereqs": {
@@ -396,7 +396,7 @@
    "band": "N5",
    "kind": "discourse",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Polite thanks, as opposed to casual ありがとう and to past-tense thanks for a finished favour.",
    "prereqs": {
@@ -607,7 +607,7 @@
    "band": "N5",
    "kind": "lexeme_sense",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Cool or room-temperature water. Hot water has its own word.",
    "prereqs": {
@@ -932,7 +932,7 @@
    "band": "N5",
    "kind": "lexeme_sense",
    "root": true,
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "production_contrast": "Drinking, as opposed to eating.",
    "prereqs": {
@@ -1237,7 +1237,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -1533,7 +1533,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -1803,7 +1803,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -2116,7 +2116,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -2417,7 +2417,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -2681,7 +2681,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -2966,7 +2966,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -3238,7 +3238,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -3494,7 +3494,7 @@
    "kind": "lexeme_sense",
    "band": "N5",
    "band_status": "unverified_estimate",
-   "status": "staged_pending_independent_review",
+   "status": "approved",
    "rubric_points": 0,
    "root": true,
    "production_contrast": {
@@ -4141,7 +4141,7 @@
    "reason": "Q1 hold from review-atomic-roots-v2 (lse_109): bare vocative probe_atomic carries polite_desu_masu with zero desu/masu morphology and flips polarity vs p2a intro; held for human native-JP & register-taxonomy review per Principal Ruling D10. Note: p2a's 4 accepted base sentences remain staged in data/staged/p2a/."
   }
  ],
- "rubric_eligible": false,
+ "rubric_eligible": true,
  "rules": {
   "merge": "Append `sentence` to the entry's `sentences` and `contrast_near_misses` to its list of the same name. Replace nothing.",
   "role": "Each entry then has two sentences with the role `probe`. Tell them apart by id.",
@@ -4152,5 +4152,5 @@
  },
  "schema": "kotogram-staged-content/v1",
  "source_schema": "kotogram-atomic-roots-overlay/v1",
- "staging_status": "draft_staged_ai_triaged_not_ratified"
+ "staging_status": "ratified"
 }

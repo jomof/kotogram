@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch1",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b2",
@@ -70,9 +70,9 @@
     "quarantined": 0,
     "excluded_approved": 1,
     "required_import_total": 1373,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 24,
     "split_sources_total": 6,
-    "split_sources_complete": 0,
+    "split_sources_complete": 6,
     "accepted_lp_count": 31,
     "staged_lp_count": 28,
     "review_accepted_lp_count": 28,
@@ -98,7 +98,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 1 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374; required_import_total is 1373 (1374 - 1 approved redundant exclusion) so required_import_total + excluded_approved <= 1374 in kg-contracts validate_row1."
+    "strict_import_note": "batch1 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=24, split_sources_complete=6/6)."
   },
   "exclusions": [
     {
@@ -384,9 +384,9 @@
           "lp_id": "lp:morph.irreg-suru.core",
           "pack": "morph-bridge",
           "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-          "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
+          "graph_sha256": "e9e23075daaeea78d70f76218999ea5fc57fb456c0afb4fab0a9fd00fb99a0f7",
           "content_ref": "data/staged/morph-bridge/content.json",
-          "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
+          "content_sha256": "ec63a42cfb731c7ff2de1a90215dd89dbb5f479f9fcd476512a80c12901309b8",
           "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
           "author_ids": [
             "curator-morph-a",
@@ -414,9 +414,9 @@
           "lp_id": "lp:morph.irreg-kuru.core",
           "pack": "morph-bridge",
           "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-          "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
+          "graph_sha256": "e9e23075daaeea78d70f76218999ea5fc57fb456c0afb4fab0a9fd00fb99a0f7",
           "content_ref": "data/staged/morph-bridge/content.json",
-          "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
+          "content_sha256": "ec63a42cfb731c7ff2de1a90215dd89dbb5f479f9fcd476512a80c12901309b8",
           "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
           "author_ids": [
             "curator-morph-a",
@@ -1088,9 +1088,9 @@
           "lp_id": "lp:gram.wa-are.granted-there-is",
           "pack": "d22-orphans",
           "graph_ref": "data/staged/d22-orphans/lp-graph.json",
-          "graph_sha256": "955cf596bd3db9bb6128183d0bb80c7b7afd7c774367be50eaa6f44dc3303c96",
+          "graph_sha256": "69cd8fec75f7f9e8ea22a66d5f731838ee98e2713200b366f91e5a20dc98b6bd",
           "content_ref": "data/staged/d22-orphans/content.json",
-          "content_sha256": "dccea661dcc9491ffdd8f318413fd839dd45c2d7f78de02d29f6571b87c2a79f",
+          "content_sha256": "e134fefcc225e525bca5711bb63baef2d8780c57a54e6607d50b7215e8293e71",
           "lp_canonical_sha256": "3ef5cedae76578d3a62ffa57f3c532a385538427e0ae97968e65d402d74a65f2",
           "author_ids": [
             "curator-d22-orphans"

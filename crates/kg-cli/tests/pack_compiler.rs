@@ -282,7 +282,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             staged_dir.to_str().unwrap(),
             "--out",
             out_a.to_str().unwrap(),
-            "--allow-unratified",
+            "--edition-id",
+            "v1.0.0",
         ],
         &[("NO_COLOR", "1"), ("TERM", "dumb")],
     );
@@ -294,7 +295,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             staged_dir.to_str().unwrap(),
             "--out",
             out_b.to_str().unwrap(),
-            "--allow-unratified",
+            "--edition-id",
+            "v1.0.0",
         ],
         &[("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "1")],
     );
@@ -324,7 +326,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     let expected_sha = sha256_hex(&bytes_a);
     let summary: Value = serde_json::from_slice(&res_a.stdout).expect("parse summary JSON");
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(summary["edition_id"], "unratified");
+    assert_eq!(summary["edition_id"], "v1.0.0");
     assert_eq!(summary["pack_sha256"], expected_sha);
     assert_eq!(summary["pack_count"], 44);
     assert_eq!(summary["unique_lp_count"], 1100);
@@ -335,12 +337,12 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["alt_compiled_count"], 9104);
     assert_eq!(summary["alt_dropped_count"], 121);
-    assert_eq!(summary["rubric_eligible"], false);
+    assert_eq!(summary["rubric_eligible"], true);
 
     let pack_doc: Value = serde_json::from_slice(&bytes_a).expect("parse compiled pack JSON");
     assert_eq!(pack_doc["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(pack_doc["edition_id"], "unratified");
-    assert_eq!(pack_doc["rubric_eligible"], false);
+    assert_eq!(pack_doc["edition_id"], "v1.0.0");
+    assert_eq!(pack_doc["rubric_eligible"], true);
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
@@ -1542,7 +1544,6 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
 #[test]
 fn build_pack_refuses_without_allow_unratified_and_refuses_redb_and_unsafe_inputs() {
     let tmp = TempDir::new().expect("tempdir");
-    let staged_dir = repo_root().join("data/staged");
     let bt_env = [
         ("RUST_BACKTRACE", "full"),
         ("RUST_LIB_BACKTRACE", "1"),
@@ -1550,13 +1551,15 @@ fn build_pack_refuses_without_allow_unratified_and_refuses_redb_and_unsafe_input
     ];
 
     // Refuses unratified staged drafts when --allow-unratified is omitted.
+    let synth_dir = tmp.path().join("synth-staged");
+    write_minimal_staged_pack(&synth_dir, "synth", &minimal_unratified_content_pack());
     let refused_out = tmp.path().join("should-not-exist.json");
     let res_no_flag = run_kg(
         &[
             "corpus",
             "build-pack",
             "--staged-dir",
-            staged_dir.to_str().unwrap(),
+            synth_dir.to_str().unwrap(),
             "--out",
             refused_out.to_str().unwrap(),
         ],
@@ -1570,8 +1573,6 @@ fn build_pack_refuses_without_allow_unratified_and_refuses_redb_and_unsafe_input
     assert!(!refused_out.exists());
 
     // Refuses ratified --edition-id override on unratified drafts.
-    let synth_dir = tmp.path().join("synth-staged");
-    write_minimal_staged_pack(&synth_dir, "synth", &minimal_unratified_content_pack());
     let spoof_out = tmp.path().join("spoof.json");
     let res_spoof = run_kg(
         &[
@@ -3371,7 +3372,8 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
             staged_dir.to_str().unwrap(),
             "--out",
             out_path.to_str().unwrap(),
-            "--allow-unratified",
+            "--edition-id",
+            "v1.0.0",
         ],
         &[("NO_COLOR", "1")],
     );
@@ -3381,9 +3383,11 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(summary["edition_id"], "v1.0.0");
+    assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "91eae9247c3cf661a2ee125284e56ff2277655dbe659813a8eb017a1dfb58fa0"
+        "c83b4a7852e579bd2d1d47e279686e2dab9f2d21cab43ac72725fa948f51111a"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3417,7 +3421,8 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
             staged_dir.to_str().unwrap(),
             "--out",
             out_path.to_str().unwrap(),
-            "--allow-unratified",
+            "--edition-id",
+            "v1.0.0",
         ],
         &[("NO_COLOR", "1")],
     );
@@ -3427,9 +3432,11 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
+    assert_eq!(summary["edition_id"], "v1.0.0");
+    assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "c113d97bb5ad8b33d90d01844a5d4a7f109f649cefda5d32ca419200d5bfd169"
+        "bd97813af70b7460eeca804801681ff7b423a1b8d58fe0ca6f9d311604fbff63"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();

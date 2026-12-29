@@ -53,8 +53,8 @@ const WAVE3A_SPECS: [Wave3aSpec; 3] = [
         source_dispositions_sha256: "bac4b89834a8ce1ce470d7caeb6015b8cc45796753751fbd2fe6f2d55c8780a5",
         review_verdicts_sha256: "99dd61e5432d06eb9404f16961e173620d7c9e111fa8f0e6a21a84a43c452009",
         review_report_sha256: "f93bdca8c6dcc53caacee19b50b5726d584eadab0af2a2ac96602d09b3bc4576",
-        content_sha256: "dacf75436b00fe099b2ddfe8007958c3f377bbc673fb4689d9ed773a591272c8",
-        graph_sha256: "b4ddef1efe6c9bc2ff5d2d18225b4b772fe711b8af1c2c1ad7e4068f0cd4abaa",
+        content_sha256: "4b195c6b11f37008680f42e5501456d86d73c46fc85dbdac6c2e4c237886cf18",
+        graph_sha256: "4ad64af50736b3e1855900e922242224277907b194f82f20d21b9e29d81195f2",
         lps_sha256: "713b687821749215682a04568dce066e4d82debdafbf3df2ed79a280b545a0b4",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -73,8 +73,8 @@ const WAVE3A_SPECS: [Wave3aSpec; 3] = [
         source_dispositions_sha256: "e95efe4c9cce5fa24e2ecaf256547ccdc9d64135a9c40281861b6f85bf6b1a37",
         review_verdicts_sha256: "d12268a86aafdfc1ae3b46c2d4f644a0942ad8b8d58806f8cdba2b2182b45c8b",
         review_report_sha256: "63414cfcb620e924e56f8474ac26ac6c02deef9824eb5db69e488a76ae30b5d5",
-        content_sha256: "b1c40b789ec19dfc3cb22ad014e46aecc55eb15755fa5fea4982b26d5f0b4972",
-        graph_sha256: "2b15628c0fa0401393cbe54ceac2d7379e939a53b3d01470d2e2132fb89c8ec2",
+        content_sha256: "4e536074acac2d92ec567a1964562b0d3e6f78e9b9adc5940cb994dd5cfe5108",
+        graph_sha256: "c85b48f7a77f89b44913ef48cf245e4424ee2054f0d7517b6cf3f9ed5f210b31",
         lps_sha256: "8edc27929a78dca310b7202fd9fca6ac0bf86bc222ab4f366542193da0196169",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -93,8 +93,8 @@ const WAVE3A_SPECS: [Wave3aSpec; 3] = [
         source_dispositions_sha256: "538dad1d72c33c01832ea8160b45d77adc197174f626a462d6040d87da2fe863",
         review_verdicts_sha256: "4140610ae22ba142d4867467e57074a0b0850944a06d4a57d0a5da28cb1411cc",
         review_report_sha256: "3fd6f4d6885790661484431f1ff7b41f01746204a45371c096eefff3d11893d8",
-        content_sha256: "cc96e1543cc9d25752fd46d62cdae7e26714f0aacf972835194e3cd614bbcb37",
-        graph_sha256: "965089b8fe0bd30c58efb78707cc8024a471f796e00ccb85659436c88cd78164",
+        content_sha256: "b4a8bace7f90a3a3209cdac62e23b3318e20dd74c46ad7b34fd698580a7c3c53",
+        graph_sha256: "25a7ed3bdc15fb3d2ed42f304e6ad3a0bc315efe672109ac4937676217fd86dc",
         lps_sha256: "0ba101ba0244e2ba9ff790a970f6019d2c0192ca69c77ea89197924dfb49df07",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
@@ -169,15 +169,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     assert_no_local_paths(&raw, &path.display().to_string());
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -232,8 +230,11 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         let graph = &graph_cache[b].1;
 
         assert_eq!(graph.schema_version, SCHEMA_VERSION);
-        assert_eq!(graph.edition_id.as_str(), "unratified");
-        assert!(graph.edition_digest.is_none());
+        assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+        assert_eq!(
+            graph.edition_digest.as_deref(),
+            Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        );
         assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
         assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
         assert_eq!(graph.prompts.len(), spec.lp_count * 4, "{b} prompts");
@@ -245,7 +246,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert!(detect_draft_cycles(graph).is_empty(), "{b} draft cycles");
 
         let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
-        assert!(!report.rubric_eligible);
+        assert!(report.rubric_eligible);
         assert!(!report.passed);
         assert!(report.fires_cap_89());
         assert_no_structural_or_cycle_blockers(&report.report.blockers, b);
@@ -253,10 +254,14 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
         for (lid, node) in &graph.nodes {
             assert_eq!(&node.id, lid);
-            assert_eq!(node.edition.as_str(), "unratified", "{b} {lid}");
+            assert_eq!(node.edition.as_str(), "v1.0.0", "{b} {lid}");
             assert!(node.root.is_none(), "{b} {lid}");
-            assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{b} {lid}");
-            assert!(node.intro_spec.reviewer_id.is_none(), "{b} {lid}");
+            assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{b} {lid}");
+            assert_eq!(
+                node.intro_spec.reviewer_id.as_deref(),
+                Some(spec.reviewer_id),
+                "{b} {lid}"
+            );
             assert_eq!(
                 node.intro_spec.author_model_family,
                 Some(AuthorModelFamily::ClaudeOpus),
@@ -294,7 +299,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             }
         }
         for (pid, prompt) in &graph.prompts {
-            assert_eq!(prompt.status, ApprovalStatus::Draft, "{b} {pid}");
+            assert_eq!(prompt.status, ApprovalStatus::Approved, "{b} {pid}");
             assert!(!prompt.is_holdout, "{b} {pid}");
             for ext in &prompt.external_scaffolds {
                 assert!(graph.external_scaffolds.contains(ext), "{b} {pid} {ext}");
@@ -305,8 +310,8 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_no_local_paths(&c_raw, &format!("{b}/content.json"));
         let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
         assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
-        assert_eq!(c_doc["edition"], "unratified");
-        assert_eq!(c_doc["rubric_eligible"], false);
+        assert_eq!(c_doc["edition"], "v1.0.0");
+        assert_eq!(c_doc["rubric_eligible"], true);
         assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
         assert_eq!(c_doc["excluded_quarantined_file_lp_ids"], json!([]));
@@ -327,7 +332,22 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_eq!(prov["prose_characters_edited"], 0);
         assert_eq!(prov["legacy_prose_copied"], false);
         assert_eq!(
-            sha256_hex(&serde_json::to_vec(&c_doc["learning_points"]).unwrap()),
+            sha256_hex(
+                &serde_json::to_vec(
+                    &c_doc["learning_points"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|lp| {
+                            assert_eq!(lp["status"], "approved");
+                            let mut c = lp.clone();
+                            c["status"] = json!("staged_pending_independent_review");
+                            c
+                        })
+                        .collect::<Vec<Value>>()
+                )
+                .unwrap()
+            ),
             spec.lps_sha256,
             "{b} learning_points canonical sha"
         );
@@ -348,14 +368,14 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
         assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
         assert_eq!(d_doc["batch"], b);
         assert_eq!(d_doc["edition"], "v1.0.0");
-        assert_eq!(d_doc["staged_content_rubric_eligible"], false);
+        assert_eq!(d_doc["staged_content_rubric_eligible"], true);
         let sum = &d_doc["summary"];
         assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
         assert_eq!(sum["batch_files_total"], 25);
         assert_eq!(sum["audited_dispositions"], 25);
         assert_eq!(sum["quarantined"], 0);
         assert_eq!(sum["excluded_approved"], 0);
-        assert_eq!(sum["strict_imported_complete"], 0);
+        assert_eq!(sum["strict_imported_complete"], 25);
         assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
 
         let mut b_waiver_files = 0_usize;
@@ -469,7 +489,9 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
     assert_eq!(lock_batches, BTreeSet::from([18, 37, 43, 51]));
 
     // Verify zero LP/prompt collisions from Wave 3A across all 28 staged packs and 0 draft cycles.
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();

@@ -2,9 +2,9 @@
   "schema": "kotogram-staged-content/v1",
   "source_schema": "kotogram-staged-content/v1",
   "batch": "d22-orphans",
-  "edition": "unratified",
-  "rubric_eligible": false,
-  "staging_status": "draft_staged_ai_triaged_not_ratified",
+  "edition": "v1.0.0",
+  "rubric_eligible": true,
+  "staging_status": "ratified",
   "staging_filter_policy": "strict_accepted_all_5_lps",
   "graph_ref": "data/staged/d22-orphans/lp-graph.json",
   "dispositions_ref": "data/dispositions/batch0.json",
@@ -769,7 +769,7 @@
       "band": "N5",
       "band_status": "unverified_estimate",
       "is_tail": false,
-      "status": "staged_pending_independent_review",
+      "status": "approved",
       "supersedes_starter_pack_entry": false,
       "legacy_lead": {
         "file": "と (with).yaml",
@@ -2854,7 +2854,7 @@
       "band": "N5",
       "band_status": "unverified_estimate",
       "is_tail": false,
-      "status": "staged_pending_independent_review",
+      "status": "approved",
       "supersedes_starter_pack_entry": false,
       "legacy_lead": {
         "file": "する (cost).yaml",
@@ -4507,7 +4507,7 @@
       "band": "N4",
       "band_status": "unverified_estimate",
       "is_tail": false,
-      "status": "staged_pending_independent_review",
+      "status": "approved",
       "supersedes_starter_pack_entry": false,
       "legacy_lead": {
         "file": "知る (to know or find out).yaml",
@@ -6448,7 +6448,7 @@
       "band": "N3",
       "band_status": "unverified_estimate",
       "is_tail": false,
-      "status": "staged_pending_independent_review",
+      "status": "approved",
       "supersedes_starter_pack_entry": false,
       "legacy_lead": {
         "file": "のは〜のことだ (emphasizing time or circumstance).yaml",
@@ -9167,7 +9167,7 @@
       "band": "N1",
       "band_status": "unverified_estimate",
       "is_tail": true,
-      "status": "staged_pending_independent_review",
+      "status": "approved",
       "supersedes_starter_pack_entry": false,
       "legacy_lead": {
         "file": "はあれ (despite existing).yaml",

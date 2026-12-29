@@ -2,7 +2,7 @@
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch27",
   "edition": "v1.0.0",
-  "staged_content_rubric_eligible": false,
+  "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
       "curator-b27"
@@ -68,9 +68,9 @@
     "quarantined": 0,
     "excluded_approved": 0,
     "required_import_total": 1374,
-    "strict_imported_complete": 0,
+    "strict_imported_complete": 25,
     "split_sources_total": 2,
-    "split_sources_complete": 0,
+    "split_sources_complete": 2,
     "accepted_lp_count": 23,
     "staged_lp_count": 23,
     "review_accepted_lp_count": 23,
@@ -90,7 +90,7 @@
       "split_imported": 2
     },
     "counts_by_disposition_quarantined": {},
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while batch27 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Under review-b27 (lse_402, #404) 25/25 files are accepted and 0 quarantined."
+    "strict_import_note": "batch27 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=2/2)."
   },
   "exclusions": [],
   "files": [
@@ -108,9 +108,9 @@
           "lp_id": "lp:lex.itsumo.always",
           "pack": "p2b",
           "graph_ref": "data/staged/p2b/lp-graph.json",
-          "graph_sha256": "dbb2b7371606db9cf91490acac1d9e6ae93ae68b70409e12f2898e8f923af671",
+          "graph_sha256": "bfea4967fcf92376cb01ccef9dd96b3b0dc27f57192a20b31fd4c83eb4086f9a",
           "content_ref": "data/staged/p2b/content.json",
-          "content_sha256": "a0c0a3c04787a49c0da320afd9d4ec26e0c8fc95832089cbff3c954c98e9237b",
+          "content_sha256": "b812196ed43bd704035fffb095b6b073f9c40ce9a558c83e647a03f72712f3b4",
           "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
         },
         "target_sentences": [
@@ -222,9 +222,9 @@
           "lp_id": "lp:lex.kou.like-this",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -284,9 +284,9 @@
           "lp_id": "lp:lex.kochira.this-way-polite",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -306,9 +306,9 @@
           "lp_id": "lp:lex.kochira.our-side",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -366,9 +366,9 @@
           "lp_id": "lp:lex.kocchi.over-here",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -400,9 +400,9 @@
           "lp_id": "lp:lex.kono.this",
           "pack": "p2a",
           "graph_ref": "data/staged/p2a/lp-graph.json",
-          "graph_sha256": "634784b939509d977942cad189fd6f1e76488dd3aa51a9571f3c791c319418a7",
+          "graph_sha256": "269cf5833764f66488ee2a501d976d4855688e2ae5ad2f7048ed614d21f5ef46",
           "content_ref": "data/staged/p2a/content.json",
-          "content_sha256": "4d3346b149db9cf747ae4bddece8bbb27ffe546d30875e179e28f40efcee25f4",
+          "content_sha256": "3d0d4207a7505fe72720e3b3462f2518fc1153bd8717cdafe381b19ff917b1a9",
           "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
         },
         "target_sentences": [
@@ -485,9 +485,9 @@
           "lp_id": "lp:gram.mo.as-much-as",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -507,9 +507,9 @@
           "lp_id": "lp:gram.hitotsu-mo-nai.not-a-single",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -541,9 +541,9 @@
           "lp_id": "lp:morph.neg-te.nakute",
           "pack": "batch4",
           "graph_ref": "data/staged/batch4/lp-graph.json",
-          "graph_sha256": "609b49e5137eaeece81aec67bc036238498afc416dab0dbf7dc7d048bdbd4c0b",
+          "graph_sha256": "43a2798134f7305691a4c3dd3833facd8549ea5a225c92d72763ae5fb1f2d4f5",
           "content_ref": "data/staged/batch4/content.json",
-          "content_sha256": "0f22bd10be2163364ed3f24d1bcd4dd4bba18350db8e3fc6b222d36b8a1a9be1",
+          "content_sha256": "fbfcb29495bec0f5774da17021fd335b7eaf265f8b80df20877b90b65bbfbe88",
           "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
         },
         "target_sentences": [
@@ -568,9 +568,9 @@
             "lp_id": "lp:gram.nakute-wa-ikenai.have-to",
             "pack": "batch17",
             "graph_ref": "data/staged/batch17/lp-graph.json",
-            "graph_sha256": "a71c128ed17594ef0f01af0cc81c892a03d1528bd94b015f6975af82ddd8708b",
+            "graph_sha256": "d0876786b81b4392e37a90d33d1633198ebac8b94a0407939aa58c41bc993650",
             "content_ref": "data/staged/batch17/content.json",
-            "content_sha256": "5ab439883494f645b50a240c504f6e110d8dcbf57a43a3a5205784b8b9f42622",
+            "content_sha256": "c022f1a0f7e90f5c20778a07952885dc2f174b8e86cfecd8cd1d33351e4c0236",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -630,9 +630,9 @@
           "lp_id": "lp:gram.ba.if",
           "pack": "batch14",
           "graph_ref": "data/staged/batch14/lp-graph.json",
-          "graph_sha256": "6244d1059bf7d349cf48ac6c28a86c1633831291fec10861d2db20d6be2fd7c3",
+          "graph_sha256": "644986dd883277102670e2b0e8234b359f2486fb0c50b266ec880bc77c8de830",
           "content_ref": "data/staged/batch14/content.json",
-          "content_sha256": "4935f671e1f7fdf5a5fd5f341f09a5be7dfeaa2edd2e66fb87e6446cb9aa6224",
+          "content_sha256": "3ae37a89097cb850fa1c95881688fcca19fc8910d2bc5a08fbc8de575b0e1891",
           "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
         },
         "target_sentences": [
@@ -657,9 +657,9 @@
             "lp_id": "lp:morph.conditional-ba.godan",
             "pack": "batch1",
             "graph_ref": "data/staged/batch1/lp-graph.json",
-            "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
+            "graph_sha256": "fb7a6945890c58edb34ee52d64e0f14cf14a77a45b22a928832cb936f896de43",
             "content_ref": "data/staged/batch1/content.json",
-            "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
+            "content_sha256": "88eb84f08c03d7cf6cf5d2f4dc5789c5bbaf14071068beaf0980dbb538074875",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -681,9 +681,9 @@
             "lp_id": "lp:morph.conditional-ba.ichidan",
             "pack": "batch1",
             "graph_ref": "data/staged/batch1/lp-graph.json",
-            "graph_sha256": "3d8f4e795c66cf6899529532a181da595274382016c5a6d2974bffd1cab25a10",
+            "graph_sha256": "fb7a6945890c58edb34ee52d64e0f14cf14a77a45b22a928832cb936f896de43",
             "content_ref": "data/staged/batch1/content.json",
-            "content_sha256": "0895399d3e3c1fd8a99b2a4a37221a7cb466a13db2a47834f827a1f3df897f07",
+            "content_sha256": "88eb84f08c03d7cf6cf5d2f4dc5789c5bbaf14071068beaf0980dbb538074875",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -705,9 +705,9 @@
             "lp_id": "lp:morph.irreg-suru.core",
             "pack": "morph-bridge",
             "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-            "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
+            "graph_sha256": "e9e23075daaeea78d70f76218999ea5fc57fb456c0afb4fab0a9fd00fb99a0f7",
             "content_ref": "data/staged/morph-bridge/content.json",
-            "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
+            "content_sha256": "ec63a42cfb731c7ff2de1a90215dd89dbb5f479f9fcd476512a80c12901309b8",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -730,9 +730,9 @@
             "lp_id": "lp:morph.irreg-kuru.core",
             "pack": "morph-bridge",
             "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-            "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
+            "graph_sha256": "e9e23075daaeea78d70f76218999ea5fc57fb456c0afb4fab0a9fd00fb99a0f7",
             "content_ref": "data/staged/morph-bridge/content.json",
-            "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
+            "content_sha256": "ec63a42cfb731c7ff2de1a90215dd89dbb5f479f9fcd476512a80c12901309b8",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -755,9 +755,9 @@
             "lp_id": "lp:morph.i-adj.conditional-ba",
             "pack": "batch29",
             "graph_ref": "data/staged/batch29/lp-graph.json",
-            "graph_sha256": "06ada8c3a46ee736f052c1a8bfa1e84daf9cfc4ce235a4d30d4fbb7a10896de1",
+            "graph_sha256": "c002a17d98b4662ef8ad8c3227694e7166b259ea8f44c3fd786c884c12504177",
             "content_ref": "data/staged/batch29/content.json",
-            "content_sha256": "50053aa0659322467900872feb2fab830705eecda6113c176fc736a2520b1fff",
+            "content_sha256": "a452788254752c6bdf2cee6ca9b581b695593a5e140889b83b0062a70158cdca",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -779,9 +779,9 @@
             "lp_id": "lp:gram.nara.if-so",
             "pack": "batch46",
             "graph_ref": "data/staged/batch46/lp-graph.json",
-            "graph_sha256": "25e11481e6bac234fded5544d5b3deab5e9860f71f9599ab6a80274ac83155b9",
+            "graph_sha256": "00a1b8c36770cc6a437dce2756e3530fb2448676b9dfb009b6caeff7d703a050",
             "content_ref": "data/staged/batch46/content.json",
-            "content_sha256": "0a764ac403e3dc2508d063a1057cd7dfaa6d7ee3e8f720ec8e340010a0f71d7f",
+            "content_sha256": "8c42ce5d8eb125e6d9f9582f20b93ea9b18088159f3ae7c216560a74f9a39db3",
             "git_head": "7f0c220ef6bf58137da50c146952995aa74285aa"
           },
           "sentences": [
@@ -860,9 +860,9 @@
           "lp_id": "lp:gram.de-yuumei.famous-for",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -920,9 +920,9 @@
           "lp_id": "lp:gram.relative-clause.plain",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -980,9 +980,9 @@
           "lp_id": "lp:gram.koto-wa-nai.no-call-for",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1040,9 +1040,9 @@
           "lp_id": "lp:gram.dake-da.all-one-has-to-do",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1100,9 +1100,9 @@
           "lp_id": "lp:gram.mono.emphatic-noun",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1191,9 +1191,9 @@
           "lp_id": "lp:gram.you-to-suru.be-about-to",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1251,9 +1251,9 @@
           "lp_id": "lp:gram.ni-yotte.depending-on",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1311,9 +1311,9 @@
           "lp_id": "lp:gram.ni-kagitte.of-all-times",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1377,9 +1377,9 @@
           "lp_id": "lp:gram.no-uchi.out-of",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1437,9 +1437,9 @@
           "lp_id": "lp:gram.no-mo-mottomo-da.only-natural",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1497,9 +1497,9 @@
           "lp_id": "lp:gram.no-ue-dewa.in-terms-of",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1557,9 +1557,9 @@
           "lp_id": "lp:gram.no-nasa.lack-of",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1617,9 +1617,9 @@
           "lp_id": "lp:gram.yoshi.reported-formal",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1677,9 +1677,9 @@
           "lp_id": "lp:gram.ga-aimatte.combined-with",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1737,9 +1737,9 @@
           "lp_id": "lp:gram.kangaeru-ni.on-reflection",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1803,9 +1803,9 @@
           "lp_id": "lp:lex.mizukara.personally",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],
@@ -1863,9 +1863,9 @@
           "lp_id": "lp:colloc.ashimoto-ni-mo-oyobanai.nowhere-near",
           "pack": "batch27",
           "graph_ref": "data/staged/batch27/lp-graph.json",
-          "graph_sha256": "e1d046485c86062955a4dc9b31c0a30f02a1b9986edf2a89d6406cf25d7bc05f",
+          "graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
           "content_ref": "data/staged/batch27/content.json",
-          "content_sha256": "612591979bf7ab23958372ada4390474f9326f57b85902d780d3005123209874",
+          "content_sha256": "2f443abf1a336848b0ec6ed036ab13393b8f7599cc4bd76344947e2fe7327acc",
           "author_ids": [
             "curator-b27"
           ],

@@ -234,7 +234,7 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
     );
     assert_eq!(manifest.legacy_crosswalk.total_legacy_yaml_files, 1374);
     assert_eq!(manifest.legacy_crosswalk.dispositioned_files_quarantined, 0);
-    assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 0);
+    assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 849);
     assert_eq!(manifest.source_data_cards.len(), 2);
     for cid in ["ninjal-unidic", "worksapp-sudachidict"] {
         let card = manifest

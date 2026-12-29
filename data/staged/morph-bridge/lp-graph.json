@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "unratified",
-  "edition_digest": null,
+  "edition_id": "v1.0.0",
+  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:colloc.shiranai-hito.stranger",
@@ -73,7 +73,7 @@
     "lp:disc.yo.informing": {
       "id": "lp:disc.yo.informing",
       "slug": "disc.yo.informing",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "discourse",
       "band": "n5",
@@ -150,11 +150,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:disc.yo.informing",
         "content_ref": "data/staged/morph-bridge/content.json#lp:disc.yo.informing#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:disc.yo.informing/intro"
       },
       "lineage": {
@@ -168,7 +169,7 @@
     "lp:exc.aru.negative": {
       "id": "lp:exc.aru.negative",
       "slug": "exc.aru.negative",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "lexical_exception",
       "band": "n5",
@@ -258,11 +259,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:exc.aru.negative",
         "content_ref": "data/staged/morph-bridge/content.json#lp:exc.aru.negative#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:exc.aru.negative/intro"
       },
       "lineage": {
@@ -276,7 +278,7 @@
     "lp:gram.ka.question": {
       "id": "lp:gram.ka.question",
       "slug": "gram.ka.question",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -361,11 +363,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.ka.question",
         "content_ref": "data/staged/morph-bridge/content.json#lp:gram.ka.question#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:gram.ka.question/intro"
       },
       "lineage": {
@@ -379,7 +382,7 @@
     "lp:gram.ni.recipient": {
       "id": "lp:gram.ni.recipient",
       "slug": "gram.ni.recipient",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -467,11 +470,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.ni.recipient",
         "content_ref": "data/staged/morph-bridge/content.json#lp:gram.ni.recipient#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:gram.ni.recipient/intro"
       },
       "lineage": {
@@ -485,7 +489,7 @@
     "lp:lex.hanasu.speak": {
       "id": "lp:lex.hanasu.speak",
       "slug": "lex.hanasu.speak",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -555,11 +559,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.hanasu.speak",
         "content_ref": "data/staged/morph-bridge/content.json#lp:lex.hanasu.speak#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:lex.hanasu.speak/intro"
       },
       "lineage": {
@@ -573,7 +578,7 @@
     "lp:morph.i-adj.te-form": {
       "id": "lp:morph.i-adj.te-form",
       "slug": "morph.i-adj.te-form",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -667,11 +672,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.i-adj.te-form",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.i-adj.te-form#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.i-adj.te-form/intro"
       },
       "lineage": {
@@ -685,7 +691,7 @@
     "lp:morph.irreg-kuru.core": {
       "id": "lp:morph.irreg-kuru.core",
       "slug": "morph.irreg-kuru.core",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -788,11 +794,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.irreg-kuru.core",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.irreg-kuru.core#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.irreg-kuru.core/intro"
       },
       "lineage": {
@@ -806,7 +813,7 @@
     "lp:morph.irreg-suru.core": {
       "id": "lp:morph.irreg-suru.core",
       "slug": "morph.irreg-suru.core",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -894,11 +901,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.irreg-suru.core",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.irreg-suru.core#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.irreg-suru.core/intro"
       },
       "lineage": {
@@ -912,7 +920,7 @@
     "lp:morph.te-form.godan-ku": {
       "id": "lp:morph.te-form.godan-ku",
       "slug": "morph.te-form.godan-ku",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -999,11 +1007,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.te-form.godan-ku",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.te-form.godan-ku#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.te-form.godan-ku/intro"
       },
       "lineage": {
@@ -1017,7 +1026,7 @@
     "lp:morph.te-form.godan-nu-bu-mu": {
       "id": "lp:morph.te-form.godan-nu-bu-mu",
       "slug": "morph.te-form.godan-nu-bu-mu",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1106,11 +1115,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.te-form.godan-nu-bu-mu",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.te-form.godan-nu-bu-mu#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.te-form.godan-nu-bu-mu/intro"
       },
       "lineage": {
@@ -1124,7 +1134,7 @@
     "lp:morph.te-form.godan-su": {
       "id": "lp:morph.te-form.godan-su",
       "slug": "morph.te-form.godan-su",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1212,11 +1222,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.te-form.godan-su",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.te-form.godan-su#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.te-form.godan-su/intro"
       },
       "lineage": {
@@ -1230,7 +1241,7 @@
     "lp:morph.te-form.godan-u-tsu-ru": {
       "id": "lp:morph.te-form.godan-u-tsu-ru",
       "slug": "morph.te-form.godan-u-tsu-ru",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1319,11 +1330,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.te-form.godan-u-tsu-ru",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.te-form.godan-u-tsu-ru#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.te-form.godan-u-tsu-ru/intro"
       },
       "lineage": {
@@ -1337,7 +1349,7 @@
     "lp:morph.te-form.ichidan": {
       "id": "lp:morph.te-form.ichidan",
       "slug": "morph.te-form.ichidan",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1418,11 +1430,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:morph.te-form.ichidan",
         "content_ref": "data/staged/morph-bridge/content.json#lp:morph.te-form.ichidan#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-morph-a-fix (opus-5.6-high)",
+        "reviewer_id": "review-morph-a-fixes",
         "distinct_intro_prompt_id": "st:morph.te-form.ichidan/intro"
       },
       "lineage": {
@@ -1439,7 +1452,7 @@
       "id": "st:disc.yo.informing/delayed_1",
       "target_lp": "lp:disc.yo.informing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1455,7 +1468,7 @@
       "id": "st:disc.yo.informing/delayed_2",
       "target_lp": "lp:disc.yo.informing",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1471,7 +1484,7 @@
       "id": "st:disc.yo.informing/intro",
       "target_lp": "lp:disc.yo.informing",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1485,7 +1498,7 @@
       "id": "st:disc.yo.informing/probe",
       "target_lp": "lp:disc.yo.informing",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1499,7 +1512,7 @@
       "id": "st:exc.aru.negative/delayed_1",
       "target_lp": "lp:exc.aru.negative",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1515,7 +1528,7 @@
       "id": "st:exc.aru.negative/delayed_2",
       "target_lp": "lp:exc.aru.negative",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1535,7 +1548,7 @@
       "id": "st:exc.aru.negative/intro",
       "target_lp": "lp:exc.aru.negative",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1551,7 +1564,7 @@
       "id": "st:exc.aru.negative/probe",
       "target_lp": "lp:exc.aru.negative",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1568,7 +1581,7 @@
       "id": "st:gram.ka.question/delayed_1",
       "target_lp": "lp:gram.ka.question",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1586,7 +1599,7 @@
       "id": "st:gram.ka.question/delayed_2",
       "target_lp": "lp:gram.ka.question",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1601,7 +1614,7 @@
       "id": "st:gram.ka.question/intro",
       "target_lp": "lp:gram.ka.question",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1616,7 +1629,7 @@
       "id": "st:gram.ka.question/probe",
       "target_lp": "lp:gram.ka.question",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1631,7 +1644,7 @@
       "id": "st:gram.ni.recipient/delayed_1",
       "target_lp": "lp:gram.ni.recipient",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1647,7 +1660,7 @@
       "id": "st:gram.ni.recipient/delayed_2",
       "target_lp": "lp:gram.ni.recipient",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1662,7 +1675,7 @@
       "id": "st:gram.ni.recipient/intro",
       "target_lp": "lp:gram.ni.recipient",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1676,7 +1689,7 @@
       "id": "st:gram.ni.recipient/probe",
       "target_lp": "lp:gram.ni.recipient",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1692,7 +1705,7 @@
       "id": "st:lex.hanasu.speak/delayed_1",
       "target_lp": "lp:lex.hanasu.speak",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1709,7 +1722,7 @@
       "id": "st:lex.hanasu.speak/delayed_2",
       "target_lp": "lp:lex.hanasu.speak",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1724,7 +1737,7 @@
       "id": "st:lex.hanasu.speak/intro",
       "target_lp": "lp:lex.hanasu.speak",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1738,7 +1751,7 @@
       "id": "st:lex.hanasu.speak/probe",
       "target_lp": "lp:lex.hanasu.speak",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1755,7 +1768,7 @@
       "id": "st:morph.i-adj.te-form/delayed_1",
       "target_lp": "lp:morph.i-adj.te-form",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1771,7 +1784,7 @@
       "id": "st:morph.i-adj.te-form/delayed_2",
       "target_lp": "lp:morph.i-adj.te-form",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-kuru.core"
@@ -1790,7 +1803,7 @@
       "id": "st:morph.i-adj.te-form/intro",
       "target_lp": "lp:morph.i-adj.te-form",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1807,7 +1820,7 @@
       "id": "st:morph.i-adj.te-form/probe",
       "target_lp": "lp:morph.i-adj.te-form",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1825,7 +1838,7 @@
       "id": "st:morph.irreg-kuru.core/delayed_1",
       "target_lp": "lp:morph.irreg-kuru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1840,7 +1853,7 @@
       "id": "st:morph.irreg-kuru.core/delayed_2",
       "target_lp": "lp:morph.irreg-kuru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1859,7 +1872,7 @@
       "id": "st:morph.irreg-kuru.core/intro",
       "target_lp": "lp:morph.irreg-kuru.core",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1873,7 +1886,7 @@
       "id": "st:morph.irreg-kuru.core/probe",
       "target_lp": "lp:morph.irreg-kuru.core",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1889,7 +1902,7 @@
       "id": "st:morph.irreg-kuru.core/volitional",
       "target_lp": "lp:morph.irreg-kuru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1902,7 +1915,7 @@
       "id": "st:morph.irreg-suru.core/delayed_1",
       "target_lp": "lp:morph.irreg-suru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1918,7 +1931,7 @@
       "id": "st:morph.irreg-suru.core/delayed_2",
       "target_lp": "lp:morph.irreg-suru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1931,7 +1944,7 @@
       "id": "st:morph.irreg-suru.core/intro",
       "target_lp": "lp:morph.irreg-suru.core",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1944,7 +1957,7 @@
       "id": "st:morph.irreg-suru.core/probe",
       "target_lp": "lp:morph.irreg-suru.core",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1963,7 +1976,7 @@
       "id": "st:morph.irreg-suru.core/volitional",
       "target_lp": "lp:morph.irreg-suru.core",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1976,7 +1989,7 @@
       "id": "st:morph.te-form.godan-ku/delayed_1",
       "target_lp": "lp:morph.te-form.godan-ku",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1995,7 +2008,7 @@
       "id": "st:morph.te-form.godan-ku/delayed_2",
       "target_lp": "lp:morph.te-form.godan-ku",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:disc.yo.informing"
@@ -2012,7 +2025,7 @@
       "id": "st:morph.te-form.godan-ku/intro",
       "target_lp": "lp:morph.te-form.godan-ku",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2026,7 +2039,7 @@
       "id": "st:morph.te-form.godan-ku/probe",
       "target_lp": "lp:morph.te-form.godan-ku",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2043,7 +2056,7 @@
       "id": "st:morph.te-form.godan-nu-bu-mu/delayed_1",
       "target_lp": "lp:morph.te-form.godan-nu-bu-mu",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:morph.irreg-kuru.core"
@@ -2061,7 +2074,7 @@
       "id": "st:morph.te-form.godan-nu-bu-mu/delayed_2",
       "target_lp": "lp:morph.te-form.godan-nu-bu-mu",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2078,7 +2091,7 @@
       "id": "st:morph.te-form.godan-nu-bu-mu/intro",
       "target_lp": "lp:morph.te-form.godan-nu-bu-mu",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2092,7 +2105,7 @@
       "id": "st:morph.te-form.godan-nu-bu-mu/probe",
       "target_lp": "lp:morph.te-form.godan-nu-bu-mu",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2111,7 +2124,7 @@
       "id": "st:morph.te-form.godan-su/delayed_1",
       "target_lp": "lp:morph.te-form.godan-su",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hanasu.speak"
@@ -2135,7 +2148,7 @@
       "id": "st:morph.te-form.godan-su/delayed_2",
       "target_lp": "lp:morph.te-form.godan-su",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hanasu.speak"
@@ -2153,7 +2166,7 @@
       "id": "st:morph.te-form.godan-su/intro",
       "target_lp": "lp:morph.te-form.godan-su",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hanasu.speak"
@@ -2170,7 +2183,7 @@
       "id": "st:morph.te-form.godan-su/probe",
       "target_lp": "lp:morph.te-form.godan-su",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hanasu.speak"
@@ -2190,7 +2203,7 @@
       "id": "st:morph.te-form.godan-u-tsu-ru/delayed_1",
       "target_lp": "lp:morph.te-form.godan-u-tsu-ru",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2208,7 +2221,7 @@
       "id": "st:morph.te-form.godan-u-tsu-ru/delayed_2",
       "target_lp": "lp:morph.te-form.godan-u-tsu-ru",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2231,7 +2244,7 @@
       "id": "st:morph.te-form.godan-u-tsu-ru/intro",
       "target_lp": "lp:morph.te-form.godan-u-tsu-ru",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2245,7 +2258,7 @@
       "id": "st:morph.te-form.godan-u-tsu-ru/probe",
       "target_lp": "lp:morph.te-form.godan-u-tsu-ru",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2264,7 +2277,7 @@
       "id": "st:morph.te-form.ichidan/delayed_1",
       "target_lp": "lp:morph.te-form.ichidan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2283,7 +2296,7 @@
       "id": "st:morph.te-form.ichidan/delayed_2",
       "target_lp": "lp:morph.te-form.ichidan",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2304,7 +2317,7 @@
       "id": "st:morph.te-form.ichidan/intro",
       "target_lp": "lp:morph.te-form.ichidan",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2318,7 +2331,7 @@
       "id": "st:morph.te-form.ichidan/probe",
       "target_lp": "lp:morph.te-form.ichidan",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],

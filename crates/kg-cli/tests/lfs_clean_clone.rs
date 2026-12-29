@@ -329,6 +329,8 @@ fn r10_lfs_02_local_bare_repo_clean_clone_materializes_starter_snapshot_sha256_p
         "--out",
         work_corpus_db.to_str().expect("UTF-8 corpus.db path"),
         "--allow-unratified",
+        "--edition-id",
+        "unratified",
     ]);
     assert!(
         build_out.status.success(),

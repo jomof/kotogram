@@ -1,14 +1,17 @@
 //! Fail-closed, deterministic multi-pack staged LP graph auditor for `kg audit --staged-dir`.
 //!
 //! Discovers immediate subdirectories containing `lp-graph.json` in lexicographical order,
-//! validates each `kotogram-lp/v1` pack, checks zero cross-pack prompt ID collisions,
-//! tracks raw vs. unique LP IDs and cross-pack LP overlaps transparently, merges all packs
-//! (including union of `external_scaffolds` minus defined LPs), runs per-pack and merged
-//! `detect_draft_cycles`, and runs an in-memory simulated-approved strict-acyclic `audit_graph`
-//! verifying zero `UnsatisfiableAndOrCycle` and zero `AsymmetricConfusable` blockers.
+//! validates each `kotogram-lp/v1` pack (requiring uniform edition posture across all packs),
+//! checks zero cross-pack prompt ID collisions, tracks raw vs. unique LP IDs and cross-pack
+//! LP overlaps transparently, merges all packs (including union of `external_scaffolds` minus
+//! defined LPs), runs per-pack and merged `detect_draft_cycles`, and runs strict-acyclic
+//! `audit_graph` verifying zero `UnsatisfiableAndOrCycle`, `AsymmetricConfusable`, and
+//! (for ratified packs) `DisallowedScaffold` / `InvalidIntro` blockers.
 //!
-//! Always emits `rubric_eligible: false` and `edition_id: "unratified"`; never mutates files
-//! or self-certifies rubric credit.
+//! For unratified packs, emits `rubric_eligible: false` and `edition_id: "unratified"` via
+//! in-memory simulated approval. For ratified packs, requires matching `edition_id`,
+//! matching `edition_digest`, `IntroStatus::Approved` nodes, and `ApprovalStatus::Approved`
+//! prompts, and emits `rubric_eligible: report.passed && !has_symbolic`.
 
 #![forbid(unsafe_code)]
 
@@ -17,7 +20,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use kg_contracts::{hex_lower, sha256_hex};
+use kg_contracts::{hex_lower, normalize_sha256, sha256_hex, ContentDigest};
 use kg_graph::{
     audit_graph, detect_draft_cycles, ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker,
     ConfusableDirection, ConfusableRelation, DraftStructuralCycle, EditionId, EvidenceKind,
@@ -85,6 +88,8 @@ pub struct StagedAuditReport {
     pub simulated_approved_cycle_count: usize,
     pub simulated_approved_asymmetric_confusable_count: usize,
     pub simulated_approved_asymmetric_confusables: Vec<AsymmetricConfusable>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ratified_audit_blockers: Vec<String>,
     pub combined_packs_sha256: String,
 }
 
@@ -154,6 +159,13 @@ impl StagedAuditReport {
                 "{} simulated-approved asymmetric confusable(s): {}",
                 self.simulated_approved_asymmetric_confusable_count,
                 detail.join("; ")
+            ));
+        }
+        if !self.ratified_audit_blockers.is_empty() {
+            reasons.push(format!(
+                "{} ratified audit blocker(s): {}",
+                self.ratified_audit_blockers.len(),
+                self.ratified_audit_blockers.join("; ")
             ));
         }
         format!("staged audit gate failed: {}", reasons.join(" | "))
@@ -276,9 +288,32 @@ fn validate_pack_schema(pack_name: &str, graph: &LpGraph) -> Result<()> {
     }
     kg_contracts::EditionId::try_from(&graph.edition_id)
         .with_context(|| format!("invalid edition_id {:?}", graph.edition_id))?;
-    if graph.edition_id.is_ratified() {
+    let is_ratified = graph.edition_id.is_ratified();
+    if is_ratified {
+        let raw_digest = graph.edition_digest.as_deref().ok_or_else(|| {
+            anyhow::anyhow!(
+                "ratified staged pack {:?} ({:?}) is missing edition_digest",
+                pack_name,
+                graph.edition_id
+            )
+        })?;
+        ContentDigest::new(raw_digest).with_context(|| {
+            format!(
+                "ratified staged pack {:?} has invalid edition_digest {:?}",
+                pack_name, raw_digest
+            )
+        })?;
+        normalize_sha256(raw_digest).map_err(|reason| {
+            anyhow::anyhow!(
+                "ratified staged pack {:?} has invalid edition_digest {:?}: {}",
+                pack_name,
+                raw_digest,
+                reason
+            )
+        })?;
+    } else if graph.edition_digest.is_some() {
         bail!(
-            "staged pack {:?} must carry an unratified edition_id, got {:?}",
+            "unratified staged pack {:?} ({:?}) must have null edition_digest",
             pack_name,
             graph.edition_id
         );
@@ -305,6 +340,14 @@ fn validate_pack_schema(pack_name: &str, graph: &LpGraph) -> Result<()> {
                 graph.edition_id
             );
         }
+        if is_ratified && node.intro_spec.status != IntroStatus::Approved {
+            bail!(
+                "ratified staged pack {:?} LP {:?} has unapproved intro_spec.status {:?}",
+                pack_name,
+                lp_key,
+                node.intro_spec.status
+            );
+        }
         if node.slug.is_empty() || node.slug.trim() != node.slug {
             bail!(
                 "LP {:?} has empty or untrimmed slug {:?}",
@@ -325,6 +368,14 @@ fn validate_pack_schema(pack_name: &str, graph: &LpGraph) -> Result<()> {
                 "prompt key mismatch: map key {:?} != embedded id {:?}",
                 prompt_key,
                 prompt.id
+            );
+        }
+        if is_ratified && prompt.status != ApprovalStatus::Approved {
+            bail!(
+                "ratified staged pack {:?} prompt {:?} has unapproved status {:?}",
+                pack_name,
+                prompt_key,
+                prompt.status
             );
         }
         for ext in &prompt.external_scaffolds {
@@ -475,7 +526,11 @@ struct MergedPacks {
     unresolved_external_scaffolds_count: usize,
 }
 
-fn build_merged_graph(loaded: &[LoadedPack]) -> Result<MergedPacks> {
+fn build_merged_graph(
+    loaded: &[LoadedPack],
+    agreed_edition: &EditionId,
+    agreed_digest: Option<&str>,
+) -> Result<MergedPacks> {
     let fixture_origin = if loaded
         .iter()
         .all(|p| p.graph.fixture_origin == FixtureOrigin::SymbolicFixture)
@@ -484,7 +539,16 @@ fn build_merged_graph(loaded: &[LoadedPack]) -> Result<MergedPacks> {
     } else {
         FixtureOrigin::EditionContent
     };
-    let mut merged = LpGraph::new(STAGED_UNRATIFIED_EDITION, fixture_origin);
+    let is_ratified = agreed_edition.is_ratified();
+    let merged_edition = if is_ratified {
+        agreed_edition.clone()
+    } else {
+        EditionId::from(STAGED_UNRATIFIED_EDITION)
+    };
+    let mut merged = LpGraph::new(merged_edition.clone(), fixture_origin);
+    if is_ratified {
+        merged.edition_digest = agreed_digest.map(str::to_owned);
+    }
     let mut lp_packs: BTreeMap<LpId, Vec<String>> = BTreeMap::new();
     let mut prompt_packs: BTreeMap<PromptId, Vec<String>> = BTreeMap::new();
     let mut raw_scaffolds: BTreeSet<ScaffoldId> = BTreeSet::new();
@@ -504,7 +568,7 @@ fn build_merged_graph(loaded: &[LoadedPack]) -> Result<MergedPacks> {
                 merge_overlapping_node(existing, node, &pack.name);
             } else {
                 let mut normalized = node.clone();
-                normalized.edition = EditionId::from(STAGED_UNRATIFIED_EDITION);
+                normalized.edition = merged_edition.clone();
                 merged.nodes.insert(lp_id.clone(), normalized);
             }
             lp_packs
@@ -808,14 +872,171 @@ fn build_pack_override_variant(
     variant
 }
 
+fn resolve_agreed_edition(loaded: &[LoadedPack]) -> Result<(EditionId, Option<String>)> {
+    let first = loaded
+        .first()
+        .ok_or_else(|| anyhow::anyhow!("no staged packs loaded"))?;
+    let agreed_edition = first.graph.edition_id.clone();
+    let agreed_digest = first.graph.edition_digest.clone();
+    let agreed_digest_norm = agreed_digest
+        .as_deref()
+        .map(normalize_sha256)
+        .transpose()
+        .map_err(|reason| anyhow::anyhow!("invalid edition_digest: {reason}"))?;
+
+    for pack in &loaded[1..] {
+        if pack.graph.edition_id != agreed_edition {
+            bail!(
+                "staged packs disagree on edition_id: pack {:?} has {:?}, pack {:?} has {:?}",
+                first.name,
+                agreed_edition,
+                pack.name,
+                pack.graph.edition_id
+            );
+        }
+        if agreed_edition.is_ratified() {
+            let pack_digest_norm = pack
+                .graph
+                .edition_digest
+                .as_deref()
+                .map(normalize_sha256)
+                .transpose()
+                .map_err(|reason| anyhow::anyhow!("invalid edition_digest: {reason}"))?;
+            if pack_digest_norm != agreed_digest_norm || pack.graph.edition_digest != agreed_digest
+            {
+                bail!(
+                    "ratified staged packs disagree on edition_digest: pack {:?} has {:?}, pack {:?} has {:?}",
+                    first.name,
+                    agreed_digest,
+                    pack.name,
+                    pack.graph.edition_digest
+                );
+            }
+        }
+    }
+
+    Ok((agreed_edition, agreed_digest))
+}
+
+fn collect_ratified_blockers(blockers: &[Blocker], out: &mut BTreeSet<String>) {
+    for blocker in blockers {
+        match blocker {
+            Blocker::DisallowedScaffold {
+                prompt,
+                lp,
+                scaffold,
+            } => {
+                out.insert(format!(
+                    "DisallowedScaffold(prompt={prompt}, lp={lp}, scaffold={scaffold})"
+                ));
+            }
+            Blocker::InvalidIntro { lp, reason } => {
+                out.insert(format!("InvalidIntro(lp={lp}, reason={reason:?})"));
+            }
+            Blocker::MissingSupportPrompt { lp, reason } => {
+                out.insert(format!("MissingSupportPrompt(lp={lp}, reason={reason:?})"));
+            }
+            Blocker::TargetInRequiredSupport { prompt, lp } => {
+                out.insert(format!("TargetInRequiredSupport(prompt={prompt}, lp={lp})"));
+            }
+            Blocker::ScaffoldNotInRequiredSupport { prompt, scaffold } => {
+                out.insert(format!(
+                    "ScaffoldNotInRequiredSupport(prompt={prompt}, scaffold={scaffold})"
+                ));
+            }
+            Blocker::EditionMismatch {
+                lp,
+                expected,
+                found,
+            } => {
+                out.insert(format!(
+                    "EditionMismatch(lp={lp}, expected={expected}, found={found})"
+                ));
+            }
+            Blocker::KeyMismatch {
+                entity,
+                expected_key,
+                embedded_id,
+            } => {
+                out.insert(format!(
+                    "KeyMismatch(entity={entity}, expected={expected_key}, embedded={embedded_id})"
+                ));
+            }
+            Blocker::DuplicateSlug { slug, lps } => {
+                let ids: Vec<&str> = lps.iter().map(LpId::as_str).collect();
+                out.insert(format!(
+                    "DuplicateSlug(slug={slug}, lps=[{}])",
+                    ids.join(", ")
+                ));
+            }
+            Blocker::InvalidIdentifier {
+                entity,
+                field,
+                value,
+                reason,
+            } => {
+                out.insert(format!(
+                    "InvalidIdentifier(entity={entity}, field={field}, value={value}, reason={reason})"
+                ));
+            }
+            Blocker::EmptyPrereqBundle { lp, bundle_id } => {
+                out.insert(format!("EmptyPrereqBundle(lp={lp}, bundle={bundle_id})"));
+            }
+            Blocker::InvalidRootHasPrereqs { lp } => {
+                out.insert(format!("InvalidRootHasPrereqs(lp={lp})"));
+            }
+            Blocker::InvalidUtilityInterval { lp } => {
+                out.insert(format!("InvalidUtilityInterval(lp={lp})"));
+            }
+            Blocker::LineageCycle { field, members } => {
+                let ids: Vec<&str> = members.iter().map(LpId::as_str).collect();
+                out.insert(format!(
+                    "LineageCycle(field={field}, members=[{}])",
+                    ids.join(", ")
+                ));
+            }
+            Blocker::InvalidLineage { lp, reason } => {
+                out.insert(format!("InvalidLineage(lp={lp}, reason={reason:?})"));
+            }
+            Blocker::SelfReferenceLink { lp, field } => {
+                out.insert(format!("SelfReferenceLink(lp={lp}, field={field})"));
+            }
+            Blocker::InvalidLinkWeight { lp, field, target } => {
+                out.insert(format!(
+                    "InvalidLinkWeight(lp={lp}, field={field}, target={target})"
+                ));
+            }
+            Blocker::InvalidConfusable { lp, target, reason } => {
+                out.insert(format!(
+                    "InvalidConfusable(lp={lp}, target={target}, reason={reason})"
+                ));
+            }
+            Blocker::UnsatisfiableAndOrCycle { .. }
+            | Blocker::AsymmetricConfusable { .. }
+            | Blocker::MissingReference { .. }
+            | Blocker::MissingRoot { .. }
+            | Blocker::UndeclaredRoot { .. }
+            | Blocker::InvalidAtomicRootNeedsSupport { .. }
+            | Blocker::ProvidedScaffoldNeverProduced { .. }
+            | Blocker::ScaffoldOnlyTrap { .. }
+            | Blocker::BlockedByUpstream { .. }
+            | Blocker::InvalidSchemaVersion { .. }
+            | Blocker::EmptyGraph => {}
+        }
+    }
+}
+
 fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
+    let (agreed_edition, agreed_digest) = resolve_agreed_edition(loaded)?;
+    let is_ratified = agreed_edition.is_ratified();
+
     let MergedPacks {
         graph: merged,
         lp_packs,
         prompt_packs,
         raw_lp_count,
         unresolved_external_scaffolds_count,
-    } = build_merged_graph(loaded)?;
+    } = build_merged_graph(loaded, &agreed_edition, agreed_digest.as_deref())?;
 
     let mut packs = Vec::with_capacity(loaded.len());
     let mut hasher = Sha256::new();
@@ -881,8 +1102,12 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
     };
 
     let mut merged_draft_structural_cycles = detect_draft_cycles(&merged);
-    let sim_merged = build_simulated_approved_graph(&merged);
-    let sim_report = audit_graph(&sim_merged, &strict_cfg);
+    let audit_target = if is_ratified {
+        merged.clone()
+    } else {
+        build_simulated_approved_graph(&merged)
+    };
+    let sim_report = audit_graph(&audit_target, &strict_cfg);
 
     let mut sim_cycles: BTreeSet<Blocker> = sim_report
         .report
@@ -903,6 +1128,10 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
             _ => None,
         })
         .collect();
+    let mut ratified_blocker_set: BTreeSet<String> = BTreeSet::new();
+    if is_ratified {
+        collect_ratified_blockers(&sim_report.report.blockers, &mut ratified_blocker_set);
+    }
 
     // When overlapping LPs exist, also audit each overlapping pack's own node
     // definitions against the merged graph so unioning prereq bundles can never
@@ -919,12 +1148,22 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
             }
             let variant = build_pack_override_variant(&merged, pack, &duplicate_set);
             merged_draft_structural_cycles.extend(detect_draft_cycles(&variant));
-            let sim_variant = build_simulated_approved_graph(&variant);
-            let variant_report = audit_graph(&sim_variant, &strict_cfg);
-            for blocker in variant_report.report.blockers {
+            let variant_target = if is_ratified {
+                variant
+            } else {
+                build_simulated_approved_graph(&variant)
+            };
+            let variant_report = audit_graph(&variant_target, &strict_cfg);
+            for blocker in &variant_report.report.blockers {
                 if matches!(blocker, Blocker::UnsatisfiableAndOrCycle { .. }) {
-                    sim_cycles.insert(blocker);
+                    sim_cycles.insert(blocker.clone());
                 }
+            }
+            if is_ratified {
+                collect_ratified_blockers(
+                    &variant_report.report.blockers,
+                    &mut ratified_blocker_set,
+                );
             }
         }
     }
@@ -937,18 +1176,30 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         sim_asym.into_iter().collect();
     let simulated_approved_asymmetric_confusable_count =
         simulated_approved_asymmetric_confusables.len();
+    let ratified_audit_blockers: Vec<String> = ratified_blocker_set.into_iter().collect();
 
     let any_pack_draft_cycles = packs.iter().any(|p| p.draft_structural_cycles_count > 0);
     let passed = prompt_collisions.is_empty()
         && !any_pack_draft_cycles
         && merged_draft_structural_cycles.is_empty()
         && simulated_approved_cycle_count == 0
-        && simulated_approved_asymmetric_confusable_count == 0;
+        && simulated_approved_asymmetric_confusable_count == 0
+        && ratified_audit_blockers.is_empty();
+
+    let has_symbolic = merged.fixture_origin == FixtureOrigin::SymbolicFixture
+        || merged.nodes.iter().any(|(id, node)| {
+            node.fixture_origin == FixtureOrigin::SymbolicFixture || id.is_symbolic()
+        });
+    let (edition_id, rubric_eligible) = if is_ratified {
+        (agreed_edition.as_str().to_owned(), passed && !has_symbolic)
+    } else {
+        (STAGED_UNRATIFIED_EDITION.to_owned(), false)
+    };
 
     Ok(StagedAuditReport {
         schema: STAGED_AUDIT_SCHEMA.to_owned(),
-        edition_id: STAGED_UNRATIFIED_EDITION.to_owned(),
-        rubric_eligible: false,
+        edition_id,
+        rubric_eligible,
         passed,
         pack_count: packs.len(),
         packs,
@@ -966,6 +1217,7 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         simulated_approved_cycle_count,
         simulated_approved_asymmetric_confusable_count,
         simulated_approved_asymmetric_confusables,
+        ratified_audit_blockers,
         combined_packs_sha256,
     })
 }

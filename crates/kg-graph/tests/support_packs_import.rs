@@ -38,6 +38,7 @@ struct PackSpec {
     expected_nodes: usize,
     expected_prompts: usize,
     expected_roots: usize,
+    expected_unscaffolded_lps: usize,
     expected_ext_scaffolds: usize,
     expected_held_ids: &'static [&'static str],
     expected_held_texts: &'static [&'static str],
@@ -593,15 +594,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -629,8 +628,12 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
     let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION, "{pack}");
-    assert_eq!(graph.edition_id.as_str(), "unratified", "{pack}");
-    assert!(graph.edition_digest.is_none(), "{pack}");
+    assert_eq!(graph.edition_id.as_str(), "v1.0.0", "{pack}");
+    assert_eq!(
+        graph.edition_digest.as_deref(),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{pack}"
+    );
     assert_eq!(
         graph.fixture_origin,
         FixtureOrigin::EditionContent,
@@ -679,10 +682,18 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
     let mut provided_roots = 0_usize;
     for (lid, node) in &graph.nodes {
         assert_eq!(&node.id, lid, "{pack}: {lid}");
-        assert_eq!(node.edition.as_str(), "unratified", "{pack}: {lid}");
+        assert_eq!(node.edition.as_str(), "v1.0.0", "{pack}: {lid}");
         assert!(node.utility.is_valid(), "{pack}: {lid}");
-        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{pack}: {lid}");
-        assert!(node.intro_spec.reviewer_id.is_none(), "{pack}: {lid}");
+        assert_eq!(
+            node.intro_spec.status,
+            IntroStatus::Approved,
+            "{pack}: {lid}"
+        );
+        assert_eq!(
+            node.intro_spec.reviewer_id.as_deref(),
+            Some(spec.reviewer_id),
+            "{pack}: {lid}"
+        );
         assert_eq!(
             node.intro_spec.author_model_family,
             Some(AuthorModelFamily::ClaudeOpus),
@@ -714,15 +725,15 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
             provided_roots += 1;
         }
         let contract_ref = node
-            .to_contract_ref(graph.fixture_origin, None)
+            .to_contract_ref(graph.fixture_origin, graph.edition_digest.as_deref())
             .expect("valid contract ref");
-        assert!(!contract_ref.rubric_points_eligible, "{pack}: {lid}");
+        assert!(contract_ref.rubric_points_eligible, "{pack}: {lid}");
     }
     assert_eq!(provided_roots, spec.expected_roots, "{pack}");
 
     for (pid, prompt) in &graph.prompts {
         assert_eq!(&prompt.id, pid, "{pack}: {pid}");
-        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pack}: {pid}");
+        assert_eq!(prompt.status, ApprovalStatus::Approved, "{pack}: {pid}");
         assert!(!prompt.is_holdout, "{pack}: {pid}");
         assert!(graph.nodes.contains_key(&prompt.target_lp), "{pack}: {pid}");
         for ext in &prompt.external_scaffolds {
@@ -735,14 +746,17 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
 
     let report = audit_graph_file(&graph_path, &AuditConfig::default())
         .unwrap_or_else(|e| panic!("audit_graph_file failed for {pack}: {e}"));
-    assert!(!report.rubric_eligible, "{pack}");
+    assert!(report.rubric_eligible, "{pack}");
     assert!(!report.passed, "{pack}");
     assert!(report.fires_cap_89(), "{pack}");
     assert_eq!(
         report.report.summary.total_lps, spec.expected_nodes,
         "{pack}"
     );
-    assert_eq!(report.report.summary.unscaffolded_lps, 0, "{pack}");
+    assert_eq!(
+        report.report.summary.unscaffolded_lps, spec.expected_unscaffolded_lps,
+        "{pack}"
+    );
     assert_no_structural_or_cycle_blockers(&report.report.blockers, pack);
 
     let content_raw = fs::read_to_string(root.join(format!("data/staged/{pack}/content.json")))
@@ -766,8 +780,9 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1", "{pack}");
     assert_eq!(doc["source_schema"], spec.source_schema, "{pack}");
     assert_eq!(doc["batch"], pack, "{pack}");
-    assert_eq!(doc["edition"], "unratified", "{pack}");
-    assert_eq!(doc["rubric_eligible"], false, "{pack}");
+    assert_eq!(doc["edition"], "v1.0.0", "{pack}");
+    assert_eq!(doc["rubric_eligible"], true, "{pack}");
+    assert_eq!(doc["staging_status"], "ratified", "{pack}");
     assert_eq!(
         doc["graph_ref"],
         format!("data/staged/{pack}/lp-graph.json"),
@@ -828,8 +843,19 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
         spec.expected_rules_sha256,
         "{pack} rules sha"
     );
+    let restored_lps: Vec<Value> = doc["learning_points"]
+        .as_array()
+        .expect("learning_points array")
+        .iter()
+        .map(|lp| {
+            assert_eq!(lp["status"], "approved", "{pack}");
+            let mut copy = lp.clone();
+            copy["status"] = json!("staged_pending_independent_review");
+            copy
+        })
+        .collect();
     assert_eq!(
-        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("ser lps")),
+        sha256_hex(&serde_json::to_vec(&restored_lps).expect("ser lps")),
         spec.expected_lps_sha256,
         "{pack} learning_points sha"
     );
@@ -848,7 +874,7 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
         .as_array()
         .expect("learning_points array");
     assert_eq!(lps.len(), spec.pins.len(), "{pack}");
-    let (total_strings, total_chars) = count_strings_and_chars(&doc["learning_points"]);
+    let (total_strings, total_chars) = count_strings_and_chars(&Value::Array(restored_lps.clone()));
     assert_eq!(
         total_strings, spec.expected_total_strings,
         "{pack} total strings"
@@ -857,12 +883,12 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
-    for (lp, pin) in lps.iter().zip(spec.pins) {
+    for ((lp, restored_lp), pin) in lps.iter().zip(restored_lps.iter()).zip(spec.pins) {
         let lid = lp["id"].as_str().expect("lp id");
         assert_eq!(lid, pin.id, "{pack} LP order");
         assert!(content_lp_ids.insert(LpId::from(lid)));
 
-        let actual_sha = sha256_hex(&serde_json::to_vec(lp).expect("ser lp"));
+        let actual_sha = sha256_hex(&serde_json::to_vec(restored_lp).expect("ser lp"));
         assert_eq!(
             actual_sha, pin.sha256,
             "{pack} canonical sha drift on {lid}"
@@ -875,7 +901,7 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
             "{pack} provenance sha mismatch on {lid}"
         );
 
-        let (sc, cc) = count_strings_and_chars(lp);
+        let (sc, cc) = count_strings_and_chars(restored_lp);
         assert_eq!(sc, pin.strings, "{pack} string count drift on {lid}");
         assert_eq!(cc, pin.chars, "{pack} char count drift on {lid}");
         assert_eq!(
@@ -915,6 +941,7 @@ fn starter_staged_graph_and_content_are_valid_and_verbatim() {
         expected_nodes: 20,
         expected_prompts: 80,
         expected_roots: 5,
+        expected_unscaffolded_lps: 0,
         expected_ext_scaffolds: 82,
         expected_held_ids: &[
             "lp:disc.tokoro-wo.apologetic-preface",
@@ -984,6 +1011,7 @@ fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
         expected_nodes: 19,
         expected_prompts: 76,
         expected_roots: 10,
+        expected_unscaffolded_lps: 1,
         expected_ext_scaffolds: 38,
         expected_held_ids: &["lp:lex.toru.photograph"],
         expected_held_texts: &["撮ります。"],
@@ -1012,6 +1040,7 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_nodes: 22,
         expected_prompts: 88,
         expected_roots: 0,
+        expected_unscaffolded_lps: 0,
         expected_ext_scaffolds: 52,
         expected_held_ids: &[
             "lp:lex.akeru.open-something",
@@ -1044,6 +1073,7 @@ fn p3_staged_graph_and_content_are_valid_and_verbatim() {
         expected_nodes: 12,
         expected_prompts: 48,
         expected_roots: 0,
+        expected_unscaffolded_lps: 0,
         expected_ext_scaffolds: 57,
         expected_held_ids: &[
             "lp:lex.chuushin.centre",

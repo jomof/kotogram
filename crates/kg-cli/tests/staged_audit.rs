@@ -663,13 +663,180 @@ fn rejects_cross_pack_asymmetric_confusable_and_fatal_input_errors() {
     write_pack(&ratified_dir, "pack_r", &rg);
     let ratified_out = run_audit(&["--staged-dir", ratified_dir.to_str().unwrap()]);
     assert!(!ratified_out.status.success());
-    assert!(String::from_utf8_lossy(&ratified_out.stderr).contains("unratified edition_id"));
+    assert!(String::from_utf8_lossy(&ratified_out.stderr).contains("missing edition_digest"));
 
     let orphan_out = run_audit(&[
         "--staged-report-out",
         tmp.path().join("orphan.json").to_str().unwrap(),
     ]);
     assert!(!orphan_out.status.success());
+}
+
+fn ratified_approved_node(id: &str, domain: LpDomain, band: Band, is_tail: bool) -> LpNode {
+    let mut node = draft_node(id, domain, band, is_tail);
+    node.edition = EditionId::from("v1.0.0");
+    node.fixture_origin = FixtureOrigin::EditionContent;
+    node.intro_spec = IntroSpec {
+        status: IntroStatus::Approved,
+        intro_id: Some(format!("intro:{id}")),
+        content_ref: Some(format!("data/staged/ratified/content.json#{id}#intro")),
+        author_model_family: Some(kg_graph::AuthorModelFamily::ClaudeOpus),
+        author_id: Some("curator-rat".to_owned()),
+        reviewer_id: Some("review-rat".to_owned()),
+        distinct_intro_prompt_id: None,
+    };
+    node
+}
+
+fn add_approved_prompt(
+    graph: &mut LpGraph,
+    pid: &str,
+    target: &str,
+    req: &[&str],
+    scaff: &[&str],
+    ext: &[&str],
+) {
+    add_draft_prompt(graph, pid, target, req, scaff, ext);
+    graph.prompts.get_mut(&PromptId::from(pid)).unwrap().status = ApprovalStatus::Approved;
+}
+
+#[test]
+fn ratified_v1_staged_dir_passes_and_rejects_mixed_or_invalid_cases() {
+    const DIGEST: &str = "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf";
+    let tmp = TempDir::new().unwrap();
+
+    // 1. Clean ratified multi-pack fixture passes with edition_id="v1.0.0" and rubric_eligible=true.
+    let ok_dir = tmp.path().join("ratified_ok");
+    let mut pa = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pa.edition_digest = Some(DIGEST.to_owned());
+    let mut r0 = ratified_approved_node("lp:gram.rat.root0", LpDomain::Grammar, Band::N5, false);
+    r0.root = Some(RootKind::AtomicUtterance);
+    r0.allow_as_temp_scaffold = true;
+    pa.nodes.insert(r0.id.clone(), r0);
+    add_approved_prompt(
+        &mut pa,
+        "st:rat.root0/probe",
+        "lp:gram.rat.root0",
+        &[],
+        &[],
+        &[],
+    );
+
+    let mut pb = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb.edition_digest = Some(DIGEST.to_owned());
+    let mut n1 = ratified_approved_node("lp:lex.rat.word1", LpDomain::Vocab, Band::N5, false);
+    n1.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    pb.nodes.insert(n1.id.clone(), n1);
+    add_approved_prompt(
+        &mut pb,
+        "st:rat.word1/probe",
+        "lp:lex.rat.word1",
+        &["lp:gram.rat.root0"],
+        &[],
+        &[],
+    );
+
+    write_pack(&ok_dir, "pack_a", &pa);
+    write_pack(&ok_dir, "pack_b", &pb);
+    let ok_out = run_audit(&["--staged-dir", ok_dir.to_str().unwrap(), "--format", "json"]);
+    assert!(
+        ok_out.status.success(),
+        "ratified clean staged dir failed: {}",
+        String::from_utf8_lossy(&ok_out.stderr)
+    );
+    let ok_doc: Value = serde_json::from_slice(&ok_out.stdout).unwrap();
+    assert_eq!(ok_doc["edition_id"], "v1.0.0");
+    assert_eq!(ok_doc["rubric_eligible"], true);
+    assert_eq!(ok_doc["passed"], true);
+    assert!(ok_doc.get("ratified_audit_blockers").is_none());
+
+    // 2. Mixed ratified + unratified fails closed.
+    let mixed_dir = tmp.path().join("mixed");
+    write_pack(&mixed_dir, "pack_a", &pa);
+    let mut pu = LpGraph::new(UNRATIFIED_ED, FixtureOrigin::EditionContent);
+    let mut ru = draft_node("lp:gram.unrat.r", LpDomain::Grammar, Band::N5, false);
+    ru.root = Some(RootKind::AtomicUtterance);
+    pu.nodes.insert(ru.id.clone(), ru);
+    add_draft_prompt(
+        &mut pu,
+        "st:unrat.r/probe",
+        "lp:gram.unrat.r",
+        &[],
+        &[],
+        &[],
+    );
+    write_pack(&mixed_dir, "pack_u", &pu);
+    let mixed_out = run_audit(&["--staged-dir", mixed_dir.to_str().unwrap()]);
+    assert!(!mixed_out.status.success());
+    assert!(String::from_utf8_lossy(&mixed_out.stderr).contains("disagree on edition_id"));
+
+    // 3. Disagreeing edition_digest fails closed.
+    let dig_dir = tmp.path().join("bad_digest");
+    write_pack(&dig_dir, "pack_a", &pa);
+    let mut pb_dig = pb.clone();
+    pb_dig.edition_digest = Some(format!("sha256:{}", "a".repeat(64)));
+    write_pack(&dig_dir, "pack_b", &pb_dig);
+    let dig_out = run_audit(&["--staged-dir", dig_dir.to_str().unwrap()]);
+    assert!(!dig_out.status.success());
+    assert!(String::from_utf8_lossy(&dig_out.stderr).contains("disagree on edition_digest"));
+
+    // 4. Draft node inside ratified pack fails closed.
+    let draft_node_dir = tmp.path().join("draft_node");
+    write_pack(&draft_node_dir, "pack_a", &pa);
+    let mut pb_dn = pb.clone();
+    pb_dn
+        .nodes
+        .get_mut(&LpId::from("lp:lex.rat.word1"))
+        .unwrap()
+        .intro_spec
+        .status = IntroStatus::Draft;
+    write_pack(&draft_node_dir, "pack_b", &pb_dn);
+    let dn_out = run_audit(&["--staged-dir", draft_node_dir.to_str().unwrap()]);
+    assert!(!dn_out.status.success());
+    assert!(String::from_utf8_lossy(&dn_out.stderr).contains("unapproved intro_spec.status"));
+
+    // 5. Draft prompt inside ratified pack fails closed.
+    let draft_prompt_dir = tmp.path().join("draft_prompt");
+    write_pack(&draft_prompt_dir, "pack_a", &pa);
+    let mut pb_dp = pb.clone();
+    pb_dp
+        .prompts
+        .get_mut(&PromptId::from("st:rat.word1/probe"))
+        .unwrap()
+        .status = ApprovalStatus::Draft;
+    write_pack(&draft_prompt_dir, "pack_b", &pb_dp);
+    let dp_out = run_audit(&["--staged-dir", draft_prompt_dir.to_str().unwrap()]);
+    assert!(!dp_out.status.success());
+    assert!(String::from_utf8_lossy(&dp_out.stderr).contains("unapproved status"));
+
+    // 6. DisallowedScaffold inside ratified pack fails closed with rubric_eligible=false.
+    let scaff_dir = tmp.path().join("disallowed_scaff");
+    let mut pa_noscaff = pa.clone();
+    pa_noscaff
+        .nodes
+        .get_mut(&LpId::from("lp:gram.rat.root0"))
+        .unwrap()
+        .allow_as_temp_scaffold = false;
+    let mut pb_scaff = pb.clone();
+    pb_scaff
+        .prompts
+        .get_mut(&PromptId::from("st:rat.word1/probe"))
+        .unwrap()
+        .scaffolded_support
+        .insert(LpId::from("lp:gram.rat.root0"));
+    write_pack(&scaff_dir, "pack_a", &pa_noscaff);
+    write_pack(&scaff_dir, "pack_b", &pb_scaff);
+    let scaff_out = run_audit(&[
+        "--staged-dir",
+        scaff_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!scaff_out.status.success());
+    assert!(String::from_utf8_lossy(&scaff_out.stderr).contains("DisallowedScaffold"));
+    let scaff_doc: Value = serde_json::from_slice(&scaff_out.stdout).unwrap();
+    assert_eq!(scaff_doc["passed"], false);
+    assert_eq!(scaff_doc["rubric_eligible"], false);
 }
 
 #[test]
@@ -696,8 +863,8 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
 
     let doc: Value = serde_json::from_slice(&json_out.stdout).expect("parse data/staged JSON");
     assert_eq!(doc["schema"], "kotogram-staged-audit/v1");
-    assert_eq!(doc["edition_id"], "unratified");
-    assert_eq!(doc["rubric_eligible"], false);
+    assert_eq!(doc["edition_id"], "v1.0.0");
+    assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["passed"], true);
 
     let pack_count = doc["pack_count"].as_u64().expect("pack_count u64");
@@ -781,5 +948,5 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
     let stdout = String::from_utf8(text_out.stdout).expect("UTF-8 stdout");
     assert!(stdout.contains("kotogram-staged-audit/v1"));
     assert!(stdout.contains("passed                         : true"));
-    assert!(stdout.contains("rubric_eligible                : false"));
+    assert!(stdout.contains("rubric_eligible                : true"));
 }

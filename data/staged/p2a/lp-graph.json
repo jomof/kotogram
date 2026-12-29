@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "unratified",
-  "edition_digest": null,
+  "edition_id": "v1.0.0",
+  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.sumimasen.excuse-me-sorry",
@@ -47,7 +47,7 @@
     "lp:gram.kudasai.request": {
       "id": "lp:gram.kudasai.request",
       "slug": "gram.kudasai.request",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -132,11 +132,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.kudasai.request",
         "content_ref": "data/staged/p2a/content.json#lp:gram.kudasai.request#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:gram.kudasai.request/intro"
       },
       "lineage": {
@@ -150,7 +151,7 @@
     "lp:gram.no.noun-link": {
       "id": "lp:gram.no.noun-link",
       "slug": "gram.no.noun-link",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -236,11 +237,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.no.noun-link",
         "content_ref": "data/staged/p2a/content.json#lp:gram.no.noun-link#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:gram.no.noun-link/intro"
       },
       "lineage": {
@@ -254,7 +256,7 @@
     "lp:gram.to.with": {
       "id": "lp:gram.to.with",
       "slug": "gram.to.with",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -339,11 +341,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:gram.to.with",
         "content_ref": "data/staged/p2a/content.json#lp:gram.to.with#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:gram.to.with/intro"
       },
       "lineage": {
@@ -357,7 +360,7 @@
     "lp:lex.ame.rain": {
       "id": "lp:lex.ame.rain",
       "slug": "lex.ame.rain",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -435,11 +438,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.ame.rain",
         "content_ref": "data/staged/p2a/content.json#lp:lex.ame.rain#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.ame.rain/intro"
       },
       "lineage": {
@@ -453,7 +457,7 @@
     "lp:lex.ashita.tomorrow": {
       "id": "lp:lex.ashita.tomorrow",
       "slug": "lex.ashita.tomorrow",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -531,11 +535,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.ashita.tomorrow",
         "content_ref": "data/staged/p2a/content.json#lp:lex.ashita.tomorrow#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.ashita.tomorrow/intro"
       },
       "lineage": {
@@ -549,7 +554,7 @@
     "lp:lex.furu.fall-rain": {
       "id": "lp:lex.furu.fall-rain",
       "slug": "lex.furu.fall-rain",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -626,11 +631,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.furu.fall-rain",
         "content_ref": "data/staged/p2a/content.json#lp:lex.furu.fall-rain#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.furu.fall-rain/intro"
       },
       "lineage": {
@@ -644,7 +650,7 @@
     "lp:lex.hon.book": {
       "id": "lp:lex.hon.book",
       "slug": "lex.hon.book",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -715,11 +721,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.hon.book",
         "content_ref": "data/staged/p2a/content.json#lp:lex.hon.book#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.hon.book/intro"
       },
       "lineage": {
@@ -733,7 +740,7 @@
     "lp:lex.isogashii.busy": {
       "id": "lp:lex.isogashii.busy",
       "slug": "lex.isogashii.busy",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -804,11 +811,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.isogashii.busy",
         "content_ref": "data/staged/p2a/content.json#lp:lex.isogashii.busy#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.isogashii.busy/intro"
       },
       "lineage": {
@@ -822,7 +830,7 @@
     "lp:lex.iu.say": {
       "id": "lp:lex.iu.say",
       "slug": "lex.iu.say",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -899,11 +907,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.iu.say",
         "content_ref": "data/staged/p2a/content.json#lp:lex.iu.say#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.iu.say/intro"
       },
       "lineage": {
@@ -917,7 +926,7 @@
     "lp:lex.kau.buy": {
       "id": "lp:lex.kau.buy",
       "slug": "lex.kau.buy",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -995,11 +1004,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.kau.buy",
         "content_ref": "data/staged/p2a/content.json#lp:lex.kau.buy#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.kau.buy/intro"
       },
       "lineage": {
@@ -1013,7 +1023,7 @@
     "lp:lex.kiku.ask": {
       "id": "lp:lex.kiku.ask",
       "slug": "lex.kiku.ask",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1090,11 +1100,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.kiku.ask",
         "content_ref": "data/staged/p2a/content.json#lp:lex.kiku.ask#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.kiku.ask/intro"
       },
       "lineage": {
@@ -1108,7 +1119,7 @@
     "lp:lex.kono.this": {
       "id": "lp:lex.kono.this",
       "slug": "lex.kono.this",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1193,11 +1204,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.kono.this",
         "content_ref": "data/staged/p2a/content.json#lp:lex.kono.this#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.kono.this/intro"
       },
       "lineage": {
@@ -1211,7 +1223,7 @@
     "lp:lex.miru.watch": {
       "id": "lp:lex.miru.watch",
       "slug": "lex.miru.watch",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1289,11 +1301,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.miru.watch",
         "content_ref": "data/staged/p2a/content.json#lp:lex.miru.watch#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.miru.watch/intro"
       },
       "lineage": {
@@ -1307,7 +1320,7 @@
     "lp:lex.neru.sleep": {
       "id": "lp:lex.neru.sleep",
       "slug": "lex.neru.sleep",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1385,11 +1398,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.neru.sleep",
         "content_ref": "data/staged/p2a/content.json#lp:lex.neru.sleep#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.neru.sleep/intro"
       },
       "lineage": {
@@ -1403,7 +1417,7 @@
     "lp:lex.ocha.tea": {
       "id": "lp:lex.ocha.tea",
       "slug": "lex.ocha.tea",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1481,11 +1495,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.ocha.tea",
         "content_ref": "data/staged/p2a/content.json#lp:lex.ocha.tea#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.ocha.tea/intro"
       },
       "lineage": {
@@ -1499,7 +1514,7 @@
     "lp:lex.sensei.teacher": {
       "id": "lp:lex.sensei.teacher",
       "slug": "lex.sensei.teacher",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1577,11 +1592,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.sensei",
         "content_ref": "data/staged/p2a/content.json#lp:lex.sensei.teacher#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.sensei/intro"
       },
       "lineage": {
@@ -1595,7 +1611,7 @@
     "lp:lex.tasukeru.rescue": {
       "id": "lp:lex.tasukeru.rescue",
       "slug": "lex.tasukeru.rescue",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -1672,11 +1688,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.tasukeru.rescue",
         "content_ref": "data/staged/p2a/content.json#lp:lex.tasukeru.rescue#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.tasukeru.rescue/intro"
       },
       "lineage": {
@@ -1690,7 +1707,7 @@
     "lp:lex.warau.laugh": {
       "id": "lp:lex.warau.laugh",
       "slug": "lex.warau.laugh",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -1767,11 +1784,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.warau.laugh",
         "content_ref": "data/staged/p2a/content.json#lp:lex.warau.laugh#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.warau.laugh/intro"
       },
       "lineage": {
@@ -1785,7 +1803,7 @@
     "lp:lex.yomu.read": {
       "id": "lp:lex.yomu.read",
       "slug": "lex.yomu.read",
-      "edition": "unratified",
+      "edition": "v1.0.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1856,11 +1874,12 @@
         ]
       },
       "intro_spec": {
-        "status": "draft",
+        "status": "approved",
         "intro_id": "intro:lex.yomu.read",
         "content_ref": "data/staged/p2a/content.json#lp:lex.yomu.read#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-p2a-fix (opus-5.6-high)",
+        "reviewer_id": "review-p2a-fixes",
         "distinct_intro_prompt_id": "st:lex.yomu.read/intro"
       },
       "lineage": {
@@ -1877,7 +1896,7 @@
       "id": "st:gram.kudasai.request/delayed_1",
       "target_lp": "lp:gram.kudasai.request",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1891,7 +1910,7 @@
       "id": "st:gram.kudasai.request/delayed_2",
       "target_lp": "lp:gram.kudasai.request",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -1906,7 +1925,7 @@
       "id": "st:gram.kudasai.request/intro",
       "target_lp": "lp:gram.kudasai.request",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ocha.tea"
@@ -1921,7 +1940,7 @@
       "id": "st:gram.kudasai.request/probe",
       "target_lp": "lp:gram.kudasai.request",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hon.book",
@@ -1937,7 +1956,7 @@
       "id": "st:gram.no.noun-link/delayed_1",
       "target_lp": "lp:gram.no.noun-link",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -1956,7 +1975,7 @@
       "id": "st:gram.no.noun-link/delayed_2",
       "target_lp": "lp:gram.no.noun-link",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow",
@@ -1973,7 +1992,7 @@
       "id": "st:gram.no.noun-link/intro",
       "target_lp": "lp:gram.no.noun-link",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hon.book"
@@ -1988,7 +2007,7 @@
       "id": "st:gram.no.noun-link/probe",
       "target_lp": "lp:gram.no.noun-link",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2004,7 +2023,7 @@
       "id": "st:gram.to.with/delayed_1",
       "target_lp": "lp:gram.to.with",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.neru.sleep"
@@ -2021,7 +2040,7 @@
       "id": "st:gram.to.with/delayed_2",
       "target_lp": "lp:gram.to.with",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow",
@@ -2040,7 +2059,7 @@
       "id": "st:gram.to.with/intro",
       "target_lp": "lp:gram.to.with",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2056,7 +2075,7 @@
       "id": "st:gram.to.with/probe",
       "target_lp": "lp:gram.to.with",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.miru.watch"
@@ -2072,7 +2091,7 @@
       "id": "st:lex.ame.rain/delayed_1",
       "target_lp": "lp:lex.ame.rain",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.miru.watch"
@@ -2089,7 +2108,7 @@
       "id": "st:lex.ame.rain/delayed_2",
       "target_lp": "lp:lex.ame.rain",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.no.noun-link"
@@ -2105,7 +2124,7 @@
       "id": "st:lex.ame.rain/intro",
       "target_lp": "lp:lex.ame.rain",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2116,7 +2135,7 @@
       "id": "st:lex.ame.rain/probe",
       "target_lp": "lp:lex.ame.rain",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow"
@@ -2132,7 +2151,7 @@
       "id": "st:lex.ashita.tomorrow/delayed_1",
       "target_lp": "lp:lex.ashita.tomorrow",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2146,7 +2165,7 @@
       "id": "st:lex.ashita.tomorrow/delayed_2",
       "target_lp": "lp:lex.ashita.tomorrow",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hon.book",
@@ -2164,7 +2183,7 @@
       "id": "st:lex.ashita.tomorrow/intro",
       "target_lp": "lp:lex.ashita.tomorrow",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2175,7 +2194,7 @@
       "id": "st:lex.ashita.tomorrow/probe",
       "target_lp": "lp:lex.ashita.tomorrow",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2189,7 +2208,7 @@
       "id": "st:lex.furu.fall-rain/delayed_1",
       "target_lp": "lp:lex.furu.fall-rain",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2204,7 +2223,7 @@
       "id": "st:lex.furu.fall-rain/delayed_2",
       "target_lp": "lp:lex.furu.fall-rain",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ame.rain"
@@ -2223,7 +2242,7 @@
       "id": "st:lex.furu.fall-rain/intro",
       "target_lp": "lp:lex.furu.fall-rain",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ame.rain"
@@ -2236,7 +2255,7 @@
       "id": "st:lex.furu.fall-rain/probe",
       "target_lp": "lp:lex.furu.fall-rain",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ame.rain"
@@ -2254,7 +2273,7 @@
       "id": "st:lex.hon.book/delayed_1",
       "target_lp": "lp:lex.hon.book",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2270,7 +2289,7 @@
       "id": "st:lex.hon.book/delayed_2",
       "target_lp": "lp:lex.hon.book",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.no.noun-link",
@@ -2287,7 +2306,7 @@
       "id": "st:lex.hon.book/intro",
       "target_lp": "lp:lex.hon.book",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2298,7 +2317,7 @@
       "id": "st:lex.hon.book/probe",
       "target_lp": "lp:lex.hon.book",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.yomu.read"
@@ -2311,7 +2330,7 @@
       "id": "st:lex.isogashii.busy/delayed_1",
       "target_lp": "lp:lex.isogashii.busy",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow"
@@ -2324,7 +2343,7 @@
       "id": "st:lex.isogashii.busy/delayed_2",
       "target_lp": "lp:lex.isogashii.busy",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.iu.say"
@@ -2343,7 +2362,7 @@
       "id": "st:lex.isogashii.busy/intro",
       "target_lp": "lp:lex.isogashii.busy",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2354,7 +2373,7 @@
       "id": "st:lex.isogashii.busy/probe",
       "target_lp": "lp:lex.isogashii.busy",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2370,7 +2389,7 @@
       "id": "st:lex.iu.say/delayed_1",
       "target_lp": "lp:lex.iu.say",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow",
@@ -2390,7 +2409,7 @@
       "id": "st:lex.iu.say/delayed_2",
       "target_lp": "lp:lex.iu.say",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2404,7 +2423,7 @@
       "id": "st:lex.iu.say/intro",
       "target_lp": "lp:lex.iu.say",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2420,7 +2439,7 @@
       "id": "st:lex.iu.say/probe",
       "target_lp": "lp:lex.iu.say",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2436,7 +2455,7 @@
       "id": "st:lex.kau.buy/delayed_1",
       "target_lp": "lp:lex.kau.buy",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2450,7 +2469,7 @@
       "id": "st:lex.kau.buy/delayed_2",
       "target_lp": "lp:lex.kau.buy",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ocha.tea"
@@ -2470,7 +2489,7 @@
       "id": "st:lex.kau.buy/intro",
       "target_lp": "lp:lex.kau.buy",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2481,7 +2500,7 @@
       "id": "st:lex.kau.buy/probe",
       "target_lp": "lp:lex.kau.buy",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ocha.tea"
@@ -2498,7 +2517,7 @@
       "id": "st:lex.kiku.ask/delayed_1",
       "target_lp": "lp:lex.kiku.ask",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2515,7 +2534,7 @@
       "id": "st:lex.kiku.ask/delayed_2",
       "target_lp": "lp:lex.kiku.ask",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2534,7 +2553,7 @@
       "id": "st:lex.kiku.ask/intro",
       "target_lp": "lp:lex.kiku.ask",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow"
@@ -2549,7 +2568,7 @@
       "id": "st:lex.kiku.ask/probe",
       "target_lp": "lp:lex.kiku.ask",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2560,7 +2579,7 @@
       "id": "st:lex.kono.this/delayed_1",
       "target_lp": "lp:lex.kono.this",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2579,7 +2598,7 @@
       "id": "st:lex.kono.this/delayed_2",
       "target_lp": "lp:lex.kono.this",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ocha.tea"
@@ -2598,7 +2617,7 @@
       "id": "st:lex.kono.this/intro",
       "target_lp": "lp:lex.kono.this",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hon.book"
@@ -2613,7 +2632,7 @@
       "id": "st:lex.kono.this/probe",
       "target_lp": "lp:lex.kono.this",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2627,7 +2646,7 @@
       "id": "st:lex.miru.watch/delayed_1",
       "target_lp": "lp:lex.miru.watch",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.kono.this"
@@ -2643,7 +2662,7 @@
       "id": "st:lex.miru.watch/delayed_2",
       "target_lp": "lp:lex.miru.watch",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2660,7 +2679,7 @@
       "id": "st:lex.miru.watch/intro",
       "target_lp": "lp:lex.miru.watch",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2671,7 +2690,7 @@
       "id": "st:lex.miru.watch/probe",
       "target_lp": "lp:lex.miru.watch",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2686,7 +2705,7 @@
       "id": "st:lex.neru.sleep/delayed_1",
       "target_lp": "lp:lex.neru.sleep",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2700,7 +2719,7 @@
       "id": "st:lex.neru.sleep/delayed_2",
       "target_lp": "lp:lex.neru.sleep",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.ashita.tomorrow"
@@ -2715,7 +2734,7 @@
       "id": "st:lex.neru.sleep/intro",
       "target_lp": "lp:lex.neru.sleep",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2726,7 +2745,7 @@
       "id": "st:lex.neru.sleep/probe",
       "target_lp": "lp:lex.neru.sleep",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2742,7 +2761,7 @@
       "id": "st:lex.ocha.tea/delayed_1",
       "target_lp": "lp:lex.ocha.tea",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2762,7 +2781,7 @@
       "id": "st:lex.ocha.tea/delayed_2",
       "target_lp": "lp:lex.ocha.tea",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.no.noun-link"
@@ -2779,7 +2798,7 @@
       "id": "st:lex.ocha.tea/intro",
       "target_lp": "lp:lex.ocha.tea",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2790,7 +2809,7 @@
       "id": "st:lex.ocha.tea/probe",
       "target_lp": "lp:lex.ocha.tea",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2803,7 +2822,7 @@
       "id": "st:lex.sensei/delayed_1",
       "target_lp": "lp:lex.sensei.teacher",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.no.noun-link",
@@ -2819,7 +2838,7 @@
       "id": "st:lex.sensei/delayed_2",
       "target_lp": "lp:lex.sensei.teacher",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:gram.to.with"
@@ -2835,7 +2854,7 @@
       "id": "st:lex.sensei/intro",
       "target_lp": "lp:lex.sensei.teacher",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2846,7 +2865,7 @@
       "id": "st:lex.sensei/probe",
       "target_lp": "lp:lex.sensei.teacher",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2862,7 +2881,7 @@
       "id": "st:lex.tasukeru.rescue/delayed_1",
       "target_lp": "lp:lex.tasukeru.rescue",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2877,7 +2896,7 @@
       "id": "st:lex.tasukeru.rescue/delayed_2",
       "target_lp": "lp:lex.tasukeru.rescue",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2897,7 +2916,7 @@
       "id": "st:lex.tasukeru.rescue/intro",
       "target_lp": "lp:lex.tasukeru.rescue",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2913,7 +2932,7 @@
       "id": "st:lex.tasukeru.rescue/probe",
       "target_lp": "lp:lex.tasukeru.rescue",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2929,7 +2948,7 @@
       "id": "st:lex.warau.laugh/delayed_1",
       "target_lp": "lp:lex.warau.laugh",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2945,7 +2964,7 @@
       "id": "st:lex.warau.laugh/delayed_2",
       "target_lp": "lp:lex.warau.laugh",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2963,7 +2982,7 @@
       "id": "st:lex.warau.laugh/intro",
       "target_lp": "lp:lex.warau.laugh",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"
@@ -2980,7 +2999,7 @@
       "id": "st:lex.warau.laugh/probe",
       "target_lp": "lp:lex.warau.laugh",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -2993,7 +3012,7 @@
       "id": "st:lex.yomu.read/delayed_1",
       "target_lp": "lp:lex.yomu.read",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.hon.book",
@@ -3009,7 +3028,7 @@
       "id": "st:lex.yomu.read/delayed_2",
       "target_lp": "lp:lex.yomu.read",
       "role": "delayed_review",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -3026,7 +3045,7 @@
       "id": "st:lex.yomu.read/intro",
       "target_lp": "lp:lex.yomu.read",
       "role": "intro_only",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
@@ -3037,7 +3056,7 @@
       "id": "st:lex.yomu.read/probe",
       "target_lp": "lp:lex.yomu.read",
       "role": "immediate_probe",
-      "status": "draft",
+      "status": "approved",
       "is_holdout": false,
       "required_support": [
         "lp:lex.sensei.teacher"

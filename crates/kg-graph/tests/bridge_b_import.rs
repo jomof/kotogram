@@ -250,15 +250,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -276,8 +274,11 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "unratified");
-    assert!(graph.edition_digest.is_none());
+    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(
+        graph.edition_digest.as_deref(),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+    );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 11);
     assert_eq!(graph.prompts.len(), 44);
@@ -312,11 +313,15 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     let mut actual_morph_refs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (lid, node) in &graph.nodes {
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "unratified");
+        assert_eq!(node.edition.as_str(), "v1.0.0");
         assert!(node.root.is_none(), "unexpected root on {lid}");
         assert!(node.utility.is_valid(), "{lid}");
-        assert_eq!(node.intro_spec.status, IntroStatus::Draft, "{lid}");
-        assert!(node.intro_spec.reviewer_id.is_none(), "{lid}");
+        assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
+        assert_eq!(
+            node.intro_spec.reviewer_id.as_deref(),
+            Some("review-witness-bridge-b"),
+            "{lid}"
+        );
         assert_eq!(
             node.intro_spec.author_model_family,
             Some(AuthorModelFamily::ClaudeOpus),
@@ -359,15 +364,15 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
             );
         }
         let contract_ref = node
-            .to_contract_ref(graph.fixture_origin, None)
+            .to_contract_ref(graph.fixture_origin, graph.edition_digest.as_deref())
             .expect("valid contract ref");
-        assert!(!contract_ref.rubric_points_eligible, "{lid}");
+        assert!(contract_ref.rubric_points_eligible, "{lid}");
     }
     assert_eq!(actual_morph_refs, expected_morph_refs);
 
     for (pid, prompt) in &graph.prompts {
         assert_eq!(&prompt.id, pid);
-        assert_eq!(prompt.status, ApprovalStatus::Draft, "{pid}");
+        assert_eq!(prompt.status, ApprovalStatus::Approved, "{pid}");
         assert!(!prompt.is_holdout, "{pid}");
         assert!(!prompt.scaffolds_target, "{pid}");
         assert!(graph.nodes.contains_key(&prompt.target_lp), "{pid}");
@@ -381,7 +386,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
 
     let report = audit_graph_file(&graph_path, &AuditConfig::default())
         .expect("audit_graph_file failed for bridge-b");
-    assert!(!report.rubric_eligible);
+    assert!(report.rubric_eligible);
     assert!(!report.passed);
     assert!(report.fires_cap_89());
     assert_eq!(report.report.summary.total_lps, 11);
@@ -404,12 +409,9 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-curator-support-pack/v1");
     assert_eq!(doc["batch"], "bridge-b");
-    assert_eq!(doc["edition"], "unratified");
-    assert_eq!(doc["rubric_eligible"], false);
-    assert_eq!(
-        doc["staging_status"],
-        "draft_staged_ai_triaged_not_ratified"
-    );
+    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["rubric_eligible"], true);
+    assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(doc["graph_ref"], "data/staged/bridge-b/lp-graph.json");
     assert_eq!(doc["dispositions_ref"], Value::Null);
     assert_eq!(doc["overlaps"], json!([]));
@@ -463,8 +465,19 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
         EXPECTED_RULES_SHA256
     );
     assert_eq!(count_strings_and_chars(&doc["rules"]), (16, 2007));
+    let restored_lps: Vec<Value> = doc["learning_points"]
+        .as_array()
+        .expect("learning_points array")
+        .iter()
+        .map(|lp| {
+            assert_eq!(lp["status"], "approved");
+            let mut copy = lp.clone();
+            copy["status"] = json!("staged_pending_independent_review");
+            copy
+        })
+        .collect();
     assert_eq!(
-        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("ser lps")),
+        sha256_hex(&serde_json::to_vec(&restored_lps).expect("ser lps")),
         EXPECTED_LPS_SHA256
     );
 
@@ -489,18 +502,18 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
         .expect("learning_points array");
     assert_eq!(lps.len(), BRIDGE_B_PINS.len());
     assert_eq!(
-        count_strings_and_chars(&doc["learning_points"]),
+        count_strings_and_chars(&Value::Array(restored_lps.clone())),
         (7345, 92110)
     );
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
-    for (lp, pin) in lps.iter().zip(BRIDGE_B_PINS) {
+    for ((lp, restored_lp), pin) in lps.iter().zip(restored_lps.iter()).zip(BRIDGE_B_PINS) {
         let lid = lp["id"].as_str().expect("lp id");
         assert_eq!(lid, pin.id, "LP order drift");
         assert!(content_lp_ids.insert(LpId::from(lid)));
 
-        let actual_sha = sha256_hex(&serde_json::to_vec(lp).expect("ser lp"));
+        let actual_sha = sha256_hex(&serde_json::to_vec(restored_lp).expect("ser lp"));
         assert_eq!(actual_sha, pin.sha256, "canonical sha drift on {lid}");
         assert_eq!(
             prov["per_lp_canonical_sha256"][lid].as_str(),
@@ -508,7 +521,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
             "provenance sha mismatch on {lid}"
         );
 
-        let (sc, cc) = count_strings_and_chars(lp);
+        let (sc, cc) = count_strings_and_chars(restored_lp);
         assert_eq!(sc, pin.strings, "string count drift on {lid}");
         assert_eq!(cc, pin.chars, "char count drift on {lid}");
         assert_eq!(

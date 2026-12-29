@@ -194,6 +194,20 @@ fn assert_strict_cycle_blind_and_untrusted(report: &GraphAuditReport) {
     );
 }
 
+fn assert_ratified_partial_graph_unblocked(report: &GraphAuditReport) {
+    assert_eq!(report.edition.as_str(), "v1.0.0");
+    assert!(report.rubric_eligible);
+    assert!(report.draft_structural_cycles.is_empty());
+    assert!(
+        !report
+            .report
+            .blockers
+            .iter()
+            .any(|b| matches!(b, Blocker::UnsatisfiableAndOrCycle { .. })),
+        "ratified staged graph must have 0 UnsatisfiableAndOrCycle blockers"
+    );
+}
+
 fn discover_staged_packs(staged_dir: &Path) -> Vec<String> {
     let entries = fs::read_dir(staged_dir)
         .unwrap_or_else(|e| panic!("failed to read staged dir {}: {e}", staged_dir.display()));
@@ -255,7 +269,9 @@ fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapP
         .chain(ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.iter())
         .copied()
         .collect();
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     let mut seen_overlaps = BTreeSet::new();
 
     for (pack_name, graph) in packs {
@@ -821,11 +837,11 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         let report_default = audit_graph_file(&path, &AuditConfig::default())
             .unwrap_or_else(|e| panic!("audit_graph_file({pack}) failed: {e}"));
         assert!(report_default.draft_structural_cycles.is_empty());
-        assert_strict_cycle_blind_and_untrusted(&report_default);
+        assert_ratified_partial_graph_unblocked(&report_default);
 
         let report_strict = audit_graph(&graph, &strict_cfg);
         assert!(report_strict.draft_structural_cycles.is_empty());
-        assert_strict_cycle_blind_and_untrusted(&report_strict);
+        assert_ratified_partial_graph_unblocked(&report_strict);
 
         packs.insert(pack.clone(), graph);
     }
@@ -868,7 +884,7 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         );
         let audit = audit_graph(&merged, &AuditConfig::default());
         assert!(audit.draft_structural_cycles.is_empty());
-        assert_strict_cycle_blind_and_untrusted(&audit);
+        assert_ratified_partial_graph_unblocked(&audit);
     }
 
     // Regression probe on a real partial staged pack: planting a 2-node cycle on
@@ -884,7 +900,7 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         bundle.required.insert(id_a.clone());
     }
     let planted_audit = audit_graph(&batch0, &AuditConfig::default());
-    assert_strict_cycle_blind_and_untrusted(&planted_audit);
+    assert!(!planted_audit.passed);
     assert!(
         planted_audit.draft_structural_cycles.iter().any(|c| {
             c.members == vec![id_a.clone(), id_b.clone()] && c.cycle_kind == CycleKind::Prereq
@@ -983,6 +999,14 @@ fn planted_cross_pack_batch0_batch9_draft_cycle_is_caught() {
         assert_eq!(detect_draft_cycles(&merged), expected_cycle);
         let audit = audit_graph(&merged, &AuditConfig::default());
         assert_eq!(audit.draft_structural_cycles, expected_cycle);
-        assert_strict_cycle_blind_and_untrusted(&audit);
+        assert!(!audit.passed);
+        assert!(
+            audit
+                .report
+                .blockers
+                .iter()
+                .any(|b| matches!(b, Blocker::UnsatisfiableAndOrCycle { .. })),
+            "ratified merged graph must also report planted cycle in blockers"
+        );
     }
 }

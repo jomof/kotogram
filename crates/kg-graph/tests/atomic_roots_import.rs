@@ -256,15 +256,13 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
-    let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let top = raw_val.as_object_mut().expect("top-level object");
+    let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     assert_eq!(
-        top.get("edition_digest"),
-        Some(&Value::Null),
-        "{}: edition_digest must be explicit null while unratified",
+        raw_val.get("edition_digest").and_then(Value::as_str),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
+        "{}: edition_digest must match v1.0.0",
         path.display()
     );
-    top.remove("edition_digest");
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
     assert_eq!(
         raw_val,
@@ -295,7 +293,9 @@ fn discover_staged_pack_names(staged_dir: &Path) -> Vec<String> {
 }
 
 fn merge_staged_packs(staged_dir: &Path, pack_names: &[String]) -> LpGraph {
-    let mut merged = LpGraph::new("unratified", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    merged.edition_digest =
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
     for pack in pack_names {
         let (_, graph) = load_and_roundtrip_graph(&staged_dir.join(pack).join("lp-graph.json"));
         merged
@@ -423,8 +423,11 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
 
     let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "unratified");
-    assert!(graph.edition_digest.is_none());
+    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(
+        graph.edition_digest.as_deref(),
+        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+    );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 14);
     assert_eq!(graph.prompts.len(), 14);
@@ -492,7 +495,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
             .unwrap_or_else(|| panic!("missing prompt {pid}"));
         assert_eq!(prompt.target_lp, lid);
         assert_eq!(prompt.role, PromptRole::ImmediateProbe);
-        assert_eq!(prompt.status, ApprovalStatus::Draft);
+        assert_eq!(prompt.status, ApprovalStatus::Approved);
         assert!(!prompt.is_holdout);
         assert!(prompt.required_support.is_empty());
         assert!(prompt.scaffolded_support.is_empty());
@@ -509,7 +512,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
     );
     let standalone_audit = audit_graph_file(&graph_path, &AuditConfig::default())
         .expect("audit atomic-roots-v2/lp-graph.json");
-    assert!(!standalone_audit.rubric_eligible);
+    assert!(standalone_audit.rubric_eligible);
     assert!(!standalone_audit.passed);
     assert!(standalone_audit.fires_cap_89());
     assert_eq!(standalone_audit.report.summary.total_lps, 14);
@@ -536,8 +539,9 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-atomic-roots-overlay/v1");
     assert_eq!(doc["batch"], "atomic-roots-v2");
-    assert_eq!(doc["edition"], "unratified");
-    assert_eq!(doc["rubric_eligible"], false);
+    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["rubric_eligible"], true);
+    assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(
         doc["graph_ref"],
         "data/staged/atomic-roots-v2/lp-graph.json"
@@ -570,8 +574,19 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
         sha256_hex(&serde_json::to_vec(&doc["rules"]).expect("ser rules")),
         EXPECTED_RULES_SHA256
     );
+    let restored_lps: Vec<Value> = doc["learning_points"]
+        .as_array()
+        .expect("learning_points")
+        .iter()
+        .map(|lp| {
+            assert_eq!(lp["status"], "approved");
+            let mut copy = lp.clone();
+            copy["status"] = json!("staged_pending_independent_review");
+            copy
+        })
+        .collect();
     assert_eq!(
-        sha256_hex(&serde_json::to_vec(&doc["learning_points"]).expect("ser learning_points")),
+        sha256_hex(&serde_json::to_vec(&restored_lps).expect("ser learning_points")),
         EXPECTED_LPS_SHA256
     );
 
@@ -579,7 +594,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
     assert!(!lps_str.contains(HELD_LP_ID));
     assert!(!lps_str.contains(HELD_SENTENCE_ID));
 
-    let (total_strings, total_chars) = count_strings_and_chars(&doc["learning_points"]);
+    let (total_strings, total_chars) = count_strings_and_chars(&Value::Array(restored_lps.clone()));
     assert_eq!(total_strings, EXPECTED_TOTAL_STRINGS);
     assert_eq!(total_chars, EXPECTED_TOTAL_CHARS);
 
@@ -587,7 +602,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
     assert_eq!(lps.len(), ROOT_PINS.len());
     let mut total_alts = 0usize;
     let mut total_nms = 0usize;
-    for (lp, pin) in lps.iter().zip(&ROOT_PINS) {
+    for ((lp, restored_lp), pin) in lps.iter().zip(restored_lps.iter()).zip(&ROOT_PINS) {
         assert_eq!(lp["id"].as_str(), Some(pin.id));
         assert_eq!(lp["root"], json!(true));
         let meta = &lp["atomic_root_overlay"];
@@ -598,7 +613,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
         assert_eq!(meta["is_holdout"], false);
 
         assert_eq!(
-            sha256_hex(&serde_json::to_vec(lp).expect("ser lp")),
+            sha256_hex(&serde_json::to_vec(restored_lp).expect("ser lp")),
             pin.lp_sha256,
             "zero-prose canonical hash drift on {}",
             pin.id
@@ -686,10 +701,10 @@ fn atomic_roots_v2_lifts_simulated_strict_acyclic_reachability_with_zero_cycles(
         starvation_config: None,
     };
 
-    // Honest draft reachability remains 0 before and after (never self-certifies).
-    let draft_after = audit_graph(&merged_after, &strict_cfg);
-    assert!(!draft_after.rubric_eligible);
-    assert_eq!(draft_after.report.summary.strict_unscaffolded_lps, 0);
+    // Ratified reachability on merged_after directly reaches the 14 atomic roots (+1 provided_scaffold = 15).
+    let ratified_after = audit_graph(&merged_after, &strict_cfg);
+    assert!(ratified_after.rubric_eligible);
+    assert!(ratified_after.report.summary.strict_unscaffolded_lps >= 14);
 
     // Simulated-approved strict-acyclic lift on raw merged staged graph (provided_scaffold):
     // 1 -> 15 (+14 strict unscaffolded LPs, zero scaffolds stripped).
@@ -701,7 +716,7 @@ fn atomic_roots_v2_lifts_simulated_strict_acyclic_reachability_with_zero_cycles(
         &simulate_approved_graph(&merged_after, false, false),
         &strict_cfg,
     );
-    assert!(!sim_raw_after.rubric_eligible);
+    assert!(sim_raw_after.rubric_eligible);
     assert!(
         sim_raw_after.report.summary.strict_unscaffolded_lps
             > sim_raw_before.report.summary.strict_unscaffolded_lps,
@@ -726,7 +741,7 @@ fn atomic_roots_v2_lifts_simulated_strict_acyclic_reachability_with_zero_cycles(
         &simulate_approved_graph(&merged_after, true, true),
         &strict_cfg,
     );
-    assert!(!sim_trans_after.rubric_eligible);
+    assert!(sim_trans_after.rubric_eligible);
     assert_eq!(sim_trans_before.report.summary.strict_unscaffolded_lps, 0);
     assert!(
         sim_trans_after.report.summary.strict_unscaffolded_lps >= 34,

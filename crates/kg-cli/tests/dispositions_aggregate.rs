@@ -219,11 +219,11 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert_eq!(report.quarantined, 0);
     assert_eq!(report.excluded_approved, 1);
     assert_eq!(report.required_import_total, 1373);
-    assert_eq!(report.strict_imported_complete, 0);
+    assert_eq!(report.strict_imported_complete, 849);
     assert_eq!(report.split_sources_total, 137);
-    assert_eq!(report.split_sources_complete, 0);
+    assert_eq!(report.split_sources_complete, 137);
     assert!(!report.rubric_eligible);
-    assert!(report.points_preview_note.contains("2.16/5.00"));
+    assert!(report.points_preview_note.contains("3.08/5.00"));
     assert!(report.points_preview_note.contains("NOT self-certified"));
 
     let expected_batches = [
@@ -486,12 +486,12 @@ fn aggregates_committed_batches_without_self_certification_and_scores_via_eviden
     assert!(row1.failed_checks.is_empty(), "{:?}", row1.failed_checks);
     assert_eq!(row1.numerator, Some(850));
     assert_eq!(row1.denominator, Some(LEGACY_YAML_DENOMINATOR));
-    assert_eq!(row1.strict_imported, Some(0));
+    assert_eq!(row1.strict_imported, Some(849));
     assert_eq!(row1.quarantined, Some(0));
     assert_eq!(row1.excluded_approved, Some(1));
-    assert!((row1.earned_points - 2.16).abs() < 1e-12);
-    assert!((scored.raw_total - 2.16).abs() < 1e-12);
-    assert!((scored.effective_total - 2.16).abs() < 1e-12);
+    assert!((row1.earned_points - 3.08).abs() < 1e-12);
+    assert!((scored.raw_total - 3.08).abs() < 1e-12);
+    assert!((scored.effective_total - 3.08).abs() < 1e-12);
 
     // Mutating combined.json invalidates its pinned SHA-256 and drops Row 1 to 0.0.
     let mut tampered = combined_bytes;
