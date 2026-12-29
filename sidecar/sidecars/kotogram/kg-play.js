@@ -241,7 +241,8 @@ rt {
 }
 [lang="ja"]:has(rt),
 .teach-exp:has(rt),
-.hints li:has(rt) { line-height: 2; }
+.hints li:has(rt),
+.fb:has(rt) { line-height: 2; }
 h2 .target { font-size: 1.6em; line-height: 1.4; }
 h2 .target-reading {
   color: var(--kg-text-2);
@@ -1424,6 +1425,30 @@ function extractPlacedRuby(source) {
     .filter(({ text, segments }) => typeof text === 'string' && text && segments);
 }
 
+/** Matches `nearMissHint` against a prefetched card's `near_miss_hints` + `near_miss_hints_ruby`. */
+function findNearMissHintRuby(card, nearMissHint) {
+  const hintText = typeof nearMissHint === 'string' ? nearMissHint.trim() : '';
+  if (
+    !hintText ||
+    !isPlainObject(card?.near_miss_hints) ||
+    !isPlainObject(card?.near_miss_hints_ruby)
+  ) {
+    return null;
+  }
+  for (const [slotId, bySurface] of Object.entries(card.near_miss_hints)) {
+    const rubyBySurface = card.near_miss_hints_ruby[slotId];
+    if (!isPlainObject(bySurface) || !isPlainObject(rubyBySurface)) continue;
+    for (const [surface, rawHint] of Object.entries(bySurface)) {
+      if (typeof rawHint !== 'string' || rawHint.trim() !== hintText) continue;
+      const ruby = normalizeRuby(rubyBySurface[surface]);
+      if (ruby && hasReading(ruby) && rubyText(ruby).trim() === hintText) {
+        return ruby;
+      }
+    }
+  }
+  return null;
+}
+
 /** Cuts `text` out of `segments`, or returns null when it is absent or would split a reading. */
 function sliceRuby(segments, text) {
   const from = rubyText(segments).indexOf(text);
@@ -1899,6 +1924,7 @@ export class KgPlay extends HTMLElement {
   #sofarWords = null;
   #feedbackCode = 'disconnected';
   #feedbackTextOverride = '';
+  #feedbackRubyOverride = null;
   #typed = '';
   #preservedDraft = '';
   #preservedDraftTyped = '';
@@ -2725,8 +2751,7 @@ export class KgPlay extends HTMLElement {
     this.#hintRubies = [];
     this.#results = [];
     this.#sofarWords = null;
-    this.#feedbackCode = 'disconnected';
-    this.#feedbackTextOverride = '';
+    this.#setFeedback('disconnected');
     this.#typed = '';
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
@@ -2766,6 +2791,17 @@ export class KgPlay extends HTMLElement {
     } else {
       this.#n.resume.focus();
     }
+  }
+
+  #clearFeedbackOverride() {
+    this.#feedbackTextOverride = '';
+    this.#feedbackRubyOverride = null;
+  }
+
+  #setFeedback(code, text = '', ruby = null) {
+    this.#feedbackCode = code;
+    this.#feedbackTextOverride = text;
+    this.#feedbackRubyOverride = ruby;
   }
 
   #hasPendingFinalize() {
@@ -3658,8 +3694,7 @@ export class KgPlay extends HTMLElement {
     this.#hintRubies = extractedHints.rubies;
     const partway =
       this.#placed.length > 0 || this.#collapsedPartial.replaceAll('___', '').trim() !== '';
-    this.#feedbackCode = feedbackCode === 'resumed' && !partway ? 'none' : feedbackCode;
-    this.#feedbackTextOverride = '';
+    this.#setFeedback(feedbackCode === 'resumed' && !partway ? 'none' : feedbackCode);
     this.#render();
   }
 
@@ -3748,8 +3783,7 @@ export class KgPlay extends HTMLElement {
       }
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -3830,8 +3864,7 @@ export class KgPlay extends HTMLElement {
           const flushed = await this.#flushOutboxBarrier(gen);
           if (gen !== this.#connectionGen) return;
           if (!flushed) {
-            this.#feedbackCode = 'offline';
-            this.#feedbackTextOverride = '';
+            this.#setFeedback('offline');
             this.#render();
             if (focusInput && this.#phase === 'complete') this.#n.next.focus();
             return;
@@ -3869,8 +3902,7 @@ export class KgPlay extends HTMLElement {
           } else {
             this.#teaching = null;
             this.#phase = 'complete';
-            this.#feedbackCode = 'no_content';
-            this.#feedbackTextOverride = '';
+            this.#setFeedback('no_content');
             this.#results = [];
             this.#sofarWords = null;
             this.#render();
@@ -3883,8 +3915,7 @@ export class KgPlay extends HTMLElement {
             this.#pauseOffline();
             return;
           }
-          this.#feedbackCode = 'offline';
-          this.#feedbackTextOverride = '';
+          this.#setFeedback('offline');
           this.#render();
           if (focusInput && this.#phase === 'complete') this.#n.next.focus();
         } finally {
@@ -3959,8 +3990,7 @@ export class KgPlay extends HTMLElement {
       } else {
         this.#teaching = null;
         this.#phase = 'complete';
-        this.#feedbackCode = 'no_content';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('no_content');
         this.#results = [];
         this.#sofarWords = null;
         this.#render();
@@ -3975,8 +4005,7 @@ export class KgPlay extends HTMLElement {
         this.#pauseOffline();
         return;
       }
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
       if (wasAdvancing && focusInput) {
         this.#setBusy(false);
@@ -4098,6 +4127,8 @@ export class KgPlay extends HTMLElement {
           hints_used: res.hints_used,
           score_delta: res.score_delta,
         };
+        const nearMissHintRuby = findNearMissHintRuby(card, res.near_miss_hint);
+        if (nearMissHintRuby) synthResult.near_miss_hint_ruby = nearMissHintRuby;
         const placedRuby = this.#placedRubyForCard(card, res.placed_fragments);
         if (placedRuby) synthResult.placed_fragments_ruby = placedRuby;
         if (res.completed) {
@@ -4148,8 +4179,7 @@ export class KgPlay extends HTMLElement {
       shouldFinalize = this.#applyAttemptResult(result, trimmed);
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
       this.#n.input.focus();
     } finally {
@@ -4271,16 +4301,22 @@ export class KgPlay extends HTMLElement {
       this.#typed = '';
       this.#lastRejectedInput = '';
       this.#canChallenge = false;
-      this.#feedbackTextOverride = '';
+      this.#clearFeedbackOverride();
     } else if (isReject) {
       this.#lastRejectedInput = submittedInput;
       this.#canChallenge = true;
       this.#missCount += 1;
       if (nearMissHint) {
+        const hintRuby = normalizeRuby(result.near_miss_hint_ruby);
         this.#feedbackTextOverride = nearMissHint;
+        this.#feedbackRubyOverride =
+          hintRuby && hasReading(hintRuby) && rubyText(hintRuby).trim() === nearMissHint
+            ? hintRuby
+            : null;
       } else if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
         this.#feedbackTextOverride =
           'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
+        this.#feedbackRubyOverride = null;
       } else if (code === 'register_differs' || code === 'REJECT_REGISTER_MISMATCH') {
         this.#feedbackTextOverride = registerMismatchText(
           trimmedField(result, 'expected_register') ||
@@ -4288,11 +4324,12 @@ export class KgPlay extends HTMLElement {
             this.#requiredRegister,
           trimmedField(result, 'detected_register')
         );
+        this.#feedbackRubyOverride = null;
       } else {
-        this.#feedbackTextOverride = '';
+        this.#clearFeedbackOverride();
       }
     } else {
-      this.#feedbackTextOverride = '';
+      this.#clearFeedbackOverride();
     }
 
     if (
@@ -4353,18 +4390,17 @@ export class KgPlay extends HTMLElement {
         this.#enterComplete(result, 'complete');
       } else {
         const serverCode = extractServerFeedbackCode(result);
-        this.#feedbackCode =
+        this.#setFeedback(
           serverCode && Object.prototype.hasOwnProperty.call(FEEDBACK, serverCode)
             ? serverCode
-            : 'placed';
-        this.#feedbackTextOverride = '';
+            : 'placed'
+        );
         this.#render();
         this.#n.input.focus();
       }
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
       this.#n.input.focus();
     } finally {
@@ -4395,8 +4431,7 @@ export class KgPlay extends HTMLElement {
       this.#typed = '';
       this.#startAdvance();
     }
-    this.#feedbackCode = feedbackCode;
-    this.#feedbackTextOverride = '';
+    this.#setFeedback(feedbackCode);
     this.#preservedDraft = missed ? submittedInput : '';
     this.#preservedDraftTyped = '';
     const doneCollapsed = extractCollapsedPartial(result);
@@ -4493,12 +4528,10 @@ export class KgPlay extends HTMLElement {
             this.#hintRubies = [...this.#hintRubies, null];
           }
           this.#hintsExhausted = this.#cardVocabHintsUsed >= cues.length;
-          this.#feedbackCode = 'none';
-          this.#feedbackTextOverride = '';
+          this.#setFeedback('none');
         } else {
           this.#hintsExhausted = true;
-          this.#feedbackCode = 'no_more_hints';
-          this.#feedbackTextOverride = '';
+          this.#setFeedback('no_more_hints');
         }
       } else {
         const res = this.#wasmBridge.gradeCard({
@@ -4524,12 +4557,10 @@ export class KgPlay extends HTMLElement {
           this.#hints = extracted.hints;
           this.#hintRubies = extracted.rubies;
           this.#hintsExhausted = true;
-          this.#feedbackCode = 'none';
-          this.#feedbackTextOverride = '';
+          this.#setFeedback('none');
         } else {
           this.#hintsExhausted = true;
-          this.#feedbackCode = 'no_more_hints';
-          this.#feedbackTextOverride = '';
+          this.#setFeedback('no_more_hints');
         }
       }
       this.#invalidateTail('hint');
@@ -4597,15 +4628,13 @@ export class KgPlay extends HTMLElement {
           this.#hintRubies = extracted.rubies;
         }
         this.#hintsExhausted = true;
-        this.#feedbackCode = 'no_more_hints';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('no_more_hints');
       } else if (cues) {
         const extracted = extractHintCuesAndRubies(cues, cueRubies);
         this.#hints = extracted.hints;
         this.#hintRubies = extracted.rubies;
         this.#hintsExhausted = result.hints_exhausted === true;
-        this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('none');
       } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
         const hintText = result.hint_text.trim();
         const hintRuby = normalizeRuby(result.hint_ruby);
@@ -4615,21 +4644,18 @@ export class KgPlay extends HTMLElement {
           hintRuby && rubyText(hintRuby).trim() === hintText ? hintRuby : null,
         ];
         this.#hintsExhausted = result.hints_exhausted === true;
-        this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('none');
       } else if (Number.isFinite(result.hint_level)) {
         const label = `Hint ${Number(result.hint_level)}`;
         this.#hints = [...this.#hints, label];
         this.#hintRubies = [...this.#hintRubies, null];
-        this.#feedbackCode = 'none';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('none');
       }
       this.#render();
       this.#n.input.focus();
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -4720,6 +4746,8 @@ export class KgPlay extends HTMLElement {
           answer_ruby: card.answer_ruby,
           answer_glosses: card.answer_glosses,
         };
+        const nearMissHintRuby = findNearMissHintRuby(card, res.near_miss_hint);
+        if (nearMissHintRuby) synthResult.near_miss_hint_ruby = nearMissHintRuby;
         const placedRuby = this.#placedRubyForCard(card, res.placed_fragments);
         if (placedRuby) synthResult.placed_fragments_ruby = placedRuby;
       }
@@ -4769,8 +4797,7 @@ export class KgPlay extends HTMLElement {
       this.#enterComplete(result, 'shown');
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -4790,8 +4817,7 @@ export class KgPlay extends HTMLElement {
       if (gen !== this.#connectionGen) return;
       if (!flushed) {
         this.#setBusy(false);
-        this.#feedbackCode = 'offline';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('offline');
         this.#render();
         return;
       }
@@ -4826,8 +4852,7 @@ export class KgPlay extends HTMLElement {
       }
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -4837,8 +4862,7 @@ export class KgPlay extends HTMLElement {
     if (gen !== this.#connectionGen) return;
     if (boosted) {
       if (this.#isPartway()) {
-        this.#feedbackCode = 'boosted';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('boosted');
         this.#render();
       } else {
         await this.#handleNext(true);
@@ -4897,8 +4921,7 @@ export class KgPlay extends HTMLElement {
       return result;
     } catch {
       if (gen !== this.#connectionGen) return null;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
       return null;
     } finally {
@@ -4917,8 +4940,7 @@ export class KgPlay extends HTMLElement {
       if (gen !== this.#connectionGen) return;
       if (!flushed) {
         this.#setBusy(false);
-        this.#feedbackCode = 'offline';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('offline');
         this.#render();
         this.#focusCurrent();
         return;
@@ -5005,8 +5027,7 @@ export class KgPlay extends HTMLElement {
     this.#results = [];
     this.#sofarWords = null;
     this.#canChallenge = false;
-    this.#feedbackCode = feedbackCode;
-    this.#feedbackTextOverride = '';
+    this.#setFeedback(feedbackCode);
     this.#render();
   }
 
@@ -5124,8 +5145,7 @@ export class KgPlay extends HTMLElement {
         this.#typed = '';
         this.#enterComplete(result, 'challenged');
       } else {
-        this.#feedbackCode = 'challenged';
-        this.#feedbackTextOverride = '';
+        this.#setFeedback('challenged');
         this.#render();
         if (this.#phase === 'complete') {
           this.#n.next.focus();
@@ -5135,8 +5155,7 @@ export class KgPlay extends HTMLElement {
       }
     } catch {
       if (gen !== this.#connectionGen) return;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       this.#render();
     } finally {
       if (gen === this.#connectionGen) {
@@ -5151,8 +5170,7 @@ export class KgPlay extends HTMLElement {
     const alreadyPaused = this.#phase === 'paused';
     this.#openPanel = null;
     this.#phase = 'paused';
-    this.#feedbackCode = 'unreachable';
-    this.#feedbackTextOverride = '';
+    this.#setFeedback('unreachable');
     this.#render();
     this.#setBusy(false);
     if (hadFocus) this.#n.resume.focus();
@@ -5187,8 +5205,7 @@ export class KgPlay extends HTMLElement {
       const preservedBuffer = this.#n.input.value;
       const preservedTyped = this.#typed;
       let moveOn = false;
-      this.#feedbackCode = 'conflict';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('conflict');
       try {
         const resync = await this.#rpc('session.resume', this.#resumeParams(), gen);
         if (resync.stale) return;
@@ -5241,8 +5258,7 @@ export class KgPlay extends HTMLElement {
       const prevCollapsed = this.#collapsedPartial;
       const preservedBuffer = this.#n.input.value;
       const preservedTyped = this.#typed;
-      this.#feedbackCode = 'offline';
-      this.#feedbackTextOverride = '';
+      this.#setFeedback('offline');
       let committed = false;
       let acceptedInput = false;
       try {
@@ -5321,8 +5337,7 @@ export class KgPlay extends HTMLElement {
       }
       return;
     }
-    this.#feedbackCode = 'offline';
-    this.#feedbackTextOverride = '';
+    this.#setFeedback('offline');
     this.#render();
   }
 
@@ -5842,7 +5857,11 @@ export class KgPlay extends HTMLElement {
     if (updateFeedback) {
       const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
       n.fb.dataset.tone = tone;
-      n.fb.textContent = this.#feedbackTextOverride || defaultText;
+      if (this.#feedbackRubyOverride) {
+        n.fb.replaceChildren(...this.#rubyNodes(this.#feedbackRubyOverride));
+      } else {
+        n.fb.textContent = this.#feedbackTextOverride || defaultText;
+      }
     }
 
     n.entry.hidden = !showItem;

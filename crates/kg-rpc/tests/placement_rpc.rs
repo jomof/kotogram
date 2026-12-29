@@ -45,6 +45,7 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "tried_attempts",
     "attempt_diffs",
     "near_miss_hint",
+    "near_miss_hint_ruby",
 ];
 
 fn assert_placement_pre_close_clean(value: &Value, forbidden_canaries: &[&str], ctx: &str) {
@@ -2128,7 +2129,7 @@ fn placement_dismiss_offer_preserves_early_consolidation_pacing() {
     rev += 1;
     assert_eq!(
         ec_next["pacing"]["early_consolidation"], true,
-        "expected early_consolidation on turn 7: {ec_next}"
+        "expected early_consolidation after reaching daily cap: {ec_next}"
     );
     assert_eq!(ec_next["pacing"]["placement_offer"], true, "{ec_next}");
 

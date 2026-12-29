@@ -2235,12 +2235,22 @@ rl.on('line', (line) => {
     }
   });
 
-  test('Bug #1 & Bug #2: KgPlay awaits #prefetchPromise, keeps client_capabilities on conflict, and retries #scheduleFlush after #activeFlushPromise clears', async () => {
+  function createMockKgPlayHarness() {
     const src = readFileSync(WEB_KG_PLAY_JS, 'utf8')
       .replace(/^export /gm, '')
       .concat('\n;({ KgPlay, BatchOutboxController });');
 
     const registered = new Map();
+    const matchesSelector = (node, sel) => {
+      if (!node || !node.tagName) return false;
+      if (sel.startsWith('.')) {
+        return Boolean(node.className && node.className.split(/\s+/).includes(sel.slice(1)));
+      }
+      if (sel.startsWith('#')) {
+        return node.id === sel.slice(1) || node.attrs?.get('id') === sel.slice(1);
+      }
+      return node.tagName === sel.toUpperCase();
+    };
     class MockEl {
       constructor(tag) {
         this.tagName = String(tag).toUpperCase();
@@ -2253,6 +2263,7 @@ rl.on('line', (line) => {
         this.value = '';
         this._text = '';
         this.className = '';
+        this.id = '';
         this.tabIndex = 0;
         this.max = 0;
         this.isConnected = false;
@@ -2331,11 +2342,7 @@ rl.on('line', (line) => {
       querySelector(sel) {
         const find = (node) => {
           for (const ch of node.children || []) {
-            if (sel.startsWith('.') && ch.className && ch.className.split(/\s+/).includes(sel.slice(1))) {
-              return ch;
-            }
-            if (sel === 'input' && ch.tagName === 'INPUT') return ch;
-            if (sel === 'section' && ch.tagName === 'SECTION') return ch;
+            if (matchesSelector(ch, sel)) return ch;
             const nested = find(ch);
             if (nested) return nested;
           }
@@ -2343,8 +2350,16 @@ rl.on('line', (line) => {
         };
         return find(this);
       }
-      querySelectorAll() {
-        return [];
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = (node) => {
+          for (const ch of node.children || []) {
+            if (matchesSelector(ch, sel)) out.push(ch);
+            walk(ch);
+          }
+        };
+        walk(this);
+        return out;
       }
       getContext() {
         return {
@@ -2423,7 +2438,22 @@ rl.on('line', (line) => {
       RegExp,
       Intl,
     };
-    const { KgPlay } = vm.runInNewContext(src, sandbox);
+    const { KgPlay, BatchOutboxController } = vm.runInNewContext(src, sandbox);
+    const waitTicks = async (ms = 20) => new Promise((r) => setTimeout(r, ms));
+    const submitText = async (kg, text) => {
+      const inputEl = kg.shadowRoot.querySelector('input');
+      inputEl.value = text;
+      for (const fn of inputEl.listeners.get('input') || []) fn({ target: inputEl });
+      for (const fn of inputEl.listeners.get('keydown') || []) {
+        fn({ key: 'Enter', isComposing: false, preventDefault() {} });
+      }
+      await waitTicks(20);
+    };
+    return { KgPlay, BatchOutboxController, waitTicks, submitText };
+  }
+
+  test('Bug #1 & Bug #2: KgPlay awaits #prefetchPromise, keeps client_capabilities on conflict, and retries #scheduleFlush after #activeFlushPromise clears', async () => {
+    const { KgPlay, waitTicks } = createMockKgPlayHarness();
 
     const makeCard = (idx, pid) => ({
       card_idx: idx,
@@ -2730,6 +2760,341 @@ rl.on('line', (line) => {
     } finally {
       kg1?.disconnectedCallback?.();
       kg2?.disconnectedCallback?.();
+    }
+  });
+
+  test('#301 NB-3: KgPlay keeps partway item active on profile.boost_daily_new without calling session.next', async () => {
+    const { KgPlay, waitTicks, submitText } = createMockKgPlayHarness();
+    const kg = new KgPlay();
+    try {
+      kg.isConnected = true;
+      const rpcLog = [];
+      let rev = 0;
+      kg.transport = async (req) => {
+        rpcLog.push(req);
+        if (req.method === 'session.resume') {
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              client_grading: 'strict_server',
+              score: 100,
+              pacing: {
+                early_consolidation: true,
+                daily_new_cap_reached: true,
+                new_introduced_today: 15,
+                daily_new_cap: 15,
+                placement_active: false,
+              },
+              active_prompt: {
+                prompt_id: 'p_partway',
+                prompt: 'My friend calls.',
+                mode: 'practice',
+                deal_mode: 'practice',
+                placed_fragments: [],
+              },
+            },
+          };
+        }
+        if (req.method === 'attempt.submit') {
+          rev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              accepted: true,
+              completed: false,
+              feedback_code: 'SLOT_FILLED',
+              placed_fragments: ['ともだちは'],
+              collapsed_partial: 'ともだちは___',
+              more_needed: true,
+              ready_to_submit: false,
+            },
+          };
+        }
+        if (req.method === 'profile.boost_daily_new') {
+          rev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              ok: true,
+              session_rev: rev,
+              daily_new_boost_today: 5,
+              daily_new_cap: 20,
+              pacing: {
+                early_consolidation: false,
+                daily_new_cap_reached: false,
+                new_introduced_today: 15,
+                daily_new_cap: 20,
+                placement_active: false,
+              },
+            },
+          };
+        }
+        throw new Error(`unexpected RPC ${req.method}`);
+      };
+
+      await waitTicks(40);
+      const boostBtn = kg.shadowRoot.querySelector('.pacing').querySelector('button');
+      const fbEl = kg.shadowRoot.querySelector('.fb');
+      const promptEl = kg.shadowRoot.querySelector('#prompt');
+      const entryEl = kg.shadowRoot.querySelector('.entry');
+      const sofarEl = kg.shadowRoot.querySelector('.sofar');
+
+      assert.equal(kg.shadowRoot.querySelector('.pacing').hidden, false);
+      await submitText(kg, 'ともだちは');
+      assert.equal(sofarEl.textContent, 'ともだちは___');
+      assert.equal(fbEl.textContent, 'Placed.');
+
+      for (const fn of boostBtn.listeners.get('click') || []) fn();
+      await waitTicks(40);
+
+      assert.deepEqual(
+        rpcLog.map((r) => r.method),
+        ['session.resume', 'attempt.submit', 'profile.boost_daily_new']
+      );
+      assert.equal(promptEl.textContent, 'My friend calls.');
+      assert.equal(entryEl.hidden, false);
+      assert.equal(sofarEl.textContent, 'ともだちは___');
+      assert.equal(fbEl.textContent, '5 more new items are ready. They start after this one.');
+    } finally {
+      kg.disconnectedCallback?.();
+    }
+  });
+
+  test('#337 Part 3: KgPlay renders near_miss_hint_ruby in n.fb for strict_server and wasm_batch and falls back to textContent when absent', async () => {
+    const { KgPlay, waitTicks, submitText } = createMockKgPlayHarness();
+    const hintText = 'Use 友達 for friend.';
+    const hintRuby = [
+      { text: 'Use ' },
+      { text: '友達', reading: 'ともだち' },
+      { text: ' for friend.' },
+    ];
+
+    const kgStrict = new KgPlay();
+    const kgBatch = new KgPlay();
+    try {
+      // Part A: strict_server direct RPC result.near_miss_hint_ruby + missing/mismatched fallback.
+      kgStrict.isConnected = true;
+      let strictStep = 0;
+      let strictRev = 0;
+      kgStrict.transport = async (req) => {
+        if (req.method === 'session.resume') {
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: strictRev,
+              client_grading: 'strict_server',
+              score: 0,
+              active_prompt: {
+                prompt_id: 'p_nm_strict',
+                prompt: 'Call your friend.',
+                mode: 'practice',
+                deal_mode: 'practice',
+              },
+            },
+          };
+        }
+        if (req.method === 'attempt.submit') {
+          strictStep += 1;
+          strictRev += 1;
+          const base = {
+            session_rev: strictRev,
+            accepted: false,
+            completed: false,
+            feedback_code: 'REJECT_CONTRAST_NEAR_MISS',
+            near_miss_hint: hintText,
+          };
+          if (strictStep === 1) {
+            base.near_miss_hint_ruby = hintRuby;
+          } else if (strictStep === 3) {
+            base.near_miss_hint_ruby = [
+              { text: 'Use ' },
+              { text: '別', reading: 'べつ' },
+              { text: ' for friend.' },
+            ];
+          }
+          return { jsonrpc: '2.0', id: req.id, result: base };
+        }
+        throw new Error(`unexpected strict RPC ${req.method}`);
+      };
+
+      await waitTicks(40);
+      const strictFb = kgStrict.shadowRoot.querySelector('.fb');
+
+      await submitText(kgStrict, 'しる');
+      assert.equal(strictFb.dataset.tone, 'note');
+      assert.equal(strictFb.querySelectorAll('ruby').length, 1);
+      assert.equal(strictFb.querySelectorAll('rt').length, 1);
+      assert.equal(strictFb.querySelectorAll('rt')[0].textContent, 'ともだち');
+      assert.equal(strictFb.textContent, 'Use 友達ともだち for friend.');
+
+      await submitText(kgStrict, 'しる2');
+      assert.equal(strictFb.dataset.tone, 'note');
+      assert.equal(strictFb.querySelectorAll('ruby').length, 0);
+      assert.equal(strictFb.textContent, hintText);
+
+      await submitText(kgStrict, 'しる3');
+      assert.equal(strictFb.dataset.tone, 'note');
+      assert.equal(strictFb.querySelectorAll('ruby').length, 0);
+      assert.equal(strictFb.textContent, hintText);
+
+      // Part B: wasm_batch prefetched card.near_miss_hints_ruby lookup + fallback when absent.
+      kgBatch.isConnected = true;
+      kgBatch.wasmBridge = {
+        abi: 'v1',
+        inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+        gradeCard: ({ near_miss_hints, action }) => {
+          if (action.input === 'あいう') {
+            return {
+              ok: true,
+              accepted: true,
+              completed: true,
+              given_up: false,
+              feedback_code: 'ATTEMPT_COMPLETED',
+              placed_fragments: ['あいう'],
+              collapsed_partial: 'あいう',
+              completed_sentence: 'あいう。',
+              more_needed: false,
+              ready_to_submit: false,
+              score_delta: 10,
+              evidence_summary: [],
+            };
+          }
+          const matchedHint = near_miss_hints?.s0?.[action.input] || null;
+          return {
+            ok: true,
+            accepted: false,
+            completed: false,
+            given_up: false,
+            feedback_code: matchedHint ? 'REJECT_CONTRAST_NEAR_MISS' : 'REJECT_UNMATCHED_TOKEN',
+            near_miss_hint: matchedHint,
+            placed_fragments: [],
+            collapsed_partial: '___',
+            more_needed: true,
+            ready_to_submit: false,
+            score_delta: 0,
+            evidence_summary: [],
+          };
+        },
+        gradeVocab: () => ({ ok: true }),
+        diffAttempts: () => ({ ok: true, diffs: [] }),
+      };
+
+      let batchRev = 0;
+      let batchPrefetchCount = 0;
+      const batchCard0 = {
+        card_idx: 0,
+        prompt_id: 'p_nm_0',
+        activity_channel: 'sentence_production',
+        deal_mode: 'practice',
+        srs_update_eligible: true,
+        prompt: 'Call your friend.',
+        support: [],
+        hints: [],
+        lattice: { lattice_id: 'lat:p_nm_0' },
+        slot_host_partials: [],
+        sentence_alternatives: [],
+        slot_ruby: {},
+        near_miss_hints: { s0: { 'とも': hintText } },
+        near_miss_hints_ruby: { s0: { 'とも': hintRuby } },
+        accepted_answer: 'あいう。',
+        answer_ruby: [{ text: 'あいう。' }],
+        answer_glosses: [],
+        vocab_spec: null,
+      };
+      const batchCard1 = {
+        card_idx: 0,
+        prompt_id: 'p_nm_1',
+        activity_channel: 'sentence_production',
+        deal_mode: 'practice',
+        srs_update_eligible: true,
+        prompt: 'Second card.',
+        support: [],
+        hints: [],
+        lattice: { lattice_id: 'lat:p_nm_1' },
+        slot_host_partials: [],
+        sentence_alternatives: [],
+        slot_ruby: {},
+        near_miss_hints: { s0: { 'とも': 'Use plain text fallback.' } },
+        accepted_answer: 'あいう。',
+        answer_ruby: [{ text: 'あいう。' }],
+        answer_glosses: [],
+        vocab_spec: null,
+      };
+      kgBatch.transport = async (req) => {
+        if (req.method === 'session.resume') {
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: batchRev,
+              client_grading: 'wasm_batch',
+              wasm_abi: 'v1',
+              batch_capable: true,
+              score: 0,
+              active_prompt: null,
+              recent_action_request_ids: [],
+            },
+          };
+        }
+        if (req.method === 'session.prefetch_batch') {
+          batchPrefetchCount += 1;
+          batchRev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: batchRev,
+              batch_id: `batch_nm_${batchPrefetchCount}`,
+              cards: [batchPrefetchCount === 1 ? batchCard0 : batchCard1],
+            },
+          };
+        }
+        if (req.method === 'session.flush_batch') {
+          batchRev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: batchRev,
+              score: 10,
+              action_results: req.params.actions.map((a) => ({
+                action_request_id: a.action_request_id,
+                skipped_duplicate: false,
+                accepted: a.input === 'あいう',
+                completed: a.input === 'あいう',
+              })),
+            },
+          };
+        }
+        throw new Error(`unexpected batch RPC ${req.method}`);
+      };
+
+      await waitTicks(40);
+      const batchFb = kgBatch.shadowRoot.querySelector('.fb');
+
+      await submitText(kgBatch, 'とも');
+      assert.equal(batchFb.dataset.tone, 'note');
+      assert.equal(batchFb.querySelectorAll('ruby').length, 1);
+      assert.equal(batchFb.querySelectorAll('rt').length, 1);
+      assert.equal(batchFb.querySelectorAll('rt')[0].textContent, 'ともだち');
+      assert.equal(batchFb.textContent, 'Use 友達ともだち for friend.');
+
+      await submitText(kgBatch, 'あいう');
+      await waitTicks(750);
+
+      await submitText(kgBatch, 'とも');
+      assert.equal(batchFb.dataset.tone, 'note');
+      assert.equal(batchFb.querySelectorAll('ruby').length, 0);
+      assert.equal(batchFb.textContent, 'Use plain text fallback.');
+    } finally {
+      kgStrict.disconnectedCallback?.();
+      kgBatch.disconnectedCallback?.();
     }
   });
 });
