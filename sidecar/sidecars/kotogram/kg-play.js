@@ -547,7 +547,12 @@ const TARGET_GAP = '〜';
 // Older packs carry only the flattened `example` string: `日本語 (reading) "English"`.
 const FLAT_EXAMPLE_RE = /^(.+?) \(([^()]+)\) "(.+)"$/;
 
+const ERR_PARSE = -32700;
+const ERR_INVALID_REQUEST = -32600;
+const ERR_METHOD_NOT_FOUND = -32601;
+const ERR_INVALID_PARAMS = -32602;
 const ERR_SESSION_REV_CONFLICT = -32001;
+const ERR_IDEMPOTENCY_PAYLOAD_MISMATCH = -32002;
 const ERR_UNAUTHORIZED = -32003;
 const ERR_BRIDGE_OR_STORE = -32005;
 const BACKOFF_SCHEDULE_MS = Object.freeze([500, 1000, 2000, 4000, 8000, 15000]);
@@ -606,6 +611,7 @@ class BatchOutboxController {
   #cards = [];
   #currentIdx = 0;
   #batchDirty = false;
+  #batchEpoch = 0;
   #needsPrefetch = false;
 
   constructor(sessionId) {
@@ -618,6 +624,14 @@ class BatchOutboxController {
 
   get batchId() {
     return this.#batchId;
+  }
+
+  get batchDirty() {
+    return this.#batchDirty;
+  }
+
+  get batchEpoch() {
+    return this.#batchEpoch;
   }
 
   get outboxLength() {
@@ -677,6 +691,7 @@ class BatchOutboxController {
     this.#placementActive =
       resumeResult.placement?.active === true || resumeResult.pacing?.placement_active === true;
     this.#mode = negotiatedWasm && !this.#placementActive ? 'wasm_batch' : 'strict_server';
+    this.#batchEpoch += 1;
     return {
       mode: this.#mode,
       pendingOutboxCount: this.#outbox.length,
@@ -692,6 +707,7 @@ class BatchOutboxController {
     this.#cards = Array.isArray(batch.cards) ? batch.cards.slice() : [];
     this.#currentIdx = 0;
     this.#batchDirty = false;
+    this.#batchEpoch += 1;
     this.#needsPrefetch = false;
     return this.currentCard();
   }
@@ -770,6 +786,19 @@ class BatchOutboxController {
       this.#discardUnplayedTail(true);
       return { action: 'resync_resume', delayMs: 0 };
     }
+    if (
+      errorCode === ERR_INVALID_PARAMS ||
+      errorCode === ERR_INVALID_REQUEST ||
+      errorCode === ERR_METHOD_NOT_FOUND ||
+      errorCode === ERR_PARSE ||
+      errorCode === ERR_IDEMPOTENCY_PAYLOAD_MISMATCH
+    ) {
+      this.#offline = false;
+      this.#backoffAttempt = 0;
+      this.#outbox = [];
+      this.#discardUnplayedTail(true);
+      return { action: 'abort_terminal', delayMs: 0 };
+    }
     const delayMs = backoffDelayMs(this.#backoffAttempt);
     this.#backoffAttempt += 1;
     this.#offline = true;
@@ -785,6 +814,7 @@ class BatchOutboxController {
       this.#cards.length = this.#currentIdx + 1;
     }
     this.#batchDirty = true;
+    this.#batchEpoch += 1;
     this.#needsPrefetch = true;
   }
 
@@ -3062,6 +3092,16 @@ export class KgPlay extends HTMLElement {
               return false;
             }
             const step = this.#outboxCtrl.handleFlushError(response.error.code);
+            if (step.action === 'abort_terminal') {
+              this.#queuedBatch = null;
+              this.#activeBatchCard = null;
+              this.#cardBatchMeta = null;
+              await this.#persistOutbox();
+              if (gen !== this.#connectionGen) return false;
+              const resyncOk = await this.#resyncForFlush(gen);
+              this.#renderSyncStatus();
+              return resyncOk && this.#outboxCtrl.outboxLength === 0;
+            }
             if (step.action === 'resync_resume' && conflictResyncs < 3) {
               conflictResyncs += 1;
               this.#queuedBatch = null;
@@ -3144,15 +3184,25 @@ export class KgPlay extends HTMLElement {
       this.#prefetchInFlight ||
       this.#queuedBatch !== null ||
       this.#outboxCtrl.mode !== 'wasm_batch' ||
+      this.#outboxCtrl.batchDirty ||
       !this.#transport
     ) {
       return;
     }
     this.#prefetchInFlight = true;
-    const afterBatchId = this.#outboxCtrl.batchId;
+    const ctrl = this.#outboxCtrl;
+    const afterBatchId = ctrl.batchId;
+    const epochBefore = ctrl.batchEpoch;
     try {
       const flushed = await this.#flushOutboxBarrier(gen);
-      if (!flushed || gen !== this.#connectionGen || this.#outboxCtrl.mode !== 'wasm_batch') {
+      if (
+        !flushed ||
+        gen !== this.#connectionGen ||
+        this.#outboxCtrl !== ctrl ||
+        ctrl.mode !== 'wasm_batch' ||
+        ctrl.batchDirty ||
+        ctrl.batchEpoch !== epochBefore
+      ) {
         return;
       }
       const params = {
@@ -3163,13 +3213,20 @@ export class KgPlay extends HTMLElement {
       };
       if (afterBatchId) params.after_batch_id = afterBatchId;
       const outcome = await this.#rpc('session.prefetch_batch', params, gen);
-      if (outcome.stale || outcome.response.error) return;
+      if (outcome.stale || outcome.response.error || this.#outboxCtrl !== ctrl) return;
       const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
-      if (Number.isFinite(result.session_rev)) {
+      if (Number.isFinite(result.session_rev) && result.session_rev > this.#sessionRev) {
         this.#sessionRev = result.session_rev;
       }
       this.#syncProgress(result);
-      if (Array.isArray(result.cards) && result.cards.length > 0 && this.#outboxCtrl.mode === 'wasm_batch') {
+      if (
+        ctrl.mode !== 'wasm_batch' ||
+        ctrl.batchDirty ||
+        ctrl.batchEpoch !== epochBefore
+      ) {
+        return;
+      }
+      if (Array.isArray(result.cards) && result.cards.length > 0) {
         this.#queuedBatch = result;
       }
     } catch {

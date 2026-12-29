@@ -80,7 +80,7 @@ const CORE_CORPUS_WAIT_ACTION: &str = "corpus_wait";
 const CORE_CORPUS_MISCONFIG_ACTION: &str = "corpus_misconfigured";
 const MAX_RECENT_DEALS_HISTORY: usize = 32;
 const MAX_ISSUED_BATCHES_PER_SESSION: usize = 16;
-const MAX_COMMITTED_ACTION_IDS_PER_SESSION: usize = 64;
+const MAX_COMMITTED_ACTION_IDS_PER_SESSION: usize = 512;
 const MAX_PREFETCH_BATCH_JSON_BYTES: usize = 512 * 1024;
 const MAX_FLUSH_ACTIONS_PER_CALL: usize = 64;
 const ADMIN_RECENT_DEALS_LIMIT: usize = 10;
@@ -654,11 +654,21 @@ struct IssuedPrefetchBatch {
     batch_id: String,
     base_session_rev: u64,
     cards: Vec<IssuedPrefetchCard>,
+    #[serde(skip)]
+    closed_card_indices: BTreeSet<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct ClosedBatchCardCoord {
+    batch_id: String,
+    card_idx: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct FlushActionAckRecord {
     action_request_ids: Vec<Uuid>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    closed_cards: Vec<ClosedBatchCardCoord>,
 }
 
 #[derive(Clone)]
@@ -1906,7 +1916,9 @@ impl CoreSessionEngine {
                             if let Some(existing) =
                                 queue.iter_mut().find(|b| b.batch_id == batch.batch_id)
                             {
+                                let prev_closed = std::mem::take(&mut existing.closed_card_indices);
                                 *existing = batch;
+                                existing.closed_card_indices = prev_closed;
                             } else {
                                 if queue.len() >= MAX_ISSUED_BATCHES_PER_SESSION {
                                     queue.pop_front();
@@ -1930,6 +1942,18 @@ impl CoreSessionEngine {
                                         queue.pop_front();
                                     }
                                     queue.push_back(aid);
+                                }
+                            }
+                            if !ack.closed_cards.is_empty()
+                                && let Some(batches) =
+                                    snap.issued_batches_by_session.get_mut(&ev.session_id)
+                            {
+                                for coord in ack.closed_cards {
+                                    if let Some(batch) =
+                                        batches.iter_mut().find(|b| b.batch_id == coord.batch_id)
+                                    {
+                                        batch.closed_card_indices.insert(coord.card_idx);
+                                    }
                                 }
                             }
                         }
@@ -7934,6 +7958,7 @@ impl CoreSessionEngine {
             batch_id: batch_id.clone(),
             base_session_rev: next_session_rev,
             cards: issued_cards,
+            closed_card_indices: BTreeSet::new(),
         };
         let mut out_events = Vec::new();
         if !projection.sessions.contains_key(session_id) {
@@ -8017,6 +8042,7 @@ impl CoreSessionEngine {
 
         let mut all_out_events: Vec<LearnerEventPayload> = Vec::new();
         let mut newly_committed_ids: Vec<Uuid> = Vec::new();
+        let mut newly_closed_cards: Vec<ClosedBatchCardCoord> = Vec::new();
         let mut action_results: Vec<Value> = Vec::with_capacity(actions.len());
         let mut any_completed = false;
 
@@ -8074,11 +8100,20 @@ impl CoreSessionEngine {
                 continue;
             }
 
-            let bound_card = working_snap
+            let batch = working_snap
                 .issued_batches_by_session
                 .get(session_id)
                 .and_then(|queue| queue.iter().find(|b| b.batch_id == action.batch_id))
-                .and_then(|batch| batch.cards.iter().find(|c| c.card_idx == action.card_idx))
+                .ok_or_else(|| {
+                    EngineError::InvalidInput(format!(
+                        "stale or mismatched batch coordinate ({}, {}, {})",
+                        action.batch_id, action.card_idx, action.prompt_id
+                    ))
+                })?;
+            let bound_card = batch
+                .cards
+                .iter()
+                .find(|c| c.card_idx == action.card_idx)
                 .filter(|card| card.prompt_id == action.prompt_id)
                 .cloned()
                 .ok_or_else(|| {
@@ -8087,6 +8122,12 @@ impl CoreSessionEngine {
                         action.batch_id, action.card_idx, action.prompt_id
                     ))
                 })?;
+            if batch.closed_card_indices.contains(&action.card_idx) {
+                return Err(EngineError::InvalidInput(format!(
+                    "batch card ({}, {}) is already closed",
+                    action.batch_id, action.card_idx
+                )));
+            }
 
             let deal_bound_card = |working_events: &mut Vec<StoredEvent>,
                                    working_snap: &mut CachedReplaySnapshot,
@@ -8386,6 +8427,22 @@ impl CoreSessionEngine {
             if step_completed {
                 any_completed = true;
             }
+            if step_completed || step_given_up || step_abstained {
+                if let Some(batch) = working_snap
+                    .issued_batches_by_session
+                    .get_mut(session_id)
+                    .and_then(|queue| queue.iter_mut().find(|b| b.batch_id == action.batch_id))
+                {
+                    batch.closed_card_indices.insert(action.card_idx);
+                }
+                let coord = ClosedBatchCardCoord {
+                    batch_id: action.batch_id.clone(),
+                    card_idx: action.card_idx,
+                };
+                if !newly_closed_cards.contains(&coord) {
+                    newly_closed_cards.push(coord);
+                }
+            }
 
             append_step_events(
                 step_out.events,
@@ -8421,6 +8478,7 @@ impl CoreSessionEngine {
         // replays deduplicate cleanly.
         let ack_payload = FlushActionAckRecord {
             action_request_ids: newly_committed_ids,
+            closed_cards: newly_closed_cards,
         };
         all_out_events.push(LearnerEventPayload::PreviewCommand {
             session_id: session_id.to_owned(),

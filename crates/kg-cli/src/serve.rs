@@ -389,8 +389,12 @@ pub const STANDALONE_INDEX_HTML: &str = r#"<!DOCTYPE html>
     const form = document.getElementById('auth-form');
     const tokenInput = document.getElementById('token-input');
 
-    kg.outboxStore = createOutboxStore();
+    kg.outboxStore = globalThis.origin === 'null' ? null : createOutboxStore();
     const wasmReady = (async () => {
+      if (globalThis.origin === 'null') {
+        kg.wasmBridge = null;
+        return;
+      }
       try {
         let mod;
         if (typeof WebAssembly.compileStreaming === 'function') {

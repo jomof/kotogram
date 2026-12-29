@@ -1479,3 +1479,631 @@ fn prefetch_respects_daily_new_cap_live_corpus_miss_and_vocab_canonical_reading(
     assert_eq!(vres[1]["given_up"], true);
     assert_eq!(vres[2]["abstained"], true);
 }
+
+#[test]
+fn closed_batch_card_rejects_fresh_action_request_id_replay_across_tx_and_restart() {
+    let tmp = TempDir::new().unwrap();
+    let bytes = build_d19_pack(4, true);
+    let ts = 1_700_000_000_000;
+    let auth = AuthContext::new("learner-mf1-closed");
+
+    // 1. Sentence card: same-tx, subsequent-tx, and cold-restart replay after `completed`.
+    let sent_db = tmp.path().join("mf1_sentence.redb");
+    let d_sent = open_core_dispatcher(&sent_db, &bytes, ts, false);
+    let sent_batch = rpc(
+        &d_sent,
+        &auth,
+        1,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 3
+        }),
+    )
+    .result
+    .unwrap();
+    let sent_bid = sent_batch["batch_id"].as_str().unwrap().to_owned();
+    let sent_cards = sent_batch["cards"].as_array().unwrap();
+    let c0_pid = sent_cards[0]["prompt_id"].as_str().unwrap().to_owned();
+    let c1_pid = sent_cards[1]["prompt_id"].as_str().unwrap().to_owned();
+    let c0_ans = sent_cards[0]["accepted_answer"]
+        .as_str()
+        .unwrap()
+        .trim_end_matches('。')
+        .to_owned();
+    let c1_ans = sent_cards[1]["accepted_answer"]
+        .as_str()
+        .unwrap()
+        .trim_end_matches('。')
+        .to_owned();
+
+    // 1a. Same-transaction duplicate coordinate with fresh action_request_id fails atomically.
+    let same_tx_err = rpc(
+        &d_sent,
+        &auth,
+        2,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": sent_bid,
+                    "card_idx": 0,
+                    "prompt_id": c0_pid,
+                    "method": "attempt.submit",
+                    "input": c0_ans
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": sent_bid,
+                    "card_idx": 0,
+                    "prompt_id": c0_pid,
+                    "method": "attempt.submit",
+                    "input": c0_ans
+                }
+            ]
+        }),
+    )
+    .error
+    .expect("same-tx replay of completed sentence card with fresh action_request_id must fail");
+    assert_eq!(same_tx_err.code, ERR_INVALID_PARAMS);
+
+    // Atomic rollback: zero score/completions committed by the rejected transaction.
+    let after_abort = rpc(&d_sent, &auth, 3, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(after_abort["score"], 0);
+    assert_eq!(after_abort["total_prompts_completed"], 0);
+
+    // 1b. Commit card 0 cleanly once.
+    let c0_aid = Uuid::new_v4();
+    let commit_c0 = rpc(
+        &d_sent,
+        &auth,
+        4,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": c0_aid,
+                "batch_id": sent_bid,
+                "card_idx": 0,
+                "prompt_id": c0_pid,
+                "method": "attempt.submit",
+                "input": c0_ans
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(commit_c0["session_rev"], 2);
+    let score_after_c0 = commit_c0["score"].as_u64().unwrap();
+    assert!(score_after_c0 > 0);
+
+    // 1c. Subsequent-tx replay of card 0 with fresh action_request_id is rejected.
+    let next_tx_err = rpc(
+        &d_sent,
+        &auth,
+        5,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": sent_bid,
+                "card_idx": 0,
+                "prompt_id": c0_pid,
+                "method": "attempt.submit",
+                "input": c0_ans
+            }]
+        }),
+    )
+    .error
+    .expect("subsequent-tx replay of completed sentence card must fail");
+    assert_eq!(next_tx_err.code, ERR_INVALID_PARAMS);
+
+    // 1d. Also commit `given_up` on card 1 and `abstained` (unseen_alt_challenge) on card 2.
+    let c2_pid = sent_cards[2]["prompt_id"].as_str().unwrap().to_owned();
+    let close_c1_c2 = rpc(
+        &d_sent,
+        &auth,
+        6,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": sent_bid,
+                    "card_idx": 1,
+                    "prompt_id": c1_pid,
+                    "method": "session.give_up"
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": sent_bid,
+                    "card_idx": 2,
+                    "prompt_id": c2_pid,
+                    "method": "feedback.submit",
+                    "kind": "unseen_alt_challenge",
+                    "note": "alt"
+                }
+            ]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(close_c1_c2["session_rev"], 3);
+    assert_eq!(close_c1_c2["score"], score_after_c0);
+    let insp_before = rpc(
+        &d_sent,
+        &auth,
+        7,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    drop(d_sent);
+
+    // 1e. Cold-restart reopen: fresh action_request_id on completed (card 0), given_up (card 1),
+    //     and abstained (card 2) are all rejected with ERR_INVALID_PARAMS, while idempotent
+    //     replay of c0_aid still returns skipped_duplicate=true.
+    let d_sent_reopen = open_core_dispatcher(&sent_db, &bytes, ts, false);
+    for (req_id, card_idx, pid, method, input) in [
+        (1, 0usize, &c0_pid, "attempt.submit", Some(c0_ans.as_str())),
+        (2, 1usize, &c1_pid, "attempt.submit", Some(c1_ans.as_str())),
+        (3, 1usize, &c1_pid, "session.give_up", None),
+        (4, 2usize, &c2_pid, "attempt.submit", Some("きくが")),
+    ] {
+        let mut act = json!({
+            "action_request_id": Uuid::new_v4(),
+            "batch_id": sent_bid,
+            "card_idx": card_idx,
+            "prompt_id": pid,
+            "method": method,
+        });
+        if let Some(inp) = input {
+            act.as_object_mut()
+                .unwrap()
+                .insert("input".to_owned(), json!(inp));
+        }
+        let err = rpc(
+            &d_sent_reopen,
+            &auth,
+            req_id,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "s1",
+                "actions": [act]
+            }),
+        )
+        .error
+        .expect("cold-restart replay of closed sentence card must fail");
+        assert_eq!(err.code, ERR_INVALID_PARAMS, "card_idx={card_idx}");
+    }
+
+    let idemp = rpc(
+        &d_sent_reopen,
+        &auth,
+        5,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": c0_aid,
+                "batch_id": sent_bid,
+                "card_idx": 0,
+                "prompt_id": c0_pid,
+                "method": "attempt.submit",
+                "input": c0_ans
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(idemp["action_results"][0]["skipped_duplicate"], true);
+    assert_eq!(idemp["action_results"][0]["status"], "already_committed");
+    assert_eq!(idemp["score"], score_after_c0);
+
+    let summary_sent = rpc(&d_sent_reopen, &auth, 6, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(summary_sent["score"], score_after_c0);
+    assert_eq!(summary_sent["total_prompts_completed"], 1);
+    let insp_after = rpc(
+        &d_sent_reopen,
+        &auth,
+        7,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_after, insp_before);
+
+    // 2. Vocab card: same-tx, subsequent-tx, and cold-restart replay after `completed` & `given_up`.
+    let voc_db = tmp.path().join("mf1_vocab.redb");
+    let d_voc = open_core_dispatcher(&voc_db, &bytes, ts, false);
+    rpc(
+        &d_voc,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::VocabStandalone
+        }),
+    );
+    let voc_batch = rpc(
+        &d_voc,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "count": 2
+        }),
+    )
+    .result
+    .unwrap();
+    let voc_bid = voc_batch["batch_id"].as_str().unwrap().to_owned();
+    let voc_cards = voc_batch["cards"].as_array().unwrap();
+    let v0_pid = voc_cards[0]["prompt_id"].as_str().unwrap().to_owned();
+    let v1_pid = voc_cards[1]["prompt_id"].as_str().unwrap().to_owned();
+    let v0_ans = if v0_pid == "voc:d19.tatsu" {
+        "tatsu"
+    } else {
+        "みず"
+    };
+    let v1_ans = if v1_pid == "voc:d19.tatsu" {
+        "tatsu"
+    } else {
+        "みず"
+    };
+
+    // Same-tx replay on vocab card 0 rejected atomically.
+    let voc_same_tx_err = rpc(
+        &d_voc,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 0,
+                    "prompt_id": v0_pid,
+                    "method": "attempt.submit",
+                    "input": v0_ans
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 0,
+                    "prompt_id": v0_pid,
+                    "method": "attempt.submit",
+                    "input": v0_ans
+                }
+            ]
+        }),
+    )
+    .error
+    .expect("same-tx replay of completed vocab card must fail");
+    assert_eq!(voc_same_tx_err.code, ERR_INVALID_PARAMS);
+
+    // Complete vocab card 0 and give up vocab card 1 in one tx.
+    let v0_aid = Uuid::new_v4();
+    let voc_ok = rpc(
+        &d_voc,
+        &auth,
+        4,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": v0_aid,
+                    "batch_id": voc_bid,
+                    "card_idx": 0,
+                    "prompt_id": v0_pid,
+                    "method": "attempt.submit",
+                    "input": v0_ans
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": 1,
+                    "prompt_id": v1_pid,
+                    "method": "session.give_up"
+                }
+            ]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(voc_ok["session_rev"], 3);
+    let voc_score = voc_ok["score"].as_u64().unwrap();
+    assert!(voc_score > 0);
+    drop(d_voc);
+
+    // Cold-restart reopen: replay on vocab card 0 (completed) and card 1 (given_up) both rejected.
+    let d_voc_reopen = open_core_dispatcher(&voc_db, &bytes, ts + 5_000, false);
+    for (req_id, card_idx, pid, ans) in [(1, 0usize, &v0_pid, v0_ans), (2, 1usize, &v1_pid, v1_ans)]
+    {
+        let err = rpc(
+            &d_voc_reopen,
+            &auth,
+            req_id,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "s1",
+                "actions": [{
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": voc_bid,
+                    "card_idx": card_idx,
+                    "prompt_id": pid,
+                    "method": "attempt.submit",
+                    "input": ans
+                }]
+            }),
+        )
+        .error
+        .expect("cold-restart replay of closed vocab card must fail");
+        assert_eq!(err.code, ERR_INVALID_PARAMS, "card_idx={card_idx}");
+    }
+
+    let voc_idemp = rpc(
+        &d_voc_reopen,
+        &auth,
+        3,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 3,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": v0_aid,
+                "batch_id": voc_bid,
+                "card_idx": 0,
+                "prompt_id": v0_pid,
+                "method": "attempt.submit",
+                "input": v0_ans
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(voc_idemp["action_results"][0]["skipped_duplicate"], true);
+    assert_eq!(
+        voc_idemp["action_results"][0]["status"],
+        "already_committed"
+    );
+    assert_eq!(voc_idemp["score"], voc_score);
+}
+
+#[test]
+fn idempotent_retry_survives_beyond_64_actions_within_16_batch_window() {
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("window_512.redb");
+    let bytes = build_d19_pack(40, false);
+    let clock = Arc::new(AtomicI64::new(1_700_000_000_000));
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter);
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        engine,
+        SharedClock(Arc::clone(&clock)),
+    );
+    let auth = AuthContext::new("learner-window");
+
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+    rpc(
+        &d,
+        &auth,
+        rpc_id,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+    rev += 1;
+    rpc_id += 1;
+
+    let mut first_batch_id = String::new();
+    let mut first_card_pid = String::new();
+    let mut first_card_ans = String::new();
+    let mut first_submit_aid = Uuid::nil();
+    let mut total_actions = 0usize;
+    let mut last_batch_id: Option<String> = None;
+
+    // 10 batches * 4 cards * 2 actions (hint + submit) = 80 committed actions (> 64)
+    // within the retained 16-batch window.
+    for batch_idx in 0..10 {
+        if batch_idx > 0 {
+            clock.fetch_add(86_400_000, Ordering::SeqCst);
+        }
+        let mut pre_params = json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "count": 4
+        });
+        if let Some(ref prev_bid) = last_batch_id {
+            pre_params
+                .as_object_mut()
+                .unwrap()
+                .insert("after_batch_id".to_owned(), json!(prev_bid));
+        }
+        let pre = rpc(&d, &auth, rpc_id, METHOD_SESSION_PREFETCH_BATCH, pre_params)
+            .result
+            .unwrap();
+        rev += 1;
+        rpc_id += 1;
+
+        let bid = pre["batch_id"].as_str().unwrap().to_owned();
+        let cards = pre["cards"].as_array().unwrap();
+        assert_eq!(cards.len(), 4);
+
+        let mut actions = Vec::new();
+        for (card_idx, card) in cards.iter().enumerate() {
+            let pid = card["prompt_id"].as_str().unwrap().to_owned();
+            let ans = card["accepted_answer"]
+                .as_str()
+                .unwrap()
+                .trim_end_matches('。')
+                .to_owned();
+            let submit_aid = Uuid::new_v4();
+            if batch_idx == 0 && card_idx == 0 {
+                first_batch_id = bid.clone();
+                first_card_pid = pid.clone();
+                first_card_ans = ans.clone();
+                first_submit_aid = submit_aid;
+            }
+            if card["deal_mode"] == "teach" {
+                actions.push(json!({
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": bid,
+                    "card_idx": card_idx,
+                    "prompt_id": pid,
+                    "method": "attempt.submit",
+                    "input": ""
+                }));
+                total_actions += 1;
+            }
+            actions.push(json!({
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": bid,
+                "card_idx": card_idx,
+                "prompt_id": pid,
+                "method": "session.hint"
+            }));
+            actions.push(json!({
+                "action_request_id": submit_aid,
+                "batch_id": bid,
+                "card_idx": card_idx,
+                "prompt_id": pid,
+                "method": "attempt.submit",
+                "input": ans
+            }));
+            total_actions += 2;
+        }
+        let fl_resp = rpc(
+            &d,
+            &auth,
+            rpc_id,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "actions": actions
+            }),
+        );
+        assert!(
+            fl_resp.error.is_none(),
+            "batch {batch_idx} flush failed: {:?}",
+            fl_resp.error
+        );
+        let fl = fl_resp.result.unwrap();
+        rev += 1;
+        rpc_id += 1;
+        assert_eq!(fl["session_rev"], rev);
+        last_batch_id = Some(bid);
+    }
+
+    assert!(
+        total_actions > 64,
+        "expected >64 actions, got {total_actions}"
+    );
+    let score_before = rpc(&d, &auth, rpc_id, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap()["score"]
+        .as_u64()
+        .unwrap();
+    drop(d);
+
+    // After cold-restart, retrying the VERY FIRST action_request_id (> 64 actions ago) still
+    // returns skipped_duplicate=true, status="already_committed" with 0 extra score, and
+    // replaying that batch coordinate with a fresh action_request_id is still rejected.
+    let d2 = open_core_dispatcher(&db_path, &bytes, clock.load(Ordering::SeqCst), false);
+    let retry = rpc(
+        &d2,
+        &auth,
+        1,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": first_submit_aid,
+                "batch_id": first_batch_id,
+                "card_idx": 0,
+                "prompt_id": first_card_pid,
+                "method": "attempt.submit",
+                "input": first_card_ans
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(retry["action_results"][0]["skipped_duplicate"], true);
+    assert_eq!(retry["action_results"][0]["status"], "already_committed");
+    assert_eq!(retry["score"], score_before);
+
+    let fresh_err = rpc(
+        &d2,
+        &auth,
+        2,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev + 1,
+            "session_id": "s1",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": first_batch_id,
+                "card_idx": 0,
+                "prompt_id": first_card_pid,
+                "method": "attempt.submit",
+                "input": first_card_ans
+            }]
+        }),
+    )
+    .error
+    .expect("fresh action_request_id on batch_0001 card 0 must be rejected");
+    assert_eq!(fresh_err.code, ERR_INVALID_PARAMS);
+}
