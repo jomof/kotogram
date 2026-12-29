@@ -58,9 +58,9 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "38763b4dd66168dbb8debe1fe270d60a1d90f27e7135c7633edf73aa5c6d691f",
         review_verdicts_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
         review_report_sha256: "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
-        content_sha256: "c022f1a0f7e90f5c20778a07952885dc2f174b8e86cfecd8cd1d33351e4c0236",
+        content_sha256: "a53251bbc64bd4e2ba55c5412aa730fc7ea8efa29af3535544a74f528c0bc106",
         graph_sha256: "d0876786b81b4392e37a90d33d1633198ebac8b94a0407939aa58c41bc993650",
-        lps_sha256: "7c51d047b191088df13c07d8765bca3fb27a7b2a6699fecca8a16610002e647f",
+        lps_sha256: "e2e668ee077642fd937e33dd74e67208d05fe03c4df75dc5f8358047f58364b3",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
         lp_count: 26,
@@ -81,9 +81,9 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "a6e6eebc65dbc1c6f63be693b342d99fd0742f453ec18a6a6b4b43ff0cae480f",
         review_verdicts_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
         review_report_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
-        content_sha256: "4f134a760aad26710004fa9a372ef30502178d443097dae1af4a38309db993fe",
-        graph_sha256: "dab2c62cf7623c833800729538c1413ae24b1e1d1608bfb197bdad6d4189bcb3",
-        lps_sha256: "a7e6b945126e805b38e006694affe8f4f007efd70160b25ef8a40a68b9e2c9f5",
+        content_sha256: "13cffc556cb1259640166ff9a64f39942897116711085068848ff0c1a6561885",
+        graph_sha256: "f5d692e157c0b8595bb118faf1b38464d54679554c480824c2ee000f3307e47d",
+        lps_sha256: "c1f90e29710fb1969edc439519ff77b15dd2defe0db39008599de19637c01e08",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
         lp_count: 29,
@@ -228,7 +228,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 44);
+    assert_eq!(graph_cache.len(), 48);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -534,7 +534,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
+        "283edd0578138cee88d285532c9709a0ab32433a784025445e8084dca266f189"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),
@@ -597,9 +597,9 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1118);
-    assert_eq!(unique_lps.len(), 1100);
-    assert_eq!(prompt_owners.len(), 4_432);
+    assert_eq!(raw_lps, 1281);
+    assert_eq!(unique_lps.len(), 1263);
+    assert_eq!(prompt_owners.len(), 5_084);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

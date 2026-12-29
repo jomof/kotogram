@@ -44,10 +44,10 @@ const STARTER_GRAPH_SHA256: &str =
 const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
 const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
     "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
-const B8_GRAPH_SHA256: &str = "4d288b0151ac8eea4c7c8db6fbd7702f0114458045eedc736fa64e4506c92d02";
+const B8_GRAPH_SHA256: &str = "67bf483a73a62a5d74092774a297bbce7d16ab967c7fd429db454c68a2968c64";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_CURRENT_CONTENT_SHA256: &str =
-    "50a34762f97f7c0d7ed465b1500c58f73a23dc9dbffd361ad13153105af3bd5d";
+    "cc3055deb83d1a95d011104572f959b97c51f97c3296256fad8b88a42d57cfbb";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
 const B8_REVIEW_VERDICTS_SHA256: &str =
@@ -63,8 +63,8 @@ const B2_PROMOTED_DESU_RESOLVED_LP: &str = "lp:morph.na-adj.predicative";
 const B2_PROMOTED_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
 const B2_PROMOTED_PASSIVE_TARGET: &str = "lp:gram.passive.direct";
 const B16_GRAPH_REF: &str = "data/staged/batch16/lp-graph.json";
-const B16_GRAPH_SHA256: &str = "87265439faddb2b7ffb914f37e787d724987a89f70b6a995f553da3be0c7eced";
-const B16_CONTENT_SHA256: &str = "ac8d40c1c7b0bb9fab87f6872377756266935277d42295502213879882e66d41";
+const B16_GRAPH_SHA256: &str = "cb3cfea4de4891efac1ead1dbb81e45752554bda1f6f0be7a91f5e17c3548a20";
+const B16_CONTENT_SHA256: &str = "a2fd99463c677499c8a62d92d5c4a1e5ad4ce0416758920b029f6d0efc1a067c";
 const B16_SOURCE_CONTENT_SHA256: &str =
     "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8";
 const B16_REVIEW_VERDICTS_SHA256: &str =

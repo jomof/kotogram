@@ -328,14 +328,14 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
     assert_eq!(summary["edition_id"], "v1.0.0");
     assert_eq!(summary["pack_sha256"], expected_sha);
-    assert_eq!(summary["pack_count"], 44);
-    assert_eq!(summary["unique_lp_count"], 1100);
-    assert_eq!(summary["item_count"], 4432);
-    assert_eq!(summary["vocab_item_count"], 293);
-    assert_eq!(summary["slot_count"], 21424);
-    assert_eq!(summary["verified_canonical_count"], 4432);
+    assert_eq!(summary["pack_count"], 48);
+    assert_eq!(summary["unique_lp_count"], 1263);
+    assert_eq!(summary["item_count"], 5084);
+    assert_eq!(summary["vocab_item_count"], 423);
+    assert_eq!(summary["slot_count"], 24127);
+    assert_eq!(summary["verified_canonical_count"], 5084);
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["alt_compiled_count"], 9104);
+    assert_eq!(summary["alt_compiled_count"], 10425);
     assert_eq!(summary["alt_dropped_count"], 121);
     assert_eq!(summary["rubric_eligible"], true);
 
@@ -346,12 +346,12 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 4432);
+    assert_eq!(items.len(), 5084);
 
     let vocab_items = pack_doc["vocab_items"]
         .as_array()
         .expect("vocab_items array");
-    assert_eq!(vocab_items.len(), 293);
+    assert_eq!(vocab_items.len(), 423);
     let mut seen_vocab_lps = BTreeSet::new();
     let mut seen_prompt_tokens = BTreeSet::new();
     let mut canon_by_lp: BTreeMap<String, String> = BTreeMap::new();
@@ -565,7 +565,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     );
     let loaded_engine =
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
-    assert_eq!(loaded_engine.vocab_catalog().len(), 293);
+    assert_eq!(loaded_engine.vocab_catalog().len(), 423);
 
     let mut kanji_vocab_count = 0usize;
     let mut multi_reading_kanji_vocab_count = 0usize;
@@ -605,8 +605,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             );
         }
     }
-    assert_eq!(kanji_vocab_count, 181);
-    assert_eq!(multi_reading_kanji_vocab_count, 97);
+    assert_eq!(kanji_vocab_count, 289);
+    assert_eq!(multi_reading_kanji_vocab_count, 116);
 
     let spot_checks = [
         (
@@ -768,7 +768,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(unique_lps.len(), 1100);
+    assert_eq!(unique_lps.len(), 1263);
     assert_eq!(optional_in_bindings, 0);
     assert_eq!(soft_punct_surfaces, 0);
 
@@ -811,7 +811,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(expected_prose_by_sid.len(), 4432);
+    assert_eq!(expected_prose_by_sid.len(), 5084);
     assert!(
         !expected_prose_by_sid.contains_key("st:lex.sensei/probe_atomic"),
         "held st:lex.sensei/probe_atomic must remain excluded from compiled pack"
@@ -1028,7 +1028,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
     assert_eq!(check_json["ok"], true);
     assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(check_json["items"], 4432);
+    assert_eq!(check_json["items"], 5084);
     assert_eq!(check_json["rubric_points"], 0);
     assert_eq!(check_json["sha256"], expected_sha);
 
@@ -1176,7 +1176,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
 }
 
-const CANONICAL_BATCHES: [&str; 44] = [
+const CANONICAL_BATCHES: [&str; 48] = [
     "starter",
     "p1",
     "p2a",
@@ -1216,11 +1216,15 @@ const CANONICAL_BATCHES: [&str; 44] = [
     "batch29",
     "batch32",
     "batch33",
+    "batch34",
     "batch38",
     "batch39",
+    "batch42",
     "batch46",
     "d22-orphans",
     "atomic-roots-v2",
+    "vocab-wave1",
+    "vocab-wave2",
 ];
 
 fn collect_forbidden_target_glosses(sent: &Value, target_lp: &str) -> BTreeSet<String> {
@@ -1292,7 +1296,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 4432);
+    assert_eq!(items.len(), 5084);
 
     let mut forbidden_by_sid: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for batch in CANONICAL_BATCHES {
@@ -1311,7 +1315,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
             }
         }
     }
-    assert_eq!(forbidden_by_sid.len(), 4432);
+    assert_eq!(forbidden_by_sid.len(), 5084);
 
     let mut items_with_support = 0usize;
     let mut saw_mizu_intro = false;
@@ -1844,9 +1848,9 @@ fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
     assert_eq!(summary["manifest_sha256"], expected_sha);
     assert_eq!(summary["obligation_count"], 1607);
     assert_eq!(summary["staged_dir_verified"], true);
-    assert_eq!(summary["staged_pack_count"], 44);
+    assert_eq!(summary["staged_pack_count"], 48);
     assert_eq!(summary["dispositions_dir_verified"], true);
-    assert_eq!(summary["disposition_batch_count"], 34);
+    assert_eq!(summary["disposition_batch_count"], 36);
     assert_eq!(summary["vocab_boundary_verified"], true);
 }
 
@@ -2745,7 +2749,7 @@ fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse summary");
-    assert_eq!(summary["item_count"], 4432);
+    assert_eq!(summary["item_count"], 5084);
     assert_eq!(summary["false_nm_completions"], 0);
 
     let raw_bytes = fs::read(&out_path).expect("read compiled pack");
@@ -3394,7 +3398,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "a7eb2a1fee13a2d2dbc146af25bb9018f63b44d3c3d9d8b6bd173a9e0c1b70cb"
+        "f39a3169098c16f61bb6ae3b236d984493050d69a29d61476030816bf1b3633b"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3402,12 +3406,12 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert!(!compiled_raw.contains("near_miss_hints_ruby"));
     let compiled: Value = serde_json::from_str(&compiled_raw).expect("parse compiled pack");
     let items = compiled["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 4432);
+    assert_eq!(items.len(), 5084);
     assert!(
         items
             .iter()
             .all(|it| it.get("self_teach_example").is_some()),
-        "all 4,432 items must carry self_teach_example"
+        "all 5,084 items must carry self_teach_example"
     );
 }
 
@@ -3443,7 +3447,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "4145ada538c6d5e8ddf5c8d0634e9d68725584b65fa8e6b4009e0b9e395e741a"
+        "8fb424d01a496d03ad1588740f60d7c8487a9cc702259dbf29d14bdbca628467"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3463,10 +3467,10 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         .filter_map(Value::as_object)
         .map(|by_surf| by_surf.len())
         .sum();
-    assert_eq!(expl_count, 4018);
-    assert_eq!(hint_count, 950);
-    assert_eq!(nm_ruby_count, 1086);
-    assert_eq!(items.len(), 4432);
+    assert_eq!(expl_count, 4662);
+    assert_eq!(hint_count, 1190);
+    assert_eq!(nm_ruby_count, 1572);
+    assert_eq!(items.len(), 5084);
     for it in items {
         let ste = it
             .get("self_teach_example")
@@ -4621,8 +4625,8 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 3757);
-    assert_eq!(summary["near_miss_hints_skipped"], 3);
+    assert_eq!(summary["near_miss_hints_clean"], 4391);
+    assert_eq!(summary["near_miss_hints_skipped"], 4);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
@@ -5076,7 +5080,7 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["verified_canonical_count"], 4432);
+    assert_eq!(summary["verified_canonical_count"], 5084);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
@@ -5236,8 +5240,8 @@ fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["near_miss_hints_clean"], 3757);
-    assert_eq!(summary["verified_canonical_count"], 4432);
+    assert_eq!(summary["near_miss_hints_clean"], 4391);
+    assert_eq!(summary["verified_canonical_count"], 5084);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");

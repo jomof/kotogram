@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "64b5a06ff14ec4fc82de639e83fb341f82531eb30504871fb000e55a7c2cb8ca";
+    "081eb970bb457d5cd1f7a960ec9f80f8474e3d46eec746cdd14f05666e320759";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -174,7 +174,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
-        "49da23431297e412029a964c77d95ea6d06096b291d50a83ece03d8647761987",
+        "6567429d9b35ba7598d516917808d6e5fd2ae4c25a1261257fd3560ab047be7b",
     ),
     (
         "lp:gram.taru-ya.when-it-comes-to",

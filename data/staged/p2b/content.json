@@ -8864,6 +8864,26 @@
       "lp:lex.matsu.wait"
      ],
      "why": "持って is from 持つ, to hold. One sound makes the difference: もって or まって."
+    },
+    {
+     "japanese": "弟が台所で寝てる。",
+     "reading": "おとうとがだいどころでねてる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.de.action-place/delayed_1",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "This brings him up as if he were news. Your flatmate is already looking for him."
+    },
+    {
+     "japanese": "弟は台所で寝っている。",
+     "reading": "おとうとはだいどころでねっている",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.de.action-place/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.ichidan"
+     ],
+     "why": "Nearly. The verb has one small beat too many."
     }
    ],
    "adjudication_notes": [
@@ -11748,6 +11768,228 @@
         "lp:lex.itsumo.always": "unobserved"
        },
        "note": "\"I read this book every day.\" More exact, but it doesn't show いつも."
+      },
+      {
+       "id": "st:lex.itsumo.always/delayed_2#alt4",
+       "japanese": "この本をいつも読んでいます。",
+       "reading": "このほんをいつもよんでいます",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "いつも",
+         "reading": "いつも",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.itsumo.always"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "読んで",
+         "reading": "よんで",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:lex.yomu.read"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "い",
+         "reading": "い",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive",
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kono.this": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wo.direct-object": "unaided_correct",
+        "lp:lex.itsumo.always": "unaided_correct",
+        "lp:lex.yomu.read": "unaided_correct",
+        "lp:gram.te-iru.progressive": "unobserved",
+        "lp:morph.polite-nonpast.ichidan": "unobserved",
+        "lp:morph.polite-nonpast.godan": "unobserved"
+       },
+       "note": "\"I'm always reading this book.\" It starts from the book in your hands."
+      },
+      {
+       "id": "st:lex.itsumo.always/delayed_2#alt5",
+       "japanese": "この本はいつも読みます。",
+       "reading": "このほんはいつもよみます",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "いつも",
+         "reading": "いつも",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.itsumo.always"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "読み",
+         "reading": "よみ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.yomu.read",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kono.this": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.itsumo.always": "unaided_correct",
+        "lp:lex.yomu.read": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unaided_correct",
+        "lp:gram.wo.direct-object": "unobserved"
+       },
+       "note": "Starts from the book your guest asked about, then says what you do with it."
       }
      ]
     }
@@ -11792,6 +12034,17 @@
       "lp:morph.polite-nonpast.ichidan"
      ],
      "why": "Right idea without the politeness. You're talking to a guest.",
+     "error_class": "register"
+    },
+    {
+     "japanese": "いつもこの本を読んでる。",
+     "reading": "いつもこのほんをよんでる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.itsumo.always/delayed_2",
+     "fails_lps": [
+      "lp:morph.polite-nonpast.ichidan"
+     ],
+     "why": "Right idea, but casual. You're talking to a guest.",
      "error_class": "register"
     }
    ],
@@ -19902,6 +20155,157 @@
         "lp:morph.plain-past.ichidan": "unaided_correct"
        },
        "note": "を often drops out in casual speech, but it's fine to keep it."
+      },
+      {
+       "id": "st:lex.kariru.borrow/delayed_1#alt5",
+       "japanese": "この本は借りた？",
+       "reading": "このほんはかりた",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "借りた",
+         "reading": "かりた",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.kariru.borrow",
+          "lp:morph.plain-past.ichidan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kono.this": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.kariru.borrow": "unaided_correct",
+        "lp:morph.plain-past.ichidan": "unaided_correct"
+       },
+       "note": "は points at the book first, then asks about it."
+      },
+      {
+       "id": "st:lex.kariru.borrow/delayed_1#alt6",
+       "japanese": "この本、借りてる？",
+       "reading": "このほんかりてる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "DET",
+         "text": "この",
+         "reading": "この",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kono.this"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.TE",
+         "text": "借りて",
+         "reading": "かりて",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.kariru.borrow"
+         ],
+         "form_lps": [
+          "lp:morph.plain-past.ichidan"
+         ]
+        },
+        {
+         "slot": "PRED.IRU",
+         "text": "る",
+         "reading": "る",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.te-iru.progressive"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kono.this": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:lex.kariru.borrow": "unaided_correct",
+        "lp:gram.te-iru.progressive": "unobserved",
+        "lp:morph.plain-past.ichidan": "unobserved"
+       },
+       "note": "\"Have you got this book out on loan?\" It fits, since the book hasn't gone back yet."
       }
      ]
     },
@@ -20446,6 +20850,16 @@
       "lp:lex.kono.this"
      ],
      "why": "その puts the book over by your flatmate. You're asking about \"this\" one, close to you."
+    },
+    {
+     "japanese": "この本、借りってる？",
+     "reading": "このほんかりってる",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.kariru.borrow/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.ichidan"
+     ],
+     "why": "Right verb, but it never takes a small っ."
     }
    ],
    "adjudication_notes": [
@@ -21937,6 +22351,46 @@
       "lp:morph.plain-past.godan-u-tsu-ru"
      ],
      "why": "Before てる, an う verb changes to って, so it's 習ってる."
+    },
+    {
+     "japanese": "何か習う？",
+     "reading": "なにかならう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.narau.learn-from/delayed_1",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Asks if they plan to take something up. You're asking about these days."
+    },
+    {
+     "japanese": "何か習ている？",
+     "reading": "なにかならている",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.narau.learn-from/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Nearly. A small beat is missing just before て."
+    },
+    {
+     "japanese": "何か呼びている？",
+     "reading": "なにかよびている",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.narau.learn-from/delayed_1",
+     "fails_lps": [
+      "lp:lex.narau.learn-from"
+     ],
+     "why": "That verb is about calling someone. You're asking about lessons."
+    },
+    {
+     "japanese": "何か呼びっている？",
+     "reading": "なにかよびっている",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.narau.learn-from/delayed_1",
+     "fails_lps": [
+      "lp:lex.narau.learn-from"
+     ],
+     "why": "That verb is about calling someone. You're asking about lessons."
     }
    ],
    "adjudication_notes": [
@@ -24526,6 +24980,95 @@
         "lp:morph.polite-past.mashita": "unaided_error"
        },
        "note": "Right words, but the prompt asks for polite."
+      },
+      {
+       "id": "st:lex.tatsu.stand/delayed_2#alt4",
+       "japanese": "昨日、父は立ちました。",
+       "reading": "きのうちちはたちました",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TIME",
+         "text": "昨日",
+         "reading": "きのう",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.kinou.yesterday"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "父",
+         "reading": "ちち",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.chichi.my-father"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "立ち",
+         "reading": "たち",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.tatsu.stand"
+         ],
+         "form_lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kinou.yesterday": "unaided_correct",
+        "lp:lex.chichi.my-father": "unaided_correct",
+        "lp:gram.wa.topic": "unaided_correct",
+        "lp:lex.tatsu.stand": "unaided_correct",
+        "lp:morph.polite-past.mashita": "unaided_correct"
+       },
+       "note": "The day can come first. This version starts from when it happened."
       }
      ]
     }
@@ -24560,6 +25103,16 @@
       "lp:morph.polite-nonpast.godan"
      ],
      "why": "The final つ changes to ち before ました."
+    },
+    {
+     "japanese": "先生が立つ。",
+     "reading": "せんせいがたつ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.tatsu.stand/delayed_1",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Says the teacher is about to stand. You've already seen it happen."
     }
    ],
    "adjudication_notes": [
@@ -27398,6 +27951,16 @@
       "lp:gram.to.with"
      ],
      "why": "Your father sang, and you're not in the picture. と is what puts you there."
+    },
+    {
+     "japanese": "父に帰りました。",
+     "reading": "ちちにかえりました",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.chichi.my-father/probe",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "に would make your father the place someone went back to. He's the one you're talking about."
     }
    ],
    "adjudication_notes": [
@@ -29491,6 +30054,95 @@
         "lp:morph.plain-past.godan-nu-bu-mu": "unaided_error"
        },
        "note": "Right words, but too polite for a flatmate."
+      },
+      {
+       "id": "st:lex.otouto.my-little-brother/delayed_1#alt4",
+       "japanese": "弟の水は飲んだ？",
+       "reading": "おとうとのみずはのんだ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "OWNER.N",
+         "text": "弟",
+         "reading": "おとうと",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.otouto.my-little-brother"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "飲んだ",
+         "reading": "のんだ",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.nomu.drink",
+          "lp:morph.plain-past.godan-nu-bu-mu"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.otouto.my-little-brother": "unaided_correct",
+        "lp:gram.no.noun-link": "unaided_correct",
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.nomu.drink": "unaided_correct",
+        "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
+       },
+       "note": "は singles out your brother's water, as if other drinks were fair game."
       }
      ]
     },
@@ -29965,6 +30617,16 @@
       "lp:gram.no.noun-link"
      ],
      "why": "Two nouns need の between them to show whose it is."
+    },
+    {
+     "japanese": "弟は寝る。",
+     "reading": "おとうとはねる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.otouto.my-little-brother/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Says he goes to bed, or is about to. Your neighbour needs to know what he's doing right now."
     }
    ],
    "adjudication_notes": [

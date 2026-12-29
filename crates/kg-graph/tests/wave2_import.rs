@@ -52,9 +52,9 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "1b6a1abf97b41000279f94737c25f04c5de79be50b940065d8822a4e69860acf",
         review_verdicts_sha256: "27f5eb07a8597eef1e1233a0f3701356111913bf22e1ebbc6e1cf76428fa7dc6",
         review_report_sha256: "a415c8de46f5966657cdfc14424cf7cefec98c0c2c9d75342e3e9693f7508e93",
-        content_sha256: "391d75a06a01ef8650dec87958fc103d0c865c6ef7249fa796c8ac0e8a7c5742",
+        content_sha256: "7abe99b8b845b7858db9a5d884b88c17ace9e0b43ad338e4e2403a6748211819",
         graph_sha256: "2c66ce62166d324fd0de9cb4704e5b512b2b3cd6ff935f48ad089093157fa733",
-        lps_sha256: "2e967c08919d595c95faac630899a893cb71ad475727432f2255f619bc613489",
+        lps_sha256: "30ccee88c7c416a6e2755c5e0c9a3945e347d474db6e57af37f53737a27e9cf0",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
         lp_count: 35,
@@ -92,9 +92,9 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "b083e554e7dc6906e4bbdf68ba97abaebce6f428023ae5256b6456bf48e17040",
         review_verdicts_sha256: "7a1ba7d81e017a0542430b29c78710454aac545e9de284872d77b981d0e705f6",
         review_report_sha256: "f8fc32c20736bdb012dacce43ea228d2af54e9fe1ccf81b50d9942bb65a5ff88",
-        content_sha256: "1d37f7f5636b2aba338a46625d6670b2924a915c1554b47de6dfb1e6c200fc44",
-        graph_sha256: "d329ef9db93277fa3c13807db21f7f56552ab444d1658256c224a82de7780fa0",
-        lps_sha256: "9c2709923e3ab029f92a1da89f6f44b87374dc0533c2a16f7374dad966e6c2b9",
+        content_sha256: "56bd332b34d8de6efd045cd7366c88e89d9e7da91926c82b88d39886f94611e9",
+        graph_sha256: "479e280846c773dc60f39bf6e0dcd0411fa0fcaa6da22fe210d1d635e1f293b5",
+        lps_sha256: "06bab2052951be23959f2181795f5498a5d1cf7a6844e040a777c84465ad5a1b",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
         lp_count: 28,
@@ -132,9 +132,9 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "e14a7f6094964a620a7dd81a92670a4e0a17288927db3a4521f9470fc05ef276",
         review_verdicts_sha256: "64b6f9c81d3ac6a0f4d77e8e123f27dfffaf0061e9077e25c0bdf01183d9c64b",
         review_report_sha256: "a389ef6636f79f133d5a510f710a4195cebab8d07442eda51633ee18bd5921b8",
-        content_sha256: "a5ad0b8b0c23eeb09c7d3929429f031cdc4bccb385410ac758cb3d9d4c28808a",
-        graph_sha256: "c8451e760991ae249bd4e897b18eb35cff7c33e63430660b908b0f0aa3de9c1d",
-        lps_sha256: "3fe7d02e4030aa5e87f5943411533abd4942504a1208a43532e28914fb08815e",
+        content_sha256: "7aec60877ba67eba639b0554f2fcaca553124c5f93ad2df74d421430d6ff6587",
+        graph_sha256: "4fc5ec488d62e49db030c58331ab890b33722bd2d8d90ab7323e4a8009bfa22c",
+        lps_sha256: "f8cfb0d8e1936f01fb4fe00d7673498241b891d8f02ce93af56e395f933fc576",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
         lp_count: 33,
@@ -273,7 +273,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 44);
+    assert_eq!(graph_cache.len(), 48);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -582,9 +582,9 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1118);
-    assert_eq!(unique_lps.len(), 1100);
-    assert_eq!(prompt_owners.len(), 4_432);
+    assert_eq!(raw_lps, 1281);
+    assert_eq!(unique_lps.len(), 1263);
+    assert_eq!(prompt_owners.len(), 5_084);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

@@ -97,9 +97,9 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "2c655529a503cd30bc084404ce4b61e354547d0653040327a75e2e567158c8df",
         review_verdicts_sha256: "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
         review_report_sha256: "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
-        content_sha256: "a345735dab061da0142504d3d07f2a9ff715bdd51e30ea604f24865fcbf17184",
-        graph_sha256: "d2aa981e5f88bc562d132f46b33a8a1f22217174a1bb40b7f4ea4a7701ecf8ea",
-        lps_sha256: "bb1d64962e0a81f110f296111a9aa2ded93e5fe60a7cac939120dbaa87c252a5",
+        content_sha256: "0040eb92a4f5b9c0bdf70d02717334467730eb3341270e4baa9336f55d12ac1b",
+        graph_sha256: "878243e3d9029eefe1871527725199fad33bfcb29aec112aad15556139047446",
+        lps_sha256: "edb27a74c4f787075e4404b4889c397035eb844442e89305453f1da368716088",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "56d3494cd0cc12b3bcee0393d8721920a74564f413af7890832d93ceab4d5910",
         lp_count: 23,
@@ -232,7 +232,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 44);
+    assert_eq!(graph_cache.len(), 48);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -555,14 +555,14 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
         .collect();
     assert_eq!(kagiri_packs, BTreeSet::from(["batch29", "batch32"]));
 
-    // Verify p2b Wave 2 and prose-ruby.json digests.
+    // Verify p2b Wave 2..5 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "b812196ed43bd704035fffb095b6b073f9c40ce9a558c83e647a03f72712f3b4"
+        "4d655f19cdf7e344a0d848712918b6efc481da84a2593c117de3b7e4697d4b07"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
+        "283edd0578138cee88d285532c9709a0ab32433a784025445e8084dca266f189"
     );
 
     // Verify zero CROSSWALK_5 old LP IDs across all 39 packs and presence of all 5 new IDs.
@@ -633,9 +633,9 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             "merged graph missing CROSSWALK_5 target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 1118);
-    assert_eq!(unique_lps.len(), 1100);
-    assert_eq!(prompt_owners.len(), 4_432);
+    assert_eq!(raw_lps, 1281);
+    assert_eq!(unique_lps.len(), 1263);
+    assert_eq!(prompt_owners.len(), 5_084);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

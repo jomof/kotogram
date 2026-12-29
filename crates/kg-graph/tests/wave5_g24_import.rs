@@ -57,9 +57,9 @@ const GATE24_SPECS: [Gate24Spec; 5] = [
         source_graph_sha256: "0ed0a11b9d29744b7950ef21dfaababc067008a67f6e2133423d4a2492003732",
         source_dispositions_sha256: "09d3bed353e7fb96dbd3ea0e1a5e6d7b934baf646816cdf00ae241ba96c99b95",
         review_report_sha256: "456856765528840460120f3278eeb0ecf4bde8e1e235337493c968be9563ba56",
-        content_sha256: "345e541acaba0b9ff8572e396c140ded17892a2be3a67505607ea248ec3f7e45",
-        graph_sha256: "82c2355b0deeb7a66c4008cdb7e77531e6de563fc0deb64c33bc90c7b2ad04a1",
-        lps_sha256: "278d57f67a46f52a3b248611d7185e4b814869d2a87a16ff15db52efdbe0c25d",
+        content_sha256: "3ded36098d9c6783b7afcef54e0a1483f764b2f2ec3551bd0f39bb9d7826582a",
+        graph_sha256: "8a9a42f4e05faaf08cca8ff6b09c25b7ed09fc14e241b22f801612bc07fc9262",
+        lps_sha256: "3407ebf83b7ef7ef1fd2a68dbdcb6e365e6466c6d127879dae45d1bc1c1cf6b0",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e63097870bf4a7220a7c133ee4fb62d82862fe4e686c9a94dde3609cdd199ada",
         lp_count: 25,
@@ -271,7 +271,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 44);
+    assert_eq!(graph_cache.len(), 48);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -283,10 +283,10 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5"
     );
 
-    // Accepted Gate 24B prose-ruby.json.
+    // Accepted Gate 25 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "8d09d6ca897168c9dd4cc6fbcda6698e7c6cb6b5f332a8c4198ce7c4ebc4b590"
+        "283edd0578138cee88d285532c9709a0ab32433a784025445e8084dca266f189"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -589,12 +589,12 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         disp_quarantined += doc["summary"]["quarantined"].as_u64().unwrap();
         disp_excluded += doc["summary"]["excluded_approved"].as_u64().unwrap();
     }
-    assert_eq!(disp_batches, 34);
-    assert_eq!(disp_audited, 850);
+    assert_eq!(disp_batches, 36);
+    assert_eq!(disp_audited, 900);
     assert_eq!(disp_quarantined, 0);
     assert_eq!(disp_excluded, 1);
 
-    // Verify full 44-pack cycle-free composition (1,118 raw / 1,100 unique / 4,432 prompts).
+    // Verify full 48-pack cycle-free composition (1,281 raw / 1,263 unique / 5,084 prompts).
     let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
         Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
@@ -635,9 +635,9 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1118);
-    assert_eq!(unique_lps.len(), 1100);
-    assert_eq!(prompt_owners.len(), 4432);
+    assert_eq!(raw_lps, 1281);
+    assert_eq!(unique_lps.len(), 1263);
+    assert_eq!(prompt_owners.len(), 5084);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

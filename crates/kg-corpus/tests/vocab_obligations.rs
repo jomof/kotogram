@@ -520,44 +520,44 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
-    assert_eq!(live.pack_ids.len(), 44);
-    assert_eq!(snap.vocab_domain_total, 3510);
+    assert_eq!(live.pack_ids.len(), 48);
+    assert_eq!(snap.vocab_domain_total, 3553);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
-    assert_eq!(snap.vocab_authored, 297);
+    assert_eq!(snap.vocab_authored, 427);
     assert_eq!(snap.vocab_authored, live.vocab_authored);
-    assert_eq!(snap.vocab_owed_canonical, 2579);
+    assert_eq!(snap.vocab_owed_canonical, 2498);
     assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
-    assert_eq!(snap.vocab_owed_alt_confusable_only, 608);
+    assert_eq!(snap.vocab_owed_alt_confusable_only, 592);
     assert_eq!(
         snap.vocab_owed_alt_confusable_only,
         live.vocab_owed_alt_confusable_only
     );
-    assert_eq!(snap.vocab_owed_retired_crosswalk_only, 26);
+    assert_eq!(snap.vocab_owed_retired_crosswalk_only, 36);
     assert_eq!(
         snap.vocab_owed_retired_crosswalk_only,
         live.vocab_owed_retired_crosswalk_only
     );
-    assert_eq!(snap.vocab_lex_count, 3499);
+    assert_eq!(snap.vocab_lex_count, 3541);
     assert_eq!(snap.vocab_lex_count, live.vocab_lex_count);
     assert_eq!(snap.vocab_colloc_count, 10);
     assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
-    assert_eq!(snap.vocab_orth_count, 1);
+    assert_eq!(snap.vocab_orth_count, 2);
     assert_eq!(snap.vocab_orth_count, live.vocab_orth_count);
-    assert_eq!(snap.excluded_discourse_row2_total, 129);
+    assert_eq!(snap.excluded_discourse_row2_total, 138);
     assert_eq!(
         snap.excluded_discourse_row2_total,
         live.excluded_discourse_row2_total
     );
-    assert_eq!(snap.excluded_discourse_authored, 56);
+    assert_eq!(snap.excluded_discourse_authored, 62);
     assert_eq!(
         snap.excluded_discourse_authored,
         live.excluded_discourse_authored
     );
-    assert_eq!(snap.excluded_discourse_owed, 73);
+    assert_eq!(snap.excluded_discourse_owed, 76);
     assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
-    assert_eq!(snap.repo_staged_vocab_count, 297);
+    assert_eq!(snap.repo_staged_vocab_count, 427);
     assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
-    assert_eq!(snap.repo_staged_discourse_count, 56);
+    assert_eq!(snap.repo_staged_discourse_count, 62);
 
     assert_eq!(manifest.frequency_provenance.source_data_cards.len(), 5);
     for card in &manifest.frequency_provenance.source_data_cards {

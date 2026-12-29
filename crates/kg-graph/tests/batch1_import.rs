@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "7a6807a8cd05eb6ef819d08c46fe06c61e9b23ca42da8741cab33139d8ccfa94";
+    "bb88b83c125e32ab75eead37506f156c6f01f41bb90d61656589eec971a881c7";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -103,7 +103,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.wa.topic",
-        "d0bd6f928aa7255a112844d27ae58d23ea0ef062de7b789d69fa9ffe0ac7b66f",
+        "5cbafa5a0bb9ff246c49a1b143cd214e706715c899dd479e2a2c15e06fea8f1d",
     ),
     (
         "lp:gram.ga.subject",
@@ -119,7 +119,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.te-iru.progressive",
-        "780bc0611913eecfbd77258ad1ee9abc04650d8a783c0ec6b07d3396a7e1b7eb",
+        "69c2c7fd1747e34e9d7b70e04ae8cd82b735b03bf997ad2788cc4e21318f17e6",
     ),
     (
         "lp:gram.te-mo.even-if",
@@ -975,8 +975,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6132);
-    assert_eq!(char_count, 85533);
+    assert_eq!(str_count, 6162);
+    assert_eq!(char_count, 86434);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

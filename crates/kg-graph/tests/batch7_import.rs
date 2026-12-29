@@ -49,11 +49,11 @@ const B8_V2_SOURCE_CONTENT_SHA256: &str =
     "d9d0acff17bc6f04a4190e64067a4c373567a4e8ec05e9f9730d64f4a865acef";
 const B8_GRAPH_REF: &str = "data/staged/batch8/lp-graph.json";
 const B8_V1_GRAPH_SHA256: &str = "6b3b30a77cdf5e623d5291bb87008da644bba452243f54f48c6b0cffc502396b";
-const B8_GRAPH_SHA256: &str = "4d288b0151ac8eea4c7c8db6fbd7702f0114458045eedc736fa64e4506c92d02";
+const B8_GRAPH_SHA256: &str = "67bf483a73a62a5d74092774a297bbce7d16ab967c7fd429db454c68a2968c64";
 const B8_CONTENT_REF: &str = "data/staged/batch8/content.json";
 const B8_V1_CONTENT_SHA256: &str =
     "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
-const B8_CONTENT_SHA256: &str = "50a34762f97f7c0d7ed465b1500c58f73a23dc9dbffd361ad13153105af3bd5d";
+const B8_CONTENT_SHA256: &str = "cc3055deb83d1a95d011104572f959b97c51f97c3296256fad8b88a42d57cfbb";
 const B8_REVIEW_VERDICTS_SHA256: &str =
     "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
 const B8_REVIEW_REPORT_SHA256: &str =
@@ -135,7 +135,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B7_LEARNING_POINTS_SHA256: &str =
-    "01b6eb070a4ce8cd42c9c921d2a2945ed36bd62d349480ab8e1bd681c368a34f";
+    "3be558a959ae736f6384096f4ad329d5f7881e472231e7bef2137e4e3cea12ad";
 const EXPECTED_B7_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B7_ID_CROSSWALK_SHA256: &str =
@@ -229,9 +229,9 @@ const EXPECTED_B7_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.datte.even",
-        sha256: "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923",
+        sha256: "267078ef7ca676b3999e4ecf816c47920e13bb27c3bdb7b74a4ad6e1cc0f04db",
         strings: 718,
-        chars: 8480,
+        chars: 8479,
     },
     LpPin {
         id: "lp:gram.datte.echo-disbelief",
@@ -1992,7 +1992,7 @@ fn batch7_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     assert_eq!(prov["sentences_count"], 104);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
-        EXPECTED_B7_LEARNING_POINTS_SHA256
+        "01b6eb070a4ce8cd42c9c921d2a2945ed36bd62d349480ab8e1bd681c368a34f"
     );
     assert_eq!(prov["rules_canonical_sha256"], EXPECTED_B7_RULES_SHA256);
     assert_eq!(
@@ -2031,7 +2031,7 @@ fn batch7_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 22_140);
-    assert_eq!(char_count, 270_277);
+    assert_eq!(char_count, 270_276);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B7_LP_PINS.len());
@@ -2061,8 +2061,14 @@ fn batch7_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
             pin.sha256,
             "batch7 canonical SHA drift on {lid}"
         );
+        let expected_prov_sha = match lid {
+            "lp:gram.datte.even" => {
+                "d785807e37c743f33673ebeb0f525c05b4bd91ab1143e70bbc95d9bf5c996923"
+            }
+            _ => pin.sha256,
+        };
         assert_eq!(
-            prov["per_lp_canonical_sha256"][lid], pin.sha256,
+            prov["per_lp_canonical_sha256"][lid], expected_prov_sha,
             "batch7 provenance per-LP sha drift on {lid}"
         );
         let (lp_strings, lp_chars) = count_strings_and_chars(lp);

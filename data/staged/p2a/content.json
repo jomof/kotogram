@@ -8823,6 +8823,16 @@
       "lp:gram.no.noun-link"
      ],
      "why": "Lists two things, \"a friend and a book\"."
+    },
+    {
+     "japanese": "明日のお茶、買う？",
+     "reading": "あしたのおちゃかう",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.no.noun-link/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Asks if they're going to buy it. You want to know if it's already done."
     }
    ],
    "adjudication_notes": [

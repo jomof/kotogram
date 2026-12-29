@@ -47,7 +47,7 @@ const B7_GRAPH_SHA256: &str = "c4a13bbcd93c98ce58516e45c7c96c080313a5abd0e51b972
 const B7_CONTENT_REF: &str = "data/staged/batch7/content.json";
 const B7_V1_CONTENT_SHA256: &str =
     "e124e3d6fb31fbd236c6d1944c3a010d1c9891fe693b9f833a2a54fa3360769b";
-const B7_CONTENT_SHA256: &str = "a5b9d5a4abf3a0a513b5c1c7b1528c609c8cd33fa68ef7634e4dcd670e9a9872";
+const B7_CONTENT_SHA256: &str = "6912281b486a3064cffb19810959ccdff71a5f7af5b9447eff97dccec5b9775e";
 const B7_SOURCE_CONTENT_SHA256: &str =
     "232ffe3b01286b3a2e5c8f6569271689c71519de6cfc2594d46b6e1be2eba98b";
 const B7_DATTE_EVEN_CANONICAL_SHA256: &str =

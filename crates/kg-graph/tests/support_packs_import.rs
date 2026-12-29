@@ -231,9 +231,9 @@ const P2A_PINS: [LpPin; 19] = [
     },
     LpPin {
         id: "lp:gram.no.noun-link",
-        sha256: "488dd0be0322f3c5684d43ac0cb178ce9b102aa55ec3cfea3a436022ffb12efd",
-        strings: 511,
-        chars: 6577,
+        sha256: "01e17429e7e1685624d5f768f5c8c6431705fe82d840e0e11999fb343dc50452",
+        strings: 517,
+        chars: 6748,
     },
     LpPin {
         id: "lp:gram.to.with",
@@ -342,9 +342,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:gram.de.action-place",
-        sha256: "2978ad697d780650d48e2f67b8bfcb4f78d180f99df96b3ed51cb3afa9c1da87",
-        strings: 641,
-        chars: 8886,
+        sha256: "97609f52fb2c5a44629e8e1d5754f4934d1b90d53083caffb7b252ffecbbd254",
+        strings: 653,
+        chars: 9204,
     },
     LpPin {
         id: "lp:lex.nomu.take-medicine",
@@ -354,9 +354,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.itsumo.always",
-        sha256: "df3413af82f8db9755cee3a2d7adea79e7b071c2bd0c123968e61168961d2eee",
-        strings: 619,
-        chars: 8220,
+        sha256: "494dc02bfa0f1ebde7a37b234d3ff8d9ebcc16d7c4c8963037384d665977d2db",
+        strings: 714,
+        chars: 9414,
     },
     LpPin {
         id: "lp:lex.nanika.something",
@@ -390,15 +390,15 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.kariru.borrow",
-        sha256: "2c4181fe3f1aa96e6ef131de8bcc3e3b6676079c68647fca4c20f017dea525e2",
-        strings: 596,
-        chars: 7915,
+        sha256: "310400d1613c39dae186d8c7c650c1d52b0fcfc0ea2200deb01ac387989a9a7c",
+        strings: 664,
+        chars: 8750,
     },
     LpPin {
         id: "lp:lex.narau.learn-from",
-        sha256: "a2126ab2a57c334e952454118c80d84c818b5f1cffb03f76c583e8b5f8e9dc18",
-        strings: 598,
-        chars: 8418,
+        sha256: "2f519b2960a17f427a426e3b754cf61afba848e413a4fd5545ccf86930befa13",
+        strings: 622,
+        chars: 9027,
     },
     LpPin {
         id: "lp:lex.sasou.invite",
@@ -408,9 +408,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.tatsu.stand",
-        sha256: "ac9fee9540cba0562069c0e11af5f3ad5c9dfd5506c616e6ade5c491415c8498",
-        strings: 512,
-        chars: 6913,
+        sha256: "e92e0fef800446186d13342fd9e53522dbbbb5762581845378bd75941efb74aa",
+        strings: 553,
+        chars: 7503,
     },
     LpPin {
         id: "lp:lex.komaru.be-stuck",
@@ -420,9 +420,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.chichi.my-father",
-        sha256: "e91f147a2e2c14fd2fe0130418642a37e6d291a3a915c12c16dfb15e3fa723a6",
-        strings: 589,
-        chars: 8046,
+        sha256: "dc4efe6b3824fe9a3966d07a8fac5d2b4cb4de5b5bdc01c2f11758d4015a1d1d",
+        strings: 595,
+        chars: 8215,
     },
     LpPin {
         id: "lp:gram.de-wa-arimasen.polite-copula-negative",
@@ -432,9 +432,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.otouto.my-little-brother",
-        sha256: "86d8094f1022f961eda53c9b69f3d204ad0432cad8963d684ca43adc85d8fbd8",
-        strings: 601,
-        chars: 8311,
+        sha256: "61efd9dc614cead4731d3ee25e082215019946086a3fa41fb22128c464b269e2",
+        strings: 643,
+        chars: 8931,
     },
     LpPin {
         id: "lp:lex.obaachan.grandma",
@@ -477,9 +477,9 @@ const P3_PINS: [LpPin; 12] = [
     },
     LpPin {
         id: "lp:lex.hi.day",
-        sha256: "7b4e81ae4b54fc8fda01879587e229c8b48620ce44ab18f5c8018bef66ee38f2",
-        strings: 649,
-        chars: 7500,
+        sha256: "98da8169d57cca5c6e6e17cec3254fdff717485e1d42a0d5d12379f8688f94ac",
+        strings: 661,
+        chars: 7856,
     },
     LpPin {
         id: "lp:gram.de.material",
@@ -614,7 +614,62 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
 /// Pre-overlay `provenance` pins for LPs whose `content.json` received Gate 22
 /// (`p2a:15356`) or mistake-mining pilot patches while keeping `provenance` intact.
 fn original_provenance_pin(pack: &str, lid: &str) -> Option<(&'static str, usize)> {
-    const OVERRIDES: &[(&str, &str, &str, usize)] = &[];
+    const OVERRIDES: &[(&str, &str, &str, usize)] = &[
+        (
+            "p2a",
+            "lp:gram.no.noun-link",
+            "488dd0be0322f3c5684d43ac0cb178ce9b102aa55ec3cfea3a436022ffb12efd",
+            511,
+        ),
+        (
+            "p2b",
+            "lp:gram.de.action-place",
+            "2978ad697d780650d48e2f67b8bfcb4f78d180f99df96b3ed51cb3afa9c1da87",
+            641,
+        ),
+        (
+            "p2b",
+            "lp:lex.itsumo.always",
+            "df3413af82f8db9755cee3a2d7adea79e7b071c2bd0c123968e61168961d2eee",
+            619,
+        ),
+        (
+            "p2b",
+            "lp:lex.kariru.borrow",
+            "2c4181fe3f1aa96e6ef131de8bcc3e3b6676079c68647fca4c20f017dea525e2",
+            596,
+        ),
+        (
+            "p2b",
+            "lp:lex.narau.learn-from",
+            "a2126ab2a57c334e952454118c80d84c818b5f1cffb03f76c583e8b5f8e9dc18",
+            598,
+        ),
+        (
+            "p2b",
+            "lp:lex.tatsu.stand",
+            "ac9fee9540cba0562069c0e11af5f3ad5c9dfd5506c616e6ade5c491415c8498",
+            512,
+        ),
+        (
+            "p2b",
+            "lp:lex.chichi.my-father",
+            "e91f147a2e2c14fd2fe0130418642a37e6d291a3a915c12c16dfb15e3fa723a6",
+            589,
+        ),
+        (
+            "p2b",
+            "lp:lex.otouto.my-little-brother",
+            "86d8094f1022f961eda53c9b69f3d204ad0432cad8963d684ca43adc85d8fbd8",
+            601,
+        ),
+        (
+            "p3",
+            "lp:lex.hi.day",
+            "7b4e81ae4b54fc8fda01879587e229c8b48620ce44ab18f5c8018bef66ee38f2",
+            649,
+        ),
+    ];
     OVERRIDES
         .iter()
         .find(|(p, id, _, _)| *p == pack && *id == lid)
@@ -1017,9 +1072,9 @@ fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["撮ります。"],
         expected_batch0_overlaps: &["lp:gram.no.noun-link"],
         expected_rules_sha256: "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
-        expected_lps_sha256: "16f91092617098c3aee3190dbbdf19afc903e1533984b80a4f91ee30862fb829",
-        expected_total_strings: 8627,
-        expected_total_chars: 114576,
+        expected_lps_sha256: "a9c504f49d760d61ac71379bdd72cc6374e479fab7a3fbcdb4fc0dedde65c6e7",
+        expected_total_strings: 8633,
+        expected_total_chars: 114747,
         check_no_held_id_in_staged_body: false,
         pins: &P2A_PINS,
     };
@@ -1050,9 +1105,9 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
-        expected_lps_sha256: "ba8fd0ea3158a8ab93f127d50dcd0a330e422696426021cc9240b31694d80d46",
-        expected_total_strings: 12555,
-        expected_total_chars: 172071,
+        expected_lps_sha256: "6545cb178bc00c182e6d6c372048a5519424565e6233afe30330629f3b453b0a",
+        expected_total_strings: 12843,
+        expected_total_chars: 176406,
         check_no_held_id_in_staged_body: false,
         pins: &P2B_PINS,
     };
@@ -1087,9 +1142,9 @@ fn p3_staged_graph_and_content_are_valid_and_verbatim() {
         ],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "5eb9d08d27c02266c167d4757881b3964ddf8234df0aa90dc548746375cfd549",
-        expected_lps_sha256: "b2c78441969cb310bc7ff77688985c54fd116e32cf22dc3dd554fbdaccfb028e",
-        expected_total_strings: 7434,
-        expected_total_chars: 97887,
+        expected_lps_sha256: "248dca1516f56b75ec145c973a89a414f59c3187555e85e80c9d539ffe47178b",
+        expected_total_strings: 7446,
+        expected_total_chars: 98243,
         check_no_held_id_in_staged_body: true,
         pins: &P3_PINS,
     };

@@ -12654,7 +12654,7 @@
           "axis": "inside_a_group_versus_part_of_a_total"
         },
         {
-          "lp": "lp:gram.no-aida.between",
+          "lp": "lp:lex.aida.between",
           "relation": "false_friend",
           "axis": "inside_versus_between"
         }
@@ -14917,7 +14917,7 @@
           "role": "contrast_near_miss",
           "error_class": "wrong_lp",
           "against": "st:b38.gram.no-naka-de.within/delayed_1",
-          "confused_with": "lp:gram.no-aida.between",
+          "confused_with": "lp:lex.aida.between",
           "blame_lp_id": "lp:gram.no-naka-de.within",
           "fails_lps": [
             "lp:gram.no-naka-de.within"
@@ -48611,7 +48611,7 @@
                     7
                   ],
                   "lps": [
-                    "lp:lex.nado.and-so-on"
+                    "lp:gram.nado.and-so-on"
                   ],
                   "form_lps": []
                 },
@@ -48683,7 +48683,7 @@
               ],
               "extra_support_lps": [
                 "lp:gram.ya.among-others",
-                "lp:lex.nado.and-so-on"
+                "lp:gram.nado.and-so-on"
               ],
               "form_only_lps": []
             }

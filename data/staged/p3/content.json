@@ -9039,6 +9039,26 @@
       "lp:lex.isogashii.busy"
      ],
      "why": "忙しい goes straight in front of 日, with no の."
+    },
+    {
+     "japanese": "雨の日が本を読む。",
+     "reading": "あめのひがほんをよむ",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.hi.day/probe",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "This makes the rainy day the one doing the reading. It's only setting the scene for what you do."
+    },
+    {
+     "japanese": "昨日は忙しい日です。",
+     "reading": "きのうはいそがしいひです",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.hi.day/delayed_2",
+     "fails_lps": [
+      "lp:gram.datta.plain-copula-past"
+     ],
+     "why": "Says it's a busy day now, and it's a little formal. You're telling a flatmate about yesterday."
     }
    ],
    "adjudication_notes": [

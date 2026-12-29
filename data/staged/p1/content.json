@@ -8598,6 +8598,36 @@
       "lp:morph.polite-past.mashita"
      ],
      "why": "Says your friend is about to go home. Your friend has already left."
+    },
+    {
+     "japanese": "水は友達が飲みます。",
+     "reading": "みずはともだちがのみます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:morph.polite-past.mashita"
+     ],
+     "why": "Says a friend is going to drink it. The water has already gone."
+    },
+    {
+     "japanese": "水は友達が飲んでいました。",
+     "reading": "みずはともだちがのんでいました",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:morph.polite-past.mashita"
+     ],
+     "why": "Says a friend was in the middle of drinking it. Your colleague needs to know it's finished."
+    },
+    {
+     "japanese": "水は友達が飲んでいます。",
+     "reading": "みずはともだちがのんでいます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:morph.polite-past.mashita"
+     ],
+     "why": "Says a friend is drinking it right now. The water has already gone."
     }
    ],
    "adjudication_notes": [
@@ -12732,6 +12762,26 @@
       "lp:gram.wa.topic"
      ],
      "why": "Answers \"who's eating?\". The caller asked about your friend, so make your friend the topic."
+    },
+    {
+     "japanese": "友達は呼んでいます。",
+     "reading": "ともだちはよんでいます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.te-iru.progressive/probe",
+     "fails_lps": [
+      "lp:gram.ga.subject"
+     ],
+     "why": "Sounds as if you'd already been talking about your friend. The shouting is news to the person you're with."
+    },
+    {
+     "japanese": "友達が呼びている。",
+     "reading": "ともだちがよびている",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.te-iru.progressive/probe",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-nu-bu-mu"
+     ],
+     "why": "Right idea, but this verb changes its sound in the middle here. Keep the ending polite, too."
     }
    ],
    "adjudication_notes": [
