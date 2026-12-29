@@ -118,7 +118,7 @@ if [[ "$ADMIN_RESET" -eq 1 || -f "${TARGET_DIR}/.admin-reset-enabled" ]]; then
   chmod 0644 "${TARGET_DIR}/.admin-reset-enabled"
 fi
 
-for f in main.mjs rpc_bridge.mjs kg-play.js index.html styles.css package.json; do
+for f in main.mjs rpc_bridge.mjs kg-play.js kg-wasm-bridge.wasm index.html styles.css package.json; do
   install_atomic "${SIDECAR_SRC}/sidecars/kotogram/${f}" "${TARGET_DIR}/sidecars/kotogram/${f}" 0644
 done
 

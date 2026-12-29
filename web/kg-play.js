@@ -100,6 +100,12 @@ const CSS = `
   font-variant-numeric: tabular-nums;
 }
 .delta { color: var(--kg-placed); }
+.sync-status { font-size: .875em; color: var(--kg-text-2); }
+.sync-status[data-sync="saving"] { color: var(--kg-fg); }
+.sync-status[data-sync="offline"] { color: var(--kg-differs); }
+.sync-status:not([hidden]) + .delta:not([hidden])::before,
+.sync-status:not([hidden]) + .delta[hidden] + .level:not([hidden])::before,
+.sync-status:not([hidden]) + .delta[hidden] + .level[hidden] + .score:not([hidden])::before { content: "·" / ""; margin-inline-end: .5em; }
 .level { position: relative; display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
 .level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
 .level-bar {
@@ -544,6 +550,258 @@ const FLAT_EXAMPLE_RE = /^(.+?) \(([^()]+)\) "(.+)"$/;
 const ERR_SESSION_REV_CONFLICT = -32001;
 const ERR_UNAUTHORIZED = -32003;
 const ERR_BRIDGE_OR_STORE = -32005;
+const BACKOFF_SCHEDULE_MS = Object.freeze([500, 1000, 2000, 4000, 8000, 15000]);
+const SAVING_LABEL_DELAY_MS = 1000;
+const SYNC_COPY = Object.freeze({
+  synced: Object.freeze({
+    text: 'Saved',
+    accessibleText: 'Your answers are saved.',
+  }),
+  saving: Object.freeze({
+    text: 'Saving',
+    accessibleText: 'Saving your answers.',
+  }),
+  offline: Object.freeze({
+    text: 'Kept until reconnected',
+    accessibleText: 'Your answers are kept here and will be saved when the connection returns.',
+    accessibleTextMemoryOnly:
+      'Your answers are kept here while this page stays open. They will be saved when the connection returns.',
+  }),
+});
+
+function backoffDelayMs(attemptIndex) {
+  if (!Number.isFinite(attemptIndex) || attemptIndex <= 0) {
+    return BACKOFF_SCHEDULE_MS[0];
+  }
+  const idx = Math.floor(attemptIndex);
+  const clamped = idx < BACKOFF_SCHEDULE_MS.length ? idx : BACKOFF_SCHEDULE_MS.length - 1;
+  return BACKOFF_SCHEDULE_MS[clamped];
+}
+
+function sanitizeOutboxItem(item) {
+  const out = {
+    action_request_id: String(item.action_request_id || ''),
+    batch_id: String(item.batch_id || ''),
+    card_idx: Number(item.card_idx),
+    prompt_id: String(item.prompt_id || ''),
+    method: String(item.method || ''),
+  };
+  if (typeof item.input === 'string') out.input = item.input;
+  if (typeof item.kind === 'string') out.kind = item.kind;
+  if (typeof item.note === 'string') out.note = item.note;
+  return out;
+}
+
+class BatchOutboxController {
+  #sessionId;
+  #sessionRev = 0;
+  #mode = 'strict_server';
+  #placementActive = false;
+  #wasmCapable = false;
+  #outbox = [];
+  #flushInFlight = false;
+  #backoffAttempt = 0;
+  #offline = false;
+  #batchId = null;
+  #cards = [];
+  #currentIdx = 0;
+  #batchDirty = false;
+  #needsPrefetch = false;
+
+  constructor(sessionId) {
+    this.#sessionId = String(sessionId);
+  }
+
+  get mode() {
+    return this.#mode;
+  }
+
+  get batchId() {
+    return this.#batchId;
+  }
+
+  get outboxLength() {
+    return this.#outbox.length;
+  }
+
+  get flushInFlight() {
+    return this.#flushInFlight;
+  }
+
+  get syncState() {
+    if (this.#offline) return 'offline';
+    if (this.#outbox.length > 0 || this.#flushInFlight) return 'saving';
+    return 'synced';
+  }
+
+  shouldBlockUnload() {
+    return this.#outbox.length > 0 || this.#flushInFlight;
+  }
+
+  exportPersistableState() {
+    return {
+      outbox: this.#outbox.map((item) => ({ ...item })),
+      lastKnownSessionRev: this.#sessionRev,
+    };
+  }
+
+  hydrate(persistedState) {
+    if (!isPlainObject(persistedState)) return 0;
+    if (Array.isArray(persistedState.outbox)) {
+      this.#outbox = persistedState.outbox.filter(isPlainObject).map(sanitizeOutboxItem);
+    }
+    if (Number.isFinite(persistedState.lastKnownSessionRev)) {
+      this.#sessionRev = persistedState.lastKnownSessionRev;
+    }
+    return this.#outbox.length;
+  }
+
+  applyResume(resumeResult, hasWasmBridge) {
+    if (Number.isFinite(resumeResult.session_rev)) {
+      this.#sessionRev = resumeResult.session_rev;
+    }
+    const recentIds = new Set(
+      Array.isArray(resumeResult.recent_action_request_ids)
+        ? resumeResult.recent_action_request_ids
+        : []
+    );
+    const before = this.#outbox.length;
+    if (recentIds.size > 0) {
+      this.#outbox = this.#outbox.filter((item) => !recentIds.has(item.action_request_id));
+    }
+    const negotiatedWasm =
+      resumeResult.client_grading === 'wasm_batch' &&
+      resumeResult.wasm_abi === 'v1' &&
+      hasWasmBridge === true;
+    this.#wasmCapable = negotiatedWasm;
+    this.#placementActive =
+      resumeResult.placement?.active === true || resumeResult.pacing?.placement_active === true;
+    this.#mode = negotiatedWasm && !this.#placementActive ? 'wasm_batch' : 'strict_server';
+    return {
+      mode: this.#mode,
+      pendingOutboxCount: this.#outbox.length,
+      dedupedCount: before - this.#outbox.length,
+    };
+  }
+
+  setBatch(batch) {
+    if (Number.isFinite(batch.session_rev)) {
+      this.#sessionRev = batch.session_rev;
+    }
+    this.#batchId = typeof batch.batch_id === 'string' ? batch.batch_id : null;
+    this.#cards = Array.isArray(batch.cards) ? batch.cards.slice() : [];
+    this.#currentIdx = 0;
+    this.#batchDirty = false;
+    this.#needsPrefetch = false;
+    return this.currentCard();
+  }
+
+  currentCard() {
+    if (this.#currentIdx < 0 || this.#currentIdx >= this.#cards.length) return null;
+    return this.#cards[this.#currentIdx];
+  }
+
+  remainingCards() {
+    if (this.#currentIdx >= this.#cards.length) return 0;
+    return this.#cards.length - this.#currentIdx;
+  }
+
+  advanceCard() {
+    if (this.#currentIdx < this.#cards.length) {
+      this.#currentIdx += 1;
+    }
+    const remaining = this.remainingCards();
+    if (remaining === 0 || this.#batchDirty || remaining <= 1) {
+      this.#needsPrefetch = true;
+    }
+    return {
+      card: this.currentCard(),
+      remaining,
+      needsPrefetch: this.#needsPrefetch && !this.#batchDirty && !this.#placementActive,
+    };
+  }
+
+  enqueueAction(action) {
+    this.#outbox.push(sanitizeOutboxItem(action));
+  }
+
+  beginFlush(requestId, sessionRev, maxBatchSize = 64) {
+    if (this.#flushInFlight || this.#outbox.length === 0) return null;
+    this.#flushInFlight = true;
+    this.#sessionRev = sessionRev;
+    const count = Math.min(this.#outbox.length, Math.max(1, maxBatchSize));
+    const actions = this.#outbox.slice(0, count).map((item) => ({ ...item }));
+    return {
+      count,
+      params: {
+        request_id: String(requestId || ''),
+        session_rev: sessionRev,
+        session_id: this.#sessionId,
+        actions,
+      },
+    };
+  }
+
+  commitFlushSuccess(flushResult, flushedCount) {
+    const n = Number.isFinite(flushedCount) ? Math.max(0, flushedCount) : 0;
+    if (n > 0) this.#outbox.splice(0, n);
+    this.#flushInFlight = false;
+    this.#backoffAttempt = 0;
+    this.#offline = false;
+    if (flushResult && Number.isFinite(flushResult.session_rev)) {
+      this.#sessionRev = flushResult.session_rev;
+    }
+    const results = Array.isArray(flushResult?.action_results) ? flushResult.action_results : [];
+    const diverged = results.some((r) => r && r.parity_diverged === true);
+    if (diverged) {
+      this.#discardUnplayedTail(true);
+    }
+    return {
+      remainingOutbox: this.#outbox.length,
+      diverged,
+    };
+  }
+
+  handleFlushError(errorCode) {
+    this.#flushInFlight = false;
+    if (errorCode === ERR_SESSION_REV_CONFLICT) {
+      this.#offline = false;
+      this.#backoffAttempt = 0;
+      this.#discardUnplayedTail(true);
+      return { action: 'resync_resume', delayMs: 0 };
+    }
+    const delayMs = backoffDelayMs(this.#backoffAttempt);
+    this.#backoffAttempt += 1;
+    this.#offline = true;
+    return { action: 'retry_after_backoff', delayMs };
+  }
+
+  #discardUnplayedTail(dropAll) {
+    if (dropAll || this.#cards.length === 0) {
+      this.#cards = [];
+      this.#currentIdx = 0;
+      this.#batchId = null;
+    } else if (this.#currentIdx + 1 < this.#cards.length) {
+      this.#cards.length = this.#currentIdx + 1;
+    }
+    this.#batchDirty = true;
+    this.#needsPrefetch = true;
+  }
+
+  invalidate(trigger, placementActive = false) {
+    if (trigger === 'boost_daily_new') {
+      this.#discardUnplayedTail(true);
+      return;
+    }
+    if (trigger === 'placement') {
+      this.#placementActive = placementActive;
+      this.#discardUnplayedTail(true);
+      this.#mode = placementActive ? 'strict_server' : this.#wasmCapable ? 'wasm_batch' : 'strict_server';
+      return;
+    }
+    this.#discardUnplayedTail(false);
+  }
+}
 const FULLWIDTH_ZERO = 0xff10;
 const FULLWIDTH_NINE = 0xff19;
 const JP_TEXT_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
@@ -1630,8 +1888,31 @@ export class KgPlay extends HTMLElement {
   #inputEngine = new KgInputEngine();
   #engineActive = false;
   #committedRaw = [];
+  #wasmBridge = null;
+  #outboxStore = null;
+  #outboxCtrl;
+  #outboxMemoryOnly = false;
+  #activeBatchCard = null;
+  #cardBatchMeta = null;
+  #cardHistory = [];
+  #cardTriedAttempts = [];
+  #cardVocabHadError = false;
+  #cardVocabHintsUsed = 0;
+  #queuedBatch = null;
+  #prefetchInFlight = false;
+  #flushTimer = null;
+  #activeFlushPromise = null;
+  #savingDelayTimer = null;
+  #savingVisible = false;
+  #wasOffline = false;
   #onDocumentKeydown = (event) => this.#handleDocumentKeydown(event);
   #onWindowResize = () => this.#hideTip();
+  #onBeforeUnload = (event) => {
+    if (this.#outboxCtrl?.shouldBlockUnload()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  };
 
   static get observedAttributes() {
     return ['echo', 'session-id'];
@@ -1640,10 +1921,34 @@ export class KgPlay extends HTMLElement {
   constructor() {
     super();
     this.#sessionId = newUuid();
+    this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
     this.#root = this.attachShadow({ mode: 'open' });
     this.#root.adoptedStyleSheets = [getSharedSheet()];
     this.#build();
     this.#render();
+  }
+
+  get wasmBridge() {
+    return this.#wasmBridge;
+  }
+
+  set wasmBridge(bridge) {
+    this.#wasmBridge = isPlainObject(bridge) && bridge.abi === 'v1' ? bridge : null;
+  }
+
+  get outboxStore() {
+    return this.#outboxStore;
+  }
+
+  set outboxStore(store) {
+    this.#outboxStore = isPlainObject(store) ? store : null;
+    if (this.#outboxStore == null) {
+      this.#outboxMemoryOnly = true;
+    }
+  }
+
+  get gradingMode() {
+    return this.#outboxCtrl.mode;
   }
 
   get transport() {
@@ -1654,6 +1959,7 @@ export class KgPlay extends HTMLElement {
     this.#connectionGen += 1;
     const gen = this.#connectionGen;
     this.#cancelAdvance();
+    this.#clearFlushTimers();
     this.#inFlight = false;
     this.#retryState = null;
     this.#openPanel = null;
@@ -1717,6 +2023,7 @@ export class KgPlay extends HTMLElement {
     });
     document.addEventListener('keydown', this.#onDocumentKeydown);
     window.addEventListener('resize', this.#onWindowResize);
+    window.addEventListener('beforeunload', this.#onBeforeUnload);
     if (this.#transport && this.#phase === 'disconnected') {
       this.#connectionGen += 1;
       void this.#bootstrap(this.#connectionGen);
@@ -1726,10 +2033,12 @@ export class KgPlay extends HTMLElement {
   disconnectedCallback() {
     document.removeEventListener('keydown', this.#onDocumentKeydown);
     window.removeEventListener('resize', this.#onWindowResize);
+    window.removeEventListener('beforeunload', this.#onBeforeUnload);
     this.#mo?.disconnect();
     this.#mo = null;
     this.#connectionGen += 1;
     this.#cancelAdvance();
+    this.#clearFlushTimers();
     this.#clearLevelUp();
     // The reply to a request sent before this point is ignored, so nothing else clears busy.
     this.#setBusy(false);
@@ -1854,7 +2163,15 @@ export class KgPlay extends HTMLElement {
     );
     n.score = el('span', { className: 'score' });
     n.levelUp = el('span', { className: 'level-up', 'aria-live': 'polite' });
-    n.tally = el('div', { className: 'tally', part: 'score' }, n.delta, n.level, n.score, n.levelUp);
+    n.syncVis = el('span', { className: 'sync-text', 'aria-hidden': 'true' });
+    n.syncSr = el('span', { className: 'sr' });
+    n.sync = el(
+      'span',
+      { className: 'sync-status', part: 'sync', 'aria-live': 'polite', hidden: true },
+      n.syncVis,
+      n.syncSr
+    );
+    n.tally = el('div', { className: 'tally', part: 'score' }, n.sync, n.delta, n.level, n.score, n.levelUp);
     n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
     n.head = el('div', { className: 'head' }, n.meta, n.tally);
     n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
@@ -2332,6 +2649,18 @@ export class KgPlay extends HTMLElement {
 
   #resetDisconnected() {
     this.#cancelAdvance();
+    this.#clearFlushTimers();
+    this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
+    this.#activeBatchCard = null;
+    this.#cardBatchMeta = null;
+    this.#cardHistory = [];
+    this.#cardTriedAttempts = [];
+    this.#cardVocabHadError = false;
+    this.#cardVocabHintsUsed = 0;
+    this.#queuedBatch = null;
+    this.#prefetchInFlight = false;
+    this.#savingVisible = false;
+    this.#wasOffline = false;
     this.#phase = 'disconnected';
     this.#score = null;
     this.#scoreDelta = 0;
@@ -2586,11 +2915,437 @@ export class KgPlay extends HTMLElement {
     return { stale: false, response };
   }
 
+  #clearFlushTimers() {
+    clearTimeout(this.#flushTimer);
+    this.#flushTimer = null;
+    clearTimeout(this.#savingDelayTimer);
+    this.#savingDelayTimer = null;
+  }
+
+  #hasValidWasmBridge() {
+    return (
+      this.#wasmBridge !== null &&
+      this.#wasmBridge.abi === 'v1' &&
+      typeof this.#wasmBridge.gradeCard === 'function' &&
+      typeof this.#wasmBridge.gradeVocab === 'function' &&
+      typeof this.#wasmBridge.diffAttempts === 'function'
+    );
+  }
+
+  #outboxScopeKey() {
+    return `kotogram:outbox:v1:${this.#sessionId}`;
+  }
+
+  async #persistOutbox() {
+    if (!this.#outboxStore || typeof this.#outboxStore.save !== 'function') {
+      this.#outboxMemoryOnly = true;
+      return false;
+    }
+    try {
+      const saved = await this.#outboxStore.save(
+        this.#outboxScopeKey(),
+        this.#outboxCtrl.exportPersistableState()
+      );
+      if (saved === null) {
+        this.#outboxMemoryOnly = true;
+        return false;
+      }
+      this.#outboxMemoryOnly = false;
+      return true;
+    } catch {
+      this.#outboxMemoryOnly = true;
+      return false;
+    }
+  }
+
+  #renderSyncStatus() {
+    const n = this.#n;
+    const show = this.#phase !== 'disconnected' && this.#outboxCtrl.mode === 'wasm_batch';
+    n.sync.hidden = !show;
+    if (!show) {
+      clearTimeout(this.#savingDelayTimer);
+      this.#savingDelayTimer = null;
+      this.#savingVisible = false;
+      delete n.sync.dataset.sync;
+      n.syncVis.textContent = '';
+      this.#renderLive(n.syncSr, 'hidden', () => []);
+      return;
+    }
+    const rawState = this.#outboxCtrl.syncState;
+    let displayState = 'synced';
+    let visText = SYNC_COPY.synced.text;
+    let srText = '';
+    if (rawState === 'offline') {
+      clearTimeout(this.#savingDelayTimer);
+      this.#savingDelayTimer = null;
+      this.#savingVisible = false;
+      this.#wasOffline = true;
+      displayState = 'offline';
+      visText = SYNC_COPY.offline.text;
+      srText = this.#outboxMemoryOnly
+        ? SYNC_COPY.offline.accessibleTextMemoryOnly
+        : SYNC_COPY.offline.accessibleText;
+    } else if (rawState === 'saving') {
+      if (!this.#savingVisible && !this.#savingDelayTimer) {
+        const gen = this.#connectionGen;
+        this.#savingDelayTimer = setTimeout(() => {
+          this.#savingDelayTimer = null;
+          if (gen === this.#connectionGen && this.#outboxCtrl.syncState === 'saving') {
+            this.#savingVisible = true;
+            this.#renderSyncStatus();
+          }
+        }, SAVING_LABEL_DELAY_MS);
+      }
+      if (this.#savingVisible) {
+        displayState = 'saving';
+        visText = SYNC_COPY.saving.text;
+        srText = SYNC_COPY.saving.accessibleText;
+      }
+    } else {
+      clearTimeout(this.#savingDelayTimer);
+      this.#savingDelayTimer = null;
+      this.#savingVisible = false;
+      if (this.#wasOffline) {
+        this.#wasOffline = false;
+        srText = SYNC_COPY.synced.accessibleText;
+      }
+    }
+    n.sync.dataset.sync = displayState;
+    n.syncVis.textContent = visText;
+    this.#renderLive(n.syncSr, `${displayState}:${srText}`, () => (srText ? [srText] : []));
+  }
+
+  #renderServerProgressHead() {
+    const n = this.#n;
+    n.tally.hidden = this.#score === null;
+    n.score.textContent = this.#score === null ? '' : `Score ${this.#score}`;
+    n.head.hidden =
+      this.#phase === 'disconnected' ||
+      this.#phase === 'paused' ||
+      (n.meta.hidden && n.tally.hidden);
+    this.#renderLevel();
+    this.#renderSyncStatus();
+  }
+
+  #scheduleFlush(delayMs = 0) {
+    if (this.#outboxCtrl.outboxLength === 0 || !this.#transport) return;
+    if (this.#activeFlushPromise) return;
+    clearTimeout(this.#flushTimer);
+    const gen = this.#connectionGen;
+    this.#flushTimer = setTimeout(() => {
+      this.#flushTimer = null;
+      if (gen === this.#connectionGen) {
+        void this.#runFlushLoop(gen);
+      }
+    }, Math.max(0, delayMs));
+    this.#renderSyncStatus();
+  }
+
+  async #runFlushLoop(gen) {
+    if (this.#activeFlushPromise) {
+      return this.#activeFlushPromise;
+    }
+    const task = (async () => {
+      let conflictResyncs = 0;
+      while (gen === this.#connectionGen && this.#transport && this.#outboxCtrl.outboxLength > 0) {
+        const reqId = newUuid();
+        const batch = this.#outboxCtrl.beginFlush(reqId, this.#sessionRev);
+        if (!batch) break;
+        this.#renderSyncStatus();
+        try {
+          const outcome = await this.#rpc('session.flush_batch', batch.params, gen);
+          if (outcome.stale) return false;
+          const { response } = outcome;
+          if (response.error) {
+            if (response.error.code === ERR_UNAUTHORIZED) {
+              this.#resetDisconnected();
+              return false;
+            }
+            const step = this.#outboxCtrl.handleFlushError(response.error.code);
+            if (step.action === 'resync_resume' && conflictResyncs < 3) {
+              conflictResyncs += 1;
+              this.#queuedBatch = null;
+              const resyncOk = await this.#resyncForFlush(gen);
+              if (resyncOk) continue;
+            }
+            this.#renderSyncStatus();
+            this.#scheduleFlush(step.delayMs || 500);
+            return false;
+          }
+          const result = isPlainObject(response.result) ? response.result : {};
+          if (Number.isFinite(result.session_rev)) {
+            this.#sessionRev = result.session_rev;
+          }
+          const ack = this.#outboxCtrl.commitFlushSuccess(result, batch.count);
+          if (ack.diverged) {
+            this.#queuedBatch = null;
+          }
+          await this.#persistOutbox();
+          if (gen !== this.#connectionGen) return false;
+          this.#syncProgress(result);
+          this.#renderServerProgressHead();
+        } catch {
+          if (gen !== this.#connectionGen) return false;
+          const step = this.#outboxCtrl.handleFlushError(ERR_BRIDGE_OR_STORE);
+          this.#renderSyncStatus();
+          this.#scheduleFlush(step.delayMs);
+          return false;
+        }
+      }
+      this.#renderSyncStatus();
+      return this.#outboxCtrl.outboxLength === 0;
+    })();
+    this.#activeFlushPromise = task;
+    try {
+      return await task;
+    } finally {
+      if (this.#activeFlushPromise === task) {
+        this.#activeFlushPromise = null;
+      }
+    }
+  }
+
+  async #resyncForFlush(gen) {
+    try {
+      const caps = this.#hasValidWasmBridge()
+        ? { client_grading: 'wasm_batch', wasm_abi: 'v1', max_batch_size: 5 }
+        : undefined;
+      const params = caps
+        ? { session_id: this.#sessionId, client_capabilities: caps }
+        : { session_id: this.#sessionId };
+      const outcome = await this.#rpc('session.resume', params, gen);
+      if (outcome.stale || outcome.response.error) return false;
+      const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      this.#outboxCtrl.applyResume(result, this.#hasValidWasmBridge());
+      await this.#persistOutbox();
+      this.#syncProgress(result);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async #flushOutboxBarrier(gen) {
+    clearTimeout(this.#flushTimer);
+    this.#flushTimer = null;
+    if (this.#activeFlushPromise) {
+      const ok = await this.#activeFlushPromise;
+      if (!ok || gen !== this.#connectionGen) return false;
+    }
+    if (this.#outboxCtrl.outboxLength === 0) return true;
+    return this.#runFlushLoop(gen);
+  }
+
+  async #prefetchNextBatch(gen) {
+    if (
+      this.#prefetchInFlight ||
+      this.#queuedBatch !== null ||
+      this.#outboxCtrl.mode !== 'wasm_batch' ||
+      !this.#transport
+    ) {
+      return;
+    }
+    this.#prefetchInFlight = true;
+    const afterBatchId = this.#outboxCtrl.batchId;
+    try {
+      const flushed = await this.#flushOutboxBarrier(gen);
+      if (!flushed || gen !== this.#connectionGen || this.#outboxCtrl.mode !== 'wasm_batch') {
+        return;
+      }
+      const params = {
+        request_id: newUuid(),
+        session_rev: this.#sessionRev,
+        session_id: this.#sessionId,
+        count: 4,
+      };
+      if (afterBatchId) params.after_batch_id = afterBatchId;
+      const outcome = await this.#rpc('session.prefetch_batch', params, gen);
+      if (outcome.stale || outcome.response.error) return;
+      const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+      if (Number.isFinite(result.session_rev)) {
+        this.#sessionRev = result.session_rev;
+      }
+      this.#syncProgress(result);
+      if (Array.isArray(result.cards) && result.cards.length > 0 && this.#outboxCtrl.mode === 'wasm_batch') {
+        this.#queuedBatch = result;
+      }
+    } catch {
+      // Background prefetch failure is non-fatal; #handleNext retries synchronously when needed.
+    } finally {
+      this.#prefetchInFlight = false;
+    }
+  }
+
+  #invalidateTail(trigger, placementActive = false) {
+    this.#queuedBatch = null;
+    this.#outboxCtrl.invalidate(trigger, placementActive);
+  }
+
+  #extraReadingsForCard(card) {
+    if (!isPlainObject(card?.slot_ruby)) return [];
+    const out = [];
+    for (const [surface, segs] of Object.entries(card.slot_ruby)) {
+      if (!Array.isArray(segs)) continue;
+      const reading = segs.map((s) => (s.reading && s.reading.trim()) || s.text || '').join('');
+      if (surface && reading && reading !== surface) {
+        out.push([surface, reading]);
+      }
+    }
+    return out;
+  }
+
+  #placedRubyForCard(card, placed) {
+    if (!isPlainObject(card?.slot_ruby) || !Array.isArray(placed)) return null;
+    return placed.map((frag) => {
+      const segs = card.slot_ruby[frag];
+      return Array.isArray(segs) && segs.length > 0 ? segs : [{ text: frag, reading: '' }];
+    });
+  }
+
+  #recordTriedAttempt(rawInput, normalizedInput) {
+    const raw = (rawInput || '').trim();
+    if (!raw) return;
+    const norm = (normalizedInput || raw).trim();
+    if (this.#cardTriedAttempts.some((a) => a.raw_input === raw && a.normalized_input === norm)) return;
+    this.#cardTriedAttempts.push({ raw_input: raw, normalized_input: norm });
+    if (this.#cardTriedAttempts.length > 5) {
+      this.#cardTriedAttempts.shift();
+    }
+  }
+
+  #buildAttemptDiffs(card) {
+    if (!this.#cardTriedAttempts.length || !this.#hasValidWasmBridge()) return [];
+    try {
+      if (card.activity_channel === 'vocab_standalone') {
+        const vocabTargets = [
+          ...(Array.isArray(card.vocab_spec?.accepted_readings) ? card.vocab_spec.accepted_readings : []),
+          ...(Array.isArray(card.vocab_spec?.accepted_surfaces) ? card.vocab_spec.accepted_surfaces : []),
+        ];
+        const res = this.#wasmBridge.diffAttempts({
+          vocab_targets: vocabTargets,
+          attempts: this.#cardTriedAttempts,
+        });
+        return Array.isArray(res?.attempt_diffs) ? res.attempt_diffs : [];
+      }
+      const res = this.#wasmBridge.diffAttempts({
+        lattice: card.lattice,
+        slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+        sentence_alternatives: Array.isArray(card.sentence_alternatives)
+          ? card.sentence_alternatives
+          : [],
+        extra_readings: this.#extraReadingsForCard(card),
+        attempts: this.#cardTriedAttempts,
+      });
+      return Array.isArray(res?.attempt_diffs) ? res.attempt_diffs : [];
+    } catch {
+      return [];
+    }
+  }
+
+  #openBatchCard(card, { keepTyped = false } = {}) {
+    this.#activeBatchCard = card;
+    this.#cardBatchMeta = {
+      batchId: this.#outboxCtrl.batchId,
+      cardIdx: card.card_idx,
+      promptId: card.prompt_id,
+    };
+    this.#cardHistory = [];
+    this.#cardTriedAttempts = [];
+    this.#cardVocabHadError = false;
+    this.#cardVocabHintsUsed = 0;
+
+    const typedAhead = keepTyped && (this.#composing || this.#n.input.value !== '');
+    if (!typedAhead) {
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+    }
+
+    const isTeach = card.deal_mode === 'teach';
+    const isVocab = card.activity_channel === 'vocab_standalone';
+    const synthResult = {
+      activity_channel: card.activity_channel,
+      vocab_quiz_kind: card.vocab_quiz_kind,
+      deal_mode: card.deal_mode,
+      reteach: card.reteach === true,
+      stage: isTeach && !isVocab ? 'teaching' : 'practice',
+      kind: isTeach ? 'new' : card.deal_mode === 'review' ? 'review' : 'practice',
+    };
+    const promptObj = isVocab
+      ? {
+          prompt_id: card.prompt_id,
+          prompt_token: card.prompt_token,
+          activity_channel: 'vocab_standalone',
+          vocab_quiz_kind: card.vocab_quiz_kind,
+          deal_mode: card.deal_mode,
+          reteach: card.reteach === true,
+          scaffolded: card.scaffolded === true,
+          status: 'in_progress',
+          stage: 'practice',
+          placed_fragments: [],
+          collapsed_partial: '___',
+          hint_cues: [],
+          hints_exhausted: false,
+        }
+      : {
+          prompt_id: card.prompt_id,
+          prompt: card.prompt,
+          activity_channel: 'sentence_production',
+          deal_mode: card.deal_mode,
+          reteach: card.reteach === true,
+          scaffolded: card.scaffolded === true,
+          required_register: card.required_register ?? null,
+          status: isTeach ? 'teaching' : 'in_progress',
+          stage: isTeach ? 'teaching' : 'practice',
+          teaching: isPlainObject(card.teaching) ? card.teaching : null,
+          support: Array.isArray(card.support) ? card.support : [],
+          placed_fragments: [],
+          collapsed_partial: '___',
+          hint_cues: [],
+          hints_exhausted: false,
+        };
+    this.#applyNewPrompt(synthResult, promptObj, 'none');
+    if (typedAhead && !this.#composing) this.#syncTypedFromEngine();
+  }
+
   async #bootstrap(gen) {
     if (this.#inFlight) return;
     this.#setBusy(true);
+    let needsResumeAfterFlush = false;
     try {
-      const outcome = await this.#rpc('session.resume', { session_id: this.#sessionId }, gen);
+      this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
+      this.#activeBatchCard = null;
+      this.#cardBatchMeta = null;
+      this.#queuedBatch = null;
+      if (this.#outboxStore && typeof this.#outboxStore.load === 'function') {
+        try {
+          const saved = await this.#outboxStore.load(this.#outboxScopeKey());
+          if (gen !== this.#connectionGen) return;
+          if (saved) this.#outboxCtrl.hydrate(saved);
+          this.#outboxMemoryOnly = false;
+        } catch {
+          if (gen !== this.#connectionGen) return;
+          this.#outboxMemoryOnly = true;
+        }
+      } else {
+        this.#outboxMemoryOnly = true;
+      }
+
+      const hasBridge = this.#hasValidWasmBridge();
+      const resumeParams = hasBridge
+        ? {
+            session_id: this.#sessionId,
+            client_capabilities: {
+              client_grading: 'wasm_batch',
+              wasm_abi: 'v1',
+              max_batch_size: 5,
+            },
+          }
+        : { session_id: this.#sessionId };
+
+      const outcome = await this.#rpc('session.resume', resumeParams, gen);
       if (outcome.stale) return;
       const { response } = outcome;
       if (response.error) {
@@ -2601,12 +3356,44 @@ export class KgPlay extends HTMLElement {
         this.#pauseOffline();
         return;
       }
-      const result = isPlainObject(response.result) ? response.result : {};
+      let result = isPlainObject(response.result) ? response.result : {};
       if (Number.isFinite(result.session_rev)) {
         this.#sessionRev = result.session_rev;
       }
+      const resumeInfo = this.#outboxCtrl.applyResume(result, hasBridge);
+      if (resumeInfo.dedupedCount > 0) {
+        await this.#persistOutbox();
+        if (gen !== this.#connectionGen) return;
+      }
       this.#syncActivityMeta(result, null);
       this.#syncProgress(result);
+
+      if (resumeInfo.pendingOutboxCount > 0) {
+        const flushed = await this.#flushOutboxBarrier(gen);
+        if (gen !== this.#connectionGen) return;
+        if (!flushed) {
+          this.#pauseOffline();
+          return;
+        }
+        needsResumeAfterFlush = true;
+      }
+
+      if (needsResumeAfterFlush) {
+        const postFlush = await this.#rpc('session.resume', resumeParams, gen);
+        if (postFlush.stale) return;
+        if (postFlush.response.error) {
+          this.#pauseOffline();
+          return;
+        }
+        result = isPlainObject(postFlush.response.result) ? postFlush.response.result : {};
+        if (Number.isFinite(result.session_rev)) {
+          this.#sessionRev = result.session_rev;
+        }
+        this.#outboxCtrl.applyResume(result, hasBridge);
+        this.#syncActivityMeta(result, null);
+        this.#syncProgress(result);
+      }
+
       const active = isPlainObject(result.active_prompt)
         ? result.active_prompt
         : isPlainObject(result.view?.active_prompt)
@@ -2651,6 +3438,9 @@ export class KgPlay extends HTMLElement {
       if (result.placement.completed === true) {
         this.#notice = checkSummaryText(result.placement);
         this.#noticeIsNew = true;
+        if (!this.#checkActive) {
+          this.#outboxCtrl.invalidate('placement', false);
+        }
       }
     } else if (typeof result.pacing?.placement_active === 'boolean') {
       this.#checkActive = result.pacing.placement_active;
@@ -2816,6 +3606,25 @@ export class KgPlay extends HTMLElement {
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
     this.#renderDraft();
+
+    if (this.#outboxCtrl.mode === 'wasm_batch' && this.#activeBatchCard && this.#cardBatchMeta) {
+      const meta = this.#cardBatchMeta;
+      this.#cardHistory.push({ kind: 'submit', input: '' });
+      this.#outboxCtrl.enqueueAction({
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'attempt.submit',
+      });
+      this.#phase = 'working';
+      this.#render();
+      this.#n.input.focus();
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+      return;
+    }
+
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('attempt.submit', 'begin');
     this.#setBusy(true);
@@ -2885,6 +3694,110 @@ export class KgPlay extends HTMLElement {
       this.#renderDraft();
     }
     const gen = this.#connectionGen;
+
+    if (this.#outboxCtrl.mode === 'wasm_batch') {
+      this.#cancelAdvance();
+      if (this.#activeBatchCard) {
+        const adv = this.#outboxCtrl.advanceCard();
+        if (adv.card) {
+          this.#openBatchCard(adv.card, { keepTyped });
+          this.#emitReadyOnce();
+          if (focusInput) {
+            if (this.#canAnswer()) this.#n.input.focus();
+            else this.#n.resume.focus();
+          }
+          if (adv.needsPrefetch) {
+            void this.#prefetchNextBatch(gen);
+          }
+          return;
+        }
+      }
+      this.#activeBatchCard = null;
+      this.#cardBatchMeta = null;
+      if (this.#queuedBatch && Array.isArray(this.#queuedBatch.cards) && this.#queuedBatch.cards.length > 0) {
+        const nextBatch = this.#queuedBatch;
+        this.#queuedBatch = null;
+        const firstCard = this.#outboxCtrl.setBatch(nextBatch);
+        if (firstCard) {
+          this.#openBatchCard(firstCard, { keepTyped });
+          this.#emitReadyOnce();
+          if (focusInput) {
+            if (this.#canAnswer()) this.#n.input.focus();
+            else this.#n.resume.focus();
+          }
+          return;
+        }
+      }
+      this.#setBusy(true);
+      try {
+        const flushed = await this.#flushOutboxBarrier(gen);
+        if (gen !== this.#connectionGen) return;
+        if (!flushed) {
+          this.#feedbackCode = 'offline';
+          this.#feedbackTextOverride = '';
+          this.#render();
+          if (focusInput && this.#phase === 'complete') this.#n.next.focus();
+          return;
+        }
+        const afterBatchId = this.#outboxCtrl.batchId;
+        const params = {
+          request_id: this.#requestIdFor('session.prefetch_batch', afterBatchId || ''),
+          session_rev: this.#sessionRev,
+          session_id: this.#sessionId,
+          count: 4,
+        };
+        if (afterBatchId) params.after_batch_id = afterBatchId;
+        const outcome = await this.#rpc('session.prefetch_batch', params, gen);
+        if (outcome.stale) return;
+        const { response } = outcome;
+        if (response.error) {
+          await this.#handleRpcError(response.error, gen);
+          return;
+        }
+        this.#retryState = null;
+        const result = isPlainObject(response.result) ? response.result : {};
+        if (Number.isFinite(result.session_rev)) {
+          this.#sessionRev = result.session_rev;
+        }
+        this.#syncProgress(result);
+        const cards = Array.isArray(result.cards) ? result.cards : [];
+        if (cards.length > 0) {
+          const firstCard = this.#outboxCtrl.setBatch(result);
+          this.#openBatchCard(firstCard, { keepTyped });
+          this.#emitReadyOnce();
+          if (focusInput) {
+            if (this.#canAnswer()) this.#n.input.focus();
+            else this.#n.resume.focus();
+          }
+        } else {
+          this.#teaching = null;
+          this.#phase = 'complete';
+          this.#feedbackCode = 'no_content';
+          this.#feedbackTextOverride = '';
+          this.#results = [];
+          this.#sofarWords = null;
+          this.#render();
+          if (focusInput) this.#n.next.focus();
+          this.#emitReadyOnce();
+        }
+      } catch {
+        if (gen !== this.#connectionGen) return;
+        if (this.#phase === 'disconnected') {
+          this.#pauseOffline();
+          return;
+        }
+        this.#feedbackCode = 'offline';
+        this.#feedbackTextOverride = '';
+        this.#render();
+        if (focusInput && this.#phase === 'complete') this.#n.next.focus();
+      } finally {
+        if (gen === this.#connectionGen) {
+          this.#setBusy(false);
+        }
+      }
+      return;
+    }
+
     const requestId = this.#requestIdFor('session.next', '');
     let checkRanOut = false;
     this.#setBusy(true);
@@ -3000,6 +3913,117 @@ export class KgPlay extends HTMLElement {
     if (!trimmed) return;
 
     this.#openPanel = null;
+
+    if (
+      this.#outboxCtrl.mode === 'wasm_batch' &&
+      this.#activeBatchCard &&
+      this.#cardBatchMeta &&
+      this.#hasValidWasmBridge()
+    ) {
+      const card = this.#activeBatchCard;
+      const meta = this.#cardBatchMeta;
+      const isVocab = card.activity_channel === 'vocab_standalone';
+      let synthResult;
+      if (isVocab) {
+        const res = this.#wasmBridge.gradeVocab({
+          vocab_spec: card.vocab_spec,
+          raw_input: trimmed,
+          had_error: this.#cardVocabHadError,
+          hints_used: this.#cardVocabHintsUsed,
+          is_symbolic: card.fixture_kind === 'symbolic_fixture',
+        });
+        if (res.feedback_code !== 'unfinished' && res.feedback_code !== 'NOOP_EMPTY_INPUT' && !res.accepted) {
+          this.#cardVocabHadError = true;
+          this.#recordTriedAttempt(trimmed, res.normalized_input || trimmed);
+          this.#invalidateTail('miss');
+        }
+        synthResult = {
+          accepted: res.accepted,
+          completed: res.completed,
+          feedback_code: res.feedback_code,
+          typed: res.typed,
+          score_delta: res.score_delta,
+        };
+        if (res.completed) {
+          synthResult.accepted_answer = card.accepted_answer;
+          synthResult.answer_ruby = card.answer_ruby;
+          synthResult.answer_glosses = card.answer_glosses;
+          synthResult.canonical_reading = card.canonical_reading;
+          const diffs = this.#buildAttemptDiffs(card);
+          if (diffs.length > 0) synthResult.attempt_diffs = diffs;
+        }
+      } else {
+        const res = this.#wasmBridge.gradeCard({
+          lattice: card.lattice,
+          slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+          sentence_alternatives: Array.isArray(card.sentence_alternatives)
+            ? card.sentence_alternatives
+            : [],
+          near_miss_hints: isPlainObject(card.near_miss_hints) ? card.near_miss_hints : {},
+          deal_mode: card.deal_mode || 'practice',
+          srs_update_eligible: card.srs_update_eligible !== false,
+          in_teach_card: this.#phase === 'teaching',
+          convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+          history: this.#cardHistory,
+          action: { kind: 'submit', input: trimmed },
+        });
+        if (res.feedback_code !== 'unfinished') {
+          this.#cardHistory.push({ kind: 'submit', input: trimmed });
+          if (
+            !res.completed &&
+            !res.accepted &&
+            !res.duplicate_noop &&
+            res.feedback_code !== 'NOOP_EMPTY_INPUT'
+          ) {
+            this.#recordTriedAttempt(trimmed, res.typed || trimmed);
+            this.#invalidateTail('miss');
+          }
+        }
+        synthResult = {
+          accepted: res.accepted,
+          duplicate_noop: res.duplicate_noop,
+          completed: res.completed,
+          given_up: res.given_up,
+          status: res.status,
+          feedback_code: res.feedback_code,
+          placed_fragments: res.placed_fragments,
+          collapsed_partial: res.collapsed_partial,
+          completed_sentence: res.completed_sentence,
+          more_needed: res.more_needed,
+          ready_to_submit: res.ready_to_submit,
+          required_register: res.required_register,
+          locked_register: res.locked_register,
+          expected_register: res.expected_register,
+          detected_register: res.detected_register,
+          near_miss_hint: res.near_miss_hint,
+          typed: res.typed,
+          hints_used: res.hints_used,
+          score_delta: res.score_delta,
+        };
+        const placedRuby = this.#placedRubyForCard(card, res.placed_fragments);
+        if (placedRuby) synthResult.placed_fragments_ruby = placedRuby;
+        if (res.completed) {
+          synthResult.accepted_answer = card.accepted_answer;
+          synthResult.answer_ruby = card.answer_ruby;
+          synthResult.answer_glosses = card.answer_glosses;
+          const diffs = this.#buildAttemptDiffs(card);
+          if (diffs.length > 0) synthResult.attempt_diffs = diffs;
+        }
+      }
+      this.#outboxCtrl.enqueueAction({
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'attempt.submit',
+        input: trimmed,
+      });
+      this.#applyAttemptResult(synthResult, trimmed);
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+      return;
+    }
+
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('attempt.submit', `input:${trimmed}`);
     this.#setBusy(true);
@@ -3341,6 +4365,90 @@ export class KgPlay extends HTMLElement {
   async #sendHint() {
     if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
     this.#openPanel = null;
+
+    if (
+      this.#outboxCtrl.mode === 'wasm_batch' &&
+      this.#activeBatchCard &&
+      this.#cardBatchMeta &&
+      this.#hasValidWasmBridge()
+    ) {
+      const card = this.#activeBatchCard;
+      const meta = this.#cardBatchMeta;
+      if (this.#phase === 'teaching') {
+        this.#cardHistory.push({ kind: 'submit', input: '' });
+        this.#outboxCtrl.enqueueAction({
+          action_request_id: newUuid(),
+          batch_id: meta.batchId,
+          card_idx: meta.cardIdx,
+          prompt_id: meta.promptId,
+          method: 'attempt.submit',
+        });
+        this.#phase = 'working';
+      }
+      if (card.activity_channel === 'vocab_standalone') {
+        const cues = Array.isArray(card.hints) ? card.hints : [];
+        if (this.#cardVocabHintsUsed < cues.length) {
+          const cue = String(cues[this.#cardVocabHintsUsed] || '').trim();
+          this.#cardVocabHintsUsed += 1;
+          if (cue) {
+            this.#hints = [...this.#hints, cue];
+            this.#hintRubies = [...this.#hintRubies, null];
+          }
+          this.#hintsExhausted = this.#cardVocabHintsUsed >= cues.length;
+          this.#feedbackCode = 'none';
+          this.#feedbackTextOverride = '';
+        } else {
+          this.#hintsExhausted = true;
+          this.#feedbackCode = 'no_more_hints';
+          this.#feedbackTextOverride = '';
+        }
+      } else {
+        const res = this.#wasmBridge.gradeCard({
+          lattice: card.lattice,
+          slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+          sentence_alternatives: Array.isArray(card.sentence_alternatives)
+            ? card.sentence_alternatives
+            : [],
+          near_miss_hints: isPlainObject(card.near_miss_hints) ? card.near_miss_hints : {},
+          deal_mode: card.deal_mode || 'practice',
+          srs_update_eligible: card.srs_update_eligible !== false,
+          in_teach_card: false,
+          convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+          history: this.#cardHistory,
+          action: { kind: 'hint', slot_ids: [] },
+        });
+        this.#cardHistory.push({ kind: 'hint', slot_ids: [] });
+        const hintObjs = Array.isArray(card.hints) ? card.hints : [];
+        if (res.accepted && hintObjs.length > 0 && this.#hints.length === 0) {
+          const rawCues = hintObjs.map((h) => (isPlainObject(h) ? h.text : h));
+          const rawRubies = hintObjs.map((h) => (isPlainObject(h) ? h.ruby : null));
+          const extracted = extractHintCuesAndRubies(rawCues, rawRubies);
+          this.#hints = extracted.hints;
+          this.#hintRubies = extracted.rubies;
+          this.#hintsExhausted = true;
+          this.#feedbackCode = 'none';
+          this.#feedbackTextOverride = '';
+        } else {
+          this.#hintsExhausted = true;
+          this.#feedbackCode = 'no_more_hints';
+          this.#feedbackTextOverride = '';
+        }
+      }
+      this.#invalidateTail('hint');
+      this.#outboxCtrl.enqueueAction({
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'session.hint',
+      });
+      this.#render();
+      this.#n.input.focus();
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+      return;
+    }
+
     const gen = this.#connectionGen;
     this.#setBusy(true);
     try {
@@ -3461,6 +4569,79 @@ export class KgPlay extends HTMLElement {
   async #handleGiveUp() {
     if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
     this.#openPanel = null;
+
+    if (
+      this.#outboxCtrl.mode === 'wasm_batch' &&
+      this.#activeBatchCard &&
+      this.#cardBatchMeta &&
+      this.#hasValidWasmBridge()
+    ) {
+      const card = this.#activeBatchCard;
+      const meta = this.#cardBatchMeta;
+      let synthResult;
+      if (card.activity_channel === 'vocab_standalone') {
+        synthResult = {
+          accepted: false,
+          completed: true,
+          given_up: true,
+          status: 'given_up',
+          feedback_code: 'ATTEMPT_GIVEN_UP',
+          score_delta: 0,
+          accepted_answer: card.accepted_answer,
+          answer_ruby: card.answer_ruby,
+          answer_glosses: card.answer_glosses,
+          canonical_reading: card.canonical_reading,
+        };
+      } else {
+        const res = this.#wasmBridge.gradeCard({
+          lattice: card.lattice,
+          slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+          sentence_alternatives: Array.isArray(card.sentence_alternatives)
+            ? card.sentence_alternatives
+            : [],
+          near_miss_hints: isPlainObject(card.near_miss_hints) ? card.near_miss_hints : {},
+          deal_mode: card.deal_mode || 'practice',
+          srs_update_eligible: card.srs_update_eligible !== false,
+          in_teach_card: this.#phase === 'teaching',
+          convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+          history: this.#cardHistory,
+          action: { kind: 'give_up', answer_revealed: true },
+        });
+        this.#cardHistory.push({ kind: 'give_up', answer_revealed: true });
+        synthResult = {
+          accepted: false,
+          completed: true,
+          given_up: true,
+          status: 'given_up',
+          feedback_code: 'ATTEMPT_GIVEN_UP',
+          placed_fragments: res.placed_fragments,
+          collapsed_partial: res.collapsed_partial,
+          completed_sentence: res.completed_sentence,
+          score_delta: 0,
+          accepted_answer: card.accepted_answer,
+          answer_ruby: card.answer_ruby,
+          answer_glosses: card.answer_glosses,
+        };
+        const placedRuby = this.#placedRubyForCard(card, res.placed_fragments);
+        if (placedRuby) synthResult.placed_fragments_ruby = placedRuby;
+      }
+      const diffs = this.#buildAttemptDiffs(card);
+      if (diffs.length > 0) synthResult.attempt_diffs = diffs;
+
+      this.#invalidateTail('give_up');
+      this.#outboxCtrl.enqueueAction({
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'session.give_up',
+      });
+      this.#enterComplete(synthResult, 'shown');
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+      return;
+    }
+
     const gen = this.#connectionGen;
     const requestId = this.#requestIdFor('session.give_up', '');
     this.#setBusy(true);
@@ -3505,6 +4686,19 @@ export class KgPlay extends HTMLElement {
     if (this.#inFlight || this.#advancing || !this.#transport || !this.#showsPacing()) return;
     this.#openPanel = null;
     const gen = this.#connectionGen;
+    if (this.#outboxCtrl.mode === 'wasm_batch') {
+      this.#setBusy(true);
+      const flushed = await this.#flushOutboxBarrier(gen);
+      if (gen !== this.#connectionGen) return;
+      if (!flushed) {
+        this.#setBusy(false);
+        this.#feedbackCode = 'offline';
+        this.#feedbackTextOverride = '';
+        this.#render();
+        return;
+      }
+      this.#invalidateTail('boost_daily_new');
+    }
     const requestId = this.#requestIdFor('profile.boost_daily_new', String(BOOST_DELTA));
     this.#setBusy(true);
     let boosted = false;
@@ -3619,6 +4813,22 @@ export class KgPlay extends HTMLElement {
   async #handleStartCheck(rerun = false) {
     if (this.#inFlight || this.#advancing || !this.#transport || this.#checkActive) return;
     const gen = this.#connectionGen;
+    if (this.#outboxCtrl.mode === 'wasm_batch') {
+      this.#setBusy(true);
+      const flushed = await this.#flushOutboxBarrier(gen);
+      if (gen !== this.#connectionGen) return;
+      if (!flushed) {
+        this.#setBusy(false);
+        this.#feedbackCode = 'offline';
+        this.#feedbackTextOverride = '';
+        this.#render();
+        this.#focusCurrent();
+        return;
+      }
+      this.#invalidateTail('placement', true);
+      this.#activeBatchCard = null;
+      this.#cardBatchMeta = null;
+    }
     const requestId = this.#requestIdFor('placement.start', rerun ? 'rerun' : '');
     const result = await this.#sendCheck(
       'placement.start',
@@ -3651,6 +4861,9 @@ export class KgPlay extends HTMLElement {
     const result = await this.#sendCheck('placement.exit', requestId);
     if (gen !== this.#connectionGen) return;
     if (result) {
+      this.#invalidateTail('placement', false);
+      this.#activeBatchCard = null;
+      this.#cardBatchMeta = null;
       this.#syncProgress(result);
       this.#n.input.value = '';
       this.#resetInputEngine();
@@ -3733,6 +4946,48 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     const gen = this.#connectionGen;
     const disputed = this.#lastRejectedInput;
+
+    if (
+      this.#outboxCtrl.mode === 'wasm_batch' &&
+      this.#activeBatchCard &&
+      this.#cardBatchMeta
+    ) {
+      const card = this.#activeBatchCard;
+      const meta = this.#cardBatchMeta;
+      const action = {
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'feedback.submit',
+        kind: 'unseen_alt_challenge',
+      };
+      if (shareWithReviewer && disputed) {
+        action.note = disputed;
+      }
+      this.#invalidateTail('unseen_alt_challenge');
+      this.#outboxCtrl.enqueueAction(action);
+      this.#canChallenge = false;
+      this.#lastRejectedInput = '';
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+      this.#typed = '';
+      const synthResult = {
+        abstained: true,
+        score_delta: 0,
+        accepted_answer: card.accepted_answer,
+        answer_ruby: card.answer_ruby,
+        answer_glosses: card.answer_glosses,
+        canonical_reading: card.canonical_reading,
+      };
+      const diffs = this.#buildAttemptDiffs(card);
+      if (diffs.length > 0) synthResult.attempt_diffs = diffs;
+      this.#enterComplete(synthResult, 'challenged');
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+      return;
+    }
+
     const key = `${shareWithReviewer ? 'share' : 'private'}:${disputed}`;
     const requestId = this.#requestIdFor('feedback.submit', key);
     const params = {
@@ -4536,6 +5791,7 @@ export class KgPlay extends HTMLElement {
     if (this.isConnected) this.toggleAttribute('data-can-check', this.#canOpenCheck());
 
     this.#renderActionStates();
+    this.#renderSyncStatus();
     this.#renderPanel(false);
     if (this.#tipAnchor?.matches('.level') && !n.level.hidden && !n.head.hidden) this.#placeTip();
     else if (this.#tipAnchor && !this.#tipAnchor.isConnected) this.#hideTip();

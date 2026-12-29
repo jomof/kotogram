@@ -43,6 +43,7 @@ if (!dataDir) {
 const INDEX_HTML = readFileSync(join(__dirname, 'index.html'), 'utf-8');
 const STYLES_CSS = readFileSync(join(__dirname, 'styles.css'), 'utf-8');
 const KG_PLAY_JS = readFileSync(join(__dirname, 'kg-play.js'), 'utf-8');
+const KG_WASM_BYTES = readFileSync(join(__dirname, 'kg-wasm-bridge.wasm'));
 
 const pluginRoot = resolve(__dirname, '..', '..');
 const adminResetEnabled =
@@ -78,6 +79,12 @@ app.api(
 app.api(
   '/kg-play.js',
   () => new Response(KG_PLAY_JS, { contentType: 'application/javascript; charset=utf-8' }),
+  'GET'
+);
+
+app.api(
+  '/kg-wasm-bridge.wasm',
+  () => new Response(KG_WASM_BYTES, { contentType: 'application/wasm' }),
   'GET'
 );
 

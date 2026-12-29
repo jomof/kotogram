@@ -318,6 +318,309 @@
     kg?.addEventListener('kg-ready', queueInspector);
     kg?.addEventListener('kg-item-closed', queueInspector);
 
+    const WASI_ESUCCESS = 0;
+    const WASI_EBADF = 8;
+    const WASI_FILETYPE_CHARACTER_DEVICE = 2;
+    const OUTBOX_DB_NAME = 'kotogram-outbox-v1';
+    const OUTBOX_STORE_NAME = 'outbox';
+    const OUTBOX_DB_VERSION = 1;
+    const FORBIDDEN_OUTBOX_FIELDS = new Set([
+      'lattice', 'accepted_answer', 'answer', 'answer_ruby', 'answer_glosses',
+      'slot_host_partials', 'sentence_alternatives', 'near_miss_hints', 'vocab_spec',
+      'hints', 'teaching', 'support', 'grade', 'is_correct', 'correct', 'score',
+      'xp', 'level', 'clock', 'now', 'timestamp', 'timestamp_ms', 'client_time',
+      'server_timestamp_ms', 'answer_key', 'answer_keys', 'expected_answer',
+      'expected_tokens', 'expected', 'evidence', 'evidence_kind', 'srs_interval',
+      'stability', 'difficulty', 'mastered', 'profile_id', 'tenant_id', 'auth_token',
+    ]);
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder('utf-8', { fatal: false });
+    const strictUtf8Decoder = new TextDecoder('utf-8', { fatal: true });
+
+    class WasiExit extends Error {
+      constructor(code) {
+        const normalized = code >>> 0;
+        super(`WASI proc_exit(${normalized})`);
+        this.name = 'WasiExit';
+        this.code = normalized;
+      }
+    }
+
+    function concatChunks(chunks) {
+      if (chunks.length === 0) return new Uint8Array(0);
+      if (chunks.length === 1) return chunks[0];
+      let total = 0;
+      for (let i = 0; i < chunks.length; i += 1) total += chunks[i].length;
+      const out = new Uint8Array(total);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i += 1) {
+        out.set(chunks[i], offset);
+        offset += chunks[i].length;
+      }
+      return out;
+    }
+
+    function runWasiModule(compiledModule, stdinBytes) {
+      let stdinOffset = 0;
+      const stdoutChunks = [];
+      const stderrChunks = [];
+      let memory = null;
+      const getView = () => new DataView(memory.buffer);
+      const getU8 = () => new Uint8Array(memory.buffer);
+
+      const wasi = {
+        fd_read(fd, iovsPtr, iovsLen, nreadPtr) {
+          if (fd !== 0) return WASI_EBADF;
+          const view = getView();
+          const u8 = getU8();
+          let totalRead = 0;
+          for (let i = 0; i < iovsLen; i += 1) {
+            const base = (iovsPtr >>> 0) + i * 8;
+            const bufPtr = view.getUint32(base, true);
+            const bufLen = view.getUint32(base + 4, true);
+            const available = stdinBytes.length - stdinOffset;
+            const toCopy = bufLen < available ? bufLen : available;
+            if (toCopy > 0) {
+              u8.set(stdinBytes.subarray(stdinOffset, stdinOffset + toCopy), bufPtr);
+              stdinOffset += toCopy;
+              totalRead += toCopy;
+            }
+            if (toCopy < bufLen) break;
+          }
+          view.setUint32(nreadPtr >>> 0, totalRead, true);
+          return WASI_ESUCCESS;
+        },
+        fd_write(fd, iovsPtr, iovsLen, nwrittenPtr) {
+          if (fd !== 1 && fd !== 2) return WASI_EBADF;
+          const view = getView();
+          const u8 = getU8();
+          const target = fd === 1 ? stdoutChunks : stderrChunks;
+          let totalWritten = 0;
+          for (let i = 0; i < iovsLen; i += 1) {
+            const base = (iovsPtr >>> 0) + i * 8;
+            const bufPtr = view.getUint32(base, true);
+            const bufLen = view.getUint32(base + 4, true);
+            if (bufLen > 0) {
+              target.push(u8.slice(bufPtr, bufPtr + bufLen));
+              totalWritten += bufLen;
+            }
+          }
+          view.setUint32(nwrittenPtr >>> 0, totalWritten, true);
+          return WASI_ESUCCESS;
+        },
+        fd_fdstat_get(fd, bufPtr) {
+          if (fd < 0 || fd > 2) return WASI_EBADF;
+          const ptr = bufPtr >>> 0;
+          const u8 = getU8();
+          u8.fill(0, ptr, ptr + 24);
+          u8[ptr] = WASI_FILETYPE_CHARACTER_DEVICE;
+          return WASI_ESUCCESS;
+        },
+        environ_sizes_get(countPtr, bufSizePtr) {
+          const view = getView();
+          view.setUint32(countPtr >>> 0, 0, true);
+          view.setUint32(bufSizePtr >>> 0, 0, true);
+          return WASI_ESUCCESS;
+        },
+        environ_get() { return WASI_ESUCCESS; },
+        args_sizes_get(argcPtr, argvBufSizePtr) {
+          const view = getView();
+          view.setUint32(argcPtr >>> 0, 0, true);
+          view.setUint32(argvBufSizePtr >>> 0, 0, true);
+          return WASI_ESUCCESS;
+        },
+        args_get() { return WASI_ESUCCESS; },
+        proc_exit(code) { throw new WasiExit(code); },
+        fd_prestat_get() { return WASI_EBADF; },
+        fd_prestat_dir_name() { return WASI_EBADF; },
+        fd_close() { return WASI_EBADF; },
+        fd_seek() { return WASI_EBADF; },
+        fd_fdstat_set_flags() { return WASI_EBADF; },
+        path_open() { return WASI_EBADF; },
+        clock_time_get(_clockId, _precision, outPtr) {
+          getView().setBigUint64(outPtr >>> 0, 0n, true);
+          return WASI_ESUCCESS;
+        },
+        random_get(bufPtr, bufLen) {
+          const ptr = bufPtr >>> 0;
+          const len = bufLen >>> 0;
+          const slice = getU8().subarray(ptr, ptr + len);
+          const webCrypto = globalThis.crypto;
+          if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
+            for (let offset = 0; offset < len; offset += 65536) {
+              const end = offset + 65536 < len ? offset + 65536 : len;
+              webCrypto.getRandomValues(slice.subarray(offset, end));
+            }
+          } else {
+            slice.fill(0);
+          }
+          return WASI_ESUCCESS;
+        },
+        sched_yield() { return WASI_ESUCCESS; },
+      };
+
+      const instance = new WebAssembly.Instance(compiledModule, {
+        wasi_snapshot_preview1: wasi,
+      });
+      memory = instance.exports.memory;
+      let exitCode = 0;
+      try {
+        instance.exports._start();
+      } catch (err) {
+        if (err instanceof WasiExit) exitCode = err.code;
+        else throw err;
+      }
+      return {
+        exitCode,
+        stdout: concatChunks(stdoutChunks),
+        stderrText: textDecoder.decode(concatChunks(stderrChunks)),
+      };
+    }
+
+    function createWasmBridge(compiledModule) {
+      function callRaw(op, payload = {}) {
+        const reqBytes = textEncoder.encode(JSON.stringify({ ...payload, wasm_abi: 'v1', op }));
+        const { exitCode, stdout, stderrText } = runWasiModule(compiledModule, reqBytes);
+        if (exitCode !== 0) {
+          const snippet = stderrText.trim().slice(0, 240);
+          throw new Error(`WASM bridge exited with code ${exitCode}${snippet ? `: ${snippet}` : ''}`);
+        }
+        const response = JSON.parse(strictUtf8Decoder.decode(stdout));
+        if (!response || typeof response !== 'object' || response.ok === false) {
+          throw new Error(response?.error || 'WASM bridge error');
+        }
+        return response;
+      }
+      return Object.freeze({
+        abi: 'v1',
+        callRaw,
+        inputApply(payload) { return callRaw('input_apply', payload); },
+        gradeCard(payload) { return callRaw('grade_card', payload); },
+        gradeVocab(payload) { return callRaw('grade_vocab', payload); },
+        diffAttempts(payload) { return callRaw('diff_attempts', payload); },
+      });
+    }
+
+    function findForbiddenOutboxField(value, seen = new Set()) {
+      if (value === null || typeof value !== 'object') return null;
+      if (seen.has(value)) throw new TypeError('Circular reference in outbox state');
+      seen.add(value);
+      try {
+        if (Array.isArray(value)) {
+          for (let i = 0; i < value.length; i += 1) {
+            const hit = findForbiddenOutboxField(value[i], seen);
+            if (hit !== null) return hit;
+          }
+          return null;
+        }
+        for (const key of Object.keys(value)) {
+          if (FORBIDDEN_OUTBOX_FIELDS.has(key.toLowerCase())) return key;
+          const hit = findForbiddenOutboxField(value[key], seen);
+          if (hit !== null) return hit;
+        }
+        return null;
+      } finally {
+        seen.delete(value);
+      }
+    }
+
+    function createOutboxStore() {
+      function getIdb() {
+        if (globalThis.origin === 'null') return null;
+        const idb = globalThis.indexedDB;
+        return idb && typeof idb.open === 'function' ? idb : null;
+      }
+      function withStore(idb, mode, runRequest) {
+        return new Promise((resolve) => {
+          let req;
+          try { req = idb.open(OUTBOX_DB_NAME, OUTBOX_DB_VERSION); } catch { resolve(null); return; }
+          if (!req) { resolve(null); return; }
+          req.onupgradeneeded = () => {
+            try {
+              const db = req.result;
+              if (db && !db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
+                db.createObjectStore(OUTBOX_STORE_NAME);
+              }
+            } catch {}
+          };
+          req.onerror = () => resolve(null);
+          req.onblocked = () => resolve(null);
+          req.onsuccess = () => {
+            const db = req.result;
+            if (!db) { resolve(null); return; }
+            let settled = false;
+            const done = (val) => {
+              if (settled) return;
+              settled = true;
+              try { db.close?.(); } catch {}
+              resolve(val);
+            };
+            try {
+              const tx = db.transaction(OUTBOX_STORE_NAME, mode);
+              const store = tx.objectStore(OUTBOX_STORE_NAME);
+              const opReq = runRequest(store);
+              let reqResult = true;
+              tx.oncomplete = () => done(reqResult);
+              tx.onerror = () => done(null);
+              tx.onabort = () => done(null);
+              if (opReq) {
+                opReq.onsuccess = () => { if (mode === 'readonly') reqResult = opReq.result ?? null; };
+                opReq.onerror = () => done(null);
+              }
+            } catch { done(null); }
+          };
+        });
+      }
+      return Object.freeze({
+        async load(scopeKey) {
+          if (typeof scopeKey !== 'string' || !scopeKey) return null;
+          const idb = getIdb();
+          return idb ? withStore(idb, 'readonly', (s) => s.get(scopeKey)) : null;
+        },
+        async save(scopeKey, state) {
+          if (typeof scopeKey !== 'string' || !scopeKey) throw new TypeError('scopeKey required');
+          if (!state || typeof state !== 'object' || Array.isArray(state)) throw new TypeError('state must be object');
+          const bad = findForbiddenOutboxField(state);
+          if (bad !== null) throw new Error(`Forbidden outbox field rejected: ${bad}`);
+          const idb = getIdb();
+          if (!idb) return null;
+          return withStore(idb, 'readwrite', (s) => s.put(structuredClone(state), scopeKey));
+        },
+        async clear(scopeKey) {
+          if (typeof scopeKey !== 'string' || !scopeKey) return null;
+          const idb = getIdb();
+          return idb ? withStore(idb, 'readwrite', (s) => s.delete(scopeKey)) : null;
+        },
+      });
+    }
+
+    if (kg) {
+      kg.outboxStore = globalThis.origin === 'null' ? null : createOutboxStore();
+      if (globalThis.origin === 'null') {
+        kg.wasmBridge = null;
+      } else {
+        try {
+          let mod;
+          if (typeof WebAssembly.compileStreaming === 'function') {
+            try {
+              mod = await WebAssembly.compileStreaming(fetch('/kg-wasm-bridge.wasm'));
+            } catch {
+              const res = await fetch('/kg-wasm-bridge.wasm');
+              if (!res.ok) throw new Error('wasm fetch failed');
+              mod = await WebAssembly.compile(await res.arrayBuffer());
+            }
+          } else {
+            const res = await fetch('/kg-wasm-bridge.wasm');
+            if (!res.ok) throw new Error('wasm fetch failed');
+            mod = await WebAssembly.compile(await res.arrayBuffer());
+          }
+          kg.wasmBridge = createWasmBridge(mod);
+        } catch {
+          kg.wasmBridge = null;
+        }
+      }
+    }
+
     if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
       const transportFn = async (req) => {
         rpcInFlight += 1;

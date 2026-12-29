@@ -36,6 +36,8 @@ const REPO_ROOT = resolve(__dirname, '..', '..', '..');
 const MAIN_MJS = join(__dirname, 'main.mjs');
 const WEB_KG_PLAY_JS = join(REPO_ROOT, 'web', 'kg-play.js');
 const SIDECAR_KG_PLAY_JS = join(__dirname, 'kg-play.js');
+const WEB_KG_WASM = join(REPO_ROOT, 'web', 'kg-wasm-bridge.wasm');
+const SIDECAR_KG_WASM = join(__dirname, 'kg-wasm-bridge.wasm');
 const SIDECAR_INDEX_HTML = join(__dirname, 'index.html');
 const SIDECAR_STYLES_CSS = join(__dirname, 'styles.css');
 
@@ -1840,6 +1842,395 @@ rl.on('line', (line) => {
     } finally {
       await bridge.close();
       assert.deepEqual(findDirectChildPids(process.pid, dbPath), []);
+    }
+  });
+
+  test('D19 SC-05 & dual-mode: GET /kg-wasm-bridge.wasm byte identity, strict_server zero-leak canary, and wasm_batch prefetch -> WASM grade -> flush -> SIGKILL idempotency', async () => {
+    const scratch = makeScratchDir('kg-d19-dual-');
+    const dataDir = join(scratch, 'data');
+    const packPath = join(scratch, 'd19-dual-pack.json');
+
+    const basePack = syntheticCanaryPack();
+    const extraItems = [1, 2, 3, 4].map((idx) => {
+      const tok = ['あいう', 'かきく', 'さしす', 'たちつ'][idx - 1];
+      const pid = `CANARY_D19_ITEM_0${idx}`;
+      const lp = `lp:CANARY_D19_0${idx}`;
+      return {
+        id: pid,
+        target_lp: lp,
+        explanation: `CANARY_D19_EXP_0${idx}`,
+        example: `CANARY_D19_EX_0${idx}`,
+        prompt: `PROMPT_D19_0${idx}`,
+        support: [],
+        hint: `CANARY_D19_HINT_0${idx}`,
+        answer: `${tok}。`,
+        lattice: {
+          lattice_id: `sym:CANARY_D19_LAT_0${idx}`,
+          is_symbolic_fixture: true,
+          register_policy: { kind: 'any' },
+          terminal_punctuation: '。',
+          slots: [
+            {
+              id: `CANARY_D19_SLOT_${idx}`,
+              display_order: 0,
+              optional: false,
+              placeholder: '',
+              requires_bound_host: true,
+              realizations: [
+                {
+                  id: `CANARY_D19_REAL_${idx}`,
+                  accepted_surfaces: [tok],
+                  canonical_display: tok,
+                  probed_lps: [lp],
+                },
+              ],
+            },
+          ],
+          ordering: [],
+          lp_bindings: [],
+        },
+      };
+    });
+    const d19Pack = {
+      ...basePack,
+      items: extraItems,
+      vocab_items: [
+        {
+          vocab_item_id: 'vocab:d19_canary',
+          lp_id: 'lp:CANARY_D19_VOCAB',
+          lp_kind: 'lexeme_sense',
+          fixture_kind: 'production',
+          rubric_points_eligible: false,
+          band: 'N5',
+          quiz_kind: 'meaning_to_surface',
+          prompt_token: 'D19_VOCAB_PROMPT',
+          required_register: null,
+          accepted_surfaces: ['水', 'みず'],
+          canonical_display: '水',
+          canonical_reading: 'みず',
+          accepted_readings: ['みず'],
+          hint_cues: ['CANARY_D19_VOCAB_HINT'],
+          confusables: [
+            {
+              sibling_lp_id: 'lp:CANARY_D19_VOCAB_CONF',
+              relation: 'near_miss',
+              accepted_surfaces: ['お茶', 'おちゃ'],
+            },
+          ],
+          is_holdout: false,
+          is_root: true,
+        },
+      ],
+    };
+    writeFileSync(packPath, JSON.stringify(d19Pack), 'utf-8');
+
+    const secretToken = `d19-dual-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token: secretToken,
+      dataDir,
+      profileId: 'd19-dual-learner',
+      packPath,
+    });
+
+    try {
+      // 1. SC-05 byte identity of GET /kg-wasm-bridge.wasm against web/ and sidecar/.
+      const webWasm = readFileSync(WEB_KG_WASM);
+      const sidecarWasm = readFileSync(SIDECAR_KG_WASM);
+      assert.equal(Buffer.compare(webWasm, sidecarWasm), 0);
+
+      const wasmRes = await fetch(`${sidecar.baseUrl}/kg-wasm-bridge.wasm`);
+      assert.equal(wasmRes.status, 200);
+      assert.match(wasmRes.headers.get('content-type') || '', /^application\/wasm\b/i);
+      const servedWasm = Buffer.from(await wasmRes.arrayBuffer());
+      assert.equal(Buffer.compare(servedWasm, webWasm), 0);
+
+      // Instantiate served WASM with minimal WASI preview1 shim in Node v24.
+      const compiledWasm = await WebAssembly.compile(servedWasm);
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      const callWasm = (op, payload) => {
+        const reqBytes = encoder.encode(JSON.stringify({ ...payload, wasm_abi: 'v1', op }));
+        let offset = 0;
+        const stdout = [];
+        const stderr = [];
+        let memory = null;
+        class Exit extends Error {
+          constructor(code) {
+            super(`exit ${code}`);
+            this.code = code >>> 0;
+          }
+        }
+        const wasi = {
+          fd_read(fd, iovsPtr, iovsLen, nreadPtr) {
+            if (fd !== 0) return 8;
+            const dv = new DataView(memory.buffer);
+            const u8 = new Uint8Array(memory.buffer);
+            let total = 0;
+            for (let i = 0; i < iovsLen; i += 1) {
+              const ptr = dv.getUint32((iovsPtr >>> 0) + i * 8, true);
+              const len = dv.getUint32((iovsPtr >>> 0) + i * 8 + 4, true);
+              const n = Math.min(len, reqBytes.length - offset);
+              if (n > 0) {
+                u8.set(reqBytes.subarray(offset, offset + n), ptr);
+                offset += n;
+                total += n;
+              }
+              if (n < len) break;
+            }
+            dv.setUint32(nreadPtr >>> 0, total, true);
+            return 0;
+          },
+          fd_write(fd, iovsPtr, iovsLen, nwrittenPtr) {
+            if (fd !== 1 && fd !== 2) return 8;
+            const dv = new DataView(memory.buffer);
+            const u8 = new Uint8Array(memory.buffer);
+            const target = fd === 1 ? stdout : stderr;
+            let total = 0;
+            for (let i = 0; i < iovsLen; i += 1) {
+              const ptr = dv.getUint32((iovsPtr >>> 0) + i * 8, true);
+              const len = dv.getUint32((iovsPtr >>> 0) + i * 8 + 4, true);
+              if (len > 0) {
+                target.push(u8.slice(ptr, ptr + len));
+                total += len;
+              }
+            }
+            dv.setUint32(nwrittenPtr >>> 0, total, true);
+            return 0;
+          },
+          fd_fdstat_get(fd, bufPtr) {
+            if (fd < 0 || fd > 2) return 8;
+            const u8 = new Uint8Array(memory.buffer);
+            u8.fill(0, bufPtr >>> 0, (bufPtr >>> 0) + 24);
+            u8[bufPtr >>> 0] = 2;
+            return 0;
+          },
+          environ_sizes_get(c, s) {
+            const dv = new DataView(memory.buffer);
+            dv.setUint32(c >>> 0, 0, true);
+            dv.setUint32(s >>> 0, 0, true);
+            return 0;
+          },
+          environ_get() { return 0; },
+          args_sizes_get(c, s) {
+            const dv = new DataView(memory.buffer);
+            dv.setUint32(c >>> 0, 0, true);
+            dv.setUint32(s >>> 0, 0, true);
+            return 0;
+          },
+          args_get() { return 0; },
+          proc_exit(code) { throw new Exit(code); },
+          fd_prestat_get() { return 8; },
+          fd_prestat_dir_name() { return 8; },
+          fd_close() { return 8; },
+          fd_seek() { return 8; },
+          fd_fdstat_set_flags() { return 8; },
+          path_open() { return 8; },
+          clock_time_get(_id, _p, outPtr) {
+            new DataView(memory.buffer).setBigUint64(outPtr >>> 0, 0n, true);
+            return 0;
+          },
+          random_get(bufPtr, bufLen) {
+            new Uint8Array(memory.buffer).subarray(bufPtr >>> 0, (bufPtr >>> 0) + (bufLen >>> 0)).fill(0);
+            return 0;
+          },
+          sched_yield() { return 0; },
+        };
+        const inst = new WebAssembly.Instance(compiledWasm, { wasi_snapshot_preview1: wasi });
+        memory = inst.exports.memory;
+        let code = 0;
+        try {
+          inst.exports._start();
+        } catch (err) {
+          if (err instanceof Exit) code = err.code;
+          else throw err;
+        }
+        assert.equal(code, 0, `wasm stderr: ${Buffer.concat(stderr).toString('utf8')}`);
+        return JSON.parse(decoder.decode(Buffer.concat(stdout)));
+      };
+
+      // 2. strict_server path: session.resume without capabilities forces strict_server & zero pre-close leaks.
+      const strictSession = 'd19-strict-s1';
+      const strictResume = await sidecar.rpc('session.resume', { session_id: strictSession });
+      assert.equal(strictResume.status, 200);
+      assert.equal(strictResume.json.result.client_grading, 'strict_server');
+
+      const strictNext = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: strictSession,
+      });
+      assert.equal(strictNext.status, 200);
+      assertPreCloseClean(
+        strictNext.json.result,
+        ['CANARY_D19_ITEM_01', 'lp:CANARY_D19_01', 'CANARY_D19_HINT_01', 'sym:CANARY_D19_LAT_01', 'あいう'],
+        'strict_server session.next'
+      );
+
+      // 3. wasm_batch path: negotiate wasm_batch -> prefetch_batch -> local WASM grade -> flush -> SIGKILL -> idempotent replay!
+      const wasmSession = 'd19-wasm-s1';
+      const wasmResume = await sidecar.rpc('session.resume', {
+        session_id: wasmSession,
+        client_capabilities: {
+          client_grading: 'wasm_batch',
+          wasm_abi: 'v1',
+          max_batch_size: 5,
+        },
+      });
+      assert.equal(wasmResume.status, 200);
+      assert.equal(wasmResume.json.result.client_grading, 'wasm_batch');
+      assert.equal(wasmResume.json.result.wasm_abi, 'v1');
+      assert.equal(wasmResume.json.result.batch_capable, true);
+
+      const prefetch = await sidecar.rpc('session.prefetch_batch', {
+        request_id: randomUUID(),
+        session_rev: wasmResume.json.result.session_rev,
+        session_id: wasmSession,
+        count: 3,
+      });
+      assert.equal(prefetch.status, 200);
+      const batchId = prefetch.json.result.batch_id;
+      const cards = prefetch.json.result.cards;
+      assert.equal(cards.length, 3);
+      let rev = prefetch.json.result.session_rev;
+
+      // Grade cards[0] and cards[1] locally with real WASM bridge (0 server RPCs!).
+      const answerForCard = (card) => {
+        const idx = Number(card.prompt_id.slice(-1));
+        return ['あいう', 'かきく', 'さしす', 'たちつ'][idx - 1];
+      };
+      for (const idx of [0, 1]) {
+        const card = cards[idx];
+        const graded = callWasm('grade_card', {
+          lattice: card.lattice,
+          slot_host_partials: card.slot_host_partials || [],
+          sentence_alternatives: card.sentence_alternatives || [],
+          near_miss_hints: card.near_miss_hints || {},
+          deal_mode: card.deal_mode || 'practice',
+          srs_update_eligible: card.srs_update_eligible !== false,
+          history: [],
+          action: { kind: 'submit', input: answerForCard(card) },
+        });
+        assert.equal(graded.ok, true);
+        assert.equal(graded.completed, true);
+        assert.equal(graded.feedback_code, 'ATTEMPT_COMPLETED');
+      }
+
+      // Exercise WASM vocab grading codes VOCAB_CONFUSABLE_NEAR_MISS and VOCAB_ASSISTED_COMPLETE.
+      const vocabSpec = {
+        quiz_kind: 'meaning_to_surface',
+        accepted_surfaces: ['水', 'みず'],
+        accepted_readings: ['みず'],
+        confusables: [{ sibling_lp_id: 'lp:CANARY_D19_VOCAB_CONF', accepted_surfaces: ['お茶', 'おちゃ'] }],
+      };
+      const vocabConf = callWasm('grade_vocab', {
+        vocab_spec: vocabSpec,
+        raw_input: 'おちゃ',
+        had_error: false,
+        hints_used: 0,
+      });
+      assert.equal(vocabConf.feedback_code, 'VOCAB_CONFUSABLE_NEAR_MISS');
+      const vocabAssisted = callWasm('grade_vocab', {
+        vocab_spec: vocabSpec,
+        raw_input: 'mizu',
+        had_error: true,
+        hints_used: 0,
+      });
+      assert.equal(vocabAssisted.feedback_code, 'VOCAB_ASSISTED_COMPLETE');
+      assert.equal(vocabAssisted.completed, true);
+
+      // Flush [a0, a1] in one transaction.
+      const a0 = {
+        action_request_id: randomUUID(),
+        batch_id: batchId,
+        card_idx: 0,
+        prompt_id: cards[0].prompt_id,
+        method: 'attempt.submit',
+        input: answerForCard(cards[0]),
+      };
+      const a1 = {
+        action_request_id: randomUUID(),
+        batch_id: batchId,
+        card_idx: 1,
+        prompt_id: cards[1].prompt_id,
+        method: 'attempt.submit',
+        input: answerForCard(cards[1]),
+      };
+      const a2 = {
+        action_request_id: randomUUID(),
+        batch_id: batchId,
+        card_idx: 2,
+        prompt_id: cards[2].prompt_id,
+        method: 'attempt.submit',
+        input: answerForCard(cards[2]),
+      };
+
+      const flush1 = await sidecar.rpc('session.flush_batch', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: wasmSession,
+        actions: [a0, a1],
+      });
+      assert.equal(flush1.status, 200);
+      assert.equal(flush1.json.result.session_rev, rev + 1);
+      const scoreAfter2 = flush1.json.result.score;
+      assert.ok(scoreAfter2 > 0);
+      rev = flush1.json.result.session_rev;
+
+      // SIGKILL live kg rpc child mid-session (simulating crash before client ack/persist).
+      const pids = sidecar.kgChildPids();
+      assert.equal(pids.length, 1);
+      process.kill(pids[0], 'SIGKILL');
+
+      // Reconnect via session.resume; verify recent_action_request_ids includes a0 & a1.
+      let postKillResume = await sidecar.rpc('session.resume', {
+        session_id: wasmSession,
+        client_capabilities: {
+          client_grading: 'wasm_batch',
+          wasm_abi: 'v1',
+          max_batch_size: 5,
+        },
+      });
+      if (postKillResume.status === 502) {
+        postKillResume = await sidecar.rpc('session.resume', {
+          session_id: wasmSession,
+          client_capabilities: {
+            client_grading: 'wasm_batch',
+            wasm_abi: 'v1',
+            max_batch_size: 5,
+          },
+        });
+      }
+      assert.equal(postKillResume.status, 200);
+      assert.equal(postKillResume.json.result.session_rev, rev);
+      assert.deepEqual(postKillResume.json.result.recent_action_request_ids, [
+        a0.action_request_id,
+        a1.action_request_id,
+      ]);
+
+      // Replay full outbox [a0, a1, a2] with a new outer request_id -> 0 double credit for a0/a1!
+      const flush2 = await sidecar.rpc('session.flush_batch', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: wasmSession,
+        actions: [a0, a1, a2],
+      });
+      assert.equal(flush2.status, 200);
+      const res2 = flush2.json.result.action_results;
+      assert.equal(res2[0].skipped_duplicate, true);
+      assert.equal(res2[0].status, 'already_committed');
+      assert.equal(res2[1].skipped_duplicate, true);
+      assert.equal(res2[1].status, 'already_committed');
+      assert.equal(res2[2].skipped_duplicate, false);
+      assert.equal(res2[2].completed, true);
+      assert.equal(flush2.json.result.score, scoreAfter2 + res2[2].score_delta);
+
+      const summary = await sidecar.rpc('profile.summary', {});
+      assert.equal(summary.status, 200);
+      assert.equal(summary.json.result.total_prompts_completed, 3);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(sidecar.kgChildPids(), []);
     }
   });
 });
