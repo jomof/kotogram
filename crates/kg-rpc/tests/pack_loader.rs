@@ -5888,3 +5888,232 @@ fn pack_prose_ruby_pre_close_leak_safety_and_validation() {
         PackLoadError::InvalidField
     );
 }
+
+#[test]
+fn pack_vocab_multi_reading_kanji_emits_canonical_ruby_without_pre_close_leak() {
+    let base_pack = synthetic_vocab_pack_json();
+    let multi_cases = [
+        (
+            "vocab:lex.tatsu.stand",
+            "lp:lex.tatsu.stand",
+            "stand up",
+            "立つ",
+            "たつ",
+            json!(["たち", "たった", "たつ"]),
+            json!([{ "text": "立", "reading": "た" }, { "text": "つ" }]),
+        ),
+        (
+            "vocab:lex.taberu.eat",
+            "lp:lex.taberu.eat",
+            "eat",
+            "食べる",
+            "たべる",
+            json!(["たべ", "たべた", "たべる"]),
+            json!([{ "text": "食", "reading": "た" }, { "text": "べる" }]),
+        ),
+        (
+            "vocab:lex.nani.what",
+            "lp:lex.nani.what",
+            "what",
+            "何",
+            "なに",
+            json!(["なに", "なん"]),
+            json!([{ "text": "何", "reading": "なに" }]),
+        ),
+        (
+            "vocab:lex.kuru.come",
+            "lp:lex.kuru.come",
+            "come",
+            "来る",
+            "くる",
+            json!(["き", "きた", "くる"]),
+            json!([{ "text": "来", "reading": "く" }, { "text": "る" }]),
+        ),
+    ];
+
+    for (vid, lid, cue, display, canon_read, readings, expected_ruby) in multi_cases {
+        let mut pack = base_pack.clone();
+        pack["vocab_items"] = json!([{
+            "vocab_item_id": vid,
+            "lp_id": lid,
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N5",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": cue,
+            "required_register": null,
+            "accepted_surfaces": [display, canon_read],
+            "canonical_display": display,
+            "canonical_reading": canon_read,
+            "accepted_readings": readings,
+            "hint_cues": [],
+            "confusables": [],
+            "is_holdout": false,
+            "is_root": true
+        }]);
+
+        let bytes = serde_json::to_vec(&pack).unwrap();
+        let tmp = TempDir::new().unwrap();
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("vocab_ruby.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(1_700_000_000_000),
+        );
+        let auth = AuthContext::new("multi-reading-learner");
+
+        let deal = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_gu",
+                "activity_override": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        let deal_wire = serde_json::to_string(&deal).unwrap();
+        assert!(
+            !deal_wire.contains("answer_ruby")
+                && !deal_wire.contains("placed_fragments_ruby")
+                && !deal_wire.contains("answer_glosses")
+                && !deal_wire.contains(canon_read),
+            "pre-close leak for {vid}: {deal_wire}"
+        );
+
+        let gu = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_GIVE_UP,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s_gu"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(gu["accepted_answer"], display);
+        assert_eq!(gu["answer_ruby"], expected_ruby);
+        assert_eq!(gu["answer_glosses"][0]["surface"], display);
+        assert_eq!(gu["answer_glosses"][0]["reading"], canon_read);
+
+        rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_ok",
+                "activity_override": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        let done = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s_ok",
+                "input": canon_read
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(done["completed"], true);
+        assert_eq!(done["accepted_answer"], display);
+        assert_eq!(done["answer_ruby"], expected_ruby);
+        assert_eq!(done["placed_fragments_ruby"], json!([expected_ruby]));
+        assert_eq!(done["answer_glosses"][0]["surface"], display);
+        assert_eq!(done["answer_glosses"][0]["reading"], canon_read);
+    }
+
+    // Legacy fallback: omitting `canonical_reading` with a single reading still emits ruby.
+    let mut legacy_pack = base_pack.clone();
+    legacy_pack["vocab_items"][0]["accepted_surfaces"] = json!(["水", "みず"]);
+    legacy_pack["vocab_items"][0]["canonical_display"] = json!("水");
+    legacy_pack["vocab_items"][0]["accepted_readings"] = json!(["みず"]);
+    let bytes_legacy = serde_json::to_vec(&legacy_pack).unwrap();
+    let tmp_legacy = TempDir::new().unwrap();
+    let d_legacy = RpcDispatcher::new(
+        RedbEventStore::open(tmp_legacy.path().join("legacy.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes_legacy).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth_legacy = AuthContext::new("legacy-learner");
+    rpc(
+        &d_legacy,
+        &auth_legacy,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s_legacy",
+            "activity_override": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    let gu_legacy = rpc(
+        &d_legacy,
+        &auth_legacy,
+        2,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s_legacy"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        gu_legacy["answer_ruby"],
+        json!([{ "text": "水", "reading": "みず" }])
+    );
+
+    // Pack validation rejects invalid, non-kana, unaccepted, or leaked `canonical_reading`.
+    let mut bad_space = base_pack.clone();
+    bad_space["vocab_items"][0]["canonical_reading"] = json!(" ぱぴ");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_space).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_non_kana = base_pack.clone();
+    bad_non_kana["vocab_items"][0]["canonical_reading"] = json!("papi");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_non_kana).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_unmatched = base_pack.clone();
+    bad_unmatched["vocab_items"][0]["canonical_reading"] = json!("かきく");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_unmatched).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    let mut bad_leak = base_pack;
+    bad_leak["vocab_items"][0]["accepted_surfaces"] = json!(["立つ", "たつ"]);
+    bad_leak["vocab_items"][0]["canonical_display"] = json!("立つ");
+    bad_leak["vocab_items"][0]["canonical_reading"] = json!("たつ");
+    bad_leak["vocab_items"][0]["accepted_readings"] = json!(["たち", "たつ"]);
+    bad_leak["vocab_items"][0]["prompt_token"] = json!("Do not reveal たつ");
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_leak).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}

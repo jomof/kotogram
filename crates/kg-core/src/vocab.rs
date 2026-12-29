@@ -26,6 +26,8 @@ pub struct VocabItemSpec {
     pub required_register: Option<RegisterFormality>,
     pub accepted_surfaces: Vec<String>,
     pub canonical_display: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canonical_reading: Option<String>,
     #[serde(default)]
     pub accepted_readings: Vec<String>,
     /// Progressive hint cues (must never disclose answer tokens directly).
@@ -57,6 +59,9 @@ impl VocabItemSpec {
         out.extend(self.accepted_surfaces.iter().map(String::as_str));
         out.extend(self.accepted_readings.iter().map(String::as_str));
         out.push(self.canonical_display.as_str());
+        if let Some(canonical_reading) = self.canonical_reading.as_deref() {
+            out.push(canonical_reading);
+        }
         for conf in &self.confusables {
             out.extend(conf.accepted_surfaces.iter().map(String::as_str));
         }
@@ -210,6 +215,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 required_register: None,
                 accepted_surfaces: vec!["sym_word_a".to_string(), "sym_word_a_alt".to_string()],
                 canonical_display: "SYM_WORD_A".to_string(),
+                canonical_reading: None,
                 accepted_readings: vec!["sym_reading_a".to_string()],
                 hint_cues: vec!["HINT:VOCAB:CAT=LEXEME_SENSE".to_string()],
                 confusables: vec![VocabConfusable {
@@ -232,6 +238,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 required_register: None,
                 accepted_surfaces: vec!["sym_ortho_b".to_string()],
                 canonical_display: "SYM_READING_B".to_string(),
+                canonical_reading: None,
                 accepted_readings: vec!["sym_reading_b".to_string()],
                 hint_cues: vec!["HINT:VOCAB:CAT=ORTHOGRAPHY".to_string()],
                 confusables: Vec::new(),
@@ -250,6 +257,7 @@ pub fn symbolic_vocab_catalog() -> VocabCatalog {
                 required_register: Some(RegisterFormality::Polite),
                 accepted_surfaces: vec!["sym_word_c".to_string()],
                 canonical_display: "SYM_WORD_C".to_string(),
+                canonical_reading: None,
                 accepted_readings: vec!["sym_reading_c".to_string()],
                 hint_cues: vec!["HINT:VOCAB:CAT=COLLOCATION".to_string()],
                 confusables: vec![VocabConfusable {

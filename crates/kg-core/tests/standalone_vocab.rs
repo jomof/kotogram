@@ -394,6 +394,7 @@ fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
                 required_register: None,
                 accepted_surfaces: vec!["secret_holdout".to_string()],
                 canonical_display: "SECRET_HOLDOUT".to_string(),
+                canonical_reading: None,
                 accepted_readings: Vec::new(),
                 hint_cues: Vec::new(),
                 confusables: Vec::new(),
@@ -412,6 +413,7 @@ fn holdout_and_grammar_items_are_excluded_and_mixed_interleaved_alternates() {
                 required_register: None,
                 accepted_surfaces: vec!["secret_gram".to_string()],
                 canonical_display: "SECRET_GRAM".to_string(),
+                canonical_reading: None,
                 accepted_readings: Vec::new(),
                 hint_cues: Vec::new(),
                 confusables: Vec::new(),
@@ -519,6 +521,7 @@ fn particle_homophone_vocab_targets_and_confusables_precede_lone_fragment_guard(
         required_register: None,
         accepted_surfaces: vec![target_tok.to_string(), "sym_frag_never_match".to_string()],
         canonical_display: "SYM_HOMO_01".to_string(),
+        canonical_reading: None,
         accepted_readings: vec![target_tok.to_string()],
         hint_cues: Vec::new(),
         confusables: vec![VocabConfusable {
@@ -572,6 +575,11 @@ fn vocab_leak_detector_and_no_back_to_back_vocab_after_mode_switch() {
     let mut leaky_sib_hint = vocab.items[0].clone();
     leaky_sib_hint.hint_cues = vec!["Hint leaking sym.lp.v.n5.lex_02".to_string()];
     assert!(leaky_sib_hint.has_pre_close_leak());
+
+    let mut leaky_canon_reading = vocab.items[0].clone();
+    leaky_canon_reading.canonical_reading = Some("sym_canon_secret".to_string());
+    leaky_canon_reading.prompt_token = "Cue leaking SYM_CANON_SECRET".to_string();
+    assert!(leaky_canon_reading.has_pre_close_leak());
 
     // Switching from VocabStandalone to MixedInterleaved immediately after a vocab deal
     // must deal a contextual sentence rather than a second back-to-back vocab turn.

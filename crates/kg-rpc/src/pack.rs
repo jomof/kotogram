@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use kg_contracts::{JlptBand, LpId, PromptId, VocabItemId};
+use kg_contracts::{FixtureKind, JlptBand, LpId, PromptId, VocabItemId};
 use kg_core::VocabItemSpec;
 use kg_grade::{HostStemPartial, RealizationLattice, RegisterPolicy};
 use serde::{Deserialize, Serialize};
@@ -708,6 +708,15 @@ pub(crate) fn validate_vocab_items(items: &[VocabItemSpec]) -> Result<(), PackLo
         }
         validate_non_empty_clean(&item.prompt_token)?;
         validate_non_empty_clean(&item.canonical_display)?;
+        if let Some(reading) = &item.canonical_reading {
+            validate_non_empty_clean(reading)?;
+            if (item.fixture_kind != FixtureKind::SymbolicFixture
+                && !reading.chars().all(is_kana_for_ruby_reading))
+                || kg_core::grade_vocab_input(item, reading) != kg_core::VocabGradeOutcome::Matched
+            {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
         for surf in &item.accepted_surfaces {
             validate_non_empty_clean(surf)?;
         }

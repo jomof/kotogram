@@ -1241,10 +1241,22 @@ pub fn handle_vocab_give_up(
     })
 }
 
+fn canonical_vocab_reading(spec: &VocabItemSpec) -> Option<&str> {
+    spec.canonical_reading
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty())
+        .or_else(|| {
+            (spec.accepted_readings.len() == 1)
+                .then(|| spec.accepted_readings[0].trim())
+                .filter(|r| !r.is_empty())
+        })
+}
+
 fn vocab_answer_glosses(spec: &VocabItemSpec) -> Vec<AnswerGlossPart> {
-    let reading = (spec.accepted_readings.len() == 1
-        && spec.accepted_readings[0] != spec.canonical_display)
-        .then(|| spec.accepted_readings[0].clone());
+    let reading = canonical_vocab_reading(spec)
+        .filter(|r| *r != spec.canonical_display)
+        .map(ToOwned::to_owned);
     let gloss = (!spec.prompt_token.trim().is_empty()).then(|| spec.prompt_token.clone());
     vec![AnswerGlossPart {
         surface: spec.canonical_display.clone(),
@@ -1264,13 +1276,8 @@ fn vocab_answer_ruby(spec: &VocabItemSpec, is_symbolic: bool) -> Option<Vec<Ruby
             reading: None,
         }]);
     }
-    if spec.accepted_readings.len() == 1 {
-        return Some(split_ruby_segments(
-            &spec.canonical_display,
-            &spec.accepted_readings[0],
-        ));
-    }
-    None
+    canonical_vocab_reading(spec)
+        .map(|reading| split_ruby_segments(&spec.canonical_display, reading))
 }
 
 #[allow(clippy::too_many_arguments)]

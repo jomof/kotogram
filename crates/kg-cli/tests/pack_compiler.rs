@@ -548,6 +548,170 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
     assert_eq!(loaded_engine.vocab_catalog().len(), 192);
 
+    let mut kanji_vocab_count = 0usize;
+    let mut multi_reading_kanji_vocab_count = 0usize;
+    for spec in &loaded_engine.vocab_catalog().items {
+        assert!(
+            !spec.has_pre_close_leak(),
+            "vocab item {} has pre-close leak",
+            spec.vocab_item_id
+        );
+        let canon_read = spec
+            .canonical_reading
+            .as_deref()
+            .expect("all compiled vocab items must carry canonical_reading");
+        assert!(
+            !canon_read.trim().is_empty(),
+            "empty canonical_reading on {}",
+            spec.vocab_item_id
+        );
+        if spec
+            .canonical_display
+            .chars()
+            .any(kg_rpc::is_kanji_for_ruby)
+        {
+            kanji_vocab_count += 1;
+            if spec.accepted_readings.len() > 1 {
+                multi_reading_kanji_vocab_count += 1;
+            }
+            let segs = kg_rpc::split_ruby_segments(&spec.canonical_display, canon_read);
+            assert!(
+                segs.iter()
+                    .any(|seg| seg.reading.as_deref().is_some_and(|r| !r.is_empty())),
+                "kanji vocab item {} ({}) produced no furigana segments for reading {:?}: {:?}",
+                spec.vocab_item_id,
+                spec.canonical_display,
+                canon_read,
+                segs
+            );
+        }
+    }
+    assert_eq!(kanji_vocab_count, 110);
+    assert_eq!(multi_reading_kanji_vocab_count, 39);
+
+    let spot_checks = [
+        (
+            "vocab:lex.tatsu.stand",
+            "立つ",
+            "たつ",
+            json!([{ "text": "立", "reading": "た" }, { "text": "つ" }]),
+        ),
+        (
+            "vocab:lex.taberu.eat",
+            "食べる",
+            "たべる",
+            json!([{ "text": "食", "reading": "た" }, { "text": "べる" }]),
+        ),
+        (
+            "vocab:lex.nani.what",
+            "何",
+            "なに",
+            json!([{ "text": "何", "reading": "なに" }]),
+        ),
+        (
+            "vocab:lex.kuru.come",
+            "来る",
+            "くる",
+            json!([{ "text": "来", "reading": "く" }, { "text": "る" }]),
+        ),
+    ];
+    for (vid, expected_display, expected_reading, expected_ruby) in spot_checks {
+        let vi = vocab_items
+            .iter()
+            .find(|v| v["vocab_item_id"] == vid)
+            .unwrap_or_else(|| panic!("missing spot-check vocab item {vid}"))
+            .clone();
+        assert_eq!(vi["canonical_display"], expected_display);
+        assert_eq!(vi["canonical_reading"], expected_reading);
+
+        let mut single_pack = pack_doc.clone();
+        single_pack["vocab_items"] = json!([vi]);
+        let single_bytes = serde_json::to_vec(&single_pack).unwrap();
+        let single_engine = kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&single_bytes)
+            .expect("load single-vocab pack");
+        let store = kg_store::RedbEventStore::open(tmp.path().join(format!("{vid}.redb"))).unwrap();
+        let dispatcher = kg_rpc::RpcDispatcher::new(
+            store,
+            single_engine,
+            kg_rpc::FixedClock::new(1_700_000_000_000),
+        );
+        let auth = kg_rpc::AuthContext::new("vocab-ruby-spot-check");
+        let call = |id: u64, method: &str, params: Value| -> Value {
+            dispatcher
+                .handle_request(
+                    &auth,
+                    kg_rpc::JsonRpcRequest {
+                        jsonrpc: kg_rpc::JSONRPC_VERSION.to_owned(),
+                        id: Some(json!(id)),
+                        method: method.to_owned(),
+                        params: Some(params),
+                    },
+                )
+                .result
+                .expect("RPC result")
+        };
+
+        let next_gu = call(
+            1,
+            kg_rpc::METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "gu",
+                "activity_override": "vocab_standalone"
+            }),
+        );
+        let next_gu_wire = serde_json::to_string(&next_gu).unwrap();
+        assert!(
+            !next_gu_wire.contains("answer_ruby")
+                && !next_gu_wire.contains("placed_fragments_ruby")
+                && !next_gu_wire.contains("answer_glosses")
+                && !next_gu_wire.contains(expected_reading),
+            "pre-close leak in session.next for {vid}: {next_gu_wire}"
+        );
+
+        let give_up = call(
+            2,
+            kg_rpc::METHOD_SESSION_GIVE_UP,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "gu"
+            }),
+        );
+        assert_eq!(give_up["accepted_answer"], expected_display);
+        assert_eq!(give_up["answer_ruby"], expected_ruby);
+        assert_eq!(give_up["answer_glosses"][0]["surface"], expected_display);
+        assert_eq!(give_up["answer_glosses"][0]["reading"], expected_reading);
+
+        let _next_ok = call(
+            3,
+            kg_rpc::METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "ok",
+                "activity_override": "vocab_standalone"
+            }),
+        );
+        let done = call(
+            4,
+            kg_rpc::METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "ok",
+                "input": expected_reading
+            }),
+        );
+        assert_eq!(done["completed"], true);
+        assert_eq!(done["accepted_answer"], expected_display);
+        assert_eq!(done["answer_ruby"], expected_ruby);
+        assert_eq!(done["placed_fragments_ruby"], json!([expected_ruby]));
+        assert_eq!(done["answer_glosses"][0]["surface"], expected_display);
+        assert_eq!(done["answer_glosses"][0]["reading"], expected_reading);
+    }
+
     let soft_punct = [
         '。', '！', '？', '.', '!', '?', '、', ',', '「', '」', '『', '』',
     ];
@@ -3190,7 +3354,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "519d163c802c69c2817ad45474a712f8d1eaf1e263e9c8e81ca3c1cdd1591c08"
+        "83ac46acf364a8aa4a3cb002fde23e43d9692516c479e5cec8cf1f03a7b65de5"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3226,7 +3390,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "11b5e1c7c0ab724ce5e32fc2e64770a4ef27d68a7d09e701cbb0e7dfccb94a4b"
+        "f396bb4eaa901a7b338e6f25d76f101fa8f2ac37db4fe44131614bb72d6bc8f0"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();

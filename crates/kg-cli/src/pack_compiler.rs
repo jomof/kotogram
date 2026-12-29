@@ -4474,6 +4474,7 @@ fn sentence_role_rank(role: &str) -> u8 {
 struct VocabDraft {
     lp_kind: LpKind,
     canonical_display: String,
+    canonical_reading: Option<String>,
     accepted_surfaces: Vec<String>,
     accepted_readings: Vec<String>,
     normalized_surfaces: BTreeSet<String>,
@@ -4639,7 +4640,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
         let mut has_slug_reading = false;
         let mut surfaces = BTreeSet::new();
         let mut readings = BTreeSet::new();
-        let mut best_canonical: Option<(u8, u8, usize, String)> = None;
+        let mut best_canonical: Option<(u8, u8, usize, String, Option<String>)> = None;
 
         for (idx, entry) in rec.sent_entries.iter().enumerate() {
             let sent = &entry.sentence;
@@ -4658,10 +4659,11 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             }
             surfaces.insert(surf.to_owned());
             let mut matches_slug = false;
-            if !read.is_empty() && !read.contains('〜') {
-                surfaces.insert(read.to_owned());
-                readings.insert(read.to_owned());
-                if slug_kana.as_deref() == Some(normalize_kana_for_slug_match(read).as_str()) {
+            let clean_read = (!read.is_empty() && !read.contains('〜')).then(|| read.to_owned());
+            if let Some(ref r) = clean_read {
+                surfaces.insert(r.clone());
+                readings.insert(r.clone());
+                if slug_kana.as_deref() == Some(normalize_kana_for_slug_match(r).as_str()) {
                     matches_slug = true;
                     has_slug_reading = true;
                 }
@@ -4670,15 +4672,15 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             let rank = sentence_role_rank(&sent.role);
             if best_canonical
                 .as_ref()
-                .is_none_or(|(best_d, best_r, best_i, _)| {
+                .is_none_or(|(best_d, best_r, best_i, _, _)| {
                     (dict_miss, rank, idx) < (*best_d, *best_r, *best_i)
                 })
             {
-                best_canonical = Some((dict_miss, rank, idx, surf.to_owned()));
+                best_canonical = Some((dict_miss, rank, idx, surf.to_owned(), clean_read));
             }
         }
 
-        let Some((_, _, _, canonical_display)) = best_canonical else {
+        let Some((_, _, _, canonical_display, canonical_reading)) = best_canonical else {
             continue;
         };
         let accepted_surfaces: Vec<String> = surfaces.into_iter().collect();
@@ -4692,6 +4694,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             VocabDraft {
                 lp_kind,
                 canonical_display,
+                canonical_reading,
                 accepted_surfaces,
                 accepted_readings,
                 normalized_surfaces,
@@ -4768,6 +4771,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             required_register: None,
             accepted_surfaces: draft.accepted_surfaces.clone(),
             canonical_display: draft.canonical_display.clone(),
+            canonical_reading: draft.canonical_reading.clone(),
             accepted_readings: draft.accepted_readings.clone(),
             hint_cues,
             confusables,
@@ -4788,6 +4792,24 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             if grade_vocab_input(&spec, reading) != VocabGradeOutcome::Matched {
                 bail!(
                     "compiled vocab item {} failed canonical reading grade check",
+                    spec.vocab_item_id
+                );
+            }
+        }
+        if let Some(ref canonical_reading) = spec.canonical_reading {
+            if canonical_reading.trim().is_empty()
+                || canonical_reading != canonical_reading.trim()
+                || canonical_reading.chars().any(char::is_control)
+            {
+                bail!(
+                    "compiled vocab item {} has invalid canonical_reading {:?}",
+                    spec.vocab_item_id,
+                    canonical_reading
+                );
+            }
+            if grade_vocab_input(&spec, canonical_reading) != VocabGradeOutcome::Matched {
+                bail!(
+                    "compiled vocab item {} failed canonical_reading grade check",
                     spec.vocab_item_id
                 );
             }
