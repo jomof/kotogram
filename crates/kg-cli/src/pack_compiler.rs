@@ -69,8 +69,6 @@ const BOUND_SUFFIX_ROLES: &[&str] = &[
     "QUOTE.P",
     "QUOTE.COP",
     "QUOTE.TO",
-    "COP",
-    "NEG.COP",
     "SCENE.WO",
     "WO",
     "ASK.Q",
@@ -3044,7 +3042,10 @@ fn godan_i_to_plain(ch: char, kind: &str) -> Option<&'static str> {
     })
 }
 
-fn polite_slot_to_casual(group: &[&StagedSlot]) -> Vec<(String, String)> {
+fn polite_slot_to_casual(
+    group: &[&StagedSlot],
+    prev_group: Option<&[&StagedSlot]>,
+) -> Vec<(String, String)> {
     let full_t = concat_texts(group);
     let full_r = concat_readings(group);
     let fixed = match full_t.as_str() {
@@ -3137,6 +3138,14 @@ fn polite_slot_to_casual(group: &[&StagedSlot]) -> Vec<(String, String)> {
             return vec![(format!("{pt}{cop}{trail}"), format!("{pr}{cop}{trail}"))];
         }
     }
+    if core.len() == 1 && core[0].slot == "COP" && core[0].text == "です" {
+        let prev_is_i_adj = prev_group
+            .and_then(|pg| pg.last().copied())
+            .is_some_and(|prev| is_i_adj_before_desu(&[prev], 0));
+        if !prev_is_i_adj {
+            return vec![(format!("だ{trail}"), format!("だ{trail}"))];
+        }
+    }
     if core.len() >= 2
         && core[core.len() - 1].text == "でした"
         && !core[core.len() - 2].text.ends_with("ません")
@@ -3145,6 +3154,14 @@ fn polite_slot_to_casual(group: &[&StagedSlot]) -> Vec<(String, String)> {
             if !is_i_adj_before_desu(core, core.len() - 2) {
                 return vec![(format!("{pt}だった{trail}"), format!("{pr}だった{trail}"))];
             }
+        }
+    }
+    if core.len() == 1 && core[0].slot == "COP" && core[0].text == "でした" {
+        let prev_blocks = prev_group
+            .and_then(|pg| pg.last().copied())
+            .is_some_and(|prev| prev.text.ends_with("ません") || is_i_adj_before_desu(&[prev], 0));
+        if !prev_blocks {
+            return vec![(format!("だった{trail}"), format!("だった{trail}"))];
         }
     }
 
@@ -3305,7 +3322,11 @@ fn casual_slot_to_polite(group: &[&StagedSlot]) -> Vec<(String, String)> {
         return vec![(format!("てください{trail}"), format!("てください{trail}"))];
     }
 
-    if core.len() >= 2 {
+    if core.len() >= 2
+        || core
+            .last()
+            .is_some_and(|sl| matches!(sl.slot.as_str(), "COP" | "NEG.COP"))
+    {
         let last_sl = core[core.len() - 1];
         if last_sl.text == "だ" {
             if let (Some(bt), Some(br)) = (ct.strip_suffix('だ'), cr.strip_suffix('だ')) {
@@ -4453,8 +4474,9 @@ fn build_lattice(
             if !group_has_register[k] {
                 continue;
             }
+            let prev_g = k.checked_sub(1).map(|p| groups[p].as_slice());
             let candidates = match dir {
-                OppositeRegisterDirection::PoliteExpected => polite_slot_to_casual(g),
+                OppositeRegisterDirection::PoliteExpected => polite_slot_to_casual(g, prev_g),
                 OppositeRegisterDirection::CasualExactExpected => casual_slot_to_polite(g),
             };
             if candidates.is_empty() {

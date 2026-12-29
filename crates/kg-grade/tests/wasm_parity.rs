@@ -588,6 +588,193 @@ mod host_parity {
             json!("abstain_unseen_alt")
         );
 
+        // 2f. grade_card: D26 standalone copula (`です` / `だ` register mismatch) + #466 (`full_slot + trailing host_partial`)
+        let cop_lattice = json!({
+            "lattice_id": "lat:d26_466_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": {
+                "kind": "required",
+                "required": "polite",
+                "required_target_lps": ["lp:gram.desu"]
+            },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_mod",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_tomo",
+                            "accepted_surfaces": ["ともだちの", "友達の"],
+                            "canonical_display": "ともだちの",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:gram.no"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                },
+                {
+                    "id": "s1_n",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_sensei",
+                            "accepted_surfaces": ["せんせいが", "先生が"],
+                            "canonical_display": "せんせいが",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex.sensei"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                },
+                {
+                    "id": "s2_cop",
+                    "display_order": 2,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_desu",
+                            "accepted_surfaces": ["です"],
+                            "canonical_display": "です",
+                            "register": "polite",
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:gram.desu"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        },
+                        {
+                            "id": "r_da",
+                            "accepted_surfaces": ["だ"],
+                            "canonical_display": "だ",
+                            "register": "casual",
+                            "branch_constraints": {},
+                            "is_alternate_only": true,
+                            "probed_lps": [],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                }
+            ],
+            "ordering": [
+                { "before": "s0_mod", "after": "s1_n" },
+                { "before": "s1_n", "after": "s2_cop" }
+            ],
+            "lp_bindings": []
+        });
+        let cop_partials = json!([
+            {
+                "slot_id": "s0_mod",
+                "host_surfaces": ["ともだち", "友達"],
+                "host_display": "ともだち"
+            },
+            {
+                "slot_id": "s1_n",
+                "host_surfaces": ["せんせい", "先生"],
+                "host_display": "せんせい"
+            }
+        ]);
+
+        let g_cop_desu = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": cop_lattice,
+                "slot_host_partials": cop_partials,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "desu" }
+            }),
+        );
+        assert_eq!(g_cop_desu["accepted"], json!(true));
+        assert_eq!(g_cop_desu["feedback_code"], json!("SLOT_FILLED"));
+        assert_eq!(g_cop_desu["collapsed_partial"], json!("___です"));
+
+        let g_cop_da = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": cop_lattice,
+                "slot_host_partials": cop_partials,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "da" }
+            }),
+        );
+        assert_eq!(g_cop_da["accepted"], json!(false));
+        assert_eq!(g_cop_da["feedback_code"], json!("REJECT_REGISTER_MISMATCH"));
+
+        let g_multi_partial = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": cop_lattice,
+                "slot_host_partials": cop_partials,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "tomodachinosensei" }
+            }),
+        );
+        assert_eq!(g_multi_partial["accepted"], json!(true));
+        assert_eq!(g_multi_partial["feedback_code"], json!("SLOT_FILLED"));
+        assert_eq!(
+            g_multi_partial["collapsed_partial"],
+            json!("ともだちのせんせい___")
+        );
+
+        let g_lone_aux = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": cop_lattice,
+                "slot_host_partials": cop_partials,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "masu" }
+            }),
+        );
+        assert_eq!(g_lone_aux["accepted"], json!(false));
+        assert_eq!(g_lone_aux["feedback_code"], json!("REJECT_LONE_FRAGMENT"));
+
         // 3. grade_vocab
         let vocab_spec = json!({
             "quiz_kind": "meaning_to_surface",

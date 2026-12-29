@@ -486,3 +486,268 @@ fn missing_middle_particle_places_both_noun_host_and_following_predicate() {
         Some(&EvidenceKind::AssistedOrHint)
     );
 }
+
+#[test]
+fn full_slot_plus_trailing_host_partial_and_ordering_and_guards() {
+    use kg_grade::{is_bare_particle, BARE_PARTICLES};
+
+    let lattice = RealizationLattice {
+        lattice_id: "sym:noun_partial:kinou_chichi".to_string(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Any,
+        terminal_punctuation: "。".to_string(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("s0_time"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s0_time_canon",
+                    &["きのう", "昨日"],
+                    "きのう",
+                    None,
+                    &[],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s1_subj"),
+                display_order: 1,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s1_subj_canon",
+                    &["ちちが", "父が"],
+                    "ちちが",
+                    None,
+                    &["lp:lex.chichi.my-father", "lp:gram.ga.subject"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s2_pred"),
+                display_order: 2,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s2_pred_canon",
+                    &["うたった", "歌った"],
+                    "うたった",
+                    None,
+                    &["lp:lex.utau.sing"],
+                )],
+            },
+        ],
+        ordering: vec![
+            OrderingConstraint {
+                before: SlotId::new("s0_time"),
+                after: SlotId::new("s1_subj"),
+            },
+            OrderingConstraint {
+                before: SlotId::new("s1_subj"),
+                after: SlotId::new("s2_pred"),
+            },
+        ],
+        lp_bindings: Vec::new(),
+    };
+    let partials = vec![HostStemPartial {
+        slot_id: SlotId::new("s1_subj"),
+        host_surfaces: vec!["ちち".to_string(), "父".to_string()],
+        host_display: "ちち".to_string(),
+    }];
+
+    // 1. Multi-chunk `きのうちち` (`full_slot` + trailing `HostStemPartial`) grades as partial progress.
+    let mut s = GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+    let r1 = s.submit("きのうちち");
+    assert_eq!(r1.status, SessionStatus::InProgress);
+    assert_eq!(
+        r1.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("s0_time"), SlotId::new("s1_subj")],
+            is_alternate_meaning: false,
+            repaired_after_error: false,
+            completed_sentence: false,
+        }
+    );
+    assert_eq!(r1.learner_view.collapsed_partial, "きのうちち___");
+
+    // Retyping `きのうちち` is a clean no-op.
+    let r_dup = s.submit("きのうちち");
+    assert!(matches!(
+        r_dup.outcome,
+        TurnOutcome::AlreadyFilledNoOp { .. }
+    ));
+
+    // Completing with `がうたった` finishes cleanly.
+    let r2 = s.submit("がうたった");
+    assert_eq!(r2.status, SessionStatus::Completed);
+    assert_eq!(r2.learner_view.collapsed_partial, "きのうちちがうたった。");
+
+    // 2. If `s0_time` was already filled, `きのうちち` still places the trailing `HostStemPartial`.
+    let mut s_already =
+        GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+    assert_eq!(s_already.submit("きのう").status, SessionStatus::InProgress);
+    let r_tail = s_already.submit("きのうちち");
+    assert_eq!(
+        r_tail.outcome,
+        TurnOutcome::Filled {
+            filled_slots: vec![SlotId::new("s1_subj")],
+            is_alternate_meaning: false,
+            repaired_after_error: false,
+            completed_sentence: false,
+        }
+    );
+    assert_eq!(r_tail.learner_view.collapsed_partial, "きのうちち___");
+
+    // 3. Ordering constraints stay enforced (`ちちきのう` violates `s0_time -> s1_subj`).
+    let mut s_ord = GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+    let r_ord = s_ord.submit("ちちきのう");
+    assert!(matches!(
+        r_ord.outcome,
+        TurnOutcome::RejectedOrderingViolation { .. }
+    ));
+
+    // 4. Bare particles & detached verb auxiliaries remain blocked by `BARE_PARTICLES`.
+    assert!(!is_bare_particle("だ"));
+    assert!(!is_bare_particle("です"));
+    for blocked in [
+        "は",
+        "が",
+        "を",
+        "に",
+        "で",
+        "の",
+        "ます",
+        "ました",
+        "ません",
+        "ない",
+        "なかった",
+        "れる",
+    ] {
+        assert!(
+            BARE_PARTICLES.contains(&blocked),
+            "{blocked} must remain in BARE_PARTICLES"
+        );
+        let mut s_blk =
+            GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+        assert_eq!(
+            s_blk.submit(blocked).outcome,
+            TurnOutcome::RejectedLoneFragment {
+                fragment: blocked.to_string(),
+            }
+        );
+    }
+}
+
+#[test]
+fn standalone_copula_partials_before_noun_and_register_mismatch() {
+    let mut cop_casual =
+        make_realization("s2_cop_casual", &["だ"], "だ", Some(Register::Casual), &[]);
+    cop_casual.is_alternate_only = true;
+
+    let lattice = RealizationLattice {
+        lattice_id: "sym:d26:standalone_copula".to_string(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Required {
+            required: Register::Polite,
+            required_target_lps: vec![LpId::new("lp:gram.desu.polite-copula")],
+        },
+        terminal_punctuation: "。".to_string(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("s0_mod"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s0_mod_canon",
+                    &["ともだちの", "友達の"],
+                    "ともだちの",
+                    None,
+                    &["lp:gram.no.noun-link"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s1_n"),
+                display_order: 1,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s1_n_canon",
+                    &["せんせい", "先生"],
+                    "せんせい",
+                    None,
+                    &["lp:lex.sensei.teacher"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s2_cop"),
+                display_order: 2,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![
+                    make_realization(
+                        "s2_cop_canon",
+                        &["です"],
+                        "です",
+                        Some(Register::Polite),
+                        &["lp:gram.desu.polite-copula"],
+                    ),
+                    cop_casual,
+                ],
+            },
+        ],
+        ordering: vec![
+            OrderingConstraint {
+                before: SlotId::new("s0_mod"),
+                after: SlotId::new("s1_n"),
+            },
+            OrderingConstraint {
+                before: SlotId::new("s1_n"),
+                after: SlotId::new("s2_cop"),
+            },
+        ],
+        lp_bindings: Vec::new(),
+    };
+    let partials = vec![HostStemPartial {
+        slot_id: SlotId::new("s0_mod"),
+        host_surfaces: vec!["ともだち".to_string(), "友達".to_string()],
+        host_display: "ともだち".to_string(),
+    }];
+
+    // Standalone `です` before its noun is accepted without RejectedLoneFragment.
+    let mut s = GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+    let r_cop = s.submit("です");
+    assert_eq!(r_cop.status, SessionStatus::InProgress);
+    assert_eq!(r_cop.learner_view.collapsed_partial, "___です");
+    let r_host = s.submit("ともだち");
+    assert_eq!(r_host.learner_view.collapsed_partial, "ともだち___です");
+    let r_n = s.submit("せんせい");
+    assert_eq!(
+        r_n.learner_view.collapsed_partial,
+        "ともだち___せんせいです"
+    );
+    let r_p = s.submit("の");
+    assert_eq!(r_p.status, SessionStatus::Completed);
+    assert_eq!(
+        r_p.learner_view.collapsed_partial,
+        "ともだちのせんせいです。"
+    );
+
+    // Opposite register standalone `だ` rejects with RejectedRegisterMismatch.
+    let mut s_reg = GradeSession::with_host_partials(lattice, partials).unwrap();
+    let r_reg = s_reg.submit("だ");
+    assert!(matches!(
+        r_reg.outcome,
+        TurnOutcome::RejectedRegisterMismatch {
+            required: Register::Polite,
+            actual: Register::Casual,
+            ..
+        }
+    ));
+}

@@ -332,7 +332,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["unique_lp_count"], 1100);
     assert_eq!(summary["item_count"], 4432);
     assert_eq!(summary["vocab_item_count"], 293);
-    assert_eq!(summary["slot_count"], 20660);
+    assert_eq!(summary["slot_count"], 21424);
     assert_eq!(summary["verified_canonical_count"], 4432);
     assert_eq!(summary["false_nm_completions"], 0);
     assert_eq!(summary["alt_compiled_count"], 9104);
@@ -3336,21 +3336,28 @@ fn build_pack_desu_casual_distinguishes_hiragana_non_i_adj_from_true_i_adj() {
         out
     };
 
-    for (sid, expected) in [
-        ("st:nb3/kirei", "きれいだ"),
-        ("st:nb3/kirai", "嫌いだ"),
-        ("st:nb3/keitai", "けいたいだ"),
-        ("st:nb3/butai", "ぶたいだ"),
-        ("st:nb3/sensei", "せんせいだ"),
-        ("st:nb3/kurai_part", "くらいだ"),
-        ("st:nb3/kurai_adj", "暗い"),
-        ("st:nb3/tsumetai", "冷たい"),
+    for (sid, expected_casual_da) in [
+        ("st:nb3/kirei", true),
+        ("st:nb3/kirai", true),
+        ("st:nb3/keitai", true),
+        ("st:nb3/butai", true),
+        ("st:nb3/sensei", true),
+        ("st:nb3/kurai_part", true),
+        ("st:nb3/kurai_adj", false),
+        ("st:nb3/tsumetai", false),
     ] {
         let surfs = opp_surfaces(sid);
-        assert!(
-            surfs.iter().any(|s| s == expected),
-            "{sid}: expected casual opposite-register surface {expected:?}, got {surfs:?}"
-        );
+        if expected_casual_da {
+            assert!(
+                surfs.iter().any(|s| s == "だ"),
+                "{sid}: expected casual opposite-register copula \"だ\", got {surfs:?}"
+            );
+        } else {
+            assert!(
+                surfs.is_empty(),
+                "{sid}: true i-adjective + です must not emit casual \"だ\", got {surfs:?}"
+            );
+        }
     }
 }
 
@@ -3387,7 +3394,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "c83b4a7852e579bd2d1d47e279686e2dab9f2d21cab43ac72725fa948f51111a"
+        "a7eb2a1fee13a2d2dbc146af25bb9018f63b44d3c3d9d8b6bd173a9e0c1b70cb"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3436,7 +3443,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "bd97813af70b7460eeca804801681ff7b423a1b8d58fe0ca6f9d311604fbff63"
+        "4145ada538c6d5e8ddf5c8d0634e9d68725584b65fa8e6b4009e0b9e395e741a"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3458,7 +3465,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         .sum();
     assert_eq!(expl_count, 4018);
     assert_eq!(hint_count, 950);
-    assert_eq!(nm_ruby_count, 1093);
+    assert_eq!(nm_ruby_count, 1086);
     assert_eq!(items.len(), 4432);
     for it in items {
         let ste = it
@@ -4614,7 +4621,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 3780);
+    assert_eq!(summary["near_miss_hints_clean"], 3757);
     assert_eq!(summary["near_miss_hints_skipped"], 3);
 
     let pack_doc: Value =
@@ -4875,7 +4882,7 @@ fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
     // Valid merges remain intact.
     assert_eq!(
         slot_displays("st:gram.da.plain-copula/intro"),
-        vec!["みずだ"]
+        vec!["みず", "だ"]
     );
     assert_eq!(
         slot_displays("st:lex.yobu.call/delayed_1"),
@@ -5229,7 +5236,7 @@ fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["near_miss_hints_clean"], 3780);
+    assert_eq!(summary["near_miss_hints_clean"], 3757);
     assert_eq!(summary["verified_canonical_count"], 4432);
 
     let pack_doc: Value =
@@ -5520,4 +5527,203 @@ fn build_pack_ratifies_synthetic_all_approved_pack_while_keeping_mixed_fail_clos
     let mixed_summary: Value = serde_json::from_slice(&res_mixed_allow.stdout).unwrap();
     assert_eq!(mixed_summary["edition_id"], "unratified");
     assert_eq!(mixed_summary["rubric_eligible"], false);
+}
+
+#[test]
+fn d26_standalone_copula_and_466_multislot_host_partials_e2e_on_compiled_pack() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("d26-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--edition-id",
+            "v1.0.0",
+            "--out",
+            pack_path.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    let run_turns = |item_id: &str, inputs: &[&str], label: &str| -> Vec<Value> {
+        let mut mini = items
+            .iter()
+            .find(|it| it["id"] == item_id)
+            .unwrap_or_else(|| panic!("missing item {item_id}"))
+            .clone();
+        if let Some(obj) = mini.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        let mini_pack = json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [mini],
+        });
+        let p = tmp.path().join(format!("{label}.json"));
+        let db = tmp.path().join(format!("{label}.redb"));
+        fs::write(&p, serde_json::to_vec(&mini_pack).unwrap()).unwrap();
+        let mut reqs = vec![json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "session.next",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+        })];
+        for (idx, inp) in inputs.iter().enumerate() {
+            reqs.push(json!({
+                "jsonrpc": "2.0",
+                "id": (idx + 2) as u64,
+                "method": "attempt.submit",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": (idx + 1) as u64,
+                    "session_id": "s1",
+                    "input": inp
+                }
+            }));
+        }
+        let out = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                p.to_str().unwrap(),
+            ],
+            &reqs,
+        );
+        out.into_iter()
+            .skip(1)
+            .map(|row| row["result"].clone())
+            .collect()
+    };
+
+    // 1. Wave 3 Cluster 4 (`友達の先生です。`: `ともだち` then `せんせい` then `の` then `です`)
+    let w3_c4 = run_turns(
+        "st:gram.no.noun-link/probe",
+        &["ともだち", "せんせい", "の", "です"],
+        "w3_c4",
+    );
+    assert_eq!(w3_c4[0]["accepted"], true, "{w3_c4:?}");
+    assert_eq!(w3_c4[1]["accepted"], true, "{w3_c4:?}");
+    assert_eq!(w3_c4[1]["feedback_code"], "SLOT_FILLED");
+    assert_eq!(w3_c4[3]["completed"], true, "{w3_c4:?}");
+
+    // 2. Wave 3 Cluster 5 (`友達の先生です。`: `ともだちのせんせい`, then `です`)
+    let w3_c5 = run_turns(
+        "st:gram.no.noun-link/probe",
+        &["ともだちのせんせい", "です"],
+        "w3_c5",
+    );
+    assert_eq!(w3_c5[0]["accepted"], true, "{w3_c5:?}");
+    assert_eq!(w3_c5[0]["feedback_code"], "SLOT_FILLED");
+    assert_eq!(w3_c5[1]["completed"], true, "{w3_c5:?}");
+
+    // 3. Standalone `です` before noun & `だ` -> `REJECT_REGISTER_MISMATCH` on `友達の先生です。`
+    let cop_before = run_turns(
+        "st:gram.no.noun-link/probe",
+        &["です", "だ", "ともだちの", "せんせい"],
+        "cop_before_noun",
+    );
+    assert_eq!(cop_before[0]["accepted"], true, "{cop_before:?}");
+    assert_eq!(cop_before[0]["collapsed_partial"], "___です");
+    assert_eq!(cop_before[1]["accepted"], false, "{cop_before:?}");
+    assert_eq!(cop_before[1]["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(cop_before[3]["completed"], true, "{cop_before:?}");
+
+    // 4. Wave 3 Cluster 6 (`父です。`: `ちち` + `です`, `です` before `ちち`, and `だ` -> `REJECT_REGISTER_MISMATCH`)
+    let w3_c6 = run_turns("st:lex.chichi.my-father/intro", &["ちち", "です"], "w3_c6");
+    assert_eq!(w3_c6[0]["accepted"], true, "{w3_c6:?}");
+    assert_eq!(w3_c6[1]["completed"], true, "{w3_c6:?}");
+    let chichi_reg = run_turns(
+        "st:lex.chichi.my-father/intro",
+        &["です", "だ", "ちち"],
+        "chichi_reg",
+    );
+    assert_eq!(chichi_reg[0]["accepted"], true, "{chichi_reg:?}");
+    assert_eq!(chichi_reg[1]["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(chichi_reg[2]["completed"], true, "{chichi_reg:?}");
+
+    // 5. `昨日は忙しい日だった。`: standalone `だった` before `ひ`, `ひ` standalone, Wave 5 [4] & [5], `でした` register mismatch
+    let hi_d2 = run_turns(
+        "st:lex.hi.day/delayed_2",
+        &["だった", "でした", "きのうは", "いそがしい", "ひ"],
+        "hi_d2",
+    );
+    assert_eq!(hi_d2[0]["accepted"], true, "{hi_d2:?}");
+    assert_eq!(hi_d2[1]["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(hi_d2[4]["completed"], true, "{hi_d2:?}");
+
+    let w5_c4 = run_turns(
+        "st:lex.hi.day/delayed_2",
+        &["きのう", "いそがしいのひ"],
+        "w5_c4",
+    );
+    assert_eq!(w5_c4[0]["accepted"], true, "{w5_c4:?}");
+    assert_eq!(w5_c4[1]["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+    assert_eq!(
+        w5_c4[1]["near_miss_hint"],
+        "忙しい goes straight in front of 日, with no の."
+    );
+
+    let w5_c5 = run_turns(
+        "st:lex.hi.day/delayed_2",
+        &["きのうは", "いそがしい", "だった"],
+        "w5_c5",
+    );
+    assert_eq!(w5_c5[2]["accepted"], true, "{w5_c5:?}");
+    assert_eq!(w5_c5[2]["feedback_code"], "SLOT_FILLED");
+
+    // 6. Standalone `じゃない` and `だ` on `水じゃない、お茶だ。`, plus `じゃありません` -> `REJECT_REGISTER_MISMATCH`
+    let neg_cop = run_turns(
+        "st:gram.da.plain-copula/delayed_2",
+        &["じゃない", "じゃありません", "だ", "みず", "おちゃ"],
+        "neg_cop",
+    );
+    assert_eq!(neg_cop[0]["accepted"], true, "{neg_cop:?}");
+    assert_eq!(neg_cop[1]["feedback_code"], "REJECT_REGISTER_MISMATCH");
+    assert_eq!(neg_cop[2]["accepted"], true, "{neg_cop:?}");
+    assert_eq!(neg_cop[4]["completed"], true, "{neg_cop:?}");
+
+    // 7. `#466` `full_slot + trailing host_partial` on `雨の日は本を読む。` (`あめのひ`) & bare-particle guard
+    let multislot_partial = run_turns(
+        "st:lex.hi.day/probe",
+        &["を", "ます", "あめのひ", "はほん", "をよむ"],
+        "multislot_partial",
+    );
+    assert_eq!(
+        multislot_partial[0]["feedback_code"],
+        "REJECT_LONE_FRAGMENT"
+    );
+    assert_eq!(
+        multislot_partial[1]["feedback_code"],
+        "REJECT_LONE_FRAGMENT"
+    );
+    assert_eq!(
+        multislot_partial[2]["accepted"], true,
+        "{multislot_partial:?}"
+    );
+    assert_eq!(multislot_partial[2]["collapsed_partial"], "あめのひ___");
+    assert_eq!(
+        multislot_partial[4]["completed"], true,
+        "{multislot_partial:?}"
+    );
 }
