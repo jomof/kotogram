@@ -68,7 +68,7 @@ use crate::vocab_rpc::{
     ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
     canonical_vocab_reading, decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode,
     handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
-    handle_vocab_next_empty, handle_vocab_next_spec, handle_vocab_next_spec_with_tail_cursor,
+    handle_vocab_next_empty, handle_vocab_next_spec_with_tail_cursor,
     replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
     vocab_answer_glosses, vocab_answer_ruby,
 };
@@ -7730,7 +7730,7 @@ impl CoreSessionEngine {
                             .map(|r| consolidation_reason_str(r).to_owned()),
                         optional_practice,
                         stop_cue,
-                        next_tail_cursor: None,
+                        next_tail_cursor: next_vocab_tail_cursor,
                     });
                     cards.push(card_json);
                     batch_seen_lps.insert(lp_id.clone());
@@ -8307,7 +8307,7 @@ impl CoreSessionEngine {
                         Some(&self.vocab_catalog),
                     );
                     let effective_mode = self.effective_activity_mode(&vocab_state);
-                    let out = handle_vocab_next_spec(
+                    let out = handle_vocab_next_spec_with_tail_cursor(
                         spec,
                         &edition_str,
                         session_id,
@@ -8321,6 +8321,7 @@ impl CoreSessionEngine {
                         bound_card.srs_update_eligible,
                         bound_card.selection_reason.as_deref(),
                         bound_card.consolidation_reason.as_deref(),
+                        bound_card.next_tail_cursor,
                     );
                     deal_events.extend(out.events);
                 } else {

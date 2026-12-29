@@ -2648,3 +2648,225 @@ fn prefetch_and_flush_batch_report_early_consolidation_matching_strict_server() 
     assert_eq!(vb2["pacing"]["daily_new_cap_reached"], true);
     assert_eq!(vb2["pacing"]["daily_new_cap"], 5);
 }
+
+#[test]
+fn batch_vocab_standalone_persists_tail_cursor_across_cold_restart() {
+    let tmp = TempDir::new().expect("tempdir");
+    let db_path = tmp.path().join("vocab_tail_cursor_restart.redb");
+    let ts = 1_700_000_000_000i64;
+    let auth = AuthContext::new("learner-vocab-tail");
+
+    let mut vocab_items: Vec<Value> = ["みず", "たつ", "ねこ"]
+        .into_iter()
+        .enumerate()
+        .map(|(idx, word)| {
+            let i = idx + 1;
+            json!({
+                "vocab_item_id": format!("voc:d19.nt{i}"),
+                "lp_id": format!("lp:lex.d19.nt{i}"),
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "is_tail": false,
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": format!("non-tail word {i}"),
+                "accepted_surfaces": [word],
+                "canonical_display": word,
+                "canonical_reading": word,
+                "accepted_readings": [word],
+                "hint_cues": ["cue"]
+            })
+        })
+        .collect();
+    vocab_items.push(json!({
+        "vocab_item_id": "voc:d19.tail1",
+        "lp_id": "lp:lex.d19.tail1",
+        "lp_kind": "lexeme_sense",
+        "fixture_kind": "production",
+        "rubric_points_eligible": false,
+        "band": "N1",
+        "is_tail": true,
+        "quiz_kind": "meaning_to_surface",
+        "prompt_token": "tail word",
+        "accepted_surfaces": ["やま"],
+        "canonical_display": "やま",
+        "canonical_reading": "やま",
+        "accepted_readings": ["やま"],
+        "hint_cues": ["cue"]
+    }));
+
+    let pack_json = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d19-vocab-tail-cursor",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview", "teach": "New", "example": "Example", "practice": "Practice",
+            "so_far": "So far", "more_needed": "More needed", "placed": "Placed",
+            "not_placed": "Not placed", "duplicate": "Duplicate", "bind": "Bind",
+            "register_mismatch": "Register mismatch", "order": "Order", "complete": "Complete",
+            "hint": "Hint", "answer": "Answer", "challenge": "Challenge", "actions": "Actions",
+            "continue": "Continue", "stop": "Stop", "again": "Again", "saved": "Saved", "review": "Review"
+        },
+        "items": [make_sentence_item(1, "あい", "が", None)],
+        "vocab_items": vocab_items
+    });
+    let pack_bytes = serde_json::to_vec(&pack_json).unwrap();
+
+    let make_engine = || {
+        CoreSessionEngine::from_preview_pack_bytes(&pack_bytes)
+            .unwrap()
+            .with_selector_config(SelectorConfig {
+                tail_quota: 0.4,
+                hybrid_overflow: HybridOverflowConfig::disabled(),
+                ..SelectorConfig::default()
+            })
+    };
+
+    // Session 1: prefetch 2 non-tail cards (accumulates vocab_tail_cursor.deficit = 0.8) and flush.
+    let (b1_id, rev_after_b1) = {
+        let d1 = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            make_engine(),
+            FixedClock::new(ts),
+        );
+        rpc(
+            &d1,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "sv",
+                "activity_mode": StudyActivityMode::VocabStandalone
+            }),
+        );
+        let b1 = rpc(
+            &d1,
+            &auth,
+            2,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "sv",
+                "count": 2
+            }),
+        )
+        .result
+        .unwrap();
+        let b1_id = b1["batch_id"].as_str().unwrap().to_owned();
+        let b1_cards = b1["cards"].as_array().unwrap();
+        assert_eq!(b1_cards.len(), 2);
+        assert_ne!(b1_cards[0]["prompt_id"], "voc:d19.tail1");
+        assert_ne!(b1_cards[1]["prompt_id"], "voc:d19.tail1");
+
+        let b1_actions: Vec<Value> = b1_cards
+            .iter()
+            .enumerate()
+            .map(|(idx, c)| {
+                json!({
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": b1_id,
+                    "card_idx": idx,
+                    "prompt_id": c["prompt_id"],
+                    "method": "attempt.submit",
+                    "input": c["accepted_answer"]
+                })
+            })
+            .collect();
+        let f1 = rpc(
+            &d1,
+            &auth,
+            3,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b1["session_rev"],
+                "session_id": "sv",
+                "actions": b1_actions
+            }),
+        )
+        .result
+        .unwrap();
+        (b1_id, f1["session_rev"].as_u64().unwrap())
+    };
+
+    // Cold restart 1: reopen RedbEventStore. Persisted deficit (0.8) + 0.4 >= 1.0 must select tail1.
+    let (b2_id, rev_after_b2) = {
+        let d2 = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            make_engine(),
+            FixedClock::new(ts + 60_000),
+        );
+        let b2 = rpc(
+            &d2,
+            &auth,
+            4,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev_after_b1,
+                "session_id": "sv",
+                "count": 1,
+                "after_batch_id": b1_id
+            }),
+        )
+        .result
+        .unwrap();
+        let b2_id = b2["batch_id"].as_str().unwrap().to_owned();
+        let b2_cards = b2["cards"].as_array().unwrap();
+        assert_eq!(b2_cards.len(), 1);
+        assert_eq!(
+            b2_cards[0]["prompt_id"], "voc:d19.tail1",
+            "persisted vocab_tail_cursor must reserve the tail item after cold restart"
+        );
+
+        let f2 = rpc(
+            &d2,
+            &auth,
+            5,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b2["session_rev"],
+                "session_id": "sv",
+                "actions": [{
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": b2_id,
+                    "card_idx": 0,
+                    "prompt_id": "voc:d19.tail1",
+                    "method": "attempt.submit",
+                    "input": b2_cards[0]["accepted_answer"]
+                }]
+            }),
+        )
+        .result
+        .unwrap();
+        (b2_id, f2["session_rev"].as_u64().unwrap())
+    };
+
+    // Cold restart 2: deficit was reset to 0.2 after serving tail1, so next pick is non-tail nt3.
+    let d3 = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        make_engine(),
+        FixedClock::new(ts + 120_000),
+    );
+    let b3 = rpc(
+        &d3,
+        &auth,
+        6,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev_after_b2,
+            "session_id": "sv",
+            "count": 1,
+            "after_batch_id": b2_id
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(b3["cards"][0]["prompt_id"], "voc:d19.nt3");
+}
