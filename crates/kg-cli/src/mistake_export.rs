@@ -10,7 +10,7 @@ use clap::Args;
 use kg_contracts::sha256_hex;
 use kg_grade::{normalize_surface, GradeSession, SlotId, SlotSpec, TurnOutcome};
 use kg_rpc::{load_preview_pack, PreviewPackItem};
-use kg_store::{LearnerEventPayload, RedbEventStore, StoredEvent};
+use kg_store::{LearnerEventPayload, RedbEventStore, StoreError, StoredEvent};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -194,8 +194,30 @@ pub fn run_export_mistakes(args: ExportMistakesArgs) -> Result<()> {
         let copy_path = temp_dir.path().join(format!("db_{idx}.redb"));
         fs::copy(db_path, &copy_path)
             .with_context(|| format!("failed to stage read-only copy of {}", db_path.display()))?;
-        let store = RedbEventStore::open_read_only(&copy_path)
-            .with_context(|| format!("failed to open redb store {}", db_path.display()))?;
+        let store = match RedbEventStore::open_read_only(&copy_path) {
+            Ok(store) => store,
+            Err(StoreError::DatabaseRepairAborted(_)) => {
+                // Live-sidecar copies retain `recovery_required` in the redb header, causing
+                // `open_read_only` to abort repair; repair only the disposable temp copy, never `db_path`.
+                #[cfg(unix)]
+                if let Ok(meta) = fs::metadata(&copy_path) {
+                    use std::os::unix::fs::PermissionsExt;
+                    let mut perms = meta.permissions();
+                    let mode = perms.mode();
+                    if mode & 0o200 == 0 {
+                        perms.set_mode(mode | 0o200);
+                        let _ = fs::set_permissions(&copy_path, perms);
+                    }
+                }
+                RedbEventStore::open(&copy_path).with_context(|| {
+                    format!("failed to repair/open redb copy of {}", db_path.display())
+                })?
+            }
+            Err(err) => {
+                return Err(err)
+                    .with_context(|| format!("failed to open redb store {}", db_path.display()));
+            }
+        };
         let mut all_events = store
             .read_all_events()
             .with_context(|| format!("failed to read events from {}", db_path.display()))?;
@@ -305,9 +327,10 @@ fn replay_profile_mistakes(
                 ..
             } => {
                 let maybe_session = pack_items.get(prompt_id.as_str()).and_then(|item| {
-                    GradeSession::with_host_partials(
+                    GradeSession::with_side_tables(
                         item.lattice.clone(),
                         item.slot_host_partials.clone(),
+                        item.sentence_alternatives.clone(),
                     )
                     .ok()
                 });

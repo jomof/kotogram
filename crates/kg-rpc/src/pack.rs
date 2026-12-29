@@ -6,7 +6,7 @@ use std::path::Path;
 
 use kg_contracts::{FixtureKind, JlptBand, LpId, PromptId, VocabItemId};
 use kg_core::VocabItemSpec;
-use kg_grade::{HostStemPartial, RealizationLattice, RegisterPolicy};
+use kg_grade::{HostStemPartial, RealizationLattice, RegisterPolicy, SentenceAlternative};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -450,6 +450,8 @@ pub struct PreviewPackItem {
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default)]
     pub slot_host_partials: Vec<HostStemPartial>,
+    #[serde(default)]
+    pub sentence_alternatives: Vec<SentenceAlternative>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -557,6 +559,7 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         item.lattice
             .validate_host_partials(&item.slot_host_partials)
             .map_err(|_| PackLoadError::InvalidLattice)?;
+        validate_sentence_alternatives(&item.lattice, &item.sentence_alternatives)?;
         let canon_reading = (!item.answer_ruby.is_empty()).then(|| {
             item.answer_ruby
                 .iter()
@@ -600,6 +603,32 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
     validate_vocab_items(&pack.vocab_items)?;
 
     Ok(())
+}
+
+fn validate_sentence_alternatives(
+    lattice: &RealizationLattice,
+    alts: &[SentenceAlternative],
+) -> Result<(), PackLoadError> {
+    for alt in alts {
+        validate_non_empty_clean(&alt.id.0)?;
+        validate_non_empty_clean(&alt.canonical_display)?;
+        for surf in &alt.accepted_surfaces {
+            validate_clean_optional_empty(surf)?;
+        }
+        for seg in &alt.slot_readings {
+            validate_non_empty_clean(seg)?;
+        }
+        for lp in &alt.probed_lps {
+            validate_non_empty_clean(lp.as_str())?;
+            LpId::new(lp.as_str()).map_err(|_| PackLoadError::InvalidLattice)?;
+        }
+        for lp in &alt.exposed_lps {
+            validate_non_empty_clean(lp.as_str())?;
+        }
+    }
+    lattice
+        .validate_sentence_alternatives(alts)
+        .map_err(|_| PackLoadError::InvalidLattice)
 }
 
 fn validate_answer_glosses(parts: &[AnswerGlossPart]) -> Result<(), PackLoadError> {

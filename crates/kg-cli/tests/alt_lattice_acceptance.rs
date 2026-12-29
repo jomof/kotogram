@@ -1,0 +1,421 @@
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::PathBuf;
+
+use kg_cli::pack_compiler::{compile_staged_dir, BuildPackOptions};
+use kg_grade::{
+    diff_attempt_against_lattice_with_alts, CreditTier, EvidenceKind, GradeSession, LpId,
+    SessionStatus, TurnOutcome,
+};
+use kg_rpc::CoreSessionEngine;
+use serde_json::Value;
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("crates dir")
+        .parent()
+        .expect("repo root")
+        .to_path_buf()
+}
+
+struct StagedAltCase {
+    japanese: String,
+    reading: String,
+    verdict: String,
+    same_politeness: bool,
+}
+
+fn collect_staged_alts() -> BTreeMap<String, Vec<StagedAltCase>> {
+    let staged_dir = repo_root().join("data/staged");
+    let mut out: BTreeMap<String, Vec<StagedAltCase>> = BTreeMap::new();
+    for entry in fs::read_dir(&staged_dir).expect("read data/staged") {
+        let entry = entry.expect("dir entry");
+        let content_path = entry.path().join("content.json");
+        if !content_path.is_file() {
+            continue;
+        }
+        let doc: Value = serde_json::from_slice(&fs::read(&content_path).expect("read content"))
+            .expect("parse content.json");
+        let Some(lps) = doc["learning_points"].as_array() else {
+            continue;
+        };
+        for lp in lps {
+            let Some(sents) = lp["sentences"].as_array() else {
+                continue;
+            };
+            for sent in sents {
+                let Some(sid) = sent["id"].as_str() else {
+                    continue;
+                };
+                let canon_pol = sent["register"]["politeness"].as_str().unwrap_or("");
+                let canon_form = sent["register"]["formality"].as_str().unwrap_or("");
+                let canon_hon = sent["register"]["honorific"].as_str().unwrap_or("none");
+                let mut cases = Vec::new();
+                if let Some(alts) = sent["valid_alternatives"].as_array() {
+                    for alt in alts {
+                        let alt_pol = alt["register"]["politeness"].as_str().unwrap_or("");
+                        let alt_form = alt["register"]["formality"].as_str().unwrap_or("");
+                        let alt_hon = alt["register"]["honorific"].as_str().unwrap_or("none");
+                        let reading = match alt["reading"].as_str().filter(|s| !s.is_empty()) {
+                            Some(r) => r.to_owned(),
+                            None => alt["slots"]
+                                .as_array()
+                                .map(|slots| {
+                                    slots
+                                        .iter()
+                                        .filter_map(|s| s["reading"].as_str())
+                                        .collect::<String>()
+                                })
+                                .unwrap_or_default(),
+                        };
+                        cases.push(StagedAltCase {
+                            japanese: alt["japanese"].as_str().unwrap_or("").to_owned(),
+                            reading,
+                            verdict: alt["verdict"].as_str().unwrap_or("").to_owned(),
+                            same_politeness: (canon_pol, canon_form, canon_hon)
+                                == (alt_pol, alt_form, alt_hon),
+                        });
+                    }
+                }
+                out.insert(sid.to_owned(), cases);
+            }
+        }
+    }
+    out
+}
+
+fn check_full_credit_accepted(session: &mut GradeSession, input: &str, target_lp: &str) -> bool {
+    let turn = session.submit(input);
+    turn.status == SessionStatus::Completed
+        && matches!(
+            turn.outcome,
+            TurnOutcome::Filled {
+                completed_sentence: true,
+                is_alternate_meaning: false,
+                ..
+            }
+        )
+        && turn
+            .cumulative_evidence
+            .get(&LpId::from(target_lp))
+            .is_some_and(|ev| *ev == EvidenceKind::UnaidedCorrect)
+}
+
+#[test]
+fn full_36_pack_grade_session_before_vs_after_and_zero_cross_product() {
+    let staged_dir = repo_root().join("data/staged");
+    let artifact = compile_staged_dir(
+        &staged_dir,
+        &BuildPackOptions {
+            allow_unratified: true,
+            edition_id: None,
+            prose_ruby_path: None,
+        },
+    )
+    .expect("compile_staged_dir");
+
+    assert_eq!(artifact.summary.pack_count, 36);
+    assert_eq!(artifact.summary.item_count, 3656);
+    assert_eq!(artifact.summary.verified_canonical_count, 3656);
+    assert_eq!(artifact.summary.false_nm_completions, 0);
+    assert_eq!(artifact.summary.alt_compiled_count, 7545);
+    assert_eq!(artifact.summary.alt_dropped_count, 111);
+
+    let staged_alts = collect_staged_alts();
+    let mut fc_total = 0usize;
+    let mut fc_before_accepted = 0usize;
+    let mut fc_after_accepted = 0usize;
+    let mut fc_reading_after_accepted = 0usize;
+
+    let mut mok_total = 0usize;
+    let mut mok_before_completed = 0usize;
+    let mut mok_after_completed = 0usize;
+    let mut tco_reg_rejected_after = 0usize;
+
+    for item in &artifact.pack.items {
+        let cases = staged_alts
+            .get(&item.id)
+            .unwrap_or_else(|| panic!("missing staged sentence {}", item.id));
+        for alt in cases {
+            match alt.verdict.as_str() {
+                "full_credit" => {
+                    fc_total += 1;
+                    let mut before = GradeSession::with_host_partials(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                    )
+                    .expect("before session");
+                    if check_full_credit_accepted(&mut before, &alt.japanese, &item.target_lp) {
+                        fc_before_accepted += 1;
+                    }
+
+                    let mut after_jp = GradeSession::with_side_tables(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                        item.sentence_alternatives.clone(),
+                    )
+                    .expect("after jp session");
+                    assert!(
+                        check_full_credit_accepted(&mut after_jp, &alt.japanese, &item.target_lp),
+                        "full_credit alt japanese rejected on {}: {:?}",
+                        item.id,
+                        alt.japanese
+                    );
+                    fc_after_accepted += 1;
+
+                    let mut after_rd = GradeSession::with_side_tables(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                        item.sentence_alternatives.clone(),
+                    )
+                    .expect("after rd session");
+                    assert!(
+                        check_full_credit_accepted(&mut after_rd, &alt.reading, &item.target_lp),
+                        "full_credit alt reading rejected on {}: {:?}",
+                        item.id,
+                        alt.reading
+                    );
+                    fc_reading_after_accepted += 1;
+                }
+                "meaning_ok_no_target_credit" => {
+                    mok_total += 1;
+                    let mut before = GradeSession::with_host_partials(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                    )
+                    .expect("before session");
+                    if before.submit(&alt.japanese).status == SessionStatus::Completed {
+                        mok_before_completed += 1;
+                    }
+                    let mut after = GradeSession::with_side_tables(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                        item.sentence_alternatives.clone(),
+                    )
+                    .expect("after session");
+                    if after.submit(&alt.japanese).status == SessionStatus::Completed {
+                        mok_after_completed += 1;
+                    }
+                }
+                "target_credit_only" | "target_credit_register_missed" => {
+                    if !alt.same_politeness {
+                        let mut after = GradeSession::with_side_tables(
+                            item.lattice.clone(),
+                            item.slot_host_partials.clone(),
+                            item.sentence_alternatives.clone(),
+                        )
+                        .expect("after session");
+                        let turn = after.submit(&alt.japanese);
+                        if matches!(turn.outcome, TurnOutcome::RejectedRegisterMismatch { .. }) {
+                            tco_reg_rejected_after += 1;
+                        }
+                    }
+                }
+                other => panic!("unexpected verdict {other:?} on {}", item.id),
+            }
+        }
+    }
+
+    println!(
+        "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed}; tco_reg_rejected={tco_reg_rejected_after}"
+    );
+    assert_eq!(fc_total, 3907);
+    assert!(
+        fc_before_accepted < 2000,
+        "expected ~1840 BEFORE accepted, got {fc_before_accepted}"
+    );
+    assert_eq!(fc_after_accepted, 3907);
+    assert_eq!(fc_reading_after_accepted, 3907);
+    assert_eq!(mok_total, 3359);
+    assert!(mok_after_completed > mok_before_completed);
+    assert!(tco_reg_rejected_after > 200);
+
+    let items_by_id: BTreeMap<&str, _> = artifact
+        .pack
+        .items
+        .iter()
+        .map(|it| (it.id.as_str(), it))
+        .collect();
+
+    // Concrete #931 examples: all 4 previously failed, now complete 1-shot full credit.
+    for (sid, surface) in [
+        ("st:lex.tsumetai.cold-touch/probe", "冷たいです。"),
+        ("st:gram.wa.topic/intro", "友達はもう帰りました。"),
+        ("st:gram.to.with/probe", "友達と一緒に見た。"),
+        ("st:morph.plain-past.godan-ku/intro", "もう聞いた。"),
+    ] {
+        let item = items_by_id[sid];
+        let mut before =
+            GradeSession::with_host_partials(item.lattice.clone(), item.slot_host_partials.clone())
+                .unwrap();
+        assert_ne!(
+            before.submit(surface).status,
+            SessionStatus::Completed,
+            "BEFORE should not complete {sid} on {surface:?}"
+        );
+
+        let mut after = GradeSession::with_side_tables(
+            item.lattice.clone(),
+            item.slot_host_partials.clone(),
+            item.sentence_alternatives.clone(),
+        )
+        .unwrap();
+        let turn = after.submit(surface);
+        assert_eq!(turn.status, SessionStatus::Completed, "{sid}");
+        assert!(turn.metrics.one_shot_complete, "{sid}");
+        assert_eq!(turn.metrics.credit_tier, CreditTier::FullOneShot, "{sid}");
+        assert_eq!(
+            turn.cumulative_evidence
+                .get(&LpId::from(item.target_lp.as_str())),
+            Some(&EvidenceKind::UnaidedCorrect),
+            "{sid}"
+        );
+    }
+
+    // Zero false cross-product over-generation on reordered & extra-slot sentences.
+    let photo_item = items_by_id["st:lex.kono.this/delayed_1"];
+    let mut s_alt = GradeSession::with_side_tables(
+        photo_item.lattice.clone(),
+        photo_item.slot_host_partials.clone(),
+        photo_item.sentence_alternatives.clone(),
+    )
+    .unwrap();
+    assert_eq!(
+        s_alt.submit("友達がこの写真を撮りました。").status,
+        SessionStatus::Completed
+    );
+    for invalid_cross in [
+        "友達が友達が撮りました。",
+        "この写真は撮りました。",
+        "友達がこの写真",
+    ] {
+        let mut s_bad = GradeSession::with_side_tables(
+            photo_item.lattice.clone(),
+            photo_item.slot_host_partials.clone(),
+            photo_item.sentence_alternatives.clone(),
+        )
+        .unwrap();
+        assert_ne!(
+            s_bad.submit(invalid_cross).status,
+            SessionStatus::Completed,
+            "false cross-product accepted: {invalid_cross:?}"
+        );
+    }
+
+    let with_item = items_by_id["st:gram.to.with/probe"];
+    for invalid_frag in ["一緒に", "一緒に見た。"] {
+        let mut s_bad = GradeSession::with_side_tables(
+            with_item.lattice.clone(),
+            with_item.slot_host_partials.clone(),
+            with_item.sentence_alternatives.clone(),
+        )
+        .unwrap();
+        assert_ne!(
+            s_bad.submit(invalid_frag).status,
+            SessionStatus::Completed,
+            "incomplete alt fragment completed: {invalid_frag:?}"
+        );
+    }
+
+    // Partial-fill interactions:
+    // 1. Verb-first partial fill on `友達は帰りました。` must not be hijacked by
+    //    `帰りました。` (`meaning_ok_no_target_credit`).
+    let wa_item = items_by_id["st:gram.wa.topic/intro"];
+    let mut s_partial = GradeSession::with_side_tables(
+        wa_item.lattice.clone(),
+        wa_item.slot_host_partials.clone(),
+        wa_item.sentence_alternatives.clone(),
+    )
+    .unwrap();
+    let t1 = s_partial.submit("帰りました");
+    assert_eq!(t1.status, SessionStatus::InProgress);
+    assert_eq!(t1.learner_view.collapsed_partial, "___かえりました");
+    let t2 = s_partial.submit("友達は");
+    assert_eq!(t2.status, SessionStatus::Completed);
+    assert_eq!(t2.metrics.credit_tier, CreditTier::IterativePartial);
+    assert_eq!(
+        t2.cumulative_evidence.get(&LpId::from("lp:gram.wa.topic")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+
+    // 2. Prefix continuation into `友達はもう帰りました。` keeps Turn-1 `UnaidedCorrect`
+    //    on `lp:gram.wa.topic`, while post-partial `SentenceAlternative` completion damps
+    //    newly-probed LPs (e.g. `友達と` -> `一緒に見た。` on `lp:gram.to.with`).
+    let mut s_cont = GradeSession::with_side_tables(
+        wa_item.lattice.clone(),
+        wa_item.slot_host_partials.clone(),
+        wa_item.sentence_alternatives.clone(),
+    )
+    .unwrap();
+    assert_eq!(s_cont.submit("友達は").status, SessionStatus::InProgress);
+    let t_done = s_cont.submit("もう帰りました。");
+    assert_eq!(t_done.status, SessionStatus::Completed);
+    assert_eq!(t_done.metrics.credit_tier, CreditTier::IterativePartial);
+    let damped = s_cont.damped_srs_evidence();
+    assert_eq!(
+        damped.get(&LpId::from("lp:gram.wa.topic")),
+        Some(&EvidenceKind::UnaidedCorrect)
+    );
+    assert_eq!(
+        damped.get(&LpId::from("lp:lex.kaeru.go-home")),
+        Some(&EvidenceKind::ExposedOnly)
+    );
+
+    let doko_item = items_by_id["st:b0.lex.doko.where/intro"];
+    let mut s_doko_cont = GradeSession::with_side_tables(
+        doko_item.lattice.clone(),
+        doko_item.slot_host_partials.clone(),
+        doko_item.sentence_alternatives.clone(),
+    )
+    .unwrap();
+    assert_eq!(
+        s_doko_cont.submit("洗濯機は").status,
+        SessionStatus::InProgress
+    );
+    let t_doko_done = s_doko_cont.submit("どこにありますか。");
+    assert_eq!(t_doko_done.status, SessionStatus::Completed);
+    assert_eq!(
+        t_doko_done.metrics.credit_tier,
+        CreditTier::IterativePartial
+    );
+    assert_eq!(
+        s_doko_cont
+            .damped_srs_evidence()
+            .get(&LpId::from("lp:lex.doko.where")),
+        Some(&EvidenceKind::AssistedOrHint)
+    );
+
+    // 3. `diff.rs` aligns against SentenceAlternative slot paths cleanly.
+    let diff = diff_attempt_against_lattice_with_alts(
+        "ともだちといっしょにみた",
+        "ともだちといっしょみた",
+        &with_item.lattice,
+        &with_item.slot_host_partials,
+        &with_item.sentence_alternatives,
+        &[],
+    );
+    assert!(diff.show_diff);
+    assert_eq!(diff.aligned_target, "ともだちといっしょにみた");
+    assert_eq!(diff.edit_distance, 1);
+
+    // 4. `CoreSessionEngine` loads compiled pack and grades `SentenceAlternative`s cleanly.
+    let engine = CoreSessionEngine::from_preview_pack_bytes(artifact.encoded_json.as_bytes())
+        .expect("CoreSessionEngine::from_preview_pack_bytes");
+    assert_eq!(
+        engine.pack_sha256(),
+        Some(artifact.summary.pack_sha256.as_str())
+    );
+
+    let mut seen_alt_ids = BTreeSet::new();
+    for item in &artifact.pack.items {
+        for alt in &item.sentence_alternatives {
+            assert!(
+                seen_alt_ids.insert((&item.id, &alt.id.0)),
+                "duplicate sentence alternative id"
+            );
+        }
+    }
+}

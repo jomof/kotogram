@@ -357,6 +357,36 @@ pub struct HostStemPartial {
     pub host_display: String,
 }
 
+/// Side-table alternative path for multi-slot, reordered, extra-slot, omitted-slot,
+/// or single-slot-colliding `valid_alternatives` that cannot be represented as an
+/// independent single-slot `Realization` without causing false cross-product
+/// over-generation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct SentenceAlternative {
+    pub id: RealizationId,
+    /// Accepted whole-sentence NFC surfaces (typically kana reading and kanji text).
+    pub accepted_surfaces: Vec<String>,
+    /// Slot-segmented kana surfaces used for `diff.rs` alignment and fragment display
+    /// without crossing slot boundaries mid-word.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub slot_readings: Vec<String>,
+    /// Canonical display string rendered when this alternative completes the sentence.
+    pub canonical_display: String,
+    /// Optional register tag checked against `RegisterPolicy` and locked branches.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub register: Option<Register>,
+    /// Marks non-target / reduced-credit alternates (`meaning_ok_no_target_credit`, etc.).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub is_alternate_only: bool,
+    /// LPs credited when this alternative is accepted.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub probed_lps: Vec<LpId>,
+    /// LPs marked `ExposedOnly` when this alternative is accepted.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub exposed_lps: Vec<LpId>,
+}
+
 /// Multi-slot (including discontinuous) LP span binding.
 ///
 /// For discontinuous constructions such as `[Clause]と言っても過言ではない`,
@@ -426,6 +456,10 @@ pub enum LatticeValidationError {
     /// Invalid host-stem partial-placement metadata.
     InvalidHostPartial {
         slot_id: SlotId,
+    },
+    /// Invalid sentence-level alternative side-table entry.
+    InvalidSentenceAlternative {
+        id: RealizationId,
     },
 }
 
@@ -656,6 +690,47 @@ impl RealizationLattice {
                 return Err(LatticeValidationError::InvalidHostPartial {
                     slot_id: partial.slot_id.clone(),
                 });
+            }
+        }
+        Ok(())
+    }
+
+    /// Validate optional [`SentenceAlternative`] entries against this lattice.
+    pub fn validate_sentence_alternatives(
+        &self,
+        sentence_alts: &[SentenceAlternative],
+    ) -> Result<(), LatticeValidationError> {
+        let mut seen_ids: BTreeSet<&str> = self
+            .slots
+            .iter()
+            .flat_map(|s| s.realizations.iter().map(|r| r.id.0.as_str()))
+            .collect();
+        for alt in sentence_alts {
+            if alt.id.0.trim().is_empty() || !seen_ids.insert(alt.id.0.as_str()) {
+                return Err(LatticeValidationError::InvalidSentenceAlternative {
+                    id: alt.id.clone(),
+                });
+            }
+            let disp = alt.canonical_display.trim();
+            if disp.is_empty() || is_bare_particle(disp) || alt.accepted_surfaces.is_empty() {
+                return Err(LatticeValidationError::InvalidSentenceAlternative {
+                    id: alt.id.clone(),
+                });
+            }
+            for surf in &alt.accepted_surfaces {
+                let s = surf.trim();
+                if s.is_empty() || is_bare_particle(s) {
+                    return Err(LatticeValidationError::InvalidSentenceAlternative {
+                        id: alt.id.clone(),
+                    });
+                }
+            }
+            for seg in &alt.slot_readings {
+                if seg.trim().is_empty() {
+                    return Err(LatticeValidationError::InvalidSentenceAlternative {
+                        id: alt.id.clone(),
+                    });
+                }
             }
         }
         Ok(())

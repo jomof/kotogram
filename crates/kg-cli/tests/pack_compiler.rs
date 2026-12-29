@@ -333,6 +333,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["slot_count"], 16719);
     assert_eq!(summary["verified_canonical_count"], 3656);
     assert_eq!(summary["false_nm_completions"], 0);
+    assert_eq!(summary["alt_compiled_count"], 7545);
+    assert_eq!(summary["alt_dropped_count"], 111);
     assert_eq!(summary["rubric_eligible"], false);
 
     let pack_doc: Value = serde_json::from_slice(&bytes_a).expect("parse compiled pack JSON");
@@ -3354,7 +3356,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "83ac46acf364a8aa4a3cb002fde23e43d9692516c479e5cec8cf1f03a7b65de5"
+        "b898f1b7127428042da8666527ccb19fa5bbdc362e103e1125c9fcdd6cb193d4"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3390,7 +3392,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "f396bb4eaa901a7b338e6f25d76f101fa8f2ac37db4fe44131614bb72d6bc8f0"
+        "2a266393019d52c233968aeaa63261d1d1ed81889498c8c878c794cfc4461384"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4985,14 +4987,24 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
     assert_eq!(deru_out["accepted"], false, "{deru_out}");
     assert_ne!(deru_out["status"], "completed", "{deru_out}");
 
-    // 4. `target_lp == lp:morph.contraction.i-nuki-teru` is NEVER auto-expanded.
+    // 4. `target_lp == lp:morph.contraction.i-nuki-teru` is NEVER auto-expanded;
+    //    authored `meaning_ok_no_target_credit` `ごめん、寝ていた。` on `delayed_2`
+    //    is accepted without granting target credit (`unobserved`), while unauthored
+    //    `毎朝、駅まで歩いているよ。` on `probe` is rejected.
     let inuki_past = submit_single(
         "st:b20.morph.contraction.i-nuki-teru/delayed_2",
         "ごめん、寝ていた。",
-        "inuki_past_rejected",
+        "inuki_past_meaning_only",
     );
-    assert_eq!(inuki_past["accepted"], false, "{inuki_past}");
-    assert_ne!(inuki_past["status"], "completed", "{inuki_past}");
+    assert_eq!(inuki_past["accepted"], true, "{inuki_past}");
+    assert_eq!(inuki_past["status"], "completed", "{inuki_past}");
+    let target_ev = inuki_past["closure_evidence"]
+        .as_array()
+        .expect("closure_evidence")
+        .iter()
+        .find(|e| e["lp_id"] == "lp:morph.contraction.i-nuki-teru")
+        .expect("target LP in closure_evidence");
+    assert_eq!(target_ev["kind"], "unobserved", "{inuki_past}");
 
     let inuki_pres = submit_single(
         "st:b20.morph.contraction.i-nuki-teru/probe",

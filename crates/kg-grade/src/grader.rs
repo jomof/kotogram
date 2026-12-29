@@ -24,7 +24,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
     EvidenceRecord, HostStemPartial, LatticeValidationError, LpId, Realization, RealizationId,
-    RealizationLattice, Register, RegisterPolicy, SlotId, SlotSpec,
+    RealizationLattice, Register, RegisterPolicy, SentenceAlternative, SlotId, SlotSpec,
 };
 
 /// Current lifecycle status of a grading session.
@@ -331,6 +331,8 @@ pub struct AuditEntry {
 pub struct GradeSession {
     lattice: RealizationLattice,
     host_partials: BTreeMap<SlotId, Vec<HostStemPartial>>,
+    sentence_alts: Vec<SentenceAlternative>,
+    completed_alt: Option<SentenceAlternative>,
     status: SessionStatus,
     turn_count: u32,
     partial_fill_turns: u32,
@@ -370,8 +372,19 @@ impl GradeSession {
         lattice: RealizationLattice,
         host_partials: Vec<HostStemPartial>,
     ) -> Result<Self, LatticeValidationError> {
+        Self::with_side_tables(lattice, host_partials, Vec::new())
+    }
+
+    /// Validate the lattice, optional host-stem partial specs, and sentence-level
+    /// alternative paths, and construct a fresh grading session.
+    pub fn with_side_tables(
+        lattice: RealizationLattice,
+        host_partials: Vec<HostStemPartial>,
+        sentence_alts: Vec<SentenceAlternative>,
+    ) -> Result<Self, LatticeValidationError> {
         lattice.validate()?;
         lattice.validate_host_partials(&host_partials)?;
+        lattice.validate_sentence_alternatives(&sentence_alts)?;
         let mut by_slot: BTreeMap<SlotId, Vec<HostStemPartial>> = BTreeMap::new();
         for partial in host_partials {
             by_slot
@@ -382,6 +395,8 @@ impl GradeSession {
         Ok(Self {
             lattice,
             host_partials: by_slot,
+            sentence_alts,
+            completed_alt: None,
             status: SessionStatus::InProgress,
             turn_count: 0,
             partial_fill_turns: 0,
@@ -442,9 +457,37 @@ impl GradeSession {
         if self.partial_fill_turns == 0 {
             return self.evidence.clone();
         }
+        let mut pre_partial_lps = BTreeSet::new();
         let mut post_partial_lps = BTreeSet::new();
         for (slot_id, filled) in &self.filled_slots {
+            if !filled.after_partial_fill {
+                if let Some(slot) = self.lattice.slots.iter().find(|s| &s.id == slot_id) {
+                    if let Some(real) = slot
+                        .realizations
+                        .iter()
+                        .find(|r| r.id == filled.realization_id)
+                    {
+                        for lp in &real.probed_lps {
+                            pre_partial_lps.insert(lp.clone());
+                        }
+                    }
+                }
+            }
+        }
+        for (slot_id, filled) in &self.filled_slots {
             if filled.after_partial_fill {
+                if let Some(alt) = self
+                    .completed_alt
+                    .as_ref()
+                    .filter(|a| a.id == filled.realization_id)
+                {
+                    for lp in &alt.probed_lps {
+                        if !pre_partial_lps.contains(lp) {
+                            post_partial_lps.insert(lp.clone());
+                        }
+                    }
+                    continue;
+                }
                 if let Some(slot) = self.lattice.slots.iter().find(|s| &s.id == slot_id) {
                     if let Some(real) = slot
                         .realizations
@@ -498,6 +541,10 @@ impl GradeSession {
 
     pub fn lattice(&self) -> &RealizationLattice {
         &self.lattice
+    }
+
+    pub fn sentence_alternatives(&self) -> &[SentenceAlternative] {
+        &self.sentence_alts
     }
 
     /// Convert the full authoritative monotone evidence ledger into validated shared
@@ -612,6 +659,15 @@ impl GradeSession {
     /// Leak-free learner view exposing only placed fragments in canonical order
     /// plus `more_needed: bool` (never unfilled slot IDs, slot counts, or `lattice_id`).
     pub fn learner_view(&self) -> LearnerView {
+        if let Some(alt) = &self.completed_alt {
+            return LearnerView {
+                placed_fragments: alt_fragments(alt),
+                more_needed: false,
+                collapsed_partial: self.render_collapsed_partial(),
+                completed_sentence: Some(self.render_partial_display()),
+                status: self.status,
+            };
+        }
         let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
         ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
 
@@ -653,6 +709,15 @@ impl GradeSession {
     /// - Leading missing, middle filled, trailing missing: `___[partial]___`
     /// - Multiple islands with missing runs: `___[partial1]___[partial2]___`
     pub fn render_collapsed_partial(&self) -> String {
+        if let Some(alt) = &self.completed_alt {
+            let mut rendered = alt_fragments(alt).concat();
+            if self.status == SessionStatus::Completed
+                && !self.lattice.terminal_punctuation.is_empty()
+            {
+                rendered.push_str(&self.lattice.terminal_punctuation);
+            }
+            return rendered;
+        }
         let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
         ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
 
@@ -688,6 +753,15 @@ impl GradeSession {
 
     /// Render current partial or completed sentence using canonical `display_order`.
     pub fn render_partial_display(&self) -> String {
+        if let Some(alt) = &self.completed_alt {
+            let mut rendered = alt_fragments(alt).join(" ");
+            if self.status == SessionStatus::Completed
+                && !self.lattice.terminal_punctuation.is_empty()
+            {
+                rendered.push_str(&self.lattice.terminal_punctuation);
+            }
+            return rendered;
+        }
         let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
         ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
 
@@ -854,6 +928,18 @@ impl GradeSession {
 
         self.turn_count += 1;
 
+        // 0. Prefer primary (full-credit) sentence-level alternatives so valid
+        //    omitted-slot or extra-slot sentences complete immediately instead of
+        //    leaving an omitted canonical slot open.
+        if let Some(res) = self.try_sentence_alternative(&normalized, false) {
+            self.audit_log.push(AuditEntry {
+                turn: self.turn_count,
+                normalized_input: normalized,
+                outcome: res.outcome.clone(),
+            });
+            return res;
+        }
+
         // 1. Try single open slot match.
         if let Some(res) = self.try_single_open_slot(&normalized) {
             self.audit_log.push(AuditEntry {
@@ -866,6 +952,16 @@ impl GradeSession {
 
         // 2. Try single-turn multi-slot / full-sentence match (respecting DAG ordering).
         if let Some(res) = self.try_multi_slot(&normalized) {
+            self.audit_log.push(AuditEntry {
+                turn: self.turn_count,
+                normalized_input: normalized,
+                outcome: res.outcome.clone(),
+            });
+            return res;
+        }
+
+        // 3. Try alternate-meaning / register-tagged sentence-level alternatives.
+        if let Some(res) = self.try_sentence_alternative(&normalized, true) {
             self.audit_log.push(AuditEntry {
                 turn: self.turn_count,
                 normalized_input: normalized,
@@ -1163,6 +1259,12 @@ impl GradeSession {
             }
             if let Some(rej) = first_contrast_policy_err {
                 return Some(self.apply_branch_or_register_rejection(rej));
+            }
+        }
+
+        if partial_fallback.is_some() || first_ordering_err.is_some() {
+            if let Some(res) = self.try_sentence_alternative(normalized, true) {
+                return Some(res);
             }
         }
 
@@ -1491,13 +1593,12 @@ impl GradeSession {
         }
     }
 
-    fn check_policy_and_branches(
+    fn check_register_policy_and_locked(
         &self,
         slot_id: &SlotId,
-        real: &Realization,
+        register: Option<Register>,
     ) -> Result<(), PolicyOrBranchRejection> {
-        // 1. Check prompt-level RegisterPolicy.
-        if let Some(actual) = real.register {
+        if let Some(actual) = register {
             match &self.lattice.register_policy {
                 RegisterPolicy::Any => {}
                 RegisterPolicy::PreferredAllowAlternate {
@@ -1528,10 +1629,6 @@ impl GradeSession {
                     }
                 }
             }
-        }
-
-        // 2. Check already-locked branches (including locked "register").
-        if let Some(actual) = real.register {
             if let Some(locked) = self.locked_branches.get("register") {
                 let attempted = actual.as_branch_value();
                 if locked != attempted {
@@ -1544,6 +1641,15 @@ impl GradeSession {
                 }
             }
         }
+        Ok(())
+    }
+
+    fn check_policy_and_branches(
+        &self,
+        slot_id: &SlotId,
+        real: &Realization,
+    ) -> Result<(), PolicyOrBranchRejection> {
+        self.check_register_policy_and_locked(slot_id, real.register)?;
         for (k, v) in &real.branch_constraints {
             if let Some(locked) = self.locked_branches.get(k) {
                 if locked != v {
@@ -1817,18 +1923,313 @@ impl GradeSession {
         }
     }
 
-    fn is_realization_alternate_register(&self, real: &Realization) -> bool {
+    fn is_register_alternate(&self, reg: Option<Register>) -> bool {
         if let RegisterPolicy::PreferredAllowAlternate {
             preferred,
             allowed_alternates,
             ..
         } = &self.lattice.register_policy
         {
-            if let Some(reg) = real.register {
+            if let Some(reg) = reg {
                 return reg != *preferred && allowed_alternates.contains(&reg);
             }
         }
         false
+    }
+
+    fn is_realization_alternate_register(&self, real: &Realization) -> bool {
+        self.is_register_alternate(real.register)
+    }
+
+    fn alt_rejection_slot_id(&self) -> SlotId {
+        self.lattice
+            .slots
+            .iter()
+            .rev()
+            .find(|s| !s.optional && !self.filled_slots.contains_key(&s.id))
+            .or_else(|| self.lattice.slots.last())
+            .expect("validated lattice has >= 1 slot")
+            .id
+            .clone()
+    }
+
+    fn alt_matches_session(&self, alt: &SentenceAlternative, compact_input: &str) -> bool {
+        if compact_input.is_empty() || !self.partial_hosts.is_empty() {
+            return false;
+        }
+        if self.filled_slots.is_empty() {
+            return alt_matches_compact(alt, compact_input);
+        }
+        if !alt.is_alternate_only && self.filled_slots.values().any(|f| f.is_alternate_meaning) {
+            return false;
+        }
+        let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
+        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+
+        let alt_canon_compact = compact_for_match(&alt.canonical_display);
+        if alt_matches_compact(alt, compact_input) {
+            let mut cursor = 0usize;
+            let all_present_in_order = ordered.iter().all(|slot| {
+                let Some(filled) = self.filled_slots.get(&slot.id) else {
+                    return true;
+                };
+                let frag = compact_for_match(&filled.canonical_display);
+                if frag.is_empty() {
+                    return false;
+                }
+                if let Some(pos) = alt_canon_compact[cursor..].find(&frag) {
+                    cursor += pos + frag.len();
+                    true
+                } else {
+                    false
+                }
+            });
+            if all_present_in_order {
+                return true;
+            }
+        }
+
+        let mut prefix_slot_surfs: Vec<Vec<String>> = Vec::new();
+        let mut saw_unfilled = false;
+        for slot in &ordered {
+            if let Some(filled) = self.filled_slots.get(&slot.id) {
+                if saw_unfilled {
+                    return false;
+                }
+                let mut surfs = Vec::new();
+                if let Some(real) = slot
+                    .realizations
+                    .iter()
+                    .find(|r| r.id == filled.realization_id)
+                {
+                    for s in &real.accepted_surfaces {
+                        let c = compact_for_match(s);
+                        if !c.is_empty() && !surfs.contains(&c) {
+                            surfs.push(c);
+                        }
+                    }
+                }
+                let disp = compact_for_match(&filled.canonical_display);
+                if !disp.is_empty() && !surfs.contains(&disp) {
+                    surfs.push(disp);
+                }
+                if surfs.is_empty() {
+                    return false;
+                }
+                prefix_slot_surfs.push(surfs);
+            } else if !slot.optional {
+                saw_unfilled = true;
+            }
+        }
+        if !prefix_slot_surfs.is_empty() {
+            return alt.accepted_surfaces.iter().any(|surf| {
+                let compact_surf = compact_for_match(surf);
+                strip_filled_prefix(&compact_surf, &prefix_slot_surfs)
+                    .is_some_and(|tail| tail == compact_input)
+            });
+        }
+        false
+    }
+
+    fn try_sentence_alternative(
+        &mut self,
+        normalized: &str,
+        allow_alternate_only: bool,
+    ) -> Option<TurnResult> {
+        if self.sentence_alts.is_empty() {
+            return None;
+        }
+        let compact = compact_for_match(normalized);
+        if compact.is_empty() {
+            return None;
+        }
+        let rej_slot = self.alt_rejection_slot_id();
+        let matching: Vec<SentenceAlternative> = self
+            .sentence_alts
+            .iter()
+            .filter(|alt| {
+                (allow_alternate_only || !alt.is_alternate_only)
+                    && self.alt_matches_session(alt, &compact)
+            })
+            .cloned()
+            .collect();
+        if matching.is_empty() {
+            return None;
+        }
+        for alt in &matching {
+            if self
+                .check_register_policy_and_locked(&rej_slot, alt.register)
+                .is_ok()
+            {
+                return Some(self.commit_sentence_alternative(alt.clone()));
+            }
+        }
+        if !allow_alternate_only {
+            return None;
+        }
+        let alt = matching.into_iter().next().expect("non-empty matching");
+        match self.check_register_policy_and_locked(&rej_slot, alt.register) {
+            Err(rej) => Some(self.apply_branch_or_register_rejection(rej)),
+            Ok(()) => unreachable!("compatible alt already returned above"),
+        }
+    }
+
+    fn commit_sentence_alternative(&mut self, alt: SentenceAlternative) -> TurnResult {
+        let mut filled_ids = Vec::new();
+        let mut turn_evidence = BTreeMap::new();
+        let mut feedback = Vec::new();
+        let mut score_delta = 0u32;
+
+        let any_repaired = self.had_any_error || !self.feedback_tainted_slots.is_empty();
+        let any_assisted = self.had_any_hint
+            || !self.hinted_slots.is_empty()
+            || !self.feedback_tainted_slots.is_empty();
+        let is_alt_register = self.is_register_alternate(alt.register);
+        let is_alt = alt.is_alternate_only || is_alt_register;
+        if is_alt_register {
+            self.used_alternate_register = true;
+        }
+        if let Some(reg) = alt.register {
+            self.locked_branches
+                .insert("register".to_string(), reg.as_branch_value().to_string());
+        }
+
+        let after_partial_fill = self.partial_fill_turns > 0;
+        let mut target_slots: Vec<SlotId> = self
+            .lattice
+            .slots
+            .iter()
+            .filter(|s| !s.optional && !self.filled_slots.contains_key(&s.id))
+            .map(|s| s.id.clone())
+            .collect();
+        if target_slots.is_empty() {
+            target_slots = self
+                .lattice
+                .slots
+                .iter()
+                .filter(|s| !self.filled_slots.contains_key(&s.id))
+                .map(|s| s.id.clone())
+                .collect();
+        }
+        if target_slots.is_empty() {
+            if let Some(first) = self.lattice.slots.first() {
+                target_slots.push(first.id.clone());
+            }
+        }
+
+        for slot_id in target_slots {
+            let had_prior_error = self.errored_slots.contains(&slot_id);
+            let had_hint = self.hinted_slots.contains(&slot_id);
+            self.filled_slots.insert(
+                slot_id.clone(),
+                FilledSlot {
+                    slot_id: slot_id.clone(),
+                    realization_id: alt.id.clone(),
+                    canonical_display: alt.canonical_display.clone(),
+                    chosen_register: alt.register,
+                    is_alternate_meaning: is_alt,
+                    filled_on_turn: self.turn_count,
+                    after_partial_fill,
+                    had_prior_error,
+                    had_hint,
+                },
+            );
+            filled_ids.push(slot_id.clone());
+            if self.credit_awarded_slots.insert(slot_id) {
+                score_delta += SCORE_PER_SLOT;
+            }
+        }
+
+        let candidate_kind = if any_assisted {
+            EvidenceKind::AssistedOrHint
+        } else {
+            EvidenceKind::UnaidedCorrect
+        };
+        for lp in &alt.probed_lps {
+            if self.record_evidence_monotone(lp.clone(), candidate_kind) {
+                turn_evidence.insert(lp.clone(), candidate_kind);
+            }
+        }
+        for lp in &alt.exposed_lps {
+            if !self.evidence.contains_key(lp) {
+                self.evidence.insert(lp.clone(), EvidenceKind::ExposedOnly);
+                turn_evidence.insert(lp.clone(), EvidenceKind::ExposedOnly);
+            }
+        }
+
+        if is_alt {
+            let uncredited: Vec<LpId> = self
+                .lattice
+                .all_target_lps()
+                .into_iter()
+                .filter(|lp| !alt.probed_lps.contains(lp))
+                .collect();
+            for lp in &uncredited {
+                if !self.evidence.contains_key(lp) {
+                    self.evidence.insert(lp.clone(), EvidenceKind::Unobserved);
+                    turn_evidence.insert(lp.clone(), EvidenceKind::Unobserved);
+                }
+            }
+            feedback.push(FeedbackCode::AcceptedAlternateMeaning {
+                slot_ids: filled_ids.clone(),
+                chosen_register: alt.register,
+                uncredited_target_lps: uncredited,
+            });
+        } else {
+            feedback.push(FeedbackCode::SlotFilled {
+                slot_ids: filled_ids.clone(),
+                repaired_after_error: any_repaired,
+            });
+        }
+
+        self.completed_alt = Some(alt);
+        self.metrics.total_score += score_delta;
+        self.status = SessionStatus::Completed;
+        for lp in self.lattice.all_target_lps() {
+            if !self.evidence.contains_key(&lp) {
+                self.evidence.insert(lp.clone(), EvidenceKind::Unobserved);
+                turn_evidence.insert(lp, EvidenceKind::Unobserved);
+            }
+        }
+        let clean =
+            !self.had_any_error && !self.had_any_hint && self.feedback_tainted_slots.is_empty();
+        let one_shot = clean && self.partial_fill_turns == 0 && self.turn_count == 1;
+        let (credit_tier, credit_bps) = if one_shot {
+            (CreditTier::FullOneShot, FULL_ONE_SHOT_CREDIT_BPS)
+        } else if clean {
+            (CreditTier::IterativePartial, ITERATIVE_PARTIAL_CREDIT_BPS)
+        } else {
+            (CreditTier::AssistedPartial, ASSISTED_PARTIAL_CREDIT_BPS)
+        };
+        self.metrics.independent_first_attempt = clean;
+        self.metrics.assisted_completion = !clean;
+        self.metrics.one_shot_sentence_fluency = one_shot;
+        self.metrics.one_shot_complete = one_shot;
+        self.metrics.iterative_partial_credit = !one_shot;
+        self.metrics.partial_fill_turns = self.partial_fill_turns;
+        self.metrics.credit_tier = credit_tier;
+        self.metrics.credit_bps = credit_bps;
+        self.metrics.effective_score = self
+            .metrics
+            .total_score
+            .saturating_mul(u32::from(credit_bps))
+            / 10_000;
+        feedback.push(FeedbackCode::SentenceCompleted {
+            meaning_ok: true,
+            used_alternate_register: self.used_alternate_register,
+        });
+
+        self.make_result(
+            TurnOutcome::Filled {
+                filled_slots: filled_ids,
+                is_alternate_meaning: is_alt,
+                repaired_after_error: any_repaired,
+                completed_sentence: true,
+            },
+            feedback,
+            turn_evidence,
+            score_delta,
+        )
     }
 
     fn is_realization_primary_target(&self, real: &Realization) -> bool {
@@ -2348,6 +2749,35 @@ fn realization_matches_surface(real: &Realization, normalized_input: &str) -> bo
         return false;
     }
     real.accepted_surfaces.iter().any(|surf| {
+        let compact_surf = compact_for_match(surf);
+        !compact_surf.is_empty() && compact_surf == compact_input
+    })
+}
+
+fn strip_filled_prefix<'a>(surface: &'a str, prefix_slots: &[Vec<String>]) -> Option<&'a str> {
+    if prefix_slots.is_empty() {
+        return Some(surface);
+    }
+    for surf in &prefix_slots[0] {
+        if let Some(rest) = surface.strip_prefix(surf.as_str()) {
+            if let Some(tail) = strip_filled_prefix(rest, &prefix_slots[1..]) {
+                return Some(tail);
+            }
+        }
+    }
+    None
+}
+
+fn alt_fragments(alt: &SentenceAlternative) -> Vec<String> {
+    if alt.slot_readings.is_empty() {
+        vec![alt.canonical_display.clone()]
+    } else {
+        alt.slot_readings.clone()
+    }
+}
+
+fn alt_matches_compact(alt: &SentenceAlternative, compact_input: &str) -> bool {
+    alt.accepted_surfaces.iter().any(|surf| {
         let compact_surf = compact_for_match(surf);
         !compact_surf.is_empty() && compact_surf == compact_input
     })

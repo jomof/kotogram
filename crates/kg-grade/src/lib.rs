@@ -15,8 +15,10 @@ pub mod wasm;
 
 pub use diff::{
     collect_accepted_hiragana_paths, collect_accepted_hiragana_slot_paths,
-    diff_attempt_against_lattice, diff_attempt_against_paths, diff_attempt_against_slot_paths,
-    normalize_attempt_with_lattice, to_hiragana, AttemptDiff, DiffOp,
+    collect_accepted_hiragana_slot_paths_with_alts, diff_attempt_against_lattice,
+    diff_attempt_against_lattice_with_alts, diff_attempt_against_paths,
+    diff_attempt_against_slot_paths, normalize_attempt_with_lattice,
+    normalize_attempt_with_lattice_and_alts, to_hiragana, AttemptDiff, DiffOp,
 };
 
 pub use grader::{
@@ -28,5 +30,5 @@ pub use types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
     EvidenceRecord, FixtureKind, HostStemPartial, LatticeValidationError, LpId, LpSpanBinding,
     OrderingConstraint, Realization, RealizationId, RealizationLattice, Register,
-    RegisterFormality, RegisterPolicy, SlotId, SlotSpec, BARE_PARTICLES,
+    RegisterFormality, RegisterPolicy, SentenceAlternative, SlotId, SlotSpec, BARE_PARTICLES,
 };

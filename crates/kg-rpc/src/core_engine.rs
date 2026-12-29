@@ -15,9 +15,9 @@ use kg_core::{
 use kg_grade::{
     AttemptDiff, EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial,
     LpId as GradeLpId, LpSpanBinding, Realization, RealizationId, RealizationLattice, Register,
-    RegisterPolicy, SessionStatus, SlotId, SlotSpec, TurnOutcome,
-    collect_accepted_hiragana_slot_paths, diff_attempt_against_slot_paths,
-    normalize_attempt_with_lattice, to_hiragana,
+    RegisterPolicy, SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
+    collect_accepted_hiragana_slot_paths_with_alts, diff_attempt_against_slot_paths,
+    normalize_attempt_with_lattice_and_alts, to_hiragana,
 };
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
@@ -813,6 +813,7 @@ pub struct CoreSessionEngine {
     interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
     host_partials: BTreeMap<String, Vec<HostStemPartial>>,
+    sentence_alternatives: BTreeMap<String, Vec<SentenceAlternative>>,
     prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
@@ -891,6 +892,7 @@ impl CoreSessionEngine {
             interleave_config: InterleaveConfig::default(),
             lattices,
             host_partials: BTreeMap::new(),
+            sentence_alternatives: BTreeMap::new(),
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
@@ -932,6 +934,7 @@ impl CoreSessionEngine {
         let mut core_lattices = BTreeMap::new();
         let mut lattices = BTreeMap::new();
         let mut host_partials = BTreeMap::new();
+        let mut sentence_alternatives = BTreeMap::new();
         let mut pack_meta = BTreeMap::new();
         let mut lp_labels = BTreeMap::new();
         let mut placement_inputs = Vec::with_capacity(pack.items.len());
@@ -989,6 +992,9 @@ impl CoreSessionEngine {
             core_lattices.insert(prompt_id, item.lattice.clone());
             if !item.slot_host_partials.is_empty() {
                 host_partials.insert(item.id.clone(), item.slot_host_partials);
+            }
+            if !item.sentence_alternatives.is_empty() {
+                sentence_alternatives.insert(item.id.clone(), item.sentence_alternatives);
             }
             lattices.insert(item.id.clone(), (item.lattice, ordered_ids));
             pack_meta.insert(
@@ -1050,6 +1056,7 @@ impl CoreSessionEngine {
             interleave_config: InterleaveConfig::default(),
             lattices,
             host_partials,
+            sentence_alternatives,
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
@@ -1226,7 +1233,12 @@ impl CoreSessionEngine {
         } else {
             Vec::new()
         };
-        let session = GradeSession::with_host_partials(lattice.clone(), partials).ok()?;
+        let alts = self
+            .sentence_alternatives
+            .get(prompt_id)
+            .cloned()
+            .unwrap_or_default();
+        let session = GradeSession::with_side_tables(lattice.clone(), partials, alts).ok()?;
         Some(ActiveTurn {
             turn_id,
             prompt_id: prompt_id.to_owned(),
@@ -8168,6 +8180,11 @@ impl CoreSessionEngine {
             .get(prompt_id)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
+        let alts = self
+            .sentence_alternatives
+            .get(prompt_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
         let extra_readings: Vec<(String, String)> = self
             .pack_meta
             .get(prompt_id)
@@ -8175,23 +8192,29 @@ impl CoreSessionEngine {
                 meta.slot_ruby
                     .iter()
                     .map(|(surf, segs)| {
+                        let text: String = segs.iter().map(|seg| seg.text.as_str()).collect();
                         let read: String = segs
                             .iter()
                             .map(|seg| seg.reading.as_deref().unwrap_or(&seg.text))
                             .collect();
-                        (surf.clone(), read)
+                        if text != *surf {
+                            (text, read)
+                        } else {
+                            (surf.clone(), read)
+                        }
                     })
                     .collect()
             })
             .unwrap_or_default();
-        let accepted_slot_paths = collect_accepted_hiragana_slot_paths(lattice);
+        let accepted_slot_paths = collect_accepted_hiragana_slot_paths_with_alts(lattice, alts);
         tried_attempts
             .iter()
             .map(|rec| {
-                let norm_hira = normalize_attempt_with_lattice(
+                let norm_hira = normalize_attempt_with_lattice_and_alts(
                     &rec.normalized_input,
                     lattice,
                     partials,
+                    alts,
                     &extra_readings,
                 );
                 diff_attempt_against_slot_paths(&rec.raw_input, &norm_hira, &accepted_slot_paths)

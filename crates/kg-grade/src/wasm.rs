@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     AdjudicationTicket, CreditTier, EvidenceKind, FeedbackCode, GradeSession, HostStemPartial,
-    LatticeValidationError, LpId, RealizationLattice, SlotId, TurnResult,
+    LatticeValidationError, LpId, RealizationLattice, SentenceAlternative, SlotId, TurnResult,
 };
 
 /// Thin WASM-ready handle wrapping [`GradeSession`].
@@ -28,6 +28,16 @@ impl WasmGradeSession {
     ) -> Result<Self, LatticeValidationError> {
         Ok(Self {
             session: GradeSession::with_host_partials(lattice, host_partials)?,
+        })
+    }
+
+    pub fn with_side_tables(
+        lattice: RealizationLattice,
+        host_partials: Vec<HostStemPartial>,
+        sentence_alts: Vec<SentenceAlternative>,
+    ) -> Result<Self, LatticeValidationError> {
+        Ok(Self {
+            session: GradeSession::with_side_tables(lattice, host_partials, sentence_alts)?,
         })
     }
 

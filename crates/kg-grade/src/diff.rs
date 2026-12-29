@@ -11,7 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::types::{HostStemPartial, RealizationLattice, Register, RegisterPolicy};
+use crate::types::{
+    HostStemPartial, RealizationLattice, Register, RegisterPolicy, SentenceAlternative,
+};
 
 const MAX_CANDIDATE_PATHS: usize = 256;
 
@@ -91,6 +93,19 @@ pub fn normalize_attempt_with_lattice(
     host_partials: &[HostStemPartial],
     extra_readings: &[(String, String)],
 ) -> String {
+    normalize_attempt_with_lattice_and_alts(input, lattice, host_partials, &[], extra_readings)
+}
+
+/// Normalize a learner's attempt to compact NFC hiragana, substituting any known kanji
+/// surfaces from `lattice`, `host_partials`, `sentence_alts`, or `extra_readings` with
+/// their kana readings (longest surface match first).
+pub fn normalize_attempt_with_lattice_and_alts(
+    input: &str,
+    lattice: &RealizationLattice,
+    host_partials: &[HostStemPartial],
+    sentence_alts: &[SentenceAlternative],
+    extra_readings: &[(String, String)],
+) -> String {
     let compact = strip_punct_and_ws(input);
     if compact.is_empty() {
         return String::new();
@@ -128,6 +143,11 @@ pub fn normalize_attempt_with_lattice(
     for partial in host_partials {
         for surf in &partial.host_surfaces {
             insert_pair(surf, &partial.host_display);
+        }
+    }
+    for alt in sentence_alts {
+        for surf in &alt.accepted_surfaces {
+            insert_pair(surf, &alt.canonical_display);
         }
     }
 
@@ -406,6 +426,49 @@ pub fn collect_accepted_hiragana_slot_paths(lattice: &RealizationLattice) -> Vec
         &mut paths,
     );
 
+    paths
+}
+
+/// Enumerate deduplicated accepted hiragana target paths segmented by slot
+/// from `lattice` and `sentence_alts`, excluding `is_contrast_near_miss`,
+/// register-mismatched paths, and empty optional slot realizations.
+pub fn collect_accepted_hiragana_slot_paths_with_alts(
+    lattice: &RealizationLattice,
+    sentence_alts: &[SentenceAlternative],
+) -> Vec<Vec<String>> {
+    let mut paths = collect_accepted_hiragana_slot_paths(lattice);
+    if sentence_alts.is_empty() {
+        return paths;
+    }
+    let required_register = match &lattice.register_policy {
+        RegisterPolicy::Required { required, .. } => Some(*required),
+        RegisterPolicy::Any | RegisterPolicy::PreferredAllowAlternate { .. } => None,
+    };
+    let mut seen_paths: BTreeSet<Vec<String>> = paths.iter().cloned().collect();
+    for alt in sentence_alts {
+        if let Some(req) = required_register {
+            if alt.register.is_some_and(|r| r != req) {
+                continue;
+            }
+        }
+        let segs: Vec<String> = if alt.slot_readings.is_empty() {
+            let h = to_hiragana(&alt.canonical_display);
+            if h.is_empty() {
+                Vec::new()
+            } else {
+                vec![h]
+            }
+        } else {
+            alt.slot_readings
+                .iter()
+                .map(|s| to_hiragana(s))
+                .filter(|s| !s.is_empty())
+                .collect()
+        };
+        if !segs.is_empty() && seen_paths.insert(segs.clone()) {
+            paths.push(segs);
+        }
+    }
     paths
 }
 
@@ -789,9 +852,35 @@ pub fn diff_attempt_against_lattice(
     host_partials: &[HostStemPartial],
     extra_readings: &[(String, String)],
 ) -> AttemptDiff {
-    let accepted_slot_paths = collect_accepted_hiragana_slot_paths(lattice);
-    let normalized_hiragana =
-        normalize_attempt_with_lattice(normalized_input, lattice, host_partials, extra_readings);
+    diff_attempt_against_lattice_with_alts(
+        raw_input,
+        normalized_input,
+        lattice,
+        host_partials,
+        &[],
+        extra_readings,
+    )
+}
+
+/// Normalize `normalized_input` against `lattice` and `sentence_alts` and diff it against
+/// all accepted lattice and sentence-alternative paths.
+pub fn diff_attempt_against_lattice_with_alts(
+    raw_input: &str,
+    normalized_input: &str,
+    lattice: &RealizationLattice,
+    host_partials: &[HostStemPartial],
+    sentence_alts: &[SentenceAlternative],
+    extra_readings: &[(String, String)],
+) -> AttemptDiff {
+    let accepted_slot_paths =
+        collect_accepted_hiragana_slot_paths_with_alts(lattice, sentence_alts);
+    let normalized_hiragana = normalize_attempt_with_lattice_and_alts(
+        normalized_input,
+        lattice,
+        host_partials,
+        sentence_alts,
+        extra_readings,
+    );
     diff_attempt_against_slot_paths(raw_input, &normalized_hiragana, &accepted_slot_paths)
 }
 

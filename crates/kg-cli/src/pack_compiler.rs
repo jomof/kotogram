@@ -27,7 +27,7 @@ use kg_corpus::obligations::is_unratified_edition_id;
 use kg_grade::{
     is_bare_particle, EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding,
     OrderingConstraint, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
-    SessionStatus, SlotId, SlotSpec, TurnOutcome,
+    SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
 };
 use kg_rpc::{
     contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments,
@@ -226,6 +226,8 @@ pub struct CompiledPackItem {
     pub slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slot_host_partials: Vec<HostStemPartial>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sentence_alternatives: Vec<SentenceAlternative>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     pub lattice: RealizationLattice,
@@ -260,6 +262,8 @@ pub struct BuildPackSummary {
     pub false_nm_completions: usize,
     pub near_miss_hints_clean: usize,
     pub near_miss_hints_skipped: usize,
+    pub alt_compiled_count: usize,
+    pub alt_dropped_count: usize,
     pub rubric_eligible: bool,
 }
 
@@ -560,6 +564,8 @@ struct StagedSlot {
 struct StagedAlternative {
     #[serde(default)]
     japanese: String,
+    #[serde(default)]
+    reading: String,
     register: StagedRegister,
     verdict: String,
     slots: Vec<StagedSlot>,
@@ -616,6 +622,7 @@ struct ProseHashes {
 struct CompiledItemCheckInput {
     reading: String,
     raw_near_misses: Vec<NormalizedNearMiss>,
+    full_credit_alts: Vec<(String, String)>,
 }
 
 /// Compile all `<staged_dir>/*/content.json` packs into a validated runtime/preview
@@ -900,6 +907,8 @@ pub fn compile_staged_dir(
     let mut seen_item_ids: BTreeSet<String> = BTreeSet::new();
     let mut near_miss_hints_clean = 0usize;
     let mut near_miss_hints_skipped = 0usize;
+    let mut alt_compiled_count = 0usize;
+    let mut alt_dropped_count = 0usize;
 
     for rec in &ordered {
         let lid = &rec.id;
@@ -934,16 +943,11 @@ pub fn compile_staged_dir(
             );
 
             let nms_for_sent = rec.nms_by_sid.get(sid).map(Vec::as_slice).unwrap_or(&[]);
-            let (
-                lattice,
-                slot_ruby,
-                slot_host_partials,
-                near_miss_hints,
-                nm_clean_cnt,
-                nm_skipped_cnt,
-            ) = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
-            near_miss_hints_clean += nm_clean_cnt;
-            near_miss_hints_skipped += nm_skipped_cnt;
+            let built = build_lattice(lid, &entry.source_lp, sent, nms_for_sent)?;
+            near_miss_hints_clean += built.near_miss_hints_clean;
+            near_miss_hints_skipped += built.near_miss_hints_skipped;
+            alt_compiled_count += built.alt_compiled_count;
+            alt_dropped_count += built.alt_dropped_count;
             let support_lps = extract_sentence_support_lps(sent, lid)?;
             let hint = make_hint(&entry.source_lp, sent)?;
             let hint_ruby = prose_ruby_table
@@ -970,15 +974,17 @@ pub fn compile_staged_dir(
                 answer: sent.japanese.clone(),
                 answer_ruby: sentence_ruby_segments(sent),
                 answer_glosses: build_answer_glosses(sent, &lp_gloss_map),
-                slot_ruby,
-                slot_host_partials,
-                near_miss_hints,
-                lattice,
+                slot_ruby: built.slot_ruby,
+                slot_host_partials: built.slot_host_partials,
+                sentence_alternatives: built.sentence_alternatives,
+                near_miss_hints: built.near_miss_hints,
+                lattice: built.lattice,
             };
             items.push(item);
             check_inputs.push(CompiledItemCheckInput {
                 reading: sent.reading.clone(),
                 raw_near_misses: nms_for_sent.to_vec(),
+                full_credit_alts: built.verified_full_credit_alts,
             });
         }
     }
@@ -1006,6 +1012,14 @@ pub fn compile_staged_dir(
         item.lattice
             .validate()
             .map_err(|err| anyhow!("compiled lattice invalid for {}: {err:?}", item.id))?;
+        item.lattice
+            .validate_sentence_alternatives(&item.sentence_alternatives)
+            .map_err(|err| {
+                anyhow!(
+                    "compiled sentence_alternatives invalid for {}: {err:?}",
+                    item.id
+                )
+            })?;
 
         let opt_ids: BTreeSet<&SlotId> = item
             .lattice
@@ -1032,6 +1046,13 @@ pub fn compile_staged_dir(
         verify_canonical_submission(item, &item.answer, "answer")?;
         verify_canonical_submission(item, &check.reading, "reading")?;
         verified_canonical_count += 1;
+
+        for (alt_jp, alt_rd) in &check.full_credit_alts {
+            verify_full_credit_alt_submission(item, alt_jp, "alt_japanese")?;
+            if !alt_rd.is_empty() && alt_rd != alt_jp {
+                verify_full_credit_alt_submission(item, alt_rd, "alt_reading")?;
+            }
+        }
 
         false_nm_completions += count_false_near_miss_completions(item, &check.raw_near_misses)?;
     }
@@ -1097,6 +1118,8 @@ pub fn compile_staged_dir(
         false_nm_completions,
         near_miss_hints_clean,
         near_miss_hints_skipped,
+        alt_compiled_count,
+        alt_dropped_count,
         rubric_eligible: false,
     };
 
@@ -1221,14 +1244,17 @@ fn verify_exclusion_integrity(
     Ok(())
 }
 
-fn verify_canonical_submission(item: &CompiledPackItem, input: &str, label: &str) -> Result<()> {
-    let mut session =
-        GradeSession::with_host_partials(item.lattice.clone(), item.slot_host_partials.clone())
-            .map_err(|err| anyhow!("failed to initialize GradeSession for {}: {err:?}", item.id))?;
+fn verify_submission_outcome(item: &CompiledPackItem, input: &str, label: &str) -> Result<()> {
+    let mut session = GradeSession::with_side_tables(
+        item.lattice.clone(),
+        item.slot_host_partials.clone(),
+        item.sentence_alternatives.clone(),
+    )
+    .map_err(|err| anyhow!("failed to initialize GradeSession for {}: {err:?}", item.id))?;
     let turn = session.submit(input);
     if turn.status != SessionStatus::Completed {
         bail!(
-            "canonical {label} failed to complete for {}: status={:?} outcome={:?}",
+            "{label} failed to complete for {}: status={:?} outcome={:?}",
             item.id,
             turn.status,
             turn.outcome
@@ -1242,27 +1268,39 @@ fn verify_canonical_submission(item: &CompiledPackItem, input: &str, label: &str
         } => {}
         other => {
             bail!(
-                "canonical {label} produced non-canonical outcome for {}: {other:?}",
+                "{label} produced non-canonical outcome for {}: {other:?}",
                 item.id
             );
         }
     }
     if !turn.metrics.independent_first_attempt || !turn.metrics.one_shot_sentence_fluency {
         bail!(
-            "canonical {label} did not achieve one-shot independent fluency for {}",
+            "{label} did not achieve one-shot independent fluency for {}",
             item.id
         );
     }
     let target_lp = LpId::from(item.target_lp.as_str());
     if turn.cumulative_evidence.get(&target_lp) != Some(&EvidenceKind::UnaidedCorrect) {
         bail!(
-            "canonical {label} did not record UnaidedCorrect on target LP {} for {}: got {:?}",
+            "{label} did not record UnaidedCorrect on target LP {} for {}: got {:?}",
             item.target_lp,
             item.id,
             turn.cumulative_evidence.get(&target_lp)
         );
     }
     Ok(())
+}
+
+fn verify_canonical_submission(item: &CompiledPackItem, input: &str, label: &str) -> Result<()> {
+    verify_submission_outcome(item, input, &format!("canonical {label}"))
+}
+
+fn verify_full_credit_alt_submission(
+    item: &CompiledPackItem,
+    input: &str,
+    label: &str,
+) -> Result<()> {
+    verify_submission_outcome(item, input, &format!("full_credit {label}"))
 }
 
 fn count_false_near_miss_completions(
@@ -1291,9 +1329,10 @@ fn count_false_near_miss_completions(
                 continue;
             }
             for surf in &real.accepted_surfaces {
-                let mut single_session = GradeSession::with_host_partials(
+                let mut single_session = GradeSession::with_side_tables(
                     item.lattice.clone(),
                     item.slot_host_partials.clone(),
+                    item.sentence_alternatives.clone(),
                 )
                 .map_err(|err| {
                     anyhow!("GradeSession init failed for {} NM check: {err:?}", item.id)
@@ -1314,9 +1353,10 @@ fn count_false_near_miss_completions(
                     }
                 }
                 full_nm.push_str(&item.lattice.terminal_punctuation);
-                let mut full_session = GradeSession::with_host_partials(
+                let mut full_session = GradeSession::with_side_tables(
                     item.lattice.clone(),
                     item.slot_host_partials.clone(),
+                    item.sentence_alternatives.clone(),
                 )
                 .map_err(|err| {
                     anyhow!(
@@ -1334,9 +1374,10 @@ fn count_false_near_miss_completions(
 
     for nm in raw_near_misses {
         for candidate in [&nm.japanese, &nm.reading] {
-            let mut session = GradeSession::with_host_partials(
+            let mut session = GradeSession::with_side_tables(
                 item.lattice.clone(),
                 item.slot_host_partials.clone(),
+                item.sentence_alternatives.clone(),
             )
             .map_err(|err| {
                 anyhow!(
@@ -2450,6 +2491,36 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
             }
         }
     }
+    for alt in &item.sentence_alternatives {
+        let keys = std::iter::once(alt.canonical_display.as_str())
+            .chain(alt.slot_readings.iter().map(String::as_str));
+        for key in keys {
+            let Some(segs) = item.slot_ruby.get(key) else {
+                bail!(
+                    "{}: missing slot_ruby entry for sentence alternative {:?}",
+                    item.id,
+                    key
+                );
+            };
+            if segs.is_empty() {
+                bail!(
+                    "{}: empty slot_ruby entry for sentence alternative {:?}",
+                    item.id,
+                    key
+                );
+            }
+            for seg in segs {
+                if seg.reading.is_none() && seg.text.chars().any(is_kanji_for_ruby) {
+                    bail!(
+                        "{}: slot_ruby {:?} emitted kanji without reading in {:?}",
+                        item.id,
+                        key,
+                        seg.text
+                    );
+                }
+            }
+        }
+    }
     Ok(())
 }
 
@@ -3525,14 +3596,31 @@ fn expand_te_iru_uncontracted_surfaces(
     surfaces.extend(additions);
 }
 
-type BuiltLattice = (
-    RealizationLattice,
-    BTreeMap<String, Vec<RubySegment>>,
-    Vec<HostStemPartial>,
-    BTreeMap<String, BTreeMap<String, String>>,
-    usize,
-    usize,
-);
+struct BuiltLattice {
+    lattice: RealizationLattice,
+    slot_ruby: BTreeMap<String, Vec<RubySegment>>,
+    slot_host_partials: Vec<HostStemPartial>,
+    sentence_alternatives: Vec<SentenceAlternative>,
+    near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
+    near_miss_hints_clean: usize,
+    near_miss_hints_skipped: usize,
+    alt_compiled_count: usize,
+    alt_dropped_count: usize,
+    verified_full_credit_alts: Vec<(String, String)>,
+}
+
+fn compact_surface_key(s: &str) -> String {
+    s.chars()
+        .filter(|&c| {
+            !c.is_whitespace()
+                && c != '\u{3000}'
+                && !matches!(
+                    c,
+                    '。' | '！' | '？' | '.' | '!' | '?' | '、' | ',' | '「' | '」' | '『' | '』'
+                )
+        })
+        .collect()
+}
 
 fn build_lattice(
     lp_id: &str,
@@ -3663,6 +3751,8 @@ fn build_lattice(
         let nm_rd = norm_no_punct(&nm.reading);
         nm_full_blocked.insert(nm_jp.clone());
         nm_full_blocked.insert(nm_rd.clone());
+        nm_full_blocked.insert(compact_surface_key(&nm.japanese));
+        nm_full_blocked.insert(compact_surface_key(&nm.reading));
         for i in 0..groups.len() {
             let pre_t: String = canon_texts[..i].concat();
             let suf_t: String = canon_texts[i + 1..].concat();
@@ -3799,113 +3889,291 @@ fn build_lattice(
         }
     }
 
-    for (alt_idx, alt) in sent.valid_alternatives.iter().enumerate() {
-        let agroups = merge_slots(&alt.slots, &alt.japanese);
-        if agroups.len() != groups.len() {
-            continue;
-        }
-        let atext: Vec<String> = agroups.iter().map(|g| concat_texts(g)).collect();
-        let aread: Vec<String> = agroups.iter().map(|g| concat_readings(g)).collect();
-        let diffs: Vec<usize> = (0..groups.len())
-            .filter(|&i| atext[i] != canon_texts[i] || aread[i] != canon_reads[i])
-            .collect();
-        if diffs.len() != 1 {
-            continue;
-        }
-        let k = diffs[0];
-        let ar = &aread[k];
-        let at = &atext[k];
-        if ar.is_empty() || at.is_empty() || is_bare_particle(ar) || is_bare_particle(at) {
-            continue;
-        }
+    let mut sentence_alternatives: Vec<SentenceAlternative> = Vec::new();
+    let mut seen_alt_surfaces: BTreeSet<String> = BTreeSet::new();
+    let mut alt_compiled_count = 0usize;
+    let mut alt_dropped_count = 0usize;
+    let mut verified_full_credit_alts: Vec<(String, String)> = Vec::new();
+
+    // Process `full_credit` alternatives before reduced-credit alternates so a
+    // lower-credit entry sharing the same surface key can never shadow `full_credit`.
+    let mut ordered_alts: Vec<(usize, &StagedAlternative)> =
+        sent.valid_alternatives.iter().enumerate().collect();
+    ordered_alts.sort_by_key(|(idx, alt)| {
+        let tier = match alt.verdict.as_str() {
+            "full_credit" => 0u8,
+            "target_credit_only" | "target_credit_register_missed" => 1,
+            _ => 2,
+        };
+        (tier, *idx)
+    });
+
+    for (alt_idx, alt) in ordered_alts {
         let alt_reg = map_register(&alt.register);
         let verdict = alt.verdict.as_str();
         if verdict == "meaning_ok_no_target_credit"
             && policy_kind == "required"
             && alt_reg != canon_reg
         {
+            alt_dropped_count += 1;
             continue;
-        }
-        let mut cand_surfs = Vec::new();
-        for s in [ar, at] {
-            if !cand_surfs.iter().any(|existing| existing == s) && !all_valid_surfaces.contains(s) {
-                cand_surfs.push(s.clone());
-            }
-        }
-        if cand_surfs.is_empty() {
-            continue;
-        }
-        if seen_slot_surfaces
-            .iter()
-            .any(|slot_set| cand_surfs.iter().any(|s| slot_set.contains(s)))
-        {
-            continue;
-        }
-        if allow_te_iru_expansion {
-            let prev_ag = k.checked_sub(1).map(|p| agroups[p].as_slice());
-            expand_te_iru_uncontracted_surfaces(
-                &mut cand_surfs,
-                k,
-                &canon_reads,
-                &canon_texts,
-                is_te_iru_slot_group(&agroups[k]),
-                is_standalone_inuki_slot_group(&agroups[k], prev_ag),
-                &nm_slot_blocked,
-                &nm_full_blocked,
-                &all_valid_surfaces,
-                &seen_slot_surfaces,
-            );
         }
 
+        let agroups = merge_slots(&alt.slots, &alt.japanese);
+        if agroups.is_empty() {
+            alt_dropped_count += 1;
+            continue;
+        }
+        let atext: Vec<String> = agroups.iter().map(|g| concat_texts(g)).collect();
+        let aread: Vec<String> = agroups.iter().map(|g| concat_readings(g)).collect();
         let is_alt_only = verdict != "full_credit";
-        let mut alt_probed = Vec::new();
-        let mut alt_branch = BTreeMap::new();
-        if matches!(
+
+        let mut handled_single_slot = false;
+        let mut already_accepted_by_slot = false;
+        if agroups.len() == groups.len() {
+            let diffs: Vec<usize> = (0..groups.len())
+                .filter(|&i| atext[i] != canon_texts[i] || aread[i] != canon_reads[i])
+                .collect();
+            if diffs.len() == 1 {
+                let k = diffs[0];
+                let ar = &aread[k];
+                let at = &atext[k];
+                if !ar.is_empty()
+                    && !at.is_empty()
+                    && !is_bare_particle(ar)
+                    && !is_bare_particle(at)
+                {
+                    let mut cand_surfs = Vec::new();
+                    for s in [ar, at] {
+                        if !cand_surfs.iter().any(|existing| existing == s)
+                            && !all_valid_surfaces.contains(s)
+                        {
+                            cand_surfs.push(s.clone());
+                        }
+                    }
+                    let slot_accepts_both = if !is_alt_only {
+                        slots_out[k].realizations.iter().any(|r| {
+                            !r.is_contrast_near_miss
+                                && !r.is_alternate_only
+                                && r.accepted_surfaces.iter().any(|s| s == ar)
+                        }) && slots_out[k].realizations.iter().any(|r| {
+                            !r.is_contrast_near_miss
+                                && !r.is_alternate_only
+                                && r.accepted_surfaces.iter().any(|s| s == at)
+                        })
+                    } else {
+                        seen_slot_surfaces[k].contains(ar) && seen_slot_surfaces[k].contains(at)
+                    };
+                    if cand_surfs.is_empty() && slot_accepts_both {
+                        already_accepted_by_slot = true;
+                    } else if !cand_surfs.is_empty()
+                        && !seen_slot_surfaces
+                            .iter()
+                            .any(|slot_set| cand_surfs.iter().any(|s| slot_set.contains(s)))
+                    {
+                        if allow_te_iru_expansion {
+                            let prev_ag = k.checked_sub(1).map(|p| agroups[p].as_slice());
+                            expand_te_iru_uncontracted_surfaces(
+                                &mut cand_surfs,
+                                k,
+                                &canon_reads,
+                                &canon_texts,
+                                is_te_iru_slot_group(&agroups[k]),
+                                is_standalone_inuki_slot_group(&agroups[k], prev_ag),
+                                &nm_slot_blocked,
+                                &nm_full_blocked,
+                                &all_valid_surfaces,
+                                &seen_slot_surfaces,
+                            );
+                        }
+
+                        let mut alt_probed = Vec::new();
+                        let mut alt_branch = BTreeMap::new();
+                        if matches!(
+                            verdict,
+                            "full_credit" | "target_credit_only" | "target_credit_register_missed"
+                        ) {
+                            if use_binding && binding_indices.contains(&k) {
+                                alt_branch.insert("target_credit".to_owned(), "yes".to_owned());
+                            } else if !use_binding && group_lps(&groups[k]).contains(lp_id) {
+                                alt_probed.push(LpId::from(lp_id));
+                            }
+                        } else if use_binding && binding_indices.contains(&k) {
+                            alt_branch.insert("target_credit".to_owned(), "no".to_owned());
+                        }
+
+                        let register = if is_min_politeness
+                            && verdict == "full_credit"
+                            && alt_reg != canon_reg
+                        {
+                            group_has_register[k].then_some(canon_reg)
+                        } else if group_has_register[k]
+                            || (policy_kind == "required" && alt_reg != canon_reg)
+                        {
+                            Some(alt_reg)
+                        } else {
+                            None
+                        };
+
+                        let alt_real = Realization {
+                            id: RealizationId::new(format!("{}_alt_{alt_idx}", group_ids[k])),
+                            accepted_surfaces: cand_surfs.clone(),
+                            canonical_display: ar.clone(),
+                            register,
+                            branch_constraints: alt_branch,
+                            is_alternate_only: is_alt_only,
+                            probed_lps: alt_probed,
+                            exposed_lps: Vec::new(),
+                            is_contrast_near_miss: false,
+                            contrast_failed_lps: Vec::new(),
+                            contrast_code: None,
+                        };
+                        insert_slot_ruby(
+                            &mut slot_ruby,
+                            ar,
+                            group_ruby_segments(&agroups[k]),
+                            &sent.id,
+                            true,
+                        )?;
+                        slots_out[k].realizations.push(alt_real);
+                        seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
+                        all_valid_surfaces.extend(cand_surfs);
+                        if !group_is_optional[k] && is_noun_particle_host_group(&agroups[k]) {
+                            host_partial_candidates.push((k, agroups[k][0]));
+                        }
+                        handled_single_slot = true;
+                    }
+                }
+            }
+        }
+
+        if handled_single_slot || already_accepted_by_slot {
+            alt_compiled_count += 1;
+            if verdict == "full_credit" {
+                verified_full_credit_alts.push((alt.japanese.clone(), alt.reading.clone()));
+            }
+            continue;
+        }
+
+        let mut slot_readings = Vec::with_capacity(agroups.len());
+        let mut full_ruby = Vec::new();
+        for (ag_idx, ag) in agroups.iter().enumerate() {
+            let r = &aread[ag_idx];
+            if !r.is_empty() {
+                slot_readings.push(r.clone());
+                let segs = group_ruby_segments(ag);
+                insert_slot_ruby(&mut slot_ruby, r, segs.clone(), &sent.id, true)?;
+                full_ruby.extend(segs);
+            }
+        }
+        let full_read: String = slot_readings.concat();
+        let full_text: String = atext.concat();
+        if full_read.is_empty() || full_text.is_empty() {
+            alt_dropped_count += 1;
+            continue;
+        }
+        let merged_full_ruby = merge_ruby_segments(full_ruby);
+        insert_slot_ruby(&mut slot_ruby, &full_read, merged_full_ruby, &sent.id, true)?;
+
+        let mut raw_surfs = Vec::new();
+        for candidate in [
+            full_read.as_str(),
+            full_text.as_str(),
+            alt.reading.as_str(),
+            alt.japanese.as_str(),
+        ] {
+            let cleaned = norm_no_punct(candidate);
+            if !cleaned.is_empty()
+                && !is_bare_particle(cleaned.trim())
+                && !raw_surfs.iter().any(|existing| existing == &cleaned)
+            {
+                raw_surfs.push(cleaned);
+            }
+        }
+        if allow_te_iru_expansion {
+            for (ag_idx, ag) in agroups.iter().enumerate() {
+                let prev_ag = ag_idx.checked_sub(1).map(|p| agroups[p].as_slice());
+                let is_te_iru = is_te_iru_slot_group(ag);
+                if !is_te_iru {
+                    continue;
+                }
+                let is_inuki = is_standalone_inuki_slot_group(ag, prev_ag);
+                if let Some(u_r) = uncontracted_te_iru_counterpart(&aread[ag_idx], is_inuki) {
+                    let expanded = format!(
+                        "{}{u_r}{}",
+                        aread[..ag_idx].concat(),
+                        aread[ag_idx + 1..].concat()
+                    );
+                    if !raw_surfs.contains(&expanded) {
+                        raw_surfs.push(expanded);
+                    }
+                }
+                if let Some(u_t) = uncontracted_te_iru_counterpart(&atext[ag_idx], is_inuki) {
+                    let expanded = format!(
+                        "{}{u_t}{}",
+                        atext[..ag_idx].concat(),
+                        atext[ag_idx + 1..].concat()
+                    );
+                    if !raw_surfs.contains(&expanded) {
+                        raw_surfs.push(expanded);
+                    }
+                }
+            }
+        }
+
+        let mut alt_surfs = Vec::new();
+        for surf in raw_surfs {
+            let key = compact_surface_key(&surf);
+            if key.is_empty() || is_bare_particle(&key) || nm_full_blocked.contains(&key) {
+                continue;
+            }
+            if seen_alt_surfaces.insert(key) {
+                alt_surfs.push(surf);
+            }
+        }
+        if alt_surfs.is_empty() {
+            alt_dropped_count += 1;
+            continue;
+        }
+
+        let mut alt_lps = BTreeSet::new();
+        for ag in &agroups {
+            alt_lps.extend(group_lps(ag));
+        }
+        let exposed_lps: Vec<LpId> = alt_lps
+            .iter()
+            .filter(|id| id.as_str() != lp_id)
+            .map(|id| LpId::from(id.as_str()))
+            .collect();
+        let probed_lps: Vec<LpId> = if matches!(
             verdict,
             "full_credit" | "target_credit_only" | "target_credit_register_missed"
         ) {
-            if use_binding && binding_indices.contains(&k) {
-                alt_branch.insert("target_credit".to_owned(), "yes".to_owned());
-            } else if !use_binding && group_lps(&groups[k]).contains(lp_id) {
-                alt_probed.push(LpId::from(lp_id));
-            }
-        } else if use_binding && binding_indices.contains(&k) {
-            alt_branch.insert("target_credit".to_owned(), "no".to_owned());
-        }
-
+            vec![LpId::from(lp_id)]
+        } else {
+            Vec::new()
+        };
         let register = if is_min_politeness && verdict == "full_credit" && alt_reg != canon_reg {
-            group_has_register[k].then_some(canon_reg)
-        } else if group_has_register[k] || (policy_kind == "required" && alt_reg != canon_reg) {
+            Some(canon_reg)
+        } else if policy_kind == "required" {
             Some(alt_reg)
         } else {
             None
         };
 
-        let alt_real = Realization {
-            id: RealizationId::new(format!("{}_alt_{alt_idx}", group_ids[k])),
-            accepted_surfaces: cand_surfs.clone(),
-            canonical_display: ar.clone(),
+        sentence_alternatives.push(SentenceAlternative {
+            id: RealizationId::new(format!("{}_salt_{alt_idx}", sent.id)),
+            accepted_surfaces: alt_surfs,
+            slot_readings,
+            canonical_display: full_read,
             register,
-            branch_constraints: alt_branch,
             is_alternate_only: is_alt_only,
-            probed_lps: alt_probed,
-            exposed_lps: Vec::new(),
-            is_contrast_near_miss: false,
-            contrast_failed_lps: Vec::new(),
-            contrast_code: None,
-        };
-        insert_slot_ruby(
-            &mut slot_ruby,
-            ar,
-            group_ruby_segments(&agroups[k]),
-            &sent.id,
-            true,
-        )?;
-        slots_out[k].realizations.push(alt_real);
-        seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
-        all_valid_surfaces.extend(cand_surfs);
-        if !group_is_optional[k] && is_noun_particle_host_group(&agroups[k]) {
-            host_partial_candidates.push((k, agroups[k][0]));
+            probed_lps,
+            exposed_lps,
+        });
+        alt_compiled_count += 1;
+        if verdict == "full_credit" {
+            verified_full_credit_alts.push((alt.japanese.clone(), alt.reading.clone()));
         }
     }
 
@@ -4126,8 +4394,8 @@ fn build_lattice(
         });
     }
 
-    Ok((
-        RealizationLattice {
+    Ok(BuiltLattice {
+        lattice: RealizationLattice {
             lattice_id: format!("preview:{}", sent.id),
             is_symbolic_fixture: false,
             register_policy,
@@ -4138,10 +4406,14 @@ fn build_lattice(
         },
         slot_ruby,
         slot_host_partials,
+        sentence_alternatives,
         near_miss_hints,
         near_miss_hints_clean,
         near_miss_hints_skipped,
-    ))
+        alt_compiled_count,
+        alt_dropped_count,
+        verified_full_credit_alts,
+    })
 }
 
 fn extract_inpack_dnf_bundles(
@@ -5764,5 +6036,59 @@ mod pred_boundary_tests {
             .map(|g| concat_texts(g))
             .collect();
         assert_eq!(merged_part, vec!["本を", "読みます"]);
+    }
+
+    #[test]
+    fn full_credit_alt_wins_over_preceding_meaning_only_alt() {
+        let lp: StagedLp = serde_json::from_value(serde_json::json!({
+            "id": "lp:gram.wa.topic",
+            "sentences": []
+        }))
+        .expect("staged lp");
+        let sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:nb1.priority/intro",
+            "role": "intro",
+            "japanese": "水は冷たいです。",
+            "reading": "みずはつめたいです。",
+            "prompt_en": "Water is cold.",
+            "register": { "politeness": "polite", "policy": "preferred_allow_alternate" },
+            "slots": [
+                { "slot": "SUBJ.N", "text": "水", "reading": "みず", "lps": ["lp:lex.mizu.water"] },
+                { "slot": "SUBJ.P", "text": "は", "reading": "は", "lps": ["lp:gram.wa.topic"] },
+                { "slot": "PRED", "text": "冷たいです", "reading": "つめたいです", "lps": ["lp:lex.tsumetai.cold"] }
+            ],
+            "valid_alternatives": [
+                {
+                    "japanese": "冷たいです。",
+                    "reading": "つめたいです。",
+                    "register": { "politeness": "polite" },
+                    "verdict": "meaning_ok_no_target_credit",
+                    "slots": [
+                        { "slot": "PRED", "text": "冷たいです", "reading": "つめたいです", "lps": ["lp:lex.tsumetai.cold"] }
+                    ]
+                },
+                {
+                    "japanese": "冷たいです。",
+                    "reading": "つめたいです。",
+                    "register": { "politeness": "polite" },
+                    "verdict": "full_credit",
+                    "slots": [
+                        { "slot": "PRED", "text": "冷たいです", "reading": "つめたいです", "lps": ["lp:lex.tsumetai.cold"] }
+                    ]
+                }
+            ]
+        }))
+        .expect("staged sentence");
+
+        let built = build_lattice("lp:gram.wa.topic", &lp, &sent, &[]).expect("build_lattice");
+        assert_eq!(built.sentence_alternatives.len(), 1);
+        assert!(
+            !built.sentence_alternatives[0].is_alternate_only,
+            "full_credit must win over preceding meaning_ok_no_target_credit on shared surface"
+        );
+        assert_eq!(
+            built.verified_full_credit_alts,
+            vec![("冷たいです。".to_owned(), "つめたいです。".to_owned())]
+        );
     }
 }

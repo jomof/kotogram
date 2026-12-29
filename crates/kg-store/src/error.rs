@@ -33,6 +33,10 @@ pub enum StoreError {
     #[error("redb database error: {0}")]
     Database(String),
 
+    /// `redb` aborted database repair (e.g. `open_read_only` on a snapshot copied from a live writer).
+    #[error("redb database error: {0}")]
+    DatabaseRepairAborted(String),
+
     /// Underlying `redb` transaction or table error.
     #[error("redb transaction error: {0}")]
     Transaction(String),
@@ -44,7 +48,10 @@ pub enum StoreError {
 
 impl From<redb::DatabaseError> for StoreError {
     fn from(err: redb::DatabaseError) -> Self {
-        Self::Database(err.to_string())
+        match err {
+            redb::DatabaseError::RepairAborted => Self::DatabaseRepairAborted(err.to_string()),
+            other => Self::Database(other.to_string()),
+        }
     }
 }
 

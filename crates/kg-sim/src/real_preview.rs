@@ -2004,6 +2004,8 @@ mod tests {
             support: Vec::new(),
             hint: "SYM_HINT".to_string(),
             answer: String::new(),
+            slot_host_partials: Vec::new(),
+            sentence_alternatives: Vec::new(),
             lattice: RealizationLattice {
                 lattice_id: "sym:lat_opt_order".to_string(),
                 is_symbolic_fixture: true,

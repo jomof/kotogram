@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
 use kg_grade::{
-    EvidenceKind as GradeEvidenceKind, FluencyMetrics, GradeSession, LearnerView,
-    RealizationLattice, RegisterPolicy, SessionStatus, SlotId, TurnOutcome,
+    EvidenceKind as GradeEvidenceKind, FluencyMetrics, GradeSession, HostStemPartial, LearnerView,
+    RealizationLattice, RegisterPolicy, SentenceAlternative, SessionStatus, SlotId, TurnOutcome,
 };
 use kg_input::InputEngine;
 use kg_schedule::{
@@ -80,6 +80,10 @@ pub struct PreviewItem {
     pub support: Vec<String>,
     pub hint: String,
     pub answer: String,
+    #[serde(default)]
+    pub slot_host_partials: Vec<HostStemPartial>,
+    #[serde(default)]
+    pub sentence_alternatives: Vec<SentenceAlternative>,
     pub lattice: RealizationLattice,
 }
 
@@ -715,8 +719,57 @@ fn validate_pack(pack: &PreviewPack) -> Result<()> {
             validate_non_empty_clean(&format!("{prefix}.support[{s_idx}]"), entry)?;
         }
         validate_lattice(&prefix, &item.lattice)?;
+        validate_host_partials(&prefix, &item.lattice, &item.slot_host_partials)?;
+        validate_sentence_alternatives(&prefix, &item.lattice, &item.sentence_alternatives)?;
     }
 
+    Ok(())
+}
+
+fn validate_host_partials(
+    prefix: &str,
+    lattice: &RealizationLattice,
+    partials: &[HostStemPartial],
+) -> Result<()> {
+    for (p_idx, partial) in partials.iter().enumerate() {
+        let pp = format!("{prefix}.slot_host_partials[{p_idx}]");
+        validate_non_empty_clean(&format!("{pp}.slot_id"), partial.slot_id.as_str())?;
+        validate_non_empty_clean(&format!("{pp}.host_display"), &partial.host_display)?;
+        for (s_idx, surf) in partial.host_surfaces.iter().enumerate() {
+            validate_non_empty_clean(&format!("{pp}.host_surfaces[{s_idx}]"), surf)?;
+        }
+    }
+    lattice
+        .validate_host_partials(partials)
+        .map_err(|err| anyhow::anyhow!("{prefix}.slot_host_partials invalid: {err:?}"))?;
+    Ok(())
+}
+
+fn validate_sentence_alternatives(
+    prefix: &str,
+    lattice: &RealizationLattice,
+    alts: &[SentenceAlternative],
+) -> Result<()> {
+    for (a_idx, alt) in alts.iter().enumerate() {
+        let ap = format!("{prefix}.sentence_alternatives[{a_idx}]");
+        validate_non_empty_clean(&format!("{ap}.id"), &alt.id.0)?;
+        validate_non_empty_clean(&format!("{ap}.canonical_display"), &alt.canonical_display)?;
+        for (s_idx, surf) in alt.accepted_surfaces.iter().enumerate() {
+            validate_clean_optional_empty(&format!("{ap}.accepted_surfaces[{s_idx}]"), surf)?;
+        }
+        for (r_idx, seg) in alt.slot_readings.iter().enumerate() {
+            validate_non_empty_clean(&format!("{ap}.slot_readings[{r_idx}]"), seg)?;
+        }
+        for (lp_idx, lp) in alt.probed_lps.iter().enumerate() {
+            validate_non_empty_clean(&format!("{ap}.probed_lps[{lp_idx}]"), lp.as_str())?;
+        }
+        for (lp_idx, lp) in alt.exposed_lps.iter().enumerate() {
+            validate_non_empty_clean(&format!("{ap}.exposed_lps[{lp_idx}]"), lp.as_str())?;
+        }
+    }
+    lattice
+        .validate_sentence_alternatives(alts)
+        .map_err(|err| anyhow::anyhow!("{prefix}.sentence_alternatives invalid: {err:?}"))?;
     Ok(())
 }
 
@@ -1383,9 +1436,13 @@ impl PreviewEngine {
                 else {
                     bail!("invalid preview command {action:?} outside teach stage");
                 };
-                let lattice = self.loaded.pack.items[item_idx].lattice.clone();
-                let session = GradeSession::new(lattice)
-                    .map_err(|err| anyhow::anyhow!("failed to start grade session: {err:?}"))?;
+                let item = &self.loaded.pack.items[item_idx];
+                let session = GradeSession::with_side_tables(
+                    item.lattice.clone(),
+                    item.slot_host_partials.clone(),
+                    item.sentence_alternatives.clone(),
+                )
+                .map_err(|err| anyhow::anyhow!("failed to start grade session: {err:?}"))?;
                 self.stage = Stage::Practice(Box::new(AttemptState {
                     attempt_seq,
                     item_idx,
@@ -1472,9 +1529,13 @@ impl PreviewEngine {
     fn open_practice_stage(&mut self, item_idx: usize, mode: DealMode) -> Result<()> {
         let attempt_seq = self.next_attempt_seq;
         self.next_attempt_seq += 1;
-        let lattice = self.loaded.pack.items[item_idx].lattice.clone();
-        let session = GradeSession::new(lattice)
-            .map_err(|err| anyhow::anyhow!("failed to start grade session: {err:?}"))?;
+        let item = &self.loaded.pack.items[item_idx];
+        let session = GradeSession::with_side_tables(
+            item.lattice.clone(),
+            item.slot_host_partials.clone(),
+            item.sentence_alternatives.clone(),
+        )
+        .map_err(|err| anyhow::anyhow!("failed to start grade session: {err:?}"))?;
         self.stage = Stage::Practice(Box::new(AttemptState {
             attempt_seq,
             item_idx,
@@ -3705,5 +3766,35 @@ mod tests {
                 "Answer: ",
             ]
         );
+    }
+
+    #[test]
+    fn preview_accepts_and_validates_side_tables() {
+        let mut pack = synthetic_pack_json();
+        pack["items"][0]["sentence_alternatives"] = json!([
+            {
+                "id": "sym_01_salt_0",
+                "accepted_surfaces": ["ぱぴをぽぱ"],
+                "slot_readings": ["ぱぴをぽぱ"],
+                "canonical_display": "ぱぴをぽぱ",
+                "register": "polite",
+                "is_alternate_only": false,
+                "probed_lps": ["lp:sym.reg"],
+                "exposed_lps": []
+            }
+        ]);
+        let loaded = load_synthetic(&pack);
+        let mut engine = PreviewEngine::open(loaded, None).unwrap();
+        let clock = TestClock::new(1_700_000_000_000, 1_000);
+        let script = "\npapiwopopa\n:quit\n";
+        let mut input = Cursor::new(script.as_bytes());
+        let mut out = Vec::new();
+        engine.run_loop(&clock, &mut input, &mut out).unwrap();
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(rendered.contains("SYM_COMPLETE"), "{rendered}");
+
+        let mut bad_pack = pack;
+        bad_pack["items"][0]["sentence_alternatives"][0]["canonical_display"] = json!("");
+        assert!(parse_and_validate_pack_bytes(&serde_json::to_vec(&bad_pack).unwrap()).is_err());
     }
 }

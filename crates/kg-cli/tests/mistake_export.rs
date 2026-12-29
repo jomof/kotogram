@@ -8,7 +8,7 @@ use kg_rpc::{
     load_preview_pack, AuthContext, CoreSessionEngine, FixedClock, RpcDispatcher,
     METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT, METHOD_SESSION_NEXT,
 };
-use kg_store::{EventStore, LearnerEventPayload, RedbEventStore};
+use kg_store::{EventStore, LearnerEventPayload, RedbEventStore, StoreError};
 use serde_json::{json, Value};
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -873,4 +873,179 @@ fn redb_read_only_helpers_and_profile_reset_replay_work_cleanly() {
     assert_eq!(out["cluster_count"], 1);
     assert_eq!(out["clusters"][0]["normalized_input"], "まちがいZ");
     assert_eq!(out["clusters"][0]["count"], 1);
+}
+
+#[test]
+fn export_mistakes_accepts_compiled_sentence_alternatives_without_unmatched_export() {
+    let tmp = TempDir::new().unwrap();
+    let mut pack = synthetic_pack_json();
+    pack["items"][0]["sentence_alternatives"] = json!([
+        {
+            "id": "item_01_salt_0",
+            "accepted_surfaces": ["ぽぱ", "ぱぴをぽぱ"],
+            "slot_readings": ["ぽぱ"],
+            "canonical_display": "ぽぱ",
+            "register": "polite",
+            "is_alternate_only": false,
+            "probed_lps": ["lp:sym.target_01"],
+            "exposed_lps": []
+        }
+    ]);
+    let pack_path = tmp.path().join("pack.json");
+    fs::write(&pack_path, serde_json::to_vec_pretty(&pack).unwrap()).unwrap();
+
+    let db_path = tmp.path().join("salt_replay.redb");
+    {
+        let store = RedbEventStore::open(&db_path).unwrap();
+        commit_session_script(
+            &store,
+            "prof-alt",
+            "sess-alt",
+            Uuid::new_v4(),
+            1_766_959_500_000,
+            vec![
+                LearnerEventPayload::PromptAssigned {
+                    session_id: "sess-alt".to_owned(),
+                    prompt_id: "item_01".to_owned(),
+                    target_lp_ids: vec!["lp:sym.target_01".to_owned()],
+                    is_symbolic_fixture: true,
+                },
+                LearnerEventPayload::AttemptSubmitted {
+                    session_id: "sess-alt".to_owned(),
+                    prompt_id: "item_01".to_owned(),
+                    completed: true,
+                    display_mask: journal_input("ぱぴをぽぱ。"),
+                    evidence: vec![],
+                },
+            ],
+        );
+        commit_session_script(
+            &store,
+            "prof-alt",
+            "sess-alt-2",
+            Uuid::new_v4(),
+            1_766_959_501_000,
+            vec![
+                LearnerEventPayload::PromptAssigned {
+                    session_id: "sess-alt-2".to_owned(),
+                    prompt_id: "item_01".to_owned(),
+                    target_lp_ids: vec!["lp:sym.target_01".to_owned()],
+                    is_symbolic_fixture: true,
+                },
+                LearnerEventPayload::AttemptSubmitted {
+                    session_id: "sess-alt-2".to_owned(),
+                    prompt_id: "item_01".to_owned(),
+                    completed: false,
+                    display_mask: journal_input("ほんとうのまちがい。"),
+                    evidence: vec![],
+                },
+            ],
+        );
+    }
+
+    let out = run_export_json(&[
+        "--db",
+        db_path.to_str().unwrap(),
+        "--pack",
+        pack_path.to_str().unwrap(),
+    ]);
+    assert_eq!(out["cluster_count"], 1, "{out}");
+    assert_eq!(out["clusters"][0]["normalized_input"], "ほんとうのまちがい");
+    assert_eq!(
+        out["clusters"][0]["reject_reason"],
+        "REJECT_UNMATCHED_TOKEN"
+    );
+}
+
+#[test]
+fn export_mistakes_recovers_dirty_live_db_copy_without_mutating_source() {
+    let tmp = TempDir::new().unwrap();
+    let pack_path = tmp.path().join("pack.json");
+    fs::write(
+        &pack_path,
+        serde_json::to_vec_pretty(&synthetic_pack_json()).unwrap(),
+    )
+    .unwrap();
+
+    let live_db = tmp.path().join("live_writer.redb");
+    let dirty_snapshot = tmp.path().join("dirty_snapshot.redb");
+
+    // Keep `live_store` open while copying & exporting so the redb header stays dirty
+    // (`recovery_required == true`), reproducing a live sidecar snapshot (#983).
+    let live_store = RedbEventStore::open(&live_db).unwrap();
+    commit_session_script(
+        &live_store,
+        "prof-live",
+        "sess-live",
+        Uuid::new_v4(),
+        1_766_959_600_000,
+        vec![
+            LearnerEventPayload::PromptAssigned {
+                session_id: "sess-live".to_owned(),
+                prompt_id: "item_02".to_owned(),
+                target_lp_ids: vec!["lp:sym.target_02".to_owned()],
+                is_symbolic_fixture: true,
+            },
+            LearnerEventPayload::AttemptSubmitted {
+                session_id: "sess-live".to_owned(),
+                prompt_id: "item_02".to_owned(),
+                completed: false,
+                display_mask: journal_input("らいぶまちがい。"),
+                evidence: vec![],
+            },
+        ],
+    );
+    fs::copy(&live_db, &dirty_snapshot).unwrap();
+    let live_bytes_before = fs::read(&live_db).unwrap();
+
+    // 1. Exporting directly against the still-open live DB succeeds without touching `live_db`.
+    let out_live = run_export_json(&[
+        "--db",
+        live_db.to_str().unwrap(),
+        "--pack",
+        pack_path.to_str().unwrap(),
+    ]);
+    assert_eq!(out_live["cluster_count"], 1, "{out_live}");
+    assert_eq!(
+        out_live["clusters"][0]["normalized_input"],
+        "らいぶまちがい"
+    );
+    assert_eq!(
+        fs::read(&live_db).unwrap(),
+        live_bytes_before,
+        "live_db must remain byte-identical"
+    );
+    drop(live_store);
+
+    // 2. Confirm the copied dirty snapshot fails `open_read_only` with `DatabaseRepairAborted`,
+    //    lock it 0o444, and verify `export-mistakes` repairs only its disposable temp copy.
+    assert!(matches!(
+        RedbEventStore::open_read_only(&dirty_snapshot),
+        Err(StoreError::DatabaseRepairAborted(_))
+    ));
+    let dirty_bytes_before = fs::read(&dirty_snapshot).unwrap();
+    fs::set_permissions(&dirty_snapshot, fs::Permissions::from_mode(0o444)).unwrap();
+
+    let out_snap = run_export_json(&[
+        "--db",
+        dirty_snapshot.to_str().unwrap(),
+        "--pack",
+        pack_path.to_str().unwrap(),
+    ]);
+    assert_eq!(out_snap["cluster_count"], 1, "{out_snap}");
+    assert_eq!(
+        out_snap["clusters"][0]["normalized_input"],
+        "らいぶまちがい"
+    );
+    assert_eq!(
+        fs::read(&dirty_snapshot).unwrap(),
+        dirty_bytes_before,
+        "dirty_snapshot must remain byte-identical"
+    );
+    let perms = fs::metadata(&dirty_snapshot).unwrap().permissions();
+    assert!(
+        perms.readonly(),
+        "dirty_snapshot permissions must stay 0o444"
+    );
+    fs::set_permissions(&dirty_snapshot, fs::Permissions::from_mode(0o644)).unwrap();
 }
