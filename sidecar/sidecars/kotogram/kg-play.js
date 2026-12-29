@@ -2359,6 +2359,7 @@ export class KgPlay extends HTMLElement {
     this.#hints = [];
     this.#hintRubies = [];
     this.#results = [];
+    this.#sofarWords = null;
     this.#feedbackCode = 'disconnected';
     this.#feedbackTextOverride = '';
     this.#typed = '';
@@ -2748,6 +2749,7 @@ export class KgPlay extends HTMLElement {
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
     this.#results = [];
+    this.#sofarWords = null;
     this.#newlyPlacedIndex = -1;
     this.#newlyPlacedText = '';
     this.#typed = typeof result.typed === 'string' ? result.typed : '';
@@ -2949,6 +2951,7 @@ export class KgPlay extends HTMLElement {
         this.#feedbackCode = 'no_content';
         this.#feedbackTextOverride = '';
         this.#results = [];
+        this.#sofarWords = null;
         this.#render();
         if (focusInput) this.#n.next.focus();
         this.#emitReadyOnce();
@@ -3689,6 +3692,7 @@ export class KgPlay extends HTMLElement {
     this.#placedRuby = [];
     this.#collapsedPartial = '';
     this.#results = [];
+    this.#sofarWords = null;
     this.#canChallenge = false;
     this.#feedbackCode = feedbackCode;
     this.#feedbackTextOverride = '';
@@ -3843,7 +3847,7 @@ export class KgPlay extends HTMLElement {
           if (active) {
             this.#applyNewPrompt(result, active, 'conflict');
           } else {
-            if (await this.#recoverClosedTurn(gen)) return;
+            if (!wasComplete && (await this.#recoverClosedTurn(gen))) return;
             if (gen !== this.#connectionGen) return;
             // Unsent text waits for the learner to copy it; with none, nothing is left to read here.
             moveOn = !wasComplete && !preservedBuffer.trim();

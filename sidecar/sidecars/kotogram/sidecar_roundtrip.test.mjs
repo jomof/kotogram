@@ -58,6 +58,9 @@ const FORBIDDEN_PRE_CLOSE_KEYS = new Set([
   'expected_token',
   'expected_tokens',
   'lattice_id',
+  'answer_glosses',
+  'tried_attempts',
+  'attempt_diffs',
 ]);
 
 const ITEM1_PRE_CLOSE_CANARIES = [

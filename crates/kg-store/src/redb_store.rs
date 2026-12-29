@@ -4,7 +4,10 @@ use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
 use redb::backends::InMemoryBackend;
-use redb::{ConcurrencyMode, Database, ReadableDatabase, ReadableTable, TableDefinition};
+use redb::{
+    ConcurrencyMode, Database, ReadOnlyDatabase, ReadTransaction, ReadableDatabase, ReadableTable,
+    TableDefinition, WriteTransaction,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -67,9 +70,32 @@ struct IdempotencyEntry {
     response_json: serde_json::Value,
 }
 
+enum StoreDb {
+    ReadWrite(Database),
+    ReadOnly(ReadOnlyDatabase),
+}
+
+impl StoreDb {
+    fn begin_read(&self) -> Result<ReadTransaction, StoreError> {
+        match self {
+            Self::ReadWrite(db) => Ok(db.begin_read()?),
+            Self::ReadOnly(db) => Ok(db.begin_read()?),
+        }
+    }
+
+    fn begin_write(&self) -> Result<WriteTransaction, StoreError> {
+        match self {
+            Self::ReadWrite(db) => Ok(db.begin_write()?),
+            Self::ReadOnly(_) => Err(StoreError::Transaction(
+                "cannot begin write transaction on a read-only store".to_owned(),
+            )),
+        }
+    }
+}
+
 /// Pure-Rust `redb` implementation of [`EventStore`].
 pub struct RedbEventStore {
-    db: Database,
+    db: StoreDb,
     config: StoreConfig,
 }
 
@@ -99,19 +125,31 @@ impl RedbEventStore {
         let mut builder = Database::builder();
         builder.set_concurrency_mode(config.concurrency_mode);
         let db = builder.create(path)?;
-        let store = Self { db, config };
+        let store = Self {
+            db: StoreDb::ReadWrite(db),
+            config,
+        };
         store.init_tables()?;
         Ok(store)
     }
 
-    /// Open an existing file-backed `redb` learner database read-only outside any Git repository
-    /// without creating missing files or running write transactions.
+    /// Open an existing file-backed `redb` learner database read-only via [`ReadOnlyDatabase`]
+    /// outside any Git repository, without creating missing files, requiring write permissions,
+    /// or running write/repair transactions.
+    ///
+    /// Uses `StoreConfig::default().concurrency_mode` (`MultiWriter`) so it aligns with live
+    /// Kotogram stores; callers scanning potentially active files (such as `kg corpus
+    /// export-mistakes`) may still copy to a temporary file first to avoid reading a file
+    /// mid-copy, and any write operation on the returned handle fails with
+    /// [`StoreError::Transaction`].
     pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self, StoreError> {
         let path = path.as_ref();
         ensure_outside_git_repo(path)?;
-        let db = Database::open(path)?;
+        let mut builder = Database::builder();
+        builder.set_concurrency_mode(StoreConfig::default().concurrency_mode);
+        let db = builder.open_read_only(path)?;
         Ok(Self {
-            db,
+            db: StoreDb::ReadOnly(db),
             config: StoreConfig::default(),
         })
     }
@@ -124,7 +162,10 @@ impl RedbEventStore {
     /// Create an ephemeral in-memory `redb` store with custom configuration.
     pub fn in_memory_with_config(config: StoreConfig) -> Result<Self, StoreError> {
         let db = Database::builder().create_with_backend(InMemoryBackend::new())?;
-        let store = Self { db, config };
+        let store = Self {
+            db: StoreDb::ReadWrite(db),
+            config,
+        };
         store.init_tables()?;
         Ok(store)
     }
@@ -835,4 +876,93 @@ pub fn ensure_outside_git_repo(path: &Path) -> Result<(), StoreError> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use tempfile::TempDir;
+
+    use super::*;
+    use crate::model::{LearnerEventPayload, request_fingerprint};
+
+    #[test]
+    fn open_read_only_uses_read_only_backend_and_rejects_writes() {
+        let tmp = TempDir::new().unwrap();
+        let db_path = tmp.path().join("readonly.redb");
+
+        {
+            let rw = RedbEventStore::open(&db_path).unwrap();
+            let req = Uuid::new_v4();
+            let params = serde_json::json!({"session_id": "s1"});
+            rw.commit_command(CommitInput {
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                request_id: req,
+                method: "session.start".to_owned(),
+                request_hash: request_fingerprint("session.start", &params),
+                expected_session_rev: 0,
+                server_timestamp_ms: 1_700_000_000_000,
+                content_edition: "dev-preview:test".to_owned(),
+                events: vec![LearnerEventPayload::SessionStarted {
+                    session_id: "s1".to_owned(),
+                    content_edition: "dev-preview:test".to_owned(),
+                }],
+                response_json: serde_json::json!({"ok": true}),
+            })
+            .unwrap();
+        }
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        }
+
+        let ro = RedbEventStore::open_read_only(&db_path).unwrap();
+        assert_eq!(ro.list_profiles().unwrap(), vec!["p1"]);
+        assert_eq!(ro.read_events("p1", 0).unwrap().len(), 1);
+
+        let write_err = ro
+            .commit_command(CommitInput {
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                request_id: Uuid::new_v4(),
+                method: "session.start".to_owned(),
+                request_hash: request_fingerprint("session.start", &serde_json::json!({})),
+                expected_session_rev: 1,
+                server_timestamp_ms: 1_700_000_001_000,
+                content_edition: "dev-preview:test".to_owned(),
+                events: vec![LearnerEventPayload::SessionStarted {
+                    session_id: "s1".to_owned(),
+                    content_edition: "dev-preview:test".to_owned(),
+                }],
+                response_json: serde_json::json!({}),
+            })
+            .unwrap_err();
+        assert!(matches!(write_err, StoreError::Transaction(_)));
+        assert!(matches!(
+            ro.save_checkpoint("p1"),
+            Err(StoreError::Transaction(_))
+        ));
+        assert!(matches!(
+            ro.delete_profile("p1"),
+            Err(StoreError::Transaction(_))
+        ));
+        assert!(matches!(
+            ro.clear_checkpoint("p1"),
+            Err(StoreError::Transaction(_))
+        ));
+        assert!(matches!(
+            ro.rebuild_derived_tables_from_logs(),
+            Err(StoreError::Transaction(_))
+        ));
+        assert_eq!(ro.read_events("p1", 0).unwrap().len(), 1);
+
+        drop(ro);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+    }
 }
