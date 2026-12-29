@@ -427,8 +427,7 @@ impl CoreRpcSimBackend {
                     }
                 }
             }
-            // Ensure every non-held-back LP still has an approved sentence (drop any held-back
-            // mark whose surface collided with an initial item, or promote if needed).
+            // Promote the approved initial non-held-back items into the initial live corpus snapshot.
             if !promoted_sentence_ids.is_empty() {
                 service
                     .promote_staged()
@@ -539,8 +538,9 @@ impl CoreRpcSimBackend {
                 }
             }
         }
-        let head_of_line_ok =
-            self.tail_tracker.max_consecutive_non_tail <= self.config.max_tail_peer_lag;
+        let head_of_line_ok = self.tail_tracker.max_consecutive_non_tail
+            <= self.config.max_tail_peer_lag
+            && starved_past_lag == 0;
         let tail_starvation_ok = if require_all_admitted {
             unadmitted == 0 && head_of_line_ok
         } else {
@@ -2651,7 +2651,9 @@ pub fn run_stdio_roundtrip_check(kg_bin: &Path, pack_path: &Path) -> Result<Core
     }
 
     Ok(CoreRpcStdioReport {
-        passed: sentence_turns_completed >= 1 && resume_verified,
+        passed: sentence_turns_completed >= 1
+            && (loaded.pack.vocab_items.is_empty() || vocab_turns_completed >= 1)
+            && resume_verified,
         sentence_turns_completed,
         vocab_turns_completed,
         resume_verified,
@@ -3406,5 +3408,75 @@ mod tests {
             vocab_reading_from_view(&sym_view).as_deref(),
             Some("sym_word_a")
         );
+    }
+
+    #[test]
+    fn tail_metrics_requires_zero_starved_past_lag_even_when_consecutive_non_tail_is_bounded() {
+        let pack_bytes = serde_json::to_vec(&json!({
+            "schema": kg_cli::kg_rpc::PREVIEW_PACK_SCHEMA,
+            "author": "symbolic_fixture",
+            "rubric_points": 0,
+            "labels": {
+                "preview": "P", "teach": "T", "example": "E", "practice": "Pr",
+                "so_far": "S", "more_needed": "M", "placed": "Pl", "not_placed": "Np",
+                "duplicate": "D", "bind": "B", "register_mismatch": "R", "order": "O",
+                "complete": "C", "hint": "H", "answer": "A", "challenge": "Ch",
+                "actions": "Ac", "continue": "Co", "stop": "St", "again": "Ag",
+                "saved": "Sa", "review": "Re"
+            },
+            "items": [{
+                "id": "st:tail.a/intro",
+                "target_lp": "lp:tail.a",
+                "role": "intro",
+                "band": "N1",
+                "is_tail": true,
+                "explanation": "E",
+                "example": "EX",
+                "prompt": "P",
+                "support": [],
+                "hint": "H",
+                "answer": "ぱぴ。",
+                "lattice": {
+                    "lattice_id": "lat:tail_a",
+                    "is_symbolic_fixture": true,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": ["ぱぴ"],
+                            "canonical_display": "ぱぴ",
+                            "probed_lps": ["lp:tail.a"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }]
+        }))
+        .unwrap();
+        let loaded = kg_cli::kg_rpc::parse_preview_pack_bytes(&pack_bytes).unwrap();
+        let mut cfg = CoreRpcSimConfig::privileged(
+            1,
+            SimMode::FrozenOffline,
+            kg_cli::kg_contracts::StudyActivityMode::SentenceProduction,
+        );
+        cfg.max_tail_peer_lag = 2;
+        let store = RedbEventStore::in_memory().unwrap();
+        let mut backend = CoreRpcSimBackend::from_loaded_pack(loaded, store, cfg).unwrap();
+        backend.tail_tracker.max_consecutive_non_tail = 1;
+        backend
+            .tail_tracker
+            .utility_peers_while_waited
+            .insert(LpId("lp:tail.a".to_owned()), 3);
+
+        let metrics = backend.tail_metrics(false);
+        assert_eq!(metrics.tail_starved_past_lag_count, 1);
+        assert!(!metrics.tail_starvation_ok);
     }
 }

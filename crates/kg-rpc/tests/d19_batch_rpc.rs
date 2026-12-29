@@ -10,10 +10,11 @@ use kg_contracts::StudyActivityMode;
 use kg_rpc::{
     AuthContext, Clock, CoreSessionEngine, ERR_INVALID_PARAMS, ERR_SESSION_REV_CONFLICT,
     FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, LiveCorpusOutcome,
-    LiveCorpusRequest, LiveCorpusSelector, METHOD_ADMIN_SRS_INSPECTOR, METHOD_PLACEMENT_START,
-    METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH,
-    METHOD_SESSION_NEXT, METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME,
-    METHOD_SESSION_SET_MODE, PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
+    LiveCorpusRequest, LiveCorpusSelector, METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_SUBMIT,
+    METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_NEXT,
+    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
 };
 use kg_schedule::{HybridOverflowConfig, SelectorConfig};
 use kg_store::RedbEventStore;
@@ -2869,4 +2870,602 @@ fn batch_vocab_standalone_persists_tail_cursor_across_cold_restart() {
     .result
     .unwrap();
     assert_eq!(b3["cards"][0]["prompt_id"], "voc:d19.nt3");
+}
+
+#[test]
+fn vocab_graded_increments_turns_since_dismiss_across_cold_restart() {
+    let bytes = build_d19_pack(7, true);
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("vocab_dismiss.redb");
+    let auth = AuthContext::new("vocab-dismiss-user");
+    let mut ts = 1_700_000_000_000i64;
+    let mut rev = 0u64;
+    let mut id = 1u64;
+
+    let answer_for_prompt = |prompt: &str| -> &'static str {
+        match prompt {
+            "Prompt 1" => "kaku_a",
+            "Prompt 2" => "kaku_i",
+            "Prompt 3" => "kaku_u",
+            "Prompt 4" => "kaku_e",
+            "Prompt 5" => "kaku_o",
+            "Prompt 6" => "kaku_ka",
+            "Prompt 7" => "kaku_ki",
+            other => panic!("unexpected sentence prompt {other}"),
+        }
+    };
+
+    // Complete 6 fast sentence turns in SentenceProduction to trigger `placement_offer == true`.
+    {
+        let clock = SharedClock(Arc::new(AtomicI64::new(ts)));
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(romaji_converter);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            clock.clone(),
+        )
+        .with_admin_inspector(true);
+
+        rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "activity_mode": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+
+        for _ in 0..6 {
+            let next = rpc(
+                &d,
+                &auth,
+                id,
+                METHOD_SESSION_NEXT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            id += 1;
+            rev += 1;
+            let p = next["prompt"]["prompt"].as_str().unwrap().to_owned();
+            if next["deal_mode"] == "teach" {
+                rpc(
+                    &d,
+                    &auth,
+                    id,
+                    METHOD_ATTEMPT_SUBMIT,
+                    json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+                )
+                .result
+                .unwrap();
+                id += 1;
+                rev += 1;
+            }
+            ts += 5_000;
+            clock.0.store(ts, Ordering::SeqCst);
+            rpc(
+                &d,
+                &auth,
+                id,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": answer_for_prompt(&p)
+                }),
+            )
+            .result
+            .unwrap();
+            id += 1;
+            rev += 1;
+            ts += 10_000;
+            clock.0.store(ts, Ordering::SeqCst);
+        }
+
+        let dis = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_PLACEMENT_DISMISS_OFFER,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        assert_eq!(dis["pacing"]["placement_offer"], false);
+
+        let insp_dis = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        assert_eq!(insp_dis["placement"]["dismiss_count"], 1);
+        assert_eq!(insp_dis["placement"]["turns_since_dismiss"], 0);
+
+        // Switch to vocab_standalone and complete 1 vocab turn (emits ACTION_VOCAB_GRADED).
+        rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "activity_mode": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+
+        let vn = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        let v_ans = if vn["prompt"]["cue_code"] == "to stand up" {
+            "たつ"
+        } else {
+            "みず"
+        };
+        ts += 5_000;
+        clock.0.store(ts, Ordering::SeqCst);
+        let vg = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": v_ans
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(vg["completed"], true);
+
+        let insp = rpc(
+            &d,
+            &auth,
+            id + 1,
+            METHOD_ADMIN_SRS_INSPECTOR,
+            json!({ "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(insp["placement"]["turns_since_dismiss"], 1);
+    }
+
+    // Cold restart: reopen RedbEventStore and confirm turns_since_dismiss == 1 persists.
+    let engine_reopen = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_input_converter(romaji_converter);
+    let d_reopen = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        engine_reopen,
+        FixedClock::new(ts + 5_000),
+    )
+    .with_admin_inspector(true);
+    let insp_reopen = rpc(
+        &d_reopen,
+        &auth,
+        1,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_reopen["placement"]["turns_since_dismiss"], 1);
+}
+
+#[test]
+fn mixed_interleaved_vocab_cooldown_refresh_rotates_distinct_lps() {
+    let mut item = serde_json::from_value::<Value>(json!(
+        serde_json::from_slice::<Value>(&build_d19_pack(1, true)).unwrap()["items"][0]
+    ))
+    .unwrap();
+    item["prereq_lps"] = json!(["lp:missing.prereq"]);
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": serde_json::from_slice::<Value>(&build_d19_pack(1, true)).unwrap()["labels"],
+        "items": [item],
+        "vocab_items": [
+            {
+                "vocab_item_id": "voc:rot.alpha",
+                "lp_id": "lp:rot.alpha",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "Alpha",
+                "accepted_surfaces": ["あぱ"],
+                "canonical_display": "あぱ",
+                "accepted_readings": ["あぱ"],
+                "hint_cues": ["Alpha hint"],
+                "confusables": [],
+                "is_holdout": false,
+                "is_root": true
+            },
+            {
+                "vocab_item_id": "voc:rot.beta",
+                "lp_id": "lp:rot.beta",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "Beta",
+                "accepted_surfaces": ["べた"],
+                "canonical_display": "べた",
+                "accepted_readings": ["べた"],
+                "hint_cues": ["Beta hint"],
+                "confusables": [],
+                "is_holdout": false,
+                "is_root": true
+            }
+        ]
+    });
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap();
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("rot.redb")).unwrap(),
+        engine,
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("rot-user");
+
+    let mut rev = 0u64;
+    let mut id = 1u64;
+    rpc(
+        &d,
+        &auth,
+        id,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "activity_mode": "mixed_interleaved"
+        }),
+    )
+    .result
+    .unwrap();
+    id += 1;
+    rev += 1;
+
+    // Turns 1 & 2 introduce the 2 root vocab items into same-day cooldown.
+    let mut introduced = Vec::new();
+    for _ in 0..2 {
+        let n = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        let tok = n["prompt"]["cue_code"].as_str().unwrap().to_owned();
+        let ans = if tok == "Alpha" { "あぱ" } else { "べた" };
+        introduced.push(tok);
+        rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": ans
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+    assert_eq!(introduced.len(), 2);
+
+    // Turns 3 & 4 hit MixedInterleaved EarlyConsolidation CooldownRefresh and must rotate distinct LPs.
+    let mut refresh_tokens = Vec::new();
+    for _ in 0..2 {
+        let n = rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+        assert_eq!(n["pacing"]["early_consolidation"], true);
+        let tok = n["prompt"]["cue_code"].as_str().unwrap().to_owned();
+        let ans = if tok == "Alpha" { "あぱ" } else { "べた" };
+        refresh_tokens.push(tok);
+        rpc(
+            &d,
+            &auth,
+            id,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": ans
+            }),
+        )
+        .result
+        .unwrap();
+        id += 1;
+        rev += 1;
+    }
+    assert_ne!(
+        refresh_tokens[0], refresh_tokens[1],
+        "MixedInterleaved CooldownRefresh must rotate distinct LPs: {refresh_tokens:?}"
+    );
+}
+
+#[test]
+fn prefetch_batch_carries_near_miss_hints_ruby_and_evolves_teach_example_with_prov_snap() {
+    let make_item = |id: &str,
+                     target_lp: &str,
+                     role: &str,
+                     support_lps: Vec<&str>,
+                     answer: &str,
+                     surface: &str,
+                     example_en: &str| {
+        json!({
+            "id": id,
+            "target_lp": target_lp,
+            "role": role,
+            "explanation": format!("Explanation for {target_lp}"),
+            "example": format!("{answer} ({surface}) \"{example_en}\""),
+            "self_teach_example": {
+                "example": format!("{answer} ({surface}) \"{example_en}\""),
+                "target_surface": surface,
+                "target_ruby": [{ "text": surface }],
+                "example_reading": surface,
+                "example_en": example_en
+            },
+            "prompt": format!("Prompt {id}"),
+            "support": [],
+            "support_lps": support_lps,
+            "hint": "Hint",
+            "answer": answer,
+            "answer_ruby": [{ "text": answer }],
+            "near_miss_hints": {
+                "s0": {
+                    "ざじ": "Use 食べる here."
+                }
+            },
+            "near_miss_hints_ruby": {
+                "s0": {
+                    "ざじ": [
+                        { "text": "Use " },
+                        { "text": "食", "reading": "た" },
+                        { "text": "べる here." }
+                    ]
+                }
+            },
+            "lattice": {
+                "lattice_id": format!("preview:{id}"),
+                "is_symbolic_fixture": true,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [{
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_ok",
+                            "accepted_surfaces": [surface],
+                            "canonical_display": surface,
+                            "probed_lps": [target_lp]
+                        },
+                        {
+                            "id": "r_nm",
+                            "accepted_surfaces": ["ざじ"],
+                            "canonical_display": "ざじ",
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": [target_lp],
+                            "contrast_code": "contrast_near_miss"
+                        }
+                    ]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        })
+    };
+
+    // Card 0 teaches `lp:sup.known`. Once provisional state advances in `prefetch_batch`,
+    // Card 1 (`lp:gram.target`) sees `lp:sup.known` in `prov_snap` and picks `sib_known`
+    // ("まみ。") instead of `intro` ("ぽぱ。").
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": serde_json::from_slice::<Value>(&build_d19_pack(1, false)).unwrap()["labels"],
+        "items": [
+            make_item(
+                "st:sup.known/intro",
+                "lp:sup.known",
+                "intro",
+                vec![],
+                "ぱぴ。",
+                "ぱぴ",
+                "Known support"
+            ),
+            make_item(
+                "st:gram.target/quizzed",
+                "lp:gram.target",
+                "probe",
+                vec![],
+                "ぷぺ。",
+                "ぷぺ",
+                "Quizzed answer"
+            ),
+            make_item(
+                "st:gram.target/intro",
+                "lp:gram.target",
+                "intro",
+                vec!["lp:sup.unknown"],
+                "ぽぱ。",
+                "ぽぱ",
+                "Intro unknown support"
+            ),
+            make_item(
+                "st:gram.target/sib_known",
+                "lp:gram.target",
+                "delayed_1",
+                vec!["lp:sup.known"],
+                "まみ。",
+                "まみ",
+                "Sibling known support"
+            ),
+            make_item(
+                "st:sup.unknown/intro",
+                "lp:sup.unknown",
+                "intro",
+                vec![],
+                "むめ。",
+                "むめ",
+                "Unknown support"
+            )
+        ]
+    });
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("prefetch_teach_nm.redb");
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("pf-teach-nm");
+
+    let pf = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "count": 2
+        }),
+    )
+    .result
+    .unwrap();
+    let batch_id = pf["batch_id"].as_str().unwrap().to_owned();
+    let cards = pf["cards"].as_array().unwrap();
+    assert_eq!(cards.len(), 2);
+    assert_eq!(cards[0]["prompt_id"], "st:sup.known/intro");
+    assert_eq!(cards[1]["prompt_id"], "st:gram.target/quizzed");
+    assert_eq!(cards[1]["deal_mode"], "teach");
+    assert_eq!(cards[1]["teaching"]["example_ja"], "まみ。");
+    assert_eq!(
+        cards[1]["near_miss_hints_ruby"]["s0"]["ざじ"],
+        json!([
+            { "text": "Use " },
+            { "text": "食", "reading": "た" },
+            { "text": "べる here." }
+        ])
+    );
+    let expected_teaching = cards[1]["teaching"].clone();
+
+    // Flush completion of Card 0 and near-miss submission on Card 1 (leaving Card 1 active).
+    let flush = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "actions": [
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": batch_id,
+                    "card_idx": 0,
+                    "prompt_id": "st:sup.known/intro",
+                    "method": "attempt.submit",
+                    "input": "ぱぴ"
+                },
+                {
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": batch_id,
+                    "card_idx": 1,
+                    "prompt_id": "st:gram.target/quizzed",
+                    "method": "attempt.submit",
+                    "input": "ざじ"
+                }
+            ]
+        }),
+    )
+    .result
+    .unwrap();
+    let r1 = &flush["action_results"][1]["view"];
+    assert_eq!(r1["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+    assert_eq!(r1["near_miss_hint"], "Use 食べる here.");
+    assert_eq!(
+        r1["near_miss_hint_ruby"],
+        cards[1]["near_miss_hints_ruby"]["s0"]["ざじ"]
+    );
+    assert_eq!(r1["teaching"], expected_teaching);
+
+    // Resume after flush preserves the exact runtime-selected teaching card.
+    let resumed = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resumed["active_prompt"]["teaching"], expected_teaching);
 }

@@ -419,6 +419,36 @@ impl TeachExampleParts {
     }
 }
 
+/// Compact self-teach example carried by a sentence item so runtime selection can surface any
+/// sibling's example without duplicating `example_ja` (`answer`) or `example_ruby` (`answer_ruby`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SelfTeachExample {
+    pub example: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_surface: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub target_ruby: Vec<RubySegment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example_reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example_en: Option<String>,
+}
+
+impl SelfTeachExample {
+    fn values(&self) -> impl Iterator<Item = &String> {
+        [
+            &self.target_surface,
+            &self.target_reading,
+            &self.example_reading,
+            &self.example_en,
+        ]
+        .into_iter()
+        .flatten()
+    }
+}
+
 /// Single authored lesson/practice item inside a `kotogram-dev-preview/v1` pack.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PreviewPackItem {
@@ -430,6 +460,8 @@ pub struct PreviewPackItem {
     pub example: String,
     #[serde(flatten)]
     pub example_parts: TeachExampleParts,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_teach_example: Option<SelfTeachExample>,
     pub prompt: String,
     pub support: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -454,6 +486,8 @@ pub struct PreviewPackItem {
     pub sentence_alternatives: Vec<SentenceAlternative>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -554,6 +588,13 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         }
         validate_ruby_segments(&item.example_parts.target_ruby)?;
         validate_ruby_segments(&item.example_parts.example_ruby)?;
+        if let Some(ste) = &item.self_teach_example {
+            validate_non_empty_clean(&ste.example)?;
+            for part in ste.values() {
+                validate_non_empty_clean(part)?;
+            }
+            validate_ruby_segments(&ste.target_ruby)?;
+        }
         validate_non_empty_clean(&item.prompt)?;
         validate_non_empty_clean(&item.hint)?;
         if let Some(segs) = &item.hint_ruby {
@@ -583,6 +624,7 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
             &item.answer,
             canon_reading.as_deref(),
         )?;
+        validate_near_miss_hints_ruby(&item.near_miss_hints_ruby, &item.near_miss_hints)?;
         if let Some(domain) = &item.domain {
             validate_non_empty_clean(domain)?;
         }
@@ -682,6 +724,27 @@ fn validate_near_miss_hints(
             if !has_nm || near_miss_hint_leaks_answer(hint, answer, canon_reading) {
                 return Err(PackLoadError::InvalidField);
             }
+        }
+    }
+    Ok(())
+}
+
+fn validate_near_miss_hints_ruby(
+    hints_ruby: &BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
+    hints: &BTreeMap<String, BTreeMap<String, String>>,
+) -> Result<(), PackLoadError> {
+    for (slot_id, by_surface) in hints_ruby {
+        let Some(hint_by_surface) = hints.get(slot_id) else {
+            return Err(PackLoadError::InvalidField);
+        };
+        for (canon_display, segs) in by_surface {
+            let Some(hint) = hint_by_surface.get(canon_display) else {
+                return Err(PackLoadError::InvalidField);
+            };
+            if segs.is_empty() {
+                return Err(PackLoadError::InvalidField);
+            }
+            validate_prose_ruby_segments(segs, hint)?;
         }
     }
     Ok(())

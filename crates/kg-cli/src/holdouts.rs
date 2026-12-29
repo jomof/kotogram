@@ -442,12 +442,15 @@ pub fn audit_holdout_manifest(opts: &HoldoutAuditOptions) -> Result<HoldoutAudit
             .edition_digest
             .as_deref()
             .and_then(|d| normalize_sha256(d).ok()),
-        rubric_eligible: manifest.rubric_eligible && passed && !scaffold_empty,
+        rubric_eligible: manifest.rubric_eligible
+            && passed
+            && !scaffold_empty
+            && !expected_lps.is_empty(),
         passed,
         scaffold_empty,
         authored_holdouts: manifest.entries.len(),
         expected_lp_count: expected_lps.len(),
-        covered_lp_count: covered_lps.len(),
+        covered_lp_count: covered_lps.intersection(&expected_lps).count(),
         missing_lps,
         leaks,
         overlap_violations,
@@ -785,11 +788,13 @@ fn check_rct_form_disjointness(manifest: &HoldoutManifest) -> Vec<String> {
 
     for b in &form_b {
         let b_norm_surf = strip_punct_and_ws(&b.japanese);
+        let b_norm_read = strip_punct_and_ws(&b.reading);
         let b_norm_prompt = normalize_prompt_en(&b.prompt_en);
         for c in &form_c {
             if b.id == c.id
                 || b.content_hash == c.content_hash
                 || (!b_norm_surf.is_empty() && b_norm_surf == strip_punct_and_ws(&c.japanese))
+                || (!b_norm_read.is_empty() && b_norm_read == strip_punct_and_ws(&c.reading))
                 || (!b_norm_prompt.is_empty() && b_norm_prompt == normalize_prompt_en(&c.prompt_en))
             {
                 collisions.push(format!("{} vs {}", b.id, c.id));

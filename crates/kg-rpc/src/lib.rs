@@ -19,10 +19,10 @@ pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, Symbol
 pub use http::{HttpRpcConfig, HttpRpcServer, HttpServerError};
 pub use pack::{
     AnswerGlossPart, LoadedPreviewPack, MAX_PACK_BYTES, PREVIEW_PACK_SCHEMA, PackLoadError,
-    PreviewPack, PreviewPackItem, PreviewPackLabels, RubySegment, TeachExampleParts,
-    contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, load_preview_pack,
-    merge_ruby_segments, near_miss_hint_leaks_answer, parse_preview_pack_bytes, sha256_hex,
-    split_ruby_segments,
+    PreviewPack, PreviewPackItem, PreviewPackLabels, RubySegment, SelfTeachExample,
+    TeachExampleParts, contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby,
+    load_preview_pack, merge_ruby_segments, near_miss_hint_leaks_answer, parse_preview_pack_bytes,
+    sha256_hex, split_ruby_segments,
 };
 pub use protocol::{
     AdminSrsInspectorParams, ClientCapabilities, ClientGradingMode,

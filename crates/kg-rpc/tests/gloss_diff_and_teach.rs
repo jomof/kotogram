@@ -1277,3 +1277,311 @@ fn core_engine_partial_try_diff_respects_slot_boundaries() {
         ])
     );
 }
+
+#[test]
+fn runtime_teach_example_selection_maximizes_known_support_lps_and_replays_identically() {
+    let make_item = |id: &str,
+                     target_lp: &str,
+                     role: &str,
+                     support_lps: Vec<&str>,
+                     answer: &str,
+                     surface: &str,
+                     example_en: &str| {
+        json!({
+            "id": id,
+            "target_lp": target_lp,
+            "role": role,
+            "explanation": format!("Explanation for {target_lp}"),
+            "example": format!("{answer} ({surface}) \"{example_en}\""),
+            "self_teach_example": {
+                "example": format!("{answer} ({surface}) \"{example_en}\""),
+                "target_surface": surface,
+                "target_ruby": [{ "text": surface }],
+                "example_reading": surface,
+                "example_en": example_en
+            },
+            "prompt": format!("Prompt {id}"),
+            "support": [],
+            "support_lps": support_lps,
+            "hint": "Hint",
+            "answer": answer,
+            "answer_ruby": [{ "text": answer }],
+            "lattice": {
+                "lattice_id": format!("preview:{id}"),
+                "is_symbolic_fixture": true,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [{
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r0",
+                        "accepted_surfaces": [surface],
+                        "canonical_display": surface,
+                        "probed_lps": [target_lp]
+                    }]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        })
+    };
+
+    // Pack order:
+    // 0: lp:sup.known (root, so dealt and learned first!)
+    // 1: lp:sup.unknown (never learned -> remains unknown)
+    // 2: lp:gram.target/quizzed (0 support_lps -> eligible when dealt!)
+    // 3: lp:gram.target/intro (requires lp:sup.unknown -> 0 known support)
+    // 4: lp:gram.target/sib_known (requires lp:sup.known -> 1 known support!)
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": gloss_diff_pack_json()["labels"],
+        "items": [
+            make_item(
+                "st:sup.known/intro",
+                "lp:sup.known",
+                "intro",
+                vec![],
+                "ぱぴ。",
+                "ぱぴ",
+                "Known support"
+            ),
+            make_item(
+                "st:gram.target/quizzed",
+                "lp:gram.target",
+                "probe",
+                vec![],
+                "ぷぺ。",
+                "ぷぺ",
+                "Quizzed answer must never appear"
+            ),
+            make_item(
+                "st:gram.target/intro",
+                "lp:gram.target",
+                "intro",
+                vec!["lp:sup.unknown"],
+                "ぽぱ。",
+                "ぽぱ",
+                "Intro with unknown support"
+            ),
+            make_item(
+                "st:gram.target/sib_known",
+                "lp:gram.target",
+                "delayed_1",
+                vec!["lp:sup.known"],
+                "まみ。",
+                "まみ",
+                "Sibling with known support"
+            ),
+            make_item(
+                "st:sup.unknown/intro",
+                "lp:sup.unknown",
+                "intro",
+                vec![],
+                "むめ。",
+                "むめ",
+                "Unknown support"
+            )
+        ]
+    });
+
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("teach_sel.redb");
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let auth = AuthContext::new("teach-sel");
+
+    let expected_teaching: Value;
+    {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(1_700_000_000_000),
+        );
+        // Complete lp:sup.known so it enters known_lps.
+        let n1 = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n1["prompt"]["prompt"], "Prompt st:sup.known/intro");
+        rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s1",
+                "input": "ぱぴ"
+            }),
+        )
+        .result
+        .unwrap();
+
+        // Next item is st:gram.target/quizzed in Teach mode.
+        // Runtime selector must pick `sib_known` ("まみ。") rather than `intro` ("ぽぱ。") or quizzed ("ぷぺ。").
+        let n2 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n2["deal_mode"], "teach");
+        assert_eq!(n2["prompt"]["prompt"], "Prompt st:gram.target/quizzed");
+        let teaching = n2["prompt"]["teaching"].clone();
+        assert_eq!(teaching["example_ja"], "まみ。");
+        assert_eq!(teaching["example_en"], "Sibling with known support");
+        assert_ne!(teaching["example_ja"], "ぷぺ。");
+        expected_teaching = teaching;
+
+        // Miss via attempt.submit keeps identical teaching card.
+        let miss = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "s1",
+                "input": "ざじ"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(miss["teaching"], expected_teaching);
+    }
+
+    // Cold reopen: session.resume and session.give_up preserve exact same teaching card.
+    let d2 = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_001_000),
+    );
+    let resumed = rpc(
+        &d2,
+        &auth,
+        5,
+        METHOD_SESSION_RESUME,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(resumed["active_prompt"]["teaching"], expected_teaching);
+
+    let gu = rpc(
+        &d2,
+        &auth,
+        6,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(gu["teaching"], expected_teaching);
+}
+
+#[test]
+fn near_miss_hint_ruby_emitted_when_resolved_and_suppressed_in_placement() {
+    let mut pack = gloss_diff_pack_json();
+    pack["items"][0]["near_miss_hints_ruby"] = json!({
+        "s0_subj": {
+            "ともだちは": [
+                { "text": "は contrasts or frames a known " },
+                { "text": "話題", "reading": "わだい" },
+                { "text": "; が introduces who drank." }
+            ]
+        }
+    });
+    pack["items"][0]["near_miss_hints"]["s0_subj"]["ともだちは"] =
+        json!("は contrasts or frames a known 話題; が introduces who drank.");
+    let bytes = serde_json::to_vec(&pack).unwrap();
+
+    // 1. Teach/Practice emits near_miss_hint_ruby when present.
+    let tmp1 = TempDir::new().unwrap();
+    let d1 = RpcDispatcher::new(
+        RedbEventStore::open(tmp1.path().join("nm_ruby.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("nm-ruby-user");
+    rpc(
+        &d1,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let nm = rpc(
+        &d1,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s1",
+            "input": "ともだちは"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(nm["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+    assert_eq!(
+        nm["near_miss_hint"],
+        "は contrasts or frames a known 話題; が introduces who drank."
+    );
+    assert_eq!(
+        nm["near_miss_hint_ruby"],
+        pack["items"][0]["near_miss_hints_ruby"]["s0_subj"]["ともだちは"]
+    );
+
+    // 2. Placement mode NEVER emits near_miss_hint or near_miss_hint_ruby.
+    let tmp2 = TempDir::new().unwrap();
+    let d2 = RpcDispatcher::new(
+        RedbEventStore::open(tmp2.path().join("nm_place.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(1_700_000_000_000),
+    );
+    let p_start = rpc(
+        &d2,
+        &auth,
+        1,
+        METHOD_PLACEMENT_START,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s_pl" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(p_start["deal_mode"], "placement");
+    let p_nm = rpc(
+        &d2,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s_pl",
+            "input": "ともだちは"
+        }),
+    )
+    .result
+    .unwrap();
+    assert!(p_nm.get("near_miss_hint").is_none());
+    assert!(p_nm.get("near_miss_hint_ruby").is_none());
+}

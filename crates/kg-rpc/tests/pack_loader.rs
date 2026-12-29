@@ -6117,3 +6117,89 @@ fn pack_vocab_multi_reading_kanji_emits_canonical_ruby_without_pre_close_leak() 
         PackLoadError::InvalidField
     );
 }
+
+#[test]
+fn pack_loader_validates_self_teach_example_and_near_miss_hints_ruby() {
+    let mut base = synthetic_pack_json();
+    base["items"][0]["self_teach_example"] = json!({
+        "example": "EX_SELF_TEACH",
+        "target_surface": "た",
+        "target_ruby": [{ "text": "た" }],
+        "example_reading": "ex_self_reading",
+        "example_en": "Example English"
+    });
+    base["items"][0]["lattice"]["slots"][0]["realizations"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "r_nm_ruby",
+            "accepted_surfaces": ["ぱぴ"],
+            "canonical_display": "ぱぴ",
+            "is_contrast_near_miss": true,
+            "contrast_failed_lps": ["lp:sym.a"],
+            "contrast_code": "contrast_near_miss"
+        }));
+    base["items"][0]["near_miss_hints"] = json!({
+        "slot_a_first": {
+            "ぱぴ": "Use 食べる here."
+        }
+    });
+    base["items"][0]["near_miss_hints_ruby"] = json!({
+        "slot_a_first": {
+            "ぱぴ": [
+                { "text": "Use " },
+                { "text": "食", "reading": "た" },
+                { "text": "べる here." }
+            ]
+        }
+    });
+    assert!(parse_preview_pack_bytes(&serde_json::to_vec(&base).unwrap()).is_ok());
+
+    // Orphan slot key.
+    let mut bad_slot = base.clone();
+    bad_slot["items"][0]["near_miss_hints_ruby"] = json!({
+        "missing_slot": {
+            "ぱぴ": [{ "text": "Use 食べる here." }]
+        }
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_slot).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Orphan surface key.
+    let mut bad_surf = base.clone();
+    bad_surf["items"][0]["near_miss_hints_ruby"] = json!({
+        "slot_a_first": {
+            "missing_surf": [{ "text": "Use 食べる here." }]
+        }
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_surf).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Mismatched concatenation vs near_miss_hints.
+    let mut bad_concat = base.clone();
+    bad_concat["items"][0]["near_miss_hints_ruby"] = json!({
+        "slot_a_first": {
+            "ぱぴ": [{ "text": "Different text." }]
+        }
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_concat).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Kanji segment missing reading.
+    let mut bad_kanji = base;
+    bad_kanji["items"][0]["near_miss_hints_ruby"] = json!({
+        "slot_a_first": {
+            "ぱぴ": [{ "text": "Use 食べる here." }]
+        }
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_kanji).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}

@@ -32,7 +32,7 @@ use kg_grade::{
 use kg_rpc::{
     contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments,
     near_miss_hint_leaks_answer, split_ruby_segments, AnswerGlossPart, RubySegment,
-    TeachExampleParts,
+    SelfTeachExample, TeachExampleParts,
 };
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
@@ -206,6 +206,8 @@ pub struct CompiledPackItem {
     pub example: String,
     #[serde(flatten)]
     pub example_parts: TeachExampleParts,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_teach_example: Option<SelfTeachExample>,
     pub prompt: String,
     pub support: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -230,6 +232,8 @@ pub struct CompiledPackItem {
     pub sentence_alternatives: Vec<SentenceAlternative>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub band: Option<JlptBand>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1034,6 +1038,24 @@ pub fn compile_staged_dir(
                 .map(|table| table.resolve(lid, Some(sid), "hint", &hint))
                 .transpose()?
                 .flatten();
+            let near_miss_hints_ruby = if let Some(table) = prose_ruby_table.as_ref() {
+                let mut out: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>> = BTreeMap::new();
+                for (slot_id, by_surface) in &built.near_miss_hints {
+                    for (canon_display, hint_text) in by_surface {
+                        let label = format!("{lid}:{sid}:near_miss_hint:{slot_id}");
+                        if let Some(segs) =
+                            table.resolve_optional_entries_only(&label, hint_text)?
+                        {
+                            out.entry(slot_id.clone())
+                                .or_default()
+                                .insert(canon_display.clone(), segs);
+                        }
+                    }
+                }
+                out
+            } else {
+                BTreeMap::new()
+            };
 
             let example_sent = select_example(sent, &accepted_sents);
             let item = CompiledPackItem {
@@ -1043,6 +1065,7 @@ pub fn compile_staged_dir(
                 explanation_ruby: explanation_ruby.clone(),
                 example: make_example(example_sent)?,
                 example_parts: make_example_parts(lid, sent, example_sent)?,
+                self_teach_example: Some(make_self_teach_example(lid, sent)?),
                 prompt: sent.prompt_en.clone(),
                 support: extract_support_glosses(sent, lid),
                 support_lps,
@@ -1057,6 +1080,7 @@ pub fn compile_staged_dir(
                 slot_host_partials: built.slot_host_partials,
                 sentence_alternatives: built.sentence_alternatives,
                 near_miss_hints: built.near_miss_hints,
+                near_miss_hints_ruby,
                 band: Some(parse_jlpt_band(&rec.band)),
                 is_tail: Some(rec.is_tail),
                 lattice: built.lattice,
@@ -1883,7 +1907,7 @@ fn build_lp_gloss_map(
         }
     }
     for rec in ordered {
-        if map.contains_key(&rec.id) {
+        if rec.is_holdout || map.contains_key(&rec.id) {
             continue;
         }
         let candidate = if rec.vocab_kind.is_some() || rec.id.starts_with("lp:lex.") {
@@ -2200,16 +2224,10 @@ fn make_example(ex: &StagedSentence) -> Result<String> {
     ))
 }
 
-/// Split the example into Teach-card fields. An LP whose only sentence is the quizzed one has no
-/// separate example, so its fields stay empty rather than restating the answer.
-fn make_example_parts(
+fn build_teach_example_parts_for_sentence(
     lp_id: &str,
-    sent: &StagedSentence,
     ex: &StagedSentence,
 ) -> Result<TeachExampleParts> {
-    if ex.japanese == sent.japanese {
-        return Ok(TeachExampleParts::default());
-    }
     let non_empty = |s: &str| (!s.trim().is_empty()).then(|| s.to_owned());
     let (surface, reading, target_ruby) = teach_target_parts(lp_id, ex);
     Ok(TeachExampleParts {
@@ -2220,6 +2238,31 @@ fn make_example_parts(
         example_reading: non_empty(&ex.reading),
         example_ruby: sentence_ruby_segments(ex),
         example_en: non_empty(get_idiomatic(ex)?),
+    })
+}
+
+/// Split the example into Teach-card fields. An LP whose only sentence is the quizzed one has no
+/// separate example, so its fields stay empty rather than restating the answer.
+fn make_example_parts(
+    lp_id: &str,
+    sent: &StagedSentence,
+    ex: &StagedSentence,
+) -> Result<TeachExampleParts> {
+    if ex.japanese == sent.japanese {
+        return Ok(TeachExampleParts::default());
+    }
+    build_teach_example_parts_for_sentence(lp_id, ex)
+}
+
+fn make_self_teach_example(lp_id: &str, sent: &StagedSentence) -> Result<SelfTeachExample> {
+    let parts = build_teach_example_parts_for_sentence(lp_id, sent)?;
+    Ok(SelfTeachExample {
+        example: make_example(sent)?,
+        target_surface: parts.target_surface,
+        target_reading: parts.target_reading,
+        target_ruby: parts.target_ruby,
+        example_reading: parts.example_reading,
+        example_en: parts.example_en,
     })
 }
 
@@ -2514,6 +2557,37 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
             ej,
             &format!("{}:example", item.id),
         )?;
+    }
+    if let Some(ste) = &item.self_teach_example {
+        if let Some(ts) = ste.target_surface.as_deref() {
+            verify_ruby_slice(
+                &ste.target_ruby,
+                ts,
+                &format!("{}:self_teach_target", item.id),
+            )?;
+        }
+    }
+    for (slot_id, by_surface) in &item.near_miss_hints_ruby {
+        let Some(hint_by_surface) = item.near_miss_hints.get(slot_id) else {
+            bail!(
+                "{}: near_miss_hints_ruby references unknown slot {:?}",
+                item.id,
+                slot_id
+            );
+        };
+        for (canon_display, segs) in by_surface {
+            let Some(hint) = hint_by_surface.get(canon_display) else {
+                bail!(
+                    "{}: near_miss_hints_ruby references unknown surface {:?} in slot {:?}",
+                    item.id,
+                    canon_display,
+                    slot_id
+                );
+            };
+            let label = format!("{}:near_miss_hint:{slot_id}:{canon_display}", item.id);
+            verify_ruby_slice(segs, hint, &label)?;
+            verify_kana_readings(segs, &label)?;
+        }
     }
     for slot in &item.lattice.slots {
         for real in &slot.realizations {
@@ -5759,6 +5833,59 @@ impl ProseRubyTable {
             return Ok(None);
         }
 
+        let label = format!("{lp_id}:{}:{field}", item_id.unwrap_or("-"));
+        let (merged, used_overrides) = self.resolve_prose_runs(
+            &label,
+            lp_id,
+            item_id,
+            field,
+            prose,
+            &active_overrides,
+            false,
+        )?;
+
+        let mut consumed_ids = Vec::with_capacity(active_overrides.len());
+        for (idx, used) in used_overrides.iter().enumerate() {
+            let ov = active_overrides[idx];
+            if !used {
+                bail!(
+                    "prose-ruby contextual override did not match any span for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}",
+                    ov.surface
+                );
+            }
+            consumed_ids.push(ov.id);
+        }
+        for id in consumed_ids {
+            self.consumed_contextual[id] = true;
+        }
+
+        Ok(merged)
+    }
+
+    fn resolve_optional_entries_only(
+        &self,
+        label: &str,
+        prose: &str,
+    ) -> Result<Option<Vec<RubySegment>>> {
+        if !prose.chars().any(is_kanji_for_ruby) {
+            return Ok(None);
+        }
+        let (merged, _) =
+            self.resolve_prose_runs(label, "", None, "near_miss_hint", prose, &[], true)?;
+        Ok(merged)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_prose_runs(
+        &self,
+        label: &str,
+        lp_id: &str,
+        item_id: Option<&str>,
+        field: &str,
+        prose: &str,
+        active_overrides: &[&ContextualOverride],
+        allow_missing_entry: bool,
+    ) -> Result<(Option<Vec<RubySegment>>, Vec<bool>)> {
         let mut used_overrides = vec![false; active_overrides.len()];
         let mut out_segments: Vec<RubySegment> = Vec::new();
         let mut run_idx = 0usize;
@@ -5816,18 +5943,22 @@ impl ProseRubyTable {
                 char_end: s1,
                 text: core,
             };
-            self.resolve_kanji_run(
+            let resolved = self.resolve_kanji_run(
                 lp_id,
                 item_id,
                 field,
                 &span,
                 run_idx,
                 surf_occ_idx,
-                &active_overrides,
+                active_overrides,
                 &mut used_overrides,
                 &mut sub_occ_seen,
                 &mut out_segments,
+                allow_missing_entry,
             )?;
+            if !resolved {
+                return Ok((None, used_overrides));
+            }
 
             run_idx += 1;
             plain_start_byte = byte_at(s1);
@@ -5840,29 +5971,13 @@ impl ProseRubyTable {
             });
         }
 
-        let mut consumed_ids = Vec::with_capacity(active_overrides.len());
-        for (idx, used) in used_overrides.iter().enumerate() {
-            let ov = active_overrides[idx];
-            if !used {
-                bail!(
-                    "prose-ruby contextual override did not match any span for lp_id={lp_id:?} item_id={item_id:?} field={field:?} surface={:?}",
-                    ov.surface
-                );
-            }
-            consumed_ids.push(ov.id);
-        }
-        for id in consumed_ids {
-            self.consumed_contextual[id] = true;
-        }
-
         let merged = merge_ruby_segments(out_segments);
-        let label = format!("{lp_id}:{}:{field}", item_id.unwrap_or("-"));
-        verify_ruby_slice(&merged, prose, &label)?;
-        verify_kana_readings(&merged, &label)?;
+        verify_ruby_slice(&merged, prose, label)?;
+        verify_kana_readings(&merged, label)?;
         if !merged.iter().any(|s| s.reading.is_some()) {
-            return Ok(None);
+            return Ok((None, used_overrides));
         }
-        Ok(Some(merged))
+        Ok((Some(merged), used_overrides))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -5878,7 +5993,8 @@ impl ProseRubyTable {
         used_overrides: &mut [bool],
         sub_occ_seen: &mut BTreeMap<&'a str, usize>,
         out: &mut Vec<RubySegment>,
-    ) -> Result<()> {
+        allow_missing_entry: bool,
+    ) -> Result<bool> {
         let whole_matches: Vec<usize> = active_overrides
             .iter()
             .enumerate()
@@ -5909,7 +6025,7 @@ impl ProseRubyTable {
         if let Some(&ov_idx) = whole_matches.first() {
             used_overrides[ov_idx] = true;
             out.extend(active_overrides[ov_idx].segments.iter().cloned());
-            return Ok(());
+            return Ok(true);
         }
 
         let r_chars: Vec<(usize, char)> = span.text.char_indices().collect();
@@ -6055,6 +6171,8 @@ impl ProseRubyTable {
                 out.extend(segs.iter().cloned());
                 cursor = q;
                 p = q;
+            } else if allow_missing_entry {
+                return Ok(false);
             } else {
                 let missing = &span.text[byte_at(p)..byte_at(k_end)];
                 bail!(
@@ -6070,7 +6188,7 @@ impl ProseRubyTable {
                 reading: None,
             });
         }
-        Ok(())
+        Ok(true)
     }
 }
 

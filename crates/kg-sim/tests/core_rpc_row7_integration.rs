@@ -638,4 +638,22 @@ fn core_rpc_tail_starvation_and_idempotency_checks() {
     // proving the quantitative lag detector fires when the threshold is tightened to 0.
     assert!(!tail.tail_starvation_ok);
     assert!(tail.max_consecutive_non_tail_while_tail_unlocked > 0);
+    assert!(tail.tail_starved_past_lag_count > 0);
+
+    // 2. Passing run verifies tail_starved_past_lag_count == 0 when lag bound is satisfied.
+    let loaded_ok = parse_preview_pack_bytes(&bytes).expect("parse synthetic row7 pack");
+    let mut cfg_ok = CoreRpcSimConfig::privileged(
+        1,
+        SimMode::FrozenOffline,
+        StudyActivityMode::SentenceProduction,
+    );
+    cfg_ok.max_tail_peer_lag = 4;
+    let store_ok = RedbEventStore::in_memory().unwrap();
+    let mut backend_ok = CoreRpcSimBackend::from_loaded_pack(loaded_ok, store_ok, cfg_ok).unwrap();
+    let cov_ok = PrivilegedConfig::new("row7-ok-lag", SimMode::FrozenOffline, 1);
+    let tel_ok = run_privileged_coverage(&mut backend_ok, &cov_ok);
+    assert!(tel_ok.completed);
+    let tail_ok = backend_ok.tail_metrics(true);
+    assert_eq!(tail_ok.tail_starved_past_lag_count, 0);
+    assert!(tail_ok.tail_starvation_ok);
 }

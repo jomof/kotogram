@@ -3374,11 +3374,21 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "1134a000eaaa9f1d92b54dbfe5ee17ec08e6948ffbc0dabf3f052c4c32438730"
+        "a9163e6235dbb4004548066524e0169ef531b79846c0ed4afae466e74a1abfb4"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
     assert!(!compiled_raw.contains("hint_ruby"));
+    assert!(!compiled_raw.contains("near_miss_hints_ruby"));
+    let compiled: Value = serde_json::from_str(&compiled_raw).expect("parse compiled pack");
+    let items = compiled["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 3988);
+    assert!(
+        items
+            .iter()
+            .all(|it| it.get("self_teach_example").is_some()),
+        "all 3,988 items must carry self_teach_example"
+    );
 }
 
 #[test]
@@ -3410,7 +3420,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "7b9c4152ecb4f2f960dd87044de81dbf75cf9036a90eec318c018e7c2c3be8d5"
+        "beb39b07f165968abb3ed52cef69403f256c76f92fe297f511fe5efafdb9c513"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3423,8 +3433,155 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         .iter()
         .filter(|it| it.get("hint_ruby").is_some())
         .count();
+    let nm_ruby_count: usize = items
+        .iter()
+        .filter_map(|it| it.get("near_miss_hints_ruby").and_then(Value::as_object))
+        .flat_map(|by_slot| by_slot.values())
+        .filter_map(Value::as_object)
+        .map(|by_surf| by_surf.len())
+        .sum();
     assert_eq!(expl_count, 3586);
     assert_eq!(hint_count, 578);
+    assert_eq!(nm_ruby_count, 856);
+    assert_eq!(items.len(), 3988);
+    for it in items {
+        let ste = it
+            .get("self_teach_example")
+            .unwrap_or_else(|| panic!("missing self_teach_example on {}", it["id"]));
+        assert!(ste["example"].as_str().is_some_and(|s| !s.is_empty()));
+        assert!(!it["answer"].as_str().unwrap_or("").is_empty());
+        let ans_ruby_text: String = it["answer_ruby"]
+            .as_array()
+            .expect("answer_ruby")
+            .iter()
+            .map(|seg| seg["text"].as_str().unwrap())
+            .collect();
+        assert_eq!(ans_ruby_text, it["answer"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn near_miss_hints_ruby_resolves_entries_and_skips_missing_without_consuming_contextual() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+
+    let pack = json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "synth-nm-ruby",
+        "edition": "unratified",
+        "rubric_eligible": false,
+        "staging_status": "draft_staged_ai_triaged_not_ratified",
+        "learning_points": [
+            {
+                "id": "lp:lex.nmruby.alpha",
+                "band": "N5",
+                "root": true,
+                "status": "staged_pending_independent_review",
+                "explanation": "Pure English explanation.",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [
+                    {
+                        "against": "st:nmruby/a1",
+                        "japanese": "飲みます。",
+                        "reading": "のみます。",
+                        "expected_target_evidence": "unaided_error",
+                        "fails_lps": ["lp:lex.nmruby.alpha"],
+                        "why": "Use 食べる here."
+                    },
+                    {
+                        "against": "st:nmruby/a1",
+                        "japanese": "みます。",
+                        "reading": "みます。",
+                        "expected_target_evidence": "unaided_error",
+                        "fails_lps": ["lp:lex.nmruby.alpha"],
+                        "why": "Missing entry 飛ぶ here."
+                    }
+                ],
+                "sentences": [
+                    {
+                        "id": "st:nmruby/a1",
+                        "role": "intro",
+                        "japanese": "行きます。",
+                        "reading": "いきます。",
+                        "prompt_en": "Go.",
+                        "idiomatic": "Go.",
+                        "literal": "Go.",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "polite",
+                            "policy": "required"
+                        },
+                        "evidence": { "optional_slots": [], "target_slots": ["PRED"], "host_slots": [] },
+                        "slots": [
+                            {
+                                "slot": "PRED",
+                                "text": "行きます",
+                                "reading": "いきます",
+                                "span": [0, 4],
+                                "lps": ["lp:lex.nmruby.alpha"],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            }
+        ]
+    });
+    write_minimal_staged_pack(&staged_dir, "synth-nm-ruby", &pack);
+
+    // Contextual override targeting `飛ぶ` on `hint` must NOT be used for `near_miss_hint`,
+    // and missing `飛` must skip `near_miss_hints_ruby` cleanly instead of failing `build-pack`.
+    let pr_path = tmp.path().join("prose-ruby.json");
+    fs::write(
+        &pr_path,
+        serde_json::to_vec_pretty(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": {
+                "食べる": [
+                    { "text": "食", "reading": "た" },
+                    { "text": "べる" }
+                ]
+            },
+            "contextual": {}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--prose-ruby",
+            pr_path.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack must skip missing kanji in near_miss_hints: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let compiled: Value = serde_json::from_slice(&fs::read(&out_path).unwrap()).unwrap();
+    let nm_ruby = &compiled["items"][0]["near_miss_hints_ruby"]["s0_pred"];
+    assert_eq!(
+        nm_ruby["のみます"],
+        json!([
+            { "text": "Use " },
+            { "text": "食", "reading": "た" },
+            { "text": "べる here." }
+        ])
+    );
+    assert!(nm_ruby.get("みます").is_none());
 }
 
 #[test]

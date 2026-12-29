@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
 use std::path::Path;
@@ -49,7 +50,8 @@ use crate::engine::{
 };
 use crate::pack::{
     AnswerGlossPart, LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment,
-    TeachExampleParts, load_preview_pack, parse_preview_pack_bytes, validate_vocab_items,
+    SelfTeachExample, TeachExampleParts, load_preview_pack, parse_preview_pack_bytes,
+    validate_vocab_items,
 };
 use crate::placement::{
     ActivePlacementDeal, PLACEMENT_ACTION_COMPLETED, PLACEMENT_ACTION_DEAL,
@@ -235,6 +237,7 @@ struct PackItemMeta {
     explanation_ruby: Option<Vec<RubySegment>>,
     example: String,
     example_parts: TeachExampleParts,
+    self_teach_example: Option<SelfTeachExample>,
     prompt: String,
     support: Vec<String>,
     support_lps: Vec<String>,
@@ -247,6 +250,7 @@ struct PackItemMeta {
     answer_glosses: Vec<AnswerGlossPart>,
     slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
+    near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -442,6 +446,8 @@ struct SelectionMetaRecord {
     reteach: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     next_tail_cursor: Option<TailFairnessCursor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    teach_example_id: Option<String>,
 }
 
 impl SelectionMetaRecord {
@@ -485,6 +491,7 @@ struct ActiveTurn {
     in_teach_card: bool,
     reteach: bool,
     srs_update_eligible: bool,
+    teach_example_id: Option<String>,
     tried_attempts: Vec<TriedAttemptRecord>,
 }
 
@@ -618,6 +625,7 @@ struct ActiveDealMeta {
     stop_cue: bool,
     activity_channel: EvidenceChannel,
     deal_seq: u64,
+    teach_example_id: Option<String>,
 }
 
 #[derive(Clone)]
@@ -653,6 +661,8 @@ struct IssuedPrefetchCard {
     stop_cue: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     next_tail_cursor: Option<TailFairnessCursor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    teach_example_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1090,6 +1100,7 @@ impl CoreSessionEngine {
                     explanation_ruby: item.explanation_ruby,
                     example: item.example,
                     example_parts: item.example_parts,
+                    self_teach_example: item.self_teach_example,
                     prompt: item.prompt,
                     support: item.support,
                     support_lps: item.support_lps,
@@ -1102,6 +1113,7 @@ impl CoreSessionEngine {
                     answer_glosses: item.answer_glosses,
                     slot_ruby: item.slot_ruby,
                     near_miss_hints: item.near_miss_hints,
+                    near_miss_hints_ruby: item.near_miss_hints_ruby,
                 },
             );
             prompts.push(spec);
@@ -1335,6 +1347,7 @@ impl CoreSessionEngine {
             in_teach_card: false,
             reteach: false,
             srs_update_eligible: true,
+            teach_example_id: None,
             tried_attempts: Vec::new(),
         })
     }
@@ -1467,6 +1480,7 @@ impl CoreSessionEngine {
                                     turn.srs_update_eligible = meta.srs_update_eligible;
                                     turn.reteach =
                                         meta.reteach && turn.origin_mode == DealMode::Teach;
+                                    turn.teach_example_id = meta.teach_example_id;
                                 }
                             }
                             _ => {}
@@ -1585,6 +1599,7 @@ impl CoreSessionEngine {
                             stop_cue: false,
                             activity_channel: EvidenceChannel::SentenceProduction,
                             deal_seq,
+                            teach_example_id: None,
                         },
                     );
                     snap.push_recent_deal(RecentDealEntry {
@@ -1634,6 +1649,7 @@ impl CoreSessionEngine {
                             }
                             if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
                                 turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
+                                turn.teach_example_id = meta.teach_example_id.clone();
                             }
                             if let Some(deal) = snap.active_deal_by_session.get_mut(sid) {
                                 deal.action = meta.reason;
@@ -1641,6 +1657,7 @@ impl CoreSessionEngine {
                                 deal.srs_update_eligible = meta.srs_update_eligible;
                                 deal.stop_cue = stop_cue;
                                 deal.reteach = meta.reteach;
+                                deal.teach_example_id = meta.teach_example_id;
                                 if let Some(dm) = meta.deal_mode {
                                     deal.deal_mode = Some(dm.as_str().to_owned());
                                 }
@@ -1733,6 +1750,7 @@ impl CoreSessionEngine {
                                     stop_cue: vocab_stop_cue,
                                     activity_channel: EvidenceChannel::VocabStandalone,
                                     deal_seq,
+                                    teach_example_id: None,
                                 },
                             );
                             snap.push_recent_deal(RecentDealEntry {
@@ -1753,20 +1771,24 @@ impl CoreSessionEngine {
                         if let Some(rec) = argument.as_deref().and_then(decode_vocab_graded) {
                             snap.total_score =
                                 snap.total_score.saturating_add(u64::from(rec.score_delta));
-                            if rec.completed
-                                && let Some(deal) = snap.active_deal_by_session.remove(sid)
-                            {
-                                let outcome = if rec.abstained {
-                                    "abstained"
-                                } else if rec.given_up {
-                                    "given_up"
-                                } else {
-                                    "completed"
-                                };
-                                snap.update_recent_deal(deal.deal_seq, |entry| {
-                                    entry.outcome = outcome;
-                                    entry.score_delta = rec.score_delta;
-                                });
+                            if rec.completed {
+                                if snap.placement.dismiss_count > 0 {
+                                    snap.placement.turns_since_dismiss =
+                                        snap.placement.turns_since_dismiss.saturating_add(1);
+                                }
+                                if let Some(deal) = snap.active_deal_by_session.remove(sid) {
+                                    let outcome = if rec.abstained {
+                                        "abstained"
+                                    } else if rec.given_up {
+                                        "given_up"
+                                    } else {
+                                        "completed"
+                                    };
+                                    snap.update_recent_deal(deal.deal_seq, |entry| {
+                                        entry.outcome = outcome;
+                                        entry.score_delta = rec.score_delta;
+                                    });
+                                }
                             }
                         }
                         replay_vocab_into_dual_ingestor_with_meta(
@@ -2883,6 +2905,51 @@ impl CoreSessionEngine {
         known
     }
 
+    fn select_runtime_teach_example_id(
+        &self,
+        quizzed_prompt_id: &str,
+        known_lps: &BTreeSet<String>,
+    ) -> Option<String> {
+        let quizzed_meta = self.pack_meta.get(quizzed_prompt_id)?;
+        let indices = self.prompts_by_anchor_lp.get(&quizzed_meta.target_lp)?;
+        let prompts = &self.catalog().prompts;
+        indices
+            .iter()
+            .filter_map(|&idx| {
+                let cand_id = prompts[idx].prompt_id.as_str();
+                if cand_id == quizzed_prompt_id {
+                    return None;
+                }
+                let cand_meta = self.pack_meta.get(cand_id)?;
+                if cand_meta.answer == quizzed_meta.answer || cand_meta.self_teach_example.is_none()
+                {
+                    return None;
+                }
+                let known_support = cand_meta
+                    .support_lps
+                    .iter()
+                    .filter(|lp| known_lps.contains(lp.as_str()))
+                    .count();
+                let unknown_support = cand_meta.support_lps.len() - known_support;
+                Some((
+                    idx,
+                    cand_id,
+                    cand_meta.is_intro,
+                    known_support,
+                    unknown_support,
+                ))
+            })
+            .max_by_key(|(idx, _, is_intro, known_support, unknown_support)| {
+                (
+                    *known_support,
+                    Reverse(*unknown_support),
+                    *is_intro,
+                    Reverse(*idx),
+                )
+            })
+            .map(|(_, cand_id, _, _, _)| cand_id.to_owned())
+    }
+
     fn is_pack_prompt_eligible(
         &self,
         prompt_id: &str,
@@ -3888,18 +3955,18 @@ impl CoreSessionEngine {
         };
 
         let is_pack = self.is_pack_backed();
+        let not_confusable_blocked = |lp_id: &str| -> bool {
+            cadence_by_lp.get(lp_id).is_none_or(|meta| {
+                !is_blocked_by_confusable_spacing(
+                    &self.interleave_config,
+                    &meta.confusable,
+                    &sibling_states,
+                    now,
+                )
+            })
+        };
         match effective_mode {
             StudyActivityMode::VocabStandalone => {
-                let not_confusable_blocked = |lp_id: &str| -> bool {
-                    cadence_by_lp.get(lp_id).is_none_or(|meta| {
-                        !is_blocked_by_confusable_spacing(
-                            &self.interleave_config,
-                            &meta.confusable,
-                            &sibling_states,
-                            now,
-                        )
-                    })
-                };
                 let mut filtered_active: Vec<ActiveLp> = active_vocab_lps
                     .iter()
                     .filter(|lp| not_confusable_blocked(&lp.lp_id))
@@ -4006,29 +4073,12 @@ impl CoreSessionEngine {
                         ..
                     } => {
                         let chosen_lp = if reason == ConsolidationReason::CooldownRefresh {
-                            filtered_active
-                                .iter()
-                                .filter(|lp| {
-                                    now.elapsed_secs_since(lp.last_review_at)
-                                        < self.selector_config.t_min_same_day_secs
-                                })
-                                .min_by(|a, b| {
-                                    vocab_state
-                                        .last_vocab_turn_by_lp
-                                        .get(&a.lp_id)
-                                        .copied()
-                                        .unwrap_or(0)
-                                        .cmp(
-                                            &vocab_state
-                                                .last_vocab_turn_by_lp
-                                                .get(&b.lp_id)
-                                                .copied()
-                                                .unwrap_or(0),
-                                        )
-                                        .then_with(|| a.last_review_at.cmp(&b.last_review_at))
-                                        .then_with(|| a.lp_id.cmp(&b.lp_id))
-                                })
-                                .map_or(lp_id, |lp| lp.lp_id.clone())
+                            self.rotate_vocab_cooldown_refresh_lp(
+                                &filtered_active,
+                                vocab_state,
+                                now,
+                                lp_id,
+                            )
                         } else {
                             lp_id
                         };
@@ -4130,22 +4180,70 @@ impl CoreSessionEngine {
                         reason,
                         srs_update_eligible,
                         ..
-                    } => Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
-                        VocabDealChoice::Vocab {
-                            spec,
-                            deal_mode: None,
-                            optional_practice: sel.optional_practice,
-                            srs_update_eligible,
-                            selection_reason: SelectionReason::EarlyConsolidation,
-                            consolidation_reason: Some(reason),
-                            next_vocab_tail_cursor: None,
-                        }
-                    })),
+                    } => {
+                        let chosen_lp = if reason == ConsolidationReason::CooldownRefresh {
+                            let filtered: Vec<ActiveLp> = active_vocab_lps
+                                .iter()
+                                .filter(|lp| not_confusable_blocked(&lp.lp_id))
+                                .cloned()
+                                .collect();
+                            let pool = if filtered.is_empty() {
+                                &active_vocab_lps
+                            } else {
+                                &filtered
+                            };
+                            self.rotate_vocab_cooldown_refresh_lp(pool, vocab_state, now, lp_id)
+                        } else {
+                            lp_id
+                        };
+                        Ok(pick_spec(&chosen_lp).map_or(fallback_choice, |spec| {
+                            VocabDealChoice::Vocab {
+                                spec,
+                                deal_mode: None,
+                                optional_practice: sel.optional_practice,
+                                srs_update_eligible,
+                                selection_reason: SelectionReason::EarlyConsolidation,
+                                consolidation_reason: Some(reason),
+                                next_vocab_tail_cursor: None,
+                            }
+                        }))
+                    }
                     ScheduledAction::DeploymentMisconfigured { .. } => Ok(fallback_choice),
                 }
             }
             StudyActivityMode::SentenceProduction => Ok(VocabDealChoice::Sentence),
         }
+    }
+
+    fn rotate_vocab_cooldown_refresh_lp(
+        &self,
+        active_lps: &[ActiveLp],
+        vocab_state: &ReplayedVocabState,
+        now: ScheduleClockTick,
+        fallback_lp: String,
+    ) -> String {
+        active_lps
+            .iter()
+            .filter(|lp| {
+                now.elapsed_secs_since(lp.last_review_at) < self.selector_config.t_min_same_day_secs
+            })
+            .min_by(|a, b| {
+                vocab_state
+                    .last_vocab_turn_by_lp
+                    .get(&a.lp_id)
+                    .copied()
+                    .unwrap_or(0)
+                    .cmp(
+                        &vocab_state
+                            .last_vocab_turn_by_lp
+                            .get(&b.lp_id)
+                            .copied()
+                            .unwrap_or(0),
+                    )
+                    .then_with(|| a.last_review_at.cmp(&b.last_review_at))
+                    .then_with(|| a.lp_id.cmp(&b.lp_id))
+            })
+            .map_or(fallback_lp, |lp| lp.lp_id.clone())
     }
 
     fn require_event_history(
@@ -5999,6 +6097,15 @@ impl CoreSessionEngine {
                         argument: Some(deal_mode.as_str().to_owned()),
                     });
                 }
+                let teach_example_id = if pack_meta.is_some() && deal_mode == DealMode::Teach {
+                    let known_lps = Self::compute_known_lps(
+                        &snap.pedagogy,
+                        snap.replayed_dual.dual.production(),
+                    );
+                    self.select_runtime_teach_example_id(&prompt_id, &known_lps)
+                } else {
+                    None
+                };
                 let selection_meta = SelectionMetaRecord {
                     reason: selection_reason,
                     early_consolidation_reason: consolidation_reason,
@@ -6007,6 +6114,7 @@ impl CoreSessionEngine {
                     stop_cue,
                     reteach,
                     next_tail_cursor,
+                    teach_example_id: teach_example_id.clone(),
                 };
                 if let Some(encoded_meta) = selection_meta.encode() {
                     out_events.push(LearnerEventPayload::PreviewCommand {
@@ -6025,8 +6133,12 @@ impl CoreSessionEngine {
                 let initial_collapsed_partial = if more_needed { "___" } else { "" };
                 let in_teach_card = pack_meta.is_some() && deal_mode == DealMode::Teach;
                 let required_register = self.required_register_str(&prompt_id);
+                let example_meta = teach_example_id
+                    .as_deref()
+                    .and_then(|id| self.pack_meta.get(id));
                 let pack_ctx = pack_meta.map(|meta| PackPromptContext {
                     meta,
+                    example_meta,
                     teach_heading: self.teach_heading(),
                     effective_deal_mode: deal_mode,
                     in_teach_card,
@@ -6184,6 +6296,7 @@ impl CoreSessionEngine {
                     typed_echo,
                     reg_mismatch,
                     near_miss_hint,
+                    near_miss_hint_ruby,
                 ) = if !is_pack && is_symbolic_lone_fragment(input) {
                     (
                         false,
@@ -6192,6 +6305,7 @@ impl CoreSessionEngine {
                         Vec::new(),
                         Vec::new(),
                         CoreJournalEntry::LoneFragment { raw_input: None },
+                        None,
                         None,
                         None,
                         None,
@@ -6204,6 +6318,7 @@ impl CoreSessionEngine {
                         Vec::new(),
                         Vec::new(),
                         CoreJournalEntry::NoOp,
+                        None,
                         None,
                         None,
                         None,
@@ -6221,6 +6336,7 @@ impl CoreSessionEngine {
                                 converted: None,
                             },
                             Some(text),
+                            None,
                             None,
                             None,
                         ),
@@ -6256,17 +6372,17 @@ impl CoreSessionEngine {
                                 None
                             };
                             let mismatch = outcome_register_mismatch(&turn.outcome);
-                            let nm_hint = if matches!(
+                            let (nm_hint, nm_ruby) = if matches!(
                                 turn.outcome,
                                 TurnOutcome::RejectedContrastNearMiss { .. }
                             ) {
-                                extract_near_miss_hint(
+                                extract_near_miss_hint_with_ruby(
                                     pack_meta,
                                     &active.session,
                                     active.origin_mode,
                                 )
                             } else {
-                                None
+                                (None, None)
                             };
                             (
                                 acc,
@@ -6281,6 +6397,7 @@ impl CoreSessionEngine {
                                 echo,
                                 mismatch,
                                 nm_hint,
+                                nm_ruby,
                             )
                         }
                     }
@@ -6361,6 +6478,9 @@ impl CoreSessionEngine {
                     }
                     if let Some(hint) = near_miss_hint {
                         map.insert("near_miss_hint".to_owned(), json!(hint));
+                        if let Some(ruby) = near_miss_hint_ruby {
+                            map.insert("near_miss_hint_ruby".to_owned(), json!(ruby));
+                        }
                     }
                 }
 
@@ -6474,6 +6594,7 @@ impl CoreSessionEngine {
                     let ready = active.ready_to_submit();
                     let pack_ctx = pack_meta.map(|meta| PackPromptContext {
                         meta,
+                        example_meta: None,
                         teach_heading: self.teach_heading(),
                         effective_deal_mode: active.effective_deal_mode(),
                         in_teach_card: false,
@@ -6537,165 +6658,193 @@ impl CoreSessionEngine {
 
                 let mut out_events = Vec::new();
                 let mut typed_echo: Option<String> = None;
-                let (accepted, duplicate_noop, feedback_code, delta, reg_mismatch, near_miss_hint) =
-                    if active.ready_to_submit() {
-                        out_events.push(LearnerEventPayload::AttemptSubmitted {
-                            session_id: session_id.clone(),
-                            prompt_id: active.prompt_id.clone(),
-                            completed: true,
-                            display_mask: String::new(),
-                            evidence: Vec::new(),
-                        });
-                        (true, false, "ATTEMPT_COMPLETED", Vec::new(), None, None)
-                    } else if let Some(raw) = input
-                        && !raw.trim().is_empty()
-                    {
-                        let raw_trimmed = raw.trim().to_owned();
-                        if !is_pack && is_symbolic_lone_fragment(raw) {
-                            let entry = CoreJournalEntry::LoneFragment {
-                                raw_input: Some(raw_trimmed),
-                            };
-                            record_journal_tried_attempt(active, &entry);
-                            out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                session_id: session_id.clone(),
-                                prompt_id: active.prompt_id.clone(),
-                                completed: false,
-                                display_mask: entry.encode(),
-                                evidence: Vec::new(),
-                            });
-                            (false, false, "REJECT_LONE_FRAGMENT", Vec::new(), None, None)
-                        } else {
-                            match self.convert_pack_input(is_pack, raw) {
-                                ConvertedInput::Unfinished { text } => {
-                                    typed_echo = Some(text.clone());
-                                    let entry = CoreJournalEntry::UnfinishedInput {
-                                        raw_input: Some(raw_trimmed),
-                                        converted: Some(text),
-                                    };
-                                    record_journal_tried_attempt(active, &entry);
-                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                        session_id: session_id.clone(),
-                                        prompt_id: active.prompt_id.clone(),
-                                        completed: false,
-                                        display_mask: entry.encode(),
-                                        evidence: Vec::new(),
-                                    });
-                                    (false, false, "unfinished", Vec::new(), None, None)
-                                }
-                                ConvertedInput::Ready {
-                                    text: normalized_input,
-                                    converted_from_romaji,
-                                } => {
-                                    active.in_teach_card = false;
-                                    let before = active.session.damped_srs_evidence();
-                                    let turn = active.session.submit(&normalized_input);
-                                    let after = active.session.damped_srs_evidence();
-                                    let delta = map_evidence_for_turn(
-                                        active.origin_mode,
-                                        active.srs_update_eligible,
-                                        evidence_delta(&before, &after),
-                                    );
-                                    let completed = active.ready_to_submit();
-                                    let entry = CoreJournalEntry::Input {
-                                        input: normalized_input.clone(),
-                                        raw_input: Some(raw_trimmed.clone()),
-                                    };
-                                    if !completed {
-                                        record_journal_tried_attempt(active, &entry);
-                                    }
-
-                                    let (acc, dup, mismatch) = match &turn.outcome {
-                                        TurnOutcome::Filled { .. } => (true, false, None),
-                                        TurnOutcome::AlreadyFilledNoOp { .. }
-                                        | TurnOutcome::SessionAlreadyFinalized { .. } => {
-                                            (false, true, None)
-                                        }
-                                        _ => {
-                                            (false, false, outcome_register_mismatch(&turn.outcome))
-                                        }
-                                    };
-                                    let nm_hint = if matches!(
-                                        turn.outcome,
-                                        TurnOutcome::RejectedContrastNearMiss { .. }
-                                    ) {
-                                        extract_near_miss_hint(
-                                            pack_meta,
-                                            &active.session,
-                                            active.origin_mode,
-                                        )
-                                    } else {
-                                        None
-                                    };
-
-                                    if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome
-                                    {
-                                        let apply_journal = CoreJournalEntry::Input {
-                                            input: normalized_input.clone(),
-                                            raw_input: None,
-                                        }
-                                        .encode();
-                                        for (idx, sid) in filled_slots.iter().enumerate() {
-                                            out_events.push(LearnerEventPayload::AttemptApplied {
-                                                session_id: session_id.clone(),
-                                                prompt_id: active.prompt_id.clone(),
-                                                slot_id: Some(sid.0.clone()),
-                                                accepted: true,
-                                                display_mask: if idx == 0 {
-                                                    apply_journal.clone()
-                                                } else {
-                                                    String::new()
-                                                },
-                                                evidence: Vec::new(),
-                                            });
-                                        }
-                                        let submit_mask = if completed {
-                                            String::new()
-                                        } else {
-                                            CoreJournalEntry::TriedOnly {
-                                                input: normalized_input,
-                                                raw_input: Some(raw_trimmed),
-                                            }
-                                            .encode()
-                                        };
-                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                            session_id: session_id.clone(),
-                                            prompt_id: active.prompt_id.clone(),
-                                            completed,
-                                            display_mask: submit_mask,
-                                            evidence: delta.clone(),
-                                        });
-                                    } else {
-                                        if converted_from_romaji {
-                                            typed_echo = Some(normalized_input);
-                                        }
-                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                            session_id: session_id.clone(),
-                                            prompt_id: active.prompt_id.clone(),
-                                            completed,
-                                            display_mask: entry.encode(),
-                                            evidence: delta.clone(),
-                                        });
-                                    }
-
-                                    let code = if completed {
-                                        "ATTEMPT_COMPLETED"
-                                    } else {
-                                        outcome_feedback_code(&turn.outcome)
-                                    };
-                                    (acc, dup, code, delta, mismatch, nm_hint)
-                                }
-                            }
-                        }
-                    } else {
+                let (
+                    accepted,
+                    duplicate_noop,
+                    feedback_code,
+                    delta,
+                    reg_mismatch,
+                    near_miss_hint,
+                    near_miss_hint_ruby,
+                ) = if active.ready_to_submit() {
+                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: active.prompt_id.clone(),
+                        completed: true,
+                        display_mask: String::new(),
+                        evidence: Vec::new(),
+                    });
+                    (
+                        true,
+                        false,
+                        "ATTEMPT_COMPLETED",
+                        Vec::new(),
+                        None,
+                        None,
+                        None,
+                    )
+                } else if let Some(raw) = input
+                    && !raw.trim().is_empty()
+                {
+                    let raw_trimmed = raw.trim().to_owned();
+                    if !is_pack && is_symbolic_lone_fragment(raw) {
+                        let entry = CoreJournalEntry::LoneFragment {
+                            raw_input: Some(raw_trimmed),
+                        };
+                        record_journal_tried_attempt(active, &entry);
                         out_events.push(LearnerEventPayload::AttemptSubmitted {
                             session_id: session_id.clone(),
                             prompt_id: active.prompt_id.clone(),
                             completed: false,
-                            display_mask: CoreJournalEntry::NoOp.encode(),
+                            display_mask: entry.encode(),
                             evidence: Vec::new(),
                         });
-                        (false, false, "INCOMPLETE_ATTEMPT", Vec::new(), None, None)
-                    };
+                        (
+                            false,
+                            false,
+                            "REJECT_LONE_FRAGMENT",
+                            Vec::new(),
+                            None,
+                            None,
+                            None,
+                        )
+                    } else {
+                        match self.convert_pack_input(is_pack, raw) {
+                            ConvertedInput::Unfinished { text } => {
+                                typed_echo = Some(text.clone());
+                                let entry = CoreJournalEntry::UnfinishedInput {
+                                    raw_input: Some(raw_trimmed),
+                                    converted: Some(text),
+                                };
+                                record_journal_tried_attempt(active, &entry);
+                                out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                    session_id: session_id.clone(),
+                                    prompt_id: active.prompt_id.clone(),
+                                    completed: false,
+                                    display_mask: entry.encode(),
+                                    evidence: Vec::new(),
+                                });
+                                (false, false, "unfinished", Vec::new(), None, None, None)
+                            }
+                            ConvertedInput::Ready {
+                                text: normalized_input,
+                                converted_from_romaji,
+                            } => {
+                                active.in_teach_card = false;
+                                let before = active.session.damped_srs_evidence();
+                                let turn = active.session.submit(&normalized_input);
+                                let after = active.session.damped_srs_evidence();
+                                let delta = map_evidence_for_turn(
+                                    active.origin_mode,
+                                    active.srs_update_eligible,
+                                    evidence_delta(&before, &after),
+                                );
+                                let completed = active.ready_to_submit();
+                                let entry = CoreJournalEntry::Input {
+                                    input: normalized_input.clone(),
+                                    raw_input: Some(raw_trimmed.clone()),
+                                };
+                                if !completed {
+                                    record_journal_tried_attempt(active, &entry);
+                                }
+
+                                let (acc, dup, mismatch) = match &turn.outcome {
+                                    TurnOutcome::Filled { .. } => (true, false, None),
+                                    TurnOutcome::AlreadyFilledNoOp { .. }
+                                    | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                        (false, true, None)
+                                    }
+                                    _ => (false, false, outcome_register_mismatch(&turn.outcome)),
+                                };
+                                let (nm_hint, nm_ruby) = if matches!(
+                                    turn.outcome,
+                                    TurnOutcome::RejectedContrastNearMiss { .. }
+                                ) {
+                                    extract_near_miss_hint_with_ruby(
+                                        pack_meta,
+                                        &active.session,
+                                        active.origin_mode,
+                                    )
+                                } else {
+                                    (None, None)
+                                };
+
+                                if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
+                                    let apply_journal = CoreJournalEntry::Input {
+                                        input: normalized_input.clone(),
+                                        raw_input: None,
+                                    }
+                                    .encode();
+                                    for (idx, sid) in filled_slots.iter().enumerate() {
+                                        out_events.push(LearnerEventPayload::AttemptApplied {
+                                            session_id: session_id.clone(),
+                                            prompt_id: active.prompt_id.clone(),
+                                            slot_id: Some(sid.0.clone()),
+                                            accepted: true,
+                                            display_mask: if idx == 0 {
+                                                apply_journal.clone()
+                                            } else {
+                                                String::new()
+                                            },
+                                            evidence: Vec::new(),
+                                        });
+                                    }
+                                    let submit_mask = if completed {
+                                        String::new()
+                                    } else {
+                                        CoreJournalEntry::TriedOnly {
+                                            input: normalized_input,
+                                            raw_input: Some(raw_trimmed),
+                                        }
+                                        .encode()
+                                    };
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed,
+                                        display_mask: submit_mask,
+                                        evidence: delta.clone(),
+                                    });
+                                } else {
+                                    if converted_from_romaji {
+                                        typed_echo = Some(normalized_input);
+                                    }
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed,
+                                        display_mask: entry.encode(),
+                                        evidence: delta.clone(),
+                                    });
+                                }
+
+                                let code = if completed {
+                                    "ATTEMPT_COMPLETED"
+                                } else {
+                                    outcome_feedback_code(&turn.outcome)
+                                };
+                                (acc, dup, code, delta, mismatch, nm_hint, nm_ruby)
+                            }
+                        }
+                    }
+                } else {
+                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                        session_id: session_id.clone(),
+                        prompt_id: active.prompt_id.clone(),
+                        completed: false,
+                        display_mask: CoreJournalEntry::NoOp.encode(),
+                        evidence: Vec::new(),
+                    });
+                    (
+                        false,
+                        false,
+                        "INCOMPLETE_ATTEMPT",
+                        Vec::new(),
+                        None,
+                        None,
+                        None,
+                    )
+                };
 
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
@@ -6798,7 +6947,14 @@ impl CoreSessionEngine {
                         map.insert("stage".to_owned(), json!(active.stage_str()));
                         map.insert("scaffolded".to_owned(), json!(active.is_scaffolded()));
                         if active.origin_mode == DealMode::Teach {
-                            map.insert("teaching".to_owned(), build_teaching_card_json(meta));
+                            let example_meta = active
+                                .teach_example_id
+                                .as_deref()
+                                .and_then(|id| self.pack_meta.get(id));
+                            map.insert(
+                                "teaching".to_owned(),
+                                build_teaching_card_json(meta, example_meta),
+                            );
                         }
                         if !meta.slot_ruby.is_empty() {
                             map.insert(
@@ -6814,6 +6970,9 @@ impl CoreSessionEngine {
                         }
                         if let Some(hint) = near_miss_hint {
                             map.insert("near_miss_hint".to_owned(), json!(hint));
+                            if let Some(ruby) = near_miss_hint_ruby {
+                                map.insert("near_miss_hint_ruby".to_owned(), json!(ruby));
+                            }
                         }
                     }
                     v
@@ -7074,7 +7233,14 @@ impl CoreSessionEngine {
                         map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
                     }
                     if active.origin_mode == DealMode::Teach {
-                        map.insert("teaching".to_owned(), build_teaching_card_json(meta));
+                        let example_meta = active
+                            .teach_example_id
+                            .as_deref()
+                            .and_then(|id| self.pack_meta.get(id));
+                        map.insert(
+                            "teaching".to_owned(),
+                            build_teaching_card_json(meta, example_meta),
+                        );
                     }
                 }
                 let after_snap =
@@ -7437,14 +7603,16 @@ impl CoreSessionEngine {
         reteach: bool,
         srs_update_eligible: bool,
         stop_cue: bool,
+        teach_example_id: Option<&str>,
     ) -> Value {
         let pack_meta = self.pack_meta.get(prompt_id);
         let prompt = pack_meta
             .map(|m| m.prompt.as_str())
             .unwrap_or(spec.prompt_token.as_str());
         let required_register = self.required_register_str(prompt_id);
+        let example_meta = teach_example_id.and_then(|id| self.pack_meta.get(id));
         let teaching = if deal_mode == DealMode::Teach {
-            pack_meta.map(build_teaching_card_json)
+            pack_meta.map(|m| build_teaching_card_json(m, example_meta))
         } else {
             None
         };
@@ -7475,6 +7643,7 @@ impl CoreSessionEngine {
             .unwrap_or_default();
         let slot_ruby = pack_meta.map(|m| &m.slot_ruby);
         let near_miss_hints = pack_meta.map(|m| &m.near_miss_hints);
+        let near_miss_hints_ruby = pack_meta.map(|m| &m.near_miss_hints_ruby);
         let accepted_answer = pack_meta.map(|m| m.answer.as_str());
         let answer_ruby = pack_meta.map(|m| &m.answer_ruby);
         let answer_glosses = pack_meta.map(|m| &m.answer_glosses);
@@ -7500,6 +7669,7 @@ impl CoreSessionEngine {
             "sentence_alternatives": sentence_alternatives,
             "slot_ruby": slot_ruby,
             "near_miss_hints": near_miss_hints,
+            "near_miss_hints_ruby": near_miss_hints_ruby,
             "accepted_answer": accepted_answer,
             "answer_ruby": answer_ruby,
             "answer_glosses": answer_glosses,
@@ -7731,6 +7901,7 @@ impl CoreSessionEngine {
                         optional_practice,
                         stop_cue,
                         next_tail_cursor: next_vocab_tail_cursor,
+                        teach_example_id: None,
                     });
                     cards.push(card_json);
                     batch_seen_lps.insert(lp_id.clone());
@@ -7901,6 +8072,17 @@ impl CoreSessionEngine {
                 }
             }
 
+            let teach_example_id =
+                if self.pack_meta.contains_key(&prompt_id) && deal_mode == DealMode::Teach {
+                    let known_lps = Self::compute_known_lps(
+                        &prov_snap.pedagogy,
+                        prov_snap.replayed_dual.dual.production(),
+                    );
+                    self.select_runtime_teach_example_id(&prompt_id, &known_lps)
+                } else {
+                    None
+                };
+
             let card_json = self.build_prefetch_sentence_card_json(
                 card_idx,
                 &prompt_id,
@@ -7909,6 +8091,7 @@ impl CoreSessionEngine {
                 reteach,
                 srs_update_eligible,
                 stop_cue,
+                teach_example_id.as_deref(),
             );
             let card_bytes = serde_json::to_vec(&card_json).map(|v| v.len()).unwrap_or(0);
             if !cards.is_empty() && serialized_bytes + card_bytes > MAX_PREFETCH_BATCH_JSON_BYTES {
@@ -7974,6 +8157,7 @@ impl CoreSessionEngine {
                 stop_cue,
                 reteach,
                 next_tail_cursor,
+                teach_example_id: teach_example_id.clone(),
             };
             if let Some(encoded_meta) = selection_meta.encode() {
                 step_events.push(LearnerEventPayload::PreviewCommand {
@@ -8026,6 +8210,7 @@ impl CoreSessionEngine {
                 optional_practice: false,
                 stop_cue,
                 next_tail_cursor,
+                teach_example_id,
             });
             cards.push(card_json);
             batch_seen_lps.insert(target_lp.clone());
@@ -8378,6 +8563,7 @@ impl CoreSessionEngine {
                         stop_cue: bound_card.stop_cue,
                         reteach: bound_card.reteach,
                         next_tail_cursor: bound_card.next_tail_cursor,
+                        teach_example_id: bound_card.teach_example_id.clone(),
                     };
                     if let Some(encoded_meta) = sel_meta.encode() {
                         deal_events.push(LearnerEventPayload::PreviewCommand {
@@ -8735,6 +8921,10 @@ impl CoreSessionEngine {
                             ));
                             PackPromptContext {
                                 meta,
+                                example_meta: active
+                                    .teach_example_id
+                                    .as_deref()
+                                    .and_then(|id| self.pack_meta.get(id)),
                                 teach_heading: self.teach_heading(),
                                 effective_deal_mode: active.effective_deal_mode(),
                                 in_teach_card: active.in_teach_card,
@@ -9357,6 +9547,7 @@ impl SessionEngine for CoreSessionEngine {
 
 struct PackPromptContext<'a> {
     meta: &'a PackItemMeta,
+    example_meta: Option<&'a PackItemMeta>,
     teach_heading: &'a str,
     effective_deal_mode: DealMode,
     in_teach_card: bool,
@@ -9365,14 +9556,31 @@ struct PackPromptContext<'a> {
     include_teaching: bool,
 }
 
-fn build_teaching_card_json(meta: &PackItemMeta) -> Value {
+fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemMeta>) -> Value {
+    let dynamic_parts = example_meta.and_then(|ex_meta| {
+        let ste = ex_meta.self_teach_example.as_ref()?;
+        let parts = TeachExampleParts {
+            target_surface: ste.target_surface.clone(),
+            target_reading: ste.target_reading.clone(),
+            target_ruby: ste.target_ruby.clone(),
+            example_ja: (!ex_meta.answer.trim().is_empty()).then(|| ex_meta.answer.clone()),
+            example_reading: ste.example_reading.clone(),
+            example_ruby: ex_meta.answer_ruby.clone(),
+            example_en: ste.example_en.clone(),
+        };
+        Some((ste.example.as_str(), parts))
+    });
+    let (example_str, example_parts) = match dynamic_parts {
+        Some((ex, ref parts)) => (ex, parts),
+        None => (meta.example.as_str(), &meta.example_parts),
+    };
     let mut teaching = json!({
         "explanation": meta.explanation,
-        "example": meta.example,
+        "example": example_str,
         "support": meta.support,
     });
     if let Some(card) = teaching.as_object_mut() {
-        if let Ok(Value::Object(parts)) = serde_json::to_value(&meta.example_parts) {
+        if let Ok(Value::Object(parts)) = serde_json::to_value(example_parts) {
             card.extend(parts);
         }
         if let Some(ruby) = &meta.explanation_ruby
@@ -9398,7 +9606,7 @@ fn build_pre_close_prompt_json(
 ) -> Value {
     if let Some(ctx) = pack_ctx {
         if ctx.in_teach_card {
-            let teaching = build_teaching_card_json(ctx.meta);
+            let teaching = build_teaching_card_json(ctx.meta, ctx.example_meta);
             let mut obj = json!({
                 "turn_id": turn_id,
                 "cue_code": ctx.teach_heading,
@@ -9443,7 +9651,10 @@ fn build_pre_close_prompt_json(
         });
         if let Some(map) = obj.as_object_mut() {
             if ctx.include_teaching {
-                map.insert("teaching".to_owned(), build_teaching_card_json(ctx.meta));
+                map.insert(
+                    "teaching".to_owned(),
+                    build_teaching_card_json(ctx.meta, ctx.example_meta),
+                );
             }
             if !ctx.meta.slot_ruby.is_empty() {
                 map.insert(
@@ -9528,25 +9739,33 @@ fn attach_register_mismatch(obj: &mut Value, mismatch: Option<&(String, String)>
     }
 }
 
-fn extract_near_miss_hint(
+fn extract_near_miss_hint_with_ruby(
     meta: Option<&PackItemMeta>,
     session: &GradeSession,
     origin_mode: DealMode,
-) -> Option<String> {
+) -> (Option<String>, Option<Vec<RubySegment>>) {
     if origin_mode == DealMode::Placement {
-        return None;
+        return (None, None);
     }
-    let meta = meta?;
+    let Some(meta) = meta else {
+        return (None, None);
+    };
     for (slot_id, real) in session.last_contrast_near_misses() {
         if let Some(hint) = meta
             .near_miss_hints
             .get(slot_id.as_str())
             .and_then(|by_surf| by_surf.get(&real.canonical_display))
         {
-            return Some(hint.clone());
+            let ruby = meta
+                .near_miss_hints_ruby
+                .get(slot_id.as_str())
+                .and_then(|by_surf| by_surf.get(&real.canonical_display))
+                .filter(|segs| !segs.is_empty())
+                .cloned();
+            return (Some(hint.clone()), ruby);
         }
     }
-    None
+    (None, None)
 }
 
 fn push_tried_attempt_dedup(

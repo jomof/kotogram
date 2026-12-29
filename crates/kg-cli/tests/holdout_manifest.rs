@@ -1062,3 +1062,84 @@ fn commitment_is_zero_prose_and_holdout_wall_and_text_mode_work() {
     assert!(stdout.contains("scaffold_empty                 : true"));
     assert!(stdout.contains("authored_holdouts              : 0"));
 }
+
+#[test]
+fn holdout_audit_intersects_covered_lps_guards_empty_expected_and_catches_reading_collisions() {
+    let tmp = TempDir::new().unwrap();
+    let (staged_dir, pack_path) = compile_synth_pack(tmp.path());
+
+    // 1. When obligations are absent (`expected_lps` is empty), `rubric_eligible` must be false
+    //    and `covered_lp_count` must be 0 even if manifest has entries and `rubric_eligible: true`.
+    let digest = "a".repeat(64);
+    let no_ob_manifest = make_manifest(
+        "v1.0.0",
+        Some(&digest),
+        true,
+        vec![make_holdout_entry(
+            "holdout:lp:gram.synth.alpha:01",
+            "lp:gram.synth.alpha",
+            "grammar",
+            "transfer",
+            "あいうえおです。",
+            "Transfer alpha expression",
+            &[],
+        )],
+    );
+    let no_ob_path = tmp.path().join("no-ob.json");
+    write_json(&no_ob_path, &no_ob_manifest);
+    let no_ob_report = audit_holdout_manifest(&HoldoutAuditOptions {
+        manifest_path: Some(no_ob_path),
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(no_ob_report.expected_lp_count, 0);
+    assert_eq!(no_ob_report.covered_lp_count, 0);
+    assert!(!no_ob_report.rubric_eligible);
+
+    // 2. When `form_b` and `form_c` differ in kanji surface (`japanese`) or English prompt
+    //    but share identical normalized `reading`, `rct_form_collisions` must catch it.
+    let mut form_b = make_holdout_entry(
+        "holdout:lp:gram.synth.alpha:b",
+        "lp:gram.synth.alpha",
+        "grammar",
+        "transfer",
+        "日本に行きます。",
+        "Going to Japan (form B).",
+        &[],
+    );
+    form_b["form_id"] = json!("form_b");
+    form_b["reading"] = json!("にほんにいきます。");
+
+    let mut form_c = make_holdout_entry(
+        "holdout:lp:gram.synth.alpha:c",
+        "lp:gram.synth.alpha",
+        "grammar",
+        "transfer",
+        "にほんに行きます。",
+        "Heading to Japan (form C).",
+        &[],
+    );
+    form_c["form_id"] = json!("form_c");
+    form_c["reading"] = json!("にほんにいきます。");
+
+    let rct_manifest = make_manifest("unratified", None, false, vec![form_b, form_c]);
+    let rct_path = tmp.path().join("rct-reading-collision.json");
+    write_json(&rct_path, &rct_manifest);
+    let rct_report = audit_holdout_manifest(&HoldoutAuditOptions {
+        manifest_path: Some(rct_path),
+        staged_dir: Some(staged_dir),
+        pack_path: Some(pack_path),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!rct_report.passed);
+    assert!(
+        rct_report
+            .rct_form_collisions
+            .iter()
+            .any(|c| c.contains("holdout:lp:gram.synth.alpha:b")
+                && c.contains("holdout:lp:gram.synth.alpha:c")),
+        "expected form_b vs form_c reading collision, got {:?}",
+        rct_report.rct_form_collisions
+    );
+}
