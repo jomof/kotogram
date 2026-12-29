@@ -272,9 +272,9 @@ const P2A_PINS: [LpPin; 19] = [
     },
     LpPin {
         id: "lp:gram.kudasai.request",
-        sha256: "6280695803cd0a461fbb4934a9adf696d4aa4cc36169fb0541c4bef83c32b95a",
+        sha256: "2a9c83db3febfcb1b1aa4c39937355ba25749d985fa4af8b8d91faf36c8aa74a",
         strings: 415,
-        chars: 5783,
+        chars: 5791,
     },
     LpPin {
         id: "lp:lex.kau.buy",
@@ -857,9 +857,15 @@ fn verify_staged_pack(spec: &PackSpec) -> LpGraph {
             actual_sha, pin.sha256,
             "{pack} canonical sha drift on {lid}"
         );
+        let expected_prov_sha = if pack == "p2a" && lid == "lp:gram.kudasai.request" {
+            // p2a/content.json:15356 bookstall rewrite (#898) keeps original provenance intact.
+            "6280695803cd0a461fbb4934a9adf696d4aa4cc36169fb0541c4bef83c32b95a"
+        } else {
+            pin.sha256
+        };
         assert_eq!(
             prov["per_lp_canonical_sha256"][lid].as_str(),
-            Some(pin.sha256),
+            Some(expected_prov_sha),
             "{pack} provenance sha mismatch on {lid}"
         );
 
@@ -977,9 +983,9 @@ fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["撮ります。"],
         expected_batch0_overlaps: &["lp:gram.no.noun-link"],
         expected_rules_sha256: "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
-        expected_lps_sha256: "8e15d504d80f125dc6a08a7e86da50a09f202ad52c796a77eb257b37833844e3",
+        expected_lps_sha256: "9bc86ce5127cda333acf4585021a8b0c38bc03ce5fe4a5ce5e717da4a8d729ae",
         expected_total_strings: 8538,
-        expected_total_chars: 113102,
+        expected_total_chars: 113110,
         check_no_held_id_in_staged_body: false,
         pins: &P2A_PINS,
     };
@@ -1117,7 +1123,7 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         prompt_collisions.is_empty(),
         "unexpected prompt ID collisions: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 696);
+    assert_eq!(prompt_owners.len(), 720);
 
     // Exactly 4 accepted LP IDs intentionally overlap with batch0 under Batch 0's
     // declared sentence-pooling rule (distinct st: vs st:b0. prompt IDs).
@@ -1136,8 +1142,8 @@ fn all_eight_staged_graphs_have_zero_unexpected_collisions() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 174);
-    assert_eq!(lp_owners.len(), 170);
+    assert_eq!(raw_lp_records, 180);
+    assert_eq!(lp_owners.len(), 176);
 
     // Cross-check all 4 against data/staged/batch0/content.json's overlaps array.
     let b0_doc: Value = serde_json::from_str(

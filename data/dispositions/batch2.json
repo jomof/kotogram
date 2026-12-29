@@ -93,24 +93,48 @@
         "ばかり (only・just, often with nuance of excess).yaml",
         "限り (limit・extent).yaml"
       ]
+    },
+    "unquarantine_b2_bakari_potential": {
+      "applied_by": "stage-g22",
+      "lease": "lse_339",
+      "item": 358,
+      "board_seq": 920,
+      "promoted_files": [
+        "Verb[(ら)れる] (potential).yaml",
+        "ばかり (only・just, often with nuance of excess).yaml"
+      ],
+      "promoted_status_from": "quarantined",
+      "promoted_status_to": "accepted",
+      "resolved_owed_descendant_lp_ids": [
+        "lp:gram.ta-bakari.just-did",
+        "lp:morph.irreg-suru.potential-dekiru",
+        "lp:morph.irreg-kuru.voice"
+      ],
+      "batch2_staged_graph_ref": "data/staged/batch2/lp-graph.json",
+      "batch2_staged_graph_sha256": "4e58a16e2b6f1d77788ed7e26678bd94fd56cd3ede92c9f42275d18dfad5da85",
+      "batch2_staged_content_sha256": "f41133b32331d3ba2ddfe436cb99d7a9cc45f339b6ee2468a94fe878d44afe2f",
+      "prior_batch2_dispositions_sha256": "6ac276e510137404020668d5f828fefe60a0a6cb8b372851c73b7f819ede752f",
+      "remaining_quarantined_files": [
+        "限り (limit・extent).yaml"
+      ]
     }
   },
   "summary": {
     "denominator": 1374,
     "batch_files_total": 25,
-    "audited_dispositions": 22,
-    "quarantined": 3,
+    "audited_dispositions": 24,
+    "quarantined": 1,
     "excluded_approved": 0,
     "required_import_total": 1374,
     "strict_imported_complete": 0,
     "split_sources_total": 7,
     "split_sources_complete": 0,
-    "accepted_lp_count": 24,
-    "staged_lp_count": 24,
+    "accepted_lp_count": 30,
+    "staged_lp_count": 30,
     "review_accepted_lp_count": 33,
-    "quarantined_file_accepted_lp_count": 9,
+    "quarantined_file_accepted_lp_count": 3,
     "held_lp_count": 0,
-    "accepted_sentence_count": 96,
+    "accepted_sentence_count": 120,
     "review_accepted_sentence_count": 132,
     "counts_by_disposition": {
       "imported": 15,
@@ -120,17 +144,17 @@
     },
     "counts_by_disposition_accepted": {
       "imported": 15,
-      "split_imported": 4,
+      "split_imported": 6,
       "merged_into": 3,
       "excluded_redundant": 0
     },
     "counts_by_disposition_quarantined": {
       "imported": 0,
-      "split_imported": 3,
+      "split_imported": 1,
       "merged_into": 0,
       "excluded_redundant": 0
     },
-    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml was promoted from quarantined to accepted once lp:gram.desu.polite-copula landed in data/staged/starter/lp-graph.json and lp:morph.na-adj.predicative landed in data/staged/batch8/lp-graph.json (review-b9 #337, accept). Verb[(ら)れる] (direct passive).yaml was promoted from quarantined to accepted once both of its owed irregular voice LPs (lp:morph.irreg-suru.voice and lp:morph.irreg-kuru.voice) landed in data/staged/batch16/lp-graph.json (review-b16 #719, accept). All 3 remaining quarantined files passed review with 0 defects and 0 holds: 3 split_imported files (Verb[(ら)れる] (potential), ばかり, 限り)."
+    "strict_import_note": "strict_imported_complete and split_sources_complete remain 0 while Batch 2 LPs are staged under edition_id=unratified awaiting human native-Japanese sign-off, edition ratification, and zero-gloss reachability. Fixed denominator stays 1374 and standalone required_import_total stays 1374 (0 approved exclusions in Batch 2). です (polite copula).yaml was promoted from quarantined to accepted once lp:gram.desu.polite-copula landed in data/staged/starter/lp-graph.json and lp:morph.na-adj.predicative landed in data/staged/batch8/lp-graph.json (review-b9 #337, accept). Verb[(ら)れる] (direct passive).yaml was promoted from quarantined to accepted once both of its owed irregular voice LPs (lp:morph.irreg-suru.voice and lp:morph.irreg-kuru.voice) landed in data/staged/batch16/lp-graph.json (review-b16 #719, accept). ばかり (only・just, often with nuance of excess).yaml (+4 LPs) was promoted once lp:gram.ta-bakari.just-did landed in Batch 13, and Verb[(ら)れる] (potential).yaml (+2 LPs) was promoted once lp:morph.irreg-suru.potential-dekiru landed in Batch 17 alongside lp:morph.irreg-kuru.voice in Batch 16. Only 1 quarantined file remains (限り (limit・extent).yaml, 3 LPs, awaiting Batch 32)."
   },
   "exclusions": [],
   "files": [
@@ -462,18 +486,15 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 2 unauthored owed_descendant_lp_ids: lp:morph.irreg-suru.potential-dekiru, lp:morph.irreg-kuru.voice",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:morph.potential.godan",
         "lp:morph.potential.ichidan"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:morph.irreg-suru.potential-dekiru",
-        "lp:morph.irreg-kuru.voice"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -492,7 +513,61 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:morph.irreg-suru.potential-dekiru",
+          "pack": "batch17",
+          "graph_ref": "data/staged/batch17/lp-graph.json",
+          "graph_sha256": "8c633511b2f4f12347f4f5dbb982e4cfc331fd8af729eb68c90ebdd60a03e960",
+          "content_ref": "data/staged/batch17/content.json",
+          "content_sha256": "668bc1021050b77f5290779548531f51814bb874ed42382b5a43d0463c9e3a17",
+          "lp_canonical_sha256": "93b72c8d7e03e337504b46220a93dd253fd2f357d473091d9bb7efa974fa7b8f",
+          "source_content_sha256": "bf4d8e766bf6ca57191010f382cd67361e8cc6d2fc2073080f01fe7b7d3bb847",
+          "author_ids": [
+            "curator-b17"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b17",
+          "review_lease": "lse_322",
+          "review_fence": 322,
+          "review_verdicts_sha256": "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
+          "review_report_sha256": "75681787fe75c389b506754829649e4bf40696759a01f7a0f146bf0e9d2b02b6",
+          "prompt_ids": [
+            "st:b17.morph.irreg-suru.potential-dekiru/delayed_1",
+            "st:b17.morph.irreg-suru.potential-dekiru/delayed_2",
+            "st:b17.morph.irreg-suru.potential-dekiru/intro",
+            "st:b17.morph.irreg-suru.potential-dekiru/probe"
+          ],
+          "formerly_owed": true
+        },
+        {
+          "lp_id": "lp:morph.irreg-kuru.voice",
+          "pack": "batch16",
+          "graph_ref": "data/staged/batch16/lp-graph.json",
+          "graph_sha256": "154209de83c2d34b324ea1b4908661dd243c9323aedaad1fa9b9ed0a2bc5d107",
+          "content_ref": "data/staged/batch16/content.json",
+          "content_sha256": "ffdc64536be074b9dc4e9585e1379315354a9d204c0cc936af4021dab23d0974",
+          "lp_canonical_sha256": "8b66905c1969fcc63c1ca48217532aa96f2e7b065b54c3d52ed9f250445a6208",
+          "source_content_sha256": "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8",
+          "author_ids": [
+            "curator-b16"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b16",
+          "review_lease": "lse_279",
+          "review_fence": 279,
+          "review_verdicts_sha256": "60e7e738d8aaedfb02c2188286bbcaf5afc85829a97cb66bf4e45aabf69ac829",
+          "review_report_sha256": "57bf226374a49b69163d0f13a62ecdfc0b96b3d4febacfa868338fe018873023",
+          "prompt_ids": [
+            "st:b16.morph.irreg-kuru.voice/delayed_1",
+            "st:b16.morph.irreg-kuru.voice/delayed_2",
+            "st:b16.morph.irreg-kuru.voice/intro",
+            "st:b16.morph.irreg-kuru.voice/probe"
+          ],
+          "formerly_owed": true
+        }
+      ]
     },
     {
       "file": "Verb[(ら)れる] (direct passive).yaml",
@@ -724,19 +799,17 @@
       "merged_into_lp_id": null,
       "merged_into_graph_ref": null,
       "merge": null,
-      "status": "quarantined",
+      "status": "accepted",
       "disposition_verdict": "accept",
-      "ready_for_publish_batch_strict": false,
-      "quarantine_reason": "split_imported has 1 unauthored owed_descendant_lp_ids: lp:gram.ta-bakari.just-did",
+      "ready_for_publish_batch_strict": true,
+      "quarantine_reason": null,
       "descendant_lp_ids": [
         "lp:gram.bakari.nothing-but",
         "lp:gram.te-bakari.always-doing",
         "lp:gram.bakari.approximate-quantity",
         "lp:gram.bakari.all-but-ready"
       ],
-      "owed_descendant_lp_ids": [
-        "lp:gram.ta-bakari.just-did"
-      ],
+      "owed_descendant_lp_ids": [],
       "covered_by_files": [],
       "exclusion_approval": null,
       "descendant_lp_verdicts": {
@@ -757,7 +830,35 @@
         "text_copied": "none",
         "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
       },
-      "merge_locks": []
+      "merge_locks": [],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.ta-bakari.just-did",
+          "pack": "batch13",
+          "graph_ref": "data/staged/batch13/lp-graph.json",
+          "graph_sha256": "b57558e743ac780f1e7caef7fa66758d9892ff3eeb2972a65613c4fc0180d4a6",
+          "content_ref": "data/staged/batch13/content.json",
+          "content_sha256": "13b2d3b047b173fabbd78854a8b4d7e82afefdf7be937fb565c240e5d24bd004",
+          "lp_canonical_sha256": "ebeaad2572e025f6d8204de2f0448b65e4b399e01b1a75d800dc76a54afffb2d",
+          "source_content_sha256": "d0c4d2e5b004b586ecd63ffe238a69d32133ac170695779d9fb5f36d705513a2",
+          "author_ids": [
+            "curator-b13"
+          ],
+          "review_verdict": "accept",
+          "reviewer_id": "review-b13",
+          "review_lease": "lse_313",
+          "review_fence": 313,
+          "review_verdicts_sha256": "94d289e150edd4d89473e6b07591d4a058769d9e65bab97eed9bd449ab51130e",
+          "review_report_sha256": "94d289e150edd4d89473e6b07591d4a058769d9e65bab97eed9bd449ab51130e",
+          "prompt_ids": [
+            "st:b13.gram.ta-bakari.just-did/delayed_1",
+            "st:b13.gram.ta-bakari.just-did/delayed_2",
+            "st:b13.gram.ta-bakari.just-did/intro",
+            "st:b13.gram.ta-bakari.just-did/probe"
+          ],
+          "formerly_owed": true
+        }
+      ]
     },
     {
       "file": "限り (limit・extent).yaml",

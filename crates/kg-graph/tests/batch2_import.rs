@@ -69,24 +69,18 @@ const B16_REVIEW_VERDICTS_SHA256: &str =
     "60e7e738d8aaedfb02c2188286bbcaf5afc85829a97cb66bf4e45aabf69ac829";
 const B16_REVIEW_REPORT_SHA256: &str =
     "57bf226374a49b69163d0f13a62ecdfc0b96b3d4febacfa868338fe018873023";
-const B2_QUAR_POTENTIAL_FILE: &str = "Verb[(ら)れる] (potential).yaml";
-const B2_QUAR_BAKARI_FILE: &str = "ばかり (only・just, often with nuance of excess).yaml";
 const B2_QUAR_KAGIRI_FILE: &str = "限り (limit・extent).yaml";
+const B2_PROMOTED_POTENTIAL_FILE: &str = "Verb[(ら)れる] (potential).yaml";
+const B2_PROMOTED_BAKARI_FILE: &str = "ばかり (only・just, often with nuance of excess).yaml";
 
-const QUARANTINED_FILE_LP_IDS: [&str; 9] = [
-    "lp:gram.bakari.all-but-ready",
-    "lp:gram.bakari.approximate-quantity",
-    "lp:gram.bakari.nothing-but",
+const QUARANTINED_FILE_LP_IDS: [&str; 3] = [
     "lp:gram.kagiri.as-far-as",
     "lp:gram.kagiri.as-long-as",
     "lp:gram.kagiri.to-the-limit",
-    "lp:gram.te-bakari.always-doing",
-    "lp:morph.potential.godan",
-    "lp:morph.potential.ichidan",
 ];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "2de39fe5840962c8cd06f658af5d1f83c1d151cb04f15af3782f13aa55f11fde";
+    "d78fdd744fc890904c5d71664723f3e116bc0bea6ca894250f7b2a4ce3eebca8";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -94,7 +88,7 @@ const EXPECTED_B2_RULES_SHA256: &str =
 const EXPECTED_B2_ID_CROSSWALK_SHA256: &str =
     "f5f10309f6c98b3c54bb46b96a52093ea2ecd47835280b5c6932aaa47c9a5b80";
 
-const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
+const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 30] = [
     (
         "lp:lex.koko.here",
         "1e9d57a57f7b42b0db8f1eab9fc7b7e0321e9f58f53baa54e8999e8af0cb0855",
@@ -124,6 +118,14 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
         "0dbeed945718ee985c764d9267d754566d67a868aed6c50ff45b4762dd4bde22",
     ),
     (
+        "lp:morph.potential.godan",
+        "e5dabbef1efe6a5d125adaac77f9b25620c97425979348279ba5fbd37d0b6409",
+    ),
+    (
+        "lp:morph.potential.ichidan",
+        "8dff38bbc6b6ea9bb9e9d0326f1c7b451cdab77a4f0ec55af34d4b1e9b09df62",
+    ),
+    (
         "lp:gram.te-mo-kamawanai.dont-mind",
         "725b0981e69452c861aa51015bc74b297dd193995c896aebd8e814aaf0ab22d6",
     ),
@@ -138,6 +140,22 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 24] = [
     (
         "lp:gram.to-tomo-ni.and-at-once",
         "725e5cf8bac8aa872855ac7c00bd6487b68f6fb925ce629362fbd6e5a54e8a09",
+    ),
+    (
+        "lp:gram.bakari.nothing-but",
+        "aa4f82d5977fe13d8afae841120446b438c27944c03e5e23df39cfa518baae09",
+    ),
+    (
+        "lp:gram.te-bakari.always-doing",
+        "dab0f76e63dd4ccad0e276c1873261aa73b4480b4077a8dda0423aeeac048718",
+    ),
+    (
+        "lp:gram.bakari.approximate-quantity",
+        "fe2f3ca10704732ddc4fcfd6614d12e798f0b704a8d83b6cc594b359e8b0ea08",
+    ),
+    (
+        "lp:gram.bakari.all-but-ready",
+        "51de6b2ca55b53ad72bb8a958f6c791f05a582a1ec0977f1f08a9d760efec2d4",
     ),
     (
         "lp:lex.iri.containing",
@@ -482,19 +500,19 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
     let sum = &manifest.summary;
     assert_eq!(sum.denominator, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.batch_files_total, 25);
-    assert_eq!(sum.audited_dispositions, 22);
-    assert_eq!(sum.quarantined, 3);
+    assert_eq!(sum.audited_dispositions, 24);
+    assert_eq!(sum.quarantined, 1);
     assert_eq!(sum.excluded_approved, 0);
     assert_eq!(sum.required_import_total, LEGACY_YAML_DENOMINATOR);
     assert_eq!(sum.strict_imported_complete, 0);
     assert_eq!(sum.split_sources_total, 7);
     assert_eq!(sum.split_sources_complete, 0);
-    assert_eq!(sum.accepted_lp_count, 24);
-    assert_eq!(sum.staged_lp_count, 24);
+    assert_eq!(sum.accepted_lp_count, 30);
+    assert_eq!(sum.staged_lp_count, 30);
     assert_eq!(sum.review_accepted_lp_count, 33);
-    assert_eq!(sum.quarantined_file_accepted_lp_count, 9);
+    assert_eq!(sum.quarantined_file_accepted_lp_count, 3);
     assert_eq!(sum.held_lp_count, 0);
-    assert_eq!(sum.accepted_sentence_count, 96);
+    assert_eq!(sum.accepted_sentence_count, 120);
     assert_eq!(sum.review_accepted_sentence_count, 132);
 
     assert!(manifest.exclusions.is_empty());
@@ -538,7 +556,11 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         assert_eq!(entry.source_rights_notes.text_copied, "none");
         assert_eq!(entry.disposition_verdict, "accept");
         assert!(entry.exclusion_approval.is_none());
-        if entry.file != B2_PROMOTED_DESU_FILE && entry.file != B2_PROMOTED_PASSIVE_FILE {
+        if entry.file != B2_PROMOTED_DESU_FILE
+            && entry.file != B2_PROMOTED_PASSIVE_FILE
+            && entry.file != B2_PROMOTED_POTENTIAL_FILE
+            && entry.file != B2_PROMOTED_BAKARI_FILE
+        {
             assert!(entry.staged_target_refs.is_empty(), "{}", entry.file);
         }
         assert!(entry.descendant_lp_verdicts.values().all(|v| v == "accept"));
@@ -578,21 +600,9 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                     split_acc += 1;
                 } else {
                     split_quar += 1;
-                    match entry.file.as_str() {
-                        B2_QUAR_POTENTIAL_FILE => {
-                            assert_eq!(entry.descendant_lp_ids.len(), 2);
-                            assert_eq!(entry.owed_descendant_lp_ids.len(), 2);
-                        }
-                        B2_QUAR_BAKARI_FILE => {
-                            assert_eq!(entry.descendant_lp_ids.len(), 4);
-                            assert_eq!(entry.owed_descendant_lp_ids.len(), 1);
-                        }
-                        B2_QUAR_KAGIRI_FILE => {
-                            assert_eq!(entry.descendant_lp_ids.len(), 3);
-                            assert_eq!(entry.owed_descendant_lp_ids.len(), 2);
-                        }
-                        other => panic!("unexpected quarantined split {other}"),
-                    }
+                    assert_eq!(entry.file, B2_QUAR_KAGIRI_FILE);
+                    assert_eq!(entry.descendant_lp_ids.len(), 3);
+                    assert_eq!(entry.owed_descendant_lp_ids.len(), 2);
                 }
             }
             "merged_into" => {
@@ -705,23 +715,16 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
         }
     }
 
-    assert_eq!(accepted, 22);
-    assert_eq!(quarantined, 3);
+    assert_eq!(accepted, 24);
+    assert_eq!(quarantined, 1);
     assert_eq!(imported_acc, 15);
-    assert_eq!(split_acc, 4);
-    assert_eq!(split_quar, 3);
+    assert_eq!(split_acc, 6);
+    assert_eq!(split_quar, 1);
     assert_eq!(merged_acc, 3);
     assert_eq!(merged_quar, 0);
     assert_eq!(total_locks, 6);
     assert_eq!(seen_lps.len(), 33);
-    assert_eq!(
-        quarantined_files,
-        BTreeSet::from([
-            B2_QUAR_POTENTIAL_FILE,
-            B2_QUAR_BAKARI_FILE,
-            B2_QUAR_KAGIRI_FILE,
-        ])
-    );
+    assert_eq!(quarantined_files, BTreeSet::from([B2_QUAR_KAGIRI_FILE]));
 
     // Verify zero overlap with Batch 0 and Batch 1 in filename, rel_path, SHA-256, and LP IDs.
     for prior_rel in [
@@ -821,13 +824,13 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(r1.status, RowStatus::Measured);
     assert!(!r1.stale);
     assert!(r1.failed_checks.is_empty(), "{:?}", r1.failed_checks);
-    assert_eq!(r1.numerator, Some(22));
+    assert_eq!(r1.numerator, Some(24));
     assert_eq!(r1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(r1.strict_imported, Some(0));
-    assert_eq!(r1.quarantined, Some(3));
+    assert_eq!(r1.quarantined, Some(1));
     assert_eq!(r1.excluded_approved, Some(0));
-    // floor(350 * 22 / 1374) = floor(7700 / 1374) = 5 centipoints = 0.05 pts.
-    assert!((r1.earned_points - 0.05).abs() < 1e-12);
+    // floor(350 * 24 / 1374) = floor(8400 / 1374) = 6 centipoints = 0.06 pts.
+    assert!((r1.earned_points - 0.06).abs() < 1e-12);
     assert_eq!(snap.letter_grade, LetterGrade::F);
     assert!(snap.lowest_active_cap().is_some_and(|c| c.cap <= 89));
 
@@ -853,8 +856,8 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     let combined_splits_complete = b0.summary.split_sources_complete
         + b1.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 70);
-    assert_eq!(combined_quarantined, 5);
+    assert_eq!(combined_audited, 72);
+    assert_eq!(combined_quarantined, 3);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 20);
@@ -930,13 +933,13 @@ fn batch2_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(70));
+    assert_eq!(cr1.numerator, Some(72));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(5));
+    assert_eq!(cr1.quarantined, Some(3));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 70 / 1374) = floor(24500 / 1374) = 17 centipoints = 0.17 pts.
-    assert!((cr1.earned_points - 0.17).abs() < 1e-12);
+    // floor(350 * 72 / 1374) = floor(25200 / 1374) = 18 centipoints = 0.18 pts.
+    assert!((cr1.earned_points - 0.18).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -978,7 +981,7 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
             }
         }
     }
-    assert_eq!(expected_lp_origin.len(), 24);
+    assert_eq!(expected_lp_origin.len(), 30);
 
     let graph_path = root.join("data/staged/batch2/lp-graph.json");
     let raw = fs::read_to_string(&graph_path).expect("read batch2 lp-graph.json");
@@ -995,8 +998,8 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
     assert_eq!(graph.edition_id.as_str(), "unratified");
     assert!(graph.edition_digest.is_none());
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
-    assert_eq!(graph.nodes.len(), 24);
-    assert_eq!(graph.prompts.len(), 96);
+    assert_eq!(graph.nodes.len(), 30);
+    assert_eq!(graph.prompts.len(), 120);
 
     for qid in QUARANTINED_FILE_LP_IDS {
         assert!(
@@ -1072,7 +1075,7 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
             vec!["lp:morph.renyou.stem.ichidan"],
         ]
     );
-    assert_eq!(graph.external_scaffolds.len(), 309);
+    assert_eq!(graph.external_scaffolds.len(), 345);
     assert!(
         !graph
             .external_scaffolds
@@ -1088,7 +1091,7 @@ fn batch2_lp_graph_audits_cleanly_and_resolves_batch0_merge() {
     assert!(report.fires_cap_89());
     assert_eq!(report.edition.as_str(), "unratified");
     assert!(report.edition_digest.is_none());
-    assert_eq!(report.report.summary.total_lps, 24);
+    assert_eq!(report.report.summary.total_lps, 30);
     assert_eq!(report.report.summary.unscaffolded_lps, 0);
     assert_no_structural_or_cycle_blockers(&report.report.blockers, "batch2");
 
@@ -1257,7 +1260,7 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     let quar_meta = doc["quarantined_file_lps"]
         .as_array()
         .expect("quarantined_file_lps array");
-    assert_eq!(quar_meta.len(), 9);
+    assert_eq!(quar_meta.len(), 3);
     for item in quar_meta {
         assert_eq!(item["review_verdict"], "accept");
         assert!(
@@ -1280,8 +1283,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(prov["verbatim_filter_only"], false);
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
-    assert_eq!(prov["learning_points_count"], 24);
-    assert_eq!(prov["sentences_count"], 96);
+    assert_eq!(prov["learning_points_count"], 30);
+    assert_eq!(prov["sentences_count"], 120);
     assert_eq!(
         prov["learning_points_canonical_sha256"],
         EXPECTED_B2_LEARNING_POINTS_SHA256
@@ -1321,8 +1324,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 17_748);
-    assert_eq!(char_count, 219_506);
+    assert_eq!(str_count, 21_442);
+    assert_eq!(char_count, 267_576);
 
     let lps = doc["learning_points"]
         .as_array()
@@ -1370,9 +1373,9 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     let graph_prompt_ids: BTreeSet<PromptId> = graph.prompts.keys().cloned().collect();
     assert_eq!(content_lp_ids, graph_lp_ids);
     assert_eq!(content_sent_ids, graph_prompt_ids);
-    assert_eq!(content_sent_ids.len(), 96);
+    assert_eq!(content_sent_ids.len(), 120);
     assert_eq!(honorific_counts.get("kenjougo_i").copied(), Some(2));
-    assert_eq!(honorific_counts.get("sonkeigo").copied(), Some(1));
+    assert_eq!(honorific_counts.get("sonkeigo").copied(), Some(2));
 }
 
 #[test]
@@ -1579,8 +1582,8 @@ fn staged_batches_retain_only_six_renyou_chuushi_slots_and_zero_cycles() {
         assert_no_structural_or_cycle_blockers(&audit.report.blockers, batch);
     }
 
-    assert_eq!(godan_slots, 108);
-    assert_eq!(ichidan_slots, 79);
+    assert_eq!(godan_slots, 109);
+    assert_eq!(ichidan_slots, 97);
 
     let expected_kept: Vec<(String, String, String, String)> = [
         (

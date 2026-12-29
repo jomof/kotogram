@@ -89,22 +89,24 @@ manifests.
 ## Staged batches
 
 Run `kg audit --dispositions-dir data/dispositions` to inspect live combined counts and SHA-256
-digests across all committed `batch*.json` manifests. Combined across all `24` manifests
-(`batch0.json`–`batch16.json`, `batch19.json`, `batch20.json`, `batch22.json`, `batch29.json`,
-`batch38.json`, `batch39.json`, `batch46.json`): `600` legacy files dispositioned
-(`589/1,374` audited, `11` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
-`strict_imported_complete: 0`, `112` split sources; `1.50/5.00` Row 1 preview when independently
-verified), paired with `33` staged packs (`838` raw / `820` unique LPs, `3,312` prompts).
+digests across all committed `batch*.json` manifests. Combined across all `27` manifests
+(`batch0.json`–`batch20.json`, `batch22.json`, `batch25.json`, `batch29.json`, `batch38.json`,
+`batch39.json`, `batch46.json`): `675` legacy files dispositioned
+(`665/1,374` audited, `10` quarantined, `1` approved exclusion -> `required_import_total: 1,373`,
+`strict_imported_complete: 0`, `122` split sources; `1.69/5.00` Row 1 preview when independently
+verified), paired with `36` staged packs (`924` raw / `906` unique LPs, `3,656` prompts).
 
-- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`116`
-  accepted, `9` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
-  Batch 1 `Verb[えば]` resolves against `data/staged/morph-bridge/`, Batch 2 `です` resolves against
-  `data/staged/starter/` and `data/staged/batch8/` (`lp:morph.na-adj.predicative`), Batch 2
-  `Verb[(ら)れる] (direct passive)` resolves against `data/staged/starter/` and `data/staged/batch16/`
-  (`lp:morph.irreg-suru.voice`, `lp:morph.irreg-kuru.voice`), and Batch 3 (`21` accepted, `4`
-  quarantined, `29` staged LPs / `116` prompts) includes promoted `Verb[よう]` (against the
-  `morph-bridge` volitional addon), `に (adverbializer)` (against `batch22` `lp:gram.ni.purpose`),
-  and `も〜ば〜も` (against `batch2`, `batch29`, and `batch46`).
+- **`batch0.json`–`batch4.json`** (`data/staged/batch0/`–`batch4/`): `125` legacy files (`118`
+  accepted, `7` quarantined, `1` approved exclusion on `い-Adjective[stem]` in `batch1.json`).
+  Batch 1 `Verb[えば]` resolves against `data/staged/morph-bridge/`, Batch 2 (`24` accepted, `1`
+  quarantined on `限り`, `30` staged LPs / `120` prompts) resolves `です` against `starter` and
+  `batch8`, `Verb[(ら)れる] (direct passive)` against `starter` and `batch16`, `ばかり` (`+4`
+  LPs, `renyou.stem`-migrated) against `batch13` (`lp:gram.ta-bakari.just-did`), and
+  `Verb[(ら)れる] (potential)` (`+2` LPs, `renyou.stem`-migrated) against `batch16` and `batch17`
+  (`lp:morph.irreg-suru.potential-dekiru`), and Batch 3 (`21` accepted, `4` quarantined, `29`
+  staged LPs / `116` prompts) includes promoted `Verb[よう]` (against the `morph-bridge`
+  volitional addon), `に (adverbializer)` (against `batch22` `lp:gram.ni.purpose`), and `も〜ば〜も`
+  (against `batch2`, `batch29`, and `batch46`).
 - **`batch5.json`–`batch9.json`** (`data/staged/batch5/`–`batch9/`): `125` legacy files (`123`
   accepted: `25` in `batch5`, `25` in `batch6`, `25` in `batch7`, `25` in `batch8`, `23` in
   `batch9`; `2` `する` files quarantined in `batch9` on external `owed_descendant_lp_ids`). Batch 5
@@ -148,3 +150,14 @@ verified), paired with `33` staged packs (`838` raw / `820` unique LPs, `3,312` 
   `kg-head-4` (`decision: "approved_d13_consensus"`), `batch14` `#352`/`#368` normalized to
   `imported` + `other_lps_covering_part`, and `data/staged/prose-ruby.json` updated (`2,005`
   entries, `54` contextual overrides in `31` LPs).
+- **`batch17.json`, `batch18.json`, `batch25.json`**: `75` legacy files (`74` accepted: `25/25` in
+  `batch17`, `25/25` in `batch18`, `24/25` in `batch25`; `1` quarantined `#647 限りで` per `review-b25`
+  `NB-1` awaiting Batch 32 / Batch 2 unquarantine; `80` staged LPs / `320` prompts, including
+  `batch17` `lp:morph.irreg-suru.potential-dekiru` and `batch18` `lp:morph.copula.desu.past` +
+  `lp:gram.darou.probably` with `overlaps` declared in `data/staged/batch18/content.json` keeping
+  `bridge-b/content.json` untouched; `batch25` `#628` `staged_target_ref` pinned to co-staged
+  `batch18`) staged under cross-family D13 independent review (`review-b17` `#858`, `review-b18`
+  `#878`, `review-b25` `#886`) with all `7` accepted concurred D13 §2.2 waivers (`10` table rows)
+  countersigned by `kg-head-4` (`decision: "approved_d13_consensus"`), alongside
+  `data/staged/p2a/content.json:15356` (`#898` bookstall rewrite) and updated
+  `data/staged/prose-ruby.json` (`2,150` entries, `66` contextual overrides in `38` LPs).

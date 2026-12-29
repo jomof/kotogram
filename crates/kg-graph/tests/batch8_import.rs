@@ -1207,8 +1207,8 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
         + b3.summary.split_sources_complete
         + b4.summary.split_sources_complete
         + sum.split_sources_complete;
-    assert_eq!(combined_audited, 141);
-    assert_eq!(combined_quarantined, 9);
+    assert_eq!(combined_audited, 143);
+    assert_eq!(combined_quarantined, 7);
     assert_eq!(combined_excluded, 1);
     assert_eq!(combined_strict, 0);
     assert_eq!(combined_splits, 32);
@@ -1297,13 +1297,13 @@ fn batch8_row1_evidence_evaluates_honestly_standalone_and_combined() {
     assert_eq!(cr1.status, RowStatus::Measured);
     assert!(!cr1.stale);
     assert!(cr1.failed_checks.is_empty(), "{:?}", cr1.failed_checks);
-    assert_eq!(cr1.numerator, Some(141));
+    assert_eq!(cr1.numerator, Some(143));
     assert_eq!(cr1.denominator, Some(LEGACY_YAML_DENOMINATOR));
     assert_eq!(cr1.strict_imported, Some(0));
-    assert_eq!(cr1.quarantined, Some(9));
+    assert_eq!(cr1.quarantined, Some(7));
     assert_eq!(cr1.excluded_approved, Some(1));
-    // floor(350 * 137 / 1374) = floor(47950 / 1374) = 34 centipoints = 0.34 pts.
-    assert!((cr1.earned_points - 0.35).abs() < 1e-12);
+    // floor(350 * 143 / 1374) = floor(50050 / 1374) = 36 centipoints = 0.36 pts.
+    assert!((cr1.earned_points - 0.36).abs() < 1e-12);
     assert_eq!(combined_snap.letter_grade, LetterGrade::F);
     assert!(
         combined_snap
@@ -1618,9 +1618,9 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 277);
-    assert_eq!(unique_lps.len(), 273);
-    assert_eq!(unique_prompts.len(), 1110);
+    assert_eq!(raw_lp_count, 283);
+    assert_eq!(unique_lps.len(), 279);
+    assert_eq!(unique_prompts.len(), 1134);
 
     let mut all_13_packs = staged_graphs.clone();
     all_13_packs.insert("batch8", graph.clone());
@@ -1630,8 +1630,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_13_packs, policy);
-        assert_eq!(merged.nodes.len(), 273, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1110, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 279, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1134, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 13-pack graph ({label}) has draft structural cycles"
@@ -1653,8 +1653,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-13-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 273,
-        "simulated-approved joined 13-pack graph should bootstrap 273/273 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 279,
+        "simulated-approved joined 13-pack graph should bootstrap 279/279 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();

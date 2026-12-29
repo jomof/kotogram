@@ -825,7 +825,7 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         prompt_collisions.is_empty(),
         "prompt collisions across 11 graphs: {prompt_collisions:?}"
     );
-    assert_eq!(prompt_owners.len(), 910);
+    assert_eq!(prompt_owners.len(), 934);
 
     // Only the 4 pre-existing declared Batch 0 sentence-pooling overlaps remain.
     let lp_collisions: BTreeMap<&str, Vec<&str>> = lp_owners
@@ -843,6 +843,6 @@ fn morph_bridge_has_zero_collisions_against_all_ten_existing_staged_graphs() {
         ),
     ]);
     assert_eq!(lp_collisions, expected_overlaps);
-    assert_eq!(raw_lp_records, 227);
-    assert_eq!(lp_owners.len(), 223);
+    assert_eq!(raw_lp_records, 233);
+    assert_eq!(lp_owners.len(), 229);
 }
