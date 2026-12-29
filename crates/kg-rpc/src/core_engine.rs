@@ -3543,14 +3543,28 @@ impl CoreSessionEngine {
         let ingestor = snap.replayed_dual.dual.production();
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
 
-        let mut allowed_support = self.catalog_anchors.clone();
-        for lp_id in ingestor.records().keys() {
-            allowed_support.insert(lp_id.clone());
-        }
+        let mut allowed_support = if self.is_pack_backed() {
+            Self::compute_known_lps(&snap.pedagogy, ingestor)
+        } else {
+            let mut allowed = self.catalog_anchors.clone();
+            for lp_id in ingestor.records().keys() {
+                allowed.insert(lp_id.clone());
+            }
+            allowed
+        };
         for lp_id in &self.live_corpus_forbidden_lps {
             allowed_support.remove(lp_id);
         }
         allowed_support.remove(anchor_lp);
+
+        let mut forbidden_untaught = self.live_corpus_forbidden_lps.clone();
+        if self.is_pack_backed() {
+            for anchor in &self.catalog_anchors {
+                if anchor != anchor_lp && !allowed_support.contains(anchor) {
+                    forbidden_untaught.insert(anchor.clone());
+                }
+            }
+        }
 
         let mut optional_weighted_due = Vec::new();
         for (lp_id, rec) in ingestor.records() {
@@ -3592,7 +3606,7 @@ impl CoreSessionEngine {
             co_target_lps,
             optional_weighted_due,
             allowed_support,
-            forbidden_untaught: self.live_corpus_forbidden_lps.clone(),
+            forbidden_untaught,
             required_formality,
             novelty_exposures,
         }
@@ -3722,6 +3736,17 @@ impl CoreSessionEngine {
         } else {
             !self.catalog().is_empty()
         };
+        let sentence_has_active_work = if effective_mode == StudyActivityMode::MixedInterleaved
+            && self.is_pack_backed()
+            && sentence_available
+        {
+            !matches!(
+                self.select_next_pack_prompt(snap, mode, server_timestamp_ms)?,
+                Some(sel) if sel.reason == SelectionReason::EarlyConsolidation
+            )
+        } else {
+            sentence_available
+        };
         if eligible.is_empty() {
             return Ok(
                 if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
@@ -3764,9 +3789,8 @@ impl CoreSessionEngine {
                     .is_some_and(|p| p.introduced_lps.contains(lp_id))
         };
 
-        let require_introduced = (effective_mode == StudyActivityMode::MixedInterleaved
-            && sentence_available)
-            || intake_paused;
+        let require_introduced = intake_paused
+            || (effective_mode == StudyActivityMode::MixedInterleaved && sentence_has_active_work);
 
         let mut specs_by_lp: BTreeMap<&str, Vec<(usize, &VocabItemSpec)>> = BTreeMap::new();
         for (idx, spec) in eligible.iter().copied().enumerate() {
@@ -4124,7 +4148,7 @@ impl CoreSessionEngine {
                             sentences_since_last_vocab: vocab_state.sentences_since_last_vocab,
                             total_turns_in_session: vocab_state.total_deals_in_session,
                             last_deal_was_vocab: vocab_state.last_deal_was_vocab,
-                            sentence_content_available: sentence_available,
+                            sentence_content_available: sentence_has_active_work,
                             defer_early_consolidation_to_sentences: true,
                             cadence_by_lp: &cadence_by_lp,
                             sibling_states: &sibling_states,
@@ -4149,6 +4173,11 @@ impl CoreSessionEngine {
                 let Some(sel) = decision.selection else {
                     return Ok(fallback_choice);
                 };
+                if matches!(sel.action, ScheduledAction::EarlyConsolidation { .. })
+                    && sentence_available
+                {
+                    return Ok(fallback_choice);
+                }
                 match sel.action {
                     ScheduledAction::DueReview { lp_id, .. } => {
                         Ok(pick_spec(&lp_id).map_or(fallback_choice, |spec| {
@@ -5901,6 +5930,24 @@ impl CoreSessionEngine {
                                         .to_owned(),
                                 ));
                             };
+                            let cand_spec = &self.catalog().prompts[idx];
+                            if self.is_pack_backed() {
+                                let known_lps = Self::compute_known_lps(
+                                    &snap.pedagogy,
+                                    snap.replayed_dual.dual.production(),
+                                );
+                                let check_prereqs =
+                                    !known_lps.contains(cand_spec.anchor_lp.as_str());
+                                if !self.is_pack_prompt_eligible(
+                                    cand_spec.prompt_id.as_str(),
+                                    &known_lps,
+                                    check_prereqs,
+                                ) {
+                                    return Err(EngineError::InvalidInput(
+                                        "live corpus returned ineligible pack prompt".to_owned(),
+                                    ));
+                                }
+                            }
                             if idx != chosen_idx {
                                 chosen_idx = idx;
                                 if self.is_pack_backed() {
@@ -5925,12 +5972,31 @@ impl CoreSessionEngine {
                             demand_count,
                             fallback_sentence_id,
                         } => {
-                            let fallback_idx = fallback_sentence_id.as_deref().and_then(|sid| {
-                                self.catalog()
-                                    .prompts
-                                    .iter()
-                                    .position(|p| p.prompt_id.as_str() == sid)
-                            });
+                            let fallback_idx = fallback_sentence_id
+                                .as_deref()
+                                .and_then(|sid| {
+                                    self.catalog()
+                                        .prompts
+                                        .iter()
+                                        .position(|p| p.prompt_id.as_str() == sid)
+                                })
+                                .filter(|&fb_idx| {
+                                    if !self.is_pack_backed() {
+                                        return true;
+                                    }
+                                    let known_lps = Self::compute_known_lps(
+                                        &snap.pedagogy,
+                                        snap.replayed_dual.dual.production(),
+                                    );
+                                    let fb_spec = &self.catalog().prompts[fb_idx];
+                                    let check_prereqs =
+                                        !known_lps.contains(fb_spec.anchor_lp.as_str());
+                                    self.is_pack_prompt_eligible(
+                                        fb_spec.prompt_id.as_str(),
+                                        &known_lps,
+                                        check_prereqs,
+                                    )
+                                });
                             let Some(fb_idx) = fallback_idx else {
                                 let mut out = self.build_corpus_wait_output(
                                     session_id,
@@ -7707,6 +7773,203 @@ impl CoreSessionEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
+    fn provisionally_complete_vocab_card(
+        &self,
+        prov_snap: &mut CachedReplaySnapshot,
+        prov_vocab: &mut ReplayedVocabState,
+        session_id: &str,
+        edition_str: &str,
+        session_exists_prov: &mut bool,
+        effective_mode: StudyActivityMode,
+        next_session_rev: u64,
+        spec: &VocabItemSpec,
+        deal_mode: Option<&str>,
+        optional_practice: bool,
+        srs_update_eligible: bool,
+        selection_reason: Option<&str>,
+        consolidation_reason: Option<&str>,
+        next_vocab_tail_cursor: Option<TailFairnessCursor>,
+        synth_ts: i64,
+    ) -> Result<(), EngineError> {
+        let lp_id = spec.lp_id.as_str().to_owned();
+        let deal_out = handle_vocab_next_spec_with_tail_cursor(
+            spec,
+            edition_str,
+            session_id,
+            *session_exists_prov,
+            SessionMode::Practice,
+            effective_mode,
+            prov_vocab,
+            next_session_rev,
+            deal_mode,
+            optional_practice,
+            srs_update_eligible,
+            selection_reason,
+            consolidation_reason,
+            next_vocab_tail_cursor,
+        );
+        *session_exists_prov = true;
+        let turn_id = format!("vturn_{}", prov_vocab.vocab_served_in_session + 1);
+        let grade_out = handle_vocab_input(
+            &self.vocab_catalog,
+            edition_str,
+            session_id,
+            effective_mode,
+            &crate::vocab_rpc::ActiveRpcVocabTurn {
+                turn_id,
+                vocab_item_id: spec.vocab_item_id.as_str().to_owned(),
+                quiz_kind: spec.quiz_kind,
+                deal_mode: deal_mode.map(ToOwned::to_owned),
+                optional_practice,
+                srs_update_eligible,
+                hints_used: 0,
+                hint_cues: Vec::new(),
+                had_error: false,
+                primary_recorded: false,
+                tried_attempts: Vec::new(),
+            },
+            spec.accepted_readings
+                .first()
+                .or_else(|| spec.accepted_surfaces.first())
+                .map(String::as_str)
+                .unwrap_or(""),
+            next_session_rev,
+            None,
+            false,
+        )?;
+        let mut step_events = deal_out.events;
+        step_events.extend(grade_out.events);
+        self.apply_synthetic_provisional_events(prov_snap, session_id, &step_events, synth_ts);
+        prov_vocab.vocab_served_in_session += 1;
+        prov_vocab.total_deals_in_session += 1;
+        prov_vocab.sentences_since_last_vocab = 0;
+        prov_vocab.last_deal_was_vocab = true;
+        prov_vocab.last_vocab_turn_by_item.insert(
+            spec.vocab_item_id.as_str().to_owned(),
+            prov_vocab.total_deals_in_session,
+        );
+        prov_vocab
+            .last_vocab_turn_by_lp
+            .insert(lp_id.clone(), prov_vocab.total_deals_in_session);
+        prov_vocab
+            .last_vocab_dealt_ms_by_item
+            .insert(spec.vocab_item_id.as_str().to_owned(), synth_ts);
+        prov_vocab.last_vocab_dealt_ms_by_lp.insert(lp_id, synth_ts);
+        prov_vocab.active = None;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn provisionally_complete_sentence_card(
+        &self,
+        prov_snap: &mut CachedReplaySnapshot,
+        prov_vocab: &mut ReplayedVocabState,
+        prov_replayed: &mut ReplayedSession,
+        session_id: &str,
+        edition_str: &str,
+        session_exists_prov: &mut bool,
+        prompt_id: &str,
+        chosen_spec: &PromptSpec,
+        deal_mode: DealMode,
+        selection_reason: SelectionReason,
+        consolidation_reason: Option<ConsolidationReason>,
+        srs_update_eligible: bool,
+        stop_cue: bool,
+        reteach: bool,
+        next_tail_cursor: Option<TailFairnessCursor>,
+        teach_example_id: Option<&str>,
+        synth_ts: i64,
+    ) {
+        let target_lp_ids = self
+            .lattices
+            .get(prompt_id)
+            .map(|(lat, _)| {
+                lat.all_target_lps()
+                    .into_iter()
+                    .map(|lp| lp.0)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let is_symbolic = chosen_spec.fixture_kind == FixtureKind::SymbolicFixture;
+        let evidence_kind = if !srs_update_eligible {
+            StoreEvidenceKind::ExposedOnly
+        } else if deal_mode == DealMode::Teach {
+            StoreEvidenceKind::AssistedOrHint
+        } else {
+            StoreEvidenceKind::UnaidedCorrect
+        };
+        let completion_evidence: Vec<LpEvidenceRecord> = target_lp_ids
+            .iter()
+            .map(|lp| LpEvidenceRecord {
+                lp_id: lp.clone(),
+                kind: evidence_kind,
+            })
+            .collect();
+
+        let mut step_events = Vec::new();
+        if !*session_exists_prov {
+            step_events.push(LearnerEventPayload::SessionStarted {
+                session_id: session_id.to_owned(),
+                content_edition: edition_str.to_owned(),
+            });
+            *session_exists_prov = true;
+        }
+        step_events.push(LearnerEventPayload::PromptAssigned {
+            session_id: session_id.to_owned(),
+            prompt_id: prompt_id.to_owned(),
+            target_lp_ids,
+            is_symbolic_fixture: is_symbolic,
+        });
+        if self.pack_meta.contains_key(prompt_id)
+            && let Some(ref sha256) = self.pack_sha256
+        {
+            step_events.push(LearnerEventPayload::PreviewCommand {
+                session_id: session_id.to_owned(),
+                pack_sha256: sha256.clone(),
+                action: CORE_DEAL_ACTION.to_owned(),
+                argument: Some(deal_mode.as_str().to_owned()),
+            });
+        }
+        let selection_meta = SelectionMetaRecord {
+            reason: selection_reason,
+            early_consolidation_reason: consolidation_reason,
+            deal_mode: self.pack_meta.contains_key(prompt_id).then_some(deal_mode),
+            srs_update_eligible,
+            stop_cue,
+            reteach,
+            next_tail_cursor,
+            teach_example_id: teach_example_id.map(ToOwned::to_owned),
+        };
+        if let Some(encoded_meta) = selection_meta.encode() {
+            step_events.push(LearnerEventPayload::PreviewCommand {
+                session_id: session_id.to_owned(),
+                pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
+                action: CORE_SELECTION_META_ACTION.to_owned(),
+                argument: Some(encoded_meta),
+            });
+        }
+        step_events.push(LearnerEventPayload::AttemptSubmitted {
+            session_id: session_id.to_owned(),
+            prompt_id: prompt_id.to_owned(),
+            completed: true,
+            display_mask: String::new(),
+            evidence: completion_evidence,
+        });
+
+        self.apply_synthetic_provisional_events(prov_snap, session_id, &step_events, synth_ts);
+        prov_vocab.sentence_served_in_session += 1;
+        prov_vocab.total_deals_in_session += 1;
+        prov_vocab.sentences_since_last_vocab += 1;
+        prov_vocab.last_deal_was_vocab = false;
+        prov_vocab.active = None;
+        prov_replayed.turn_count += 1;
+        prov_replayed.prompts_served_in_session += 1;
+        prov_replayed
+            .last_served_turn_by_prompt
+            .insert(prompt_id.to_owned(), prov_replayed.turn_count);
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn handle_prefetch_batch(
         &self,
         projection: &ProfileProjection,
@@ -7751,12 +8014,97 @@ impl CoreSessionEngine {
         let mut last_lp_id: Option<String> = None;
         let mut serialized_bytes: usize = 1024;
         let mut prev_stop_cue = false;
+        let mut had_unclosed_prev = false;
+
+        if let Some(prev_id) = after_batch_id
+            && let Some(prev_batch) = snap
+                .issued_batches_by_session
+                .get(session_id)
+                .and_then(|queue| queue.iter().find(|b| b.batch_id == prev_id))
+        {
+            for prev_card in prev_batch
+                .cards
+                .iter()
+                .filter(|c| !prev_batch.closed_card_indices.contains(&c.card_idx))
+            {
+                if prev_card.is_vocab {
+                    if let Ok(vid) = VocabItemId::new(&prev_card.prompt_id)
+                        && let Some(spec) = self.vocab_catalog.find(&vid)
+                    {
+                        let lp_id = spec.lp_id.as_str().to_owned();
+                        self.provisionally_complete_vocab_card(
+                            &mut prov_snap,
+                            &mut prov_vocab,
+                            session_id,
+                            &edition_str,
+                            &mut session_exists_prov,
+                            effective_mode,
+                            next_session_rev,
+                            spec,
+                            prev_card.deal_mode.as_deref(),
+                            prev_card.optional_practice,
+                            prev_card.srs_update_eligible,
+                            prev_card.selection_reason.as_deref(),
+                            prev_card.consolidation_reason.as_deref(),
+                            prev_card.next_tail_cursor,
+                            server_timestamp_ms,
+                        )?;
+                        batch_seen_lps.insert(lp_id.clone());
+                        last_lp_id = Some(lp_id);
+                        had_unclosed_prev = true;
+                    }
+                } else if let Some(chosen_spec) = self.prompt_spec(&prev_card.prompt_id) {
+                    let target_lp = chosen_spec.anchor_lp.as_str().to_owned();
+                    let deal_mode = prev_card
+                        .deal_mode
+                        .as_deref()
+                        .and_then(DealMode::parse)
+                        .unwrap_or(DealMode::Practice);
+                    let selection_reason = prev_card
+                        .selection_reason
+                        .as_deref()
+                        .map(SelectionReason::parse)
+                        .unwrap_or(SelectionReason::None);
+                    let consolidation_reason = prev_card
+                        .consolidation_reason
+                        .as_deref()
+                        .and_then(parse_consolidation_reason);
+                    self.provisionally_complete_sentence_card(
+                        &mut prov_snap,
+                        &mut prov_vocab,
+                        &mut prov_replayed,
+                        session_id,
+                        &edition_str,
+                        &mut session_exists_prov,
+                        &prev_card.prompt_id,
+                        chosen_spec,
+                        deal_mode,
+                        selection_reason,
+                        consolidation_reason,
+                        prev_card.srs_update_eligible,
+                        prev_card.stop_cue,
+                        prev_card.reteach,
+                        prev_card.next_tail_cursor,
+                        prev_card.teach_example_id.as_deref(),
+                        server_timestamp_ms,
+                    );
+                    batch_seen_lps.insert(target_lp.clone());
+                    last_lp_id = Some(target_lp);
+                    had_unclosed_prev = true;
+                }
+            }
+        }
 
         for card_idx in 0..target_count {
             if prev_stop_cue {
                 break;
             }
-            let synth_ts = server_timestamp_ms.saturating_add((card_idx as i64) * 30_000);
+            let synth_offset = if had_unclosed_prev {
+                card_idx + 1
+            } else {
+                card_idx
+            };
+            let synth_ts = server_timestamp_ms.saturating_add((synth_offset as i64) * 30_000);
             let vocab_choice = self.select_vocab_for_session_next(
                 &prov_snap,
                 SessionMode::Practice,
@@ -7787,7 +8135,9 @@ impl CoreSessionEngine {
                     if card_idx > 0 && stop_cue {
                         break;
                     }
-                    if card_idx > 0 && selection_reason == SelectionReason::IntroduceNew {
+                    if (card_idx > 0 || had_unclosed_prev)
+                        && selection_reason == SelectionReason::IntroduceNew
+                    {
                         let (new_today, _, daily_new_cap) = self.compute_pacing_state(
                             &prov_snap,
                             SessionMode::Practice,
@@ -7816,77 +8166,23 @@ impl CoreSessionEngine {
                     serialized_bytes += card_bytes;
 
                     // Advance provisional lookahead state with optimistic clean completion.
-                    let deal_out = handle_vocab_next_spec_with_tail_cursor(
-                        spec,
-                        &edition_str,
+                    self.provisionally_complete_vocab_card(
+                        &mut prov_snap,
+                        &mut prov_vocab,
                         session_id,
-                        session_exists_prov,
-                        SessionMode::Practice,
+                        &edition_str,
+                        &mut session_exists_prov,
                         effective_mode,
-                        &prov_vocab,
                         next_session_rev,
+                        spec,
                         deal_mode,
                         optional_practice,
                         srs_update_eligible,
                         Some(selection_reason.as_str()),
                         consolidation_reason.map(consolidation_reason_str),
                         next_vocab_tail_cursor,
-                    );
-                    session_exists_prov = true;
-                    let turn_id = format!("vturn_{}", prov_vocab.vocab_served_in_session + 1);
-                    let grade_out = handle_vocab_input(
-                        &self.vocab_catalog,
-                        &edition_str,
-                        session_id,
-                        effective_mode,
-                        &crate::vocab_rpc::ActiveRpcVocabTurn {
-                            turn_id,
-                            vocab_item_id: spec.vocab_item_id.as_str().to_owned(),
-                            quiz_kind: spec.quiz_kind,
-                            deal_mode: deal_mode.map(ToOwned::to_owned),
-                            optional_practice,
-                            srs_update_eligible,
-                            hints_used: 0,
-                            hint_cues: Vec::new(),
-                            had_error: false,
-                            primary_recorded: false,
-                            tried_attempts: Vec::new(),
-                        },
-                        spec.accepted_readings
-                            .first()
-                            .or_else(|| spec.accepted_surfaces.first())
-                            .map(String::as_str)
-                            .unwrap_or(""),
-                        next_session_rev,
-                        None,
-                        false,
-                    )?;
-                    let mut step_events = deal_out.events;
-                    step_events.extend(grade_out.events);
-                    self.apply_synthetic_provisional_events(
-                        &mut prov_snap,
-                        session_id,
-                        &step_events,
                         synth_ts,
-                    );
-                    prov_vocab.vocab_served_in_session += 1;
-                    prov_vocab.total_deals_in_session += 1;
-                    prov_vocab.sentences_since_last_vocab = 0;
-                    prov_vocab.last_deal_was_vocab = true;
-                    prov_vocab.last_vocab_turn_by_item.insert(
-                        spec.vocab_item_id.as_str().to_owned(),
-                        prov_vocab.total_deals_in_session,
-                    );
-                    prov_vocab
-                        .last_vocab_turn_by_lp
-                        .insert(lp_id.clone(), prov_vocab.total_deals_in_session);
-                    prov_vocab
-                        .last_vocab_dealt_ms_by_item
-                        .insert(spec.vocab_item_id.as_str().to_owned(), synth_ts);
-                    prov_vocab
-                        .last_vocab_dealt_ms_by_lp
-                        .insert(lp_id.clone(), synth_ts);
-                    prov_vocab.active = None;
+                    )?;
 
                     issued_cards.push(IssuedPrefetchCard {
                         card_idx,
@@ -7992,6 +8288,23 @@ impl CoreSessionEngine {
                                     .to_owned(),
                             ));
                         };
+                        let cand_spec = &self.catalog().prompts[idx];
+                        if self.is_pack_backed() {
+                            let known_lps = Self::compute_known_lps(
+                                &prov_snap.pedagogy,
+                                prov_snap.replayed_dual.dual.production(),
+                            );
+                            let check_prereqs = !known_lps.contains(cand_spec.anchor_lp.as_str());
+                            if !self.is_pack_prompt_eligible(
+                                cand_spec.prompt_id.as_str(),
+                                &known_lps,
+                                check_prereqs,
+                            ) {
+                                return Err(EngineError::InvalidInput(
+                                    "live corpus returned ineligible pack prompt".to_owned(),
+                                ));
+                            }
+                        }
                         if idx != chosen_idx {
                             chosen_idx = idx;
                             if self.is_pack_backed() {
@@ -8013,6 +8326,22 @@ impl CoreSessionEngine {
                             .prompts
                             .iter()
                             .position(|p| p.prompt_id.as_str() == sid)
+                            .filter(|&fb_idx| {
+                                if !self.is_pack_backed() {
+                                    return true;
+                                }
+                                let known_lps = Self::compute_known_lps(
+                                    &prov_snap.pedagogy,
+                                    prov_snap.replayed_dual.dual.production(),
+                                );
+                                let fb_spec = &self.catalog().prompts[fb_idx];
+                                let check_prereqs = !known_lps.contains(fb_spec.anchor_lp.as_str());
+                                self.is_pack_prompt_eligible(
+                                    fb_spec.prompt_id.as_str(),
+                                    &known_lps,
+                                    check_prereqs,
+                                )
+                            })
                         else {
                             break;
                         };
@@ -8060,7 +8389,7 @@ impl CoreSessionEngine {
             if card_idx > 0 && stop_cue {
                 break;
             }
-            if card_idx > 0 && deal_mode == DealMode::Teach && !reteach {
+            if (card_idx > 0 || had_unclosed_prev) && deal_mode == DealMode::Teach && !reteach {
                 let (new_today, _, daily_new_cap) = self.compute_pacing_state(
                     &prov_snap,
                     SessionMode::Practice,
@@ -8100,98 +8429,25 @@ impl CoreSessionEngine {
             }
             serialized_bytes += card_bytes;
 
-            let target_lp_ids = self
-                .lattices
-                .get(&prompt_id)
-                .map(|(lat, _)| {
-                    lat.all_target_lps()
-                        .into_iter()
-                        .map(|lp| lp.0)
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            let is_symbolic = chosen_spec.fixture_kind == FixtureKind::SymbolicFixture;
-            let evidence_kind = if !srs_update_eligible {
-                StoreEvidenceKind::ExposedOnly
-            } else if deal_mode == DealMode::Teach {
-                StoreEvidenceKind::AssistedOrHint
-            } else {
-                StoreEvidenceKind::UnaidedCorrect
-            };
-            let completion_evidence: Vec<LpEvidenceRecord> = target_lp_ids
-                .iter()
-                .map(|lp| LpEvidenceRecord {
-                    lp_id: lp.clone(),
-                    kind: evidence_kind,
-                })
-                .collect();
-
-            let mut step_events = Vec::new();
-            if !session_exists_prov {
-                step_events.push(LearnerEventPayload::SessionStarted {
-                    session_id: session_id.to_owned(),
-                    content_edition: edition_str.clone(),
-                });
-                session_exists_prov = true;
-            }
-            step_events.push(LearnerEventPayload::PromptAssigned {
-                session_id: session_id.to_owned(),
-                prompt_id: prompt_id.clone(),
-                target_lp_ids,
-                is_symbolic_fixture: is_symbolic,
-            });
-            if self.pack_meta.contains_key(&prompt_id)
-                && let Some(ref sha256) = self.pack_sha256
-            {
-                step_events.push(LearnerEventPayload::PreviewCommand {
-                    session_id: session_id.to_owned(),
-                    pack_sha256: sha256.clone(),
-                    action: CORE_DEAL_ACTION.to_owned(),
-                    argument: Some(deal_mode.as_str().to_owned()),
-                });
-            }
-            let selection_meta = SelectionMetaRecord {
-                reason: selection_reason,
-                early_consolidation_reason: consolidation_reason,
-                deal_mode: self.pack_meta.contains_key(&prompt_id).then_some(deal_mode),
+            self.provisionally_complete_sentence_card(
+                &mut prov_snap,
+                &mut prov_vocab,
+                &mut prov_replayed,
+                session_id,
+                &edition_str,
+                &mut session_exists_prov,
+                &prompt_id,
+                chosen_spec,
+                deal_mode,
+                selection_reason,
+                consolidation_reason,
                 srs_update_eligible,
                 stop_cue,
                 reteach,
                 next_tail_cursor,
-                teach_example_id: teach_example_id.clone(),
-            };
-            if let Some(encoded_meta) = selection_meta.encode() {
-                step_events.push(LearnerEventPayload::PreviewCommand {
-                    session_id: session_id.to_owned(),
-                    pack_sha256: self.pack_sha256.clone().unwrap_or_default(),
-                    action: CORE_SELECTION_META_ACTION.to_owned(),
-                    argument: Some(encoded_meta),
-                });
-            }
-            step_events.push(LearnerEventPayload::AttemptSubmitted {
-                session_id: session_id.to_owned(),
-                prompt_id: prompt_id.clone(),
-                completed: true,
-                display_mask: String::new(),
-                evidence: completion_evidence,
-            });
-
-            self.apply_synthetic_provisional_events(
-                &mut prov_snap,
-                session_id,
-                &step_events,
+                teach_example_id.as_deref(),
                 synth_ts,
             );
-            prov_vocab.sentence_served_in_session += 1;
-            prov_vocab.total_deals_in_session += 1;
-            prov_vocab.sentences_since_last_vocab += 1;
-            prov_vocab.last_deal_was_vocab = false;
-            prov_vocab.active = None;
-            prov_replayed.turn_count += 1;
-            prov_replayed.prompts_served_in_session += 1;
-            prov_replayed
-                .last_served_turn_by_prompt
-                .insert(prompt_id.clone(), prov_replayed.turn_count);
 
             let deal_mode_str = self
                 .pack_meta

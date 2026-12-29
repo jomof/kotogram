@@ -391,13 +391,19 @@ impl CoreRpcSimBackend {
             )
             .context("failed to initialize CorpusService for CoreRpcSimBackend")?;
 
-            let catalog_anchors: BTreeSet<String> = loaded
-                .pack
-                .items
-                .iter()
-                .filter(|it| it.is_holdout != Some(true))
-                .map(|it| it.target_lp.clone())
-                .collect();
+            let mut required_formality_by_lp_hash: BTreeMap<(String, String), Formality> =
+                BTreeMap::new();
+            for item in &initial_items {
+                if item.answer.trim().is_empty() {
+                    continue;
+                }
+                if let RegisterPolicy::Required { required, .. } = &item.lattice.register_policy {
+                    let norm_hash = kg_cli::kg_corpus::canonical_content_hash(&item.answer);
+                    required_formality_by_lp_hash
+                        .entry((item.target_lp.clone(), norm_hash.as_str().to_owned()))
+                        .or_insert_with(|| register_to_formality(*required));
+                }
+            }
 
             let mut seen_hashes = BTreeSet::new();
             for item in &initial_items {
@@ -405,15 +411,23 @@ impl CoreRpcSimBackend {
                     continue;
                 }
                 let norm_hash = kg_cli::kg_corpus::canonical_content_hash(&item.answer);
-                if !seen_hashes.insert(norm_hash) {
+                if !seen_hashes.insert(norm_hash.clone()) {
                     continue;
                 }
                 next_draft_seq += 1;
+                let override_formality =
+                    if matches!(item.lattice.register_policy, RegisterPolicy::Any) {
+                        required_formality_by_lp_hash
+                            .get(&(item.target_lp.clone(), norm_hash.as_str().to_owned()))
+                            .copied()
+                    } else {
+                        None
+                    };
                 let draft = preview_item_to_draft(
                     item,
                     &corpus_edition,
                     &loaded.pack.author,
-                    &catalog_anchors,
+                    override_formality,
                     format!("sim-core-init-{next_draft_seq}"),
                     None,
                 );
@@ -622,15 +636,6 @@ impl CoreRpcSimBackend {
             return 0;
         }
 
-        let catalog_anchors: BTreeSet<String> = self
-            .loaded
-            .pack
-            .items
-            .iter()
-            .filter(|it| it.is_holdout != Some(true))
-            .map(|it| it.target_lp.clone())
-            .collect();
-
         let Ok(mut service) = shared.lock() else {
             return 0;
         };
@@ -667,7 +672,7 @@ impl CoreRpcSimBackend {
                 &item,
                 &edition,
                 &self.loaded.pack.author,
-                &catalog_anchors,
+                None,
                 format!("sim-core-growth-{}", self.next_draft_seq),
                 Some(tid.clone()),
             );
@@ -2073,16 +2078,14 @@ impl PrivilegedOracle for CoreRpcSimBackend {
                 continue;
             }
             if let Some(indices) = self.items_by_lp.get(&lp.0) {
-                let mut reason = "target_lp_not_yet_durable".to_string();
-                let mut related = Vec::new();
+                let mut any_solvable = false;
+                let mut any_eligible = false;
+                let mut missing_external_support: BTreeSet<LpId> = BTreeSet::new();
+                let mut untaught_in_pack_support: BTreeSet<LpId> = BTreeSet::new();
+                let mut missing_prereqs: BTreeSet<LpId> = BTreeSet::new();
+
                 for &idx in indices {
                     let item = &self.loaded.pack.items[idx];
-                    for sup in &item.support_lps {
-                        if !known.contains(sup) && !self.items_by_lp.contains_key(sup) {
-                            reason = "missing_support_lp".to_string();
-                            related.push(LpId(sup.clone()));
-                        }
-                    }
                     if solve_core_optimal_inputs(
                         item,
                         &BTreeSet::new(),
@@ -2092,9 +2095,67 @@ impl PrivilegedOracle for CoreRpcSimBackend {
                     )
                     .is_none()
                     {
-                        reason = "no_satisfiable_target_realization".to_string();
+                        continue;
+                    }
+                    any_solvable = true;
+                    if item_is_structurally_eligible(item, &known) {
+                        any_eligible = true;
+                        break;
+                    }
+
+                    for sup in &item.support_lps {
+                        if !known.contains(sup) {
+                            if self.items_by_lp.contains_key(sup) {
+                                untaught_in_pack_support.insert(LpId(sup.clone()));
+                            } else {
+                                missing_external_support.insert(LpId(sup.clone()));
+                            }
+                        }
+                    }
+
+                    if !known.contains(&lp.0) {
+                        for pre in &item.prereq_lps {
+                            if !known.contains(pre) {
+                                missing_prereqs.insert(LpId(pre.clone()));
+                            }
+                        }
+                        if !item.prereq_any_of.is_empty()
+                            && !item
+                                .prereq_any_of
+                                .iter()
+                                .any(|branch| branch.iter().all(|p| known.contains(p)))
+                        {
+                            for branch in &item.prereq_any_of {
+                                for pre in branch {
+                                    if !known.contains(pre) {
+                                        missing_prereqs.insert(LpId(pre.clone()));
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+
+                let (reason, related) = if !any_solvable {
+                    ("no_satisfiable_target_realization".to_string(), Vec::new())
+                } else if any_eligible {
+                    ("target_lp_not_yet_durable".to_string(), Vec::new())
+                } else {
+                    let mut combined: BTreeSet<LpId> = BTreeSet::new();
+                    combined.extend(missing_external_support.iter().cloned());
+                    combined.extend(untaught_in_pack_support.iter().cloned());
+                    combined.extend(missing_prereqs.iter().cloned());
+                    let reason = if !missing_external_support.is_empty() {
+                        "missing_support_lp".to_string()
+                    } else if !untaught_in_pack_support.is_empty() {
+                        "untaught_support_lp".to_string()
+                    } else if !missing_prereqs.is_empty() {
+                        "missing_prereq".to_string()
+                    } else {
+                        "target_lp_not_yet_durable".to_string()
+                    };
+                    (reason, combined.into_iter().collect())
+                };
                 out.push(BlockerDiagnosis {
                     lp_id: lp.clone(),
                     reason,
@@ -2848,7 +2909,7 @@ fn preview_item_to_draft(
     item: &PreviewPackItem,
     edition: &EditionId,
     pack_author: &str,
-    catalog_anchors: &BTreeSet<String>,
+    override_formality: Option<Formality>,
     draft_id: String,
     ticket_id: Option<TicketId>,
 ) -> DraftCandidate {
@@ -2864,7 +2925,7 @@ fn preview_item_to_draft(
     let mut seen_sup = BTreeSet::new();
     seen_sup.insert(item.target_lp.clone());
     for sup in &item.support_lps {
-        if catalog_anchors.contains(sup) && seen_sup.insert(sup.clone()) {
+        if seen_sup.insert(sup.clone()) {
             lp_bindings.push(LpSpanBinding {
                 lp_id: CorpusLpId::new(sup),
                 spans: vec![TextSpan::new(0, surface.len(), SpanRole::RequiredSupport)],
@@ -2873,13 +2934,13 @@ fn preview_item_to_draft(
         }
     }
 
-    let formality = match &item.lattice.register_policy {
+    let formality = override_formality.unwrap_or_else(|| match &item.lattice.register_policy {
         RegisterPolicy::Required { required, .. } => register_to_formality(*required),
         RegisterPolicy::PreferredAllowAlternate { preferred, .. } => {
             register_to_formality(*preferred)
         }
         RegisterPolicy::Any => Formality::Polite,
-    };
+    });
 
     let (origin, rights) = if pack_author == "symbolic_fixture" {
         (

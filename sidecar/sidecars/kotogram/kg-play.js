@@ -3333,7 +3333,17 @@ export class KgPlay extends HTMLElement {
           return;
         }
         if (Array.isArray(result.cards) && result.cards.length > 0) {
-          this.#queuedBatch = result;
+          let cards = result.cards.slice();
+          while (
+            cards.length > 0 &&
+            this.#activeBatchCard &&
+            this.#cardMatchesActive(cards[0], this.#activeBatchCard)
+          ) {
+            cards.shift();
+          }
+          if (cards.length > 0) {
+            this.#queuedBatch = { ...result, cards };
+          }
         }
       } catch {
         // Background prefetch failure is non-fatal; #handleNext retries synchronously when needed.
@@ -3345,6 +3355,20 @@ export class KgPlay extends HTMLElement {
     })();
     this.#prefetchPromise = task;
     return task;
+  }
+
+  #cardMatchesActive(card, activeCard) {
+    if (!card || !activeCard) return false;
+    if (
+      typeof card.prompt_id === 'string' &&
+      card.prompt_id !== '' &&
+      card.prompt_id === activeCard.prompt_id
+    ) {
+      return true;
+    }
+    const cardLp = card.lp_id || card.target_lp || null;
+    const activeLp = activeCard.lp_id || activeCard.target_lp || null;
+    return Boolean(cardLp && activeLp && cardLp === activeLp);
   }
 
   #invalidateTail(trigger, placementActive = false) {
@@ -3871,6 +3895,7 @@ export class KgPlay extends HTMLElement {
           return;
         }
       }
+      const prevActiveCard = this.#activeBatchCard;
       this.#activeBatchCard = null;
       this.#cardBatchMeta = null;
       if (!this.#queuedBatch && this.#prefetchPromise) {
@@ -3892,15 +3917,25 @@ export class KgPlay extends HTMLElement {
         ) {
           const nextBatch = this.#queuedBatch;
           this.#queuedBatch = null;
-          const firstCard = this.#outboxCtrl.setBatch(nextBatch);
-          if (firstCard) {
-            this.#openBatchCard(firstCard, { keepTyped });
-            this.#emitReadyOnce();
-            if (focusInput) {
-              if (this.#canAnswer()) this.#n.input.focus();
-              else this.#n.resume.focus();
+          let cards = nextBatch.cards.slice();
+          while (
+            cards.length > 0 &&
+            prevActiveCard &&
+            this.#cardMatchesActive(cards[0], prevActiveCard)
+          ) {
+            cards.shift();
+          }
+          if (cards.length > 0) {
+            const firstCard = this.#outboxCtrl.setBatch({ ...nextBatch, cards });
+            if (firstCard) {
+              this.#openBatchCard(firstCard, { keepTyped });
+              this.#emitReadyOnce();
+              if (focusInput) {
+                if (this.#canAnswer()) this.#n.input.focus();
+                else this.#n.resume.focus();
+              }
+              return;
             }
-            return;
           }
         }
         this.#setBusy(true);

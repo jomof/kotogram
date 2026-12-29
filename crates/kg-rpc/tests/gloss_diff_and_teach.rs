@@ -578,7 +578,12 @@ fn teach_persistence_near_miss_hint_tried_diffs_and_replay_parity() {
             &auth,
             40,
             METHOD_SESSION_NEXT,
-            json!({ "request_id": Uuid::new_v4(), "session_rev": 11, "session_id": "s1" }),
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 11,
+                "session_id": "s1",
+                "activity_override": "sentence_production"
+            }),
         )
         .result
         .unwrap();
@@ -729,7 +734,12 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
         &auth,
         1,
         METHOD_SESSION_NEXT,
-        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
     )
     .result
     .unwrap();
@@ -756,7 +766,12 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
         &auth,
         3,
         METHOD_SESSION_NEXT,
-        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1" }),
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "activity_override": "sentence_production"
+        }),
     )
     .result
     .unwrap();
@@ -1584,4 +1599,142 @@ fn near_miss_hint_ruby_emitted_when_resolved_and_suppressed_in_placement() {
     .unwrap();
     assert!(p_nm.get("near_miss_hint").is_none());
     assert!(p_nm.get("near_miss_hint_ruby").is_none());
+}
+
+#[test]
+fn standalone_vocab_reject_persists_typed_input_and_roundtrips_across_restart() {
+    use kg_rpc::METHOD_ATTEMPT_APPLY;
+    use kg_store::LearnerEventPayload;
+
+    let mut pack = gloss_diff_pack_json();
+    pack["vocab_items"][0]["accepted_readings"] = json!(["みず"]);
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("vocab_reject_typed.redb");
+    let auth = AuthContext::new("vocab-reject-user");
+    let t0 = 1_700_000_000_000i64;
+
+    {
+        let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+            .unwrap()
+            .with_input_converter(|raw| match raw.trim() {
+                "misu" => "みす".to_owned(),
+                "mimu" => "みむ".to_owned(),
+                "mimo" => "みも".to_owned(),
+                other => other.to_owned(),
+            });
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            engine,
+            FixedClock::new(t0),
+        );
+
+        let n = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "sv",
+                "activity_override": "vocab_standalone"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(n["activity_channel"], "vocab_standalone");
+
+        // 1st wrong submission emits `vocab:graded`; 2nd emits `vocab:reject` (`attempt.submit`);
+        // 3rd via `attempt.apply` also emits `vocab:reject` with `typed_input`.
+        let r1 = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "sv",
+                "input": "misu"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(r1["accepted"], false);
+
+        let r2 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 2,
+                "session_id": "sv",
+                "input": "mimu"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(r2["accepted"], false);
+
+        let r3 = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_ATTEMPT_APPLY,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 3,
+                "session_id": "sv",
+                "input": "mimo"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(r3["accepted"], false);
+    }
+
+    // Verify stored `vocab:reject` events persist `typed_input` directly on disk.
+    let store = RedbEventStore::open(&db_path).unwrap();
+    let events = store.read_events("vocab-reject-user", 0).unwrap();
+    let reject_records: Vec<Value> = events
+        .iter()
+        .filter_map(|ev| match &ev.payload {
+            LearnerEventPayload::PreviewCommand {
+                action, argument, ..
+            } if action == "vocab:reject" => argument
+                .as_deref()
+                .and_then(|s| serde_json::from_str(s).ok()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reject_records.len(), 2);
+    assert_eq!(reject_records[0]["typed_input"], "mimu");
+    assert_eq!(reject_records[0]["raw_input"], "mimu");
+    assert_eq!(reject_records[0]["normalized_input"], "みむ");
+    assert_eq!(reject_records[1]["typed_input"], "mimo");
+    assert!(reject_records[1].get("raw_input").is_none());
+
+    // Cold restart round-trips tried_attempts cleanly into give_up.
+    let d2 = RpcDispatcher::new(
+        store,
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0 + 1_000),
+    );
+    let gu = rpc(
+        &d2,
+        &auth,
+        5,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 4,
+            "session_id": "sv"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(gu["tried_attempts"], json!(["misu", "mimu"]));
 }

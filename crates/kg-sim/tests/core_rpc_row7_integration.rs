@@ -657,3 +657,102 @@ fn core_rpc_tail_starvation_and_idempotency_checks() {
     assert_eq!(tail_ok.tail_starved_past_lag_count, 0);
     assert!(tail_ok.tail_starvation_ok);
 }
+
+#[test]
+fn core_rpc_diagnose_blockers_reports_prereq_any_of_and_untaught_in_pack_support() {
+    let mut pack = synthetic_row7_pack();
+    let items = pack["items"].as_array_mut().unwrap();
+    let base_lattice = items[0]["lattice"].clone();
+
+    // 1. Item blocked on an external LP missing from the pack.
+    items.push(json!({
+        "id": "st:row7.blocked_ext/intro",
+        "target_lp": "lp:gram.blocked_ext",
+        "band": "N5",
+        "role": "intro",
+        "is_tail": false,
+        "support_lps": ["lp:lex.external_missing"],
+        "explanation": "SYM_EXP_BEXT",
+        "example": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "prompt": "SYM_PROMPT_BEXT",
+        "support": ["\u{4E00} (\u{3071}\u{3074})"],
+        "hint": "SYM_HINT_BEXT",
+        "answer": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "lattice": base_lattice
+    }));
+    // 2. Item blocked on an untaught in-pack support LP (`lp:gram.blocked_ext`).
+    items.push(json!({
+        "id": "st:row7.blocked_inpack/intro",
+        "target_lp": "lp:gram.blocked_inpack_sup",
+        "band": "N5",
+        "role": "intro",
+        "is_tail": false,
+        "support_lps": ["lp:gram.blocked_ext"],
+        "explanation": "SYM_EXP_BINP",
+        "example": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "prompt": "SYM_PROMPT_BINP",
+        "support": ["\u{4E00} (\u{3071}\u{3074})"],
+        "hint": "SYM_HINT_BINP",
+        "answer": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "lattice": base_lattice
+    }));
+    // 3. Item blocked on `prereq_any_of` (`lp:gram.blocked_ext`).
+    items.push(json!({
+        "id": "st:row7.blocked_prereq_any/intro",
+        "target_lp": "lp:gram.blocked_prereq_any",
+        "band": "N5",
+        "role": "intro",
+        "is_tail": false,
+        "prereq_any_of": [["lp:gram.blocked_ext"]],
+        "explanation": "SYM_EXP_BANY",
+        "example": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "prompt": "SYM_PROMPT_BANY",
+        "support": ["\u{4E00} (\u{3071}\u{3074})"],
+        "hint": "SYM_HINT_BANY",
+        "answer": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "lattice": base_lattice
+    }));
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).expect("parse blocker test pack");
+    let backend = CoreRpcSimBackend::from_loaded_pack(
+        loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(
+            1,
+            SimMode::FrozenOffline,
+            StudyActivityMode::SentenceProduction,
+        ),
+    )
+    .unwrap();
+
+    let diagnoses = backend.diagnose_blockers();
+    let by_lp: std::collections::BTreeMap<&str, &kg_sim::protocol::BlockerDiagnosis> =
+        diagnoses.iter().map(|d| (d.lp_id.0.as_str(), d)).collect();
+
+    assert_eq!(by_lp["lp:gram.blocked_ext"].reason, "missing_support_lp");
+    assert!(by_lp["lp:gram.blocked_ext"]
+        .related_lps
+        .iter()
+        .any(|lp| lp.0 == "lp:lex.external_missing"));
+
+    assert_eq!(
+        by_lp["lp:gram.blocked_inpack_sup"].reason,
+        "untaught_support_lp"
+    );
+    assert!(by_lp["lp:gram.blocked_inpack_sup"]
+        .related_lps
+        .iter()
+        .any(|lp| lp.0 == "lp:gram.blocked_ext"));
+
+    assert_eq!(by_lp["lp:gram.blocked_prereq_any"].reason, "missing_prereq");
+    assert!(by_lp["lp:gram.blocked_prereq_any"]
+        .related_lps
+        .iter()
+        .any(|lp| lp.0 == "lp:gram.blocked_ext"));
+
+    assert_eq!(
+        by_lp["lp:gram.row7_root_a"].reason,
+        "target_lp_not_yet_durable"
+    );
+}

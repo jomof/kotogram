@@ -183,6 +183,8 @@ struct RejectRecord {
     turn_id: String,
     confusable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    typed_input: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     raw_input: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     normalized_input: Option<String>,
@@ -1086,6 +1088,7 @@ pub fn handle_vocab_input(
                     serde_json::to_string(&RejectRecord {
                         turn_id: active.turn_id.clone(),
                         confusable: is_confusable,
+                        typed_input: (!trimmed.is_empty()).then(|| trimmed.to_owned()),
                         raw_input: record_tried.then(|| trimmed.to_owned()),
                         normalized_input: record_tried.then(|| candidate.clone()),
                     })
