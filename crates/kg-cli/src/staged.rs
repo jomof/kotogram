@@ -26,8 +26,8 @@ use kg_graph::{
     ConfusableDirection, ConfusableRelation, DraftStructuralCycle, EditionId, EvidenceKind,
     EvidenceRules, FixtureOrigin, GraduationMode, IntroSpec, IntroStatus, JlptBand, Lineage,
     LpDomain, LpGraph, LpId, LpKind, LpNode, ProductionContrast, PromptId, PromptRecord,
-    PromptRole, RegisterProfile, RootKind, ScaffoldId, SolveConfig, SpanKind, SpanRequirement,
-    UtilityEstimate, SCHEMA_VERSION,
+    PromptRole, RegisterProfile, RootKind, ScaffoldId, ScaffoldTrapReason, SolveConfig, SpanKind,
+    SpanRequirement, UtilityEstimate, SCHEMA_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -533,7 +533,7 @@ fn build_merged_graph(
 ) -> Result<MergedPacks> {
     let fixture_origin = if loaded
         .iter()
-        .all(|p| p.graph.fixture_origin == FixtureOrigin::SymbolicFixture)
+        .any(|p| p.graph.fixture_origin == FixtureOrigin::SymbolicFixture)
     {
         FixtureOrigin::SymbolicFixture
     } else {
@@ -918,7 +918,102 @@ fn resolve_agreed_edition(loaded: &[LoadedPack]) -> Result<(EditionId, Option<St
     Ok((agreed_edition, agreed_digest))
 }
 
-fn collect_ratified_blockers(blockers: &[Blocker], out: &mut BTreeSet<String>) {
+fn is_partial_corpus_lp_ref(graph: &LpGraph, field: &str, target_id: &str) -> bool {
+    let is_lp_ref_field = matches!(
+        field,
+        "soft_sequence.target"
+            | "co_practice.partner"
+            | "confusables.target"
+            | "lineage.parents"
+            | "lineage.superseded_by"
+            | "prompt.required_support"
+    ) || (field.starts_with("prereqs[") && field.ends_with("].required"));
+
+    if !is_lp_ref_field {
+        return false;
+    }
+
+    let id = LpId::from(target_id);
+    !id.is_symbolic() && !graph.nodes.contains_key(&id)
+}
+
+fn has_partial_corpus_prompt_block(graph: &LpGraph, lp: &LpId) -> bool {
+    graph.prompts.values().any(|prompt| {
+        prompt.target_lp == *lp
+            && prompt.is_production_eligible()
+            && (!prompt.external_scaffolds.is_empty()
+                || prompt
+                    .required_support
+                    .iter()
+                    .any(|req| !graph.nodes.contains_key(req)))
+    })
+}
+
+fn reaches_partial_corpus_prompt_block(graph: &LpGraph, start: &LpId) -> bool {
+    let mut visited = BTreeSet::new();
+    let mut queue = std::collections::VecDeque::new();
+    if visited.insert(start.clone()) {
+        queue.push_back(start.clone());
+    }
+    while let Some(cur) = queue.pop_front() {
+        if has_partial_corpus_prompt_block(graph, &cur) {
+            return true;
+        }
+        if let Some(node) = graph.nodes.get(&cur) {
+            for bundle in &node.prereqs {
+                for req in &bundle.required {
+                    if !graph.nodes.contains_key(req) {
+                        return true;
+                    }
+                    if visited.insert(req.clone()) {
+                        queue.push_back(req.clone());
+                    }
+                }
+            }
+        }
+        for prompt in graph.prompts.values() {
+            if prompt.target_lp == cur
+                && prompt.is_production_eligible()
+                && prompt.is_unscaffolded()
+            {
+                for req in &prompt.required_support {
+                    if !graph.nodes.contains_key(req) {
+                        return true;
+                    }
+                    if visited.insert(req.clone()) {
+                        queue.push_back(req.clone());
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+fn is_partial_corpus_scaffold_trap(
+    graph: &LpGraph,
+    lp: &LpId,
+    reason: &ScaffoldTrapReason,
+) -> bool {
+    match reason {
+        ScaffoldTrapReason::RequiresMutualBootstrapUnderStrictMode => false,
+        ScaffoldTrapReason::NoUnscaffoldedPrompt => has_partial_corpus_prompt_block(graph, lp),
+        ScaffoldTrapReason::UnscaffoldedPromptNeedsTrappedSupport { missing } => {
+            !missing.is_empty()
+                && missing
+                    .iter()
+                    .all(|dep| reaches_partial_corpus_prompt_block(graph, dep))
+        }
+        ScaffoldTrapReason::PrereqTrappedInScaffold { trapped } => {
+            !trapped.is_empty()
+                && trapped
+                    .iter()
+                    .all(|dep| reaches_partial_corpus_prompt_block(graph, dep))
+        }
+    }
+}
+
+fn collect_ratified_blockers(graph: &LpGraph, blockers: &[Blocker], out: &mut BTreeSet<String>) {
     for blocker in blockers {
         match blocker {
             Blocker::DisallowedScaffold {
@@ -1011,17 +1106,45 @@ fn collect_ratified_blockers(blockers: &[Blocker], out: &mut BTreeSet<String>) {
                     "InvalidConfusable(lp={lp}, target={target}, reason={reason})"
                 ));
             }
+            Blocker::InvalidSchemaVersion { expected, found } => {
+                out.insert(format!(
+                    "InvalidSchemaVersion(expected={expected}, found={found})"
+                ));
+            }
+            Blocker::EmptyGraph => {
+                out.insert("EmptyGraph".to_owned());
+            }
+            Blocker::MissingRoot { reason } => {
+                out.insert(format!("MissingRoot(reason={reason:?})"));
+            }
+            Blocker::UndeclaredRoot { lp } => {
+                out.insert(format!("UndeclaredRoot(lp={lp})"));
+            }
+            Blocker::InvalidAtomicRootNeedsSupport { lp } => {
+                out.insert(format!("InvalidAtomicRootNeedsSupport(lp={lp})"));
+            }
+            Blocker::ProvidedScaffoldNeverProduced { lp } => {
+                out.insert(format!("ProvidedScaffoldNeverProduced(lp={lp})"));
+            }
+            Blocker::MissingReference {
+                source,
+                field,
+                target_id,
+            } => {
+                if !is_partial_corpus_lp_ref(graph, field, target_id) {
+                    out.insert(format!(
+                        "MissingReference(source={source}, field={field}, target={target_id})"
+                    ));
+                }
+            }
+            Blocker::ScaffoldOnlyTrap { lp, reason } => {
+                if !is_partial_corpus_scaffold_trap(graph, lp, reason) {
+                    out.insert(format!("ScaffoldOnlyTrap(lp={lp}, reason={reason:?})"));
+                }
+            }
             Blocker::UnsatisfiableAndOrCycle { .. }
             | Blocker::AsymmetricConfusable { .. }
-            | Blocker::MissingReference { .. }
-            | Blocker::MissingRoot { .. }
-            | Blocker::UndeclaredRoot { .. }
-            | Blocker::InvalidAtomicRootNeedsSupport { .. }
-            | Blocker::ProvidedScaffoldNeverProduced { .. }
-            | Blocker::ScaffoldOnlyTrap { .. }
-            | Blocker::BlockedByUpstream { .. }
-            | Blocker::InvalidSchemaVersion { .. }
-            | Blocker::EmptyGraph => {}
+            | Blocker::BlockedByUpstream { .. } => {}
         }
     }
 }
@@ -1130,7 +1253,11 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         .collect();
     let mut ratified_blocker_set: BTreeSet<String> = BTreeSet::new();
     if is_ratified {
-        collect_ratified_blockers(&sim_report.report.blockers, &mut ratified_blocker_set);
+        collect_ratified_blockers(
+            &audit_target,
+            &sim_report.report.blockers,
+            &mut ratified_blocker_set,
+        );
     }
 
     // When overlapping LPs exist, also audit each overlapping pack's own node
@@ -1161,6 +1288,7 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
             }
             if is_ratified {
                 collect_ratified_blockers(
+                    &variant_target,
                     &variant_report.report.blockers,
                     &mut ratified_blocker_set,
                 );

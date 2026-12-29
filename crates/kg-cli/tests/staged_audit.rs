@@ -837,6 +837,226 @@ fn ratified_v1_staged_dir_passes_and_rejects_mixed_or_invalid_cases() {
     let scaff_doc: Value = serde_json::from_slice(&scaff_out.stdout).unwrap();
     assert_eq!(scaff_doc["passed"], false);
     assert_eq!(scaff_doc["rubric_eligible"], false);
+
+    // 7. SymbolicFixture (even mixed into EditionContent dir) and lp:sym: never earn rubric_eligible=true.
+    let sym_origin_dir = tmp.path().join("sym_origin");
+    let mut pb_sym = pb.clone();
+    pb_sym.fixture_origin = FixtureOrigin::SymbolicFixture;
+    write_pack(&sym_origin_dir, "pack_a", &pa);
+    write_pack(&sym_origin_dir, "pack_b", &pb_sym);
+    let sym_origin_out = run_audit(&[
+        "--staged-dir",
+        sym_origin_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        sym_origin_out.status.success(),
+        "clean symbolic graph audit failed unexpectedly: {}",
+        String::from_utf8_lossy(&sym_origin_out.stderr)
+    );
+    let sym_origin_doc: Value = serde_json::from_slice(&sym_origin_out.stdout).unwrap();
+    assert_eq!(sym_origin_doc["edition_id"], "v1.0.0");
+    assert_eq!(sym_origin_doc["passed"], true);
+    assert_eq!(sym_origin_doc["rubric_eligible"], false);
+
+    let sym_id_dir = tmp.path().join("sym_id");
+    let mut pa_sym_id = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pa_sym_id.edition_digest = Some(DIGEST.to_owned());
+    let mut r_sym = ratified_approved_node("lp:sym:rat.r0", LpDomain::Grammar, Band::N5, false);
+    r_sym.root = Some(RootKind::AtomicUtterance);
+    pa_sym_id.nodes.insert(r_sym.id.clone(), r_sym);
+    add_approved_prompt(
+        &mut pa_sym_id,
+        "st:sym.rat.r0/probe",
+        "lp:sym:rat.r0",
+        &[],
+        &[],
+        &[],
+    );
+    write_pack(&sym_id_dir, "pack_sym", &pa_sym_id);
+    let sym_id_out = run_audit(&[
+        "--staged-dir",
+        sym_id_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        sym_id_out.status.success(),
+        "clean lp:sym: audit failed unexpectedly: {}",
+        String::from_utf8_lossy(&sym_id_out.stderr)
+    );
+    let sym_id_doc: Value = serde_json::from_slice(&sym_id_out.stdout).unwrap();
+    assert_eq!(sym_id_doc["edition_id"], "v1.0.0");
+    assert_eq!(sym_id_doc["passed"], true);
+    assert_eq!(sym_id_doc["rubric_eligible"], false);
+
+    // 8. MissingRoot inside ratified pack fails closed.
+    let missing_root_dir = tmp.path().join("missing_root");
+    let mut pa_no_root = pa.clone();
+    pa_no_root
+        .nodes
+        .get_mut(&LpId::from("lp:gram.rat.root0"))
+        .unwrap()
+        .root = None;
+    write_pack(&missing_root_dir, "pack_a", &pa_no_root);
+    write_pack(&missing_root_dir, "pack_b", &pb);
+    let missing_root_out = run_audit(&[
+        "--staged-dir",
+        missing_root_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!missing_root_out.status.success());
+    assert!(String::from_utf8_lossy(&missing_root_out.stderr).contains("MissingRoot"));
+    let missing_root_doc: Value = serde_json::from_slice(&missing_root_out.stdout).unwrap();
+    assert_eq!(missing_root_doc["passed"], false);
+    assert_eq!(missing_root_doc["rubric_eligible"], false);
+
+    // 9. UndeclaredRoot (zero prereqs, no RootKind) inside ratified pack fails closed.
+    let undecl_root_dir = tmp.path().join("undeclared_root");
+    let mut pb_undecl = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb_undecl.edition_digest = Some(DIGEST.to_owned());
+    let u1 = ratified_approved_node("lp:lex.rat.undecl1", LpDomain::Vocab, Band::N5, false);
+    pb_undecl.nodes.insert(u1.id.clone(), u1);
+    add_approved_prompt(
+        &mut pb_undecl,
+        "st:rat.undecl1/probe",
+        "lp:lex.rat.undecl1",
+        &[],
+        &[],
+        &[],
+    );
+    write_pack(&undecl_root_dir, "pack_a", &pa);
+    write_pack(&undecl_root_dir, "pack_b", &pb_undecl);
+    let undecl_out = run_audit(&[
+        "--staged-dir",
+        undecl_root_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!undecl_out.status.success());
+    assert!(String::from_utf8_lossy(&undecl_out.stderr).contains("UndeclaredRoot"));
+    let undecl_doc: Value = serde_json::from_slice(&undecl_out.stdout).unwrap();
+    assert_eq!(undecl_doc["passed"], false);
+    assert_eq!(undecl_doc["rubric_eligible"], false);
+
+    // 10a. Real in-graph ScaffoldOnlyTrap (NoUnscaffoldedPrompt, zero external_scaffolds) fails closed.
+    let trap_dir = tmp.path().join("scaffold_trap_ingraph");
+    let mut pb_trap = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb_trap.edition_digest = Some(DIGEST.to_owned());
+    let mut w_trap = ratified_approved_node("lp:lex.rat.word1", LpDomain::Vocab, Band::N5, false);
+    w_trap.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    pb_trap.nodes.insert(w_trap.id.clone(), w_trap);
+    add_approved_prompt(
+        &mut pb_trap,
+        "st:rat.word1/probe",
+        "lp:lex.rat.word1",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    write_pack(&trap_dir, "pack_a", &pa);
+    write_pack(&trap_dir, "pack_b", &pb_trap);
+    let trap_out = run_audit(&[
+        "--staged-dir",
+        trap_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!trap_out.status.success());
+    assert!(String::from_utf8_lossy(&trap_out.stderr).contains("ScaffoldOnlyTrap"));
+    let trap_doc: Value = serde_json::from_slice(&trap_out.stdout).unwrap();
+    assert_eq!(trap_doc["passed"], false);
+    assert_eq!(trap_doc["rubric_eligible"], false);
+
+    // 10b. Mutual-bootstrap cycle under StrictAcyclic (RequiresMutualBootstrapUnderStrictMode) fails closed.
+    let mutual_dir = tmp.path().join("scaffold_trap_mutual");
+    let mut pb_mutual = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb_mutual.edition_digest = Some(DIGEST.to_owned());
+    let mut ma = ratified_approved_node("lp:lex.rat.muta", LpDomain::Vocab, Band::N5, false);
+    ma.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    let mut mb = ratified_approved_node("lp:lex.rat.mutb", LpDomain::Vocab, Band::N5, false);
+    mb.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    pb_mutual.nodes.insert(ma.id.clone(), ma);
+    pb_mutual.nodes.insert(mb.id.clone(), mb);
+    // Both have an in-graph scaffolded intro path AND mutually dependent unscaffolded prompts.
+    add_approved_prompt(
+        &mut pb_mutual,
+        "st:rat.muta/probe",
+        "lp:lex.rat.muta",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_mutual,
+        "st:rat.muta/delayed_1",
+        "lp:lex.rat.muta",
+        &["lp:lex.rat.mutb"],
+        &[],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_mutual,
+        "st:rat.mutb/probe",
+        "lp:lex.rat.mutb",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_mutual,
+        "st:rat.mutb/delayed_1",
+        "lp:lex.rat.mutb",
+        &["lp:lex.rat.muta"],
+        &[],
+        &[],
+    );
+    write_pack(&mutual_dir, "pack_a", &pa);
+    write_pack(&mutual_dir, "pack_b", &pb_mutual);
+    let mutual_out = run_audit(&[
+        "--staged-dir",
+        mutual_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(!mutual_out.status.success());
+    assert!(String::from_utf8_lossy(&mutual_out.stderr)
+        .contains("RequiresMutualBootstrapUnderStrictMode"));
+    let mutual_doc: Value = serde_json::from_slice(&mutual_out.stdout).unwrap();
+    assert_eq!(mutual_doc["passed"], false);
+    assert_eq!(mutual_doc["rubric_eligible"], false);
+
+    // 10c. External-scaffold partial-corpus NoUnscaffoldedPrompt passes ratified audit cleanly.
+    let ext_partial_dir = tmp.path().join("scaffold_trap_external_partial");
+    let mut pb_ext = pb.clone();
+    pb_ext
+        .external_scaffolds
+        .insert(ScaffoldId::from("ext:lp:lex.future.anchor"));
+    pb_ext
+        .prompts
+        .get_mut(&PromptId::from("st:rat.word1/probe"))
+        .unwrap()
+        .external_scaffolds
+        .insert(ScaffoldId::from("ext:lp:lex.future.anchor"));
+    write_pack(&ext_partial_dir, "pack_a", &pa);
+    write_pack(&ext_partial_dir, "pack_b", &pb_ext);
+    let ext_out = run_audit(&[
+        "--staged-dir",
+        ext_partial_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        ext_out.status.success(),
+        "external-scaffold partial-corpus case should pass: {}",
+        String::from_utf8_lossy(&ext_out.stderr)
+    );
+    let ext_doc: Value = serde_json::from_slice(&ext_out.stdout).unwrap();
+    assert_eq!(ext_doc["edition_id"], "v1.0.0");
+    assert_eq!(ext_doc["passed"], true);
+    assert_eq!(ext_doc["rubric_eligible"], true);
 }
 
 #[test]
