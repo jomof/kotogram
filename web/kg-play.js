@@ -103,9 +103,8 @@ const CSS = `
 .sync-status { font-size: .875em; color: var(--kg-text-2); }
 .sync-status[data-sync="saving"] { color: var(--kg-fg); }
 .sync-status[data-sync="offline"] { color: var(--kg-differs); }
-.sync-status:not([hidden]) + .delta:not([hidden])::before,
-.sync-status:not([hidden]) + .delta[hidden] + .level:not([hidden])::before,
-.sync-status:not([hidden]) + .delta[hidden] + .level[hidden] + .score:not([hidden])::before { content: "·" / ""; margin-inline-end: .5em; }
+/* After the label, never inside .level: that is a grid, where a separator would take its own row. */
+.sync-status::after { content: "·" / ""; margin-inline-start: .5em; color: var(--kg-text-2); font-size: 1.143em; }
 .level { position: relative; display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
 .level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
 .level-bar {
@@ -300,6 +299,18 @@ input {
   font-size: .875em;
   min-height: 1.5em;
   overflow-wrap: anywhere;
+}
+.under { display: flex; align-items: baseline; gap: 1em; }
+.under:has(> .typed[hidden] + .credit[hidden]) { display: none; }
+.under:has(> .typed:empty) { align-items: start; }
+.under .typed { flex: 1; min-width: 0; }
+.credit {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--kg-text-2);
+  font-size: .875em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .draft {
   display: grid;
@@ -574,6 +585,30 @@ const SYNC_COPY = Object.freeze({
       'Your answers are kept here while this page stays open. They will be saved when the connection returns.',
   }),
 });
+
+const FULL_CREDIT_BPS = 10000;
+const PARTIAL_CREDIT_BPS = 7000;
+const ASSISTED_CREDIT_BPS = 5000;
+// Full credit has no entry, so nothing is shown for it.
+const CREDIT_COPY = Object.freeze({
+  [PARTIAL_CREDIT_BPS]: Object.freeze({
+    text: '70% credit',
+    accessibleText: 'This question now counts for 70% credit.',
+  }),
+  [ASSISTED_CREDIT_BPS]: Object.freeze({
+    text: '50% credit',
+    accessibleText: 'This question now counts for 50% credit.',
+  }),
+});
+const CREDIT_MISS_CODES = new Set([
+  'REJECT_UNMATCHED_TOKEN',
+  'REJECT_CONTRAST_NEAR_MISS',
+  'REJECT_REGISTER_MISMATCH',
+  'REJECT_BRANCH_CONFLICT',
+  'REJECT_ORDERING_VIOLATION',
+  'VOCAB_RECALL_ERROR',
+  'VOCAB_CONFUSABLE_NEAR_MISS',
+]);
 
 function backoffDelayMs(attemptIndex) {
   if (!Number.isFinite(attemptIndex) || attemptIndex <= 0) {
@@ -1929,6 +1964,8 @@ export class KgPlay extends HTMLElement {
   #preservedDraft = '';
   #preservedDraftTyped = '';
   #missCount = 0;
+  // Basis points this question can still earn, or null when a resumed question does not say.
+  #creditBps = null;
   #hintsConfirmed = false;
   #hintsExhausted = false;
   #lastRejectedInput = '';
@@ -2279,13 +2316,18 @@ export class KgPlay extends HTMLElement {
       'aria-describedby': 'typed',
     });
     n.typed = el('p', { id: 'typed', className: 'typed' });
+    n.credit = el('span', { className: 'credit', part: 'credit', 'aria-hidden': 'true', hidden: true });
+    n.under = el('div', { className: 'under' }, n.typed, n.credit);
+    // Stays rendered when empty: it is a live region.
+    n.creditSr = el('span', { className: 'sr credit-sr', 'aria-live': 'polite' });
     n.label = el('label', { htmlFor: 'in', textContent: ANSWER_LABEL });
     n.entry = el(
       'div',
       { className: 'entry' },
       n.label,
       n.input,
-      n.typed
+      n.under,
+      n.creditSr
     );
     n.draft = el('div', { className: 'draft', hidden: true });
     n.results = el('dl', { className: 'results' });
@@ -2756,6 +2798,7 @@ export class KgPlay extends HTMLElement {
     this.#preservedDraft = '';
     this.#preservedDraftTyped = '';
     this.#missCount = 0;
+    this.#creditBps = null;
     this.#hintsExhausted = false;
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
@@ -3652,6 +3695,7 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
+    this.#creditBps = this.#initialCredit(prompt, isTeaching || feedbackCode === 'none');
     this.#hintsExhausted = prompt.hints_exhausted === true;
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
@@ -4060,7 +4104,7 @@ export class KgPlay extends HTMLElement {
           is_symbolic: card.fixture_kind === 'symbolic_fixture',
         });
         if (res.feedback_code !== 'unfinished' && res.feedback_code !== 'NOOP_EMPTY_INPUT' && !res.accepted) {
-          this.#cardVocabHadError = true;
+          if (res.feedback_code !== 'REJECT_LONE_FRAGMENT') this.#cardVocabHadError = true;
           this.#recordTriedAttempt(trimmed, res.normalized_input || trimmed);
           this.#invalidateTail('miss');
         }
@@ -4257,6 +4301,7 @@ export class KgPlay extends HTMLElement {
     }
 
     const rawServerCode = extractServerFeedbackCode(result);
+    this.#lowerCreditAfterAttempt(result, rawServerCode);
     const serverCode =
       rawServerCode === 'REJECT_BRANCH_CONFLICT'
         ? typeof result.locked_register === 'string' && result.locked_register.trim()
@@ -4523,6 +4568,7 @@ export class KgPlay extends HTMLElement {
         if (this.#cardVocabHintsUsed < cues.length) {
           const cue = String(cues[this.#cardVocabHintsUsed] || '').trim();
           this.#cardVocabHintsUsed += 1;
+          this.#lowerCredit(ASSISTED_CREDIT_BPS);
           if (cue) {
             this.#hints = [...this.#hints, cue];
             this.#hintRubies = [...this.#hintRubies, null];
@@ -4549,6 +4595,7 @@ export class KgPlay extends HTMLElement {
           action: { kind: 'hint', slot_ids: [] },
         });
         this.#cardHistory.push({ kind: 'hint', slot_ids: [] });
+        if (res.accepted) this.#lowerCredit(ASSISTED_CREDIT_BPS);
         const hintObjs = Array.isArray(card.hints) ? card.hints : [];
         if (res.accepted && hintObjs.length > 0 && this.#hints.length === 0) {
           const rawCues = hintObjs.map((h) => (isPlainObject(h) ? h.text : h));
@@ -4605,6 +4652,7 @@ export class KgPlay extends HTMLElement {
       }
       this.#syncActivityMeta(result, null);
       this.#syncProgress(result);
+      if (result.hint_applied === true) this.#lowerCredit(ASSISTED_CREDIT_BPS);
       const hintCode = extractServerFeedbackCode(result);
       const noMoreHints =
         hintCode === 'NOOP_NO_MORE_HINTS' ||
@@ -5368,6 +5416,45 @@ export class KgPlay extends HTMLElement {
     }
   }
 
+  #initialCredit(prompt, isFresh) {
+    const sent = prompt.current_credit_bps;
+    if (sent === FULL_CREDIT_BPS || Object.hasOwn(CREDIT_COPY, String(sent))) return sent;
+    if (Number(prompt.hints_used) > 0) return ASSISTED_CREDIT_BPS;
+    return isFresh ? FULL_CREDIT_BPS : null;
+  }
+
+  /** Credit only goes down. From an unknown start, only the lowest tier is certain. */
+  #lowerCredit(bps) {
+    if (this.#creditBps === null) {
+      if (bps === ASSISTED_CREDIT_BPS) this.#creditBps = bps;
+      return;
+    }
+    this.#creditBps = Math.min(this.#creditBps, bps);
+  }
+
+  #lowerCreditAfterAttempt(result, serverCode) {
+    if (result.completed === true || result.given_up === true || result.ready_to_submit === true) return;
+    if (CREDIT_MISS_CODES.has(serverCode)) {
+      this.#lowerCredit(ASSISTED_CREDIT_BPS);
+      return;
+    }
+    if (this.#activityChannel === 'vocab_standalone') return;
+    const symbolic =
+      result.symbolic_fixture === true || this.#activeBatchCard?.fixture_kind === 'symbolic_fixture';
+    if (serverCode === 'SLOT_FILLED' || (serverCode === 'REJECT_LONE_FRAGMENT' && !symbolic)) {
+      this.#lowerCredit(PARTIAL_CREDIT_BPS);
+    }
+  }
+
+  #renderCredit() {
+    const { credit, creditSr } = this.#n;
+    const open = !this.#checkTurn && (this.#canAnswer() || this.#advancing);
+    const copy = open ? CREDIT_COPY[this.#creditBps] : undefined;
+    credit.hidden = !copy;
+    credit.textContent = copy ? copy.text : '';
+    this.#renderLive(creditSr, copy ? copy.text : '', () => (copy ? [copy.accessibleText] : []));
+  }
+
   #renderDraft() {
     const showDraft =
       !this.#canAnswer() &&
@@ -5482,7 +5569,10 @@ export class KgPlay extends HTMLElement {
       panel.replaceChildren(msg, el('div', { className: 'panel-actions' }, bAgain, bBack));
     } else if (this.#openPanel === 'hint-confirm') {
       const msg = el('p', {
-        textContent: 'Using it marks the missing part as "with help". No points are lost.',
+        textContent:
+          this.#creditBps === ASSISTED_CREDIT_BPS
+            ? 'Using it marks the missing part as "with help". This question stays at 50% credit.'
+            : 'Using it marks the missing part as "with help". This question will then count for 50% credit.',
       });
       const bConfirm = el('button', { type: 'button', className: 'main', textContent: 'Show hint 1' });
       const bBack = el('button', { type: 'button', textContent: 'Go back' });
@@ -5867,6 +5957,7 @@ export class KgPlay extends HTMLElement {
     n.entry.hidden = !showItem;
     n.label.textContent = check ? CHECK_ANSWER_LABEL : ANSWER_LABEL;
     this.#renderTyped();
+    this.#renderCredit();
     this.#renderDraft();
 
     n.results.hidden = !complete || advancing || this.#results.length === 0;

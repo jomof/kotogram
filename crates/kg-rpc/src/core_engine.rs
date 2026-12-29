@@ -14,7 +14,8 @@ use kg_core::{
     VocabItemSpec, grade_vocab_input, symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
-    AttemptDiff, EvidenceKind as GradeEvidenceKind, GradeSession, HostStemPartial,
+    ASSISTED_PARTIAL_CREDIT_BPS, AttemptDiff, EvidenceKind as GradeEvidenceKind,
+    FULL_ONE_SHOT_CREDIT_BPS, GradeSession, HostStemPartial, ITERATIVE_PARTIAL_CREDIT_BPS,
     LpId as GradeLpId, LpSpanBinding, Realization, RealizationId, RealizationLattice, Register,
     RegisterPolicy, SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
     collect_accepted_hiragana_slot_paths_with_alts, diff_attempt_against_slot_paths,
@@ -68,9 +69,9 @@ use crate::protocol::{
 };
 use crate::vocab_rpc::{
     ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
-    canonical_vocab_reading, decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode,
-    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
-    handle_vocab_next_empty, handle_vocab_next_spec_with_tail_cursor,
+    canonical_vocab_reading, current_vocab_credit_bps, decode_vocab_deal, decode_vocab_graded,
+    handle_set_activity_mode, handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint,
+    handle_vocab_input, handle_vocab_next_empty, handle_vocab_next_spec_with_tail_cursor,
     replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
     vocab_answer_glosses, vocab_answer_ruby,
 };
@@ -8897,12 +8898,19 @@ impl CoreSessionEngine {
                         .ok()
                         .and_then(|id| self.vocab_catalog.find(&id))
                         .map(|spec| {
-                            build_pre_close_vocab_prompt_json(
+                            let mut obj = build_pre_close_vocab_prompt_json(
                                 &av.turn_id,
                                 spec,
                                 av.hints_used,
                                 &av.hint_cues,
-                            )
+                            );
+                            if let Some(map) = obj.as_object_mut() {
+                                map.insert(
+                                    "current_credit_bps".to_owned(),
+                                    json!(current_vocab_credit_bps(av)),
+                                );
+                            }
+                            obj
                         })
                 } else if vocab_state.last_deal_was_vocab {
                     None
@@ -8933,7 +8941,7 @@ impl CoreSessionEngine {
                                 include_teaching: active.origin_mode == DealMode::Teach,
                             }
                         });
-                        Some(build_pre_close_prompt_json(
+                        let mut obj = build_pre_close_prompt_json(
                             &active.turn_id,
                             spec,
                             &lv.placed_fragments,
@@ -8943,7 +8951,16 @@ impl CoreSessionEngine {
                             required_register,
                             active.locked_register(),
                             pack_ctx,
-                        ))
+                        );
+                        if active.origin_mode != DealMode::Placement
+                            && let Some(map) = obj.as_object_mut()
+                        {
+                            map.insert(
+                                "current_credit_bps".to_owned(),
+                                json!(current_sentence_credit_bps(active)),
+                            );
+                        }
+                        Some(obj)
                     })
                 };
                 let early_consolidation = active_placement_run.is_none()
@@ -9590,6 +9607,31 @@ fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemM
         }
     }
     teaching
+}
+
+/// Credit an open sentence can still earn, from the same session that sets the closing credit.
+fn current_sentence_credit_bps(active: &ActiveTurn) -> u16 {
+    if active.ready_to_submit() {
+        return active.session.metrics().credit_bps;
+    }
+    let mut credit = FULL_ONE_SHOT_CREDIT_BPS;
+    if active.hints_used > 0 {
+        return ASSISTED_PARTIAL_CREDIT_BPS;
+    }
+    for entry in active.session.audit_log() {
+        match entry.outcome {
+            TurnOutcome::RejectedRegisterMismatch { .. }
+            | TurnOutcome::RejectedBranchConflict { .. }
+            | TurnOutcome::RejectedContrastNearMiss { .. }
+            | TurnOutcome::RejectedOrderingViolation { .. }
+            | TurnOutcome::Unrecognized { .. } => return ASSISTED_PARTIAL_CREDIT_BPS,
+            TurnOutcome::Filled { .. }
+            | TurnOutcome::AlreadyFilledNoOp { .. }
+            | TurnOutcome::RejectedLoneFragment { .. } => credit = ITERATIVE_PARTIAL_CREDIT_BPS,
+            TurnOutcome::EmptyInputNoOp | TurnOutcome::SessionAlreadyFinalized { .. } => {}
+        }
+    }
+    credit
 }
 
 #[allow(clippy::too_many_arguments)]

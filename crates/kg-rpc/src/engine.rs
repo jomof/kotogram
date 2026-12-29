@@ -20,9 +20,10 @@ use crate::protocol::{
     ClientCapabilities, ClientGradingMode, FeedbackKind, FlushBatchAction, SessionMode,
 };
 use crate::vocab_rpc::{
-    build_pre_close_vocab_prompt_json, handle_set_activity_mode, handle_vocab_feedback,
-    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next,
-    replay_vocab_into_dual_ingestor, replay_vocab_score, replay_vocab_state, should_deal_vocab,
+    build_pre_close_vocab_prompt_json, current_vocab_credit_bps, handle_set_activity_mode,
+    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
+    handle_vocab_next, replay_vocab_into_dual_ingestor, replay_vocab_score, replay_vocab_state,
+    should_deal_vocab,
 };
 
 pub(crate) const CORE_BOOST_DAILY_NEW_ACTION: &str = "core:boost_daily_new";
@@ -1511,12 +1512,19 @@ impl SymbolicFixtureEngine {
                         .ok()
                         .and_then(|id| vocab_catalog.find(&id))
                         .map(|spec| {
-                            build_pre_close_vocab_prompt_json(
+                            let mut obj = build_pre_close_vocab_prompt_json(
                                 &av.turn_id,
                                 spec,
                                 av.hints_used,
                                 &av.hint_cues,
-                            )
+                            );
+                            if let Some(map) = obj.as_object_mut() {
+                                map.insert(
+                                    "current_credit_bps".to_owned(),
+                                    json!(current_vocab_credit_bps(av)),
+                                );
+                            }
+                            obj
                         })
                 } else if vocab_state.last_deal_was_vocab {
                     None

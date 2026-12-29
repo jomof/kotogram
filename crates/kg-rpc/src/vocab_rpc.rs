@@ -13,7 +13,9 @@ use kg_contracts::{
     FixtureKind, StudyActivityMode, VocabEvidenceKind, VocabItemId, VocabQuizKind,
 };
 use kg_core::{VocabCatalog, VocabGradeOutcome, VocabItemSpec, grade_vocab_input};
-use kg_grade::{diff_attempt_against_paths, to_hiragana};
+use kg_grade::{
+    ASSISTED_PARTIAL_CREDIT_BPS, FULL_ONE_SHOT_CREDIT_BPS, diff_attempt_against_paths, to_hiragana,
+};
 use kg_schedule::{
     ClockTick as ScheduleClockTick, DualTrackIngestor, Rating, Scheduler, TailFairnessCursor,
     VocabEvidenceEvent, VocabIngestionOutcome,
@@ -568,6 +570,14 @@ fn lookup_item<'a>(
     catalog
         .find(&id)
         .ok_or_else(|| EngineError::InvalidInput("active vocab item unavailable".to_owned()))
+}
+
+pub fn current_vocab_credit_bps(active: &ActiveRpcVocabTurn) -> u16 {
+    if active.hints_used > 0 || active.had_error {
+        ASSISTED_PARTIAL_CREDIT_BPS
+    } else {
+        FULL_ONE_SHOT_CREDIT_BPS
+    }
 }
 
 pub fn build_pre_close_vocab_prompt_json(

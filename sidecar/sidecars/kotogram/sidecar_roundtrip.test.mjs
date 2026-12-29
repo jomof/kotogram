@@ -3097,4 +3097,518 @@ rl.on('line', (line) => {
       kgBatch.disconnectedCallback?.();
     }
   });
+
+  test('D24 credit indicator + #1215 header CSS fix across wasm_batch, strict_server, resume, and placement', async () => {
+    const jsSrc = readFileSync(WEB_KG_PLAY_JS, 'utf8');
+    assert.ok(
+      jsSrc.includes('.sync-status::after { content: "·" / "";'),
+      '#1215: .sync-status::after CSS rule must be present'
+    );
+    assert.ok(
+      !jsSrc.includes('.sync-status:not([hidden]) + .delta:not([hidden])::before'),
+      '#1215: old multi-selector ::before rule must be removed'
+    );
+
+    const { KgPlay, waitTicks, submitText } = createMockKgPlayHarness();
+
+    const makeSentenceCard = (idx) => ({
+      card_idx: idx,
+      prompt_id: `p_d24_${idx}`,
+      activity_channel: 'sentence_production',
+      deal_mode: 'practice',
+      srs_update_eligible: true,
+      prompt: 'I drank water.',
+      support: [],
+      hints: [{ text: 'drink: nomu' }],
+      lattice: { lattice_id: `lat:d24_${idx}`, is_symbolic_fixture: false },
+      slot_host_partials: [],
+      sentence_alternatives: [],
+      slot_ruby: {},
+      near_miss_hints: {},
+      accepted_answer: '水を飲みました。',
+      answer_ruby: [{ text: '水を飲みました。' }],
+      answer_glosses: [],
+      vocab_spec: null,
+    });
+
+    const vocabSpec = {
+      quiz_kind: 'meaning_to_surface',
+      accepted_surfaces: ['みず', '水'],
+      accepted_readings: ['みず'],
+      confusables: [],
+    };
+    const makeVocabCard = (idx) => ({
+      card_idx: idx,
+      prompt_id: `v_d24_${idx}`,
+      activity_channel: 'vocab_standalone',
+      vocab_quiz_kind: 'meaning_to_surface',
+      deal_mode: 'practice',
+      srs_update_eligible: true,
+      prompt_token: 'water',
+      hints: ['mi...'],
+      vocab_spec: vocabSpec,
+      accepted_answer: '水',
+      answer_ruby: [{ text: '水' }],
+      answer_glosses: [],
+      canonical_reading: 'みず',
+    });
+
+    const mockGradeSentence = (input, state) => {
+      if (input === 'mizuk') {
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          given_up: false,
+          feedback_code: 'unfinished',
+          typed: input,
+          placed_fragments: state.placed,
+          collapsed_partial: state.placed.length ? 'みずを ＿＿' : '＿＿',
+          more_needed: true,
+          ready_to_submit: false,
+          score_delta: 0,
+          evidence_summary: [],
+        };
+      }
+      if (input === '。') {
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          given_up: false,
+          feedback_code: 'NOOP_EMPTY_INPUT',
+          placed_fragments: state.placed,
+          collapsed_partial: state.placed.length ? 'みずを ＿＿' : '＿＿',
+          more_needed: true,
+          ready_to_submit: false,
+          score_delta: 0,
+          evidence_summary: [],
+        };
+      }
+      if (input === 'を') {
+        state.turns += 1;
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          given_up: false,
+          feedback_code: 'REJECT_LONE_FRAGMENT',
+          placed_fragments: state.placed,
+          collapsed_partial: state.placed.length ? 'みずを ＿＿' : '＿＿',
+          more_needed: true,
+          ready_to_submit: false,
+          score_delta: 0,
+          evidence_summary: [],
+        };
+      }
+      if (input === 'ねこ') {
+        state.turns += 1;
+        state.hadError = true;
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          given_up: false,
+          feedback_code: 'REJECT_UNMATCHED_TOKEN',
+          placed_fragments: state.placed,
+          collapsed_partial: state.placed.length ? 'みずを ＿＿' : '＿＿',
+          more_needed: true,
+          ready_to_submit: false,
+          score_delta: 0,
+          evidence_summary: [],
+        };
+      }
+      if (input === 'みずを') {
+        if (state.placed.includes('みずを')) {
+          state.turns += 1;
+          return {
+            ok: true,
+            accepted: false,
+            duplicate_noop: true,
+            completed: false,
+            given_up: false,
+            feedback_code: 'NOOP_ALREADY_FILLED',
+            placed_fragments: state.placed,
+            collapsed_partial: 'みずを ＿＿',
+            more_needed: true,
+            ready_to_submit: false,
+            score_delta: 0,
+            evidence_summary: [],
+          };
+        }
+        state.turns += 1;
+        state.partialTurns += 1;
+        state.placed = ['みずを'];
+        return {
+          ok: true,
+          accepted: true,
+          completed: false,
+          given_up: false,
+          feedback_code: 'SLOT_FILLED',
+          placed_fragments: ['みずを'],
+          collapsed_partial: 'みずを ＿＿',
+          more_needed: true,
+          ready_to_submit: false,
+          score_delta: 0,
+          evidence_summary: [],
+        };
+      }
+      if (input === 'のみました' || input === 'みずをのみました') {
+        state.turns += 1;
+        state.placed = ['みずを', 'のみました'];
+        const bps =
+          state.hadError || state.hadHint
+            ? 5000
+            : state.partialTurns === 0 && state.turns === 1
+              ? 10000
+              : 7000;
+        const delta = Math.floor((20 * bps) / 10000);
+        return {
+          ok: true,
+          accepted: true,
+          completed: true,
+          given_up: false,
+          feedback_code: 'ATTEMPT_COMPLETED',
+          placed_fragments: state.placed,
+          collapsed_partial: 'みずをのみました',
+          completed_sentence: '水を飲みました。',
+          more_needed: false,
+          ready_to_submit: false,
+          score_delta: delta,
+          credit_bps: bps,
+          evidence_summary: [],
+        };
+      }
+      throw new Error(`unexpected sentence input ${input}`);
+    };
+
+    const mockGradeVocab = (input, state) => {
+      if (input === 'を') {
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          feedback_code: 'REJECT_LONE_FRAGMENT',
+          score_delta: 0,
+        };
+      }
+      if (input === 'ねこ') {
+        state.hadError = true;
+        return {
+          ok: true,
+          accepted: false,
+          completed: false,
+          feedback_code: 'VOCAB_RECALL_ERROR',
+          score_delta: 0,
+        };
+      }
+      if (input === 'みず') {
+        const assisted = state.hadError || state.hadHint;
+        return {
+          ok: true,
+          accepted: true,
+          completed: true,
+          feedback_code: assisted ? 'VOCAB_ASSISTED_COMPLETE' : 'VOCAB_RECALL_CORRECT',
+          score_delta: assisted ? 5 : 10,
+        };
+      }
+      throw new Error(`unexpected vocab input ${input}`);
+    };
+
+    const mountCase = async (mode, kind, resumed = null) => {
+      const kg = new KgPlay();
+      kg.isConnected = true;
+      const state = { placed: [], turns: 0, partialTurns: 0, hadError: false, hadHint: false };
+      let rev = 1;
+      if (mode === 'wasm_batch') {
+        kg.wasmBridge = {
+          abi: 'v1',
+          inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+          gradeCard: ({ action }) => {
+            if (action.kind === 'hint') {
+              state.hadHint = true;
+              return { ok: true, accepted: true, completed: false, feedback_code: 'HINT_APPLIED' };
+            }
+            if (action.kind === 'give_up') {
+              return {
+                ok: true,
+                accepted: false,
+                completed: true,
+                given_up: true,
+                feedback_code: 'GIVEN_UP',
+                accepted_answer: '水を飲みました。',
+              };
+            }
+            return mockGradeSentence(action.input, state);
+          },
+          gradeVocab: ({ raw_input, had_error, hints_used }) => {
+            const st = { hadError: had_error, hadHint: hints_used > 0 };
+            return mockGradeVocab(raw_input, st);
+          },
+          diffAttempts: () => ({ ok: true, diffs: [] }),
+        };
+      }
+      kg.transport = async (req) => {
+        rev += 1;
+        const ok = (result) => ({ jsonrpc: '2.0', id: req.id, result: { session_rev: rev, ...result } });
+        if (req.method === 'session.resume') {
+          return ok({
+            score: 100,
+            active_prompt: resumed,
+            recent_action_request_ids: [],
+            ...(mode === 'wasm_batch'
+              ? { client_grading: 'wasm_batch', wasm_abi: 'v1', batch_capable: true }
+              : { client_grading: 'strict_server' }),
+          });
+        }
+        if (req.method === 'session.prefetch_batch') {
+          return ok({
+            batch_id: `b_${rev}`,
+            cards: [0, 1, 2, 3].map(kind === 'vocab' ? makeVocabCard : makeSentenceCard),
+          });
+        }
+        if (req.method === 'session.flush_batch') {
+          return ok({
+            score: 100,
+            action_results: req.params.actions.map((a) => ({
+              action_request_id: a.action_request_id,
+              skipped_duplicate: false,
+              accepted: true,
+              completed: true,
+            })),
+          });
+        }
+        if (req.method === 'session.next') {
+          state.placed = [];
+          state.turns = 0;
+          state.partialTurns = 0;
+          state.hadError = false;
+          state.hadHint = false;
+          const prompt =
+            kind === 'vocab'
+              ? {
+                  turn_id: `tv_${rev}`,
+                  cue_code: 'water',
+                  activity_channel: 'vocab_standalone',
+                  vocab_quiz_kind: 'meaning_to_surface',
+                  status: 'in_progress',
+                  placed_fragments: [],
+                  collapsed_partial: '___',
+                  hints_used: 0,
+                }
+              : {
+                  turn_id: `ts_${rev}`,
+                  prompt: 'I drank water.',
+                  cue_code: 'I drank water.',
+                  activity_channel: 'sentence_production',
+                  status: 'in_progress',
+                  stage: kind === 'placement' ? 'placement' : 'practice',
+                  deal_mode: kind === 'placement' ? 'placement' : 'practice',
+                  placed_fragments: [],
+                  collapsed_partial: '___',
+                  hints_used: 0,
+                };
+          return ok({ score: 100, prompt, deal_mode: prompt.deal_mode });
+        }
+        if (req.method === 'attempt.submit') {
+          if (kind === 'vocab') {
+            return ok(mockGradeVocab(req.params.input, state));
+          }
+          return ok(mockGradeSentence(req.params.input, state));
+        }
+        if (req.method === 'session.hint') {
+          state.hadHint = true;
+          return ok({
+            hint_applied: true,
+            cue_code: 'HINT_1',
+            hint_cues: [kind === 'vocab' ? 'mi...' : 'drink: nomu'],
+            hints_exhausted: true,
+            status: 'in_progress',
+          });
+        }
+        if (req.method === 'session.give_up') {
+          return ok({
+            given_up: true,
+            completed: true,
+            accepted_answer: '水を飲みました。',
+            score_delta: 0,
+          });
+        }
+        throw new Error(`unexpected RPC ${req.method}`);
+      };
+      await waitTicks(40);
+      return kg;
+    };
+
+    const shown = (kg) => {
+      const c = kg.shadowRoot.querySelector('.credit');
+      return c && !c.hidden ? c.textContent : '';
+    };
+    const spoken = (kg) => kg.shadowRoot.querySelector('.credit-sr')?.textContent ?? '';
+    const delta = (kg) => {
+      const d = kg.shadowRoot.querySelector('.delta');
+      return d && !d.hidden ? d.textContent : '';
+    };
+    const clickAction = async (kg, label) => {
+      const actionsEl = kg.shadowRoot.querySelector('.actions');
+      const btn = actionsEl.querySelectorAll('button').find((b) => b.textContent === label);
+      assert.ok(btn, `expected action button ${label}`);
+      for (const fn of btn.listeners.get('click') || []) fn();
+      await waitTicks(20);
+      const panel = kg.shadowRoot.querySelector('.panel');
+      if (panel && !panel.hidden) {
+        const msg = panel.querySelector('p')?.textContent ?? '';
+        const confirmBtn = panel.querySelector('.main');
+        if (confirmBtn) {
+          for (const fn of confirmBtn.listeners.get('click') || []) fn();
+          await waitTicks(20);
+        }
+        return msg;
+      }
+      return '';
+    };
+
+    const FULL = 'みずをのみました';
+    const cases = [
+      ['sentence', '1. whole answer first time', [[FULL, '', '+20']]],
+      ['sentence', '2. part then rest', [['みずを', '70% credit'], ['のみました', '70% credit', '+14']]],
+      ['sentence', '3. miss then answer', [['ねこ', '50% credit'], [FULL, '50% credit', '+10']]],
+      [
+        'sentence',
+        '4. part, miss, rest',
+        [['みずを', '70% credit'], ['ねこ', '50% credit'], ['のみました', '50% credit', '+10']],
+      ],
+      [
+        'sentence',
+        '5. miss, part, rest',
+        [['ねこ', '50% credit'], ['みずを', '50% credit'], ['のみました', '50% credit', '+10']],
+      ],
+      [
+        'sentence',
+        '6. hint then answer',
+        [
+          [
+            'HINT',
+            '50% credit',
+            '',
+            'Using it marks the missing part as "with help". This question will then count for 50% credit.',
+          ],
+          [FULL, '50% credit', '+10'],
+        ],
+      ],
+      [
+        'sentence',
+        '6b. miss then hint keeps 50% copy',
+        [
+          ['ねこ', '50% credit'],
+          [
+            'HINT',
+            '50% credit',
+            '',
+            'Using it marks the missing part as "with help". This question stays at 50% credit.',
+          ],
+        ],
+      ],
+      ['sentence', '7. lone particle on sentence', [['を', '70% credit'], [FULL, '70% credit', '+14']]],
+      ['vocab', '8. lone particle on vocab', [['を', ''], ['みず', '', '+10']]],
+      ['vocab', '9a. vocab miss', [['ねこ', '50% credit'], ['みず', '50% credit', '+5']]],
+      [
+        'vocab',
+        '9b. vocab hint',
+        [
+          [
+            'HINT',
+            '50% credit',
+            '',
+            'Using it marks the missing part as "with help". This question will then count for 50% credit.',
+          ],
+          ['みず', '50% credit', '+5'],
+        ],
+      ],
+      ['sentence', '10. unfinished romaji & punctuation', [['mizuk', ''], ['。', ''], [FULL, '', '+20']]],
+    ];
+
+    for (const mode of ['wasm_batch', 'strict_server']) {
+      for (const [kind, name, steps] of cases) {
+        const kg = await mountCase(mode, kind);
+        try {
+          for (const [step, want, wantDelta = '', wantHintCopy] of steps) {
+            if (step === 'HINT') {
+              const copy = await clickAction(kg, 'Hint');
+              if (wantHintCopy !== undefined) assert.equal(copy, wantHintCopy, `${mode} ${name}`);
+            } else {
+              await submitText(kg, step);
+            }
+            const wantSpoken = want ? `This question now counts for ${want}.` : '';
+            assert.equal(shown(kg), want, `${mode} ${name} (${step}) visible`);
+            assert.equal(spoken(kg), wantSpoken, `${mode} ${name} (${step}) spoken`);
+            if (wantDelta) {
+              assert.equal(delta(kg), wantDelta, `${mode} ${name} (${step}) delta`);
+            }
+          }
+          if (steps[steps.length - 1][2]) {
+            // Case 13: advancing to next question clears label and spoken text.
+            await waitTicks(760);
+            assert.equal(shown(kg), '', `${mode} ${name} next question clears visible`);
+            assert.equal(spoken(kg), '', `${mode} ${name} next question clears spoken`);
+          }
+        } finally {
+          kg.disconnectedCallback?.();
+        }
+      }
+    }
+
+    // Case 11: miss in placement (check) shows nothing.
+    const kgPlace = await mountCase('strict_server', 'placement');
+    try {
+      await submitText(kgPlace, 'ねこ');
+      assert.equal(shown(kgPlace), '');
+      assert.equal(spoken(kgPlace), '');
+    } finally {
+      kgPlace.disconnectedCallback?.();
+    }
+
+    // Case 12: miss, then Show answer clears label.
+    for (const mode of ['wasm_batch', 'strict_server']) {
+      const kgGiveUp = await mountCase(mode, 'sentence');
+      try {
+        await submitText(kgGiveUp, 'ねこ');
+        assert.equal(shown(kgGiveUp), '50% credit');
+        await clickAction(kgGiveUp, 'Show answer');
+        assert.equal(shown(kgGiveUp), '');
+        assert.equal(spoken(kgGiveUp), '');
+      } finally {
+        kgGiveUp.disconnectedCallback?.();
+      }
+    }
+
+    // Cases 14 & 15: resume with current_credit_bps and hints_used fallback.
+    const baseResume = {
+      turn_id: 't_res',
+      prompt: 'I drank water.',
+      activity_channel: 'sentence_production',
+      status: 'in_progress',
+      stage: 'practice',
+      deal_mode: 'practice',
+      placed_fragments: ['みずを'],
+      collapsed_partial: 'みずを ＿＿',
+      hints_used: 0,
+    };
+    const resumeExpectations = [
+      [{ current_credit_bps: 7000 }, '70% credit'],
+      [{ current_credit_bps: 5000 }, '50% credit'],
+      [{ current_credit_bps: 10000 }, ''],
+      [{ current_credit_bps: 1234 }, ''],
+      [{}, ''],
+      [{ hints_used: 1 }, '50% credit'],
+    ];
+    for (const [extra, want] of resumeExpectations) {
+      const kgRes = await mountCase('strict_server', 'sentence', { ...baseResume, ...extra });
+      try {
+        assert.equal(shown(kgRes), want, `resume ${JSON.stringify(extra)}`);
+      } finally {
+        kgRes.disconnectedCallback?.();
+      }
+    }
+  });
 });
