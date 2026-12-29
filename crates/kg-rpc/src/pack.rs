@@ -526,6 +526,15 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
 
     let mut seen_ids = BTreeSet::new();
     for item in &pack.items {
+        if item.is_holdout == Some(true) {
+            return Err(PackLoadError::InvalidField);
+        }
+        if let Some(role) = &item.role {
+            validate_non_empty_clean(role)?;
+            if role.trim().eq_ignore_ascii_case("holdout") {
+                return Err(PackLoadError::InvalidField);
+            }
+        }
         validate_non_empty_clean(&item.id)?;
         PromptId::new(&item.id).map_err(|_| PackLoadError::InvalidField)?;
         if !seen_ids.insert(item.id.as_str()) {
@@ -574,9 +583,6 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
         )?;
         if let Some(domain) = &item.domain {
             validate_non_empty_clean(domain)?;
-        }
-        if let Some(role) = &item.role {
-            validate_non_empty_clean(role)?;
         }
         for entry in &item.support {
             validate_non_empty_clean(entry)?;

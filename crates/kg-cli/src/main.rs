@@ -40,7 +40,7 @@ struct RpcCliArgs {
 #[derive(Debug, Subcommand)]
 enum Commands {
     /// Emit an honest `kotogram-scorecard/v1` report (read-only; no self-certification).
-    Audit(audit::AuditArgs),
+    Audit(Box<audit::AuditArgs>),
     /// Manage digest-verified corpus bootstrap, ticket planning, staging ingest, and promotion.
     Corpus(corpus::CorpusArgs),
     /// Run the minimal cross-level smoke loop using ONLY `symbolic_fixture` test data (0 rubric pts).
@@ -93,7 +93,7 @@ fn main() -> ExitCode {
                 }
             };
         }
-        Commands::Audit(args) => audit::run(args),
+        Commands::Audit(args) => audit::run(*args),
         Commands::Corpus(args) => corpus::run(args),
         Commands::Play(args) => play::run(args),
         Commands::Serve(args) => serve::run(args),

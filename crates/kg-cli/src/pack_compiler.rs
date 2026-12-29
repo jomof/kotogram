@@ -922,11 +922,22 @@ pub fn compile_staged_dir(
             .transpose()?
             .flatten();
         let prereq_any_of = extract_prereq_any_of(&rec.prereqs_list, lid)?;
-        let accepted_sents: Vec<&StagedSentence> =
-            rec.sent_entries.iter().map(|e| &e.sentence).collect();
+        let accepted_sents: Vec<&StagedSentence> = rec
+            .sent_entries
+            .iter()
+            .map(|e| &e.sentence)
+            .filter(|s| !is_holdout_sentence(s))
+            .collect();
+
+        if rec.is_holdout || accepted_sents.is_empty() {
+            continue;
+        }
 
         for entry in &rec.sent_entries {
             let sent = &entry.sentence;
+            if is_holdout_sentence(sent) {
+                continue;
+            }
             let sid = &sent.id;
             if !seen_item_ids.insert(sid.clone()) {
                 bail!("duplicate compiled item id {sid:?}");
@@ -4781,12 +4792,16 @@ impl VocabProseSources {
     }
 }
 
+fn is_holdout_sentence(sent: &StagedSentence) -> bool {
+    sent.is_holdout == Some(true) || sent.role.trim().eq_ignore_ascii_case("holdout")
+}
+
 fn single_slot_intro_gloss(rec: &MergedLpRecord) -> Option<String> {
     let intro = rec
         .sent_entries
         .iter()
         .map(|e| &e.sentence)
-        .find(|s| s.role == "intro" && s.is_holdout != Some(true))?;
+        .find(|s| s.role == "intro" && !is_holdout_sentence(s))?;
     if intro.slots.len() != 1 || !group_lps(&[&intro.slots[0]]).contains(&rec.id) {
         return None;
     }
@@ -4916,7 +4931,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
 
         for (idx, entry) in rec.sent_entries.iter().enumerate() {
             let sent = &entry.sentence;
-            if sent.is_holdout == Some(true) || sent.role == "holdout" {
+            if is_holdout_sentence(sent) {
                 continue;
             }
             let (surf, read) = target_surface_and_reading(&rec.id, sent);
@@ -5241,7 +5256,7 @@ impl<'de> Visitor<'de> for DuplicateKeyVisitor {
     }
 }
 
-fn reject_duplicate_json_keys(raw: &str, label: &str) -> Result<()> {
+pub(crate) fn reject_duplicate_json_keys(raw: &str, label: &str) -> Result<()> {
     let mut de = serde_json::Deserializer::from_str(raw);
     DuplicateKeyGuard
         .deserialize(&mut de)

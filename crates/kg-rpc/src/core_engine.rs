@@ -996,6 +996,14 @@ impl CoreSessionEngine {
         let mut placement_inputs = Vec::with_capacity(pack.items.len());
 
         for (pack_order_idx, item) in pack.items.into_iter().enumerate() {
+            if item.is_holdout == Some(true)
+                || item
+                    .role
+                    .as_deref()
+                    .is_some_and(|r| r.trim().eq_ignore_ascii_case("holdout"))
+            {
+                return Err(PackLoadError::InvalidField);
+            }
             item.lattice
                 .validate()
                 .map_err(|_| PackLoadError::InvalidLattice)?;

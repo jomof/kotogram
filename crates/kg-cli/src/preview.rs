@@ -671,9 +671,49 @@ pub fn load_and_validate_pack(path: &Path) -> Result<LoadedPack> {
     parse_and_validate_pack_bytes(&raw_bytes)
 }
 
+#[derive(Debug, Deserialize)]
+struct PreviewHoldoutItemProbe {
+    #[serde(default)]
+    role: Option<String>,
+    #[serde(default)]
+    is_holdout: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PreviewHoldoutVocabProbe {
+    #[serde(default)]
+    is_holdout: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PreviewHoldoutPackProbe {
+    #[serde(default)]
+    items: Vec<PreviewHoldoutItemProbe>,
+    #[serde(default)]
+    vocab_items: Vec<PreviewHoldoutVocabProbe>,
+}
+
 #[allow(dead_code)]
 pub fn parse_and_validate_pack_bytes(raw_bytes: &[u8]) -> Result<LoadedPack> {
     let text = std::str::from_utf8(raw_bytes).context("preview pack is not valid UTF-8")?;
+    let holdout_probe: PreviewHoldoutPackProbe =
+        serde_json::from_str(text).context("failed to parse preview pack JSON")?;
+    for (idx, item) in holdout_probe.items.iter().enumerate() {
+        if item.is_holdout == Some(true) {
+            bail!("items[{idx}] is marked is_holdout and cannot be loaded into preview pack");
+        }
+        if let Some(role) = item.role.as_deref() {
+            validate_non_empty_clean(&format!("items[{idx}].role"), role)?;
+            if role.trim().eq_ignore_ascii_case("holdout") {
+                bail!("items[{idx}] has role \"holdout\" and cannot be loaded into preview pack");
+            }
+        }
+    }
+    for (idx, vitem) in holdout_probe.vocab_items.iter().enumerate() {
+        if vitem.is_holdout == Some(true) {
+            bail!("vocab_items[{idx}] is marked is_holdout and cannot be loaded into preview pack");
+        }
+    }
     let pack: PreviewPack =
         serde_json::from_str(text).context("failed to parse preview pack JSON")?;
     validate_pack(&pack)?;

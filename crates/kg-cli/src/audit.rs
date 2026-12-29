@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{bail, Context, Result};
 use clap::{Args, ValueEnum};
 use kg_cli::dispositions::{aggregate_dispositions_dir, CombinedDispositionsReport};
+use kg_cli::holdouts::{audit_holdout_manifest, HoldoutAuditOptions, HoldoutAuditReport};
 use kg_contracts::{
     baseline_snapshot, evaluate_evidence_bundles, hex_lower, sha256_hex, trunc_2dp, ActiveCap,
     AuditTarget, ContentDigest, EditionId, EvidenceBundle, LoadedBundle, RowStatus,
@@ -92,6 +93,27 @@ pub struct AuditArgs {
     /// Optional output path for the canonical `kotogram-staged-audit/v1` JSON report.
     #[arg(long, value_name = "PATH", requires = "staged_dir")]
     pub staged_report_out: Option<PathBuf>,
+
+    /// Audit a `kotogram-holdout-manifest/v1` file (or empty 0-authored-holdout scaffold when
+    /// passed without a path) against `--staged-dir`, `--holdouts-pack`, and obligations.
+    #[arg(long, value_name = "PATH", num_args = 0..=1)]
+    pub holdouts: Option<Option<PathBuf>>,
+
+    /// Optional compiled `kotogram-dev-preview/v1` pack JSON to scan for holdout leakage.
+    #[arg(long, value_name = "PATH", requires = "holdouts")]
+    pub holdouts_pack: Option<PathBuf>,
+
+    /// Optional `kotogram-grammar-obligations/v1` manifest JSON for `G ∪ V` coverage checks.
+    #[arg(long, value_name = "PATH", requires = "holdouts")]
+    pub holdouts_grammar: Option<PathBuf>,
+
+    /// Optional `kotogram-vocab-obligations/v1` manifest JSON for `G ∪ V` coverage checks.
+    #[arg(long, value_name = "PATH", requires = "holdouts")]
+    pub holdouts_vocab: Option<PathBuf>,
+
+    /// Optional output path for the canonical `kotogram-holdouts-audit/v1` JSON report.
+    #[arg(long, value_name = "PATH", requires = "holdouts")]
+    pub holdouts_report_out: Option<PathBuf>,
 }
 
 struct RepoDiagnostics {
@@ -108,6 +130,7 @@ pub fn run(args: AuditArgs) -> Result<()> {
         .git_commit
         .unwrap_or_else(|| read_git_short_head(&args.repo_root));
 
+    let explicit_edition = args.content_edition.is_some();
     let content_edition = match args.content_edition {
         Some(raw) => EditionId::new(raw).context("invalid --content-edition")?,
         None => EditionId::unratified(),
@@ -147,17 +170,66 @@ pub fn run(args: AuditArgs) -> Result<()> {
         None
     };
 
-    let staged_audit = if let Some(dir) = args.staged_dir.as_deref() {
+    let staged_audit = if let Some(dir) = args
+        .staged_dir
+        .as_deref()
+        .filter(|_| args.holdouts.is_none() || args.staged_report_out.is_some())
+    {
         let report = run_staged_audit(dir, args.staged_report_out.as_deref())?;
         Some((dir, report))
     } else {
         None
     };
 
+    let holdouts_audit = if let Some(holdouts_arg) = args.holdouts.as_ref() {
+        let manifest_path = holdouts_arg.clone();
+        let report = run_holdouts_audit(
+            &HoldoutAuditOptions {
+                manifest_path: manifest_path.clone(),
+                staged_dir: args.staged_dir.clone(),
+                pack_path: args.holdouts_pack.clone(),
+                grammar_manifest_path: args.holdouts_grammar.clone(),
+                vocab_manifest_path: args.holdouts_vocab.clone(),
+                expected_edition: explicit_edition.then(|| content_edition.clone()),
+                expected_edition_digest: edition_digest.clone(),
+            },
+            args.holdouts_report_out.as_deref(),
+        )?;
+        Some((manifest_path, report))
+    } else {
+        None
+    };
+
+    let standalone_holdouts_mode = holdouts_audit.is_some()
+        && args.evidence.is_empty()
+        && args.graph.is_none()
+        && args.dispositions_dir.is_none()
+        && staged_audit.is_none();
+
+    if standalone_holdouts_mode {
+        let (manifest_path, report) = holdouts_audit.as_ref().expect("holdouts_audit present");
+        match args.format {
+            OutputFormat::Json => {
+                print!(
+                    "{}",
+                    report
+                        .to_json_pretty()
+                        .context("failed to serialize holdouts audit report")?
+                );
+            }
+            OutputFormat::Text => print_holdouts_text_report(manifest_path.as_deref(), report),
+        }
+        if !report.passed {
+            bail!("{}", report.failure_summary());
+        }
+        return Ok(());
+    }
+
     let standalone_staged_mode = staged_audit.is_some()
         && args.evidence.is_empty()
         && args.graph.is_none()
-        && args.dispositions_dir.is_none();
+        && args.dispositions_dir.is_none()
+        && holdouts_audit.is_none();
 
     if standalone_staged_mode {
         let (dir, report) = staged_audit.as_ref().expect("staged_audit present");
@@ -179,6 +251,11 @@ pub fn run(args: AuditArgs) -> Result<()> {
     }
 
     if let Some((_, report)) = staged_audit.as_ref() {
+        if !report.passed {
+            bail!("{}", report.failure_summary());
+        }
+    }
+    if let Some((_, report)) = holdouts_audit.as_ref() {
         if !report.passed {
             bail!("{}", report.failure_summary());
         }
@@ -210,6 +287,9 @@ pub fn run(args: AuditArgs) -> Result<()> {
             });
         }
         if let Some((_, report)) = graph_audit.as_ref().filter(|(_, r)| !r.passed) {
+            extra_caps.extend(report.active_caps.iter().cloned());
+        }
+        if let Some((_, report)) = holdouts_audit.as_ref() {
             extra_caps.extend(report.active_caps.iter().cloned());
         }
 
@@ -280,6 +360,11 @@ pub fn run(args: AuditArgs) -> Result<()> {
             }
             record_graph_failure(&mut snap, graph_path, report);
         }
+        if let Some((_, report)) = holdouts_audit.as_ref() {
+            for cap in &report.active_caps {
+                push_unique_cap(&mut snap.active_caps, cap.clone());
+            }
+        }
         snap.active_caps.sort();
 
         snap.recompute();
@@ -299,6 +384,7 @@ pub fn run(args: AuditArgs) -> Result<()> {
             graph_audit.as_ref(),
             dispositions_audit.as_ref(),
             staged_audit.as_ref(),
+            holdouts_audit.as_ref(),
         ),
     }
 
@@ -359,6 +445,20 @@ fn run_staged_audit(dir: &Path, report_out: Option<&Path>) -> Result<StagedAudit
             .to_json_pretty()
             .context("failed to serialize staged audit report")?;
         write_report_file(out_path, &json, "staged audit report")?;
+    }
+    Ok(report)
+}
+
+fn run_holdouts_audit(
+    opts: &HoldoutAuditOptions,
+    report_out: Option<&Path>,
+) -> Result<HoldoutAuditReport> {
+    let report = audit_holdout_manifest(opts)?;
+    if let Some(out_path) = report_out {
+        let json = report
+            .to_json_pretty()
+            .context("failed to serialize holdouts audit report")?;
+        write_report_file(out_path, &json, "holdouts audit report")?;
     }
     Ok(report)
 }
@@ -489,6 +589,7 @@ fn print_text_report(
     graph_audit: Option<&(&Path, GraphAuditReport)>,
     dispositions_audit: Option<&(&Path, CombinedDispositionsReport)>,
     staged_audit: Option<&(&Path, StagedAuditReport)>,
+    holdouts_audit: Option<&(Option<PathBuf>, HoldoutAuditReport)>,
 ) {
     if evidence_mode {
         println!("Kotogram Rubric Evidence Audit ({})", snapshot.schema);
@@ -681,6 +782,70 @@ fn print_text_report(
         println!();
         print_staged_text_report(dir, report);
     }
+    if let Some((manifest_path, report)) = holdouts_audit {
+        println!();
+        print_holdouts_text_report(manifest_path.as_deref(), report);
+    }
+}
+
+fn print_holdouts_text_report(manifest_path: Option<&Path>, report: &HoldoutAuditReport) {
+    println!(
+        "Kotogram Holdout Manifest Audit ({}) — honest Row 4 verifier (no self-certification):",
+        report.schema
+    );
+    println!(
+        "  manifest path                  : {}",
+        manifest_path
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "<built-in empty scaffold>".to_owned())
+    );
+    println!(
+        "  manifest schema                : {}",
+        report.manifest_schema
+    );
+    println!("  edition_id                     : {}", report.edition_id);
+    println!(
+        "  edition_digest                 : {}",
+        report.edition_digest.as_deref().unwrap_or("null")
+    );
+    println!(
+        "  rubric_eligible                : {}",
+        report.rubric_eligible
+    );
+    println!("  passed                         : {}", report.passed);
+    println!(
+        "  scaffold_empty                 : {}",
+        report.scaffold_empty
+    );
+    println!(
+        "  authored_holdouts              : {}",
+        report.authored_holdouts
+    );
+    println!(
+        "  LP coverage (covered/expected) : {}/{}",
+        report.covered_lp_count, report.expected_lp_count
+    );
+    println!("  leaks                          : {}", report.leaks.len());
+    println!(
+        "  overlap_violations             : {}",
+        report.overlap_violations.len()
+    );
+    println!(
+        "  rct_form_collisions            : {}",
+        report.rct_form_collisions.len()
+    );
+    println!(
+        "  pack_holdout_flag_leaks        : {}",
+        report.pack_holdout_flag_leaks.len()
+    );
+    println!(
+        "  manifest_sha256                : {}",
+        report.manifest_sha256
+    );
+    println!(
+        "  commitment_sha256              : {}",
+        report.commitment_sha256
+    );
 }
 
 fn print_staged_text_report(dir: &Path, report: &StagedAuditReport) {
