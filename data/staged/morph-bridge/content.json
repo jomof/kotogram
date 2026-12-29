@@ -80,29 +80,29 @@
   "legacy_prose_copied": false,
   "learning_points_count": 13,
   "sentences_count": 54,
-  "learning_points_canonical_sha256": "4fc51c4d6a17fa86adb354ee8a399e34c08d13be908f00358ed4a24bc6628943",
+  "learning_points_canonical_sha256": "2f5d9eff434d6da7f77d33476ff0241d769bbef331164ff60ca40bb4f6df0091",
   "rules_canonical_sha256": "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004",
   "per_lp_canonical_sha256": {
-   "lp:morph.te-form.ichidan": "5cfc8a720d0eb74a81253959f0def93e3bb07ee0ccbe4c275da82851005ecff1",
-   "lp:morph.te-form.godan-u-tsu-ru": "eb1f1bb0a1b3eb0de4354c478b021d1193ce2066b7c187dc939317e42f33743b",
+   "lp:morph.te-form.ichidan": "57efacb843c4d100c14c2b6aa7946be1fb6e825a3aa33004832d0845a367937f",
+   "lp:morph.te-form.godan-u-tsu-ru": "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
    "lp:morph.te-form.godan-nu-bu-mu": "5b07911aca88d25aa5ea31130e557fe47385bf8379ae000f07d525a833db72c0",
-   "lp:morph.te-form.godan-ku": "63e4d58613a263dac5ef36754added819c3c549914432298f331e494d2c453bf",
-   "lp:lex.hanasu.speak": "b19033015318f6445c4464404d9e8e09170b59aac7ce671763fafdad2592146f",
-   "lp:morph.te-form.godan-su": "7d9f983b81bc15e875bdd27ed9b8db480cb8d1dbf9a685d64dd14238887ac84d",
+   "lp:morph.te-form.godan-ku": "b11fa5e0cb6c80129a90d645b22a38536e3ebbbf3cb70d0d20e50104e441c60c",
+   "lp:lex.hanasu.speak": "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331",
+   "lp:morph.te-form.godan-su": "e7a1a8314a2af4c02e02b29c47327b8786c836bc40310fbfe3badc8dd26fc2b1",
    "lp:morph.irreg-suru.core": "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
-   "lp:morph.irreg-kuru.core": "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
-   "lp:morph.i-adj.te-form": "9a44d52b60836f7c83a6c9f25634d9121367b37f3ff7cfe1c07ad0aa8b25d6c0",
+   "lp:morph.irreg-kuru.core": "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
+   "lp:morph.i-adj.te-form": "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8",
    "lp:exc.aru.negative": "3de1d59c65277749bd13f1920e56d2052059c8028f45cf4534bb6f13537e86e5",
    "lp:disc.yo.informing": "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
-   "lp:gram.ka.question": "8d7893ddba9ed82a439c86030c20efb0d21a14ead9e2b57875e537b2545cc4ed",
-   "lp:gram.ni.recipient": "4b7476133a08197f27d56fc4f7af6a22c654aec05c3e73e600b4884f1681f9e0"
+   "lp:gram.ka.question": "a597990c64b2e6054bd89e51fedd60b6c45e1dd34d81dee9eea2dfba63041392",
+   "lp:gram.ni.recipient": "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1"
   },
   "per_lp_string_counts": {
    "lp:morph.te-form.ichidan": 965,
    "lp:morph.te-form.godan-u-tsu-ru": 947,
    "lp:morph.te-form.godan-nu-bu-mu": 762,
    "lp:morph.te-form.godan-ku": 789,
-   "lp:lex.hanasu.speak": 697,
+   "lp:lex.hanasu.speak": 700,
    "lp:morph.te-form.godan-su": 965,
    "lp:morph.irreg-suru.core": 890,
    "lp:morph.irreg-kuru.core": 930,
@@ -1779,7 +1779,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
@@ -1843,7 +1843,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -2003,7 +2003,7 @@
           4
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2092,7 +2092,7 @@
        "evidence": {
         "lp:lex.otouto.my-little-brother": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
         "lp:morph.te-form.ichidan": "unaided_correct",
@@ -2124,7 +2124,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2237,7 +2237,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
         "lp:morph.te-form.ichidan": "unaided_correct",
@@ -2271,7 +2271,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2365,7 +2365,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.no.noun-link": "unobserved",
         "lp:lex.otouto.my-little-brother": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
@@ -2400,7 +2400,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2512,7 +2512,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
         "lp:morph.te-form.ichidan": "unaided_correct",
@@ -2957,7 +2957,7 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "source": "p3_support",
        "use": "evidence",
        "gloss_needed": false
@@ -3023,7 +3023,7 @@
         7
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "form_lps": []
       },
@@ -3104,7 +3104,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -3190,7 +3190,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.machi.town": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
@@ -3248,7 +3248,7 @@
           7
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -3297,7 +3297,7 @@
        "evidence": {
         "lp:lex.machi.town": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.utau.sing": "unaided_correct",
         "lp:morph.te-form.godan-u-tsu-ru": "unaided_correct",
@@ -3418,7 +3418,7 @@
         "lp:morph.te-form.godan-u-tsu-ru": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:morph.polite-nonpast.ichidan": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unobserved"
+        "lp:colloc.shiranai-hito.stranger": "unobserved"
        },
        "note": "\"Somebody is singing.\" Natural. It just doesn't say it's a stranger."
       },
@@ -3469,7 +3469,7 @@
           7
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -3530,7 +3530,7 @@
        "evidence": {
         "lp:lex.machi.town": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.utau.sing": "unaided_correct",
         "lp:morph.te-form.godan-u-tsu-ru": "unaided_correct",
@@ -7137,7 +7137,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "source": "p3_support",
        "use": "evidence",
        "gloss_needed": false
@@ -7177,7 +7177,7 @@
         5
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "form_lps": []
       },
@@ -7258,7 +7258,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -7271,7 +7271,7 @@
           11
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -7331,8 +7331,8 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.naku.cry": "unaided_correct",
         "lp:morph.te-form.godan-ku": "unaided_correct",
@@ -7362,7 +7362,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -7435,7 +7435,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.naku.cry": "unaided_correct",
         "lp:morph.te-form.godan-ku": "unaided_correct",
@@ -7529,7 +7529,7 @@
         "lp:morph.te-form.godan-ku": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:morph.polite-nonpast.ichidan": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unobserved"
+        "lp:colloc.shiranai-hito.stranger": "unobserved"
        },
        "note": "\"Somebody is crying.\" Natural. It just doesn't say that you don't know them."
       },
@@ -7554,7 +7554,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -7614,7 +7614,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.komaru.be-stuck": "unobserved",
         "lp:morph.te-form.godan-u-tsu-ru": "unobserved",
@@ -7646,7 +7646,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -7705,7 +7705,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.naku.cry": "unaided_correct",
         "lp:morph.te-form.godan-ku": "unaided_correct",
@@ -9614,7 +9614,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "source": "p3_support",
        "use": "evidence",
        "gloss_needed": false
@@ -9654,7 +9654,7 @@
         5
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "form_lps": []
       },
@@ -9735,7 +9735,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -9782,7 +9782,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.polite-neg.masen": "unaided_correct",
@@ -9811,7 +9811,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -9824,7 +9824,7 @@
           11
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -9884,8 +9884,8 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
@@ -9914,7 +9914,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -9972,7 +9972,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
@@ -10442,7 +10442,15 @@
    "adjudication_notes": [
     "This entry takes the slot of morph.te-form.godan-gu. The packs had no verb ending in す, and the て form for す needs one. notes.md has the reasons.",
     "The casual past 話した isn't used anywhere in this pack, because its rule has no entry yet."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "話す",
+    "canonical_reading": "はなす",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1562350,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:morph.te-form.godan-su",
@@ -11529,7 +11537,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
@@ -11605,7 +11613,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -11778,7 +11786,7 @@
           4
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -11880,7 +11888,7 @@
        "evidence": {
         "lp:lex.otouto.my-little-brother": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -11913,7 +11921,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -12013,7 +12021,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -12127,7 +12135,7 @@
         "lp:gram.ni.destination": "unaided_correct",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:morph.polite-neg.masen": "unaided_correct",
-        "lp:lex.sensei": "unobserved",
+        "lp:lex.sensei.teacher": "unobserved",
         "lp:gram.to.with": "unobserved",
         "lp:lex.hanasu.speak": "unobserved",
         "lp:morph.te-form.godan-su": "unobserved",
@@ -12156,7 +12164,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -12280,7 +12288,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -12327,7 +12335,7 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "source": "p3_support",
        "use": "evidence",
        "gloss_needed": false
@@ -12374,7 +12382,7 @@
         12
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "form_lps": []
       },
@@ -12467,7 +12475,7 @@
           12
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -12515,7 +12523,7 @@
        "evidence": {
         "lp:lex.obaachan.grandma": "unaided_correct",
         "lp:gram.ga.subject": "unobserved",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -12557,7 +12565,7 @@
           12
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -12617,7 +12625,7 @@
        ],
        "evidence": {
         "lp:lex.obaachan.grandma": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -12709,7 +12717,7 @@
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unobserved"
+        "lp:colloc.shiranai-hito.stranger": "unobserved"
        },
        "note": "\"With somebody.\" Natural. It just doesn't say it's a stranger."
       },
@@ -12747,7 +12755,7 @@
           12
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -12808,7 +12816,7 @@
        ],
        "evidence": {
         "lp:lex.obaachan.grandma": "unaided_correct",
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.hanasu.speak": "unaided_correct",
         "lp:morph.te-form.godan-su": "unaided_correct",
@@ -15098,7 +15106,7 @@
    "confusables": [
     "lp:morph.irreg-suru.core",
     "lp:lex.iku.go",
-    "lp:orth.kuru-reading-alternation"
+    "lp:orth.kuru.reading-alternation"
    ],
    "register_profile": {
     "politeness": [
@@ -18776,7 +18784,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
@@ -18822,7 +18830,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -18928,7 +18936,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -19000,7 +19008,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.isogashii.busy": "unaided_correct",
         "lp:morph.i-adj.te-form": "unaided_correct",
@@ -19031,7 +19039,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -19116,7 +19124,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.ashita.tomorrow": "unaided_correct",
         "lp:lex.isogashii.busy": "unaided_correct",
@@ -19147,7 +19155,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -19242,7 +19250,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.isogashii.busy": "unaided_correct",
         "lp:lex.ashita.tomorrow": "unaided_correct",
@@ -19273,7 +19281,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -19358,7 +19366,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.isogashii.busy": "unaided_correct",
         "lp:morph.i-adj.te-form": "unaided_correct",
@@ -24187,7 +24195,7 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "source": "p3_support",
        "use": "evidence",
        "gloss_needed": false
@@ -24228,7 +24236,7 @@
        ],
        "lps": [
         "lp:lex.kusuri.medicine",
-        "lp:lex.o-prefix.polite"
+        "lp:reg.o-prefix.polite"
        ],
        "form_lps": []
       },
@@ -24310,7 +24318,7 @@
          ],
          "lps": [
           "lp:lex.kusuri.medicine",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -24371,7 +24379,7 @@
        ],
        "evidence": {
         "lp:lex.kusuri.medicine": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unaided_correct",
+        "lp:reg.o-prefix.polite": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.nomu.take-medicine": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
@@ -24413,7 +24421,7 @@
          ],
          "lps": [
           "lp:lex.kusuri.medicine",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -24474,7 +24482,7 @@
        ],
        "evidence": {
         "lp:lex.kusuri.medicine": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unaided_correct",
+        "lp:reg.o-prefix.polite": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.nomu.take-medicine": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
@@ -24504,7 +24512,7 @@
          ],
          "lps": [
           "lp:lex.kusuri.medicine",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -24552,7 +24560,7 @@
        ],
        "evidence": {
         "lp:lex.kusuri.medicine": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unaided_correct",
+        "lp:reg.o-prefix.polite": "unaided_correct",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.nomu.take-medicine": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
@@ -24604,7 +24612,7 @@
         "lp:lex.kusuri.medicine": "unaided_correct",
         "lp:lex.nomu.take-medicine": "unaided_correct",
         "lp:morph.plain-past.godan-nu-bu-mu": "unobserved",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wa.topic": "unobserved",
         "lp:morph.polite-past.mashita": "unaided_error",
         "lp:gram.ka.question": "unobserved"
@@ -24697,7 +24705,7 @@
         "lp:lex.nomu.take-medicine": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
         "lp:gram.ka.question": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved"
+        "lp:reg.o-prefix.polite": "unobserved"
        },
        "note": "Another way to ask. It's polite too, but a nurse usually says お薬."
       }
@@ -25187,7 +25195,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
@@ -25209,7 +25217,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -25262,7 +25270,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -25307,7 +25315,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ni.recipient": "unaided_correct",
         "lp:lex.kiku.ask": "unaided_correct",
         "lp:disc.yo.informing": "unobserved"
@@ -25335,7 +25343,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -25379,7 +25387,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ni.recipient": "unaided_correct",
         "lp:lex.kiku.ask": "unaided_correct",
         "lp:morph.te-form.godan-ku": "unobserved"
@@ -25407,7 +25415,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -25439,7 +25447,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.to.with": "unobserved",
         "lp:lex.hanasu.speak": "unobserved",
         "lp:gram.ni.recipient": "unobserved",
@@ -25468,7 +25476,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -25514,7 +25522,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ni.recipient": "unaided_correct",
         "lp:lex.kiku.ask": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unobserved"

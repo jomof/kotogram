@@ -40,7 +40,7 @@
     "ext:lp:lex.neru.sleep",
     "ext:lp:lex.nomu.drink",
     "ext:lp:lex.ocha.tea",
-    "ext:lp:lex.sensei",
+    "ext:lp:lex.sensei.teacher",
     "ext:lp:lex.taberu.eat",
     "ext:lp:lex.tanomu.ask-favour",
     "ext:lp:lex.tomodachi.friend",
@@ -97,7 +97,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:morph.copula.desu.past",
+          "target": "lp:morph.copula-desu.past",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -207,7 +207,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:morph.copula.desu.past",
+          "target": "lp:morph.copula-desu.past",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -2288,7 +2288,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
@@ -2590,7 +2590,7 @@
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
         "ext:lp:gram.wo.direct-object",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:lex.yobu.call",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
@@ -3061,7 +3061,7 @@
       "external_scaffolds": [
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:gram.wa.topic",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:lex.yomu.read",
         "ext:lp:morph.plain-past.godan-nu-bu-mu",
         "ext:lp:morph.polite-nonpast.ichidan"
@@ -3114,7 +3114,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.ni.source-giver",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -3394,7 +3394,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.plain-past.godan-u-tsu-ru"
       ],
       "scaffolds_target": false
@@ -3530,7 +3530,7 @@
       "external_scaffolds": [
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:gram.wa.topic",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.plain-past.godan-u-tsu-ru",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],

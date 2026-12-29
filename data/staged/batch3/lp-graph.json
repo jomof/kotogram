@@ -396,8 +396,8 @@
     "ext:lp:morph.polite-nonpast.ichidan",
     "ext:lp:morph.polite-past.mashita",
     "ext:lp:morph.potential.godan",
-    "ext:lp:morph.renyou.stem.godan",
-    "ext:lp:morph.renyou.stem.ichidan",
+    "ext:lp:morph.renyou-stem.godan",
+    "ext:lp:morph.renyou-stem.ichidan",
     "ext:lp:morph.te-form.godan-gu",
     "ext:lp:morph.te-form.godan-ku",
     "ext:lp:morph.te-form.godan-nu-bu-mu",
@@ -869,7 +869,7 @@
           "disambiguation_axis": "giving_versus_receiving"
         },
         {
-          "target": "lp:gram.juju.sashiageru-humble",
+          "target": "lp:reg.juju.sashiageru-humble",
           "relation": "register_mismatch",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1810,7 +1810,7 @@
           "bundle_id": "b0",
           "required": [
             "lp:gram.i-adj.predicate",
-            "lp:morph.renyou.stem.godan"
+            "lp:morph.renyou-stem.godan"
           ],
           "rationale_tag": "batch3_any_of_0"
         },
@@ -1818,7 +1818,7 @@
           "bundle_id": "b1",
           "required": [
             "lp:gram.i-adj.predicate",
-            "lp:morph.renyou.stem.ichidan"
+            "lp:morph.renyou-stem.ichidan"
           ],
           "rationale_tag": "batch3_any_of_1"
         }
@@ -1948,7 +1948,7 @@
           "bundle_id": "b0",
           "required": [
             "lp:gram.te-kudasai.polite-request",
-            "lp:morph.renyou.stem.godan"
+            "lp:morph.renyou-stem.godan"
           ],
           "rationale_tag": "batch3_any_of_0"
         },
@@ -1956,7 +1956,7 @@
           "bundle_id": "b1",
           "required": [
             "lp:gram.te-kudasai.polite-request",
-            "lp:morph.renyou.stem.ichidan"
+            "lp:morph.renyou-stem.ichidan"
           ],
           "rationale_tag": "batch3_any_of_1"
         }
@@ -4362,7 +4362,7 @@
         "ext:lp:lex.aru.exist",
         "ext:lp:lex.chuushajou.car-park",
         "ext:lp:morph.polite-neg.masen",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4470,7 +4470,7 @@
         "ext:lp:lex.kiku.hear",
         "ext:lp:morph.dict.ichidan",
         "ext:lp:morph.polite-neg.masen",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.godan-ku"
       ],
       "scaffolds_target": false
@@ -4584,7 +4584,7 @@
         "ext:lp:lex.itoko.cousin",
         "ext:lp:lex.jisho.dictionary",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -4617,7 +4617,7 @@
         "ext:lp:lex.omoitsuku.come-to-mind",
         "ext:lp:morph.dict.godan",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4745,7 +4745,7 @@
         "ext:lp:lex.uru.sell",
         "ext:lp:morph.conditional-ba.godan",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4914,7 +4914,7 @@
         "ext:lp:lex.puuru.pool",
         "ext:lp:lex.shuu.week",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4995,7 +4995,7 @@
         "ext:lp:lex.omiyage.souvenir",
         "ext:lp:lex.shio.salt",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5086,7 +5086,7 @@
         "ext:lp:lex.tegami.letter",
         "ext:lp:lex.yakusu.translate",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5105,7 +5105,7 @@
         "ext:lp:lex.kasa.umbrella",
         "ext:lp:lex.kono.this",
         "ext:lp:lex.motsu.hold",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5126,7 +5126,7 @@
         "ext:lp:lex.taberu.eat",
         "ext:lp:morph.i-adj.past",
         "ext:lp:morph.i-adj.te-form",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5143,7 +5143,7 @@
         "ext:lp:lex.akeru.open-something",
         "ext:lp:lex.bin.jar",
         "ext:lp:lex.kono.this",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5162,7 +5162,7 @@
         "ext:lp:lex.ji.written-character",
         "ext:lp:lex.yomu.read",
         "ext:lp:morph.i-adj.te-form",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5180,7 +5180,7 @@
         "ext:lp:lex.honjitsu.today-formal",
         "ext:lp:lex.kaidan.stairs",
         "ext:lp:lex.tsukau.use",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5200,7 +5200,7 @@
         "ext:lp:lex.azukeru.leave-with",
         "ext:lp:lex.kagi.key",
         "ext:lp:lex.odekake.going-out-honorific",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5218,7 +5218,7 @@
         "ext:lp:lex.suki.like",
         "ext:lp:lex.suwaru.sit",
         "ext:lp:morph.na-adj.attributive",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5236,7 +5236,7 @@
         "ext:lp:lex.futatsu.two",
         "ext:lp:lex.kono.this",
         "ext:lp:lex.naka.inside",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5515,7 +5515,7 @@
         "ext:lp:lex.number-ji.clock-time",
         "ext:lp:lex.shiki.ceremony",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5535,7 +5535,7 @@
         "ext:lp:lex.tegami.letter",
         "ext:lp:lex.todoku.reach",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5596,7 +5596,7 @@
         "ext:lp:lex.saki.ahead",
         "ext:lp:morph.polite-neg.masen",
         "ext:lp:morph.potential.godan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5685,7 +5685,7 @@
         "ext:lp:lex.maiasa.every-morning",
         "ext:lp:lex.tsuri.fishing",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5789,7 +5789,7 @@
         "ext:lp:lex.hakobu.carry",
         "ext:lp:morph.polite-nonpast.ichidan",
         "ext:lp:morph.potential.godan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5806,7 +5806,7 @@
         "ext:lp:lex.kami.hair",
         "ext:lp:lex.kiru.cut",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5884,7 +5884,7 @@
         "ext:lp:lex.seito.pupil",
         "ext:lp:lex.souji.cleaning",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -6155,7 +6155,7 @@
         "ext:lp:morph.chain.desiderative-tai",
         "ext:lp:morph.irreg-suru.core",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -6194,7 +6194,7 @@
         "ext:lp:lex.shizuka.quiet",
         "ext:lp:morph.na-adj.attributive",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -6254,7 +6254,7 @@
         "ext:lp:lex.maiasa.every-morning",
         "ext:lp:lex.taisou.exercises",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.godan-u-tsu-ru"
       ],
       "scaffolds_target": false
@@ -6367,7 +6367,7 @@
         "ext:lp:lex.shinsetsu.kind-helpful",
         "ext:lp:lex.uketsuke.reception",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.ichidan"
       ],
       "scaffolds_target": false

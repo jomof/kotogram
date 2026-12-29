@@ -4,6 +4,7 @@
   "edition_digest": null,
   "fixture_origin": "edition_content",
   "external_scaffolds": [
+    "ext:lp:colloc.shiranai-hito.stranger",
     "ext:lp:gram.da.plain-copula",
     "ext:lp:gram.de.action-place",
     "ext:lp:gram.desu.polite-copula",
@@ -43,14 +44,12 @@
     "ext:lp:lex.neru.sleep",
     "ext:lp:lex.nomu.drink",
     "ext:lp:lex.nomu.take-medicine",
-    "ext:lp:lex.o-prefix.polite",
     "ext:lp:lex.obaachan.grandma",
     "ext:lp:lex.ocha.tea",
     "ext:lp:lex.odoru.dance",
     "ext:lp:lex.otouto.my-little-brother",
     "ext:lp:lex.saka.slope",
-    "ext:lp:lex.sensei",
-    "ext:lp:lex.shiranai-hito.stranger",
+    "ext:lp:lex.sensei.teacher",
     "ext:lp:lex.sobo.my-grandmother",
     "ext:lp:lex.taberu.eat",
     "ext:lp:lex.tanomu.ask-favour",
@@ -67,7 +66,8 @@
     "ext:lp:morph.polite-neg.masen",
     "ext:lp:morph.polite-nonpast.godan",
     "ext:lp:morph.polite-nonpast.ichidan",
-    "ext:lp:morph.polite-past.mashita"
+    "ext:lp:morph.polite-past.mashita",
+    "ext:lp:reg.o-prefix.polite"
   ],
   "nodes": {
     "lp:disc.yo.informing": {
@@ -746,7 +746,7 @@
           "disambiguation_axis": "morphology_rule_contrast"
         },
         {
-          "target": "lp:orth.kuru-reading-alternation",
+          "target": "lp:orth.kuru.reading-alternation",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1576,9 +1576,9 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.kusuri.medicine",
         "ext:lp:lex.nomu.take-medicine",
-        "ext:lp:lex.o-prefix.polite",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.polite-past.mashita"
+        "ext:lp:morph.polite-past.mashita",
+        "ext:lp:reg.o-prefix.polite"
       ],
       "scaffolds_target": false
     },
@@ -1668,7 +1668,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.kiku.ask",
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
@@ -1697,9 +1697,9 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:colloc.shiranai-hito.stranger",
         "ext:lp:gram.to.with",
         "ext:lp:gram.wa.topic",
-        "ext:lp:lex.shiranai-hito.stranger",
         "ext:lp:morph.polite-neg.masen",
         "ext:lp:morph.polite-nonpast.godan"
       ],
@@ -1781,7 +1781,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.ashita.tomorrow",
         "ext:lp:lex.isogashii.busy",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.polite-neg.masen"
       ],
       "scaffolds_target": false
@@ -2031,10 +2031,10 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:colloc.shiranai-hito.stranger",
         "ext:lp:gram.ga.subject",
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:lex.naku.cry",
-        "ext:lp:lex.shiranai-hito.stranger",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolds_target": false
@@ -2125,7 +2125,7 @@
         "ext:lp:lex.ie.house",
         "ext:lp:lex.kaeru.go-home",
         "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.polite-neg.masen",
         "ext:lp:morph.polite-nonpast.godan"
       ],
@@ -2142,10 +2142,10 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:colloc.shiranai-hito.stranger",
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:gram.to.with",
-        "ext:lp:lex.obaachan.grandma",
-        "ext:lp:lex.shiranai-hito.stranger"
+        "ext:lp:lex.obaachan.grandma"
       ],
       "scaffolds_target": false
     },
@@ -2250,11 +2250,11 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:colloc.shiranai-hito.stranger",
         "ext:lp:gram.de.action-place",
         "ext:lp:gram.ga.subject",
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:lex.machi.town",
-        "ext:lp:lex.shiranai-hito.stranger",
         "ext:lp:lex.utau.sing",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
@@ -2295,7 +2295,7 @@
         "ext:lp:lex.miru.watch",
         "ext:lp:lex.neru.sleep",
         "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolds_target": false

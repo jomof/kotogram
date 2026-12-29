@@ -37,9 +37,9 @@ const B9_REVIEW_VERDICTS_SHA256: &str =
 const B9_REVIEW_REPORT_SHA256: &str =
     "ae462212be2d17408986647353ca5146b9c6df1dd5afbd23c1cbe4d873fa6d0a";
 const B9_GRAPH_REF: &str = "data/staged/batch9/lp-graph.json";
-const B9_GRAPH_SHA256: &str = "822977563cfdd65fcbafff4500e74c946b8fc2e0f27a02ef34dc13b49c2c3994";
+const B9_GRAPH_SHA256: &str = "dba5d7bc08b633601f128a474e77b3c66fcabccbd1d3f4c62a5252b21ffc829b";
 const B9_CONTENT_REF: &str = "data/staged/batch9/content.json";
-const B9_CONTENT_SHA256: &str = "d97f0774ecb3d8f85eafd185ad1ab1988300521a9e1a3ce5965bd07a40f06f89";
+const B9_CONTENT_SHA256: &str = "4633f1fa6180d1e789fb5905011e978b4a8d584e9791bf8eb5ccf8fd6ac97e3e";
 const B9_SOURCE_MANIFEST_SHA256: &str =
     "4df741e1fb953911d9140546e3a873476035cbe595460df619d0982fc6d479f7";
 
@@ -59,10 +59,16 @@ const P1_REVIEW_VERDICTS_SHA256: &str =
     "20626586c58adcbb5b36ed47301af6705a3a3d4d42da2939f57bea54a639ee01";
 const P1_GRAPH_REF: &str = "data/staged/p1/lp-graph.json";
 const P1_GRAPH_SHA256: &str = "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559";
+const P1_LIVE_GRAPH_SHA256: &str =
+    "cc5eeee49d636fbaca9c417f159351eb39b15c2a6af0e21a42f9d93a10c11b54";
 const P1_CONTENT_REF: &str = "data/staged/p1/content.json";
 const P1_CONTENT_SHA256: &str = "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5";
+const P1_LIVE_CONTENT_SHA256: &str =
+    "39defdadb4bd383055e38caf9f39df3303f2025c5c234dd44b813c2448d63a34";
 const P1_TO_QUOT_CANONICAL_SHA256: &str =
     "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c";
+const P1_LIVE_TO_QUOT_CANONICAL_SHA256: &str =
+    "64b37dca1e19bdee8827a9afc7da14d735f2f5c39aacf2f54b87ab9a01483da6";
 
 const B9_MERGE_DE_DEKIRU_FILE: &str = "でできる (made of).yaml";
 const B9_MERGE_TO_QUOT_FILE: &str = "と (quotation marker).yaml";
@@ -107,11 +113,11 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B9_LEARNING_POINTS_SHA256: &str =
-    "81e2fe4a5ac9fc59bbfca848342fe03ce0a12a68b0dc1a535b23c3bba6a2e382";
+    "488b2e0cc9dff40f99152c23d323335d0e8927ef258590b604c96f1863abcf40";
 const EXPECTED_B9_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B9_ID_CROSSWALK_SHA256: &str =
-    "6b748cf1c85ce6c8660acbc06f923e19f188fa7c484fb260e4f76e49761fee8a";
+    "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39";
 
 struct LpPin {
     id: &'static str,
@@ -123,141 +129,141 @@ struct LpPin {
 const EXPECTED_B9_LP_PINS: [LpPin; 23] = [
     LpPin {
         id: "lp:gram.to.and",
-        sha256: "4f34c272715f0e71f0d94865b497e9158b66a8aeae78ede314c88e259bf31cb0",
+        sha256: "7adc06f508faa41c2dbb30c30eb03b225905503316ac2aa13c06c54d5109f7e6",
         strings: 901,
-        chars: 10_138,
+        chars: 10138,
     },
     LpPin {
         id: "lp:lex.suru.have-feature",
-        sha256: "bc627352b0b2a07347a50b7f5c87a470fc02ba2bc0c079e30d3ca18c0fcfd880",
-        strings: 928,
-        chars: 11_403,
+        sha256: "074deb1632e1ffb74ae3207932f871847432707e8d6c13e61124f7820f895852",
+        strings: 931,
+        chars: 11416,
     },
     LpPin {
         id: "lp:gram.you-ni-suru.make-sure-to",
-        sha256: "48f80a26143df567f28ca3139ef01aef4e23115305c786a43714ea223a4b0189",
+        sha256: "3edc96aba52ed0fcdc9f9edee106ba0baab9334435040ba0658f20ca1f59f300",
         strings: 804,
-        chars: 10_655,
+        chars: 10655,
     },
     LpPin {
         id: "lp:lex.kawaru.change",
-        sha256: "9230b4d29dd875ed080b47be753ccb5646eaa8a95478694bd9388f0ca5b5c776",
-        strings: 794,
-        chars: 9_789,
+        sha256: "2284b74b3c0c922ecff7312fa27af4b8b0d347927e08e77693c5c4c79cd0ce62",
+        strings: 797,
+        chars: 9805,
     },
     LpPin {
         id: "lp:lex.chuui-suru.pay-attention",
-        sha256: "f468b0dd3cf0536923f240b9683156507a87b301689742ada55d238bb4ceecec",
-        strings: 1_018,
-        chars: 12_043,
+        sha256: "937ad88c4bf6a4fc92fe9e0f4dca6690a938c5ba415eb1b0e85809339980d1ed",
+        strings: 1021,
+        chars: 12062,
     },
     LpPin {
         id: "lp:lex.chuui-suru.warn",
-        sha256: "4c5505d86ec7d1cc23f58e5628c7ba2145ab3f52d0abffeb1f45e7101ff5c96a",
-        strings: 892,
-        chars: 11_469,
+        sha256: "93b23e43ae26a304d1dc93d498a1d6de37c09699d1186d5382075b0c1c029b44",
+        strings: 895,
+        chars: 11488,
     },
     LpPin {
         id: "lp:lex.kikoeru.be-audible",
-        sha256: "1f5d34fa91c8aa033bae77eaff7c001396aca0bef005f7070afb37c999fa9345",
-        strings: 823,
-        chars: 10_154,
+        sha256: "5d03bd8458d016fdf65f4810aa6d0e99f3ab6b576868a8f8a54c671b0e51a9f8",
+        strings: 826,
+        chars: 10180,
     },
     LpPin {
         id: "lp:lex.kikoeru.sound-like",
-        sha256: "37a274619d6eaa7191669d458c6d476fb8cdb193de68f8c32c9518ea6b93ba5d",
-        strings: 858,
-        chars: 10_756,
+        sha256: "0cdf7d7241a52d692d0a843aa0fe5415d2d2095a816b3cc96d4a9aa3b917f162",
+        strings: 861,
+        chars: 10776,
     },
     LpPin {
         id: "lp:gram.kawari-ni.in-return",
-        sha256: "82d9d28a03cf6327c15c615238953559aa5e975f1603101765b9b59269e17109",
-        strings: 1_078,
-        chars: 13_200,
+        sha256: "9d8d080e291b81adaa92ae9722b6531c6ec4ab9377346ba8ca0358d5b3b374bd",
+        strings: 1078,
+        chars: 13200,
     },
     LpPin {
         id: "lp:lex.zutto.by-far",
-        sha256: "9c2bdbf9f69656fd92df6b9f1457f78058e7579aefeab9cc1fb8c4c96a118734",
-        strings: 939,
-        chars: 11_096,
+        sha256: "1b52901956c8beba6eddd65b918675d34fe0ffdd7c6ffc124b7bce594333e7ec",
+        strings: 942,
+        chars: 11108,
     },
     LpPin {
         id: "lp:gram.kawari-ni.in-place-of",
-        sha256: "2cda92597288a66a2f987179118cc86ee0d99f1df04aa73d782bbe079346b71a",
+        sha256: "6dac1ae185c3e584f5597fa4dabda2857f779b1bed778ef22b04bcbb7f6ee318",
         strings: 997,
-        chars: 12_588,
+        chars: 12588,
     },
     LpPin {
         id: "lp:gram.kawari-ni.trade-off",
-        sha256: "4e90d965e2bd27163c0d3750b8e451f4c5bffe3fc96a5f30a42dbf360475fa0f",
+        sha256: "c890d3dbf1649c0f9fa18cc46384f090ec7496f4513907ba99a41421d6ff2993",
         strings: 851,
-        chars: 10_008,
+        chars: 10040,
     },
     LpPin {
         id: "lp:gram.ni-tsuke.whenever-feel",
-        sha256: "c25695dddb55cb03a9eca2b2caf5249281ab6daf4203fe7870e61a8052960a21",
-        strings: 1_182,
-        chars: 14_396,
+        sha256: "79afadbd4cf4f0acb8feb126b583b8cfc2be6edafc313c2549ba0a87a0becac7",
+        strings: 1182,
+        chars: 14396,
     },
     LpPin {
         id: "lp:gram.mono-no.although",
-        sha256: "c0e5d855f9a3c67bc2918974acb0c0b03568a44767bcdb4c44ab00b8e77e6a1e",
-        strings: 1_026,
-        chars: 12_040,
+        sha256: "5025115cd47b3170ec25cd01d3569063e1f64dca407725ada9a5f6bbcc9a12e9",
+        strings: 1026,
+        chars: 12040,
     },
     LpPin {
         id: "lp:gram.koto-dakara.knowing-them",
-        sha256: "34bd3cbdb4fc5922ff825f22f09475dddf05b3d02216dcd1eda93437e398067e",
-        strings: 1_295,
-        chars: 16_180,
+        sha256: "8c03bc11fbfa0461cdad3ca83bf83b2faa0aa440564c678a568c83749a385501",
+        strings: 1295,
+        chars: 16215,
     },
     LpPin {
         id: "lp:lex.man-ga-ichi.by-any-chance",
-        sha256: "a4966ee7aaa3ff9548195601ad8df336a47689147e22a7802893c1a4f0e01edf",
-        strings: 1_004,
-        chars: 12_221,
+        sha256: "2d7fb139698c18377b69f3f412c33e33c60b8488718020775fd00b73ec7180ab",
+        strings: 1007,
+        chars: 12235,
     },
     LpPin {
         id: "lp:gram.te-demo.even-if-it-takes",
-        sha256: "0d5b47a287fcfa6d5d4fbc57a698a660f5ec49e097f912f61a3eddf0627d6d10",
-        strings: 1_007,
-        chars: 12_838,
+        sha256: "5273f2abda183267393f0e1831736b8b33db2b69d402f5bbc32dc060aed53df3",
+        strings: 1007,
+        chars: 12838,
     },
     LpPin {
         id: "lp:gram.ni-itatte.only-when-it-came-to",
-        sha256: "2b137872b35e9a50fcd36b5bcec6cd16faa8d02063f915c9b0154c9392fa1807",
-        strings: 1_194,
-        chars: 14_501,
+        sha256: "463e48bd16e43c986df1338b0965458d95581506f7b637847ccc5c6c8b97e106",
+        strings: 1194,
+        chars: 14501,
     },
     LpPin {
         id: "lp:gram.wo-motte.by-means-of",
-        sha256: "c959ebd23e2eb563784ccdc68993e5d416d713192a1e3957f4e8d2bf7a8a50d8",
-        strings: 1_055,
-        chars: 12_996,
+        sha256: "ebfec3c676b32c1773ee447707b6bb0aebfa640876345b7a3476c7a6d21139ce",
+        strings: 1055,
+        chars: 12996,
     },
     LpPin {
         id: "lp:gram.wo-motte.as-of",
-        sha256: "b2ba875c06986276bc31196e13c1c0c0ca0f04fb79a44edcb99552d1c421d0eb",
+        sha256: "628668fbbb9f5e961d582657ba1356c2b912a2cc242aca139bc5a7c22b6b3920",
         strings: 955,
-        chars: 11_345,
+        chars: 11345,
     },
     LpPin {
         id: "lp:gram.koto-tote.excuse-reason",
-        sha256: "e5308ca5ba4a1a1e8e66bb4c3a15ee205cef4509fdf5bac2aca4b48a7e580864",
-        strings: 1_016,
-        chars: 12_669,
+        sha256: "8e5d2e40f01ea6a394d960d1f135d4a394a009497a1f65555a99ab3940135302",
+        strings: 1016,
+        chars: 12669,
     },
     LpPin {
         id: "lp:gram.to-ittara.speaking-of-awe",
-        sha256: "293cb677fff338201bfe57976d603b12a3d6c8c523bf04728f08050de892eb31",
-        strings: 1_097,
-        chars: 13_647,
+        sha256: "ca3c64a0a2b58f11e8a87441c94defa066a5c35c06f4967d8e76448b9c21e224",
+        strings: 1097,
+        chars: 13647,
     },
     LpPin {
         id: "lp:gram.ba-koso.precisely-because",
-        sha256: "1b84fe8db534d85b412eca85589a3e10019c179a4a65fea16b26bc690d160c08",
-        strings: 1_119,
-        chars: 14_587,
+        sha256: "b77ba416a310d74c6532c6f6a66d6bdf4168edce921a19cbbe9879da907a9edf",
+        strings: 1119,
+        chars: 14581,
     },
 ];
 
@@ -912,7 +918,7 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                 match entry.file.as_str() {
                     B9_MERGE_DE_DEKIRU_FILE => {
                         assert_eq!(entry.status, "accepted");
-                        assert_eq!(target_lp, "lp:lex.dekite-iru.be-made-of");
+                        assert_eq!(target_lp, "lp:colloc.dekite-iru.be-made-of");
                         assert_eq!(
                             entry.merged_into_graph_ref.as_deref(),
                             Some("data/staged/p3/lp-graph.json")
@@ -952,10 +958,10 @@ fn batch9_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                         assert_eq!(tref.lp_id, target_lp);
                         assert_eq!(tref.pack, "p1");
                         assert_eq!(tref.graph_ref, P1_GRAPH_REF);
-                        assert_eq!(tref.graph_sha256, P1_GRAPH_SHA256);
+                        assert_eq!(tref.graph_sha256, P1_LIVE_GRAPH_SHA256);
                         assert_eq!(tref.content_ref, P1_CONTENT_REF);
-                        assert_eq!(tref.content_sha256, P1_CONTENT_SHA256);
-                        assert_eq!(tref.lp_canonical_sha256, P1_TO_QUOT_CANONICAL_SHA256);
+                        assert_eq!(tref.content_sha256, P1_LIVE_CONTENT_SHA256);
+                        assert_eq!(tref.lp_canonical_sha256, P1_LIVE_TO_QUOT_CANONICAL_SHA256);
                         assert_eq!(tref.source_content_sha256, P1_SOURCE_CONTENT_SHA256);
                         assert_eq!(tref.review_verdict, "accept");
                         assert_eq!(tref.reviewer_id, "review-p1-fixes");
@@ -1987,8 +1993,8 @@ fn batch9_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
 
     let (str_count, char_count) = count_strings_and_chars(&doc["learning_points"]);
-    assert_eq!(str_count, 22_833);
-    assert_eq!(char_count, 280_719);
+    assert_eq!(str_count, 22_857);
+    assert_eq!(char_count, 280_919);
 
     let lps = doc["learning_points"]
         .as_array()
@@ -2096,8 +2102,8 @@ fn batch9_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
                     }
                     for tag in lps_arr {
                         match tag.as_str().expect("tag str") {
-                            "lp:morph.renyou.stem.godan" => godan_slots += 1,
-                            "lp:morph.renyou.stem.ichidan" => ichidan_slots += 1,
+                            "lp:morph.renyou-stem.godan" => godan_slots += 1,
+                            "lp:morph.renyou-stem.ichidan" => ichidan_slots += 1,
                             "lp:exc.gozaru.defective" => gozaru_slots += 1,
                             t if t == RENYOU_CONJ => {
                                 conjunctive_slots.push((

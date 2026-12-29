@@ -520,11 +520,11 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
 
     let live = collect_live_staged_vocab_counts(&repo_root);
     assert_eq!(live.pack_ids.len(), 39);
-    assert_eq!(snap.vocab_domain_total, 3353);
+    assert_eq!(snap.vocab_domain_total, 3354);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
     assert_eq!(snap.vocab_authored, 265);
     assert_eq!(snap.vocab_authored, live.vocab_authored);
-    assert_eq!(snap.vocab_owed_canonical, 2467);
+    assert_eq!(snap.vocab_owed_canonical, 2468);
     assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
     assert_eq!(snap.vocab_owed_alt_confusable_only, 600);
     assert_eq!(
@@ -536,13 +536,13 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
         snap.vocab_owed_retired_crosswalk_only,
         live.vocab_owed_retired_crosswalk_only
     );
-    assert_eq!(snap.vocab_lex_count, 3342);
+    assert_eq!(snap.vocab_lex_count, 3343);
     assert_eq!(snap.vocab_lex_count, live.vocab_lex_count);
     assert_eq!(snap.vocab_colloc_count, 10);
     assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
     assert_eq!(snap.vocab_orth_count, 1);
     assert_eq!(snap.vocab_orth_count, live.vocab_orth_count);
-    assert_eq!(snap.excluded_discourse_row2_total, 122);
+    assert_eq!(snap.excluded_discourse_row2_total, 123);
     assert_eq!(
         snap.excluded_discourse_row2_total,
         live.excluded_discourse_row2_total
@@ -552,11 +552,27 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
         snap.excluded_discourse_authored,
         live.excluded_discourse_authored
     );
-    assert_eq!(snap.excluded_discourse_owed, 73);
+    assert_eq!(snap.excluded_discourse_owed, 74);
     assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
     assert_eq!(snap.repo_staged_vocab_count, 265);
     assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
     assert_eq!(snap.repo_staged_discourse_count, 49);
+
+    assert_eq!(manifest.frequency_provenance.source_data_cards.len(), 6);
+    for card in &manifest.frequency_provenance.source_data_cards {
+        assert_eq!(card.clearance_status, ClearanceStatus::Cleared);
+        assert_eq!(
+            card.distribution_mode,
+            DistributionMode::PersonalUseCataloged
+        );
+        assert!(card.source_sha256.is_some());
+        assert!(!card.mit_repo_redistributable);
+    }
+    assert!(manifest
+        .expansion_register
+        .items
+        .iter()
+        .any(|item| item.lp_id == "lp:lex.place-name.neko-iwa"));
     assert_eq!(
         snap.repo_staged_discourse_count,
         live.excluded_discourse_authored

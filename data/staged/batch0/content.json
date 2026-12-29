@@ -36,7 +36,7 @@
   "legacy_prose_copied": false,
   "learning_points_count": 34,
   "sentences_count": 136,
-  "learning_points_canonical_sha256": "9c271e10a9b917c98dc34dda7687d91d9662bc8370c10e1a5fa1fd68492dca4a",
+  "learning_points_canonical_sha256": "c28a3e1e78c7ed94124b9072147d999b63b8d1fcca8cae629511ac424bc6abbf",
   "authorization_scope": "independent_ai_triage_for_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
   "renyou_stem_migration": {
    "applied_by": "migrate-renyou",
@@ -306,7 +306,7 @@
    }
   },
   {
-   "lp": "lp:gram.to-ittemo-kagon-de-wa-nai",
+   "lp": "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
    "also_in": "starter_pack",
    "rule": "Keep one LP under this id, with this definition, and pool the sentences from both packs. Drop neither set. The sentence ids don't clash.",
    "sentences_here": [
@@ -890,7 +890,7 @@
          ],
          "lps": [
           "lp:lex.aru.exist",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -922,7 +922,7 @@
         "lp:gram.ni.static-existence",
         "lp:lex.aru.exist",
         "lp:morph.polite-nonpast.godan",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -1355,7 +1355,7 @@
          ],
          "lps": [
           "lp:lex.toru.photograph",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -1392,7 +1392,7 @@
        "extra_support_lps": [
         "lp:gram.ka.question",
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -1563,7 +1563,7 @@
          ],
          "lps": [
           "lp:lex.taberu.eat",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -1600,7 +1600,7 @@
        "extra_support_lps": [
         "lp:gram.ka.question",
         "lp:morph.polite-nonpast.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -1774,7 +1774,7 @@
        ],
        "lps": [
         "lp:lex.aru.exist",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -1839,7 +1839,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -1984,7 +1984,15 @@
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "どこ",
+    "canonical_reading": "どこ",
+    "pos": "pronoun",
+    "jmdict_ent_seq": 1577140,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:morph.i-adj.kunai-negative",
@@ -3498,7 +3506,7 @@
           5
          ],
          "lps": [
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ]
         },
         {
@@ -3539,7 +3547,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.o-prefix.polite"
+        "lp:reg.o-prefix.polite"
        ]
       },
       {
@@ -4914,7 +4922,7 @@
        ],
        "lps": [
         "lp:lex.miru.watch",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -4962,7 +4970,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -5088,7 +5096,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -5211,7 +5219,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -6017,7 +6025,7 @@
          ],
          "lps": [
           "lp:lex.neru.sleep",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -6035,7 +6043,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-nonpast.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -6378,7 +6386,7 @@
          ],
          "lps": [
           "lp:lex.kau.buy",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -6402,7 +6410,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -7941,7 +7949,7 @@
        ],
        "lps": [
         "lp:morph.passive.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -7979,7 +7987,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -8241,7 +8249,7 @@
        ],
        "lps": [
         "lp:morph.irreg-suru.voice",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -8279,7 +8287,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -8351,7 +8359,7 @@
          ],
          "lps": [
           "lp:morph.irreg-suru.voice",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -8750,7 +8758,7 @@
          ],
          "lps": [
           "lp:morph.passive.godan",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -8768,7 +8776,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -9226,7 +9234,7 @@
          ],
          "lps": [
           "lp:gram.te-iru.progressive",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -9244,7 +9252,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-nonpast.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -9482,7 +9490,7 @@
        ],
        "lps": [
         "lp:lex.morau.receive",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -9525,7 +9533,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -9613,7 +9621,7 @@
          ],
          "lps": [
           "lp:lex.morau.receive",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -9715,7 +9723,7 @@
          ],
          "lps": [
           "lp:lex.kureru.give-me",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -9734,7 +9742,7 @@
        "extra_support_lps": [
         "lp:gram.ga.subject",
         "lp:lex.kureru.give-me",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -10223,7 +10231,7 @@
          ],
          "lps": [
           "lp:lex.kariru.borrow",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -10247,7 +10255,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -10347,7 +10355,7 @@
        ],
        "lps": [
         "lp:lex.narau.learn-from",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "furigana": [
         [
@@ -10401,7 +10409,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -10501,7 +10509,7 @@
          ],
          "lps": [
           "lp:lex.osowaru.be-taught",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -10621,7 +10629,7 @@
          ],
          "lps": [
           "lp:lex.narau.learn-from",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -10995,7 +11003,7 @@
          ],
          "lps": [
           "lp:lex.kiku.hear",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -11019,7 +11027,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -13630,7 +13638,7 @@
           2
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.sara.plate"
          ],
          "furigana": [
@@ -13710,7 +13718,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:lex.o-prefix.polite"
+        "lp:reg.o-prefix.polite"
        ]
       }
      ]
@@ -19163,7 +19171,7 @@
        ],
        "lps": [
         "lp:gram.te-shimau.completion-regret",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -19211,7 +19219,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -19314,7 +19322,7 @@
          "lps": [
           "lp:gram.te-shimau.completion-regret",
           "lp:morph.te-shimau.chau-jau",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -19406,7 +19414,7 @@
          ],
          "lps": [
           "lp:lex.wasureru.forget",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -19429,7 +19437,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -19532,7 +19540,7 @@
        ],
        "lps": [
         "lp:gram.te-shimau.completion-regret",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -19580,7 +19588,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -19688,7 +19696,7 @@
          ],
          "lps": [
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -19786,7 +19794,7 @@
          ],
          "lps": [
           "lp:lex.katazukeru.tidy-up",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -19810,7 +19818,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-nonpast.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       }
      ]
@@ -20121,7 +20129,7 @@
          ],
          "lps": [
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -20139,7 +20147,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -20922,7 +20930,7 @@
          "lps": [
           "lp:morph.te-shimau.chau-jau",
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -20940,7 +20948,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.polite-past.mashita",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -22490,7 +22498,7 @@
        ],
        "lps": [
         "lp:lex.miru.watch",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -22548,7 +22556,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -22672,7 +22680,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -23755,7 +23763,7 @@
      "axis": "own_thing_versus_whole_event"
     },
     {
-     "lp": "lp:morph.honorific-rareru",
+     "lp": "lp:reg.honorific-rareru.respectful",
      "relation": "homophone",
      "axis": "suffering_versus_respect"
     },
@@ -23916,7 +23924,7 @@
        "lps": [
         "lp:morph.passive.ichidan",
         "lp:gram.passive.adversative-indirect",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -23974,7 +23982,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -24096,7 +24104,7 @@
          ],
          "lps": [
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -24114,7 +24122,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.te-shimau.completion-regret",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.te-form.ichidan"
        ]
       },
@@ -24202,7 +24210,7 @@
          ],
          "lps": [
           "lp:lex.yameru.quit-job",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -24819,7 +24827,7 @@
        "lps": [
         "lp:morph.passive.ichidan",
         "lp:gram.passive.adversative-indirect",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -24862,7 +24870,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -24948,7 +24956,7 @@
          ],
          "lps": [
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -24966,7 +24974,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.te-shimau.completion-regret",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.te-form.ichidan"
        ]
       },
@@ -25018,7 +25026,7 @@
          ],
          "lps": [
           "lp:lex.nigeru.flee",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -25070,7 +25078,7 @@
         5
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "furigana": [
         [
@@ -25176,7 +25184,7 @@
        "source": "batch0"
       },
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "delivery": "on_screen_gloss",
        "source": "starter_debt"
       },
@@ -25225,7 +25233,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "furigana": [
           [
@@ -25309,7 +25317,7 @@
      "role": "contrast_near_miss",
      "error_class": "wrong_sense",
      "against": "st:b0.gram.passive.adversative-indirect/intro",
-     "confused_with": "lp:morph.honorific-rareru",
+     "confused_with": "lp:reg.honorific-rareru.respectful",
      "why": "With が this reads as respect (\"the cook has resigned\") or ability (\"was able to quit\").",
      "expected_target_evidence": "unaided_error",
      "expected_view": "not_placed"
@@ -25554,7 +25562,7 @@
        "lps": [
         "lp:morph.passive.godan",
         "lp:gram.passive.possessor",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -25607,7 +25615,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -25705,7 +25713,7 @@
          "lps": [
           "lp:morph.passive.godan",
           "lp:gram.passive.direct",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -25832,7 +25840,7 @@
          ],
          "lps": [
           "lp:gram.te-shimau.completion-regret",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -25850,7 +25858,7 @@
        ],
        "extra_support_lps": [
         "lp:gram.te-shimau.completion-regret",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.te-form.ichidan"
        ]
       },
@@ -26324,7 +26332,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ]
       },
       {
@@ -26393,7 +26401,7 @@
        "lps": [
         "lp:morph.passive.ichidan",
         "lp:gram.passive.possessor",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -26431,7 +26439,7 @@
        "source": "starter_debt"
       },
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "delivery": "on_screen_gloss",
        "source": "p2a_pack"
       },
@@ -26446,7 +26454,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -26475,7 +26483,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ]
         },
         {
@@ -26544,7 +26552,7 @@
          "lps": [
           "lp:morph.passive.ichidan",
           "lp:gram.passive.possessor",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -26587,7 +26595,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ]
         },
         {
@@ -26666,7 +26674,7 @@
          ],
          "lps": [
           "lp:gram.te-kureru.favour",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -29912,7 +29920,7 @@
        ],
        "lps": [
         "lp:lex.hiraku.open-up",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "furigana": [
         [
@@ -29976,7 +29984,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -30121,7 +30129,7 @@
          ],
          "lps": [
           "lp:lex.yaru.do-casual",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -30399,7 +30407,7 @@
        ],
        "lps": [
         "lp:lex.taberu.eat",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ],
        "furigana": [
         [
@@ -30477,7 +30485,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -30603,7 +30611,7 @@
          ],
          "lps": [
           "lp:lex.taberu.eat",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -30748,7 +30756,7 @@
          ],
          "lps": [
           "lp:lex.taberu.eat",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -31696,7 +31704,7 @@
        ],
        "lps": [
         "lp:lex.miru.watch",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -31749,7 +31757,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -31862,7 +31870,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -33213,7 +33221,7 @@
        ],
        "lps": [
         "lp:gram.juju.te-morau-itadaku",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -33266,7 +33274,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -33407,7 +33415,7 @@
          ],
          "lps": [
           "lp:morph.passive.ichidan",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ]
         },
         {
@@ -33425,7 +33433,7 @@
        ],
        "extra_support_lps": [
         "lp:morph.passive.ichidan",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ]
       },
       {
@@ -33566,7 +33574,7 @@
          ],
          "lps": [
           "lp:gram.juju.te-morau-itadaku",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -33669,7 +33677,7 @@
     "any_of": [
      {
       "all_of": [
-       "lp:disc.sumimasen"
+       "lp:disc.sumimasen.excuse-me-sorry"
       ]
      }
     ]
@@ -33686,7 +33694,7 @@
      "axis": "situation_word"
     },
     {
-     "lp": "lp:disc.sumimasen",
+     "lp": "lp:disc.sumimasen.excuse-me-sorry",
      "relation": "near_synonym",
      "axis": "formality"
     }
@@ -33766,7 +33774,7 @@
         4
        ],
        "lps": [
-        "lp:lex.o-prefix.polite",
+        "lp:reg.o-prefix.polite",
         "lp:lex.isogashii.busy"
        ],
        "furigana": [
@@ -33809,7 +33817,7 @@
         11
        ],
        "lps": [
-        "lp:lex.o-prefix.polite",
+        "lp:reg.o-prefix.polite",
         "lp:lex.jikan.time"
        ],
        "furigana": [
@@ -33841,13 +33849,13 @@
         26
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ]
       }
      ],
      "support_lps": [
       {
-       "lp": "lp:disc.arigatou-gozaimasu",
+       "lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
        "delivery": "on_screen_gloss",
        "source": "starter_pack"
       },
@@ -33867,7 +33875,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "delivery": "on_screen_gloss",
        "source": "starter_debt"
       },
@@ -33901,7 +33909,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.isogashii.busy"
          ],
          "furigana": [
@@ -33932,7 +33940,7 @@
           10
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.jikan.time"
          ],
          "furigana": [
@@ -33964,7 +33972,7 @@
           25
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ]
         }
        ],
@@ -33993,7 +34001,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.isogashii.busy"
          ],
          "furigana": [
@@ -34036,7 +34044,7 @@
           11
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.jikan.time"
          ],
          "furigana": [
@@ -34056,7 +34064,7 @@
          ],
          "lps": [
           "lp:lex.itadaku.receive-humble",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -34080,13 +34088,13 @@
           29
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ]
         }
        ],
        "extra_support_lps": [
         "lp:morph.mashite.polite-te",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       }
      ]
@@ -34115,7 +34123,7 @@
         4
        ],
        "lps": [
-        "lp:lex.o-prefix.polite",
+        "lp:reg.o-prefix.polite",
         "lp:lex.shokuji-chuu.during-meal"
        ],
        "furigana": [
@@ -34192,7 +34200,7 @@
        "source": "batch0"
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "delivery": "on_screen_gloss",
        "source": "starter_debt"
       },
@@ -34226,7 +34234,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.shokuji-chuu.during-meal"
          ],
          "furigana": [
@@ -34304,7 +34312,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.shokuji-chuu.during-meal"
          ],
          "furigana": [
@@ -34400,7 +34408,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.shokuji-chuu.during-meal"
          ],
          "furigana": [
@@ -34455,12 +34463,12 @@
           14
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ]
       }
      ]
@@ -34489,7 +34497,7 @@
         3
        ],
        "lps": [
-        "lp:lex.o-prefix.polite",
+        "lp:reg.o-prefix.polite",
         "lp:lex.tsukare.tiredness"
        ],
        "furigana": [
@@ -34570,7 +34578,7 @@
        "source": "batch0"
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "delivery": "on_screen_gloss",
        "source": "starter_debt"
       },
@@ -34604,7 +34612,7 @@
           3
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.tsukare.tiredness"
          ],
          "furigana": [
@@ -34700,7 +34708,7 @@
           3
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.tsukare.tiredness"
          ],
          "furigana": [
@@ -34755,12 +34763,12 @@
           13
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ]
         }
        ],
        "extra_support_lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ]
       }
      ]
@@ -34789,7 +34797,7 @@
         6
        ],
        "lps": [
-        "lp:lex.o-prefix.polite",
+        "lp:reg.o-prefix.polite",
         "lp:lex.torikomi-chuu.in-the-middle-of-things"
        ],
        "furigana": [
@@ -34878,7 +34886,7 @@
        "source": "batch0"
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "delivery": "on_screen_gloss",
        "source": "starter_debt"
       },
@@ -34912,7 +34920,7 @@
           6
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.torikomi-chuu.in-the-middle-of-things"
          ],
          "furigana": [
@@ -35012,7 +35020,7 @@
           4
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.isogashii.busy"
          ],
          "furigana": [
@@ -35368,7 +35376,7 @@
        ],
        "lps": [
         "lp:gram.juju.te-morau-itadaku",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -35426,7 +35434,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       },
@@ -35570,7 +35578,7 @@
          ],
          "lps": [
           "lp:gram.juju.te-morau-itadaku",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -35723,7 +35731,7 @@
          ],
          "lps": [
           "lp:gram.juju.te-morau-itadaku",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -39013,7 +39021,7 @@
    ]
   },
   {
-   "id": "lp:morph.na-adj.mi.felt-quality",
+   "id": "lp:exc.na-adj-mi.felt-quality",
    "kind": "lexical_exception",
    "domain": "grammar",
    "band": "N2",
@@ -39050,7 +39058,7 @@
    },
    "confusables": [
     {
-     "lp": "lp:morph.na-adj.sa.degree",
+     "lp": "lp:morph.na-adj-sa.degree",
      "relation": "near_synonym",
      "axis": "sensed_versus_measured"
     },
@@ -39169,7 +39177,7 @@
         6
        ],
        "lps": [
-        "lp:morph.na-adj.mi.felt-quality"
+        "lp:exc.na-adj-mi.felt-quality"
        ]
       },
       {
@@ -39194,7 +39202,7 @@
        ],
        "lps": [
         "lp:lex.tariru.be-enough",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ],
        "furigana": [
         [
@@ -39248,7 +39256,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.renyou.stem.ichidan",
+       "lp": "lp:morph.renyou-stem.ichidan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -39313,7 +39321,7 @@
           6
          ],
          "lps": [
-          "lp:morph.na-adj.sa.degree"
+          "lp:morph.na-adj-sa.degree"
          ]
         },
         {
@@ -39338,7 +39346,7 @@
          ],
          "lps": [
           "lp:lex.tariru.be-enough",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "furigana": [
           [
@@ -39361,7 +39369,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:morph.na-adj.sa.degree"
+        "lp:morph.na-adj-sa.degree"
        ]
       },
       {
@@ -39423,7 +39431,7 @@
           6
          ],
          "lps": [
-          "lp:morph.na-adj.mi.felt-quality"
+          "lp:exc.na-adj-mi.felt-quality"
          ]
         },
         {
@@ -39535,7 +39543,7 @@
         10
        ],
        "lps": [
-        "lp:morph.na-adj.mi.felt-quality"
+        "lp:exc.na-adj-mi.felt-quality"
        ]
       },
       {
@@ -39673,7 +39681,7 @@
           10
          ],
          "lps": [
-          "lp:morph.na-adj.sa.degree"
+          "lp:morph.na-adj-sa.degree"
          ]
         },
         {
@@ -39715,7 +39723,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:morph.na-adj.sa.degree"
+        "lp:morph.na-adj-sa.degree"
        ]
       },
       {
@@ -39777,7 +39785,7 @@
           10
          ],
          "lps": [
-          "lp:morph.na-adj.mi.felt-quality"
+          "lp:exc.na-adj-mi.felt-quality"
          ]
         },
         {
@@ -39920,7 +39928,7 @@
         11
        ],
        "lps": [
-        "lp:morph.na-adj.mi.felt-quality"
+        "lp:exc.na-adj-mi.felt-quality"
        ]
       },
       {
@@ -40092,7 +40100,7 @@
           11
          ],
          "lps": [
-          "lp:morph.na-adj.mi.felt-quality"
+          "lp:exc.na-adj-mi.felt-quality"
          ]
         },
         {
@@ -40222,7 +40230,7 @@
           11
          ],
          "lps": [
-          "lp:morph.na-adj.sa.degree"
+          "lp:morph.na-adj-sa.degree"
          ]
         },
         {
@@ -40257,7 +40265,7 @@
         }
        ],
        "extra_support_lps": [
-        "lp:morph.na-adj.sa.degree"
+        "lp:morph.na-adj-sa.degree"
        ]
       }
      ]
@@ -40322,7 +40330,7 @@
         6
        ],
        "lps": [
-        "lp:morph.na-adj.mi.felt-quality"
+        "lp:exc.na-adj-mi.felt-quality"
        ]
       },
       {
@@ -40489,7 +40497,7 @@
           6
          ],
          "lps": [
-          "lp:morph.na-adj.mi.felt-quality"
+          "lp:exc.na-adj-mi.felt-quality"
          ]
         },
         {
@@ -43204,7 +43212,7 @@
           3
          ],
          "lps": [
-          "lp:lex.o-prefix.polite",
+          "lp:reg.o-prefix.polite",
           "lp:lex.henji.answer"
          ],
          "furigana": [
@@ -43248,7 +43256,7 @@
        ],
        "extra_support_lps": [
         "lp:lex.henji.answer",
-        "lp:lex.o-prefix.polite"
+        "lp:reg.o-prefix.polite"
        ]
       }
      ]
@@ -45051,7 +45059,7 @@
    ]
   },
   {
-   "id": "lp:gram.to-ittemo-kagon-de-wa-nai",
+   "id": "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
    "kind": "grammar",
    "domain": "grammar",
    "band": "N1",
@@ -45306,7 +45314,7 @@
         19
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ],
        "furigana": [
         [
@@ -45324,7 +45332,7 @@
         21
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ]
       },
       {
@@ -45336,7 +45344,7 @@
         25
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai",
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
         "lp:gram.de-wa-nai.copula-negative"
        ]
       }
@@ -45522,7 +45530,7 @@
           19
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -45558,7 +45566,7 @@
           24
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -45570,7 +45578,7 @@
           28
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-nai.copula-negative"
          ]
         }
@@ -45712,7 +45720,7 @@
           19
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -45730,7 +45738,7 @@
           21
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -45742,7 +45750,7 @@
           25
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-nai.copula-negative"
          ]
         },
@@ -46039,7 +46047,7 @@
         18
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ],
        "furigana": [
         [
@@ -46057,7 +46065,7 @@
         20
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ]
       },
       {
@@ -46069,7 +46077,7 @@
         27
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai",
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
         "lp:gram.de-wa-arimasen.polite-copula-negative"
        ]
       }
@@ -46231,7 +46239,7 @@
           18
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -46267,7 +46275,7 @@
           23
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -46279,7 +46287,7 @@
           30
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-arimasen.polite-copula-negative"
          ]
         }
@@ -46402,7 +46410,7 @@
           18
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -46420,7 +46428,7 @@
           20
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -46432,7 +46440,7 @@
           24
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-nai.copula-negative"
          ]
         },
@@ -46569,7 +46577,7 @@
           18
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -46587,7 +46595,7 @@
           20
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -46599,7 +46607,7 @@
           24
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.ja-nai.copula-negative"
          ]
         }
@@ -46712,7 +46720,7 @@
         13
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ],
        "furigana": [
         [
@@ -46730,7 +46738,7 @@
         15
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ]
       },
       {
@@ -46742,7 +46750,7 @@
         19
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai",
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
         "lp:gram.de-wa-nai.copula-negative"
        ]
       }
@@ -46873,7 +46881,7 @@
           12
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -46891,7 +46899,7 @@
           14
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -46903,7 +46911,7 @@
           18
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-nai.copula-negative"
          ]
         }
@@ -47011,7 +47019,7 @@
           13
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -47029,7 +47037,7 @@
           15
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -47041,7 +47049,7 @@
           19
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:gram.de-wa-nai.copula-negative"
          ]
         }
@@ -47161,7 +47169,7 @@
         14
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ],
        "furigana": [
         [
@@ -47179,7 +47187,7 @@
         16
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai"
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
        ]
       },
       {
@@ -47191,7 +47199,7 @@
         20
        ],
        "lps": [
-        "lp:gram.to-ittemo-kagon-de-wa-nai",
+        "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
         "lp:gram.de-wa-nai.copula-negative"
        ]
       }
@@ -47347,7 +47355,7 @@
           14
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ],
          "furigana": [
           [
@@ -47365,7 +47373,7 @@
           16
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai"
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration"
          ]
         },
         {
@@ -47377,7 +47385,7 @@
           22
          ],
          "lps": [
-          "lp:gram.to-ittemo-kagon-de-wa-nai",
+          "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
           "lp:morph.neg-vol.mai"
          ]
         }
@@ -48501,13 +48509,13 @@
           20
          ],
          "lps": [
-          "lp:morph.copula.desu.past"
+          "lp:morph.copula-desu.past"
          ],
          "group": "REACT"
         }
        ],
        "extra_support_lps": [
-        "lp:morph.copula.desu.past"
+        "lp:morph.copula-desu.past"
        ]
       }
      ]
@@ -49112,14 +49120,14 @@
         16
        ],
        "lps": [
-        "lp:morph.copula.desu.past"
+        "lp:morph.copula-desu.past"
        ],
        "group": "REACT"
       }
      ],
      "support_lps": [
       {
-       "lp": "lp:morph.copula.desu.past",
+       "lp": "lp:morph.copula-desu.past",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -49252,7 +49260,7 @@
           18
          ],
          "lps": [
-          "lp:morph.copula.desu.past"
+          "lp:morph.copula-desu.past"
          ],
          "group": "REACT"
         }
@@ -52728,7 +52736,7 @@
         22
        ],
        "lps": [
-        "lp:morph.copula.desu.past"
+        "lp:morph.copula-desu.past"
        ],
        "group": "TURN"
       }
@@ -52740,7 +52748,7 @@
        "source": "new_debt"
       },
       {
-       "lp": "lp:morph.copula.desu.past",
+       "lp": "lp:morph.copula-desu.past",
        "delivery": "on_screen_gloss",
        "source": "new_debt"
       },
@@ -52914,7 +52922,7 @@
           22
          ],
          "lps": [
-          "lp:morph.copula.desu.past"
+          "lp:morph.copula-desu.past"
          ],
          "group": "TURN"
         }
@@ -53509,7 +53517,7 @@
    ]
   },
   {
-   "id": "lp:gram.hiite-wa.and-by-extension",
+   "id": "lp:disc.hiite-wa.and-by-extension",
    "kind": "discourse",
    "domain": "grammar",
    "band": "N1",
@@ -53682,7 +53690,7 @@
         11
        ],
        "lps": [
-        "lp:gram.hiite-wa.and-by-extension"
+        "lp:disc.hiite-wa.and-by-extension"
        ]
       },
       {
@@ -53719,7 +53727,7 @@
        ],
        "lps": [
         "lp:lex.mamoru.protect",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "furigana": [
         [
@@ -53778,7 +53786,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -53892,7 +53900,7 @@
          ],
          "lps": [
           "lp:lex.mamoru.protect",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "furigana": [
           [
@@ -53989,7 +53997,7 @@
           11
          ],
          "lps": [
-          "lp:gram.hiite-wa.and-by-extension"
+          "lp:disc.hiite-wa.and-by-extension"
          ]
         },
         {
@@ -54153,7 +54161,7 @@
         17
        ],
        "lps": [
-        "lp:gram.hiite-wa.and-by-extension"
+        "lp:disc.hiite-wa.and-by-extension"
        ]
       },
       {
@@ -54214,7 +54222,7 @@
        ],
        "lps": [
         "lp:gram.ni-naru.become",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ]
       },
       {
@@ -54282,7 +54290,7 @@
        "source": "starter_pack"
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "delivery": "on_screen_gloss",
        "source": "renyou_stem_pack"
       }
@@ -54401,7 +54409,7 @@
           16
          ],
          "lps": [
-          "lp:gram.hiite-wa.and-by-extension"
+          "lp:disc.hiite-wa.and-by-extension"
          ]
         },
         {
@@ -54462,7 +54470,7 @@
          ],
          "lps": [
           "lp:gram.ni-naru.become",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -54607,7 +54615,7 @@
           19
          ],
          "lps": [
-          "lp:gram.hiite-wa.and-by-extension"
+          "lp:disc.hiite-wa.and-by-extension"
          ]
         },
         {
@@ -54668,7 +54676,7 @@
          ],
          "lps": [
           "lp:gram.ni-naru.become",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ]
         },
         {
@@ -54780,7 +54788,7 @@
         14
        ],
        "lps": [
-        "lp:gram.hiite-wa.and-by-extension"
+        "lp:disc.hiite-wa.and-by-extension"
        ]
       },
       {
@@ -55004,7 +55012,7 @@
           14
          ],
          "lps": [
-          "lp:gram.hiite-wa.and-by-extension"
+          "lp:disc.hiite-wa.and-by-extension"
          ]
         },
         {
@@ -55200,7 +55208,7 @@
         16
        ],
        "lps": [
-        "lp:gram.hiite-wa.and-by-extension"
+        "lp:disc.hiite-wa.and-by-extension"
        ]
       },
       {
@@ -55453,7 +55461,7 @@
           16
          ],
          "lps": [
-          "lp:gram.hiite-wa.and-by-extension"
+          "lp:disc.hiite-wa.and-by-extension"
          ]
         },
         {

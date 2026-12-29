@@ -9,7 +9,7 @@
  "dispositions_ref": null,
  "excluded_held_lp_ids": [
   "lp:disc.tokoro-wo.apologetic-preface",
-  "lp:gram.to-ittemo-kagon-de-wa-nai",
+  "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
   "lp:gram.tokoro-wo.caught-mid-scene"
  ],
  "quarantined_lps": [
@@ -28,7 +28,7 @@
    "reason": "1 sentence (delayed_2) held awaiting human native-Japanese review on taxonomy/naturalness (0 defects)."
   },
   {
-   "id": "lp:gram.to-ittemo-kagon-de-wa-nai",
+   "id": "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
    "verdict": "hold",
    "disposition": "hold_for_human_jp_review",
    "held_sentence_ids": [
@@ -93,43 +93,43 @@
   "legacy_prose_copied": false,
   "learning_points_count": 20,
   "sentences_count": 80,
-  "learning_points_canonical_sha256": "e31b3002505ff1ff5358d92ef25f0c459935548c6f4421b9d147034a5673ed8d",
+  "learning_points_canonical_sha256": "a72841641520805f1eb08f2cb0f821041b19b3ae255512a0ad3001fbb3b4c124",
   "rules_canonical_sha256": "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
   "per_lp_canonical_sha256": {
-   "lp:disc.konnichiwa": "f383f714004cb139d71100a5dc251152c3700dddcb8e9c4721de3b97026ad3bd",
-   "lp:disc.sumimasen": "5df44ea7acdc4618bb4617c5d4caddb46905bf77c066195f3e14ab6fe1508374",
-   "lp:disc.arigatou-gozaimasu": "e56d2d2d39e263d98b8465bff4fec8c33a3cbbd00100ba26b5436c1072b6ea71",
-   "lp:lex.mizu.water": "2ff4220f4cd0f7308e36b6515b58e0503b90c4a57e571a34a4f3d3802952b168",
-   "lp:lex.nomu.drink": "b58fccbb808d241b7f11a42ad8db5a940779b9d4f3e2a1f9f7e7a5c194b378cb",
-   "lp:gram.desu.polite-copula": "55db1acb61e34906917f424cf2444a1d8554b5ed56e69be70a70b784cb75205b",
-   "lp:morph.polite-nonpast.godan": "19f404398d5b91ae44b47c711f4ea73a58a08aa504482a85604041f309be86d2",
+   "lp:disc.konnichiwa.hello-daytime": "594c52006a60c8fecb89a34754f8b4ebd9d6f3e2a04ec8415423aa385a87f187",
+   "lp:disc.sumimasen.excuse-me-sorry": "a5b021a977d83218518ef33d7235747555182ceca8537c1e2a465280eb11bc1d",
+   "lp:disc.arigatou-gozaimasu.polite-thanks": "7e97779ca2993ad049a7d5229f90be0041c402da79b30e787c4bb517b9a7876a",
+   "lp:lex.mizu.water": "d6f34298df74c91fc0c9e90892cff51ac5a1c6059a193802a874a084f130281b",
+   "lp:lex.nomu.drink": "397c6110800e9e4adc8a2b882dd86d08dcf987429f49feb50fa6e04bf5f035e1",
+   "lp:gram.desu.polite-copula": "4a70c30e1492071b83ceed368c778bbc8dc62b2be5b79a52e584f5d979bcd379",
+   "lp:morph.polite-nonpast.godan": "cfb2a30f00b458a26a03ba339d393ade2fa29b2f26115111254ca6ac3f09aa15",
    "lp:morph.polite-past.mashita": "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
    "lp:morph.plain-past.godan-nu-bu-mu": "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
-   "lp:lex.kinou.yesterday": "a9db55765a280075259ecd29a969aca497e6428ae997e2210b80735c652fd063",
-   "lp:gram.wo.direct-object": "3413f88f2c475f139b47d3894a5a9f616e517cf6f3b36ba00de18c3b76e7f325",
-   "lp:morph.plain-past.ichidan": "7a0dbd46a4832c79ce0750908520d518b45c7acb82702962ee1873d5349adf2b",
+   "lp:lex.kinou.yesterday": "5e80dee49c4fea2b76bd4398202d7a6139aabc0db314601e755b6dfcabed7e5f",
+   "lp:gram.wo.direct-object": "532f87059dd3b45ed561652b15bb81213120304f9644b9a0f5b19b7bef498597",
+   "lp:morph.plain-past.ichidan": "b8af80a87b339ec0ea62cf4c2c3073221ee753e048ae57ab27ff0593430551ac",
    "lp:morph.plain-past.godan-u-tsu-ru": "24f354c0286b2648c371438158f1083cbd1cb33479751ecf2bde993c1f29866a",
    "lp:exc.iku.plain-past": "820b1c9755008a22311aee18d27c866742ada7125645bbccf3326976c16f7f8d",
    "lp:gram.ni.source-giver": "7acfb22399e2532a3f37b06d1de066914480928c8eed49d2ebd61467fb22c539",
-   "lp:morph.passive.godan": "a17cdd961a44b9c9ebef116d99c233da5b88cdc88fe34f89f7cf7455a04e28e4",
-   "lp:morph.passive.ichidan": "9ca8f239f40c9403664f727babca8ee9279414286cd06e154833fb7afdeb8ac6",
+   "lp:morph.passive.godan": "c76670053e5970767f4cc5c38b1693c076bc6e8163740417f79eb361ef71ada5",
+   "lp:morph.passive.ichidan": "24adb35982c073523bf8ba88fb9f0f2701e413b2c662e99012389a94dacd9f5e",
    "lp:gram.ni.passive-agent": "167c8240ce2464a5f758d4efca6dc3a84f079a337120e3294882cb4356b3c823",
-   "lp:gram.passive.direct": "85bc1172d3ea2c08b2d5cdb78c27bd698566170f8084bb7e22221721dc86243a",
-   "lp:gram.passive.adversative-indirect": "2ddbdce4eaddbc9d48bb716b9563067ff3429b32e0ed6321bd6b499ff64208d5"
+   "lp:gram.passive.direct": "025096ee8c9c0ef314bb5361df2e7374c6a6da60ede4e878aa74c19a7e218b8f",
+   "lp:gram.passive.adversative-indirect": "14f2f81639903d582c67352421f31c9d3409b71299e907a98699c33035beba29"
   },
   "per_lp_string_counts": {
-   "lp:disc.konnichiwa": 175,
-   "lp:disc.sumimasen": 335,
-   "lp:disc.arigatou-gozaimasu": 201,
-   "lp:lex.mizu.water": 309,
-   "lp:lex.nomu.drink": 334,
+   "lp:disc.konnichiwa.hello-daytime": 175,
+   "lp:disc.sumimasen.excuse-me-sorry": 335,
+   "lp:disc.arigatou-gozaimasu.polite-thanks": 201,
+   "lp:lex.mizu.water": 312,
+   "lp:lex.nomu.drink": 337,
    "lp:gram.desu.polite-copula": 231,
-   "lp:morph.polite-nonpast.godan": 252,
+   "lp:morph.polite-nonpast.godan": 307,
    "lp:morph.polite-past.mashita": 466,
    "lp:morph.plain-past.godan-nu-bu-mu": 339,
-   "lp:lex.kinou.yesterday": 244,
+   "lp:lex.kinou.yesterday": 247,
    "lp:gram.wo.direct-object": 361,
-   "lp:morph.plain-past.ichidan": 281,
+   "lp:morph.plain-past.ichidan": 288,
    "lp:morph.plain-past.godan-u-tsu-ru": 214,
    "lp:exc.iku.plain-past": 201,
    "lp:gram.ni.source-giver": 553,
@@ -276,7 +276,7 @@
  "id_crosswalk": {},
  "learning_points": [
   {
-   "id": "lp:disc.konnichiwa",
+   "id": "lp:disc.konnichiwa.hello-daytime",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -355,7 +355,7 @@
         5
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       }
@@ -395,7 +395,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -411,7 +411,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -424,7 +424,7 @@
         8
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       }
@@ -452,7 +452,7 @@
           5
          ],
          "lps": [
-          "lp:disc.konnichiwa"
+          "lp:disc.konnichiwa.hello-daytime"
          ],
          "form_lps": []
         },
@@ -465,14 +465,14 @@
           8
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.konnichiwa": "unaided_correct",
-        "lp:lex.sensei": "unaided_correct"
+        "lp:disc.konnichiwa.hello-daytime": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct"
        },
        "note": "The same two parts the other way round."
       }
@@ -511,7 +511,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.minasan",
+       "lp": "lp:lex.minasan.everyone",
        "source": "owed_p3",
        "use": "evidence",
        "gloss_needed": true
@@ -527,7 +527,7 @@
         4
        ],
        "lps": [
-        "lp:lex.minasan"
+        "lp:lex.minasan.everyone"
        ],
        "form_lps": []
       },
@@ -540,7 +540,7 @@
         10
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       }
@@ -568,14 +568,14 @@
           5
          ],
          "lps": [
-          "lp:disc.konnichiwa"
+          "lp:disc.konnichiwa.hello-daytime"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.konnichiwa": "unaided_correct",
-        "lp:lex.minasan": "unobserved"
+        "lp:disc.konnichiwa.hello-daytime": "unaided_correct",
+        "lp:lex.minasan.everyone": "unobserved"
        },
        "note": "Greets the room without naming it."
       }
@@ -643,7 +643,7 @@
         7
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       }
@@ -684,14 +684,14 @@
           8
          ],
          "lps": [
-          "lp:disc.konnichiwa"
+          "lp:disc.konnichiwa.hello-daytime"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
         "lp:disc.a-oh": "unaided_correct",
-        "lp:disc.konnichiwa": "unaided_correct"
+        "lp:disc.konnichiwa.hello-daytime": "unaided_correct"
        },
        "note": "A shorter, more startled \"oh\"."
       }
@@ -710,7 +710,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.konnichiwa/intro",
      "fails_lps": [
-      "lp:disc.konnichiwa"
+      "lp:disc.konnichiwa.hello-daytime"
      ],
      "grading": "target_error",
      "why": "The evening greeting. It's still afternoon here."
@@ -731,7 +731,7 @@
    ]
   },
   {
-   "id": "lp:disc.sumimasen",
+   "id": "lp:disc.sumimasen.excuse-me-sorry",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -745,7 +745,7 @@
    "confusables": [
     "lp:disc.gomen-nasai",
     "lp:disc.moushiwake-arimasen",
-    "lp:disc.arigatou-gozaimasu"
+    "lp:disc.arigatou-gozaimasu.polite-thanks"
    ],
    "register_profile": {
     "politeness": [
@@ -811,7 +811,7 @@
         5
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       }
@@ -839,13 +839,13 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct"
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct"
        },
        "note": "The same word as people often say it."
       },
@@ -875,7 +875,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved"
        },
        "note": "A real apology, with a different word. It sounds a little more personal."
       },
@@ -905,7 +905,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved"
        },
        "note": "A much heavier apology than a bump needs."
       }
@@ -946,7 +946,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:disc.ano-um",
+       "lp": "lp:disc.ano.hesitation-filler",
        "source": "owed_p3",
        "use": "evidence",
        "gloss_needed": true
@@ -962,7 +962,7 @@
         2
        ],
        "lps": [
-        "lp:disc.ano-um"
+        "lp:disc.ano.hesitation-filler"
        ],
        "form_lps": []
       },
@@ -975,7 +975,7 @@
         8
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       }
@@ -1003,7 +1003,7 @@
           3
          ],
          "lps": [
-          "lp:disc.ano-um"
+          "lp:disc.ano.hesitation-filler"
          ],
          "form_lps": []
         },
@@ -1016,14 +1016,14 @@
           9
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.ano-um": "unaided_correct",
-        "lp:disc.sumimasen": "unaided_correct"
+        "lp:disc.ano.hesitation-filler": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct"
        },
        "note": "A longer, more hesitant \"um\"."
       },
@@ -1049,14 +1049,14 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
-        "lp:disc.ano-um": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
+        "lp:disc.ano.hesitation-filler": "unobserved"
        },
        "note": "Works on its own, without the hesitation."
       }
@@ -1125,7 +1125,7 @@
         5
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       },
@@ -1192,7 +1192,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -1206,7 +1206,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -1238,9 +1238,9 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:gram.kudasai.request": "unaided_correct"
        },
@@ -1268,7 +1268,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -1300,7 +1300,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:lex.mizu.water": "unaided_correct",
         "lp:gram.kudasai.request": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved"
@@ -1329,7 +1329,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -1343,7 +1343,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -1362,9 +1362,9 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.kudasai.request": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved"
        },
@@ -1392,7 +1392,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -1406,7 +1406,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -1423,9 +1423,9 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:gram.kudasai.request": "unobserved"
        },
@@ -1468,7 +1468,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:disc.arigatou-gozaimasu",
+       "lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
        "source": "starter",
        "use": "evidence",
        "gloss_needed": false
@@ -1484,7 +1484,7 @@
         5
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       },
@@ -1497,7 +1497,7 @@
         16
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -1525,7 +1525,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -1542,8 +1542,8 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
-        "lp:disc.arigatou-gozaimasu": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unobserved"
        },
        "note": "Thanks for a favour that's now finished. Natural here too."
       }
@@ -1564,7 +1564,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.sumimasen/intro",
      "fails_lps": [
-      "lp:disc.sumimasen"
+      "lp:disc.sumimasen.excuse-me-sorry"
      ],
      "grading": "target_error",
      "why": "An apology for friends and family. Too familiar for a stranger."
@@ -1575,7 +1575,7 @@
    ]
   },
   {
-   "id": "lp:disc.arigatou-gozaimasu",
+   "id": "lp:disc.arigatou-gozaimasu.polite-thanks",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -1588,7 +1588,7 @@
    "soft_sequence": [],
    "confusables": [
     "lp:disc.arigatou-gozaimashita",
-    "lp:disc.sumimasen"
+    "lp:disc.sumimasen.excuse-me-sorry"
    ],
    "register_profile": {
     "politeness": [
@@ -1654,7 +1654,7 @@
         10
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -1693,13 +1693,13 @@
           13
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.arigatou-gozaimasu": "unaided_correct"
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct"
        },
        "note": "どうも adds weight: \"thank you very much\"."
       },
@@ -1725,14 +1725,14 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved",
-        "lp:disc.arigatou-gozaimasu": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved",
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unobserved"
        },
        "note": "Very common when someone goes to trouble for you. It thanks them by apologising."
       }
@@ -1777,7 +1777,7 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:lex.o-prefix.polite",
+       "lp": "lp:reg.o-prefix.polite",
        "source": "owed_p3",
        "use": "evidence",
        "gloss_needed": true
@@ -1794,7 +1794,7 @@
        ],
        "lps": [
         "lp:lex.mizu.water",
-        "lp:lex.o-prefix.polite"
+        "lp:reg.o-prefix.polite"
        ],
        "form_lps": []
       },
@@ -1807,7 +1807,7 @@
         13
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -1848,15 +1848,15 @@
           12
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:disc.arigatou-gozaimasu": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved"
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct",
+        "lp:reg.o-prefix.polite": "unobserved"
        },
        "note": "Plain 水 is fine but a little blunt to a host."
       }
@@ -1895,7 +1895,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -1911,7 +1911,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -1924,7 +1924,7 @@
         13
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -1993,7 +1993,7 @@
         13
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -2045,14 +2045,14 @@
           16
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
         "lp:lex.itsumo.always": "unaided_correct",
-        "lp:disc.arigatou-gozaimasu": "unaided_correct"
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct"
        },
        "note": "どうも adds weight."
       }
@@ -2073,7 +2073,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.arigatou-gozaimasu/intro",
      "fails_lps": [
-      "lp:disc.arigatou-gozaimasu"
+      "lp:disc.arigatou-gozaimasu.polite-thanks"
      ],
      "grading": "target_error",
      "why": "Real thanks but casual. The prompt asks for polite."
@@ -2084,7 +2084,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.arigatou-gozaimasu/intro",
      "fails_lps": [
-      "lp:disc.arigatou-gozaimasu"
+      "lp:disc.arigatou-gozaimasu.polite-thanks"
      ],
      "grading": "abstain_until_adjudicated",
      "why": "Looks back on a finished favour. Often still acceptable as someone leaves."
@@ -2204,14 +2204,14 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved"
+        "lp:reg.o-prefix.polite": "unobserved"
        },
        "note": "A gentler way to say the same thing."
       }
@@ -2368,7 +2368,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -2388,7 +2388,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.kudasai.request": "unaided_correct"
        },
        "note": "Softer."
@@ -2416,7 +2416,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -2449,7 +2449,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:gram.kudasai.request": "unaided_correct"
        },
@@ -2811,7 +2811,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -2860,7 +2860,7 @@
        "evidence": {
         "lp:lex.tsumetai.cold-touch": "unaided_correct",
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.nomu.drink": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct"
@@ -2888,7 +2888,15 @@
      "why": "Hot water. Never cold."
     }
    ],
-   "adjudication_notes": []
+   "adjudication_notes": [],
+   "vocab_spec": {
+    "canonical_lemma": "水",
+    "canonical_reading": "みず",
+    "pos": "noun",
+    "jmdict_ent_seq": 1371260,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.nomu.drink",
@@ -3755,7 +3763,15 @@
    "adjudication_notes": [
     "Medicine (薬を飲む) may need its own sense LP. It is kept out of this LP's prompts.",
     "delayed_1 replaces 飲む？, which differed from the intro only in its question mark. The new sentence changes who drinks."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "飲む",
+    "canonical_reading": "のむ",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1169870,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:gram.desu.polite-copula",
@@ -3894,7 +3910,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -3914,7 +3930,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.desu.polite-copula": "unaided_correct"
        },
        "note": "お水 is a gentler way to say water."
@@ -4083,7 +4099,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -4099,7 +4115,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -4140,7 +4156,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -4170,7 +4186,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.desu.polite-copula": "unaided_correct"
        },
        "note": "よ passes it on as news."
@@ -7767,7 +7783,15 @@
    ],
    "adjudication_notes": [
     "さくじつ is a formal reading of the same kanji. Accept it, and tag it formal."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "昨日",
+    "canonical_reading": "きのう",
+    "pos": "adverb",
+    "jmdict_ent_seq": 1579260,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:gram.wo.direct-object",
@@ -7947,7 +7971,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -7994,7 +8018,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.nomu.drink": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unaided_correct"
@@ -11892,7 +11916,7 @@
    "confusables": [
     "lp:morph.passive.ichidan",
     "lp:morph.potential.godan",
-    "lp:morph.honorific-rareru"
+    "lp:reg.honorific-rareru.respectful"
    ],
    "register_profile": {
     "politeness": [
@@ -12586,7 +12610,7 @@
    "confusables": [
     "lp:morph.potential.ichidan",
     "lp:morph.passive.godan",
-    "lp:morph.honorific-rareru"
+    "lp:reg.honorific-rareru.respectful"
    ],
    "register_profile": {
     "politeness": [
@@ -15843,7 +15867,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.shiranai-hito.stranger",
+       "lp": "lp:colloc.shiranai-hito.stranger",
        "source": "owed_p3",
        "use": "evidence",
        "gloss_needed": true
@@ -15901,7 +15925,7 @@
         5
        ],
        "lps": [
-        "lp:lex.shiranai-hito.stranger"
+        "lp:colloc.shiranai-hito.stranger"
        ],
        "form_lps": []
       },
@@ -16012,7 +16036,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -16099,7 +16123,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:lex.michi.way": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.kiku.ask": "unaided_correct",
@@ -16132,7 +16156,7 @@
           5
          ],
          "lps": [
-          "lp:lex.shiranai-hito.stranger"
+          "lp:colloc.shiranai-hito.stranger"
          ],
          "form_lps": []
         },
@@ -16205,7 +16229,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.shiranai-hito.stranger": "unaided_correct",
+        "lp:colloc.shiranai-hito.stranger": "unaided_correct",
         "lp:gram.ga.subject": "unobserved",
         "lp:lex.michi.way": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
@@ -16278,7 +16302,7 @@
    "confusables": [
     "lp:gram.passive.direct",
     "lp:gram.passive.possessor",
-    "lp:morph.honorific-rareru"
+    "lp:reg.honorific-rareru.respectful"
    ],
    "register_profile": {
     "politeness": [

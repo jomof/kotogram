@@ -57,12 +57,12 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "9a0fadda5db37420d7af1e3c14cc475ff9618a93bcda46371259a58dfaab3e3f";
 const EXPECTED_LPS_SHA256: &str =
-    "823b236f4cec0a4d8f527746cb37fd2c14fda9c828e9c44be00700261242e65e";
+    "9178350b8b50b6f304ac6fbd3dc63580bdb2c0bd392a5552518f53b161f6de3b";
 
-const EXPECTED_TOTAL_STRINGS: usize = 1435;
-const EXPECTED_TOTAL_CHARS: usize = 22700;
+const EXPECTED_TOTAL_STRINGS: usize = 1468;
+const EXPECTED_TOTAL_CHARS: usize = 23073;
 
-const HELD_LP_ID: &str = "lp:lex.sensei";
+const HELD_LP_ID: &str = "lp:lex.sensei.teacher";
 const HELD_SENTENCE_ID: &str = "st:lex.sensei/probe_atomic";
 
 const HELD_SENSEI_PROSE_MARKERS: [&str; 7] = [
@@ -77,32 +77,32 @@ const HELD_SENSEI_PROSE_MARKERS: [&str; 7] = [
 
 const ROOT_PINS: [RootPin; 14] = [
     RootPin {
-        id: "lp:disc.konnichiwa",
+        id: "lp:disc.konnichiwa.hello-daytime",
         base_pack: "starter",
         sentence_id: "st:disc.konnichiwa/probe_atomic",
-        lp_sha256: "84a7a2fc63b9cdfefaca2ec7540ea8dcab740371009dfcb52e35abf4883c6e2c",
-        sentence_sha256: "186428689c16d7e285d34c21488b535a63b81382185f3456de115498bcc1a739",
-        near_misses_sha256: "8df21deed743e65a0320d32155bf08a8e57041af2f321eb6295ad1465e154515",
+        lp_sha256: "854ebe9a363341cb9abd0bb44d4a33dc398e98a92595f4521637b1f340414f99",
+        sentence_sha256: "afe166a64ccaa154274a2753c938a689e93fd487bfa65f9d1137aead8d1e2354",
+        near_misses_sha256: "f9fca2b2a32ba899e403782bb7096ea37c558f77567153e7fae5cc472081701d",
         valid_alternatives: 2,
         near_misses: 1,
     },
     RootPin {
-        id: "lp:disc.sumimasen",
+        id: "lp:disc.sumimasen.excuse-me-sorry",
         base_pack: "starter",
         sentence_id: "st:disc.sumimasen/probe_atomic",
-        lp_sha256: "7b2f9b22039ff61083e7faff93e4c00aae5497a78ee11ba05346b8f22ce34a7c",
-        sentence_sha256: "9b9f3102769e32b11f62b59ab16e4cd756d6ba11c978711ac93120170aabe830",
-        near_misses_sha256: "38c805501071065570ce68ecb6a43cbceaa8ae698bae9a86ecac041e53e9f07e",
+        lp_sha256: "c1804743665095a76cbe0cdcd7de8ee2324a1b0dda7519355b8bfddf6e72ef92",
+        sentence_sha256: "8368c065df2c32c83a4a0c51eac089960b8ebdfecf59c3d2a983af38aecd4f22",
+        near_misses_sha256: "a642da40e59b85be70bc503bb7a13d8f2fc44a3f5917a799ccf2db0cc43c11ad",
         valid_alternatives: 2,
         near_misses: 1,
     },
     RootPin {
-        id: "lp:disc.arigatou-gozaimasu",
+        id: "lp:disc.arigatou-gozaimasu.polite-thanks",
         base_pack: "starter",
         sentence_id: "st:disc.arigatou-gozaimasu/probe_atomic",
-        lp_sha256: "46784d69e9cc91135d26e811dd9792f1ff9ad37842e81213462d6d02931571fc",
-        sentence_sha256: "da968fc82193adf284e64a27bd1251e6f518eb7bde8bb6407e03463b2ca9a1d2",
-        near_misses_sha256: "2096f71f16ff460f94307816e9558d3bae12a0e5f1d77d1ecdd1980caffd4dc7",
+        lp_sha256: "9c27a0eca5659e543ec1a8555260a94b574821a7cd667c3f1d851c1e09ff8c59",
+        sentence_sha256: "9dfc2f367e39664e81a59c4fd8680f609871734ce096a9983d5ce1d3473de241",
+        near_misses_sha256: "18288ea279a47f4369aebd6451f6af8afc1e927c6f837ef17810db69e6564387",
         valid_alternatives: 2,
         near_misses: 2,
     },
@@ -110,8 +110,8 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.mizu.water",
         base_pack: "starter",
         sentence_id: "st:lex.mizu.water/probe_atomic",
-        lp_sha256: "abd00cff04a11d612236457e50838c5e0bd5aaa4c281196586cb1e9f703ecd3b",
-        sentence_sha256: "6a89ffa9fbf4453909f06fda71983a2a30ada9848134701caf2e2218eb778c92",
+        lp_sha256: "659729fab0271392f75aa821c3582f59cd3ee2cae2dec630ff4a658d7e1a97b6",
+        sentence_sha256: "61bd6a489de7b6fe43f7d8abf01f522c0a16421c93580cb408fd261e101956a4",
         near_misses_sha256: "150d2fe403fbaa0880c0b7d7bc43369d804b554c28e6e49ca3ae927372e44d98",
         valid_alternatives: 4,
         near_misses: 1,
@@ -120,7 +120,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.nomu.drink",
         base_pack: "starter",
         sentence_id: "st:lex.nomu.drink/probe_atomic",
-        lp_sha256: "da46e17f212e9d157fb19eb918f5c29c162cda288625a8dffec9126090004c2a",
+        lp_sha256: "7fba58e16fdabb22d2ae34be36dab880fa2c2d3f8e844cddf6daeb6cb98281ac",
         sentence_sha256: "f34c562db2cd9e565c9d96c89393885af28b0a84d3d870f5d4f24a845ff6c780",
         near_misses_sha256: "646b1b4711e803215e2ff6a55bbcb550649f9c2b127e162c940a001af097877b",
         valid_alternatives: 4,
@@ -130,7 +130,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.ame.rain",
         base_pack: "p2a",
         sentence_id: "st:lex.ame.rain/probe_atomic",
-        lp_sha256: "3eece56d88933054da1066fa3a1eb3e2834c23a216b8236481ec0afa9f117a18",
+        lp_sha256: "24c396e85ba295baee7236a17ebc84d16d16ca1540931adf690d5e3c2d16cd3e",
         sentence_sha256: "81a25e5959e07c3ebc0482edf607d9a5f5730d93abae94019397a92c8b06514a",
         near_misses_sha256: "97671b58bef36d4c1ff5767d69112d86b899a62f6bfb538f34820f65943b70eb",
         valid_alternatives: 3,
@@ -140,7 +140,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.hon.book",
         base_pack: "p2a",
         sentence_id: "st:lex.hon.book/probe_atomic",
-        lp_sha256: "cd3f74733c180f77355a1a5400b70fa84d7b52156bacb30834b78dcce0ea8d4f",
+        lp_sha256: "5c37db125d427109d2d57214f97b287a0067a5136ca472d2b484a484466c2f02",
         sentence_sha256: "0bfc8a461b967820396b22cc44a67171310ee6651999205a0cb0acabbab0c0d4",
         near_misses_sha256: "697f054f9d3f77158676b1dee484accfed0ef48fd062fc936ce0dc0e9786b275",
         valid_alternatives: 3,
@@ -150,7 +150,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.yomu.read",
         base_pack: "p2a",
         sentence_id: "st:lex.yomu.read/probe_atomic",
-        lp_sha256: "e669c9129b5e53ec7b0c5b3b501bb49c22bebcf0448cf648b8522a143549f191",
+        lp_sha256: "eb5b336606c18079455383d4bab19ab5cb737315dd66c5713d18a0e7ec76acb9",
         sentence_sha256: "d37972fea8de020dec37b286adefd5fa3ee4b5a8fe696f1c01a2a818ade41250",
         near_misses_sha256: "aab03a4305cb33b108989eb34fb5d66d00cb83f30dac4828ed90d29e6dd08d9f",
         valid_alternatives: 4,
@@ -160,7 +160,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.neru.sleep",
         base_pack: "p2a",
         sentence_id: "st:lex.neru.sleep/probe_atomic",
-        lp_sha256: "be739b21b4fc03cb96ed7a09d1483013457a4250a7e49049eec8d2ffef2173c6",
+        lp_sha256: "6eb52a40eb06d2b1db19a1ec70392f7b8e3240c5620fc34eccb15211971eb807",
         sentence_sha256: "d746ca96b4074ba5200c397b43f9ebaf293f091e12984e427a1ba24eca61c01d",
         near_misses_sha256: "c167e9ab48af7b1df61bcb7966866f01d8307995a93cbf5ded2ca3c363638310",
         valid_alternatives: 4,
@@ -170,7 +170,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.miru.watch",
         base_pack: "p2a",
         sentence_id: "st:lex.miru.watch/probe_atomic",
-        lp_sha256: "deeafcbfad1a3875a3be6252058dd3903a8b88bd289bc7445247d982f624bdbe",
+        lp_sha256: "b6cd0d188b6837e1856c34ecef1fde4dd74ff0aa92e2c3923b9fc0592908346e",
         sentence_sha256: "d3e8889cc9fa6b817e107584c3f338680498d13e06e65dbf80dcee174a8a96af",
         near_misses_sha256: "cd93f3400c88a265a1e5f8f57f876617de94f363fdd9ce9d33e11e16436facc8",
         valid_alternatives: 3,
@@ -180,7 +180,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.ashita.tomorrow",
         base_pack: "p2a",
         sentence_id: "st:lex.ashita.tomorrow/probe_atomic",
-        lp_sha256: "e76969307cc81c4dac73bb4e2e2d7ecee8a43f0c04e44a58be3c6a4925c5764d",
+        lp_sha256: "ff87f2f76a46821359660906e9e7fac32bd0d6762f502704b18c659a82619e53",
         sentence_sha256: "0b189a75e6f2ec7f10f51a5ffcea83bbf246b4e7e7bbf273685d17ae45b1c5fe",
         near_misses_sha256: "c869e381ae766697c9f7a115e9eb16b542a0c3bb98b91fae6b80dd6b2e0856fa",
         valid_alternatives: 3,
@@ -190,7 +190,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.kau.buy",
         base_pack: "p2a",
         sentence_id: "st:lex.kau.buy/probe_atomic",
-        lp_sha256: "8d4ec0bccd4b39735d51f45167b1a405d4e53fc3f0fb151fa5321fdee94257ce",
+        lp_sha256: "fed0283ca3ee62b178764de3c10ab139303d281f2109e16e0cbddb5bcf0fb370",
         sentence_sha256: "214acef3af949bbd982f246e6172a72cda90e50ac258aba384a3e60d542e2a3f",
         near_misses_sha256: "7a887be59cc496f4003e934c92c2839bc5ec9049e3b9b2b91949a10054e7ca1e",
         valid_alternatives: 3,
@@ -200,7 +200,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.isogashii.busy",
         base_pack: "p2a",
         sentence_id: "st:lex.isogashii.busy/probe_atomic",
-        lp_sha256: "dbafcc93a17ad5245aa6748fbfefa915ff1a91758378e4a4d4028dba794730c9",
+        lp_sha256: "e256e3693d88e5172bcd7cac570f9bbdbe0e10104be877621eaf40695d9bda81",
         sentence_sha256: "99b6ac1377526828fa5a50a1704aa77bed19d5c1abe21b2013c93362aab71e0b",
         near_misses_sha256: "0c15275aaf8794c23864b65a551a78b21a45dcae4845269b050274400d1524f5",
         valid_alternatives: 3,
@@ -210,7 +210,7 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.ocha.tea",
         base_pack: "p2a",
         sentence_id: "st:lex.ocha.tea/probe_atomic",
-        lp_sha256: "4deba13ba83dea48ef4624f05d085052edc7f1aabc8da12d899ce605eb5f14cf",
+        lp_sha256: "c9d8861c9da6e91d644436025889482a161429725bab01921d5d94f5aaa3139d",
         sentence_sha256: "671cb954deecaf6a4365890910a2ad348034dfc849a15ef8bbfb89b500b77e3e",
         near_misses_sha256: "f59e50cf8e08444e896c2a07922aadd6a91067a9713a762537913459b7a48b75",
         valid_alternatives: 3,

@@ -279,9 +279,9 @@
           "lp_id": "lp:morph.polite-nonpast.godan",
           "pack": "starter",
           "graph_ref": "data/staged/starter/lp-graph.json",
-          "graph_sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+          "graph_sha256": "b31804ba4f4aa43ce681ee9f6c14fa899ae73f2bfadeb11aa392e60273d371ab",
           "content_ref": "data/staged/starter/content.json",
-          "content_sha256": "18fe681835cb1f9b737f17b25c55ab3ebd7ffadbba4f40244494d6df454125dd",
+          "content_sha256": "d115bc69ded9aa1d04e4ad7ad6ab93a37731a1a7c93ae4f3c60eb22b72de0719",
           "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
         },
         "target_sentences": [
@@ -306,9 +306,9 @@
             "lp_id": "lp:morph.polite-nonpast.ichidan",
             "pack": "p1",
             "graph_ref": "data/staged/p1/lp-graph.json",
-            "graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
+            "graph_sha256": "cc5eeee49d636fbaca9c417f159351eb39b15c2a6af0e21a42f9d93a10c11b54",
             "content_ref": "data/staged/p1/content.json",
-            "content_sha256": "9b8fa973cf23e6ac028e750e1d681f564ca2a920d3e27543313cd892985b93af",
+            "content_sha256": "39defdadb4bd383055e38caf9f39df3303f2025c5c234dd44b813c2448d63a34",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -330,9 +330,9 @@
             "lp_id": "lp:morph.irreg-suru.core",
             "pack": "morph-bridge",
             "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-            "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+            "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
             "content_ref": "data/staged/morph-bridge/content.json",
-            "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
+            "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -355,9 +355,9 @@
             "lp_id": "lp:morph.irreg-kuru.core",
             "pack": "morph-bridge",
             "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-            "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+            "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
             "content_ref": "data/staged/morph-bridge/content.json",
-            "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
+            "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -374,15 +374,15 @@
           }
         },
         {
-          "lp": "lp:morph.renyou.stem.godan",
+          "lp": "lp:morph.renyou-stem.godan",
           "covers": "The stem that ます goes on, for う-verbs.",
           "staged_target_ref": {
-            "lp_id": "lp:morph.renyou.stem.godan",
+            "lp_id": "lp:morph.renyou-stem.godan",
             "pack": "renyou-stem",
             "graph_ref": "data/staged/renyou-stem/lp-graph.json",
-            "graph_sha256": "d72caea7e2fa063c47f6158bb3b8a0ad72d37983fc971dba2c9db6967ecca740",
+            "graph_sha256": "9200d081256c645a84c4b35103ccac2b72f7c9e75ffe6a1b52f7617d20ac41c0",
             "content_ref": "data/staged/renyou-stem/content.json",
-            "content_sha256": "24e631f841ade52307697ddc7304e7869577095980ea221bf3684c0bb2524107",
+            "content_sha256": "bc5d10014504ef7e70d8d34fbea64857a6d2b10369ee413b78704e4de075d751",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -398,15 +398,15 @@
           }
         },
         {
-          "lp": "lp:morph.renyou.stem.ichidan",
+          "lp": "lp:morph.renyou-stem.ichidan",
           "covers": "The stem that ます goes on, for る-verbs.",
           "staged_target_ref": {
-            "lp_id": "lp:morph.renyou.stem.ichidan",
+            "lp_id": "lp:morph.renyou-stem.ichidan",
             "pack": "renyou-stem",
             "graph_ref": "data/staged/renyou-stem/lp-graph.json",
-            "graph_sha256": "d72caea7e2fa063c47f6158bb3b8a0ad72d37983fc971dba2c9db6967ecca740",
+            "graph_sha256": "9200d081256c645a84c4b35103ccac2b72f7c9e75ffe6a1b52f7617d20ac41c0",
             "content_ref": "data/staged/renyou-stem/content.json",
-            "content_sha256": "24e631f841ade52307697ddc7304e7869577095980ea221bf3684c0bb2524107",
+            "content_sha256": "bc5d10014504ef7e70d8d34fbea64857a6d2b10369ee413b78704e4de075d751",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -426,8 +426,8 @@
         "lp:morph.polite-nonpast.ichidan": "data/staged/p1/lp-graph.json",
         "lp:morph.irreg-suru.core": "data/staged/morph-bridge/lp-graph.json",
         "lp:morph.irreg-kuru.core": "data/staged/morph-bridge/lp-graph.json",
-        "lp:morph.renyou.stem.godan": "data/staged/renyou-stem/lp-graph.json",
-        "lp:morph.renyou.stem.ichidan": "data/staged/renyou-stem/lp-graph.json"
+        "lp:morph.renyou-stem.godan": "data/staged/renyou-stem/lp-graph.json",
+        "lp:morph.renyou-stem.ichidan": "data/staged/renyou-stem/lp-graph.json"
       },
       "status": "accepted",
       "disposition_verdict": "accept",
@@ -440,9 +440,9 @@
           "lp_id": "lp:morph.polite-nonpast.godan",
           "pack": "starter",
           "graph_ref": "data/staged/starter/lp-graph.json",
-          "graph_sha256": "2d132d133cc34250c3e2c3cc935800fe48266d110dba4deb1cf97f226f2d4134",
+          "graph_sha256": "b31804ba4f4aa43ce681ee9f6c14fa899ae73f2bfadeb11aa392e60273d371ab",
           "content_ref": "data/staged/starter/content.json",
-          "content_sha256": "18fe681835cb1f9b737f17b25c55ab3ebd7ffadbba4f40244494d6df454125dd",
+          "content_sha256": "d115bc69ded9aa1d04e4ad7ad6ab93a37731a1a7c93ae4f3c60eb22b72de0719",
           "lp_canonical_sha256": "cfb2a30f00b458a26a03ba339d393ade2fa29b2f26115111254ca6ac3f09aa15",
           "source_content_sha256": "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
           "author_ids": [
@@ -467,9 +467,9 @@
           "lp_id": "lp:morph.polite-nonpast.ichidan",
           "pack": "p1",
           "graph_ref": "data/staged/p1/lp-graph.json",
-          "graph_sha256": "8844c45827e6c0a50cebe6502aae353411c3a41a24bdcf3378d7849a13d53f53",
+          "graph_sha256": "cc5eeee49d636fbaca9c417f159351eb39b15c2a6af0e21a42f9d93a10c11b54",
           "content_ref": "data/staged/p1/content.json",
-          "content_sha256": "9b8fa973cf23e6ac028e750e1d681f564ca2a920d3e27543313cd892985b93af",
+          "content_sha256": "39defdadb4bd383055e38caf9f39df3303f2025c5c234dd44b813c2448d63a34",
           "lp_canonical_sha256": "d789a4023b74851d530dc98a871c88db26866a5d164c24388c9ad2a4b95ad338",
           "source_content_sha256": "522f205dd41e22959465d560ea43712296348d120ac096e38505e8e4a0153a37",
           "author_ids": [
@@ -494,9 +494,9 @@
           "lp_id": "lp:morph.irreg-suru.core",
           "pack": "morph-bridge",
           "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-          "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+          "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
           "content_ref": "data/staged/morph-bridge/content.json",
-          "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
+          "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
           "lp_canonical_sha256": "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
           "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
           "author_ids": [
@@ -522,10 +522,10 @@
           "lp_id": "lp:morph.irreg-kuru.core",
           "pack": "morph-bridge",
           "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-          "graph_sha256": "9dffcc5848ee0ae415ac09fbbf9c2779e5f853d1eb2b6833698816140d9227b6",
+          "graph_sha256": "c5c87b16085d760bef7327347ff33459a9521248c19d7f967f283919b918ff86",
           "content_ref": "data/staged/morph-bridge/content.json",
-          "content_sha256": "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0",
-          "lp_canonical_sha256": "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
+          "content_sha256": "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318",
+          "lp_canonical_sha256": "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
           "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
           "author_ids": [
             "curator-morph-a",
@@ -547,13 +547,13 @@
           ]
         },
         {
-          "lp_id": "lp:morph.renyou.stem.godan",
+          "lp_id": "lp:morph.renyou-stem.godan",
           "pack": "renyou-stem",
           "graph_ref": "data/staged/renyou-stem/lp-graph.json",
-          "graph_sha256": "d72caea7e2fa063c47f6158bb3b8a0ad72d37983fc971dba2c9db6967ecca740",
+          "graph_sha256": "9200d081256c645a84c4b35103ccac2b72f7c9e75ffe6a1b52f7617d20ac41c0",
           "content_ref": "data/staged/renyou-stem/content.json",
-          "content_sha256": "24e631f841ade52307697ddc7304e7869577095980ea221bf3684c0bb2524107",
-          "lp_canonical_sha256": "58be0adff4e82e5a36d9cf042350b2596a7dc60278090d6c6a007ed16a80e617",
+          "content_sha256": "bc5d10014504ef7e70d8d34fbea64857a6d2b10369ee413b78704e4de075d751",
+          "lp_canonical_sha256": "372150e943590e0e2b851b396219de48e503a1c3ef6ede5f3c1d392a66fdcbfc",
           "source_content_sha256": "8d1e04ff8eadc57938da244eea5791e6abdec728e972b346a5a1c38f93f7ff03",
           "author_ids": [
             "curator-renyou",
@@ -573,13 +573,13 @@
           ]
         },
         {
-          "lp_id": "lp:morph.renyou.stem.ichidan",
+          "lp_id": "lp:morph.renyou-stem.ichidan",
           "pack": "renyou-stem",
           "graph_ref": "data/staged/renyou-stem/lp-graph.json",
-          "graph_sha256": "d72caea7e2fa063c47f6158bb3b8a0ad72d37983fc971dba2c9db6967ecca740",
+          "graph_sha256": "9200d081256c645a84c4b35103ccac2b72f7c9e75ffe6a1b52f7617d20ac41c0",
           "content_ref": "data/staged/renyou-stem/content.json",
-          "content_sha256": "24e631f841ade52307697ddc7304e7869577095980ea221bf3684c0bb2524107",
-          "lp_canonical_sha256": "51d1f3cfb51956b63c20e6474203cd8605cce3bd8d81b3777130327fc5c40bfb",
+          "content_sha256": "bc5d10014504ef7e70d8d34fbea64857a6d2b10369ee413b78704e4de075d751",
+          "lp_canonical_sha256": "1dfc7df060bc1d19c7872fd6ce43b8af2fcfe59bd0e1e8ea79e3b1b4553d5f84",
           "source_content_sha256": "8d1e04ff8eadc57938da244eea5791e6abdec728e972b346a5a1c38f93f7ff03",
           "author_ids": [
             "curator-renyou",
@@ -1431,9 +1431,9 @@
             "lp_id": "lp:gram.to-wa-ie.be-that-as-it-may",
             "pack": "batch33",
             "graph_ref": "data/staged/batch33/lp-graph.json",
-            "graph_sha256": "ecd9239c14b5e045692d721ec82f076b46de026f9400652a45c2448e66b06a2c",
+            "graph_sha256": "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
             "content_ref": "data/staged/batch33/content.json",
-            "content_sha256": "30e73b649c81f02d277a5927846f3d52b9df5ce4318c417b1e6d3020c810ae57",
+            "content_sha256": "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
             "git_head": "86d594eb9a23fa88dce051a9248682a21b5ec76f"
           },
           "sentences": [
@@ -1466,10 +1466,10 @@
           "lp_id": "lp:gram.to-wa-ie.be-that-as-it-may",
           "pack": "batch33",
           "graph_ref": "data/staged/batch33/lp-graph.json",
-          "graph_sha256": "ecd9239c14b5e045692d721ec82f076b46de026f9400652a45c2448e66b06a2c",
+          "graph_sha256": "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
           "content_ref": "data/staged/batch33/content.json",
-          "content_sha256": "30e73b649c81f02d277a5927846f3d52b9df5ce4318c417b1e6d3020c810ae57",
-          "lp_canonical_sha256": "6e35c451366dbbbb7ebf28302522143358cbd5744838f6707b7baffcccd2e428",
+          "content_sha256": "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
+          "lp_canonical_sha256": "b8ef0cbd1c62190c883753ddf3e6123ebd694c5d0659931b40562820c461ae17",
           "source_content_sha256": "b4c9de13f4c0102d11cb59ac1c8cf9c7a67baec4f288f0ab8b046fbd6a7bd4af",
           "author_ids": [
             "curator-b33"

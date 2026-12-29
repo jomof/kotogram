@@ -221,8 +221,38 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
         6
     );
     assert_eq!(manifest.morphology_skeleton.covered_row2_lps, 0);
+    assert_eq!(
+        manifest
+            .morphology_skeleton
+            .reconciliation_pending_grammar_lps,
+        0
+    );
     assert_eq!(manifest.legacy_crosswalk.total_legacy_yaml_files, 1374);
     assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 0);
+    assert_eq!(manifest.source_data_cards.len(), 3);
+    for cid in ["ninjal-unidic", "worksapp-sudachidict"] {
+        let card = manifest
+            .source_data_cards
+            .iter()
+            .find(|c| c.card_id == cid)
+            .unwrap_or_else(|| panic!("missing grammar source_data_card {cid}"));
+        assert_eq!(card.clearance_status, ClearanceStatus::Cleared);
+        assert_eq!(
+            card.distribution_mode,
+            DistributionMode::PersonalUseCataloged
+        );
+        assert!(card.source_sha256.is_some());
+    }
+    let irodori = manifest
+        .source_data_cards
+        .iter()
+        .find(|c| c.card_id == "jpf-jf-standard-irodori")
+        .expect("jpf-jf-standard-irodori card present");
+    assert_eq!(irodori.source_sha256, None);
+    assert_eq!(
+        irodori.clearance_status,
+        ClearanceStatus::PendingPrincipalSignOff
+    );
     assert!(report
         .active_caps
         .iter()
@@ -423,6 +453,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         snap.staged_unique_legacy_sha256s,
         unique_legacy_shas.len() as u64
     );
+    assert_eq!(snap.id_reconciliation_pending_count, 0);
     assert_eq!(snap.id_reconciliation_pending_count, pending_reconciliation);
 
     // Live check of `legacy_crosswalk` against all committed `data/dispositions/*.json` manifests.

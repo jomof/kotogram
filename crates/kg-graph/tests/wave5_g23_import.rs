@@ -57,11 +57,11 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "c8ab1a6f8fe2ef48c84466aa7c9963a872153ad36757d4f33b61f00e3c7c6d99",
         review_verdicts_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
         review_report_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
-        content_sha256: "30e73b649c81f02d277a5927846f3d52b9df5ce4318c417b1e6d3020c810ae57",
-        graph_sha256: "ecd9239c14b5e045692d721ec82f076b46de026f9400652a45c2448e66b06a2c",
-        lps_sha256: "d0b160cc933cf434a26ef3a63db852c7fb07eb46b4cecdf494631e78548007bc",
+        content_sha256: "5bc54ee53d32bb350a0e415edd19ba616fe1211421e9ab348cdfd26344c93e92",
+        graph_sha256: "2252f09a42f3a11e48f1461c93306f2885ec82c35fe74374cde223f46db3e6b2",
+        lps_sha256: "557cb5fd61599b13b505e4d969acc7b135160b5c6512af918e7d3c0431d4c059",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
-        crosswalk_sha256: "4a94f8a1cd1fc8629dd6fcb366bf67c800c71e3ec9b73fef24d0ee126f0f6933",
+        crosswalk_sha256: "277db6183a701070ea843136c2d2f21b955c88a1e9deed3111b0a2872c30582b",
         lp_count: 31,
         ext_scaffolds: 412,
         waiver_files: 1,
@@ -77,11 +77,11 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "93513fc929d1e33cb4964d32fd248f77e8ef9b8e1e7303d976302d57adab1",
         review_verdicts_sha256: "18aa8d7c6856f59c0cf3ce3e5d5280eaac6e75cc14ee4141d93c16befaa66c2b",
         review_report_sha256: "18aa8d7c6856f59c0cf3ce3e5d5280eaac6e75cc14ee4141d93c16befaa66c2b",
-        content_sha256: "6963d63847d7d8a0fe6584cdc376811100c6533ac7d9ed3bd44b52716be0611c",
-        graph_sha256: "485e55a5fe339c9b484b63e772ec83c89d45fff88de6867db97a685e1cd9f932",
-        lps_sha256: "815ccbd9455742a90ed4d290219c654475ba3854e5fe4520f9727587d5a2d6bc",
+        content_sha256: "81e528d07246649bda0154cbf9461031a2107c923554104ba5f105c4d6d0624d",
+        graph_sha256: "c27b42dfa18ab2196e71e0e872fe8be22ddc431e86942d2285c105019ae2fc28",
+        lps_sha256: "1c047fbe217a361ed99e912f5dc28f8763ebd9bf636ef91392c18dde16a22847",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
-        crosswalk_sha256: "d4c843a9596e9a654b07041a9f1efdd46ff7c566741c0c2f3848802139a263a9",
+        crosswalk_sha256: "56d3494cd0cc12b3bcee0393d8721920a74564f413af7890832d93ceab4d5910",
         lp_count: 25,
         ext_scaffolds: 331,
         waiver_files: 3,
@@ -97,11 +97,11 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "2c655529a503cd30bc084404ce4b61e354547d0653040327a75e2e567158c8df",
         review_verdicts_sha256: "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
         review_report_sha256: "a664c7f007150793a17815953d72c79b5bd2909cd0f62c4633c1e38cecfc5e2a",
-        content_sha256: "9dbbb03398359b7481b22db790b69398486d4771ffa29dbb003bdc1cdcfb8476",
-        graph_sha256: "80f54aefac7123af894e74489cd7736d86871853177260883d2efd56681ae1f6",
-        lps_sha256: "d21f05df44549bd4f9a3b89b57fd56ec1bce07407f3329e3fc4f8200b0ba2256",
+        content_sha256: "9194350965adcf6f4675c4cb8235444e9f25e61c325b83ed4fa22f91ed02686a",
+        graph_sha256: "43e1cc48fea711d3277599222d1a37c8433dd900badfd9c1b4fba187e2f43ac5",
+        lps_sha256: "bb1d64962e0a81f110f296111a9aa2ded93e5fe60a7cac939120dbaa87c252a5",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
-        crosswalk_sha256: "d4c843a9596e9a654b07041a9f1efdd46ff7c566741c0c2f3848802139a263a9",
+        crosswalk_sha256: "56d3494cd0cc12b3bcee0393d8721920a74564f413af7890832d93ceab4d5910",
         lp_count: 23,
         ext_scaffolds: 331,
         waiver_files: 1,
@@ -477,7 +477,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     assert_eq!(b33_c["overlaps"][0]["also_in_batch"], "morph-bridge");
     assert_eq!(
         content_sha_cache["morph-bridge"],
-        "d3471b7e69599f9ce82bee8e0c55ab61fbd1d55cbe82e639b81a41945e0f62d0"
+        "a13a50aaaa85f836fbdac24428ee62e647f528d874fab84b70b6f79f74db5318"
     );
     let b33_d: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/dispositions/batch33.json")).expect("read disp33"),
@@ -538,7 +538,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     // Verify p2b Wave 2 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "24c3ec1609d55941e0b7c9e003cab98f66de9dd213c7f1a218ddfdf484f8c9d7"
+        "a0c0a3c04787a49c0da320afd9d4ec26e0c8fc95832089cbff3c954c98e9237b"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),

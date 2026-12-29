@@ -50,24 +50,24 @@
   "legacy_prose_copied": false,
   "learning_points_count": 15,
   "sentences_count": 60,
-  "learning_points_canonical_sha256": "ba8eac1465d97bd738466358c11b0d0dfd3121f4a14780f962a574db5f1a73f8",
+  "learning_points_canonical_sha256": "7a6807a8cd05eb6ef819d08c46fe06c61e9b23ca42da8741cab33139d8ccfa94",
   "rules_canonical_sha256": "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52",
   "per_lp_canonical_sha256": {
-   "lp:lex.tomodachi.friend": "c4ed70574975a54b3e3975b767eb1435a754efb2ff0b8d54a97ec0d91a5ff606",
-   "lp:lex.kaeru.go-home": "556c63032c07aeae3876c5141c8e711b57359ba1718529944bf508a2fb184f84",
-   "lp:lex.iku.go": "23e0ee2a5f176edf11f51c64c203bc7ab429a4b776a70103429c789185d04f4f",
-   "lp:lex.taberu.eat": "f1932b653fa549df6bd1bbaaa6fe63872d38a4355aed63e74a23064833cf70b7",
-   "lp:lex.yobu.call": "3b0d11a0afca92362889fb311fa90ce7317457a7cff18f30641dde5afd878530",
-   "lp:lex.morau.receive": "1ce9ba71d9c2001b42469f7cf86d8f367cc4ae365582a59b03ba6cb9984ae729",
+   "lp:lex.tomodachi.friend": "ce2708412e2f7fa6e34fb09b8b3e8849a1409321846f89a59cb9141607e15f9f",
+   "lp:lex.kaeru.go-home": "00d1fa51f53342317941c7066479ff6997c3d081c6239afbbd52463ac4cd660b",
+   "lp:lex.iku.go": "ffa93a48110eb3c1128c94307509b9ee1fd3d6c154a532c384b8d206615d2ae9",
+   "lp:lex.taberu.eat": "a956be9c27a7316a6e95733a7c1f7f43fd79e261a51abc1fe08527fbbce00ef2",
+   "lp:lex.yobu.call": "c5f19da9c56dfcc651594a8b0870752306a6276b2a9bf39b9b162275270ab211",
+   "lp:lex.morau.receive": "2ccf5a16e28579d8a3ff941c203066f51091d0618b83680cf850530e4e4dedbc",
    "lp:morph.polite-nonpast.ichidan": "d789a4023b74851d530dc98a871c88db26866a5d164c24388c9ad2a4b95ad338",
-   "lp:morph.plain-past.godan-ku": "17016c71c0a0d986e7b55be866849d06fc05e2041eb9cd852541f8dda22d1427",
-   "lp:gram.wa.topic": "e899e23fc13fd4c6c8c1cad4eb47e875dfbacc847b159c84216dd28f5a0a7ea9",
+   "lp:morph.plain-past.godan-ku": "4264a2dcdf4a995ee6718f68b98b7f90904050351b27d8d627516c11d0647528",
+   "lp:gram.wa.topic": "d0bd6f928aa7255a112844d27ae58d23ea0ef062de7b789d69fa9ffe0ac7b66f",
    "lp:gram.ga.subject": "43670788ac82e23e42124049ea0daa3c5cb8cf10e76521da942d602bd2921c37",
    "lp:gram.da.plain-copula": "905df29b9e69b244130765f77314d48eedbc957816e40f568326fca88b910120",
-   "lp:gram.de-wa-nai.copula-negative": "2b49865a960de3f9b21e4fda55423e2d75fe3dbe04d41e6b620b2607c63b5665",
-   "lp:gram.te-iru.progressive": "d0eb86a73dc15992f58ff81b3bc5cc8c04d77676422de0410b40879d97b9a282",
-   "lp:gram.te-mo.even-if": "47f4a3e5467405f458226486fa7ebede33ea3b38aba1709e448d8be7bbe53203",
-   "lp:gram.to.quotative": "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c"
+   "lp:gram.de-wa-nai.copula-negative": "d72ddfebd460d07e3c51f83d8d708b0b1eeca473b68bd95133529ad50fb03a48",
+   "lp:gram.te-iru.progressive": "780bc0611913eecfbd77258ad1ee9abc04650d8a783c0ec6b07d3396a7e1b7eb",
+   "lp:gram.te-mo.even-if": "9eaf9602d8caa8b18971a52a611402c7b22ba01c65de9cbbe89f27eb3b04c8a1",
+   "lp:gram.to.quotative": "64b37dca1e19bdee8827a9afc7da14d735f2f5c39aacf2f54b87ab9a01483da6"
   },
   "authorization_scope": "accept_for_dev_preview_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
   "held_lp_reference_note": "0 held LPs remain in P1 v3 (15/15 accepted). lp:lex.tomodachi.friend and lp:lex.kaeru.go-home were pulled verbatim from p1-pack-v3.json; the 13 previously staged LPs are preserved verbatim from data/staged/p1/content.json (retaining lse_136 id_drift_reconciliation confusable migrations on lp:gram.da.plain-copula and lp:gram.de-wa-nai.copula-negative).",
@@ -415,7 +415,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:disc.sumimasen",
+       "lp": "lp:disc.sumimasen.excuse-me-sorry",
        "source": "starter",
        "use": "evidence",
        "gloss_needed": false
@@ -437,7 +437,7 @@
         5
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       },
@@ -490,7 +490,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -546,7 +546,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:gram.no.noun-link": "unobserved",
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.desu.polite-copula": "unaided_correct"
@@ -574,7 +574,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -617,7 +617,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.desu.polite-copula": "unaided_correct"
        },
@@ -676,7 +676,7 @@
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.desu.polite-copula": "unaided_correct",
-        "lp:disc.sumimasen": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved"
        },
        "note": "Another way to say sorry, a little more personal."
       },
@@ -744,7 +744,7 @@
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.da.plain-copula": "unobserved",
-        "lp:disc.sumimasen": "unobserved",
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved",
         "lp:gram.desu.polite-copula": "unaided_error"
        },
        "note": "Right word, but too casual for station staff."
@@ -770,7 +770,7 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         },
@@ -800,7 +800,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct",
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct",
         "lp:gram.desu.polite-copula": "unaided_correct",
         "lp:lex.tomodachi.friend": "unobserved"
        },
@@ -1338,7 +1338,15 @@
    ],
    "adjudication_notes": [
     "The probe tells a stranger about the speaker's own friend, so 友達 needs no お. The subject goes unsaid because the attendant can see who is meant."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "友達",
+    "canonical_reading": "ともだち",
+    "pos": "noun",
+    "jmdict_ent_seq": 1540170,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.kaeru.go-home",
@@ -2088,7 +2096,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -2110,7 +2118,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -2151,7 +2159,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2184,7 +2192,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wa.topic": "unobserved",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
@@ -2212,7 +2220,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -2243,7 +2251,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
        },
@@ -2295,7 +2303,15 @@
    "adjudication_notes": [
     "The probe sets 帰る against 行く, its nearest rival. Both people are deciding for themselves, so neither verb needs a subject.",
     "行く is not listed as a near miss for the intro. もう行く is a normal way to leave a party."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "帰る",
+    "canonical_reading": "かえる",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1221270,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.iku.go",
@@ -2985,7 +3001,15 @@
    ],
    "adjudication_notes": [
     "Typed いった can also be 言った (said). The prompt settles which one is meant."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "行く",
+    "canonical_reading": "いく",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1578850,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.taberu.eat",
@@ -3793,7 +3817,7 @@
          ],
          "lps": [
           "lp:lex.tomodachi.friend",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -3827,7 +3851,7 @@
        ],
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.taberu.eat": "unaided_correct",
         "lp:morph.plain-past.ichidan": "unaided_correct"
@@ -3877,7 +3901,15 @@
      "why": "Says you'll take it. Go one step further and say you'll eat it."
     }
    ],
-   "adjudication_notes": []
+   "adjudication_notes": [],
+   "vocab_spec": {
+    "canonical_lemma": "食べる",
+    "canonical_reading": "たべる",
+    "pos": "verb_ichidan",
+    "jmdict_ent_seq": 1358280,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.yobu.call",
@@ -4635,7 +4667,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -4663,7 +4695,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -4728,7 +4760,7 @@
           4
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -4761,7 +4793,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.yobu.call": "unaided_correct",
         "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
@@ -4789,7 +4821,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -4809,7 +4841,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:lex.yobu.call": "unaided_correct",
         "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved"
@@ -4870,7 +4902,15 @@
    "adjudication_notes": [
     "Typed よんだ can also be 読んだ (read). The prompt settles which one is meant.",
     "Calling someone by a name (先生と呼ぶ) is a separate sense and isn't covered here."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "呼ぶ",
+    "canonical_reading": "よぶ",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1266440,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.morau.receive",
@@ -5701,7 +5741,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -5749,7 +5789,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.morau.receive": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct"
@@ -5817,7 +5857,15 @@
    ],
    "adjudication_notes": [
     "水をくれました is acceptable when the giver is already the topic. Here no giver has been mentioned."
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "もらう",
+    "canonical_reading": "もらう",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1535910,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:morph.polite-nonpast.ichidan",
@@ -7866,7 +7914,7 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         },
@@ -7914,7 +7962,7 @@
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved",
+        "lp:reg.o-prefix.polite": "unobserved",
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.nomu.drink": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct"
@@ -11023,7 +11071,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -11039,7 +11087,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -11079,7 +11127,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -11098,7 +11146,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.de-wa-nai.copula-negative": "unaided_correct"
        },
        "note": "The spoken form. Right meaning, but too chatty for an essay."
@@ -11142,7 +11190,7 @@
        ],
        "evidence": {
         "lp:gram.de-wa-nai.copula-negative": "unaided_correct",
-        "lp:lex.sensei": "unobserved"
+        "lp:lex.sensei.teacher": "unobserved"
        },
        "note": "教師 names the job and suits an essay well."
       }
@@ -12017,7 +12065,7 @@
            "text": "すみません",
            "reading": "すみません",
            "lps": [
-            "lp:disc.sumimasen"
+            "lp:disc.sumimasen.excuse-me-sorry"
            ]
           },
           {
@@ -13545,7 +13593,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:lex.sensei",
+       "lp": "lp:lex.sensei.teacher",
        "source": "owed_p2",
        "use": "evidence",
        "gloss_needed": true
@@ -13585,7 +13633,7 @@
         2
        ],
        "lps": [
-        "lp:lex.sensei"
+        "lp:lex.sensei.teacher"
        ],
        "form_lps": []
       },
@@ -13666,7 +13714,7 @@
           2
          ],
          "lps": [
-          "lp:lex.sensei"
+          "lp:lex.sensei.teacher"
          ],
          "form_lps": []
         },
@@ -13740,7 +13788,7 @@
         }
        ],
        "evidence": {
-        "lp:lex.sensei": "unaided_correct",
+        "lp:lex.sensei.teacher": "unaided_correct",
         "lp:gram.ni.passive-agent": "unobserved",
         "lp:lex.yobu.call": "unaided_correct",
         "lp:morph.passive.godan": "unobserved",
@@ -15293,7 +15341,7 @@
      },
      "support_lps": [
       {
-       "lp": "lp:disc.konnichiwa",
+       "lp": "lp:disc.konnichiwa.hello-daytime",
        "source": "starter",
        "use": "evidence",
        "gloss_needed": false
@@ -15327,7 +15375,7 @@
         6
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       },
@@ -15395,7 +15443,7 @@
           6
          ],
          "lps": [
-          "lp:disc.konnichiwa"
+          "lp:disc.konnichiwa.hello-daytime"
          ],
          "form_lps": []
         },
@@ -15440,7 +15488,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.konnichiwa": "unaided_correct",
+        "lp:disc.konnichiwa.hello-daytime": "unaided_correct",
         "lp:lex.iu.say": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
         "lp:gram.to.quotative": "unobserved"

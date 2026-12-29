@@ -4,8 +4,8 @@
   "edition_digest": null,
   "fixture_origin": "edition_content",
   "external_scaffolds": [
-    "ext:lp:disc.konnichiwa",
-    "ext:lp:disc.sumimasen",
+    "ext:lp:disc.konnichiwa.hello-daytime",
+    "ext:lp:disc.sumimasen.excuse-me-sorry",
     "ext:lp:exc.iku.plain-past",
     "ext:lp:gram.desu.polite-copula",
     "ext:lp:gram.ni.source-giver",
@@ -28,7 +28,7 @@
     "ext:lp:lex.neru.sleep",
     "ext:lp:lex.nomu.drink",
     "ext:lp:lex.ocha.tea",
-    "ext:lp:lex.sensei",
+    "ext:lp:lex.sensei.teacher",
     "ext:lp:lex.tsumetai.cold-touch",
     "ext:lp:lex.yomu.read",
     "ext:lp:morph.plain-past.godan-nu-bu-mu",
@@ -1582,7 +1582,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
@@ -1791,7 +1791,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:lex.neru.sleep",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.plain-past.godan-nu-bu-mu"
       ],
       "scaffolds_target": false
@@ -1860,7 +1860,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:disc.konnichiwa",
+        "ext:lp:disc.konnichiwa.hello-daytime",
         "ext:lp:lex.iu.say",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
@@ -2051,7 +2051,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.plain-past.godan-u-tsu-ru"
       ],
       "scaffolds_target": false
@@ -2249,7 +2249,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:disc.sumimasen",
+        "ext:lp:disc.sumimasen.excuse-me-sorry",
         "ext:lp:gram.desu.polite-copula"
       ],
       "scaffolds_target": false
@@ -2282,7 +2282,7 @@
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wo.direct-object",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:morph.plain-past.godan-nu-bu-mu"
       ],
       "scaffolds_target": false

@@ -26,34 +26,76 @@
     "sensitivity_grid_complete": false,
     "source_data_cards": [
       {
+        "card_id": "aozora-bunko",
+        "data_card_ref": "docs/data-cards/aozora-bunko.md",
+        "data_card_sha256": "f60a5061210a88cdc5639ee7d7185ff9b95846648a1b0dce6b47ce10e3bf6584",
+        "license": "Aozora-Bunko-JP-PD-Catalog",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "aozora-catalog-2026-08-21",
+        "source_sha256": "a615fa6ddb6ef3e0ad598337f5d08f1570c3d2aa51cc5d43a62998ca904905be",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (catalog metadata only; 0 raw literary texts in Git)."
+      },
+      {
         "card_id": "edrdg-jmdict",
         "data_card_ref": "docs/data-cards/jmdict-edrdg.md",
         "data_card_sha256": "51f0cd076239730fbce36edb25bf35f22a0bc4d943763112e4ef85d2d9a14e3e",
         "license": "CC-BY-SA-4.0",
-        "distribution_mode": "offline_reference_only",
+        "distribution_mode": "personal_use_cataloged",
         "mit_repo_redistributable": false,
-        "clearance_status": "pending_principal_sign_off",
-        "rights_notes": "EDRDG CC-BY-SA-4.0 sense inventory (JMdict_e); cataloged in LICENSING_CONSIDERATIONS.md for personal-use local cache fetch only, never bundled in Git."
+        "clearance_status": "cleared",
+        "snapshot_version": "JMdict_e-2026-12-27",
+        "source_sha256": "592cfdfdd073630e2d01905291ae6f0ae53289c0946259418bb4229c5b7f8ec3",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (JMdict_e.gz local cache only; 0 raw XML in Git)."
       },
       {
         "card_id": "ninjal-bccwj",
         "data_card_ref": "docs/data-cards/bccwj.md",
         "data_card_sha256": "15dcac4d0fcaf39d79f3d1f1809b168f790bf4166d8332e3c32e43d052b8ab6c",
-        "license": "Proprietary-NINJAL-Research-Education",
-        "distribution_mode": "offline_reference_only",
+        "license": "CC-BY-NC-ND-3.0-NINJAL-Research-Education",
+        "distribution_mode": "personal_use_cataloged",
         "mit_repo_redistributable": false,
-        "clearance_status": "pending_principal_sign_off",
-        "rights_notes": "NINJAL BCCWJ public written frequency lists; cataloged in LICENSING_CONSIDERATIONS.md for personal-use local cache fetch only, never bundled in Git."
+        "clearance_status": "cleared",
+        "snapshot_version": "bccwj-ver1_0-suw-luw-goihyo-manual",
+        "source_sha256": "4e082faa51bedb77b69003358b55278c6736fd32124fc38a93b1b125c64834ba",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (4 pinned BCCWJ files: SUW/LUW/goihyo/manual; 0 raw files in Git)."
       },
       {
         "card_id": "ninjal-cejc",
         "data_card_ref": "docs/data-cards/cejc.md",
         "data_card_sha256": "3ef63460690937640963aa7552cf1a82965a2e354cd606426791582fd3d00b46",
-        "license": "Proprietary-NINJAL-Research-Education",
-        "distribution_mode": "offline_reference_only",
+        "license": "CC-BY-NC-ND-3.0-NINJAL-Research-Education",
+        "distribution_mode": "personal_use_cataloged",
         "mit_repo_redistributable": false,
-        "clearance_status": "pending_principal_sign_off",
-        "rights_notes": "NINJAL CEJC public spoken frequency tables; cataloged in LICENSING_CONSIDERATIONS.md for personal-use local cache fetch only, never bundled in Git."
+        "clearance_status": "cleared",
+        "snapshot_version": "cejc-wc-ver202209-lemma-counts-manual",
+        "source_sha256": "8b016bfad7a4415bc8d9632f1bdb23e27c52b5f659166c70076b51518fd59baa",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (3 pinned CEJC files: suw_lemma/suw_counts/manual; 0 raw files in Git)."
+      },
+      {
+        "card_id": "ninjal-unidic",
+        "data_card_ref": "docs/data-cards/unidic.md",
+        "data_card_sha256": "5c24d6bd79cf94761a50ffe0d0db7a74c60414e1b02c96607137b8e9bfbc946d",
+        "license": "BSD-3-Clause",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "unidic-mecab-2.1.2-src",
+        "source_sha256": "6cce98269214ce7de6159f61a25ffc5b436375c098cc86d6aa98c0605cbf90d4",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (BSD-3-Clause elected; 0 raw files in Git)."
+      },
+      {
+        "card_id": "worksapp-sudachidict",
+        "data_card_ref": "docs/data-cards/sudachidict.md",
+        "data_card_sha256": "b9824932b4b2896c8db9b36ca023f432bc4d0a52cb233f483d4d91aedce05c0f",
+        "license": "Apache-2.0",
+        "distribution_mode": "personal_use_cataloged",
+        "mit_repo_redistributable": false,
+        "clearance_status": "cleared",
+        "snapshot_version": "sudachidict-v20261015-small-core",
+        "source_sha256": "981b78cdc532ce058b34c76cd9acd3c9a6c771cc0ce528d7de92424b21172125",
+        "rights_notes": "D21 / board #1030 cleared under D12 PersonalUseCataloged (4 pinned files: small/core/LICENSE-2.0.txt/LEGAL; 0 raw files in Git)."
       }
     ]
   },
@@ -70,20 +112,20 @@
     "source_inventory_sha256": "37026264ce190a3f3ad54cc9dfec63d62fff63cf53269cc6cfcb0175a4d794a7",
     "blueprint_sha256": "93c605a927c54da31e706c3bc592820fc5444fb67073738190c8d1a035df893b",
     "rubric_points": 0,
-    "vocab_domain_total": 3353,
+    "vocab_domain_total": 3354,
     "vocab_authored": 265,
-    "vocab_owed_canonical": 2467,
+    "vocab_owed_canonical": 2468,
     "vocab_owed_alt_confusable_only": 600,
     "vocab_owed_retired_crosswalk_only": 21,
-    "vocab_lex_count": 3342,
+    "vocab_lex_count": 3343,
     "vocab_colloc_count": 10,
     "vocab_orth_count": 1,
-    "excluded_discourse_row2_total": 122,
+    "excluded_discourse_row2_total": 123,
     "excluded_discourse_authored": 49,
-    "excluded_discourse_owed": 73,
+    "excluded_discourse_owed": 74,
     "repo_staged_vocab_count": 265,
     "repo_staged_discourse_count": 49,
-    "note": "Empty unratified Row 3 staging manifest across all 39 committed staged packs (265 vocab, 49 excluded discourse); obligations stay empty pending ID reconciliation, frequency ingestion, and principal sign-off on Gates R3-1..R3-4."
+    "note": "Empty unratified Row 3 staging manifest across 39 reconciled packs (265 vocab, 50 excluded discourse, neko-iwa moved to expansion_register); obligations stay empty pending D23 ratification."
   },
   "obligations": [],
   "expansion_register": {
@@ -94,6 +136,12 @@
       "regional_dialects",
       "transient_neologisms"
     ],
-    "items": []
+    "items": [
+      {
+        "lp_id": "lp:lex.place-name.neko-iwa",
+        "category": "proper_names",
+        "reason_tag": "proper_name_neko_iwa_not_lexeme_sense"
+      }
+    ]
   }
 }

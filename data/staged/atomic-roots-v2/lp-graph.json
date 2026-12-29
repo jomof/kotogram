@@ -5,9 +5,9 @@
   "fixture_origin": "edition_content",
   "external_scaffolds": [],
   "nodes": {
-    "lp:disc.arigatou-gozaimasu": {
-      "id": "lp:disc.arigatou-gozaimasu",
-      "slug": "disc.arigatou-gozaimasu",
+    "lp:disc.arigatou-gozaimasu.polite-thanks": {
+      "id": "lp:disc.arigatou-gozaimasu.polite-thanks",
+      "slug": "disc.arigatou-gozaimasu.polite-thanks",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -22,7 +22,7 @@
         "target_choice_tag": "disc.arigatou-gozaimasu",
         "default_or_distractor_tags": [
           "lp:disc.arigatou-gozaimashita",
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
         ],
         "falsifiable_criterion": "Polite thanks, as opposed to casual ありがとう and to past-tense thanks for a finished favour."
       },
@@ -38,7 +38,7 @@
           "disambiguation_axis": "discourse_contrast"
         },
         {
-          "target": "lp:disc.sumimasen",
+          "target": "lp:disc.sumimasen.excuse-me-sorry",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -88,7 +88,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.arigatou-gozaimasu",
-        "content_ref": "data/staged/starter/content.json#lp:disc.arigatou-gozaimasu#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.arigatou-gozaimasu.polite-thanks#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.arigatou-gozaimasu/intro"
@@ -101,9 +101,9 @@
         "review_ticket": "review-starter-patch:lse_50"
       }
     },
-    "lp:disc.konnichiwa": {
-      "id": "lp:disc.konnichiwa",
-      "slug": "disc.konnichiwa",
+    "lp:disc.konnichiwa.hello-daytime": {
+      "id": "lp:disc.konnichiwa.hello-daytime",
+      "slug": "disc.konnichiwa.hello-daytime",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -184,7 +184,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.konnichiwa",
-        "content_ref": "data/staged/starter/content.json#lp:disc.konnichiwa#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.konnichiwa.hello-daytime#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.konnichiwa/intro"
@@ -197,9 +197,9 @@
         "review_ticket": "review-starter-patch:lse_50"
       }
     },
-    "lp:disc.sumimasen": {
-      "id": "lp:disc.sumimasen",
-      "slug": "disc.sumimasen",
+    "lp:disc.sumimasen.excuse-me-sorry": {
+      "id": "lp:disc.sumimasen.excuse-me-sorry",
+      "slug": "disc.sumimasen.excuse-me-sorry",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -215,7 +215,7 @@
         "default_or_distractor_tags": [
           "lp:disc.gomen-nasai",
           "lp:disc.moushiwake-arimasen",
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
         ],
         "falsifiable_criterion": "Light apology or attention-getter, as opposed to thanks or a heavy apology."
       },
@@ -238,7 +238,7 @@
           "disambiguation_axis": "discourse_contrast"
         },
         {
-          "target": "lp:disc.arigatou-gozaimasu",
+          "target": "lp:disc.arigatou-gozaimasu.polite-thanks",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -288,7 +288,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.sumimasen",
-        "content_ref": "data/staged/starter/content.json#lp:disc.sumimasen#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.sumimasen.excuse-me-sorry#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.sumimasen/intro"
@@ -1324,7 +1324,7 @@
   "prompts": {
     "st:disc.arigatou-gozaimasu/probe_atomic": {
       "id": "st:disc.arigatou-gozaimasu/probe_atomic",
-      "target_lp": "lp:disc.arigatou-gozaimasu",
+      "target_lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
@@ -1335,7 +1335,7 @@
     },
     "st:disc.konnichiwa/probe_atomic": {
       "id": "st:disc.konnichiwa/probe_atomic",
-      "target_lp": "lp:disc.konnichiwa",
+      "target_lp": "lp:disc.konnichiwa.hello-daytime",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
@@ -1346,7 +1346,7 @@
     },
     "st:disc.sumimasen/probe_atomic": {
       "id": "st:disc.sumimasen/probe_atomic",
-      "target_lp": "lp:disc.sumimasen",
+      "target_lp": "lp:disc.sumimasen.excuse-me-sorry",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,

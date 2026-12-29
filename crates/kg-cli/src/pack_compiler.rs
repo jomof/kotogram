@@ -337,6 +337,23 @@ struct OverlapDecl {
     sentences_here: Vec<String>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct StagedVocabSpec {
+    canonical_lemma: String,
+    canonical_reading: String,
+    pos: String,
+    #[serde(default)]
+    jmdict_ent_seq: Option<u64>,
+    #[serde(default)]
+    jmdict_sense_index: Option<u32>,
+    #[serde(default = "default_true")]
+    standalone_eligible: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 struct StagedLp {
     id: String,
@@ -360,6 +377,10 @@ struct StagedLp {
     intro_spec: Option<StagedIntroSpec>,
     #[serde(default)]
     production_contrast: Option<StagedProductionContrast>,
+    #[serde(default)]
+    vocab_spec: Option<StagedVocabSpec>,
+    #[serde(default)]
+    vocab_cue: Option<String>,
     #[serde(default)]
     confusables: Vec<StagedConfusable>,
     #[serde(default)]
@@ -608,6 +629,8 @@ struct MergedLpRecord {
     is_holdout: bool,
     explanation: String,
     production_contrast_summary: String,
+    vocab_spec: Option<StagedVocabSpec>,
+    vocab_cue: Option<String>,
     confusables: Vec<(String, String)>,
     prereqs_list: Vec<StagedPrereqs>,
     sent_entries: Vec<SentenceEntry>,
@@ -814,6 +837,29 @@ pub fn compile_staged_dir(
                 .is_tail
                 .unwrap_or_else(|| lp.band.as_deref() == Some("N1"));
             let pc_summary = get_pc_summary_raw(&lp).to_owned();
+            if let Some(ref vs) = lp.vocab_spec {
+                if vs.canonical_lemma.trim().is_empty()
+                    || vs.canonical_reading.trim().is_empty()
+                    || vs.pos.trim().is_empty()
+                    || vs.jmdict_ent_seq == Some(0)
+                {
+                    bail!(
+                        "staged pack {:?} LP {lid} has invalid vocab_spec metadata",
+                        pack.name
+                    );
+                }
+                let _ = vs.jmdict_sense_index;
+            }
+            if let Some(ref cue) = lp.vocab_cue {
+                if cue.is_empty() || cue != cue.trim() {
+                    bail!(
+                        "staged pack {:?} LP {lid} has empty or untrimmed vocab_cue",
+                        pack.name
+                    );
+                }
+            }
+            let vocab_spec = lp.vocab_spec.clone();
+            let vocab_cue = lp.vocab_cue.clone();
             let confusables = extract_staged_confusables(&lp.confusables);
             let nms_map = extract_near_misses_for_lp(&lp);
             let sent_entries: Vec<SentenceEntry> = lp
@@ -846,6 +892,12 @@ pub fn compile_staged_dir(
                 {
                     rec.production_contrast_summary = pc_summary;
                 }
+                if rec.vocab_spec.is_none() {
+                    rec.vocab_spec = vocab_spec;
+                }
+                if rec.vocab_cue.is_none() {
+                    rec.vocab_cue = vocab_cue;
+                }
                 for conf in confusables {
                     if !rec.confusables.iter().any(|(sid, _)| sid == &conf.0) {
                         rec.confusables.push(conf);
@@ -872,6 +924,8 @@ pub fn compile_staged_dir(
                         is_holdout,
                         explanation,
                         production_contrast_summary: pc_summary,
+                        vocab_spec,
+                        vocab_cue,
                         confusables,
                         prereqs_list: vec![prereqs],
                         sent_entries,
@@ -924,7 +978,9 @@ pub fn compile_staged_dir(
 
     for rec in &ordered {
         let lid = &rec.id;
-        if rec.vocab_kind.is_some() && !rec.production_contrast_summary.trim().is_empty() {
+        if rec.vocab_kind.is_some()
+            && (!rec.production_contrast_summary.trim().is_empty() || rec.vocab_cue.is_some())
+        {
             vocab_prose_hashes.insert(lid.clone(), VocabProseSources::from_record(rec));
         }
         let primary_explanation = &rec.explanation;
@@ -4782,6 +4838,7 @@ struct VocabProseSources {
     raw_pc_sha256: String,
     concise_pc_sha256: Option<String>,
     intro_lit_sha256: Option<String>,
+    vocab_cue_sha256: Option<String>,
 }
 
 impl VocabProseSources {
@@ -4791,6 +4848,7 @@ impl VocabProseSources {
             concise_pc_sha256: extract_contrast_head_raw(&rec.production_contrast_summary)
                 .map(|s| sha256_hex(s.as_bytes())),
             intro_lit_sha256: single_slot_intro_gloss(rec).map(|s| sha256_hex(s.as_bytes())),
+            vocab_cue_sha256: rec.vocab_cue.as_deref().map(|s| sha256_hex(s.as_bytes())),
         }
     }
 
@@ -4798,7 +4856,8 @@ impl VocabProseSources {
         let prompt_hash = sha256_hex(prompt_token.as_bytes());
         let prompt_ok = prompt_hash == self.raw_pc_sha256
             || self.concise_pc_sha256.as_deref() == Some(prompt_hash.as_str())
-            || self.intro_lit_sha256.as_deref() == Some(prompt_hash.as_str());
+            || self.intro_lit_sha256.as_deref() == Some(prompt_hash.as_str())
+            || self.vocab_cue_sha256.as_deref() == Some(prompt_hash.as_str());
         let hints_ok = hint_cues
             .iter()
             .all(|cue| sha256_hex(cue.as_bytes()) == self.raw_pc_sha256);
@@ -4844,6 +4903,7 @@ fn extract_contrast_head_raw(raw_pc: &str) -> Option<String> {
         .map_or(raw_pc, |(first, _)| first)
         .trim_end();
     for sep in [
+        ": ",
         ", as opposed to ",
         " as opposed to ",
         ", with no particle needed",
@@ -4858,6 +4918,7 @@ fn extract_contrast_head_raw(raw_pc: &str) -> Option<String> {
 
 fn is_explanatory_contrast_summary(pc: &str) -> bool {
     pc.contains(". ")
+        || pc.contains(": ")
         || pc.contains(", as opposed to ")
         || pc.contains(" as opposed to ")
         || pc.contains(", even when ")
@@ -4892,8 +4953,19 @@ fn select_vocab_prompt_and_hints(
     rec_slug: Option<&str>,
 ) -> Option<(String, Vec<String>)> {
     let raw_pc = rec.production_contrast_summary.trim();
-    if !passes_vocab_text_guards(raw_pc, rec_slug, rec) {
-        return None;
+    if let Some(cue) = rec.vocab_cue.as_deref() {
+        if !passes_vocab_text_guards(cue, rec_slug, rec) {
+            return None;
+        }
+        let hint_cues = if !raw_pc.is_empty()
+            && passes_vocab_text_guards(raw_pc, rec_slug, rec)
+            && cue != raw_pc.trim_end_matches('.')
+        {
+            vec![raw_pc.to_owned()]
+        } else {
+            Vec::new()
+        };
+        return Some((cue.to_owned(), hint_cues));
     }
 
     let sense_slug = rec.id.split('.').nth(2).unwrap_or("");
@@ -4911,7 +4983,13 @@ fn select_vocab_prompt_and_hints(
         raw_pc.to_owned()
     };
 
-    let hint_cues = if concise_gloss != raw_pc.trim_end_matches('.') {
+    if !passes_vocab_text_guards(&concise_gloss, rec_slug, rec) {
+        return None;
+    }
+
+    let hint_cues = if concise_gloss != raw_pc.trim_end_matches('.')
+        && passes_vocab_text_guards(raw_pc, rec_slug, rec)
+    {
         vec![raw_pc.to_owned()]
     } else {
         Vec::new()
@@ -4934,6 +5012,10 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
                 .domain
                 .as_deref()
                 .is_some_and(|dom| dom.trim() != "vocab")
+            || rec
+                .vocab_spec
+                .as_ref()
+                .is_some_and(|vs| !vs.standalone_eligible)
         {
             continue;
         }
@@ -4981,8 +5063,22 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             }
         }
 
-        let Some((_, _, _, canonical_display, canonical_reading)) = best_canonical else {
-            continue;
+        let (canonical_display, canonical_reading) = if let Some(vs) = rec.vocab_spec.as_ref() {
+            let lemma = vs.canonical_lemma.trim();
+            let reading = vs.canonical_reading.trim();
+            if lemma.is_empty() || reading.is_empty() {
+                continue;
+            }
+            surfaces.insert(lemma.to_owned());
+            surfaces.insert(reading.to_owned());
+            readings.insert(reading.to_owned());
+            has_slug_reading = true;
+            (lemma.to_owned(), Some(reading.to_owned()))
+        } else {
+            let Some((_, _, _, disp, read)) = best_canonical else {
+                continue;
+            };
+            (disp, read)
         };
         let accepted_surfaces: Vec<String> = surfaces.into_iter().collect();
         let accepted_readings: Vec<String> = readings.into_iter().collect();

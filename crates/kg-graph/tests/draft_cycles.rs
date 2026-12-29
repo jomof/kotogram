@@ -36,9 +36,9 @@ const BATCH0_PLANNED_OVERLAPS: &[(&str, &str)] = &[
 /// D10 Option 1; `lp:lex.sensei` remains held). Canonical node definitions match
 /// the listed base support pack verbatim; `probe_atomic` prompts are pooled.
 const ATOMIC_ROOTS_V2_PLANNED_OVERLAPS: &[(&str, &str)] = &[
-    ("lp:disc.arigatou-gozaimasu", "starter"),
-    ("lp:disc.konnichiwa", "starter"),
-    ("lp:disc.sumimasen", "starter"),
+    ("lp:disc.arigatou-gozaimasu.polite-thanks", "starter"),
+    ("lp:disc.konnichiwa.hello-daytime", "starter"),
+    ("lp:disc.sumimasen.excuse-me-sorry", "starter"),
     ("lp:lex.mizu.water", "starter"),
     ("lp:lex.nomu.drink", "starter"),
     ("lp:lex.ame.rain", "p2a"),

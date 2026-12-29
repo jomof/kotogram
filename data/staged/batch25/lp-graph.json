@@ -257,7 +257,6 @@
     "ext:lp:lex.owaru.end",
     "ext:lp:lex.oyu.hot-water",
     "ext:lp:lex.piano.piano",
-    "ext:lp:lex.place-name.neko-iwa",
     "ext:lp:lex.raamen.ramen",
     "ext:lp:lex.raigetsu.next-month",
     "ext:lp:lex.raishuu.next-week",
@@ -268,7 +267,7 @@
     "ext:lp:lex.saki-ni.first-in-time",
     "ext:lp:lex.sara.plate",
     "ext:lp:lex.seikatsu.daily-life",
-    "ext:lp:lex.sensei",
+    "ext:lp:lex.sensei.teacher",
     "ext:lp:lex.shachou.president",
     "ext:lp:lex.shashin.photo",
     "ext:lp:lex.shazai.apology-formal",
@@ -336,7 +335,6 @@
     "ext:lp:lex.zutto.all-along",
     "ext:lp:morph.chain.desiderative-tai",
     "ext:lp:morph.contraction.i-nuki-teru",
-    "ext:lp:morph.copula.de-aru.formal-written",
     "ext:lp:morph.dict.godan",
     "ext:lp:morph.dict.ichidan",
     "ext:lp:morph.i-adj.kunai-negative",
@@ -361,12 +359,13 @@
     "ext:lp:morph.polite-nonpast.ichidan",
     "ext:lp:morph.polite-past.mashita",
     "ext:lp:morph.potential.godan",
-    "ext:lp:morph.renyou.stem.godan",
-    "ext:lp:morph.renyou.stem.ichidan",
+    "ext:lp:morph.renyou-stem.godan",
+    "ext:lp:morph.renyou-stem.ichidan",
     "ext:lp:morph.te-form.godan-ku",
     "ext:lp:morph.te-form.godan-u-tsu-ru",
     "ext:lp:morph.te-form.ichidan",
-    "ext:lp:morph.volitional.ichidan"
+    "ext:lp:morph.volitional.ichidan",
+    "ext:lp:reg.copula-de-aru.formal-written"
   ],
   "nodes": {
     "lp:disc.desukara.so-polite": {
@@ -863,6 +862,137 @@
         "data_card_ref": "data/dispositions/batch25.json",
         "license_tag": "original_opus_draft_unratified"
       }
+    },
+    "lp:gram.kagiri-de.as-of-the-last": {
+      "id": "lp:gram.kagiri-de.as-of-the-last",
+      "slug": "gram.kagiri-de.as-of-the-last",
+      "edition": "unratified",
+      "domain": "grammar",
+      "kind": "grammar",
+      "band": "n1",
+      "is_tail": true,
+      "allow_as_temp_scaffold": false,
+      "fixture_origin": "edition_content",
+      "morphology_refs": [],
+      "production_contrast": {
+        "contrast_axis": "semantic",
+        "target_choice_tag": "time_noun_plus_kagiri_de_for_the_last_day_or_period_of_something",
+        "default_or_distractor_tags": [
+          "made_for_an_ordinary_end_point",
+          "wo_motte_for_a_ceremonial_end",
+          "kagiri_dewa_for_what_you_know"
+        ],
+        "falsifiable_criterion": "no_stands_between_the_noun_and_kagiri_or_de_is_missing_or_made_is_added"
+      },
+      "prereqs": [
+        {
+          "bundle_id": "b0",
+          "required": [
+            "lp:gram.made.limit"
+          ],
+          "rationale_tag": "batch25_any_of_0"
+        }
+      ],
+      "confusables": [
+        {
+          "target": "lp:gram.wo-motte.as-of",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "the_last_period_versus_the_moment_it_ends"
+        },
+        {
+          "target": "lp:gram.kagiri.limited-to",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "it_stops_after_that_versus_only_that_much"
+        },
+        {
+          "target": "lp:gram.kagiri.as-far-as",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "an_end_point_versus_what_you_know"
+        },
+        {
+          "target": "lp:gram.kagiri-da.utmost-feeling",
+          "relation": "homophone",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "an_end_point_versus_a_feeling"
+        },
+        {
+          "target": "lp:gram.made.limit",
+          "relation": "near_synonym",
+          "direction": "unidirectional",
+          "interference_weight": 0.5,
+          "disambiguation_axis": "for_good_versus_an_ordinary_end_point"
+        }
+      ],
+      "register_profile": {
+        "addressee_politeness": "unmarked",
+        "formality_medium": "unmarked",
+        "referent_honorification": "none",
+        "speaker_stance": "neutral",
+        "domain_setting": "workplace",
+        "region": "unmarked",
+        "register_gating": "required_min_politeness",
+        "nonstandard_colloquial": false,
+        "sociolinguistic_tags": []
+      },
+      "utility": {
+        "point": 0.5,
+        "lower": 0.0,
+        "upper": 1.0,
+        "confidence": 0.1,
+        "blend_tag": "unscored_staged_placeholder",
+        "provenance": []
+      },
+      "evidence_rules": {
+        "required_spans": [
+          {
+            "role": "LAST",
+            "span_kind": "wrapper_clause",
+            "host_required": true
+          }
+        ],
+        "discontinuous_groups": [],
+        "lone_fragment_guard": true,
+        "register_branch_lock": true,
+        "accepts_unseen_alt_abstain": true,
+        "allowed_evidence_outcomes": [
+          "unaided_correct",
+          "unaided_error",
+          "assisted_or_hint",
+          "exposed_only",
+          "unobserved",
+          "abstain_unseen_alt"
+        ]
+      },
+      "intro_spec": {
+        "status": "draft",
+        "intro_id": "intro:gram.kagiri-de.as-of-the-last",
+        "author_model_family": "claude_opus",
+        "author_id": "curator-b25",
+        "distinct_intro_prompt_id": "st:b25.gram.kagiri-de.as-of-the-last/intro",
+        "content_ref": "data/staged/batch25/content.json#lp:gram.kagiri-de.as-of-the-last#intro"
+      },
+      "lineage": {
+        "origin": "derived_legacy",
+        "parents": [],
+        "status": "active",
+        "superseded_by": [],
+        "review_ticket": "review-b25:lse_329"
+      },
+      "source_provenance": {
+        "legacy_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
+        "disposition": "imported",
+        "data_card_ref": "data/dispositions/batch25.json",
+        "license_tag": "original_opus_draft_unratified"
+      },
+      "co_practice": [],
+      "soft_sequence": []
     },
     "lp:gram.nai-wa-nai.no-exceptions": {
       "id": "lp:gram.nai-wa-nai.no-exceptions",
@@ -3518,137 +3648,6 @@
         "data_card_ref": "data/dispositions/batch25.json",
         "license_tag": "original_opus_draft_unratified"
       }
-    },
-    "lp:gram.kagiri-de.as-of-the-last": {
-      "id": "lp:gram.kagiri-de.as-of-the-last",
-      "slug": "gram.kagiri-de.as-of-the-last",
-      "edition": "unratified",
-      "domain": "grammar",
-      "kind": "grammar",
-      "band": "n1",
-      "is_tail": true,
-      "allow_as_temp_scaffold": false,
-      "fixture_origin": "edition_content",
-      "morphology_refs": [],
-      "production_contrast": {
-        "contrast_axis": "semantic",
-        "target_choice_tag": "time_noun_plus_kagiri_de_for_the_last_day_or_period_of_something",
-        "default_or_distractor_tags": [
-          "made_for_an_ordinary_end_point",
-          "wo_motte_for_a_ceremonial_end",
-          "kagiri_dewa_for_what_you_know"
-        ],
-        "falsifiable_criterion": "no_stands_between_the_noun_and_kagiri_or_de_is_missing_or_made_is_added"
-      },
-      "prereqs": [
-        {
-          "bundle_id": "b0",
-          "required": [
-            "lp:gram.made.limit"
-          ],
-          "rationale_tag": "batch25_any_of_0"
-        }
-      ],
-      "confusables": [
-        {
-          "target": "lp:gram.wo-motte.as-of",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "the_last_period_versus_the_moment_it_ends"
-        },
-        {
-          "target": "lp:gram.kagiri.limited-to",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "it_stops_after_that_versus_only_that_much"
-        },
-        {
-          "target": "lp:gram.kagiri.as-far-as",
-          "relation": "homophone",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "an_end_point_versus_what_you_know"
-        },
-        {
-          "target": "lp:gram.kagiri-da.utmost-feeling",
-          "relation": "homophone",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "an_end_point_versus_a_feeling"
-        },
-        {
-          "target": "lp:gram.made.limit",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "for_good_versus_an_ordinary_end_point"
-        }
-      ],
-      "register_profile": {
-        "addressee_politeness": "unmarked",
-        "formality_medium": "unmarked",
-        "referent_honorification": "none",
-        "speaker_stance": "neutral",
-        "domain_setting": "workplace",
-        "region": "unmarked",
-        "register_gating": "required_min_politeness",
-        "nonstandard_colloquial": false,
-        "sociolinguistic_tags": []
-      },
-      "utility": {
-        "point": 0.5,
-        "lower": 0.0,
-        "upper": 1.0,
-        "confidence": 0.1,
-        "blend_tag": "unscored_staged_placeholder",
-        "provenance": []
-      },
-      "evidence_rules": {
-        "required_spans": [
-          {
-            "role": "LAST",
-            "span_kind": "wrapper_clause",
-            "host_required": true
-          }
-        ],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": true,
-        "accepts_unseen_alt_abstain": true,
-        "allowed_evidence_outcomes": [
-          "unaided_correct",
-          "unaided_error",
-          "assisted_or_hint",
-          "exposed_only",
-          "unobserved",
-          "abstain_unseen_alt"
-        ]
-      },
-      "intro_spec": {
-        "status": "draft",
-        "intro_id": "intro:gram.kagiri-de.as-of-the-last",
-        "author_model_family": "claude_opus",
-        "author_id": "curator-b25",
-        "distinct_intro_prompt_id": "st:b25.gram.kagiri-de.as-of-the-last/intro",
-        "content_ref": "data/staged/batch25/content.json#lp:gram.kagiri-de.as-of-the-last#intro"
-      },
-      "lineage": {
-        "origin": "derived_legacy",
-        "parents": [],
-        "status": "active",
-        "superseded_by": [],
-        "review_ticket": "review-b25:lse_329"
-      },
-      "source_provenance": {
-        "legacy_sha256": "9699e59f29604f8ad7b659c07764857f0892e7dde40ac44fce2438b1d6dca505",
-        "disposition": "imported",
-        "data_card_ref": "data/dispositions/batch25.json",
-        "license_tag": "original_opus_draft_unratified"
-      },
-      "co_practice": [],
-      "soft_sequence": []
     }
   },
   "prompts": {
@@ -3670,7 +3669,7 @@
         "ext:lp:lex.kaigi.meeting",
         "ext:lp:lex.kyou.today",
         "ext:lp:morph.polite-neg.masen",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -3693,7 +3692,7 @@
         "ext:lp:lex.nigate.not-good-with",
         "ext:lp:lex.watashi.i",
         "ext:lp:morph.chain.desiderative-tai",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -3715,8 +3714,8 @@
         "ext:lp:lex.tomaru.come-to-stop",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.godan",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.godan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.godan-u-tsu-ru"
       ],
       "scaffolds_target": false
@@ -3738,7 +3737,7 @@
         "ext:lp:lex.michi.road",
         "ext:lp:lex.yukkuri.slowly",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.godan-ku",
         "ext:lp:morph.te-form.godan-u-tsu-ru"
       ],
@@ -3842,7 +3841,7 @@
         "ext:lp:lex.onaji.same",
         "ext:lp:lex.ookii.big",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -3883,7 +3882,7 @@
         "ext:lp:lex.onaji.same",
         "ext:lp:lex.watashi-tachi.we",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -3967,7 +3966,7 @@
         "ext:lp:lex.dekiru.can-do",
         "ext:lp:lex.henkin.refund",
         "ext:lp:morph.polite-neg.masen",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -3985,8 +3984,8 @@
         "ext:lp:lex.itsuka.someday",
         "ext:lp:lex.makeru.lose",
         "ext:lp:lex.ouja.champion",
-        "ext:lp:morph.copula.de-aru.formal-written",
-        "ext:lp:morph.dict.ichidan"
+        "ext:lp:morph.dict.ichidan",
+        "ext:lp:reg.copula-de-aru.formal-written"
       ],
       "scaffolds_target": false
     },
@@ -4009,7 +4008,7 @@
         "ext:lp:lex.sofu.my-grandfather",
         "ext:lp:morph.plain-neg.godan-r",
         "ext:lp:morph.polite-neg.masen",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -4123,7 +4122,7 @@
         "ext:lp:lex.kouji.construction-work",
         "ext:lp:lex.number-nichi.days",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4236,7 +4235,7 @@
         "ext:lp:lex.wasureru.forget",
         "ext:lp:morph.plain-past.godan-ku",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan",
+        "ext:lp:morph.renyou-stem.godan",
         "ext:lp:morph.te-form.ichidan"
       ],
       "scaffolds_target": false
@@ -4357,7 +4356,7 @@
         "ext:lp:lex.omoi.heavy",
         "ext:lp:lex.sono.that",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -4392,7 +4391,7 @@
         "ext:lp:gram.desu.polite-copula",
         "ext:lp:gram.ga.subject",
         "ext:lp:lex.atarashii.new",
-        "ext:lp:lex.sensei",
+        "ext:lp:lex.sensei.teacher",
         "ext:lp:lex.shinsetsu.kind-helpful",
         "ext:lp:morph.na-adj.predicative"
       ],
@@ -4570,7 +4569,7 @@
         "ext:lp:lex.okyakusan.customer",
         "ext:lp:morph.plain-past.godan-u-tsu-ru",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -4647,7 +4646,7 @@
         "ext:lp:lex.number-ji.clock-time",
         "ext:lp:lex.uketsuke.reception",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4666,7 +4665,7 @@
         "ext:lp:lex.kaigi.meeting",
         "ext:lp:lex.raishuu.next-week",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4706,7 +4705,7 @@
         "ext:lp:lex.michi.road",
         "ext:lp:morph.na-adj.predicative",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4744,7 +4743,7 @@
         "ext:lp:lex.sukoshi.a-little",
         "ext:lp:lex.suupu.soup",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4782,7 +4781,7 @@
         "ext:lp:lex.onaji.same",
         "ext:lp:lex.otouto.my-little-brother",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -4861,7 +4860,7 @@
         "ext:lp:lex.atarashii.new",
         "ext:lp:lex.jouzu.skilled",
         "ext:lp:lex.piano.piano",
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
@@ -4979,7 +4978,6 @@
         "ext:lp:lex.kono.this",
         "ext:lp:lex.neko.cat",
         "ext:lp:lex.niru.resemble",
-        "ext:lp:lex.place-name.neko-iwa",
         "ext:lp:lex.yobu.call",
         "ext:lp:morph.dict.ichidan",
         "ext:lp:morph.passive.godan",
@@ -5193,7 +5191,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.omiyage.souvenir",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5214,7 +5212,7 @@
         "ext:lp:lex.toori.street",
         "ext:lp:morph.na-adj.attributive",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },
@@ -5425,7 +5423,7 @@
         "ext:lp:lex.tairyoku.stamina",
         "ext:lp:morph.passive.ichidan",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5465,7 +5463,7 @@
         "ext:lp:lex.kyouryoku.cooperation",
         "ext:lp:lex.machi.town",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.ichidan"
       ],
       "scaffolds_target": false
@@ -5506,7 +5504,7 @@
         "ext:lp:lex.honmono.real-thing",
         "ext:lp:lex.sofu.my-grandfather",
         "ext:lp:morph.plain-past.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5527,7 +5525,7 @@
         "ext:lp:lex.watashi.i",
         "ext:lp:morph.na-adj.attributive",
         "ext:lp:morph.polite-nonpast.ichidan",
-        "ext:lp:morph.renyou.stem.ichidan",
+        "ext:lp:morph.renyou-stem.ichidan",
         "ext:lp:morph.te-form.ichidan"
       ],
       "scaffolds_target": false
@@ -5589,7 +5587,7 @@
         "ext:lp:lex.jisho.dictionary",
         "ext:lp:lex.kono.this",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5608,7 +5606,7 @@
         "ext:lp:lex.furui.old",
         "ext:lp:lex.sofu.my-grandfather",
         "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou.stem.ichidan"
+        "ext:lp:morph.renyou-stem.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -5685,7 +5683,7 @@
         "ext:lp:lex.month-name.march",
         "ext:lp:lex.owaru.end",
         "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.renyou.stem.godan"
+        "ext:lp:morph.renyou-stem.godan"
       ],
       "scaffolds_target": false
     },

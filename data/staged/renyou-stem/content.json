@@ -126,15 +126,15 @@
   "legacy_prose_copied": false,
   "learning_points_count": 2,
   "sentences_count": 8,
-  "learning_points_canonical_sha256": "4431c15dc4ed9447ecd9ea9512ea9be67b0f761b1230c5f713ef4c98cfdd2a68",
+  "learning_points_canonical_sha256": "f823ffe221f01f9150807aaefcd7bd91ffcaa973fa9b5e58ce3ae63d5a267597",
   "rules_canonical_sha256": "c0a53a93b305920bed12b628e780c2f182529430614eee2865e342891ad1d10e",
   "per_lp_canonical_sha256": {
-   "lp:morph.renyou.stem.godan": "58be0adff4e82e5a36d9cf042350b2596a7dc60278090d6c6a007ed16a80e617",
-   "lp:morph.renyou.stem.ichidan": "51d1f3cfb51956b63c20e6474203cd8605cce3bd8d81b3777130327fc5c40bfb"
+   "lp:morph.renyou-stem.godan": "372150e943590e0e2b851b396219de48e503a1c3ef6ede5f3c1d392a66fdcbfc",
+   "lp:morph.renyou-stem.ichidan": "1dfc7df060bc1d19c7872fd6ce43b8af2fcfe59bd0e1e8ea79e3b1b4553d5f84"
   },
   "per_lp_string_counts": {
-   "lp:morph.renyou.stem.godan": 690,
-   "lp:morph.renyou.stem.ichidan": 682
+   "lp:morph.renyou-stem.godan": 690,
+   "lp:morph.renyou-stem.ichidan": 682
   },
   "authorization_scope": "accept_for_dev_preview_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
   "held_lp_reference_note": "0 held LPs (2/2 accepted: lp:morph.renyou.stem.godan, lp:morph.renyou.stem.ichidan). pack_prereq_patches remain deferred per review-renyou-v2 CP-10.",
@@ -174,7 +174,7 @@
  "id_crosswalk": {},
  "learning_points": [
   {
-   "id": "lp:morph.renyou.stem.godan",
+   "id": "lp:morph.renyou-stem.godan",
    "kind": "morphology_rule",
    "band": "N5",
    "band_status": "unverified_estimate",
@@ -185,7 +185,7 @@
     "axis": "morphological",
     "summary": "Moving the last sound from u to i before an ending, as opposed to dropping る.",
     "rivals": [
-     "lp:morph.renyou.stem.ichidan",
+     "lp:morph.renyou-stem.ichidan",
      "lp:morph.dict.godan"
     ]
    },
@@ -199,7 +199,7 @@
     ]
    },
    "confusables": [
-    "lp:morph.renyou.stem.ichidan",
+    "lp:morph.renyou-stem.ichidan",
     "lp:morph.dict.godan",
     "lp:morph.polite-nonpast.godan",
     "lp:morph.renyou.conjunctive"
@@ -293,7 +293,7 @@
        ],
        "lps": [
         "lp:lex.nomu.drink",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.polite-nonpast.godan"
        ],
        "form_lps": []
@@ -361,7 +361,7 @@
          ],
          "lps": [
           "lp:lex.nomu.drink",
-          "lp:morph.renyou.stem.godan",
+          "lp:morph.renyou-stem.godan",
           "lp:morph.polite-nonpast.godan"
          ],
          "form_lps": []
@@ -384,7 +384,7 @@
         "lp:lex.ocha.tea": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.nomu.drink": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unaided_correct"
        },
        "note": "The same with を, which often drops out in speech."
@@ -451,7 +451,7 @@
        "evidence": {
         "lp:lex.ocha.tea": "unaided_correct",
         "lp:lex.nomu.drink": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "\"I'll go for tea.\" Natural, but する is irregular, so it doesn't show this change."
@@ -523,7 +523,7 @@
         "lp:lex.ocha.tea": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.nomu.drink": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-nonpast.godan": "unaided_error"
        },
        "note": "Right verb, but the prompt asks for polite, and 飲む is still in its plain shape."
@@ -623,7 +623,7 @@
        ],
        "lps": [
         "lp:lex.kau.buy",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "form_lps": []
       },
@@ -703,7 +703,7 @@
          ],
          "lps": [
           "lp:lex.kau.buy",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -738,7 +738,7 @@
         "lp:lex.mizu.water": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.kau.buy": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.chain.desiderative-tai": "unaided_correct",
         "lp:gram.ga.subject": "unobserved"
        },
@@ -811,7 +811,7 @@
         "lp:lex.mizu.water": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.kau.buy": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.chain.desiderative-tai": "unobserved"
        },
        "note": "\"I want some water.\" It works, but it doesn't say \"buy\", so there's no 買い in it."
@@ -864,7 +864,7 @@
          ],
          "lps": [
           "lp:lex.kau.buy",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -886,7 +886,7 @@
         "lp:lex.mizu.water": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.kau.buy": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.chain.desiderative-tai": "unaided_correct"
        },
        "note": "買い is right, but the prompt asks for polite."
@@ -994,7 +994,7 @@
        ],
        "lps": [
         "lp:lex.toru.photograph",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "form_lps": []
       },
@@ -1021,7 +1021,7 @@
        ],
        "lps": [
         "lp:lex.iku.go",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.polite-nonpast.godan"
        ],
        "form_lps": []
@@ -1100,7 +1100,7 @@
          ],
          "lps": [
           "lp:lex.toru.photograph",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -1127,7 +1127,7 @@
          ],
          "lps": [
           "lp:lex.iku.go",
-          "lp:morph.renyou.stem.godan",
+          "lp:morph.renyou-stem.godan",
           "lp:morph.polite-nonpast.godan"
          ],
          "form_lps": []
@@ -1150,7 +1150,7 @@
         "lp:lex.shashin.photo": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.toru.photograph": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:gram.ni.purpose": "unaided_correct",
         "lp:lex.iku.go": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unaided_correct"
@@ -1235,7 +1235,7 @@
         "lp:lex.shashin.photo": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.toru.photograph": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:gram.ni.purpose": "unobserved",
         "lp:lex.iku.go": "unobserved",
         "lp:morph.polite-nonpast.godan": "unobserved"
@@ -1290,7 +1290,7 @@
          ],
          "lps": [
           "lp:lex.toru.photograph",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -1336,7 +1336,7 @@
         "lp:lex.shashin.photo": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.toru.photograph": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:gram.ni.purpose": "unaided_correct",
         "lp:lex.iku.go": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unaided_error"
@@ -1432,7 +1432,7 @@
        ],
        "lps": [
         "lp:lex.yobu.call",
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
        ],
        "form_lps": []
       },
@@ -1510,7 +1510,7 @@
          ],
          "lps": [
           "lp:lex.yobu.call",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -1532,7 +1532,7 @@
         "lp:lex.chichi.my-father": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.yobu.call": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct"
        },
        "note": "さっき adds \"a little while ago\"."
@@ -1609,7 +1609,7 @@
          ],
          "lps": [
           "lp:lex.yobu.call",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -1632,7 +1632,7 @@
         "lp:lex.chichi.my-father": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.yobu.call": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct"
        },
        "note": "うちの父 is a common way to say \"my father\" to someone outside the family."
@@ -1681,7 +1681,7 @@
         "lp:gram.desu.polite-copula": "unobserved",
         "lp:gram.ga.subject": "unobserved",
         "lp:lex.yobu.call": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-past.mashita": "unobserved"
        },
        "note": "\"It was my father.\" A natural reply, but it leaves out \"called\", so there's no 呼び in it."
@@ -1755,7 +1755,7 @@
         "lp:gram.ga.subject": "unaided_correct",
         "lp:lex.yobu.call": "unaided_correct",
         "lp:morph.plain-past.godan-nu-bu-mu": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-past.mashita": "unaided_error"
        },
        "note": "Right verb, but the prompt asks for polite."
@@ -1770,7 +1770,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.godan/intro",
      "fails_lps": [
-      "lp:morph.renyou.stem.godan"
+      "lp:morph.renyou-stem.godan"
      ],
      "why": "飲む hasn't changed shape. Before ます it becomes 飲み."
     },
@@ -1780,7 +1780,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.godan/delayed_2",
      "fails_lps": [
-      "lp:morph.renyou.stem.godan"
+      "lp:morph.renyou-stem.godan"
      ],
      "why": "呼ば is the shape used before ない. ました needs 呼び."
     },
@@ -1790,7 +1790,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.godan/delayed_1",
      "fails_lps": [
-      "lp:morph.renyou.stem.godan"
+      "lp:morph.renyou-stem.godan"
      ],
      "why": "Dropping る is for verbs like 食べる. 撮る goes like 飲む, so it needs 撮り before に."
     },
@@ -1800,7 +1800,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.godan/probe",
      "fails_lps": [
-      "lp:morph.renyou.stem.godan"
+      "lp:morph.renyou-stem.godan"
      ],
      "why": "たい can't follow 買う as it is. It needs 買い."
     }
@@ -1852,7 +1852,7 @@
    }
   },
   {
-   "id": "lp:morph.renyou.stem.ichidan",
+   "id": "lp:morph.renyou-stem.ichidan",
    "kind": "morphology_rule",
    "band": "N5",
    "band_status": "unverified_estimate",
@@ -1863,7 +1863,7 @@
     "axis": "morphological",
     "summary": "Dropping る before an ending, as opposed to moving the last sound from u to i.",
     "rivals": [
-     "lp:morph.renyou.stem.godan",
+     "lp:morph.renyou-stem.godan",
      "lp:morph.dict.ichidan"
     ]
    },
@@ -1877,7 +1877,7 @@
     ]
    },
    "confusables": [
-    "lp:morph.renyou.stem.godan",
+    "lp:morph.renyou-stem.godan",
     "lp:morph.dict.ichidan",
     "lp:morph.polite-nonpast.ichidan",
     "lp:morph.renyou.conjunctive"
@@ -1990,7 +1990,7 @@
        ],
        "lps": [
         "lp:lex.taberu.eat",
-        "lp:morph.renyou.stem.ichidan",
+        "lp:morph.renyou-stem.ichidan",
         "lp:morph.polite-nonpast.ichidan"
        ],
        "form_lps": []
@@ -2056,7 +2056,7 @@
          ],
          "lps": [
           "lp:lex.taberu.eat",
-          "lp:morph.renyou.stem.ichidan",
+          "lp:morph.renyou-stem.ichidan",
           "lp:morph.polite-nonpast.ichidan"
          ],
          "form_lps": []
@@ -2078,7 +2078,7 @@
        "evidence": {
         "lp:gram.de.action-place": "unaided_correct",
         "lp:lex.taberu.eat": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:morph.polite-nonpast.ichidan": "unaided_correct",
         "lp:lex.koko.here": "unobserved"
        },
@@ -2144,7 +2144,7 @@
           8
          ],
          "lps": [
-          "lp:morph.renyou.stem.godan",
+          "lp:morph.renyou-stem.godan",
           "lp:morph.polite-nonpast.godan"
          ],
          "form_lps": []
@@ -2167,9 +2167,9 @@
         "lp:lex.koko.here": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
         "lp:lex.taberu.eat": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-nonpast.godan": "unobserved",
-        "lp:morph.renyou.stem.ichidan": "unobserved",
+        "lp:morph.renyou-stem.ichidan": "unobserved",
         "lp:morph.polite-nonpast.ichidan": "unobserved"
        },
        "note": "Just as common at a counter. 食べて is a different shape, so 食べ isn't counted."
@@ -2230,7 +2230,7 @@
         "lp:lex.koko.here": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
         "lp:lex.taberu.eat": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unobserved",
+        "lp:morph.renyou-stem.ichidan": "unobserved",
         "lp:morph.polite-nonpast.ichidan": "unaided_error"
        },
        "note": "Right verb, but the prompt asks for polite, and 食べる still has its る."
@@ -2330,7 +2330,7 @@
        ],
        "lps": [
         "lp:lex.neru.sleep",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ],
        "form_lps": []
       },
@@ -2408,7 +2408,7 @@
          ],
          "lps": [
           "lp:lex.neru.sleep",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -2442,7 +2442,7 @@
        "evidence": {
         "lp:gram.de.action-place": "unaided_correct",
         "lp:lex.neru.sleep": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:morph.chain.desiderative-tai": "unaided_correct",
         "lp:lex.ie.house": "unobserved"
        },
@@ -2540,7 +2540,7 @@
         "lp:gram.de.action-place": "unaided_correct",
         "lp:morph.chain.desiderative-tai": "unaided_correct",
         "lp:lex.neru.sleep": "unobserved",
-        "lp:morph.renyou.stem.ichidan": "unobserved"
+        "lp:morph.renyou-stem.ichidan": "unobserved"
        },
        "note": "\"I want to take it easy at home.\" Very natural, but it leaves out \"sleep\", so there's no 寝 in it."
       },
@@ -2592,7 +2592,7 @@
          ],
          "lps": [
           "lp:lex.neru.sleep",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -2614,7 +2614,7 @@
         "lp:lex.ie.house": "unaided_correct",
         "lp:gram.de.action-place": "unaided_correct",
         "lp:lex.neru.sleep": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:morph.chain.desiderative-tai": "unaided_correct"
        },
        "note": "寝 is right, but the prompt asks for polite."
@@ -2677,7 +2677,7 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:morph.renyou.stem.godan",
+       "lp": "lp:morph.renyou-stem.godan",
        "source": "renyou_stem",
        "use": "evidence",
        "gloss_needed": false
@@ -2726,7 +2726,7 @@
        ],
        "lps": [
         "lp:lex.kariru.borrow",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ],
        "form_lps": []
       },
@@ -2753,7 +2753,7 @@
        ],
        "lps": [
         "lp:lex.iku.go",
-        "lp:morph.renyou.stem.godan",
+        "lp:morph.renyou-stem.godan",
         "lp:morph.polite-nonpast.godan"
        ],
        "form_lps": []
@@ -2832,7 +2832,7 @@
          ],
          "lps": [
           "lp:lex.kariru.borrow",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -2859,7 +2859,7 @@
          ],
          "lps": [
           "lp:lex.iku.go",
-          "lp:morph.renyou.stem.godan",
+          "lp:morph.renyou-stem.godan",
           "lp:morph.polite-nonpast.godan"
          ],
          "form_lps": []
@@ -2882,10 +2882,10 @@
         "lp:lex.hon.book": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.kariru.borrow": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:gram.ni.purpose": "unaided_correct",
         "lp:lex.iku.go": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unaided_correct",
+        "lp:morph.renyou-stem.godan": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unaided_correct"
        },
        "note": "ちょっと makes it sound like a quick trip."
@@ -2968,10 +2968,10 @@
         "lp:lex.hon.book": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.kariru.borrow": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unobserved",
+        "lp:morph.renyou-stem.ichidan": "unobserved",
         "lp:gram.ni.purpose": "unobserved",
         "lp:lex.iku.go": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "\"I'll go and borrow some books and come back.\" Very natural when leaving, but 借りて is a different shape."
@@ -3024,7 +3024,7 @@
          ],
          "lps": [
           "lp:lex.kariru.borrow",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -3070,10 +3070,10 @@
         "lp:lex.hon.book": "unaided_correct",
         "lp:gram.wo.direct-object": "unaided_correct",
         "lp:lex.kariru.borrow": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:gram.ni.purpose": "unaided_correct",
         "lp:lex.iku.go": "unaided_correct",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-nonpast.godan": "unaided_error"
        },
        "note": "借り is right, but the prompt asks for polite."
@@ -3186,7 +3186,7 @@
        ],
        "lps": [
         "lp:lex.miru.watch",
-        "lp:morph.renyou.stem.ichidan"
+        "lp:morph.renyou-stem.ichidan"
        ],
        "form_lps": []
       },
@@ -3240,7 +3240,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -3261,7 +3261,7 @@
        "evidence": {
         "lp:lex.kinou.yesterday": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:morph.polite-past.mashita": "unaided_correct",
         "lp:lex.tomodachi.friend": "unobserved",
         "lp:gram.wa.topic": "unobserved"
@@ -3329,7 +3329,7 @@
          ],
          "lps": [
           "lp:lex.miru.watch",
-          "lp:morph.renyou.stem.ichidan"
+          "lp:morph.renyou-stem.ichidan"
          ],
          "form_lps": []
         },
@@ -3356,7 +3356,7 @@
          ],
          "lps": [
           "lp:lex.iku.go",
-          "lp:morph.renyou.stem.godan"
+          "lp:morph.renyou-stem.godan"
          ],
          "form_lps": []
         },
@@ -3379,10 +3379,10 @@
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.kinou.yesterday": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
-        "lp:morph.renyou.stem.ichidan": "unaided_correct",
+        "lp:morph.renyou-stem.ichidan": "unaided_correct",
         "lp:gram.ni.purpose": "unobserved",
         "lp:lex.iku.go": "unobserved",
-        "lp:morph.renyou.stem.godan": "unobserved",
+        "lp:morph.renyou-stem.godan": "unobserved",
         "lp:morph.polite-past.mashita": "unaided_correct"
        },
        "note": "\"Went to see it.\" Just as natural for a film."
@@ -3459,7 +3459,7 @@
         "lp:lex.kinou.yesterday": "unaided_correct",
         "lp:lex.miru.watch": "unaided_correct",
         "lp:morph.plain-past.ichidan": "unobserved",
-        "lp:morph.renyou.stem.ichidan": "unobserved",
+        "lp:morph.renyou-stem.ichidan": "unobserved",
         "lp:morph.polite-past.mashita": "unaided_error"
        },
        "note": "Right verb, but the prompt asks for polite."
@@ -3474,7 +3474,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.ichidan/intro",
      "fails_lps": [
-      "lp:morph.renyou.stem.ichidan"
+      "lp:morph.renyou-stem.ichidan"
      ],
      "why": "り belongs to verbs like 帰る. 食べる just loses る."
     },
@@ -3484,7 +3484,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.ichidan/delayed_2",
      "fails_lps": [
-      "lp:morph.renyou.stem.ichidan"
+      "lp:morph.renyou-stem.ichidan"
      ],
      "why": "見る just loses る, even though that leaves only 見."
     },
@@ -3494,7 +3494,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.ichidan/delayed_1",
      "fails_lps": [
-      "lp:morph.renyou.stem.ichidan"
+      "lp:morph.renyou-stem.ichidan"
      ],
      "why": "に can't follow 借りる as it is. Take る off first."
     },
@@ -3504,7 +3504,7 @@
      "role": "negative_invalid",
      "applies_to": "st:morph.renyou.stem.ichidan/probe",
      "fails_lps": [
-      "lp:morph.renyou.stem.ichidan"
+      "lp:morph.renyou-stem.ichidan"
      ],
      "why": "たい can't follow 寝る as it is. Take る off first."
     }

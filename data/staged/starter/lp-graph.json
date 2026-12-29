@@ -4,8 +4,9 @@
   "edition_digest": null,
   "fixture_origin": "edition_content",
   "external_scaffolds": [
+    "ext:lp:colloc.shiranai-hito.stranger",
     "ext:lp:disc.a-oh",
-    "ext:lp:disc.ano-um",
+    "ext:lp:disc.ano.hesitation-filler",
     "ext:lp:gram.de.action-place",
     "ext:lp:gram.ga.subject",
     "ext:lp:gram.kudasai.request",
@@ -45,7 +46,7 @@
     "ext:lp:lex.mae-no-hito.person-in-front",
     "ext:lp:lex.matsu.wait",
     "ext:lp:lex.michi.way",
-    "ext:lp:lex.minasan",
+    "ext:lp:lex.minasan.everyone",
     "ext:lp:lex.miru.watch",
     "ext:lp:lex.morau.receive",
     "ext:lp:lex.naku.cry",
@@ -56,7 +57,6 @@
     "ext:lp:lex.ni-jikan.two-hours",
     "ext:lp:lex.nomu.take-medicine",
     "ext:lp:lex.nusumu.steal",
-    "ext:lp:lex.o-prefix.polite",
     "ext:lp:lex.obaachan.grandma",
     "ext:lp:lex.ocha.tea",
     "ext:lp:lex.osu.push",
@@ -64,11 +64,10 @@
     "ext:lp:lex.ryokou-chuu.during-trip",
     "ext:lp:lex.ryouri.cooking",
     "ext:lp:lex.sasou.invite",
-    "ext:lp:lex.sensei",
+    "ext:lp:lex.sensei.teacher",
     "ext:lp:lex.shashin.photo",
     "ext:lp:lex.shikaru.scold",
     "ext:lp:lex.shinbun.newspaper",
-    "ext:lp:lex.shiranai-hito.stranger",
     "ext:lp:lex.sobo.my-grandmother",
     "ext:lp:lex.taberu.eat",
     "ext:lp:lex.tanomu.ask-favour",
@@ -85,12 +84,13 @@
     "ext:lp:lex.yobu.call",
     "ext:lp:lex.yomu.read",
     "ext:lp:lex.yonaka-ni.middle-of-night",
-    "ext:lp:morph.polite-nonpast.ichidan"
+    "ext:lp:morph.polite-nonpast.ichidan",
+    "ext:lp:reg.o-prefix.polite"
   ],
   "nodes": {
-    "lp:disc.arigatou-gozaimasu": {
-      "id": "lp:disc.arigatou-gozaimasu",
-      "slug": "disc.arigatou-gozaimasu",
+    "lp:disc.arigatou-gozaimasu.polite-thanks": {
+      "id": "lp:disc.arigatou-gozaimasu.polite-thanks",
+      "slug": "disc.arigatou-gozaimasu.polite-thanks",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -105,7 +105,7 @@
         "target_choice_tag": "disc.arigatou-gozaimasu",
         "default_or_distractor_tags": [
           "lp:disc.arigatou-gozaimashita",
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
         ],
         "falsifiable_criterion": "Polite thanks, as opposed to casual ありがとう and to past-tense thanks for a finished favour."
       },
@@ -121,7 +121,7 @@
           "disambiguation_axis": "discourse_contrast"
         },
         {
-          "target": "lp:disc.sumimasen",
+          "target": "lp:disc.sumimasen.excuse-me-sorry",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -171,7 +171,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.arigatou-gozaimasu",
-        "content_ref": "data/staged/starter/content.json#lp:disc.arigatou-gozaimasu#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.arigatou-gozaimasu.polite-thanks#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.arigatou-gozaimasu/intro"
@@ -184,9 +184,9 @@
         "review_ticket": "review-starter-patch:lse_50"
       }
     },
-    "lp:disc.konnichiwa": {
-      "id": "lp:disc.konnichiwa",
-      "slug": "disc.konnichiwa",
+    "lp:disc.konnichiwa.hello-daytime": {
+      "id": "lp:disc.konnichiwa.hello-daytime",
+      "slug": "disc.konnichiwa.hello-daytime",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -267,7 +267,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.konnichiwa",
-        "content_ref": "data/staged/starter/content.json#lp:disc.konnichiwa#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.konnichiwa.hello-daytime#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.konnichiwa/intro"
@@ -280,9 +280,9 @@
         "review_ticket": "review-starter-patch:lse_50"
       }
     },
-    "lp:disc.sumimasen": {
-      "id": "lp:disc.sumimasen",
-      "slug": "disc.sumimasen",
+    "lp:disc.sumimasen.excuse-me-sorry": {
+      "id": "lp:disc.sumimasen.excuse-me-sorry",
+      "slug": "disc.sumimasen.excuse-me-sorry",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "discourse",
@@ -298,7 +298,7 @@
         "default_or_distractor_tags": [
           "lp:disc.gomen-nasai",
           "lp:disc.moushiwake-arimasen",
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
         ],
         "falsifiable_criterion": "Light apology or attention-getter, as opposed to thanks or a heavy apology."
       },
@@ -321,7 +321,7 @@
           "disambiguation_axis": "discourse_contrast"
         },
         {
-          "target": "lp:disc.arigatou-gozaimasu",
+          "target": "lp:disc.arigatou-gozaimasu.polite-thanks",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -371,7 +371,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:disc.sumimasen",
-        "content_ref": "data/staged/starter/content.json#lp:disc.sumimasen#explanation",
+        "content_ref": "data/staged/starter/content.json#lp:disc.sumimasen.excuse-me-sorry#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-starter-patch (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:disc.sumimasen/intro"
@@ -885,7 +885,7 @@
         "default_or_distractor_tags": [
           "lp:gram.passive.direct",
           "lp:gram.passive.possessor",
-          "lp:morph.honorific-rareru"
+          "lp:reg.honorific-rareru.respectful"
         ],
         "falsifiable_criterion": "You suffer from something that was never aimed at you, as opposed to being the target of the action."
       },
@@ -917,7 +917,7 @@
           "disambiguation_axis": "grammar_contrast"
         },
         {
-          "target": "lp:morph.honorific-rareru",
+          "target": "lp:reg.honorific-rareru.respectful",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1535,7 +1535,7 @@
         "default_or_distractor_tags": [
           "lp:morph.passive.ichidan",
           "lp:morph.potential.godan",
-          "lp:morph.honorific-rareru"
+          "lp:reg.honorific-rareru.respectful"
         ],
         "falsifiable_criterion": "Something is done to you, as opposed to you doing it."
       },
@@ -1567,7 +1567,7 @@
           "disambiguation_axis": "morphology_rule_contrast"
         },
         {
-          "target": "lp:morph.honorific-rareru",
+          "target": "lp:reg.honorific-rareru.respectful",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -1652,7 +1652,7 @@
         "default_or_distractor_tags": [
           "lp:morph.potential.ichidan",
           "lp:morph.passive.godan",
-          "lp:morph.honorific-rareru"
+          "lp:reg.honorific-rareru.respectful"
         ],
         "falsifiable_criterion": "られる added after る comes off, as opposed to the れる of the 飲む group."
       },
@@ -1684,7 +1684,7 @@
           "disambiguation_axis": "morphology_rule_contrast"
         },
         {
-          "target": "lp:morph.honorific-rareru",
+          "target": "lp:reg.honorific-rareru.respectful",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -2311,20 +2311,20 @@
   "prompts": {
     "st:disc.arigatou-gozaimasu/delayed_1": {
       "id": "st:disc.arigatou-gozaimasu/delayed_1",
-      "target_lp": "lp:disc.arigatou-gozaimasu",
+      "target_lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
     "st:disc.arigatou-gozaimasu/delayed_2": {
       "id": "st:disc.arigatou-gozaimasu/delayed_2",
-      "target_lp": "lp:disc.arigatou-gozaimasu",
+      "target_lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -2337,7 +2337,7 @@
     },
     "st:disc.arigatou-gozaimasu/intro": {
       "id": "st:disc.arigatou-gozaimasu/intro",
-      "target_lp": "lp:disc.arigatou-gozaimasu",
+      "target_lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
@@ -2348,7 +2348,7 @@
     },
     "st:disc.arigatou-gozaimasu/probe": {
       "id": "st:disc.arigatou-gozaimasu/probe",
-      "target_lp": "lp:disc.arigatou-gozaimasu",
+      "target_lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
@@ -2357,26 +2357,26 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.o-prefix.polite"
+        "ext:lp:reg.o-prefix.polite"
       ],
       "scaffolds_target": false
     },
     "st:disc.konnichiwa/delayed_1": {
       "id": "st:disc.konnichiwa/delayed_1",
-      "target_lp": "lp:disc.konnichiwa",
+      "target_lp": "lp:disc.konnichiwa.hello-daytime",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.minasan"
+        "ext:lp:lex.minasan.everyone"
       ],
       "scaffolds_target": false
     },
     "st:disc.konnichiwa/delayed_2": {
       "id": "st:disc.konnichiwa/delayed_2",
-      "target_lp": "lp:disc.konnichiwa",
+      "target_lp": "lp:disc.konnichiwa.hello-daytime",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -2389,7 +2389,7 @@
     },
     "st:disc.konnichiwa/intro": {
       "id": "st:disc.konnichiwa/intro",
-      "target_lp": "lp:disc.konnichiwa",
+      "target_lp": "lp:disc.konnichiwa.hello-daytime",
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
@@ -2400,20 +2400,20 @@
     },
     "st:disc.konnichiwa/probe": {
       "id": "st:disc.konnichiwa/probe",
-      "target_lp": "lp:disc.konnichiwa",
+      "target_lp": "lp:disc.konnichiwa.hello-daytime",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
     "st:disc.sumimasen/delayed_1": {
       "id": "st:disc.sumimasen/delayed_1",
-      "target_lp": "lp:disc.sumimasen",
+      "target_lp": "lp:disc.sumimasen.excuse-me-sorry",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -2429,12 +2429,12 @@
     },
     "st:disc.sumimasen/delayed_2": {
       "id": "st:disc.sumimasen/delayed_2",
-      "target_lp": "lp:disc.sumimasen",
+      "target_lp": "lp:disc.sumimasen.excuse-me-sorry",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [],
@@ -2442,7 +2442,7 @@
     },
     "st:disc.sumimasen/intro": {
       "id": "st:disc.sumimasen/intro",
-      "target_lp": "lp:disc.sumimasen",
+      "target_lp": "lp:disc.sumimasen.excuse-me-sorry",
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
@@ -2453,14 +2453,14 @@
     },
     "st:disc.sumimasen/probe": {
       "id": "st:disc.sumimasen/probe",
-      "target_lp": "lp:disc.sumimasen",
+      "target_lp": "lp:disc.sumimasen.excuse-me-sorry",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:disc.ano-um"
+        "ext:lp:disc.ano.hesitation-filler"
       ],
       "scaffolds_target": false
     },
@@ -2531,7 +2531,7 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.sensei"
+        "ext:lp:lex.sensei.teacher"
       ],
       "scaffolds_target": false
     },
@@ -2835,9 +2835,9 @@
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
+        "ext:lp:colloc.shiranai-hito.stranger",
         "ext:lp:lex.kiku.ask",
         "ext:lp:lex.michi.way",
-        "ext:lp:lex.shiranai-hito.stranger",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolds_target": false

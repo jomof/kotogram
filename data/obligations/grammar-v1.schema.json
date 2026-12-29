@@ -394,7 +394,7 @@
         "license": { "type": "string", "minLength": 1, "maxLength": 128 },
         "distribution_mode": {
           "type": "string",
-          "enum": ["offline_reference_only", "mit_distributable"]
+          "enum": ["offline_reference_only", "mit_distributable", "personal_use_cataloged"]
         },
         "mit_repo_redistributable": { "type": "boolean" },
         "clearance_status": {

@@ -7,7 +7,7 @@
  "id_crosswalk": [],
  "learning_points": [
   {
-   "id": "lp:disc.konnichiwa",
+   "id": "lp:disc.konnichiwa.hello-daytime",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -101,7 +101,7 @@
         5
        ],
        "lps": [
-        "lp:disc.konnichiwa"
+        "lp:disc.konnichiwa.hello-daytime"
        ],
        "form_lps": []
       }
@@ -140,13 +140,13 @@
           8
          ],
          "lps": [
-          "lp:disc.konnichiwa"
+          "lp:disc.konnichiwa.hello-daytime"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.konnichiwa": "unaided_correct"
+        "lp:disc.konnichiwa.hello-daytime": "unaided_correct"
        },
        "note": "どうも in front makes it a little chattier."
       },
@@ -176,7 +176,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.konnichiwa": "unobserved"
+        "lp:disc.konnichiwa.hello-daytime": "unobserved"
        },
        "note": "What you say as you step into someone's space. Polite here, but it isn't \"hello\"."
       }
@@ -197,7 +197,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.konnichiwa/probe_atomic",
      "fails_lps": [
-      "lp:disc.konnichiwa"
+      "lp:disc.konnichiwa.hello-daytime"
      ],
      "grading": "target_error",
      "why": "The morning greeting. It's already two o'clock."
@@ -205,7 +205,7 @@
    ]
   },
   {
-   "id": "lp:disc.sumimasen",
+   "id": "lp:disc.sumimasen.excuse-me-sorry",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -219,7 +219,7 @@
    "confusables": [
     "lp:disc.gomen-nasai",
     "lp:disc.moushiwake-arimasen",
-    "lp:disc.arigatou-gozaimasu"
+    "lp:disc.arigatou-gozaimasu.polite-thanks"
    ],
    "register_profile": {
     "politeness": [
@@ -299,7 +299,7 @@
         5
        ],
        "lps": [
-        "lp:disc.sumimasen"
+        "lp:disc.sumimasen.excuse-me-sorry"
        ],
        "form_lps": []
       }
@@ -327,13 +327,13 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unaided_correct"
+        "lp:disc.sumimasen.excuse-me-sorry": "unaided_correct"
        },
        "note": "The same word as people often say it."
       },
@@ -363,7 +363,7 @@
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved"
        },
        "note": "Also calls a server over, with a different phrase."
       }
@@ -384,7 +384,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.sumimasen/probe_atomic",
      "fails_lps": [
-      "lp:disc.sumimasen"
+      "lp:disc.sumimasen.excuse-me-sorry"
      ],
      "grading": "target_error",
      "why": "Only an apology. It doesn't call anyone over."
@@ -392,7 +392,7 @@
    ]
   },
   {
-   "id": "lp:disc.arigatou-gozaimasu",
+   "id": "lp:disc.arigatou-gozaimasu.polite-thanks",
    "band": "N5",
    "kind": "discourse",
    "root": true,
@@ -405,7 +405,7 @@
    "soft_sequence": [],
    "confusables": [
     "lp:disc.arigatou-gozaimashita",
-    "lp:disc.sumimasen"
+    "lp:disc.sumimasen.excuse-me-sorry"
    ],
    "register_profile": {
     "politeness": [
@@ -485,7 +485,7 @@
         10
        ],
        "lps": [
-        "lp:disc.arigatou-gozaimasu"
+        "lp:disc.arigatou-gozaimasu.polite-thanks"
        ],
        "form_lps": []
       }
@@ -524,13 +524,13 @@
           13
          ],
          "lps": [
-          "lp:disc.arigatou-gozaimasu"
+          "lp:disc.arigatou-gozaimasu.polite-thanks"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.arigatou-gozaimasu": "unaided_correct"
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct"
        },
        "note": "どうも adds a little weight."
       },
@@ -556,14 +556,14 @@
           5
          ],
          "lps": [
-          "lp:disc.sumimasen"
+          "lp:disc.sumimasen.excuse-me-sorry"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
-        "lp:disc.sumimasen": "unobserved",
-        "lp:disc.arigatou-gozaimasu": "unobserved"
+        "lp:disc.sumimasen.excuse-me-sorry": "unobserved",
+        "lp:disc.arigatou-gozaimasu.polite-thanks": "unobserved"
        },
        "note": "Very common here. It thanks them by apologising for the trouble."
       }
@@ -584,7 +584,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.arigatou-gozaimasu/probe_atomic",
      "fails_lps": [
-      "lp:disc.arigatou-gozaimasu"
+      "lp:disc.arigatou-gozaimasu.polite-thanks"
      ],
      "grading": "target_error",
      "why": "Real thanks, but casual. You don't know this person."
@@ -595,7 +595,7 @@
      "role": "contrast_near_miss",
      "applies_to": "st:disc.arigatou-gozaimasu/probe_atomic",
      "fails_lps": [
-      "lp:disc.arigatou-gozaimasu"
+      "lp:disc.arigatou-gozaimasu.polite-thanks"
      ],
      "grading": "target_error",
      "why": "That's \"you're welcome\". It's for whoever gets thanked."
@@ -724,14 +724,14 @@
          ],
          "lps": [
           "lp:lex.mizu.water",
-          "lp:lex.o-prefix.polite"
+          "lp:reg.o-prefix.polite"
          ],
          "form_lps": []
         }
        ],
        "evidence": {
         "lp:lex.mizu.water": "unaided_correct",
-        "lp:lex.o-prefix.polite": "unobserved"
+        "lp:reg.o-prefix.polite": "unobserved"
        },
        "note": "お softens it. Plenty of people say it this way even with friends."
       },
@@ -917,7 +917,15 @@
      "grading": "target_error",
      "why": "Hot water, the kind you make tea with."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "水",
+    "canonical_reading": "みず",
+    "pos": "noun",
+    "jmdict_ent_seq": 1371260,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.nomu.drink",
@@ -1214,7 +1222,15 @@
      "why": "That names the water. Now ask if they'll have a drink of it.",
      "grading": "target_error"
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "飲む",
+    "canonical_reading": "のむ",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1169870,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.ame.rain",
@@ -1502,7 +1518,15 @@
      ],
      "why": "Asks if it's snowing."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "雨",
+    "canonical_reading": "あめ",
+    "pos": "noun",
+    "jmdict_ent_seq": 1171900,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.hon.book",
@@ -1764,7 +1788,15 @@
      ],
      "why": "Guesses a magazine."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "本",
+    "canonical_reading": "ほん",
+    "pos": "counter",
+    "jmdict_ent_seq": 1522150,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.yomu.read",
@@ -2069,7 +2101,15 @@
      ],
      "why": "Asks about calling someone. One sound away from 読む."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "読む",
+    "canonical_reading": "よむ",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1456360,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.neru.sleep",
@@ -2362,7 +2402,15 @@
      ],
      "why": "Asks if they want to get up."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "寝る",
+    "canonical_reading": "ねる",
+    "pos": "verb_ichidan",
+    "jmdict_ent_seq": 1360010,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.miru.watch",
@@ -2618,7 +2666,15 @@
      ],
      "why": "Asks if they'll show them to somebody."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "見る",
+    "canonical_reading": "みる",
+    "pos": "verb_ichidan",
+    "jmdict_ent_seq": 1259290,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.ashita.tomorrow",
@@ -2895,7 +2951,15 @@
      ],
      "why": "Asks if it was yesterday."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "明日",
+    "canonical_reading": "あした",
+    "pos": "adverb",
+    "jmdict_ent_seq": 1584660,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.kau.buy",
@@ -3159,7 +3223,15 @@
      ],
      "why": "Asks about selling it."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "買う",
+    "canonical_reading": "かう",
+    "pos": "verb_godan",
+    "jmdict_ent_seq": 1473740,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.isogashii.busy",
@@ -3407,7 +3479,15 @@
      ],
      "why": "Asks if they're in a hurry."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "忙しい",
+    "canonical_reading": "いそがしい",
+    "pos": "i_adjective",
+    "jmdict_ent_seq": 1519290,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   },
   {
    "id": "lp:lex.ocha.tea",
@@ -3657,12 +3737,20 @@
      ],
      "why": "Black tea, which isn't green."
     }
-   ]
+   ],
+   "vocab_spec": {
+    "canonical_lemma": "お茶",
+    "canonical_reading": "おちゃ",
+    "pos": "noun",
+    "jmdict_ent_seq": 1002430,
+    "jmdict_sense_index": 0,
+    "standalone_eligible": true
+   }
   }
  ],
  "overlaps": [
   {
-   "lp": "lp:disc.konnichiwa",
+   "lp": "lp:disc.konnichiwa.hello-daytime",
    "also_in": "data/staged/starter/lp-graph.json",
    "also_in_content_ref": "data/staged/starter/content.json",
    "also_in_batch": "starter",
@@ -3678,7 +3766,7 @@
    ]
   },
   {
-   "lp": "lp:disc.sumimasen",
+   "lp": "lp:disc.sumimasen.excuse-me-sorry",
    "also_in": "data/staged/starter/lp-graph.json",
    "also_in_content_ref": "data/staged/starter/content.json",
    "also_in_batch": "starter",
@@ -3694,7 +3782,7 @@
    ]
   },
   {
-   "lp": "lp:disc.arigatou-gozaimasu",
+   "lp": "lp:disc.arigatou-gozaimasu.polite-thanks",
    "also_in": "data/staged/starter/lp-graph.json",
    "also_in_content_ref": "data/staged/starter/content.json",
    "also_in_batch": "starter",
@@ -3915,24 +4003,24 @@
     "lp:lex.sensei"
    ]
   },
-  "learning_points_canonical_sha256": "598ace4e15c246101e9743d066980045db3036384a915c85775ffb44ac4439be",
+  "learning_points_canonical_sha256": "9178350b8b50b6f304ac6fbd3dc63580bdb2c0bd392a5552518f53b161f6de3b",
   "learning_points_count": 14,
   "legacy_prose_copied": false,
   "per_lp_canonical_sha256": {
-   "lp:disc.konnichiwa": "84a7a2fc63b9cdfefaca2ec7540ea8dcab740371009dfcb52e35abf4883c6e2c",
-   "lp:disc.sumimasen": "7b2f9b22039ff61083e7faff93e4c00aae5497a78ee11ba05346b8f22ce34a7c",
-   "lp:disc.arigatou-gozaimasu": "46784d69e9cc91135d26e811dd9792f1ff9ad37842e81213462d6d02931571fc",
-   "lp:lex.mizu.water": "abd00cff04a11d612236457e50838c5e0bd5aaa4c281196586cb1e9f703ecd3b",
-   "lp:lex.nomu.drink": "1a28678975f50059de1ec7a7488d0c9d7b52b88817df5a7082912dee822e8c07",
-   "lp:lex.ame.rain": "3eece56d88933054da1066fa3a1eb3e2834c23a216b8236481ec0afa9f117a18",
-   "lp:lex.hon.book": "cd3f74733c180f77355a1a5400b70fa84d7b52156bacb30834b78dcce0ea8d4f",
-   "lp:lex.yomu.read": "e669c9129b5e53ec7b0c5b3b501bb49c22bebcf0448cf648b8522a143549f191",
-   "lp:lex.neru.sleep": "be739b21b4fc03cb96ed7a09d1483013457a4250a7e49049eec8d2ffef2173c6",
-   "lp:lex.miru.watch": "deeafcbfad1a3875a3be6252058dd3903a8b88bd289bc7445247d982f624bdbe",
-   "lp:lex.ashita.tomorrow": "e76969307cc81c4dac73bb4e2e2d7ecee8a43f0c04e44a58be3c6a4925c5764d",
-   "lp:lex.kau.buy": "8d4ec0bccd4b39735d51f45167b1a405d4e53fc3f0fb151fa5321fdee94257ce",
-   "lp:lex.isogashii.busy": "dbafcc93a17ad5245aa6748fbfefa915ff1a91758378e4a4d4028dba794730c9",
-   "lp:lex.ocha.tea": "4deba13ba83dea48ef4624f05d085052edc7f1aabc8da12d899ce605eb5f14cf"
+   "lp:disc.konnichiwa.hello-daytime": "854ebe9a363341cb9abd0bb44d4a33dc398e98a92595f4521637b1f340414f99",
+   "lp:disc.sumimasen.excuse-me-sorry": "c1804743665095a76cbe0cdcd7de8ee2324a1b0dda7519355b8bfddf6e72ef92",
+   "lp:disc.arigatou-gozaimasu.polite-thanks": "9c27a0eca5659e543ec1a8555260a94b574821a7cd667c3f1d851c1e09ff8c59",
+   "lp:lex.mizu.water": "659729fab0271392f75aa821c3582f59cd3ee2cae2dec630ff4a658d7e1a97b6",
+   "lp:lex.nomu.drink": "7fba58e16fdabb22d2ae34be36dab880fa2c2d3f8e844cddf6daeb6cb98281ac",
+   "lp:lex.ame.rain": "24c396e85ba295baee7236a17ebc84d16d16ca1540931adf690d5e3c2d16cd3e",
+   "lp:lex.hon.book": "5c37db125d427109d2d57214f97b287a0067a5136ca472d2b484a484466c2f02",
+   "lp:lex.yomu.read": "eb5b336606c18079455383d4bab19ab5cb737315dd66c5713d18a0e7ec76acb9",
+   "lp:lex.neru.sleep": "6eb52a40eb06d2b1db19a1ec70392f7b8e3240c5620fc34eccb15211971eb807",
+   "lp:lex.miru.watch": "b6cd0d188b6837e1856c34ecef1fde4dd74ff0aa92e2c3923b9fc0592908346e",
+   "lp:lex.ashita.tomorrow": "ff87f2f76a46821359660906e9e7fac32bd0d6762f502704b18c659a82619e53",
+   "lp:lex.kau.buy": "fed0283ca3ee62b178764de3c10ab139303d281f2109e16e0cbddb5bcf0fb370",
+   "lp:lex.isogashii.busy": "e256e3693d88e5172bcd7cac570f9bbdbe0e10104be877621eaf40695d9bda81",
+   "lp:lex.ocha.tea": "c9d8861c9da6e91d644436025889482a161429725bab01921d5d94f5aaa3139d"
   },
   "per_lp_char_counts": {
    "lp:disc.konnichiwa": 1706,
@@ -3983,20 +4071,20 @@
    "lp:lex.ocha.tea": "671cb954deecaf6a4365890910a2ad348034dfc849a15ef8bbfb89b500b77e3e"
   },
   "per_lp_string_counts": {
-   "lp:disc.konnichiwa": 75,
-   "lp:disc.sumimasen": 72,
-   "lp:disc.arigatou-gozaimasu": 83,
-   "lp:lex.mizu.water": 123,
-   "lp:lex.nomu.drink": 111,
-   "lp:lex.ame.rain": 115,
-   "lp:lex.hon.book": 102,
-   "lp:lex.yomu.read": 120,
-   "lp:lex.neru.sleep": 117,
-   "lp:lex.miru.watch": 103,
-   "lp:lex.ashita.tomorrow": 108,
-   "lp:lex.kau.buy": 104,
-   "lp:lex.isogashii.busy": 97,
-   "lp:lex.ocha.tea": 99
+   "lp:disc.konnichiwa.hello-daytime": 75,
+   "lp:disc.sumimasen.excuse-me-sorry": 72,
+   "lp:disc.arigatou-gozaimasu.polite-thanks": 83,
+   "lp:lex.mizu.water": 126,
+   "lp:lex.nomu.drink": 120,
+   "lp:lex.ame.rain": 118,
+   "lp:lex.hon.book": 105,
+   "lp:lex.yomu.read": 123,
+   "lp:lex.neru.sleep": 120,
+   "lp:lex.miru.watch": 106,
+   "lp:lex.ashita.tomorrow": 111,
+   "lp:lex.kau.buy": 107,
+   "lp:lex.isogashii.busy": 100,
+   "lp:lex.ocha.tea": 102
   },
   "prose_characters_edited": 0,
   "review_fence": 109,
@@ -4044,7 +4132,7 @@
  },
  "quarantined_lps": [
   {
-   "lp_ref": "lp:lex.sensei",
+   "lp_ref": "lp:lex.sensei.teacher",
    "base_pack": "p2a",
    "held_sentence_ids": [
     "st:lex.sensei/probe_atomic"

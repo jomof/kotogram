@@ -34,9 +34,9 @@
     "ext:lp:morph.polite-past.mashita"
   ],
   "nodes": {
-    "lp:morph.renyou.stem.godan": {
-      "id": "lp:morph.renyou.stem.godan",
-      "slug": "morph.renyou.stem.godan",
+    "lp:morph.renyou-stem.godan": {
+      "id": "lp:morph.renyou-stem.godan",
+      "slug": "morph.renyou-stem.godan",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "morphology_rule",
@@ -49,7 +49,7 @@
         "contrast_axis": "morphological",
         "target_choice_tag": "morph.renyou.stem.godan",
         "default_or_distractor_tags": [
-          "lp:morph.renyou.stem.ichidan",
+          "lp:morph.renyou-stem.ichidan",
           "lp:morph.dict.godan"
         ],
         "falsifiable_criterion": "Moving the last sound from u to i before an ending, as opposed to dropping る."
@@ -67,7 +67,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:morph.renyou.stem.ichidan",
+          "target": "lp:morph.renyou-stem.ichidan",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -132,7 +132,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:morph.renyou.stem.godan",
-        "content_ref": "data/staged/renyou-stem/content.json#lp:morph.renyou.stem.godan#explanation",
+        "content_ref": "data/staged/renyou-stem/content.json#lp:morph.renyou-stem.godan#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-renyou-v2 (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:morph.renyou.stem.godan/intro"
@@ -145,9 +145,9 @@
         "review_ticket": "review-renyou-v2:lse_214"
       }
     },
-    "lp:morph.renyou.stem.ichidan": {
-      "id": "lp:morph.renyou.stem.ichidan",
-      "slug": "morph.renyou.stem.ichidan",
+    "lp:morph.renyou-stem.ichidan": {
+      "id": "lp:morph.renyou-stem.ichidan",
+      "slug": "morph.renyou-stem.ichidan",
       "edition": "unratified",
       "domain": "grammar",
       "kind": "morphology_rule",
@@ -160,7 +160,7 @@
         "contrast_axis": "morphological",
         "target_choice_tag": "morph.renyou.stem.ichidan",
         "default_or_distractor_tags": [
-          "lp:morph.renyou.stem.godan",
+          "lp:morph.renyou-stem.godan",
           "lp:morph.dict.ichidan"
         ],
         "falsifiable_criterion": "Dropping る before an ending, as opposed to moving the last sound from u to i."
@@ -178,7 +178,7 @@
       "co_practice": [],
       "confusables": [
         {
-          "target": "lp:morph.renyou.stem.godan",
+          "target": "lp:morph.renyou-stem.godan",
           "relation": "near_synonym",
           "direction": "unidirectional",
           "interference_weight": 0.5,
@@ -243,7 +243,7 @@
       "intro_spec": {
         "status": "draft",
         "intro_id": "intro:morph.renyou.stem.ichidan",
-        "content_ref": "data/staged/renyou-stem/content.json#lp:morph.renyou.stem.ichidan#explanation",
+        "content_ref": "data/staged/renyou-stem/content.json#lp:morph.renyou-stem.ichidan#explanation",
         "author_model_family": "claude_opus",
         "author_id": "curator-renyou-v2 (opus-5.6-high)",
         "distinct_intro_prompt_id": "st:morph.renyou.stem.ichidan/intro"
@@ -260,7 +260,7 @@
   "prompts": {
     "st:morph.renyou.stem.godan/delayed_1": {
       "id": "st:morph.renyou.stem.godan/delayed_1",
-      "target_lp": "lp:morph.renyou.stem.godan",
+      "target_lp": "lp:morph.renyou-stem.godan",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -278,7 +278,7 @@
     },
     "st:morph.renyou.stem.godan/delayed_2": {
       "id": "st:morph.renyou.stem.godan/delayed_2",
-      "target_lp": "lp:morph.renyou.stem.godan",
+      "target_lp": "lp:morph.renyou-stem.godan",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -294,7 +294,7 @@
     },
     "st:morph.renyou.stem.godan/intro": {
       "id": "st:morph.renyou.stem.godan/intro",
-      "target_lp": "lp:morph.renyou.stem.godan",
+      "target_lp": "lp:morph.renyou-stem.godan",
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
@@ -309,7 +309,7 @@
     },
     "st:morph.renyou.stem.godan/probe": {
       "id": "st:morph.renyou.stem.godan/probe",
-      "target_lp": "lp:morph.renyou.stem.godan",
+      "target_lp": "lp:morph.renyou-stem.godan",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,
@@ -326,12 +326,12 @@
     },
     "st:morph.renyou.stem.ichidan/delayed_1": {
       "id": "st:morph.renyou.stem.ichidan/delayed_1",
-      "target_lp": "lp:morph.renyou.stem.ichidan",
+      "target_lp": "lp:morph.renyou-stem.ichidan",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
       "required_support": [
-        "lp:morph.renyou.stem.godan"
+        "lp:morph.renyou-stem.godan"
       ],
       "scaffolded_support": [],
       "external_scaffolds": [
@@ -346,7 +346,7 @@
     },
     "st:morph.renyou.stem.ichidan/delayed_2": {
       "id": "st:morph.renyou.stem.ichidan/delayed_2",
-      "target_lp": "lp:morph.renyou.stem.ichidan",
+      "target_lp": "lp:morph.renyou-stem.ichidan",
       "role": "delayed_review",
       "status": "draft",
       "is_holdout": false,
@@ -363,7 +363,7 @@
     },
     "st:morph.renyou.stem.ichidan/intro": {
       "id": "st:morph.renyou.stem.ichidan/intro",
-      "target_lp": "lp:morph.renyou.stem.ichidan",
+      "target_lp": "lp:morph.renyou-stem.ichidan",
       "role": "intro_only",
       "status": "draft",
       "is_holdout": false,
@@ -379,7 +379,7 @@
     },
     "st:morph.renyou.stem.ichidan/probe": {
       "id": "st:morph.renyou.stem.ichidan/probe",
-      "target_lp": "lp:morph.renyou.stem.ichidan",
+      "target_lp": "lp:morph.renyou-stem.ichidan",
       "role": "immediate_probe",
       "status": "draft",
       "is_holdout": false,

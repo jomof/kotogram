@@ -329,7 +329,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["pack_count"], 39);
     assert_eq!(summary["unique_lp_count"], 989);
     assert_eq!(summary["item_count"], 3988);
-    assert_eq!(summary["vocab_item_count"], 192);
+    assert_eq!(summary["vocab_item_count"], 263);
     assert_eq!(summary["slot_count"], 18392);
     assert_eq!(summary["verified_canonical_count"], 3988);
     assert_eq!(summary["false_nm_completions"], 0);
@@ -349,7 +349,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     let vocab_items = pack_doc["vocab_items"]
         .as_array()
         .expect("vocab_items array");
-    assert_eq!(vocab_items.len(), 192);
+    assert_eq!(vocab_items.len(), 263);
     let mut seen_vocab_lps = BTreeSet::new();
     let mut seen_prompt_tokens = BTreeSet::new();
     let mut canon_by_lp: BTreeMap<String, String> = BTreeMap::new();
@@ -441,28 +441,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
                 "vocab prompt_token leaked sibling_lp_id {sib} on {vid}"
             );
         }
-        // MF-4: every compiled meaning_to_surface item accepts its slug's dictionary-form reading.
+        // MF-4: every compiled meaning_to_surface item accepts its canonical dictionary-form reading.
         if vi["quiz_kind"] == "meaning_to_surface" {
-            let mut expected_kana = String::new();
-            for seg in rec_slug.split('-') {
-                let lower = seg.to_ascii_lowercase();
-                let bytes = lower.as_bytes();
-                let mut ime = String::new();
-                for (i, &b) in bytes.iter().enumerate() {
-                    ime.push(b as char);
-                    if b == b'n'
-                        && i > 0
-                        && bytes[i - 1] == b'n'
-                        && (i < 2 || bytes[i - 2] != b'n')
-                        && bytes
-                            .get(i + 1)
-                            .is_some_and(|n| matches!(n, b'a' | b'i' | b'u' | b'e' | b'o' | b'y'))
-                    {
-                        ime.push('n');
-                    }
-                }
-                expected_kana.push_str(&kg_input::to_kana(&ime, kg_input::ScriptMode::Hiragana));
-            }
             let fold_yotsugana = |s: &str| -> String {
                 kg_core::normalize_vocab_surface(s)
                     .chars()
@@ -473,30 +453,48 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
                     })
                     .collect()
             };
-            let norm_expected = fold_yotsugana(&expected_kana);
+            let norm_expected = match lid {
+                "lp:lex.iru-need.need" => fold_yotsugana("いる"),
+                "lp:lex.iku.turn-out" => fold_yotsugana("うまくいく"),
+                _ => {
+                    let mut expected_kana = String::new();
+                    for seg in rec_slug.split('-') {
+                        let lower = seg.to_ascii_lowercase();
+                        let bytes = lower.as_bytes();
+                        let mut ime = String::new();
+                        for (i, &b) in bytes.iter().enumerate() {
+                            ime.push(b as char);
+                            if b == b'n'
+                                && i > 0
+                                && bytes[i - 1] == b'n'
+                                && (i < 2 || bytes[i - 2] != b'n')
+                                && bytes.get(i + 1).is_some_and(|n| {
+                                    matches!(n, b'a' | b'i' | b'u' | b'e' | b'o' | b'y')
+                                })
+                            {
+                                ime.push('n');
+                            }
+                        }
+                        expected_kana
+                            .push_str(&kg_input::to_kana(&ime, kg_input::ScriptMode::Hiragana));
+                    }
+                    fold_yotsugana(&expected_kana)
+                }
+            };
             let readings = vi["accepted_readings"].as_array().unwrap();
             assert!(
                 readings
                     .iter()
                     .any(|r| fold_yotsugana(r.as_str().unwrap()) == norm_expected),
-                "vocab item {vid} ({lid}) missing dictionary-form reading {expected_kana:?} in {readings:?}"
+                "vocab item {vid} ({lid}) missing dictionary-form reading {norm_expected:?} in {readings:?}"
             );
         }
         assert!(!vi["accepted_surfaces"].as_array().unwrap().is_empty());
         assert!(!vi["canonical_display"].as_str().unwrap().is_empty());
     }
     for skipped in [
-        "lp:lex.itasu.do-humble",
-        "lp:lex.iu.say",
-        "lp:lex.narau.learn-from",
-        "lp:lex.warau.laugh",
-        "lp:lex.suru.have-feature",
-        "lp:lex.ki-wo-tsukeru.be-careful",
-        "lp:lex.kawaru.change",
-        "lp:lex.chuui-suru.pay-attention",
-        "lp:lex.chuui-suru.warn",
-        "lp:lex.kikoeru.be-audible",
-        "lp:lex.ikasu.make-good-use",
+        "lp:lex.ma-prefix.completely",
+        "lp:lex.ma-prefix.vivid-red-blue",
     ] {
         assert!(
             !seen_vocab_lps.contains(skipped),
@@ -509,6 +507,23 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         "lp:lex.kizukai.consideration",
         "lp:lex.kikoeru.sound-like",
         "lp:lex.suru.do",
+        "lp:lex.itasu.do-humble",
+        "lp:lex.iu.say",
+        "lp:lex.narau.learn-from",
+        "lp:lex.warau.laugh",
+        "lp:lex.suru.have-feature",
+        "lp:lex.ki-wo-tsukeru.be-careful",
+        "lp:lex.kawaru.change",
+        "lp:lex.chuui-suru.pay-attention",
+        "lp:lex.chuui-suru.warn",
+        "lp:lex.kikoeru.be-audible",
+        "lp:lex.ikasu.make-good-use",
+        "lp:lex.aru.have",
+        "lp:lex.doumo.thanks",
+        "lp:lex.doumo.very-set-phrase",
+        "lp:lex.eikyou-wo-ukeru.be-influenced",
+        "lp:lex.kirai.dislike",
+        "lp:lex.kirau.dislike-verb",
     ] {
         assert!(
             seen_vocab_lps.contains(kept),
@@ -518,7 +533,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     for (lid, expected_canon) in [
         ("lp:lex.kiku.ask", "聞く"),
         ("lp:lex.tasukeru.rescue", "助ける"),
-        ("lp:lex.dekite-iru.be-made-of", "できている"),
+        ("lp:colloc.dekite-iru.be-made-of", "できている"),
         ("lp:lex.kikoeru.sound-like", "聞こえる"),
         ("lp:lex.nikumu.hate", "憎む"),
         ("lp:lex.kizukai.consideration", "気遣い"),
@@ -548,7 +563,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     );
     let loaded_engine =
         kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&bytes_a).expect("load compiled pack");
-    assert_eq!(loaded_engine.vocab_catalog().len(), 192);
+    assert_eq!(loaded_engine.vocab_catalog().len(), 263);
 
     let mut kanji_vocab_count = 0usize;
     let mut multi_reading_kanji_vocab_count = 0usize;
@@ -588,8 +603,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             );
         }
     }
-    assert_eq!(kanji_vocab_count, 110);
-    assert_eq!(multi_reading_kanji_vocab_count, 39);
+    assert_eq!(kanji_vocab_count, 164);
+    assert_eq!(multi_reading_kanji_vocab_count, 86);
 
     let spot_checks = [
         (
@@ -2494,7 +2509,7 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
         .is_none());
     assert_eq!(
         item_by_id["st:disc.konnichiwa/probe"]["support_lps"],
-        json!(["lp:lex.sensei"])
+        json!(["lp:lex.sensei.teacher"])
     );
     assert_eq!(
         item_by_id["st:disc.arigatou-gozaimasu/delayed_2"]["support_lps"],
@@ -3359,7 +3374,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "14d9b1c30f00b6a9ce1de8804862e39d4706c940bf7af5cfe5c8d7a9b3600117"
+        "1134a000eaaa9f1d92b54dbfe5ee17ec08e6948ffbc0dabf3f052c4c32438730"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3395,7 +3410,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(
         summary["pack_sha256"],
-        "ac25ebb0151c1a38e000fe25817835e9f375b81ebd668fa9136f6642d4087881"
+        "7b9c4152ecb4f2f960dd87044de81dbf75cf9036a90eec318c018e7c2c3be8d5"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();

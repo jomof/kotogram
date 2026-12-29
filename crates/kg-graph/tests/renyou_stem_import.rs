@@ -54,18 +54,18 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "c0a53a93b305920bed12b628e780c2f182529430614eee2865e342891ad1d10e";
 const EXPECTED_LPS_SHA256: &str =
-    "4431c15dc4ed9447ecd9ea9512ea9be67b0f761b1230c5f713ef4c98cfdd2a68";
+    "f823ffe221f01f9150807aaefcd7bd91ffcaa973fa9b5e58ce3ae63d5a267597";
 
 const RENYOU_STEM_PINS: [LpPin; 2] = [
     LpPin {
-        id: "lp:morph.renyou.stem.godan",
-        sha256: "58be0adff4e82e5a36d9cf042350b2596a7dc60278090d6c6a007ed16a80e617",
+        id: "lp:morph.renyou-stem.godan",
+        sha256: "372150e943590e0e2b851b396219de48e503a1c3ef6ede5f3c1d392a66fdcbfc",
         strings: 690,
         chars: 10239,
     },
     LpPin {
-        id: "lp:morph.renyou.stem.ichidan",
-        sha256: "51d1f3cfb51956b63c20e6474203cd8605cce3bd8d81b3777130327fc5c40bfb",
+        id: "lp:morph.renyou-stem.ichidan",
+        sha256: "1dfc7df060bc1d19c7872fd6ce43b8af2fcfe59bd0e1e8ea79e3b1b4553d5f84",
         strings: 682,
         chars: 9845,
     },

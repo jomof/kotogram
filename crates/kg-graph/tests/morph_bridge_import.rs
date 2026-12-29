@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "4fc51c4d6a17fa86adb354ee8a399e34c08d13be908f00358ed4a24bc6628943";
+    "2f5d9eff434d6da7f77d33476ff0241d769bbef331164ff60ca40bb4f6df0091";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -82,15 +82,15 @@ const EXPECTED_MASEN_SUPPORT_PROMPTS: [&str; 6] = [
 const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     LpPin {
         id: "lp:morph.te-form.ichidan",
-        sha256: "5cfc8a720d0eb74a81253959f0def93e3bb07ee0ccbe4c275da82851005ecff1",
+        sha256: "57efacb843c4d100c14c2b6aa7946be1fb6e825a3aa33004832d0845a367937f",
         strings: 965,
-        chars: 12704,
+        chars: 12752,
     },
     LpPin {
         id: "lp:morph.te-form.godan-u-tsu-ru",
-        sha256: "eb1f1bb0a1b3eb0de4354c478b021d1193ce2066b7c187dc939317e42f33743b",
+        sha256: "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
         strings: 947,
-        chars: 12562,
+        chars: 12577,
     },
     LpPin {
         id: "lp:morph.te-form.godan-nu-bu-mu",
@@ -100,21 +100,21 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:morph.te-form.godan-ku",
-        sha256: "63e4d58613a263dac5ef36754added819c3c549914432298f331e494d2c453bf",
+        sha256: "b11fa5e0cb6c80129a90d645b22a38536e3ebbbf3cb70d0d20e50104e441c60c",
         strings: 789,
-        chars: 10627,
+        chars: 10661,
     },
     LpPin {
         id: "lp:lex.hanasu.speak",
-        sha256: "b19033015318f6445c4464404d9e8e09170b59aac7ce671763fafdad2592146f",
-        strings: 697,
-        chars: 8925,
+        sha256: "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331",
+        strings: 700,
+        chars: 8971,
     },
     LpPin {
         id: "lp:morph.te-form.godan-su",
-        sha256: "7d9f983b81bc15e875bdd27ed9b8db480cb8d1dbf9a685d64dd14238887ac84d",
+        sha256: "e7a1a8314a2af4c02e02b29c47327b8786c836bc40310fbfe3badc8dd26fc2b1",
         strings: 965,
-        chars: 12591,
+        chars: 12646,
     },
     LpPin {
         id: "lp:morph.irreg-suru.core",
@@ -124,15 +124,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:morph.irreg-kuru.core",
-        sha256: "0bd5626514149b1ddb6731fbfbe7c89b9a6e3a73add8f919eb60fb8f9f714f4d",
+        sha256: "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
         strings: 930,
         chars: 12568,
     },
     LpPin {
         id: "lp:morph.i-adj.te-form",
-        sha256: "9a44d52b60836f7c83a6c9f25634d9121367b37f3ff7cfe1c07ad0aa8b25d6c0",
+        sha256: "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8",
         strings: 827,
-        chars: 10982,
+        chars: 11030,
     },
     LpPin {
         id: "lp:exc.aru.negative",
@@ -148,15 +148,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:gram.ka.question",
-        sha256: "8d7893ddba9ed82a439c86030c20efb0d21a14ead9e2b57875e537b2545cc4ed",
+        sha256: "a597990c64b2e6054bd89e51fedd60b6c45e1dd34d81dee9eea2dfba63041392",
         strings: 701,
         chars: 9377,
     },
     LpPin {
         id: "lp:gram.ni.recipient",
-        sha256: "4b7476133a08197f27d56fc4f7af6a22c654aec05c3e73e600b4884f1681f9e0",
+        sha256: "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1",
         strings: 712,
-        chars: 9346,
+        chars: 9394,
     },
 ];
 
@@ -657,7 +657,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&doc["learning_points"]),
-        (10773, 142760)
+        (10776, 143054)
     );
 
     let mut content_lp_ids = BTreeSet::new();
