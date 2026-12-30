@@ -4226,3 +4226,879 @@ fn live_corpus_request_uses_known_lps_and_guards_ineligible_hit_and_fallback() {
     assert_eq!(miss_res["status"], "no_approved_content");
     assert!(miss_res["prompt"].is_null());
 }
+
+#[test]
+fn prefetch_never_returns_empty_with_after_batch_id_and_falls_through_at_daily_cap() {
+    let tmp = TempDir::new().unwrap();
+    let auth = AuthContext::new("learner-no-empty-prefetch");
+    let ts = 1_700_000_000_000i64;
+
+    let answer_for = |pid: &str| -> &'static str {
+        match pid {
+            "st:d19.item1/intro" => "kaku_a",
+            "st:d19.item2/intro" => "kaku_i",
+            "st:d19.item3/intro" => "kaku_u",
+            "st:d19.item4/intro" => "kaku_e",
+            "st:d19.item5/intro" => "kaku_o",
+            "st:d19.item6/intro" => "kaku_ka",
+            "st:d19.item7/intro" => "kaku_ki",
+            other => panic!("unexpected sentence prompt {other}"),
+        }
+    };
+
+    // (a1) Sentence: 1-card pack where the ONLY eligible LP is unclosed in `after_batch_id` ->
+    //      still returns >= 1 card (never `cards: []`).
+    {
+        let bytes = build_d19_pack(1, false);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("one_sentence.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes)
+                .unwrap()
+                .with_input_converter(romaji_converter),
+            FixedClock::new(ts),
+        );
+        rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_one",
+                "activity_mode": StudyActivityMode::SentenceProduction
+            }),
+        );
+        let b1 = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s_one",
+                "count": 4
+            }),
+        )
+        .result
+        .unwrap();
+        let b1_id = b1["batch_id"].as_str().unwrap();
+        assert_eq!(b1["cards"].as_array().unwrap().len(), 1);
+
+        let b2 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b1["session_rev"],
+                "session_id": "s_one",
+                "count": 4,
+                "after_batch_id": b1_id
+            }),
+        )
+        .result
+        .unwrap();
+        assert!(
+            !b2["cards"].as_array().unwrap().is_empty(),
+            "single-card pack must never return cards: [] with after_batch_id"
+        );
+    }
+
+    // (a2) Sentence: multi-card pack where `after_batch_id` points to an unclosed top-ranked card ->
+    //      returns >= 1 non-duplicate card (`#1610`).
+    {
+        let bytes = build_d19_pack(3, false);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("top_ranked_unclosed.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes)
+                .unwrap()
+                .with_input_converter(romaji_converter),
+            FixedClock::new(ts),
+        );
+        rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_top",
+                "activity_mode": StudyActivityMode::SentenceProduction
+            }),
+        );
+        let b1 = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s_top",
+                "count": 1
+            }),
+        )
+        .result
+        .unwrap();
+        let b1_id = b1["batch_id"].as_str().unwrap();
+        let b1_pid = b1["cards"][0]["prompt_id"].as_str().unwrap();
+
+        let b2 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b1["session_rev"],
+                "session_id": "s_top",
+                "count": 2,
+                "after_batch_id": b1_id
+            }),
+        )
+        .result
+        .unwrap();
+        let b2_cards = b2["cards"].as_array().unwrap();
+        assert!(
+            !b2_cards.is_empty(),
+            "after_batch_id pointing to top-ranked unclosed card must return >= 1 card"
+        );
+        assert!(
+            b2_cards
+                .iter()
+                .all(|c| c["prompt_id"].as_str().unwrap() != b1_pid),
+            "b2 duplicated unclosed card {b1_pid}: {b2_cards:?}"
+        );
+    }
+
+    // (b1) Sentence: `had_unclosed_prev` with `new_today >= daily_new_cap` -> falls through to
+    //      non-empty EarlyConsolidation / Review card (never `cards: []`).
+    {
+        let bytes = build_d19_pack(7, false);
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("cap_fallthrough.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes)
+                .unwrap()
+                .with_input_converter(romaji_converter)
+                .with_selector_config(SelectorConfig {
+                    hybrid_overflow: HybridOverflowConfig::disabled(),
+                    ..SelectorConfig::default()
+                }),
+            FixedClock::new(ts),
+        );
+        rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_cap",
+                "activity_mode": StudyActivityMode::SentenceProduction
+            }),
+        );
+        let b0 = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "s_cap",
+                "count": 4
+            }),
+        )
+        .result
+        .unwrap();
+        let b0_id = b0["batch_id"].as_str().unwrap().to_owned();
+        let b0_actions: Vec<Value> = b0["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(idx, c)| {
+                let pid = c["prompt_id"].as_str().unwrap();
+                json!({
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": b0_id,
+                    "card_idx": idx,
+                    "prompt_id": pid,
+                    "method": "attempt.submit",
+                    "input": answer_for(pid)
+                })
+            })
+            .collect();
+        let f0 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b0["session_rev"],
+                "session_id": "s_cap",
+                "actions": b0_actions
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(f0["pacing"]["new_introduced_today"], 4);
+
+        // Give up / leave card 0 of b1 unclosed or close 1 and leave 5th unclosed; then prefetch b2
+        // with `after_batch_id: b1_id` while `new_today >= daily_new_cap=5`.
+        let b1 = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": f0["session_rev"],
+                "session_id": "s_cap",
+                "count": 2,
+                "after_batch_id": b0_id
+            }),
+        )
+        .result
+        .unwrap();
+        let b1_id = b1["batch_id"].as_str().unwrap().to_owned();
+        let b1_cards = b1["cards"].as_array().unwrap();
+        assert_eq!(b1_cards.len(), 1);
+        let unclosed_pid = b1_cards[0]["prompt_id"].as_str().unwrap().to_owned();
+
+        let b2 = rpc(
+            &d,
+            &auth,
+            5,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b1["session_rev"],
+                "session_id": "s_cap",
+                "count": 3,
+                "after_batch_id": b1_id
+            }),
+        )
+        .result
+        .unwrap();
+        let b2_cards = b2["cards"].as_array().unwrap();
+        assert!(
+            !b2_cards.is_empty(),
+            "had_unclosed_prev at daily_new_cap must fall through to non-empty consolidation card"
+        );
+        assert!(
+            b2_cards
+                .iter()
+                .all(|c| c["prompt_id"].as_str().unwrap() != unclosed_pid),
+            "b2 duplicated unclosed card {unclosed_pid}: {b2_cards:?}"
+        );
+        assert!(
+            b2_cards.iter().all(|c| c["deal_mode"] != "teach"),
+            "b2 exceeded daily_new_cap=5: {b2_cards:?}"
+        );
+    }
+
+    // (b2) Standalone vocab: `after_batch_id` at daily_new_cap + 1-card fallback -> never `cards: []`.
+    {
+        let vocab_items: Vec<Value> = ["みず", "たつ", "ねこ", "いぬ", "とり", "やま"]
+            .into_iter()
+            .enumerate()
+            .map(|(idx, word)| {
+                let i = idx + 1;
+                json!({
+                    "vocab_item_id": format!("voc:d19.ne{i}"),
+                    "lp_id": format!("lp:lex.d19.ne{i}"),
+                    "lp_kind": "lexeme_sense",
+                    "fixture_kind": "production",
+                    "rubric_points_eligible": false,
+                    "band": "N5",
+                    "quiz_kind": "meaning_to_surface",
+                    "prompt_token": format!("word ne{i}"),
+                    "accepted_surfaces": [word],
+                    "canonical_display": word,
+                    "canonical_reading": word,
+                    "accepted_readings": [word],
+                    "hint_cues": ["cue"]
+                })
+            })
+            .collect();
+        let mut pack: Value = serde_json::from_slice(&build_d19_pack(1, false)).unwrap();
+        pack["vocab_items"] = Value::Array(vocab_items);
+        let v_bytes = serde_json::to_vec(&pack).unwrap();
+        let d_voc = RpcDispatcher::new(
+            RedbEventStore::open(tmp.path().join("vocab_cap_fallthrough.redb")).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&v_bytes)
+                .unwrap()
+                .with_selector_config(SelectorConfig {
+                    hybrid_overflow: HybridOverflowConfig::disabled(),
+                    ..SelectorConfig::default()
+                }),
+            FixedClock::new(ts),
+        );
+        rpc(
+            &d_voc,
+            &auth,
+            1,
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "sv_cap",
+                "activity_mode": StudyActivityMode::VocabStandalone
+            }),
+        );
+        let vb0 = rpc(
+            &d_voc,
+            &auth,
+            2,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 1,
+                "session_id": "sv_cap",
+                "count": 4
+            }),
+        )
+        .result
+        .unwrap();
+        let vb0_id = vb0["batch_id"].as_str().unwrap().to_owned();
+        let vb0_actions: Vec<Value> = vb0["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(idx, c)| {
+                json!({
+                    "action_request_id": Uuid::new_v4(),
+                    "batch_id": vb0_id,
+                    "card_idx": idx,
+                    "prompt_id": c["prompt_id"],
+                    "method": "attempt.submit",
+                    "input": c["accepted_answer"]
+                })
+            })
+            .collect();
+        let vf0 = rpc(
+            &d_voc,
+            &auth,
+            3,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": vb0["session_rev"],
+                "session_id": "sv_cap",
+                "actions": vb0_actions
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(vf0["pacing"]["new_introduced_today"], 4);
+
+        let vb1 = rpc(
+            &d_voc,
+            &auth,
+            4,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": vf0["session_rev"],
+                "session_id": "sv_cap",
+                "count": 2,
+                "after_batch_id": vb0_id
+            }),
+        )
+        .result
+        .unwrap();
+        let vb1_id = vb1["batch_id"].as_str().unwrap().to_owned();
+        let vb1_cards = vb1["cards"].as_array().unwrap();
+        assert_eq!(vb1_cards.len(), 1);
+        let unclosed_vocab_pid = vb1_cards[0]["prompt_id"].as_str().unwrap().to_owned();
+
+        let vb2 = rpc(
+            &d_voc,
+            &auth,
+            5,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": vb1["session_rev"],
+                "session_id": "sv_cap",
+                "count": 3,
+                "after_batch_id": vb1_id
+            }),
+        )
+        .result
+        .unwrap();
+        let vb2_cards = vb2["cards"].as_array().unwrap();
+        assert!(
+            !vb2_cards.is_empty(),
+            "vocab had_unclosed_prev at daily_new_cap must never return cards: []"
+        );
+        assert!(
+            vb2_cards
+                .iter()
+                .all(|c| c["prompt_id"].as_str().unwrap() != unclosed_vocab_pid),
+            "vocab b2 duplicated unclosed card {unclosed_vocab_pid}: {vb2_cards:?}"
+        );
+        assert!(
+            vb2_cards
+                .iter()
+                .all(|c| c["srs_update_eligible"] == false || c["stop_cue"] == true),
+            "vocab b2 introduced beyond daily_new_cap=5: {vb2_cards:?}"
+        );
+    }
+}
+
+#[test]
+fn prefetch_never_unlocks_support_or_prereq_lps_from_unclosed_cards() {
+    let tmp = TempDir::new().unwrap();
+    let auth = AuthContext::new("learner-untaught-guard");
+    let ts = 1_700_000_000_000i64;
+
+    let mut base_pack: Value = serde_json::from_slice(&build_d19_pack(1, false)).unwrap();
+    let base_lattice = base_pack["items"][0]["lattice"].clone();
+    let mk = |pid: &str, lp: &str, surface: &str, support_lps: Vec<&str>, prereq_lps: Vec<&str>| {
+        let mut lat = base_lattice.clone();
+        lat["lattice_id"] = json!(format!("preview:{pid}"));
+        lat["slots"][0]["realizations"] = json!([{
+            "id": format!("r_{pid}"),
+            "accepted_surfaces": [surface],
+            "canonical_display": surface,
+            "probed_lps": [lp]
+        }]);
+        json!({
+            "id": pid,
+            "target_lp": lp,
+            "role": "intro",
+            "band": "N5",
+            "explanation": format!("Exp {pid}"),
+            "example": format!("{surface}。"),
+            "target_surface": surface,
+            "example_ja": format!("{surface}。"),
+            "example_reading": surface,
+            "example_en": format!("Ex {pid}"),
+            "prompt": format!("Prompt {pid}"),
+            "support": [],
+            "support_lps": support_lps,
+            "prereq_lps": prereq_lps,
+            "hint": format!("Hint {pid}"),
+            "answer": format!("{surface}。"),
+            "lattice": lat
+        })
+    };
+
+    base_pack["items"] = json!([
+        mk("st:lex.x/intro", "lp:lex.x", "にゅーす", vec![], vec![]),
+        mk(
+            "st:gram.y/intro",
+            "lp:gram.y",
+            "みる",
+            vec!["lp:lex.x"],
+            vec![]
+        ),
+        mk(
+            "st:gram.z/intro",
+            "lp:gram.z",
+            "よむ",
+            vec![],
+            vec!["lp:lex.x"]
+        ),
+        mk("st:lex.other/intro", "lp:lex.other", "あさ", vec![], vec![])
+    ]);
+    let bytes = serde_json::to_vec(&base_pack).unwrap();
+
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("untaught_guard.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(ts),
+    );
+    rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s_guard",
+            "activity_mode": StudyActivityMode::SentenceProduction
+        }),
+    );
+
+    // 1. Within the same batch N: `lp:lex.x` in an earlier slot must NEVER unlock
+    //    `st:gram.y/intro` (`support_lps`) or `st:gram.z/intro` (`prereq_lps`).
+    let b1 = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 1,
+            "session_id": "s_guard",
+            "count": 4
+        }),
+    )
+    .result
+    .unwrap();
+    let b1_id = b1["batch_id"].as_str().unwrap().to_owned();
+    let b1_cards = b1["cards"].as_array().unwrap();
+    let b1_pids: Vec<&str> = b1_cards
+        .iter()
+        .map(|c| c["prompt_id"].as_str().unwrap())
+        .collect();
+    assert!(
+        b1_pids.contains(&"st:lex.x/intro"),
+        "expected st:lex.x/intro in b1: {b1_pids:?}"
+    );
+    assert!(
+        !b1_pids.contains(&"st:gram.y/intro") && !b1_pids.contains(&"st:gram.z/intro"),
+        "same-batch provisional card leaked untaught support/prereq prompt: {b1_pids:?}"
+    );
+
+    // 2. Across `after_batch_id` while `st:lex.x/intro` is STILL unclosed:
+    //    must STILL NEVER unlock `st:gram.y/intro` or `st:gram.z/intro`.
+    let b2 = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": b1["session_rev"],
+            "session_id": "s_guard",
+            "count": 4,
+            "after_batch_id": b1_id
+        }),
+    )
+    .result
+    .unwrap();
+    let b2_pids: Vec<&str> = b2["cards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["prompt_id"].as_str().unwrap())
+        .collect();
+    assert!(
+        !b2_pids.contains(&"st:gram.y/intro") && !b2_pids.contains(&"st:gram.z/intro"),
+        "after_batch_id unclosed card leaked untaught support/prereq prompt: {b2_pids:?}"
+    );
+
+    // 3. Only after committing `st:lex.x/intro` via flush_batch do `gram.y` & `gram.z` unlock.
+    let lex_x_idx = b1_cards
+        .iter()
+        .position(|c| c["prompt_id"] == "st:lex.x/intro")
+        .unwrap();
+    let f1 = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_FLUSH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": b2["session_rev"],
+            "session_id": "s_guard",
+            "actions": [{
+                "action_request_id": Uuid::new_v4(),
+                "batch_id": b1_id,
+                "card_idx": lex_x_idx,
+                "prompt_id": "st:lex.x/intro",
+                "method": "attempt.submit",
+                "input": "にゅーす"
+            }]
+        }),
+    )
+    .result
+    .unwrap();
+
+    let b3 = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_PREFETCH_BATCH,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": f1["session_rev"],
+            "session_id": "s_guard",
+            "count": 4
+        }),
+    )
+    .result
+    .unwrap();
+    let b3_pids: Vec<&str> = b3["cards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["prompt_id"].as_str().unwrap())
+        .collect();
+    assert!(
+        b3_pids.contains(&"st:gram.y/intro") || b3_pids.contains(&"st:gram.z/intro"),
+        "committed lp:lex.x must unlock downstream prompts: {b3_pids:?}"
+    );
+}
+
+#[test]
+fn partial_then_off_target_records_full_combined_sentence_and_replays() {
+    use kg_store::{EventStore, LearnerEventPayload};
+
+    let tmp = TempDir::new().unwrap();
+    let auth = AuthContext::new("learner-partial-off-target");
+    let ts = 1_700_000_000_000i64;
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d19-test",
+        "rubric_points": 0,
+        "labels": serde_json::from_slice::<Value>(&build_d19_pack(1, false)).unwrap()["labels"],
+        "items": [{
+            "id": "st:gram.ga.subject/delayed_2",
+            "target_lp": "lp:gram.ga.subject",
+            "role": "delayed_2",
+            "band": "N5",
+            "explanation": "Use が to mark the subject.",
+            "example": "水が冷たい。",
+            "target_surface": "みずが",
+            "example_ja": "水が冷たい。",
+            "example_reading": "みずがつめたい",
+            "example_en": "The water is cold.",
+            "prompt": "Tell a friend the water is cold.",
+            "support": ["水 (みず)", "冷たい (つめたい)"],
+            "hint": "Use が after 水.",
+            "answer": "水が冷たい。",
+            "answer_ruby": [
+                { "text": "水", "reading": "みず" },
+                { "text": "が" },
+                { "text": "冷", "reading": "つめ" },
+                { "text": "たい。" }
+            ],
+            "answer_glosses": [],
+            "slot_ruby": {
+                "みずが": [{ "text": "水", "reading": "みず" }, { "text": "が" }],
+                "みず": [{ "text": "水", "reading": "みず" }],
+                "つめたい": [{ "text": "冷", "reading": "つめ" }, { "text": "たい" }]
+            },
+            "slot_host_partials": [],
+            "sentence_alternatives": [],
+            "near_miss_hints": {},
+            "lattice": {
+                "lattice_id": "preview:st:gram.ga.subject/delayed_2",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [
+                            {
+                                "id": "r_canon",
+                                "accepted_surfaces": ["みずが", "水が"],
+                                "canonical_display": "みずが",
+                                "probed_lps": ["lp:gram.ga.subject"]
+                            },
+                            {
+                                "id": "r_alt",
+                                "accepted_surfaces": ["みず", "水"],
+                                "canonical_display": "みず",
+                                "is_alternate_only": true,
+                                "probed_lps": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "s1",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_pred",
+                            "accepted_surfaces": ["つめたい", "冷たい"],
+                            "canonical_display": "つめたい",
+                            "probed_lps": []
+                        }]
+                    }
+                ],
+                "ordering": [{ "before": "s0", "after": "s1" }],
+                "lp_bindings": []
+            }
+        }],
+        "vocab_items": []
+    });
+    let bytes = serde_json::to_vec(&pack).unwrap();
+
+    // 1. strict_server mode + cold restart replay.
+    let strict_db = tmp.path().join("partial_ot_strict.redb");
+    {
+        let store = RedbEventStore::open(&strict_db).unwrap();
+        let d = RpcDispatcher::new(
+            store,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        let n0 = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_strict"
+            }),
+        )
+        .result
+        .unwrap();
+        let rev0 = n0["session_rev"].as_u64().unwrap();
+        // Leave teach stage if needed.
+        let r1 = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev0,
+                "session_id": "s_strict",
+                "input": "冷たい"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(r1["accepted"], true);
+        assert_eq!(r1["completed"], false);
+        assert_eq!(r1["collapsed_partial"], "___つめたい");
+
+        let r2 = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": r1["session_rev"],
+                "session_id": "s_strict",
+                "input": "みず"
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(r2["feedback_code"], "ACCEPTED_OFF_TARGET");
+        assert_eq!(r2["completed"], false);
+        assert_eq!(
+            r2["off_target"]["answers"],
+            json!(["水冷たい"]),
+            "strict_server must record full combined off-target sentence, not just 'みず'"
+        );
+    }
+
+    // Verify stored CoreJournalEntry::OffTarget carries full combined display and replays cleanly.
+    {
+        let store = RedbEventStore::open(&strict_db).unwrap();
+        let events = store.read_events(&auth.profile_id, 0).unwrap();
+        let ot_mask = events
+            .iter()
+            .find_map(|ev| match &ev.payload {
+                LearnerEventPayload::AttemptSubmitted { display_mask, .. }
+                    if display_mask.contains("\"off_target\"") =>
+                {
+                    Some(display_mask.as_str())
+                }
+                _ => None,
+            })
+            .expect("expected CoreJournalEntry::OffTarget in journal");
+        assert!(
+            ot_mask.contains("水冷たい"),
+            "CoreJournalEntry::OffTarget must persist combined display: {ot_mask}"
+        );
+
+        let d_fresh = RpcDispatcher::new(
+            store,
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        let resumed = rpc(
+            &d_fresh,
+            &auth,
+            10,
+            METHOD_SESSION_RESUME,
+            json!({ "session_id": "s_strict" }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(
+            resumed["active_prompt"]["off_target"]["answers"],
+            json!(["水冷たい"])
+        );
+    }
+
+    // 2. wasm_batch flush_batch parity.
+    {
+        let batch_db = tmp.path().join("partial_ot_batch.redb");
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&batch_db).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        let b0 = rpc(
+            &d,
+            &auth,
+            1,
+            METHOD_SESSION_PREFETCH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": "s_batch",
+                "count": 1
+            }),
+        )
+        .result
+        .unwrap();
+        let bid = b0["batch_id"].as_str().unwrap();
+        let pid = b0["cards"][0]["prompt_id"].as_str().unwrap();
+        let flush = rpc(
+            &d,
+            &auth,
+            2,
+            METHOD_SESSION_FLUSH_BATCH,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": b0["session_rev"],
+                "session_id": "s_batch",
+                "actions": [
+                    {
+                        "action_request_id": Uuid::new_v4(),
+                        "batch_id": bid,
+                        "card_idx": 0,
+                        "prompt_id": pid,
+                        "method": "attempt.submit",
+                        "input": "冷たい"
+                    },
+                    {
+                        "action_request_id": Uuid::new_v4(),
+                        "batch_id": bid,
+                        "card_idx": 0,
+                        "prompt_id": pid,
+                        "method": "attempt.submit",
+                        "input": "みず"
+                    }
+                ]
+            }),
+        )
+        .result
+        .unwrap();
+        assert_eq!(
+            flush["action_results"][1]["view"]["off_target"]["answers"],
+            json!(["水冷たい"])
+        );
+    }
+}

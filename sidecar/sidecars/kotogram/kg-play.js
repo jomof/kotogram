@@ -704,6 +704,10 @@ class BatchOutboxController {
     return this.#batchId;
   }
 
+  get afterBatchId() {
+    return !this.#batchDirty && this.remainingCards() > 0 ? this.#batchId : null;
+  }
+
   get batchDirty() {
     return this.#batchDirty;
   }
@@ -3432,7 +3436,7 @@ export class KgPlay extends HTMLElement {
       return;
     }
     const ctrl = this.#outboxCtrl;
-    const afterBatchId = ctrl.batchId;
+    const afterBatchId = ctrl.afterBatchId;
     const epochBefore = ctrl.batchEpoch;
     const task = (async () => {
       try {
@@ -4079,6 +4083,7 @@ export class KgPlay extends HTMLElement {
           }
         }
         this.#setBusy(true);
+        let fallbackToSessionNext = false;
         try {
           const flushed = await this.#flushOutboxBarrier(gen);
           if (gen !== this.#connectionGen) return;
@@ -4088,28 +4093,61 @@ export class KgPlay extends HTMLElement {
             if (focusInput && this.#phase === 'complete') this.#n.next.focus();
             return;
           }
-          const afterBatchId = this.#outboxCtrl.batchId;
-          const params = {
-            request_id: this.#requestIdFor('session.prefetch_batch', afterBatchId || ''),
-            session_rev: this.#sessionRev,
-            session_id: this.#sessionId,
-            count: 4,
+          const fetchBatch = async (afterBatchId) => {
+            const params = {
+              request_id: this.#requestIdFor('session.prefetch_batch', afterBatchId || ''),
+              session_rev: this.#sessionRev,
+              session_id: this.#sessionId,
+              count: 4,
+            };
+            if (afterBatchId) params.after_batch_id = afterBatchId;
+            return this.#rpc('session.prefetch_batch', params, gen);
           };
-          if (afterBatchId) params.after_batch_id = afterBatchId;
-          const outcome = await this.#rpc('session.prefetch_batch', params, gen);
+          let afterBatchId = this.#outboxCtrl.afterBatchId;
+          let outcome = await fetchBatch(afterBatchId);
           if (outcome.stale) return;
-          const { response } = outcome;
-          if (response.error) {
-            await this.#handleRpcError(response.error, gen);
+          if (outcome.response.error) {
+            await this.#handleRpcError(outcome.response.error, gen);
             return;
           }
           this.#retryState = null;
-          const result = isPlainObject(response.result) ? response.result : {};
+          let result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
           if (Number.isFinite(result.session_rev)) {
             this.#sessionRev = result.session_rev;
           }
           this.#syncProgress(result);
-          const cards = Array.isArray(result.cards) ? result.cards : [];
+          let cards = Array.isArray(result.cards) ? result.cards : [];
+          let zeroContent =
+            result.status === 'misconfigured_zero_content' ||
+            result.status === 'no_approved_content';
+          if (cards.length === 0 && !zeroContent && afterBatchId) {
+            this.#invalidateTail('boost_daily_new');
+            const retryFlushed = await this.#flushOutboxBarrier(gen);
+            if (gen !== this.#connectionGen) return;
+            if (!retryFlushed) {
+              this.#setFeedback('offline');
+              this.#render();
+              if (focusInput && this.#phase === 'complete') this.#n.next.focus();
+              return;
+            }
+            afterBatchId = null;
+            outcome = await fetchBatch(null);
+            if (outcome.stale) return;
+            if (outcome.response.error) {
+              await this.#handleRpcError(outcome.response.error, gen);
+              return;
+            }
+            this.#retryState = null;
+            result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+            if (Number.isFinite(result.session_rev)) {
+              this.#sessionRev = result.session_rev;
+            }
+            this.#syncProgress(result);
+            cards = Array.isArray(result.cards) ? result.cards : [];
+            zeroContent =
+              result.status === 'misconfigured_zero_content' ||
+              result.status === 'no_approved_content';
+          }
           if (cards.length > 0) {
             const firstCard = this.#outboxCtrl.setBatch(result);
             this.#openBatchCard(firstCard, { keepTyped });
@@ -4118,7 +4156,7 @@ export class KgPlay extends HTMLElement {
               if (this.#canAnswer()) this.#n.input.focus();
               else this.#n.resume.focus();
             }
-          } else {
+          } else if (zeroContent) {
             this.#teaching = null;
             this.#phase = 'complete';
             this.#setFeedback('no_content');
@@ -4127,6 +4165,9 @@ export class KgPlay extends HTMLElement {
             this.#render();
             if (focusInput) this.#n.next.focus();
             this.#emitReadyOnce();
+          } else {
+            this.#invalidateTail('boost_daily_new');
+            fallbackToSessionNext = true;
           }
         } catch {
           if (gen !== this.#connectionGen) return;
@@ -4142,7 +4183,7 @@ export class KgPlay extends HTMLElement {
             this.#setBusy(false);
           }
         }
-        return;
+        if (!fallbackToSessionNext) return;
       }
     }
 
@@ -4207,9 +4248,12 @@ export class KgPlay extends HTMLElement {
         this.#leaveTurn();
         checkRanOut = true;
       } else {
+        const zeroContent =
+          result.status === 'misconfigured_zero_content' ||
+          result.status === 'no_approved_content';
         this.#teaching = null;
         this.#phase = 'complete';
-        this.#setFeedback('no_content');
+        this.#setFeedback(zeroContent ? 'no_content' : 'unreachable');
         this.#results = [];
         this.#sofarWords = null;
         this.#render();
@@ -4384,6 +4428,12 @@ export class KgPlay extends HTMLElement {
               input: trimmed,
             });
           }
+          const offText = this.#formatCompletedOffTargetText(
+            card,
+            res,
+            trimmed,
+            this.#placed.length > 0
+          );
           // The answer is left out of the grading history, so the question stays as it was.
           this.#applyAttemptResult(
             {
@@ -4394,7 +4444,7 @@ export class KgPlay extends HTMLElement {
               placed_fragments: this.#placed,
               collapsed_partial: this.#collapsedPartial,
               off_target: {
-                answers: [...this.#offTarget, ...(repeat ? [] : [{ text: res.completed ? trimmed : `${trimmed}…`, key: offKey }])],
+                answers: [...this.#offTarget, ...(repeat ? [] : [{ text: offText, key: offKey }])],
                 cue_step: this.#cueStep + (repeat ? 0 : 1),
                 focus: focusOf(card.target_lp),
               },
@@ -4503,6 +4553,29 @@ export class KgPlay extends HTMLElement {
     if (shouldFinalize && gen === this.#connectionGen) {
       await this.#finalizeSubmit(gen);
     }
+  }
+
+  #formatCompletedOffTargetText(card, res, trimmed, hadPriorPlaced) {
+    if (!res.completed) return `${trimmed}…`;
+    if (!hadPriorPlaced) return trimmed;
+    const placed = Array.isArray(res.placed_fragments) ? res.placed_fragments : [];
+    const placedRuby = this.#placedRubyForCard(card, placed);
+    if (placedRuby && placedRuby.length > 0) {
+      const text = placedRuby.map((segs) => rubyText(segs)).join('').trim();
+      if (text) return text;
+    }
+    if (placed.length > 0) {
+      const text = placed.join('').trim();
+      if (text) return text;
+    }
+    if (typeof res.collapsed_partial === 'string' && !res.collapsed_partial.includes('___')) {
+      const text = res.collapsed_partial.trim();
+      if (text) return text;
+    }
+    if (typeof res.completed_sentence === 'string' && res.completed_sentence.trim()) {
+      return res.completed_sentence.trim();
+    }
+    return trimmed;
   }
 
   #resetOffTarget(sent) {

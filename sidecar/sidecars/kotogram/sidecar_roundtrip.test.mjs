@@ -3611,4 +3611,225 @@ rl.on('line', (line) => {
       }
     }
   });
+
+  test('#1614/#1619/#1610: partial+off-target pill shows full combined sentence, discarded queue omits after_batch_id, and empty batch avoids false no_content', async () => {
+    const { KgPlay, waitTicks, submitText } = createMockKgPlayHarness();
+
+    const gaCard = (idx, pid) => ({
+      card_idx: idx,
+      prompt_id: pid,
+      activity_channel: 'sentence_production',
+      deal_mode: 'practice',
+      srs_update_eligible: true,
+      prompt: `Water cold ${pid}`,
+      support: [],
+      hints: [],
+      target_lp: 'lp:gram.ga.subject',
+      slot_host_partials: [],
+      sentence_alternatives: [],
+      slot_ruby: {
+        みずが: [{ text: '水', reading: 'みず' }, { text: 'が' }],
+        みず: [{ text: '水', reading: 'みず' }],
+        つめたい: [{ text: '冷', reading: 'つめ' }, { text: 'たい' }],
+      },
+      near_miss_hints: {},
+      accepted_answer: '水が冷たい。',
+      answer_ruby: [
+        { text: '水', reading: 'みず' },
+        { text: 'が' },
+        { text: '冷', reading: 'つめ' },
+        { text: 'たい。' },
+      ],
+      answer_glosses: [],
+      vocab_spec: null,
+      lattice: {
+        lattice_id: `lat:${pid}`,
+        slots: [
+          {
+            id: 's0',
+            display_order: 0,
+            realizations: [
+              { id: 'r_c', canonical_display: 'みずが', is_alternate_only: false, is_contrast_near_miss: false, probed_lps: ['lp:gram.ga.subject'] },
+              { id: 'r_a', canonical_display: 'みず', is_alternate_only: true, is_contrast_near_miss: false, probed_lps: [] },
+            ],
+          },
+          {
+            id: 's1',
+            display_order: 1,
+            realizations: [
+              { id: 'r_p', canonical_display: 'つめたい', is_alternate_only: false, is_contrast_near_miss: false, probed_lps: [] },
+            ],
+          },
+        ],
+        lp_bindings: [],
+      },
+    });
+
+    const kg = new KgPlay();
+    try {
+      kg.isConnected = true;
+      kg.wasmBridge = {
+        abi: 'v1',
+        inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+        gradeCard: ({ history = [], action }) => {
+          const steps = [...history.map((h) => h.input), action?.input].filter(Boolean);
+          const hasPred = steps.includes('冷たい') || steps.includes('つめたい');
+          const hasAlt = steps.includes('みず') || steps.includes('水');
+          const hasCanon = steps.includes('みずが') || steps.includes('水が');
+          if (action?.kind === 'give_up') {
+            return { ok: true, accepted: false, completed: false, given_up: true, feedback_code: 'ATTEMPT_GIVEN_UP', placed_fragments: ['みずが', 'つめたい'], collapsed_partial: 'みずがつめたい。', completed_sentence: 'みずが つめたい。', more_needed: false, ready_to_submit: false, score_delta: 0, damped_evidence: {} };
+          }
+          if (hasPred && hasCanon) {
+            return { ok: true, accepted: true, completed: true, given_up: false, feedback_code: 'ATTEMPT_COMPLETED', placed_fragments: ['みずが', 'つめたい'], collapsed_partial: 'みずがつめたい。', completed_sentence: 'みずが つめたい。', more_needed: false, ready_to_submit: true, score_delta: 20, damped_evidence: { 'lp:gram.ga.subject': 'unaided_correct' } };
+          }
+          if (hasPred && hasAlt) {
+            return { ok: true, accepted: true, completed: true, given_up: false, feedback_code: 'ATTEMPT_COMPLETED', placed_fragments: ['みず', 'つめたい'], collapsed_partial: 'みずつめたい。', completed_sentence: 'みず つめたい。', more_needed: false, ready_to_submit: true, score_delta: 0, damped_evidence: { 'lp:gram.ga.subject': 'unobserved' } };
+          }
+          if (hasPred) {
+            return { ok: true, accepted: true, completed: false, given_up: false, feedback_code: 'SLOT_FILLED', placed_fragments: ['つめたい'], collapsed_partial: '___つめたい', completed_sentence: null, more_needed: true, ready_to_submit: false, score_delta: 0, damped_evidence: {} };
+          }
+          return { ok: true, accepted: false, completed: false, given_up: false, feedback_code: 'REJECT_UNMATCHED_TOKEN', placed_fragments: [], collapsed_partial: '___', completed_sentence: null, more_needed: true, ready_to_submit: false, score_delta: 0, damped_evidence: {} };
+        },
+        gradeVocab: () => ({ ok: true }),
+        diffAttempts: () => ({ ok: true, diffs: [] }),
+      };
+
+      const prefetchParamsLog = [];
+      let rev = 0;
+      let batchNum = 0;
+      let nextMode = 'normal';
+      kg.transport = async (req) => {
+        if (req.method === 'session.resume') {
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              client_grading: 'wasm_batch',
+              wasm_abi: 'v1',
+              batch_capable: true,
+              score: 0,
+              active_prompt: null,
+              recent_action_request_ids: [],
+            },
+          };
+        }
+        if (req.method === 'session.prefetch_batch') {
+          prefetchParamsLog.push(req.params);
+          batchNum += 1;
+          rev += 1;
+          if (nextMode === 'empty_transient') {
+            nextMode = 'normal';
+            return {
+              jsonrpc: '2.0',
+              id: req.id,
+              result: { session_rev: rev, batch_id: `batch_000${batchNum}`, cards: [] },
+            };
+          }
+          if (nextMode === 'empty_zero') {
+            return {
+              jsonrpc: '2.0',
+              id: req.id,
+              result: {
+                session_rev: rev,
+                batch_id: `batch_000${batchNum}`,
+                status: 'no_approved_content',
+                cards: [],
+              },
+            };
+          }
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              batch_id: `batch_000${batchNum}`,
+              cards: [gaCard(0, `p_${batchNum}_0`), gaCard(1, `p_${batchNum}_1`), gaCard(2, `p_${batchNum}_2`)],
+            },
+          };
+        }
+        if (req.method === 'session.flush_batch') {
+          rev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              score: 0,
+              action_results: req.params.actions.map((a) => ({
+                action_request_id: a.action_request_id,
+                skipped_duplicate: false,
+                accepted: true,
+                completed: a.method === 'session.give_up',
+              })),
+            },
+          };
+        }
+        if (req.method === 'session.next') {
+          rev += 1;
+          return {
+            jsonrpc: '2.0',
+            id: req.id,
+            result: {
+              session_rev: rev,
+              prompt: {
+                turn_id: 't_fallback',
+                prompt: 'Fallback item',
+                activity_channel: 'sentence_production',
+                status: 'in_progress',
+                stage: 'practice',
+                deal_mode: 'practice',
+                placed_fragments: [],
+                collapsed_partial: '___',
+                hints_used: 0,
+              },
+            },
+          };
+        }
+        throw new Error(`unexpected RPC ${req.method}`);
+      };
+
+      await waitTicks(40);
+      assert.equal(prefetchParamsLog.length, 1);
+
+      // #1614: place partial (`冷たい`) then complete off-target (`みず`) -> pill must display `水冷たい`, not `みず`.
+      await submitText(kg, '冷たい');
+      await submitText(kg, 'みず');
+      const alsoListEl = kg.shadowRoot.querySelector('.also')?.querySelector('ul');
+      const alsoItems = (alsoListEl?.children || []).map((li) => li.textContent);
+      assert.deepEqual(alsoItems, ['水冷たい'], `expected full combined off-target sentence, got ${JSON.stringify(alsoItems)}`);
+
+      // #1619: discard remaining tail via Show answer -> Keep going omits `after_batch_id`.
+      const showBtn = kg.shadowRoot.querySelectorAll('button').find((b) => b.textContent === 'Show answer');
+      assert.ok(showBtn, 'Show answer button must exist');
+      for (const fn of showBtn.listeners.get('click') || []) fn({ preventDefault() {} });
+      await waitTicks(20);
+      const nextBtn = kg.shadowRoot.querySelectorAll('button').find((b) => b.textContent === 'Keep going');
+      assert.ok(nextBtn, 'Keep going button must exist');
+      for (const fn of nextBtn.listeners.get('click') || []) fn({ preventDefault() {} });
+      await waitTicks(40);
+      assert.equal(prefetchParamsLog.length, 2);
+      assert.equal(
+        prefetchParamsLog[1].after_batch_id,
+        undefined,
+        'discarded local prefetch queue must omit after_batch_id'
+      );
+
+      // #1610: transient empty prefetch_batch must NOT show `This installation has no approved lessons yet.`.
+      nextMode = 'empty_transient';
+      const showBtn2 = kg.shadowRoot.querySelectorAll('button').find((b) => b.textContent === 'Show answer');
+      for (const fn of showBtn2.listeners.get('click') || []) fn({ preventDefault() {} });
+      await waitTicks(20);
+      const nextBtn2 = kg.shadowRoot.querySelectorAll('button').find((b) => b.textContent === 'Keep going');
+      for (const fn of nextBtn2.listeners.get('click') || []) fn({ preventDefault() {} });
+      await waitTicks(40);
+      const fbText = kg.shadowRoot.querySelector('[role="status"]')?.textContent || '';
+      assert.ok(
+        !fbText.includes('no approved lessons yet'),
+        `transient empty prefetch must not show no_content prose, got ${fbText}`
+      );
+    } finally {
+      kg.disconnectedCallback?.();
+    }
+  });
 });
