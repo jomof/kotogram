@@ -7149,6 +7149,26 @@
           ],
           "grading": "target_error",
           "why": "っ belongs to verbs in う, つ and る. (Typed in kana, this is also 乗った, got on.)"
+        },
+        {
+          "japanese": "友達と遊んでる。",
+          "reading": "ともだちとあそんでる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-nu-bu-mu/delayed_2",
+          "fails_lps": [
+            "lp:morph.plain-past.godan-nu-bu-mu"
+          ],
+          "why": "Says you're out having fun right now. You're already home, so it's over."
+        },
+        {
+          "japanese": "友達と遊んでいる。",
+          "reading": "ともだちとあそんでいる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-nu-bu-mu/delayed_2",
+          "fails_lps": [
+            "lp:morph.plain-past.godan-nu-bu-mu"
+          ],
+          "why": "Says you're out having fun right now. You're already home, so it's over."
         }
       ],
       "adjudication_notes": [

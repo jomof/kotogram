@@ -8396,6 +8396,122 @@
                 "lp:lex.yomu.read": "unaided_correct"
               },
               "note": "Adds \"always\", which suits a habit."
+            },
+            {
+              "id": "st:lex.hi.day/probe#alt5",
+              "japanese": "雨の日に本を読む。",
+              "reading": "あめのひにほんをよむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "MOD.N",
+                  "text": "雨",
+                  "reading": "あめ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.ame.rain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "MOD.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TIME.N",
+                  "text": "日",
+                  "reading": "ひ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hi.day"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TIME.P",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.P",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "読む",
+                  "reading": "よむ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.yomu.read"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ame.rain": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:lex.hi.day": "unaided_correct",
+                "lp:gram.ni.time": "unobserved",
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:gram.wo.direct-object": "unaided_correct",
+                "lp:lex.yomu.read": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved"
+              },
+              "note": "に works too: it just says when. は suits the question a little better, since your friend is asking about those days."
             }
           ]
         },
@@ -15831,6 +15947,27 @@
             "lp:gram.de.action-place"
           ],
           "why": "を makes the house the thing your father is waiting for."
+        },
+        {
+          "japanese": "父は家で持ちます。",
+          "reading": "ちちはいえでもちます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.ie.house/delayed_2",
+          "fails_lps": [
+            "lp:lex.matsu.wait",
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "That verb means holding or carrying something. The one for waiting starts with a different sound, and he's doing it right now."
+        },
+        {
+          "japanese": "父は家で持っています。",
+          "reading": "ちちはいえでもっています",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.ie.house/delayed_2",
+          "fails_lps": [
+            "lp:lex.matsu.wait"
+          ],
+          "why": "Says your father has something, or is holding it. The verb for waiting starts with a different sound."
         }
       ],
       "adjudication_notes": [

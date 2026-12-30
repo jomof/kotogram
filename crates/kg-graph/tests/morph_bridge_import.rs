@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "6e67f627b277c4c95f0368b305595190742829cba76ed8283d69bbe73dea4440";
+    "671abe16a67ec7a768555f8e66620fc62b7ea233a50cbd171cc636a2932d0c9e";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -88,15 +88,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:morph.te-form.godan-u-tsu-ru",
-        sha256: "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
-        strings: 947,
-        chars: 12577,
+        sha256: "e59d5f5041337754c4eb568131227d46d6adcb57196f233a0cea593faeb68e24",
+        strings: 960,
+        chars: 12927,
     },
     LpPin {
         id: "lp:morph.te-form.godan-nu-bu-mu",
-        sha256: "ffb00e42303f2e2c22f9cbce797470c1a0a78b29b1830ee857b961624de72fb5",
-        strings: 766,
-        chars: 10733,
+        sha256: "9f7c80173e3c07f9d0713b823713bbd725643266967728b6392955dca4618fb8",
+        strings: 772,
+        chars: 10968,
     },
     LpPin {
         id: "lp:morph.te-form.godan-ku",
@@ -106,9 +106,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:lex.hanasu.speak",
-        sha256: "0e05a1a166bac4b0431ce9f051a28ca0fc8ab9b7df410783a60631bb8127ed3f",
-        strings: 700,
-        chars: 8973,
+        sha256: "40b5d6094accbb20fd2db6823e9d90326525f467ae09ec31e4c3004d3e4afd74",
+        strings: 730,
+        chars: 9794,
     },
     LpPin {
         id: "lp:morph.te-form.godan-su",
@@ -130,9 +130,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:disc.yo.informing",
-        sha256: "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
-        strings: 683,
-        chars: 9018,
+        sha256: "a79b4c0bb5f944f40ae2b9d7e6e314ac9bcb0351fafd4c5951b7a43d3339e0a4",
+        strings: 721,
+        chars: 9459,
     },
     LpPin {
         id: "lp:gram.ka.question",
@@ -635,7 +635,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (8964, 118406)
+        (9051, 120253)
     );
 
     let mut content_lp_ids = BTreeSet::new();
@@ -647,20 +647,32 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
 
         let actual_sha = sha256_hex(&serde_json::to_vec(restored_lp).expect("ser lp"));
         assert_eq!(actual_sha, pin.sha256, "canonical sha drift on {lid}");
-        let expected_prov_sha = match lid {
-            "lp:morph.te-form.godan-nu-bu-mu" => {
-                "8222495afa4085c44b8792183e7223ff65c1636291bd7d6e09366cb580359410"
-            }
-            "lp:lex.hanasu.speak" => {
-                "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331"
-            }
-            "lp:morph.i-adj.te-form" => {
-                "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8"
-            }
-            "lp:gram.ni.recipient" => {
-                "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1"
-            }
-            _ => pin.sha256,
+        let (expected_prov_sha, expected_prov_strings) = match lid {
+            "lp:morph.te-form.godan-u-tsu-ru" => (
+                "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
+                947,
+            ),
+            "lp:morph.te-form.godan-nu-bu-mu" => (
+                "8222495afa4085c44b8792183e7223ff65c1636291bd7d6e09366cb580359410",
+                766,
+            ),
+            "lp:lex.hanasu.speak" => (
+                "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331",
+                700,
+            ),
+            "lp:morph.i-adj.te-form" => (
+                "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8",
+                827,
+            ),
+            "lp:disc.yo.informing" => (
+                "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
+                683,
+            ),
+            "lp:gram.ni.recipient" => (
+                "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1",
+                712,
+            ),
+            _ => (pin.sha256, pin.strings),
         };
         assert_eq!(
             prov["per_lp_canonical_sha256"][lid].as_str(),
@@ -673,7 +685,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
         assert_eq!(cc, pin.chars, "char count drift on {lid}");
         assert_eq!(
             prov["per_lp_string_counts"][lid].as_u64(),
-            Some(pin.strings as u64),
+            Some(expected_prov_strings as u64),
             "provenance string count mismatch on {lid}"
         );
 

@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "c232fe94d5ee24f0dda3fcc11202328a19e8f484e977098ba5ac239b9adffc6d";
+    "886a3024f8ec1340e5e835d7ede2cd0f9863e40710638c56522b792097471d82";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -119,7 +119,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.te-iru.progressive",
-        "e2c4f7cbd18099298029b8c1802f3ff78174ba77157615bdd5d002b6d4896277",
+        "a96f61bfd94598250b472db023a0143b459dc45afc5f63013a0a61ce3149b613",
     ),
     (
         "lp:gram.te-mo.even-if",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6180);
-    assert_eq!(char_count, 86902);
+    assert_eq!(str_count, 6192);
+    assert_eq!(char_count, 87275);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

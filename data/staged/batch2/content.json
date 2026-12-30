@@ -1914,6 +1914,19 @@
           "expected_target_evidence": "unobserved",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "いつもここで寝ります。",
+          "reading": "いつもここでねります",
+          "role": "negative_invalid",
+          "error_class": "malformed",
+          "against": "st:b2.lex.koko.here/delayed_2",
+          "confused_with": "lp:morph.polite-nonpast.godan",
+          "blame_lp_id": "lp:morph.renyou-stem.ichidan",
+          "why": "Right verb, but there's an extra sound before the polite ending. This verb adds the ending straight away.",
+          "expected_target_evidence": "unobserved",
+          "expected_blamed_evidence": "unaided_error",
+          "expected_view": "not_placed"
         }
       ],
       "vocab_spec": {

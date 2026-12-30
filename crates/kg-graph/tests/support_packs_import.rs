@@ -120,9 +120,9 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:morph.plain-past.godan-nu-bu-mu",
-        sha256: "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
-        strings: 339,
-        chars: 4873,
+        sha256: "0a36a77004724ebcab5bbc7e413021b3cebfba6976b1807e77cce83649598e52",
+        strings: 351,
+        chars: 5247,
     },
     LpPin {
         id: "lp:lex.kinou.yesterday",
@@ -477,9 +477,9 @@ const P3_PINS: [LpPin; 12] = [
     },
     LpPin {
         id: "lp:lex.hi.day",
-        sha256: "f13d2254e7bcc9c6046f00de158fd98d480d5f7e651247317bd62b1dcc287452",
-        strings: 716,
-        chars: 8468,
+        sha256: "bed4fadf33afe297378a8d8051d9c0e8d64c364d568dc8a7ade6aea1e65dde02",
+        strings: 761,
+        chars: 8940,
     },
     LpPin {
         id: "lp:gram.de.material",
@@ -501,9 +501,9 @@ const P3_PINS: [LpPin; 12] = [
     },
     LpPin {
         id: "lp:lex.ie.house",
-        sha256: "ca50337c8026662bfcbf9e3e657fe04e160c27f7283f5fb6a6a5ea15ec0b53d3",
-        strings: 617,
-        chars: 7691,
+        sha256: "adfc192d05d695b58e8ff8471e94f152a4e66f843800e0dcb70d550e64bef412",
+        strings: 630,
+        chars: 8106,
     },
     LpPin {
         id: "lp:lex.machi.town",
@@ -680,6 +680,18 @@ fn original_provenance_pin(pack: &str, lid: &str) -> Option<(&'static str, usize
             "lp:lex.hi.day",
             "7b4e81ae4b54fc8fda01879587e229c8b48620ce44ab18f5c8018bef66ee38f2",
             649,
+        ),
+        (
+            "p3",
+            "lp:lex.ie.house",
+            "ca50337c8026662bfcbf9e3e657fe04e160c27f7283f5fb6a6a5ea15ec0b53d3",
+            617,
+        ),
+        (
+            "starter",
+            "lp:morph.plain-past.godan-nu-bu-mu",
+            "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
+            339,
         ),
     ];
     OVERRIDES
@@ -1026,9 +1038,9 @@ fn starter_staged_graph_and_content_are_valid_and_verbatim() {
             "lp:gram.passive.adversative-indirect",
         ],
         expected_rules_sha256: "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
-        expected_lps_sha256: "a72841641520805f1eb08f2cb0f821041b19b3ae255512a0ad3001fbb3b4c124",
-        expected_total_strings: 6755,
-        expected_total_chars: 99164,
+        expected_lps_sha256: "68f15d30901f46225c85141e9abfa73967aed940e959d041daab3d55ca3375f2",
+        expected_total_strings: 6767,
+        expected_total_chars: 99538,
         check_no_held_id_in_staged_body: true,
         pins: &STARTER_PINS,
     };
@@ -1154,9 +1166,9 @@ fn p3_staged_graph_and_content_are_valid_and_verbatim() {
         ],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "5eb9d08d27c02266c167d4757881b3964ddf8234df0aa90dc548746375cfd549",
-        expected_lps_sha256: "701f92c5e82608611ee09c548d5e1487c9f0524bbe804889d6ae9e587987f10f",
-        expected_total_strings: 7501,
-        expected_total_chars: 98855,
+        expected_lps_sha256: "c09eb282e3f70eb8b7baf0ddbce42092f20b65a80748b7edffa4b5c6940525ac",
+        expected_total_strings: 7559,
+        expected_total_chars: 99742,
         check_no_held_id_in_staged_body: true,
         pins: &P3_PINS,
     };

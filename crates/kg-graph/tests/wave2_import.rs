@@ -72,13 +72,13 @@ const WAVE2_SPECS: [Wave2Spec; 6] = [
         source_dispositions_sha256: "9a3836d9e4dbc79479ac347971983f986a648085cf432859e0484460c94866c6",
         review_verdicts_sha256: "dd5ddda7985178bbd81aca37decb9dd95b6b3b5d930313da92874933d46e38aa",
         review_report_sha256: "26ac17e4587f58865d4008be7aab9e3f3bc91e12b9d99f6b665da54179a35798",
-        content_sha256: "12acc26139cfde64f793875680f327e8fe8b1488f26006457c5e5640c80d8b9e",
-        graph_sha256: "1f7c5ea5a46b3a5fe5001cb02dd9fe4955ada427ae1e5915d53789743bd8778c",
-        lps_sha256: "9aa6c1f47b1f502ee8a98c8ea551595705b55ae28792b4745f3700a0ec3013d0",
+        content_sha256: "ab5ed334d9ef3658df0a8a7dbb1606782334986b3169c3ce2c91e1ba678e2055",
+        graph_sha256: "aaab1cf1c0dfec4990ed292c18bb926245b68959f64ecc2984e76926a2fd196f",
+        lps_sha256: "cf9d5666910b20076f0b5492ac215b9058ce2e2efd5ab8c5da594d4a637b95ec",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
         lp_count: 26,
-        ext_scaffolds: 444,
+        ext_scaffolds: 443,
         waiver_files: 1,
         waiver_rows: 1,
     },
@@ -279,7 +279,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 59);
+    assert_eq!(graph_cache.len(), 62);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -591,9 +591,9 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1674);
-    assert_eq!(unique_lps.len(), 1656);
-    assert_eq!(prompt_owners.len(), 6_654);
+    assert_eq!(raw_lps, 1783);
+    assert_eq!(unique_lps.len(), 1765);
+    assert_eq!(prompt_owners.len(), 7_090);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

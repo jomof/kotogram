@@ -125,6 +125,8 @@
       "data/dispositions/batch28.json",
       "data/dispositions/batch29.json",
       "data/dispositions/batch3.json",
+      "data/dispositions/batch30.json",
+      "data/dispositions/batch31.json",
       "data/dispositions/batch32.json",
       "data/dispositions/batch33.json",
       "data/dispositions/batch34.json",
@@ -144,11 +146,11 @@
       "data/dispositions/batch8.json",
       "data/dispositions/batch9.json"
     ],
-    "dispositioned_files_accepted": 1050,
+    "dispositioned_files_accepted": 1100,
     "dispositioned_files_quarantined": 0,
     "dispositioned_files_excluded_approved": 1,
     "required_import_total": 1373,
-    "strict_imported_complete": 1049
+    "strict_imported_complete": 1099
   },
   "staging_inventory_snapshot": {
     "source_schema": "kotogram-row2-staged-grammar-inventory/v1",
@@ -189,7 +191,7 @@
       {
         "pack_id": "batch11",
         "lp_graph_ref": "data/staged/batch11/lp-graph.json",
-        "lp_graph_sha256": "1f7c5ea5a46b3a5fe5001cb02dd9fe4955ada427ae1e5915d53789743bd8778c",
+        "lp_graph_sha256": "aaab1cf1c0dfec4990ed292c18bb926245b68959f64ecc2984e76926a2fd196f",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -353,6 +355,22 @@
         "total_nodes": 33,
         "grammar_domain_nodes": 22,
         "vocab_domain_nodes": 11
+      },
+      {
+        "pack_id": "batch30",
+        "lp_graph_ref": "data/staged/batch30/lp-graph.json",
+        "lp_graph_sha256": "30da773c41c22d552e756075fb6a81338a3cc959c3f09556468eaed63b2a9ee4",
+        "total_nodes": 29,
+        "grammar_domain_nodes": 11,
+        "vocab_domain_nodes": 18
+      },
+      {
+        "pack_id": "batch31",
+        "lp_graph_ref": "data/staged/batch31/lp-graph.json",
+        "lp_graph_sha256": "7b1c4fc854a5724080130266fb417eb2a4214478ab524f1227600922d52764c3",
+        "total_nodes": 30,
+        "grammar_domain_nodes": 16,
+        "vocab_domain_nodes": 14
       },
       {
         "pack_id": "batch32",
@@ -625,34 +643,42 @@
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
+      },
+      {
+        "pack_id": "vocab-wave7",
+        "lp_graph_ref": "data/staged/vocab-wave7/lp-graph.json",
+        "lp_graph_sha256": "94e73684704e340bc90b124d43a191e1dcbd0c7a59bc8b607d9699f8d941ee2e",
+        "total_nodes": 50,
+        "grammar_domain_nodes": 0,
+        "vocab_domain_nodes": 50
       }
     ],
-    "unique_total_nodes": 1656,
+    "unique_total_nodes": 1765,
     "cross_pack_overlap_nodes": 18,
-    "grammar_domain_total": 974,
+    "grammar_domain_total": 1001,
     "grammar_by_kind": {
-      "grammar": 749,
+      "grammar": 774,
       "morphology_rule": 133,
       "lexical_exception": 13,
-      "register_choice": 4,
-      "discourse": 75
+      "register_choice": 5,
+      "discourse": 76
     },
     "grammar_by_stratum": {
-      "n5": 168,
-      "n4": 239,
-      "n3": 180,
-      "n2": 186,
-      "n1": 201,
+      "n5": 170,
+      "n4": 245,
+      "n3": 188,
+      "n2": 188,
+      "n1": 210,
       "cross_extra": 0,
-      "total_g": 974
+      "total_g": 1001
     },
-    "excluded_vocab_row3_total": 682,
-    "overlap_with_morph_skeleton_lps": 140,
+    "excluded_vocab_row3_total": 764,
+    "overlap_with_morph_skeleton_lps": 141,
     "staged_nodes_with_morph_refs": 158,
     "staged_unique_morph_cells": 203,
-    "staged_unique_legacy_sha256s": 740,
+    "staged_unique_legacy_sha256s": 765,
     "id_reconciliation_pending_count": 0,
-    "note": "Ratified v1.1.0 staging inventory across 59 approved packs (1656 unique LPs, 0 quarantined legacy files)."
+    "note": "Ratified v1.1.0 staging inventory across 62 approved packs (1765 unique LPs, 0 quarantined legacy files)."
   },
   "obligations": [
     {

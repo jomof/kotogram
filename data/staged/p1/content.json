@@ -12812,6 +12812,26 @@
             "lp:gram.te-iru.progressive"
           ],
           "why": "Says your friend is going to eat. Lunch has already started."
+        },
+        {
+          "japanese": "友達は食べた。",
+          "reading": "ともだちはたべた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.te-iru.progressive/delayed_2",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says your friend has already eaten. Lunch is still going on, and the caller should get a polite ending."
+        },
+        {
+          "japanese": "友達が呼びました。",
+          "reading": "ともだちがよびました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.te-iru.progressive/probe",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says your friend called you, and that it's over. The shouting is still going on."
         }
       ],
       "adjudication_notes": [

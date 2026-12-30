@@ -4918,6 +4918,27 @@
             "lp:morph.te-form.godan-u-tsu-ru"
           ],
           "why": "踊り goes before ます. Before て, 踊る becomes 踊って."
+        },
+        {
+          "japanese": "待つ。",
+          "reading": "まつ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.te-form.godan-u-tsu-ru/intro",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says that you'll wait. You're already doing it."
+        },
+        {
+          "japanese": "持つ。",
+          "reading": "もつ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.te-form.godan-u-tsu-ru/intro",
+          "fails_lps": [
+            "lp:lex.matsu.wait",
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "That verb means holding something. The one for waiting starts with a different sound, and you're already doing it."
         }
       ],
       "adjudication_notes": [
@@ -6768,6 +6789,16 @@
             "lp:gram.te-iru.progressive"
           ],
           "why": "\"My colleague will take time off.\" It sounds like a plan, and the desk is empty now."
+        },
+        {
+          "japanese": "弟は家に遊んでいます。",
+          "reading": "おとうとはいえにあそんでいます",
+          "role": "negative_invalid",
+          "applies_to": "st:morph.te-form.godan-nu-bu-mu/probe",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "That particle marks where someone is, or where they're going. Playing is something he does there, so the house needs a different one."
         }
       ],
       "adjudication_notes": [
@@ -10445,6 +10476,56 @@
             "lp:lex.hanasu.speak"
           ],
           "why": "と before 言う marks a quote, so you'd be saying the word \"Grandma\"."
+        },
+        {
+          "japanese": "明日、おばあさんと話す。",
+          "reading": "あしたおばあさんとはなす",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.hanasu.speak/delayed_2",
+          "fails_lps": [
+            "lp:lex.obaachan.grandma"
+          ],
+          "why": "Sounds like somebody else's grandmother, or an old lady. With family, use the warmer word for your own."
+        },
+        {
+          "japanese": "明日、おばあちゃんで話す。",
+          "reading": "あしたおばあちゃんではなす",
+          "role": "negative_invalid",
+          "applies_to": "st:lex.hanasu.speak/delayed_2",
+          "fails_lps": [
+            "lp:gram.to.with"
+          ],
+          "why": "This makes Grandma the place or the means. She's the person you'll be talking with."
+        },
+        {
+          "japanese": "弟が話す？",
+          "reading": "おとうとがはなす",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.hanasu.speak/intro",
+          "fails_lps": [
+            "lp:gram.to.with"
+          ],
+          "why": "Asks if your brother is the one who'll talk. You're offering your friend a chat with him."
+        },
+        {
+          "japanese": "弟は話す？",
+          "reading": "おとうとははなす",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.hanasu.speak/intro",
+          "fails_lps": [
+            "lp:gram.to.with"
+          ],
+          "why": "Asks whether your brother will talk. You're offering your friend a chat with him."
+        },
+        {
+          "japanese": "昨日、父と話します。",
+          "reading": "きのうちちとはなします",
+          "role": "negative_invalid",
+          "applies_to": "st:lex.hanasu.speak/probe",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "Yesterday is over, so the verb has to be in the past."
         }
       ],
       "adjudication_notes": [
@@ -18876,6 +18957,106 @@
                 "lp:disc.yo.informing": "unaided_correct"
               },
               "note": "よ is right, but the prompt asks for polite."
+            },
+            {
+              "id": "st:disc.yo.informing/delayed_2#alt5",
+              "japanese": "このお水は冷たいですよ。",
+              "reading": "このおみずはつめたいですよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "DET",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.N",
+                  "text": "お水",
+                  "reading": "おみず",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                },
+                {
+                  "slot": "SFP",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unaided_correct",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct",
+                "lp:disc.yo.informing": "unaided_correct"
+              },
+              "note": "The お makes it gentler. You'll hear it most for water to drink, but it's fine for a stream too."
             }
           ]
         }

@@ -1706,6 +1706,26 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "何かしてる？",
+          "reading": "なにかしてる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-suru.core/intro",
+          "fails_lps": [
+            "lp:morph.irreg-suru.core"
+          ],
+          "why": "Asks if they're in the middle of something. You know they're bored, so ask what comes next."
+        },
+        {
+          "japanese": "何かしている？",
+          "reading": "なにかしている",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-suru.core/intro",
+          "fails_lps": [
+            "lp:morph.irreg-suru.core"
+          ],
+          "why": "Asks if they're in the middle of something. You know they're bored, so ask what comes next."
         }
       ],
       "split": {
@@ -4778,6 +4798,109 @@
                 "lp:morph.plain-past.godan-nu-bu-mu"
               ],
               "form_only_lps": []
+            },
+            {
+              "id": "st:morph.irreg-suru.core/delayed_1#alt5",
+              "japanese": "昨日は、友達とお茶した。",
+              "reading": "きのうはともだちとおちゃした",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "した",
+                  "reading": "した",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.plain-past",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.ocha.tea": "unaided_correct",
+                "lp:morph.irreg-suru.plain-past": "unaided_correct",
+                "lp:lex.suru.do": "unaided_correct"
+              },
+              "note": "は is fine too. It picks up the \"yesterday\" in your flatmate's question."
             }
           ]
         },
@@ -5116,6 +5239,36 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "昨日が、友達とお茶した。",
+          "reading": "きのうがともだちとおちゃした",
+          "role": "negative_invalid",
+          "applies_to": "st:morph.irreg-suru.core/delayed_1",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "This makes yesterday the one who went out for tea. It only says when."
+        },
+        {
+          "japanese": "昨日で、友達とお茶した。",
+          "reading": "きのうでともだちとおちゃした",
+          "role": "negative_invalid",
+          "applies_to": "st:morph.irreg-suru.core/delayed_1",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "That particle marks where or how you do something. Yesterday is when, and it doesn't need one."
+        },
+        {
+          "japanese": "昨日に、友達とお茶した。",
+          "reading": "きのうにともだちとおちゃした",
+          "role": "negative_invalid",
+          "applies_to": "st:morph.irreg-suru.core/delayed_1",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "Dates and clock times take that particle. Words like \"yesterday\" and \"tomorrow\" go without it."
         }
       ],
       "split": {
@@ -13248,6 +13401,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "明日する？",
+          "reading": "あしたする",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-suru.core/delayed_2",
+          "fails_lps": [
+            "lp:gram.ba.suggestion-why-not"
+          ],
+          "why": "Just asks whether they'll do it tomorrow. You're suggesting that they leave it till then."
         }
       ],
       "split": {
@@ -14761,6 +14924,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "友達は来る。",
+          "reading": "ともだちはくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-kuru.core/intro",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "Sounds as if you'd already been talking about your friend. This is the first your flatmate has heard of it."
         }
       ],
       "split": {
@@ -23744,6 +23917,84 @@
                 "lp:morph.irreg-kuru.core"
               ],
               "form_only_lps": []
+            },
+            {
+              "id": "st:morph.irreg-kuru.core/delayed_1#alt5",
+              "japanese": "友達も来れば、行く。",
+              "reading": "ともだちもくればいく",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "も",
+                  "reading": "も",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.mo.also"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COND",
+                  "text": "来れば",
+                  "reading": "くれば",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-kuru.conditional-ba",
+                    "lp:lex.kuru.come"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "行く",
+                  "reading": "いく",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.mo.also": "unobserved",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:gram.ga.subject": "unobserved",
+                "lp:morph.irreg-kuru.conditional-ba": "unaided_correct",
+                "lp:lex.kuru.come": "unaided_correct",
+                "lp:morph.dict.godan": "unaided_correct"
+              },
+              "note": "\"If a friend comes too.\" Natural, since the crowd is already going."
             }
           ]
         },
