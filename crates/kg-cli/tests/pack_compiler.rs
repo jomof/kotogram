@@ -5191,22 +5191,25 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
 
     // 4. `target_lp == lp:morph.contraction.i-nuki-teru` is NEVER auto-expanded;
     //    authored `meaning_ok_no_target_credit` `ごめん、寝ていた。` on `delayed_2`
-    //    is accepted without granting target credit (`unobserved`), while unauthored
-    //    `毎朝、駅まで歩いているよ。` on `probe` is rejected.
+    //    is accepted as off-target (D27: open question, `ACCEPTED_OFF_TARGET`, no
+    //    target credit), while unauthored `毎朝、駅まで歩いているよ。` on `probe` is rejected.
     let inuki_past = submit_single(
         "st:b20.morph.contraction.i-nuki-teru/delayed_2",
         "ごめん、寝ていた。",
         "inuki_past_meaning_only",
     );
     assert_eq!(inuki_past["accepted"], true, "{inuki_past}");
-    assert_eq!(inuki_past["status"], "completed", "{inuki_past}");
-    let target_ev = inuki_past["closure_evidence"]
-        .as_array()
-        .expect("closure_evidence")
-        .iter()
-        .find(|e| e["lp_id"] == "lp:morph.contraction.i-nuki-teru")
-        .expect("target LP in closure_evidence");
-    assert_eq!(target_ev["kind"], "unobserved", "{inuki_past}");
+    assert_eq!(inuki_past["completed"], false, "{inuki_past}");
+    assert_eq!(inuki_past["status"], "in_progress", "{inuki_past}");
+    assert_eq!(
+        inuki_past["feedback_code"], "ACCEPTED_OFF_TARGET",
+        "{inuki_past}"
+    );
+    assert_eq!(
+        inuki_past["off_target"]["answers"],
+        json!(["ごめん、寝ていた。"]),
+        "{inuki_past}"
+    );
 
     let inuki_pres = submit_single(
         "st:b20.morph.contraction.i-nuki-teru/probe",

@@ -96,6 +96,7 @@ pub enum EngineCommand {
     },
     SessionGiveUp {
         session_id: String,
+        move_on: bool,
     },
     FeedbackSubmit {
         session_id: String,
@@ -1223,7 +1224,7 @@ impl SymbolicFixtureEngine {
                 })
             }
 
-            EngineCommand::SessionGiveUp { session_id } => {
+            EngineCommand::SessionGiveUp { session_id, .. } => {
                 let vocab_state = replay_vocab_state(events, session_id);
                 if let Some(ref active_vocab) = vocab_state.active {
                     let vocab_catalog = symbolic_vocab_catalog();

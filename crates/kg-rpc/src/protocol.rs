@@ -226,6 +226,8 @@ pub struct SessionGiveUpParams {
     pub request_id: Uuid,
     pub session_rev: u64,
     pub session_id: String,
+    #[serde(default)]
+    pub move_on: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -314,6 +316,8 @@ pub struct FlushBatchAction {
     pub kind: Option<FeedbackKind>,
     #[serde(default)]
     pub note: Option<String>,
+    #[serde(default)]
+    pub move_on: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -338,6 +342,8 @@ pub struct FeedbackSubmitParams {
     pub kind: FeedbackKind,
     #[serde(default)]
     pub note: Option<String>,
+    #[serde(default)]
+    pub move_on: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

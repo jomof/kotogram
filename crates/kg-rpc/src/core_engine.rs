@@ -92,6 +92,7 @@ const ADMIN_RECENT_DEALS_LIMIT: usize = 10;
 const MAX_TRIED_ATTEMPTS: usize = 5;
 const MAX_LIVE_CORPUS_CO_TARGETS: usize = 2;
 const LEECH_RETEACH_THRESHOLD: u32 = 2;
+const MAX_OFF_TARGET_CUE_STEP: u8 = 3;
 const MAX_LEECH_BACKOFF_SECS: i64 = 86_400;
 const DEFAULT_DAILY_BUDGET_MIN: f64 = 15.0;
 const DEFAULT_LAPSE_COST_MULTIPLIER: f64 = 1.0;
@@ -209,6 +210,14 @@ enum CoreJournalEntry {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         converted: Option<String>,
     },
+    OffTarget {
+        input: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        raw_input: Option<String>,
+        #[serde(default)]
+        key: String,
+    },
+    MovedOn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -257,8 +266,10 @@ struct PackItemMeta {
 #[derive(Debug, Clone, Copy, Default)]
 struct LpLapseState {
     consecutive_failures: u32,
+    consecutive_move_ons: u32,
     pending_reteach: bool,
     backoff_active: bool,
+    wait_until_served_seq: u64,
 }
 
 #[derive(Default, Clone)]
@@ -296,6 +307,12 @@ impl ProfilePedagogy {
             .is_some_and(|state| state.pending_reteach)
     }
 
+    fn is_question_waiting(&self, lp_id: &str, served_seq: u64) -> bool {
+        self.lapse_state
+            .get(lp_id)
+            .is_some_and(|state| state.wait_until_served_seq > served_seq)
+    }
+
     fn last_served_lp(&self, lp_id: &str) -> u64 {
         self.last_served_seq_by_lp.get(lp_id).copied().unwrap_or(0)
     }
@@ -321,6 +338,8 @@ impl ProfilePedagogy {
         turn: &ActivePedagogyTurn,
         tick: ScheduleClockTick,
         server_timestamp_ms: i64,
+        served_seq: u64,
+        helped_retry: bool,
     ) {
         self.introduced_lps.insert(turn.target_lp.clone());
         self.first_introduced_ms_by_lp
@@ -330,19 +349,33 @@ impl ProfilePedagogy {
             .insert(turn.target_lp.clone(), tick);
         if turn.error_lps.contains(&turn.target_lp) {
             self.record_failure(&turn.target_lp);
+            if let Some(state) = self.lapse_state.get_mut(&turn.target_lp) {
+                state.consecutive_move_ons = 0;
+                if turn.origin_mode == DealMode::Teach {
+                    state.pending_reteach = false;
+                }
+            }
         } else if turn.unaided_correct_lps.contains(&turn.target_lp) {
             let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
             state.consecutive_failures = 0;
+            state.consecutive_move_ons = 0;
             state.pending_reteach = false;
             state.backoff_active = false;
+            state.wait_until_served_seq = 0;
         } else {
             // A completed scaffolded Teach returns the next due turn to Review after the
             // standard cooldown; only UnaidedCorrect clears the consecutive-failure streak.
             let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
+            state.consecutive_move_ons = 0;
             if turn.origin_mode == DealMode::Teach {
                 state.pending_reteach = false;
             }
             state.backoff_active = false;
+            if helped_retry {
+                state.wait_until_served_seq = state
+                    .wait_until_served_seq
+                    .max(served_seq.saturating_add(2));
+            }
         }
     }
 
@@ -363,6 +396,35 @@ impl ProfilePedagogy {
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         self.record_failure(&turn.target_lp);
+        if let Some(state) = self.lapse_state.get_mut(&turn.target_lp) {
+            state.consecutive_move_ons = 0;
+        }
+    }
+
+    fn record_moved_on(
+        &mut self,
+        turn: &ActivePedagogyTurn,
+        tick: ScheduleClockTick,
+        server_timestamp_ms: i64,
+        served_seq: u64,
+    ) {
+        if turn.in_teach_card {
+            return;
+        }
+        self.introduced_lps.insert(turn.target_lp.clone());
+        self.first_introduced_ms_by_lp
+            .entry(turn.target_lp.clone())
+            .or_insert(server_timestamp_ms);
+        self.last_graded_tick_by_lp
+            .insert(turn.target_lp.clone(), tick);
+        let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
+        state.consecutive_move_ons = state.consecutive_move_ons.saturating_add(1);
+        if state.consecutive_move_ons >= LEECH_RETEACH_THRESHOLD {
+            state.pending_reteach = true;
+        }
+        state.wait_until_served_seq = state
+            .wait_until_served_seq
+            .max(served_seq.saturating_add(2));
     }
 
     fn record_abstained(&mut self, turn: &ActivePedagogyTurn) {
@@ -379,6 +441,7 @@ struct ActivePedagogyTurn {
     origin_mode: DealMode,
     in_teach_card: bool,
     srs_update_eligible: bool,
+    moved_on: bool,
     error_lps: BTreeSet<String>,
     unaided_correct_lps: BTreeSet<String>,
 }
@@ -480,11 +543,18 @@ fn consolidation_reason_str(reason: ConsolidationReason) -> &'static str {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct OffTargetRecord {
+    text: String,
+    key: String,
+}
+
 #[derive(Clone)]
 struct ActiveTurn {
     turn_id: String,
     prompt_id: String,
     session: GradeSession,
+    clean_session: GradeSession,
     ordered_slots: Vec<SlotId>,
     hinted_slots: BTreeSet<SlotId>,
     hints_used: u32,
@@ -494,6 +564,9 @@ struct ActiveTurn {
     srs_update_eligible: bool,
     teach_example_id: Option<String>,
     tried_attempts: Vec<TriedAttemptRecord>,
+    off_target: Vec<OffTargetRecord>,
+    cue_step: u8,
+    moved_on: bool,
 }
 
 impl ActiveTurn {
@@ -1337,10 +1410,12 @@ impl CoreSessionEngine {
             .cloned()
             .unwrap_or_default();
         let session = GradeSession::with_side_tables(lattice.clone(), partials, alts).ok()?;
+        let clean_session = session.clone();
         Some(ActiveTurn {
             turn_id,
             prompt_id: prompt_id.to_owned(),
             session,
+            clean_session,
             ordered_slots: ordered_slots.clone(),
             hinted_slots: BTreeSet::new(),
             hints_used: 0,
@@ -1350,6 +1425,9 @@ impl CoreSessionEngine {
             srs_update_eligible: true,
             teach_example_id: None,
             tried_attempts: Vec::new(),
+            off_target: Vec::new(),
+            cue_step: 0,
+            moved_on: false,
         })
     }
 
@@ -1557,6 +1635,7 @@ impl CoreSessionEngine {
                                 origin_mode: DealMode::Practice,
                                 in_teach_card: false,
                                 srs_update_eligible: true,
+                                moved_on: false,
                                 error_lps: BTreeSet::new(),
                                 unaided_correct_lps: BTreeSet::new(),
                             },
@@ -1694,6 +1773,7 @@ impl CoreSessionEngine {
                         }
                     }
                     ACTION_VOCAB_DEAL => {
+                        snap.pedagogy_served_seq = snap.pedagogy_served_seq.saturating_add(1);
                         snap.pedagogy_active_by_session.remove(sid);
                         snap.score_turns_by_session.remove(sid);
                         if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
@@ -2050,7 +2130,12 @@ impl CoreSessionEngine {
                         snap.placement.prs_streak = 0;
                     }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
-                        if matches!(decoded, Some(CoreJournalEntry::Input { .. })) {
+                        if matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::Input { .. } | CoreJournalEntry::OffTarget { .. }
+                            )
+                        ) {
                             turn.in_teach_card = false;
                         }
                         record_turn_evidence(turn, evidence);
@@ -2108,22 +2193,37 @@ impl CoreSessionEngine {
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         if matches!(
                             decoded,
-                            Some(CoreJournalEntry::BeginPractice | CoreJournalEntry::Input { .. })
+                            Some(
+                                CoreJournalEntry::BeginPractice
+                                    | CoreJournalEntry::Input { .. }
+                                    | CoreJournalEntry::OffTarget { .. }
+                            )
                         ) {
                             turn.in_teach_card = false;
+                        }
+                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
+                            turn.moved_on = true;
                         }
                         record_turn_evidence(turn, evidence);
                     }
                     if *completed {
                         snap.turn_start_level_by_session.remove(sid);
                         let ped_turn = snap.pedagogy_active_by_session.remove(sid);
+                        let completed_turn = snap.score_turns_by_session.remove(sid);
+                        let helped_retry = completed_turn
+                            .as_ref()
+                            .is_some_and(|t| t.hints_used > 0 || t.cue_step >= 2);
                         if let Some(ref turn) = ped_turn
                             && turn.srs_update_eligible
                         {
-                            snap.pedagogy
-                                .record_completed(turn, tick, ev.server_timestamp_ms);
+                            snap.pedagogy.record_completed(
+                                turn,
+                                tick,
+                                ev.server_timestamp_ms,
+                                snap.pedagogy_served_seq,
+                                helped_retry,
+                            );
                         }
-                        let completed_turn = snap.score_turns_by_session.remove(sid);
                         let (score_delta, one_shot_complete, hints_used, origin_mode, turn_err) =
                             match completed_turn {
                                 Some(mut turn) => {
@@ -2242,16 +2342,29 @@ impl CoreSessionEngine {
                     );
                     snap.turn_start_level_by_session.remove(sid);
                     snap.placement.note_organic_turn_interrupted(sid, true);
-                    if let Some(turn) = snap.pedagogy_active_by_session.remove(sid)
-                        && turn.srs_update_eligible
-                    {
-                        snap.pedagogy
-                            .record_given_up(&turn, tick, ev.server_timestamp_ms);
+                    let mut was_moved_on = false;
+                    if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
+                        was_moved_on = turn.moved_on;
+                        if turn.srs_update_eligible {
+                            if turn.moved_on {
+                                snap.pedagogy.record_moved_on(
+                                    &turn,
+                                    tick,
+                                    ev.server_timestamp_ms,
+                                    snap.pedagogy_served_seq,
+                                );
+                            } else {
+                                snap.pedagogy
+                                    .record_given_up(&turn, tick, ev.server_timestamp_ms);
+                            }
+                        }
                     }
-                    snap.score_turns_by_session.remove(sid);
+                    if let Some(turn) = snap.score_turns_by_session.remove(sid) {
+                        was_moved_on |= turn.moved_on;
+                    }
                     if let Some(deal) = snap.active_deal_by_session.remove(sid) {
                         snap.update_recent_deal(deal.deal_seq, |entry| {
-                            entry.outcome = "given_up";
+                            entry.outcome = if was_moved_on { "moved_on" } else { "given_up" };
                             entry.score_delta = 0;
                         });
                     }
@@ -3017,12 +3130,30 @@ impl CoreSessionEngine {
         mode: SessionMode,
         server_timestamp_ms: i64,
     ) -> Result<Option<PackPromptSelection>, EngineError> {
+        if let Some(choice) =
+            self.select_next_pack_prompt_inner(snap, mode, server_timestamp_ms, true)?
+        {
+            return Ok(Some(choice));
+        }
+        self.select_next_pack_prompt_inner(snap, mode, server_timestamp_ms, false)
+    }
+
+    fn select_next_pack_prompt_inner(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        server_timestamp_ms: i64,
+        respect_question_wait: bool,
+    ) -> Result<Option<PackPromptSelection>, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
         let replayed_dual = &snap.replayed_dual;
         let dual = &replayed_dual.dual;
-        let ingestor = dual.production();
         let pedagogy = &snap.pedagogy;
+        let is_waiting = |lp_id: &str| -> bool {
+            respect_question_wait && pedagogy.is_question_waiting(lp_id, snap.pedagogy_served_seq)
+        };
+        let ingestor = dual.production();
         let known_lps = Self::compute_known_lps(pedagogy, ingestor);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
@@ -3039,7 +3170,8 @@ impl CoreSessionEngine {
 
         let mut active_lps = Vec::new();
         for (lp_id, rec) in ingestor.records() {
-            if !self.catalog_anchors.contains(lp_id.as_str())
+            if is_waiting(lp_id)
+                || !self.catalog_anchors.contains(lp_id.as_str())
                 || !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, false)
             {
                 continue;
@@ -3063,7 +3195,7 @@ impl CoreSessionEngine {
         for (lp_id, rot_idx) in &self.anchor_order {
             let lp_id = lp_id.as_str();
             let rot_idx = *rot_idx;
-            if ingestor.record(lp_id).is_some() {
+            if ingestor.record(lp_id).is_some() || is_waiting(lp_id) {
                 continue;
             }
             let is_introduced = pedagogy.introduced_lps.contains(lp_id);
@@ -3204,7 +3336,8 @@ impl CoreSessionEngine {
                         .anchor_order
                         .iter()
                         .filter(|(cand_lp, _)| {
-                            pedagogy.introduced_lps.contains(cand_lp.as_str())
+                            !is_waiting(cand_lp.as_str())
+                                && pedagogy.introduced_lps.contains(cand_lp.as_str())
                                 && ingestor.record(cand_lp.as_str()).is_none()
                                 && self.has_eligible_pack_sentence_for_lp(
                                     cand_lp.as_str(),
@@ -3285,8 +3418,14 @@ impl CoreSessionEngine {
                         .anchor_order
                         .iter()
                         .filter(|(lp_id, _)| {
-                            let check_prereqs = !known_lps.contains(lp_id.as_str());
-                            self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, check_prereqs)
+                            !is_waiting(lp_id.as_str()) && {
+                                let check_prereqs = !known_lps.contains(lp_id.as_str());
+                                self.has_eligible_pack_sentence_for_lp(
+                                    lp_id,
+                                    &known_lps,
+                                    check_prereqs,
+                                )
+                            }
                         })
                         .min_by_key(|(lp_id, rot_idx)| {
                             let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
@@ -4921,18 +5060,34 @@ impl CoreSessionEngine {
         let lv = active.session.learner_view();
         if completed {
             let metrics = active.session.metrics();
-            let has_err_ev = active
-                .session
-                .damped_srs_evidence()
+            let evidence = active.session.damped_srs_evidence();
+            let has_err_ev = evidence
                 .values()
                 .any(|k| *k == GradeEvidenceKind::UnaidedError);
+            let target_lp = GradeLpId::new(deal.lp_id.clone());
+            let target_probed = active
+                .session
+                .lattice()
+                .all_target_lps()
+                .contains(&target_lp);
+            let target_credited = !target_probed
+                || evidence.get(&target_lp) == Some(&GradeEvidenceKind::UnaidedCorrect);
             let clean_pass = ready
                 && !had_error
                 && !has_err_ev
                 && metrics.one_shot_complete
-                && active.hints_used == 0;
+                && active.hints_used == 0
+                && target_credited;
+            let off_target_inconclusive = ready
+                && !had_error
+                && !has_err_ev
+                && metrics.one_shot_complete
+                && active.hints_used == 0
+                && !target_credited;
             let outcome_kind = if clean_pass {
                 PlacementEvidenceKind::PlacementDirectPass
+            } else if off_target_inconclusive {
+                PlacementEvidenceKind::PlacementAbstain
             } else {
                 PlacementEvidenceKind::PlacementDirectMiss
             };
@@ -4962,6 +5117,7 @@ impl CoreSessionEngine {
                 .compute_level_breakdown_for_snapshot(&after_snap)
                 .progress;
             let pack_meta = self.pack_meta.get(&active.prompt_id);
+            let accepted_done = clean_pass || off_target_inconclusive;
             let mut v = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
@@ -4969,10 +5125,10 @@ impl CoreSessionEngine {
                 "prompt_id": active.prompt_id,
                 "deal_mode": DealMode::Placement,
                 "reteach": false,
-                "accepted": clean_pass,
+                "accepted": accepted_done,
                 "completed": true,
                 "status": "completed",
-                "feedback_code": if clean_pass { "ATTEMPT_COMPLETED" } else { feedback_code },
+                "feedback_code": if accepted_done { "ATTEMPT_COMPLETED" } else { feedback_code },
                 "placed_fragments": lv.placed_fragments,
                 "collapsed_partial": lv.collapsed_partial,
                 "completed_sentence": lv.completed_sentence.unwrap_or_else(|| active.session.render_partial_display()),
@@ -6412,60 +6568,102 @@ impl CoreSessionEngine {
                             converted_from_romaji,
                         } => {
                             active.in_teach_card = false;
-                            let before = active.session.damped_srs_evidence();
-                            let turn = active.session.submit(&normalized_input);
-                            let after = active.session.damped_srs_evidence();
-                            let delta = map_evidence_for_turn(
-                                active.origin_mode,
-                                active.srs_update_eligible,
-                                evidence_delta(&before, &after),
-                            );
-                            let (acc, dup, slots) = match &turn.outcome {
-                                TurnOutcome::Filled { filled_slots, .. } => (
-                                    true,
-                                    false,
-                                    filled_slots.iter().map(|s| s.0.clone()).collect(),
-                                ),
-                                TurnOutcome::AlreadyFilledNoOp { .. }
-                                | TurnOutcome::SessionAlreadyFinalized { .. } => {
-                                    (false, true, Vec::new())
-                                }
-                                _ => (false, false, Vec::new()),
-                            };
-                            let code = outcome_feedback_code(&turn.outcome);
-                            let echo = if converted_from_romaji && !acc {
-                                Some(normalized_input.clone())
-                            } else {
-                                None
-                            };
-                            let mismatch = outcome_register_mismatch(&turn.outcome);
-                            let (nm_hint, nm_ruby) = if matches!(
-                                turn.outcome,
-                                TurnOutcome::RejectedContrastNearMiss { .. }
-                            ) {
-                                extract_near_miss_hint_with_ruby(
-                                    pack_meta,
-                                    &active.session,
-                                    active.origin_mode,
+                            let target_lp = pack_meta.map(|m| m.target_lp.as_str());
+                            if let Some(off_key) =
+                                detect_off_target(active, target_lp, &normalized_input)
+                            {
+                                let (repeat, journal_entry) = record_off_target_step(
+                                    active,
+                                    &normalized_input,
+                                    None,
+                                    &off_key,
+                                );
+                                (
+                                    !repeat,
+                                    repeat,
+                                    if repeat {
+                                        "NOOP_OFF_TARGET_REPEAT"
+                                    } else {
+                                        "ACCEPTED_OFF_TARGET"
+                                    },
+                                    Vec::new(),
+                                    Vec::new(),
+                                    journal_entry,
+                                    None,
+                                    None,
+                                    None,
+                                    None,
                                 )
                             } else {
-                                (None, None)
-                            };
-                            (
-                                acc,
-                                dup,
-                                code,
-                                slots,
-                                delta,
-                                CoreJournalEntry::Input {
-                                    input: normalized_input,
-                                    raw_input: None,
-                                },
-                                echo,
-                                mismatch,
-                                nm_hint,
-                                nm_ruby,
-                            )
+                                let before = active.session.damped_srs_evidence();
+                                let turn = active.session.submit(&normalized_input);
+                                let after = active.session.damped_srs_evidence();
+                                let delta = map_evidence_for_turn(
+                                    active.origin_mode,
+                                    active.srs_update_eligible,
+                                    target_lp,
+                                    active.cue_step,
+                                    evidence_delta(&before, &after),
+                                );
+                                let (acc, dup, slots) = match &turn.outcome {
+                                    TurnOutcome::Filled { filled_slots, .. } => {
+                                        let _ = active.clean_session.submit(&normalized_input);
+                                        (
+                                            true,
+                                            false,
+                                            filled_slots.iter().map(|s| s.0.clone()).collect(),
+                                        )
+                                    }
+                                    TurnOutcome::AlreadyFilledNoOp { .. }
+                                    | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                        (false, true, Vec::new())
+                                    }
+                                    TurnOutcome::EmptyInputNoOp => (false, false, Vec::new()),
+                                    _ => {
+                                        if !active.off_target.is_empty() {
+                                            active.cue_step = active
+                                                .cue_step
+                                                .saturating_add(1)
+                                                .min(MAX_OFF_TARGET_CUE_STEP);
+                                        }
+                                        (false, false, Vec::new())
+                                    }
+                                };
+                                let code = outcome_feedback_code(&turn.outcome);
+                                let echo = if converted_from_romaji && !acc {
+                                    Some(normalized_input.clone())
+                                } else {
+                                    None
+                                };
+                                let mismatch = outcome_register_mismatch(&turn.outcome);
+                                let (nm_hint, nm_ruby) = if matches!(
+                                    turn.outcome,
+                                    TurnOutcome::RejectedContrastNearMiss { .. }
+                                ) {
+                                    extract_near_miss_hint_with_ruby(
+                                        pack_meta,
+                                        &active.session,
+                                        active.origin_mode,
+                                    )
+                                } else {
+                                    (None, None)
+                                };
+                                (
+                                    acc,
+                                    dup,
+                                    code,
+                                    slots,
+                                    delta,
+                                    CoreJournalEntry::Input {
+                                        input: normalized_input,
+                                        raw_input: None,
+                                    },
+                                    echo,
+                                    mismatch,
+                                    nm_hint,
+                                    nm_ruby,
+                                )
+                            }
                         }
                     }
                 };
@@ -6542,6 +6740,12 @@ impl CoreSessionEngine {
                     }
                     if let Some(typed) = typed_echo {
                         map.insert("typed".to_owned(), json!(typed));
+                    }
+                    if !active.off_target.is_empty() {
+                        map.insert(
+                            "off_target".to_owned(),
+                            build_off_target_json(active, &meta.target_lp),
+                        );
                     }
                     if let Some(hint) = near_miss_hint {
                         map.insert("near_miss_hint".to_owned(), json!(hint));
@@ -6669,7 +6873,7 @@ impl CoreSessionEngine {
                         scaffolded: active.is_scaffolded(),
                         include_teaching: false,
                     });
-                    let prompt_obj = build_pre_close_prompt_json(
+                    let mut prompt_obj = build_pre_close_prompt_json(
                         &active.turn_id,
                         spec,
                         &lv.placed_fragments,
@@ -6680,6 +6884,15 @@ impl CoreSessionEngine {
                         active.locked_register(),
                         pack_ctx,
                     );
+                    if let Some(meta) = pack_meta
+                        && !active.off_target.is_empty()
+                        && let Some(map) = prompt_obj.as_object_mut()
+                    {
+                        map.insert(
+                            "off_target".to_owned(),
+                            build_off_target_json(active, &meta.target_lp),
+                        );
+                    }
                     let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -6798,99 +7011,139 @@ impl CoreSessionEngine {
                                 converted_from_romaji,
                             } => {
                                 active.in_teach_card = false;
-                                let before = active.session.damped_srs_evidence();
-                                let turn = active.session.submit(&normalized_input);
-                                let after = active.session.damped_srs_evidence();
-                                let delta = map_evidence_for_turn(
-                                    active.origin_mode,
-                                    active.srs_update_eligible,
-                                    evidence_delta(&before, &after),
-                                );
-                                let completed = active.ready_to_submit();
-                                let entry = CoreJournalEntry::Input {
-                                    input: normalized_input.clone(),
-                                    raw_input: Some(raw_trimmed.clone()),
-                                };
-                                if !completed {
-                                    record_journal_tried_attempt(active, &entry);
-                                }
-
-                                let (acc, dup, mismatch) = match &turn.outcome {
-                                    TurnOutcome::Filled { .. } => (true, false, None),
-                                    TurnOutcome::AlreadyFilledNoOp { .. }
-                                    | TurnOutcome::SessionAlreadyFinalized { .. } => {
-                                        (false, true, None)
-                                    }
-                                    _ => (false, false, outcome_register_mismatch(&turn.outcome)),
-                                };
-                                let (nm_hint, nm_ruby) = if matches!(
-                                    turn.outcome,
-                                    TurnOutcome::RejectedContrastNearMiss { .. }
-                                ) {
-                                    extract_near_miss_hint_with_ruby(
-                                        pack_meta,
-                                        &active.session,
-                                        active.origin_mode,
-                                    )
+                                let target_lp = pack_meta.map(|m| m.target_lp.as_str());
+                                if let Some(off_key) =
+                                    detect_off_target(active, target_lp, &normalized_input)
+                                {
+                                    let (repeat, journal_entry) = record_off_target_step(
+                                        active,
+                                        &normalized_input,
+                                        Some(raw_trimmed),
+                                        &off_key,
+                                    );
+                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        completed: false,
+                                        display_mask: journal_entry.encode(),
+                                        evidence: Vec::new(),
+                                    });
+                                    let code = if repeat {
+                                        "NOOP_OFF_TARGET_REPEAT"
+                                    } else {
+                                        "ACCEPTED_OFF_TARGET"
+                                    };
+                                    (!repeat, repeat, code, Vec::new(), None, None, None)
                                 } else {
-                                    (None, None)
-                                };
-
-                                if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome {
-                                    let apply_journal = CoreJournalEntry::Input {
+                                    let before = active.session.damped_srs_evidence();
+                                    let turn = active.session.submit(&normalized_input);
+                                    let after = active.session.damped_srs_evidence();
+                                    let delta = map_evidence_for_turn(
+                                        active.origin_mode,
+                                        active.srs_update_eligible,
+                                        target_lp,
+                                        active.cue_step,
+                                        evidence_delta(&before, &after),
+                                    );
+                                    let completed = active.ready_to_submit();
+                                    let entry = CoreJournalEntry::Input {
                                         input: normalized_input.clone(),
-                                        raw_input: None,
+                                        raw_input: Some(raw_trimmed.clone()),
+                                    };
+                                    if !completed {
+                                        record_journal_tried_attempt(active, &entry);
                                     }
-                                    .encode();
-                                    for (idx, sid) in filled_slots.iter().enumerate() {
-                                        out_events.push(LearnerEventPayload::AttemptApplied {
+
+                                    let (acc, dup, mismatch) = match &turn.outcome {
+                                        TurnOutcome::Filled { .. } => {
+                                            let _ = active.clean_session.submit(&normalized_input);
+                                            (true, false, None)
+                                        }
+                                        TurnOutcome::AlreadyFilledNoOp { .. }
+                                        | TurnOutcome::SessionAlreadyFinalized { .. } => {
+                                            (false, true, None)
+                                        }
+                                        TurnOutcome::EmptyInputNoOp => (false, false, None),
+                                        _ => {
+                                            if !active.off_target.is_empty() {
+                                                active.cue_step = active
+                                                    .cue_step
+                                                    .saturating_add(1)
+                                                    .min(MAX_OFF_TARGET_CUE_STEP);
+                                            }
+                                            (false, false, outcome_register_mismatch(&turn.outcome))
+                                        }
+                                    };
+                                    let (nm_hint, nm_ruby) = if matches!(
+                                        turn.outcome,
+                                        TurnOutcome::RejectedContrastNearMiss { .. }
+                                    ) {
+                                        extract_near_miss_hint_with_ruby(
+                                            pack_meta,
+                                            &active.session,
+                                            active.origin_mode,
+                                        )
+                                    } else {
+                                        (None, None)
+                                    };
+
+                                    if let TurnOutcome::Filled { filled_slots, .. } = &turn.outcome
+                                    {
+                                        let apply_journal = CoreJournalEntry::Input {
+                                            input: normalized_input.clone(),
+                                            raw_input: None,
+                                        }
+                                        .encode();
+                                        for (idx, sid) in filled_slots.iter().enumerate() {
+                                            out_events.push(LearnerEventPayload::AttemptApplied {
+                                                session_id: session_id.clone(),
+                                                prompt_id: active.prompt_id.clone(),
+                                                slot_id: Some(sid.0.clone()),
+                                                accepted: true,
+                                                display_mask: if idx == 0 {
+                                                    apply_journal.clone()
+                                                } else {
+                                                    String::new()
+                                                },
+                                                evidence: Vec::new(),
+                                            });
+                                        }
+                                        let submit_mask = if completed {
+                                            String::new()
+                                        } else {
+                                            CoreJournalEntry::TriedOnly {
+                                                input: normalized_input,
+                                                raw_input: Some(raw_trimmed),
+                                            }
+                                            .encode()
+                                        };
+                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
                                             session_id: session_id.clone(),
                                             prompt_id: active.prompt_id.clone(),
-                                            slot_id: Some(sid.0.clone()),
-                                            accepted: true,
-                                            display_mask: if idx == 0 {
-                                                apply_journal.clone()
-                                            } else {
-                                                String::new()
-                                            },
-                                            evidence: Vec::new(),
+                                            completed,
+                                            display_mask: submit_mask,
+                                            evidence: delta.clone(),
+                                        });
+                                    } else {
+                                        if converted_from_romaji {
+                                            typed_echo = Some(normalized_input);
+                                        }
+                                        out_events.push(LearnerEventPayload::AttemptSubmitted {
+                                            session_id: session_id.clone(),
+                                            prompt_id: active.prompt_id.clone(),
+                                            completed,
+                                            display_mask: entry.encode(),
+                                            evidence: delta.clone(),
                                         });
                                     }
-                                    let submit_mask = if completed {
-                                        String::new()
-                                    } else {
-                                        CoreJournalEntry::TriedOnly {
-                                            input: normalized_input,
-                                            raw_input: Some(raw_trimmed),
-                                        }
-                                        .encode()
-                                    };
-                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                        session_id: session_id.clone(),
-                                        prompt_id: active.prompt_id.clone(),
-                                        completed,
-                                        display_mask: submit_mask,
-                                        evidence: delta.clone(),
-                                    });
-                                } else {
-                                    if converted_from_romaji {
-                                        typed_echo = Some(normalized_input);
-                                    }
-                                    out_events.push(LearnerEventPayload::AttemptSubmitted {
-                                        session_id: session_id.clone(),
-                                        prompt_id: active.prompt_id.clone(),
-                                        completed,
-                                        display_mask: entry.encode(),
-                                        evidence: delta.clone(),
-                                    });
-                                }
 
-                                let code = if completed {
-                                    "ATTEMPT_COMPLETED"
-                                } else {
-                                    outcome_feedback_code(&turn.outcome)
-                                };
-                                (acc, dup, code, delta, mismatch, nm_hint, nm_ruby)
+                                    let code = if completed {
+                                        "ATTEMPT_COMPLETED"
+                                    } else {
+                                        outcome_feedback_code(&turn.outcome)
+                                    };
+                                    (acc, dup, code, delta, mismatch, nm_hint, nm_ruby)
+                                }
                             }
                         }
                     }
@@ -6931,6 +7184,8 @@ impl CoreSessionEngine {
                     let raw_closure = map_evidence_for_turn(
                         active.origin_mode,
                         active.srs_update_eligible,
+                        pack_meta.map(|m| m.target_lp.as_str()),
+                        active.cue_step,
                         evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
                     let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
@@ -7040,6 +7295,12 @@ impl CoreSessionEngine {
                             if let Some(ruby) = near_miss_hint_ruby {
                                 map.insert("near_miss_hint_ruby".to_owned(), json!(ruby));
                             }
+                        }
+                        if !active.off_target.is_empty() {
+                            map.insert(
+                                "off_target".to_owned(),
+                                build_off_target_json(active, &meta.target_lp),
+                            );
                         }
                     }
                     v
@@ -7172,6 +7433,12 @@ impl CoreSessionEngine {
                             map.insert("hint_ruby".to_owned(), json!(ruby));
                         }
                     }
+                    if !ready && !active.off_target.is_empty() {
+                        map.insert(
+                            "off_target".to_owned(),
+                            build_off_target_json(active, &meta.target_lp),
+                        );
+                    }
                 }
 
                 Ok(EngineOutput {
@@ -7181,7 +7448,10 @@ impl CoreSessionEngine {
                 })
             }
 
-            EngineCommand::SessionGiveUp { session_id } => {
+            EngineCommand::SessionGiveUp {
+                session_id,
+                move_on,
+            } => {
                 let vocab_state =
                     replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
                 let snap = self.replay_snapshot_with_cache(events, update_cache);
@@ -7241,26 +7511,52 @@ impl CoreSessionEngine {
                     .prompt_spec(&active.prompt_id)
                     .is_some_and(|s| s.fixture_kind == FixtureKind::SymbolicFixture);
 
+                let is_move_on = *move_on
+                    && !active.off_target.is_empty()
+                    && active.origin_mode != DealMode::Placement;
+
                 let before = active.session.damped_srs_evidence();
                 let _ = active.session.give_up();
                 let after = active.session.damped_srs_evidence();
+                let target_lp = pack_meta.map(|m| m.target_lp.as_str());
                 let delta = map_evidence_for_turn(
                     active.origin_mode,
                     active.srs_update_eligible,
+                    target_lp,
+                    active.cue_step,
                     evidence_delta(&before, &after),
                 );
                 let raw_closure = map_evidence_for_turn(
                     active.origin_mode,
                     active.srs_update_eligible,
+                    target_lp,
+                    active.cue_step,
                     evidence_map_to_records(&after),
                 );
                 let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
 
-                let out_events = vec![LearnerEventPayload::PromptGivenUp {
-                    session_id: session_id.clone(),
-                    prompt_id: active.prompt_id.clone(),
-                    evidence: delta.clone(),
-                }];
+                let out_events = if is_move_on {
+                    vec![
+                        LearnerEventPayload::AttemptSubmitted {
+                            session_id: session_id.clone(),
+                            prompt_id: active.prompt_id.clone(),
+                            completed: false,
+                            display_mask: CoreJournalEntry::MovedOn.encode(),
+                            evidence: Vec::new(),
+                        },
+                        LearnerEventPayload::PromptGivenUp {
+                            session_id: session_id.clone(),
+                            prompt_id: active.prompt_id.clone(),
+                            evidence: delta.clone(),
+                        },
+                    ]
+                } else {
+                    vec![LearnerEventPayload::PromptGivenUp {
+                        session_id: session_id.clone(),
+                        prompt_id: active.prompt_id.clone(),
+                        evidence: delta.clone(),
+                    }]
+                };
 
                 let tried_attempts_raw: Vec<String> = active
                     .tried_attempts
@@ -7276,8 +7572,8 @@ impl CoreSessionEngine {
                     "turn_id": active.turn_id,
                     "prompt_id": active.prompt_id,
                     "given_up": true,
-                    "status": "given_up",
-                    "feedback_code": "ATTEMPT_GIVEN_UP",
+                    "status": if is_move_on { "moved_on" } else { "given_up" },
+                    "feedback_code": if is_move_on { "ATTEMPT_MOVED_ON" } else { "ATTEMPT_GIVEN_UP" },
                     "score_delta": 0,
                     "score": snap.total_score,
                     "recorded_evidence": delta,
@@ -7292,22 +7588,24 @@ impl CoreSessionEngine {
                     && let Some(map) = view.as_object_mut()
                 {
                     map.insert("deal_mode".to_owned(), json!(active.effective_deal_mode()));
-                    map.insert("accepted_answer".to_owned(), json!(meta.answer));
-                    if !meta.answer_ruby.is_empty() {
-                        map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
-                    }
-                    if !meta.answer_glosses.is_empty() {
-                        map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
-                    }
-                    if active.origin_mode == DealMode::Teach {
-                        let example_meta = active
-                            .teach_example_id
-                            .as_deref()
-                            .and_then(|id| self.pack_meta.get(id));
-                        map.insert(
-                            "teaching".to_owned(),
-                            build_teaching_card_json(meta, example_meta),
-                        );
+                    if !is_move_on {
+                        map.insert("accepted_answer".to_owned(), json!(meta.answer));
+                        if !meta.answer_ruby.is_empty() {
+                            map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                        }
+                        if !meta.answer_glosses.is_empty() {
+                            map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                        }
+                        if active.origin_mode == DealMode::Teach {
+                            let example_meta = active
+                                .teach_example_id
+                                .as_deref()
+                                .and_then(|id| self.pack_meta.get(id));
+                            map.insert(
+                                "teaching".to_owned(),
+                                build_teaching_card_json(meta, example_meta),
+                            );
+                        }
                     }
                 }
                 let after_snap =
@@ -7732,6 +8030,7 @@ impl CoreSessionEngine {
             "support": support,
             "hints": hints,
             "lattice": lattice,
+            "target_lp": pack_meta.map(|m| m.target_lp.as_str()),
             "slot_host_partials": slot_host_partials,
             "sentence_alternatives": sentence_alternatives,
             "slot_ruby": slot_ruby,
@@ -8887,6 +9186,7 @@ impl CoreSessionEngine {
                         },
                         FlushActionKind::SessionGiveUp => EngineCommand::SessionGiveUp {
                             session_id: session_id.to_owned(),
+                            move_on: action.move_on.unwrap_or(false),
                         },
                         FlushActionKind::FeedbackSubmit => unreachable!(),
                     }
@@ -9215,6 +9515,14 @@ impl CoreSessionEngine {
                                 "current_credit_bps".to_owned(),
                                 json!(current_sentence_credit_bps(active)),
                             );
+                            if !active.off_target.is_empty()
+                                && let Some(meta) = self.pack_meta.get(&active.prompt_id)
+                            {
+                                map.insert(
+                                    "off_target".to_owned(),
+                                    build_off_target_json(active, &meta.target_lp),
+                                );
+                            }
                         }
                         Some(obj)
                     })
@@ -10125,21 +10433,184 @@ fn record_journal_tried_attempt(active: &mut ActiveTurn, entry: &CoreJournalEntr
             raw_input: None, ..
         }
         | CoreJournalEntry::NoOp
-        | CoreJournalEntry::BeginPractice => {}
+        | CoreJournalEntry::BeginPractice
+        | CoreJournalEntry::OffTarget { .. }
+        | CoreJournalEntry::MovedOn => {}
     }
+}
+
+fn strip_jp_punctuation(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '、' | '。' | '！' | '？' | '!' | '?'))
+        .collect()
+}
+
+fn off_target_focus(target_lp: &str) -> &'static str {
+    let kind = target_lp
+        .strip_prefix("lp:")
+        .and_then(|rest| rest.split('.').next())
+        .unwrap_or("");
+    match kind {
+        "gram" | "disc" | "exc" => "grammar",
+        "lex" => "word",
+        "colloc" => "phrase",
+        "morph" => "form",
+        "reg" => "tone",
+        _ => "",
+    }
+}
+
+fn build_off_target_json(active: &ActiveTurn, target_lp: &str) -> Value {
+    let answers: Vec<&str> = active.off_target.iter().map(|o| o.text.as_str()).collect();
+    json!({
+        "answers": answers,
+        "cue_step": active.cue_step,
+        "focus": off_target_focus(target_lp),
+    })
+}
+
+fn detect_off_target(
+    active: &ActiveTurn,
+    target_lp: Option<&str>,
+    normalized_input: &str,
+) -> Option<String> {
+    let target = target_lp.filter(|s| !s.is_empty())?;
+    if active.origin_mode == DealMode::Placement {
+        return None;
+    }
+    let mut probe = active.session.clone();
+    let probe_turn = probe.submit(normalized_input);
+    if !matches!(probe_turn.outcome, TurnOutcome::Filled { .. }) {
+        return None;
+    }
+    let mut clean = active.clean_session.clone();
+    let clean_turn = clean.submit(normalized_input);
+    let target_id = GradeLpId::new(target.to_owned());
+    if clean.status() == SessionStatus::Completed {
+        let kind = clean.damped_srs_evidence().get(&target_id).copied();
+        if matches!(
+            kind,
+            Some(GradeEvidenceKind::UnaidedCorrect | GradeEvidenceKind::AssistedOrHint)
+        ) {
+            return None;
+        }
+        return Some(strip_jp_punctuation(
+            &clean_turn.learner_view.collapsed_partial,
+        ));
+    }
+    let takes_target_place = clean_turn.feedback.iter().any(|fb| {
+        matches!(
+            fb,
+            kg_grade::FeedbackCode::AcceptedAlternateMeaning {
+                uncredited_target_lps,
+                ..
+            } if uncredited_target_lps.contains(&target_id)
+        )
+    });
+    if !takes_target_place {
+        return None;
+    }
+    let mut before = active.session.learner_view().placed_fragments;
+    let mut added = Vec::new();
+    for frag in probe_turn.learner_view.placed_fragments {
+        if let Some(idx) = before.iter().position(|prev| prev == &frag) {
+            before.remove(idx);
+        } else {
+            added.push(frag);
+        }
+    }
+    Some(format!("part:{}", strip_jp_punctuation(&added.join(""))))
+}
+
+fn record_off_target_step(
+    active: &mut ActiveTurn,
+    normalized_input: &str,
+    raw_input: Option<String>,
+    key: &str,
+) -> (bool, CoreJournalEntry) {
+    let repeat = active.off_target.iter().any(|o| o.key == key);
+    if repeat {
+        return (true, CoreJournalEntry::NoOp);
+    }
+    let trimmed = normalized_input.trim();
+    let text = if key.starts_with("part:") {
+        format!("{trimmed}…")
+    } else {
+        trimmed.to_owned()
+    };
+    active.off_target.push(OffTargetRecord {
+        text,
+        key: key.to_owned(),
+    });
+    active.cue_step = active
+        .cue_step
+        .saturating_add(1)
+        .min(MAX_OFF_TARGET_CUE_STEP);
+    (
+        false,
+        CoreJournalEntry::OffTarget {
+            input: normalized_input.to_owned(),
+            raw_input,
+            key: key.to_owned(),
+        },
+    )
 }
 
 fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
     match entry {
         CoreJournalEntry::Input { input, .. } => {
             active.in_teach_card = false;
-            let _ = active.session.submit(input);
+            let turn = active.session.submit(input);
+            if matches!(turn.outcome, TurnOutcome::Filled { .. }) {
+                let _ = active.clean_session.submit(input);
+            } else if !active.off_target.is_empty()
+                && !matches!(
+                    turn.outcome,
+                    TurnOutcome::AlreadyFilledNoOp { .. }
+                        | TurnOutcome::EmptyInputNoOp
+                        | TurnOutcome::SessionAlreadyFinalized { .. }
+                )
+            {
+                active.cue_step = active
+                    .cue_step
+                    .saturating_add(1)
+                    .min(MAX_OFF_TARGET_CUE_STEP);
+            }
+        }
+        CoreJournalEntry::LoneFragment { .. } => {
+            if !active.off_target.is_empty() {
+                active.cue_step = active
+                    .cue_step
+                    .saturating_add(1)
+                    .min(MAX_OFF_TARGET_CUE_STEP);
+            }
         }
         CoreJournalEntry::BeginPractice => {
             active.in_teach_card = false;
         }
+        CoreJournalEntry::OffTarget { input, key, .. } => {
+            active.in_teach_card = false;
+            if !active.off_target.iter().any(|o| o.key == *key) {
+                let trimmed = input.trim();
+                let text = if key.starts_with("part:") && !trimmed.ends_with('…') {
+                    format!("{trimmed}…")
+                } else {
+                    trimmed.to_owned()
+                };
+                active.off_target.push(OffTargetRecord {
+                    text,
+                    key: key.clone(),
+                });
+                active.cue_step = active
+                    .cue_step
+                    .saturating_add(1)
+                    .min(MAX_OFF_TARGET_CUE_STEP);
+            }
+        }
+        CoreJournalEntry::MovedOn => {
+            active.moved_on = true;
+        }
         CoreJournalEntry::TriedOnly { .. }
-        | CoreJournalEntry::LoneFragment { .. }
         | CoreJournalEntry::NoOp
         | CoreJournalEntry::UnfinishedInput { .. } => {}
     }
@@ -10148,6 +10619,8 @@ fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
 fn map_evidence_for_turn(
     origin_mode: DealMode,
     srs_update_eligible: bool,
+    target_lp: Option<&str>,
+    cue_step: u8,
     records: Vec<LpEvidenceRecord>,
 ) -> Vec<LpEvidenceRecord> {
     if !srs_update_eligible {
@@ -10169,20 +10642,33 @@ fn map_evidence_for_turn(
             })
             .collect();
     }
-    if origin_mode != DealMode::Teach {
-        return records;
+    if origin_mode == DealMode::Teach {
+        // Keep teaching-on-screen first tries from entering SRS as unaided recall;
+        // a later unscaffolded Practice or Review earns UnaidedCorrect.
+        return records
+            .into_iter()
+            .map(|mut rec| {
+                if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                    rec.kind = StoreEvidenceKind::AssistedOrHint;
+                }
+                rec
+            })
+            .collect();
     }
-    // Keep teaching-on-screen first tries from entering SRS as unaided recall;
-    // a later unscaffolded Practice or Review earns UnaidedCorrect.
+    if cue_step >= 2
+        && let Some(target) = target_lp
+    {
+        return records
+            .into_iter()
+            .map(|mut rec| {
+                if rec.lp_id == target && rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                    rec.kind = StoreEvidenceKind::AssistedOrHint;
+                }
+                rec
+            })
+            .collect();
+    }
     records
-        .into_iter()
-        .map(|mut rec| {
-            if rec.kind == StoreEvidenceKind::UnaidedCorrect {
-                rec.kind = StoreEvidenceKind::AssistedOrHint;
-            }
-            rec
-        })
-        .collect()
 }
 
 fn record_turn_evidence(turn: &mut ActivePedagogyTurn, evidence: &[LpEvidenceRecord]) {

@@ -271,6 +271,7 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     &p.session_id,
                     EngineCommand::SessionGiveUp {
                         session_id: p.session_id.clone(),
+                        move_on: p.move_on.unwrap_or(false),
                     },
                 )
             }

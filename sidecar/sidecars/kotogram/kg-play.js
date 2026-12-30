@@ -13,6 +13,7 @@ const CSS = `
   --kg-edge: color-mix(in oklab, var(--kg-fg) 62%, var(--kg-bg));
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
   --kg-placed: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 70%, var(--kg-fg));
+  --kg-also: color-mix(in oklab, light-dark(#5a36b0, #c4b0ff) 75%, var(--kg-fg));
   --kg-differs: color-mix(in oklab, light-dark(#7a4b00, #f2c063) 70%, var(--kg-fg));
   --kg-missing: color-mix(in oklab, light-dark(#b3261e, #ff9d8f) 80%, var(--kg-fg));
   --kg-new-bg: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 16%, var(--kg-bg));
@@ -281,6 +282,20 @@ h2 .target-reading {
 }
 .fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
+.fb[data-tone="also"] { color: var(--kg-also); }
+.also { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375em .5em; }
+.also-label { color: var(--kg-text-2); font-size: .875em; margin-inline-end: .25em; }
+.also ul { display: contents; list-style: none; }
+.also li {
+  padding: 0 .5em;
+  color: var(--kg-also);
+  background: color-mix(in oklab, var(--kg-also) 10%, var(--kg-bg));
+  border: 1px solid color-mix(in oklab, var(--kg-also) 55%, var(--kg-bg));
+  border-radius: 4px;
+  font-size: 1.125em;
+  overflow-wrap: anywhere;
+}
+.also li::before { content: "✓" / ""; margin-inline-end: .375em; font-family: var(--kg-font); font-size: .8em; }
 .fb[data-tone="differs"] { color: var(--kg-differs); }
 .fb[data-tone="note"] { border-inline-start: 3px solid var(--kg-differs); padding-inline-start: .75em; }
 .entry { display: grid; gap: .5em; }
@@ -294,6 +309,7 @@ input {
   border: 1px solid var(--kg-edge);
   border-radius: 4px;
 }
+input[aria-invalid="true"] { border-color: var(--kg-differs); }
 .typed {
   color: var(--kg-text-2);
   font-size: .875em;
@@ -490,7 +506,10 @@ const FEEDBACK = Object.freeze({
   no_content: ['', 'This installation has no approved lessons yet.'],
   no_approved_content: ['', 'This installation has no approved lessons yet.'],
   complete: ['placed', 'Complete.'],
+  ACCEPTED_OFF_TARGET: ['also', 'That works too. This question is after another way to say it.'],
+  NOOP_OFF_TARGET_REPEAT: ['also', 'You already have that one. Try another way to say it.'],
   shown: ['', 'Shown.'],
+  practiced: ['', 'Practiced.'],
   offline: ['', 'Not sent yet. Your text is safe; retrying.'],
   unreachable: ['', "Can't connect right now. Press Keep going to try again."],
   boosted: ['', '5 more new items are ready. They start after this one.'],
@@ -528,6 +547,27 @@ const FEEDBACK = Object.freeze({
   VOCAB_NO_ELIGIBLE_ITEMS: ['', 'This installation has no approved lessons yet.'],
 });
 
+// What a question is after, named by kind only. Never the pattern or word itself.
+const FOCUS_COPY = Object.freeze({
+  grammar: 'a particular grammar pattern',
+  word: 'a particular word',
+  phrase: 'a particular phrase',
+  form: 'a particular word form',
+  tone: 'a particular tone',
+});
+const FOCUS_BY_KIND = Object.freeze({
+  gram: 'grammar', disc: 'grammar', exc: 'grammar', lex: 'word', colloc: 'phrase', morph: 'form', reg: 'tone',
+});
+const MAX_CUE_STEP = 3;
+
+function focusOf(targetLp) {
+  return FOCUS_BY_KIND[/^lp:([a-z]+)\./.exec(targetLp ?? '')?.[1]] ?? '';
+}
+
+function focusSentence(focus) {
+  return FOCUS_COPY[focus] ? `This question is after ${FOCUS_COPY[focus]}.` : 'This question is after another way to say it.';
+}
+
 // Learner-facing names for the server's register values.
 const TONE_NAMES = Object.freeze({
   kenjougo: 'humble',
@@ -546,6 +586,7 @@ const MAX_LEVEL = 100;
 const BOOST_DELTA = 5;
 
 const ANSWER_LABEL = 'Type Japanese or romaji, press Enter';
+const ECHO_LABEL = 'Practice once: type the whole answer, press Enter';
 const CHECK_ANSWER_LABEL = 'Type the whole answer in Japanese or romaji, press Enter';
 
 const VOCAB_QUIZ_LABELS = Object.freeze({
@@ -630,6 +671,7 @@ function sanitizeOutboxItem(item) {
   if (typeof item.input === 'string') out.input = item.input;
   if (typeof item.kind === 'string') out.kind = item.kind;
   if (typeof item.note === 'string') out.note = item.note;
+  if (item.move_on === true) out.move_on = true;
   return out;
 }
 
@@ -1726,6 +1768,71 @@ function stripJpPunctuation(text) {
   return text.replace(/[\s、。！？!?]/g, '');
 }
 
+/** Ignores script, width, case, spaces and punctuation. `ー` is a letter, so it still counts. */
+function normalizeEcho(text) {
+  return katakanaToHiragana(text.normalize('NFKC'))
+    .toLowerCase()
+    .replace(/[\p{P}\p{S}\p{Z}\s]/gu, '');
+}
+
+/**
+ * Lists what the learner may type to repeat a shown answer. Each target is a list of segments, and
+ * each segment a list of spellings, so kanji and kana can be mixed. Returns null when the answer
+ * cannot be typed in kana, because romaji input could then never match it.
+ */
+function extractEchoTargets(result, requiredRegister) {
+  const targets = [];
+  const add = (segments) => {
+    const target = segments.map((spellings) => spellings.map(normalizeEcho));
+    if (target.some((spellings) => spellings.some(Boolean))) targets.push(target);
+  };
+  const ruby = normalizeRuby(result.answer_ruby);
+  if (ruby) add(ruby.map(({ text, reading }) => (reading ? [text, reading] : [text])));
+  add([[trimmedField(result, 'accepted_answer')]]);
+  add([[trimmedField(result, 'canonical_reading')]]);
+  const typable = targets.some((target) =>
+    target.every((spellings) => spellings.some((spelling) => /^[ぁ-ゖゝゞー0-9]*$/.test(spelling)))
+  );
+  if (!typable) return null;
+  for (const alt of Array.isArray(result.sentence_alternatives) ? result.sentence_alternatives : []) {
+    if (!isPlainObject(alt) || alt.is_alternate_only === true || !Array.isArray(alt.accepted_surfaces)) continue;
+    if (alt.register && requiredRegister && alt.register !== requiredRegister) continue;
+    for (const surface of alt.accepted_surfaces) {
+      if (typeof surface === 'string') add([[surface]]);
+    }
+  }
+  return targets;
+}
+
+/** Returns whether normalized `typed` is all of `target`, and how much of its start agrees. */
+function matchEcho(target, typed) {
+  let ends = new Set([0]);
+  let reach = 0;
+  for (const spellings of target) {
+    const next = new Set();
+    for (const start of ends) {
+      for (const spelling of spellings) {
+        let length = 0;
+        while (length < spelling.length && spelling[length] === typed[start + length]) length += 1;
+        reach = Math.max(reach, start + length);
+        if (length === spelling.length) next.add(start + length);
+      }
+    }
+    ends = next;
+  }
+  return { done: ends.has(typed.length), reach };
+}
+
+/** Returns the longest start of `raw` that normalizes to at most `length` characters. */
+function echoPrefix(raw, length) {
+  let out = '';
+  for (const grapheme of splitGraphemes(raw)) {
+    if (normalizeEcho(out + grapheme).length > length) break;
+    out += grapheme;
+  }
+  return out.replace(/[\p{P}\p{Z}\s]+$/u, '');
+}
+
 /**
  * Splits `sentence` into `{ text, hit }` runs marking where `target` appears. When a target piece
  * also occurs elsewhere in the sentence its position is ambiguous, so nothing is marked.
@@ -1796,7 +1903,7 @@ function extractClosureResults(result, knownRuby) {
         : '';
   if (answer) {
     const ruby = normalizeRuby(result.answer_ruby) ?? [{ text: answer, reading: '' }];
-    rows.push({ label: 'One way to say it', ruby, words: extractGlossWords(result.answer_glosses, ruby) });
+    rows.push({ label: 'One way to say it', isAnswer: true, ruby, words: extractGlossWords(result.answer_glosses, ruby) });
   }
   const tries = extractTries(result);
   if (tries.length > 0) rows.push({ label: 'You tried', tries });
@@ -1963,9 +2070,15 @@ export class KgPlay extends HTMLElement {
   #typed = '';
   #preservedDraft = '';
   #preservedDraftTyped = '';
+  // Spellings that finish the ungraded repeat after `Show answer`, or null when none is asked for.
+  #echoTargets = null;
   #missCount = 0;
   // Basis points this question can still earn, or null when a resumed question does not say.
   #creditBps = null;
+  // Correct answers that did not use what this question is after, and how far the cues have gone.
+  #offTarget = [];
+  #cueStep = 0;
+  #focus = '';
   #hintsConfirmed = false;
   #hintsExhausted = false;
   #lastRejectedInput = '';
@@ -1988,6 +2101,8 @@ export class KgPlay extends HTMLElement {
   #activeBatchCard = null;
   #cardBatchMeta = null;
   #cardHistory = [];
+  // The placed parts only, so a check for off-target answers is not swayed by misses or hints.
+  #cardPieces = [];
   #cardTriedAttempts = [];
   #cardVocabHadError = false;
   #cardVocabHintsUsed = 0;
@@ -2295,6 +2410,13 @@ export class KgPlay extends HTMLElement {
     });
     n.hints = el('ul', { className: 'hints', 'aria-label': 'Hint' });
     n.hintLive = el('div', { className: 'hint-live', 'aria-live': 'polite' }, n.hints);
+    n.alsoList = el('ul', { 'aria-labelledby': 'also-label' });
+    n.also = el(
+      'div',
+      { className: 'also', part: 'also', hidden: true },
+      el('p', { id: 'also-label', className: 'also-label', textContent: 'Also works' }),
+      n.alsoList
+    );
     // Persistent live region node: never replaced so screen readers observe updates.
     n.fb = el('p', {
       id: 'fb',
@@ -2320,6 +2442,7 @@ export class KgPlay extends HTMLElement {
     n.under = el('div', { className: 'under' }, n.typed, n.credit);
     // Stays rendered when empty: it is a live region.
     n.creditSr = el('span', { className: 'sr credit-sr', 'aria-live': 'polite' });
+    n.echoNote = el('p', { className: 'fb', role: 'status', 'aria-live': 'polite', hidden: true });
     n.label = el('label', { htmlFor: 'in', textContent: ANSWER_LABEL });
     n.entry = el(
       'div',
@@ -2327,6 +2450,7 @@ export class KgPlay extends HTMLElement {
       n.label,
       n.input,
       n.under,
+      n.echoNote,
       n.creditSr
     );
     n.draft = el('div', { className: 'draft', hidden: true });
@@ -2335,6 +2459,7 @@ export class KgPlay extends HTMLElement {
     n.resume = el('button', { type: 'button', className: 'main', textContent: 'Keep going' });
     n.hint = el('button', { type: 'button', textContent: 'Hint' });
     n.show = el('button', { type: 'button', textContent: 'Show answer' });
+    n.moveOn = el('button', { type: 'button', textContent: 'Move on', hidden: true });
     n.challenge = el('button', { type: 'button', textContent: 'My answer is valid' });
     n.actions = el(
       'div',
@@ -2343,6 +2468,7 @@ export class KgPlay extends HTMLElement {
       n.resume,
       n.hint,
       n.show,
+      n.moveOn,
       n.challenge
     );
     n.panel = el('div', { className: 'panel', role: 'region', 'aria-label': 'Options' });
@@ -2399,10 +2525,11 @@ export class KgPlay extends HTMLElement {
       n.cue,
       n.sofar,
       n.hintLive,
+      n.also,
       n.fb,
-      n.entry,
       n.draft,
       n.results,
+      n.entry,
       n.actions,
       n.panel,
       n.check,
@@ -2431,6 +2558,7 @@ export class KgPlay extends HTMLElement {
     n.resume.addEventListener('click', () => void this.#handleResumeClick());
     n.hint.addEventListener('click', () => void this.#handleHintRequest());
     n.show.addEventListener('click', () => void this.#handleGiveUp());
+    n.moveOn.addEventListener('click', () => void this.#handleMoveOn());
     n.challenge.addEventListener('click', () => this.#openChallengePanel());
     n.boost.addEventListener('click', () => void this.#handleBoost());
     n.checkExit.addEventListener('click', () => void this.#handleExitCheck());
@@ -2455,6 +2583,7 @@ export class KgPlay extends HTMLElement {
       this.#renderTyped();
     });
     n.input.addEventListener('paste', (event) => {
+      this.#setEchoNote('');
       this.#handlePasteEvent(event);
       this.#advanceNow();
     });
@@ -2463,6 +2592,7 @@ export class KgPlay extends HTMLElement {
         this.#openPanel = null;
         this.#renderPanel();
       }
+      this.#setEchoNote('');
       this.#handleInputEvent(event);
       this.#advanceNow();
     });
@@ -2473,6 +2603,10 @@ export class KgPlay extends HTMLElement {
       event.preventDefault();
       if (this.#advancing) {
         this.#advanceNow();
+        return;
+      }
+      if (this.#echoTargets) {
+        this.#checkEcho();
         return;
       }
       if (!this.#canAnswer()) return;
@@ -2751,12 +2885,14 @@ export class KgPlay extends HTMLElement {
   }
 
   #resetDisconnected() {
+    this.#endEcho();
     this.#cancelAdvance();
     this.#clearFlushTimers();
     this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
     this.#activeBatchCard = null;
     this.#cardBatchMeta = null;
     this.#cardHistory = [];
+    this.#cardPieces = [];
     this.#cardTriedAttempts = [];
     this.#cardVocabHadError = false;
     this.#cardVocabHintsUsed = 0;
@@ -2827,7 +2963,7 @@ export class KgPlay extends HTMLElement {
   /** Puts focus on the main control after a pressed button was disabled or removed. */
   #focusCurrent() {
     if (this.#root.activeElement !== null || this.#phase === 'disconnected') return;
-    if (this.#canAnswer()) {
+    if (this.#canAnswer() || this.#echoTargets) {
       this.#n.input.focus();
     } else if (this.#phase === 'complete') {
       this.#n.next.focus();
@@ -2851,10 +2987,10 @@ export class KgPlay extends HTMLElement {
     return this.#retryState?.method === 'attempt.submit' && this.#retryState.key === 'finalize';
   }
 
-  #startAdvance() {
+  #startAdvance(compare = false) {
     this.#cancelAdvance();
     this.#advancing = true;
-    this.#scheduleAdvance(this.#levelUpText ? LEVEL_UP_BEAT_MS : COMPLETE_BEAT_MS);
+    this.#scheduleAdvance(this.#levelUpText || compare ? LEVEL_UP_BEAT_MS : COMPLETE_BEAT_MS);
   }
 
   #scheduleAdvance(delay) {
@@ -3445,6 +3581,7 @@ export class KgPlay extends HTMLElement {
       promptId: card.prompt_id,
     };
     this.#cardHistory = [];
+    this.#cardPieces = [];
     this.#cardTriedAttempts = [];
     this.#cardVocabHadError = false;
     this.#cardVocabHintsUsed = 0;
@@ -3692,6 +3829,7 @@ export class KgPlay extends HTMLElement {
   }
 
   #applyNewPrompt(result, prompt, feedbackCode) {
+    this.#endEcho();
     this.#syncActivityMeta(result, prompt);
     this.#syncProgress(result);
     this.#scoreDelta = 0;
@@ -3719,6 +3857,7 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#retryState = null;
     this.#missCount = 0;
+    this.#resetOffTarget(this.#checkTurn ? null : prompt.off_target);
     this.#creditBps = this.#initialCredit(prompt, isTeaching || feedbackCode === 'none');
     this.#hintsExhausted = prompt.hints_exhausted === true;
     this.#lastRejectedInput = '';
@@ -3866,6 +4005,7 @@ export class KgPlay extends HTMLElement {
   async #handleNext(focusInput) {
     if (this.#inFlight || !this.#transport) return;
     clearTimeout(this.#advanceTimer);
+    this.#endEcho();
     // Anything typed after a correct answer is the start of the next one, so it is kept.
     const keepTyped = this.#advancing;
     if (this.#preservedDraft || this.#preservedDraftTyped) {
@@ -4098,12 +4238,8 @@ export class KgPlay extends HTMLElement {
     if (checkRanOut && gen === this.#connectionGen) await this.#handleNext(focusInput);
   }
 
-  async #submitAnswer() {
-    if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
-    if (this.#hasPendingFinalize()) {
-      await this.#finalizeSubmit(this.#connectionGen);
-      return;
-    }
+  /** Returns the typed text, turning a trailing `n` into `ん`. */
+  #readInput() {
     let rawInput = this.#n.input.value;
     if (this.#engineActive && rawInput === this.#inputEngine.displayText() && this.#inputEngine.pendingRomaji) {
       if (this.#inputEngine.pendingRomaji.toLowerCase() === 'n') {
@@ -4115,7 +4251,69 @@ export class KgPlay extends HTMLElement {
         rawInput = this.#inputEngine.previewFlushed();
       }
     }
-    const trimmed = rawInput.trim();
+    return rawInput.trim();
+  }
+
+  #setEchoNote(text, mismatch = false) {
+    const { echoNote, input } = this.#n;
+    echoNote.textContent = text;
+    echoNote.dataset.tone = mismatch ? 'differs' : '';
+    if (mismatch) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  #clearInput() {
+    this.#n.input.value = '';
+    this.#resetInputEngine();
+    this.#typed = '';
+  }
+
+  #endEcho() {
+    if (!this.#echoTargets) return;
+    this.#echoTargets = null;
+    this.#clearInput();
+    this.#setEchoNote('');
+  }
+
+  /** Checks the repeat on this page only: it sends nothing, records nothing and earns nothing. */
+  #checkEcho() {
+    if (this.#inFlight) return;
+    const raw = this.#readInput();
+    const typed = normalizeEcho(raw);
+    if (!typed) {
+      this.#setEchoNote('Type the answer above, or press Skip.');
+      return;
+    }
+    const tries = this.#echoTargets.map((target) => matchEcho(target, typed));
+    if (tries.some(({ done }) => done)) {
+      this.#endEcho();
+      this.#openPanel = null;
+      this.#setFeedback('practiced');
+      this.#render();
+      this.#n.next.focus();
+      return;
+    }
+    const reach = Math.max(...tries.map((one) => one.reach));
+    if (reach === typed.length) {
+      this.#setEchoNote('Good so far. Keep going to the end.');
+      return;
+    }
+    const good = echoPrefix(raw, reach);
+    this.#setEchoNote(
+      good
+        ? `Matches up to ${good}. Check the rest.`
+        : 'Not the same yet. Compare it with the answer above.',
+      true
+    );
+  }
+
+  async #submitAnswer() {
+    if (this.#inFlight || !this.#transport || !this.#canAnswer()) return;
+    if (this.#hasPendingFinalize()) {
+      await this.#finalizeSubmit(this.#connectionGen);
+      return;
+    }
+    const trimmed = this.#readInput();
     if (!trimmed) return;
 
     this.#openPanel = null;
@@ -4173,8 +4371,44 @@ export class KgPlay extends HTMLElement {
           history: this.#cardHistory,
           action: { kind: 'submit', input: trimmed },
         });
+        const offKey = this.#offTargetKey(card, res, trimmed);
+        if (offKey) {
+          const repeat = this.#offTarget.some(({ key }) => key === offKey);
+          if (!repeat) {
+            this.#outboxCtrl.enqueueAction({
+              action_request_id: newUuid(),
+              batch_id: meta.batchId,
+              card_idx: meta.cardIdx,
+              prompt_id: meta.promptId,
+              method: 'attempt.submit',
+              input: trimmed,
+            });
+          }
+          // The answer is left out of the grading history, so the question stays as it was.
+          this.#applyAttemptResult(
+            {
+              accepted: !repeat,
+              duplicate_noop: repeat,
+              completed: false,
+              feedback_code: repeat ? 'NOOP_OFF_TARGET_REPEAT' : 'ACCEPTED_OFF_TARGET',
+              placed_fragments: this.#placed,
+              collapsed_partial: this.#collapsedPartial,
+              off_target: {
+                answers: [...this.#offTarget, ...(repeat ? [] : [{ text: res.completed ? trimmed : `${trimmed}…`, key: offKey }])],
+                cue_step: this.#cueStep + (repeat ? 0 : 1),
+                focus: focusOf(card.target_lp),
+              },
+            },
+            trimmed
+          );
+          if (this.#cueStep >= 2) this.#invalidateTail('off_target');
+          void this.#persistOutbox();
+          this.#scheduleFlush(0);
+          return;
+        }
         if (res.feedback_code !== 'unfinished') {
           this.#cardHistory.push({ kind: 'submit', input: trimmed });
+          if (res.accepted) this.#cardPieces.push({ kind: 'submit', input: trimmed });
           if (
             !res.completed &&
             !res.accepted &&
@@ -4269,6 +4503,126 @@ export class KgPlay extends HTMLElement {
     if (shouldFinalize && gen === this.#connectionGen) {
       await this.#finalizeSubmit(gen);
     }
+  }
+
+  #resetOffTarget(sent) {
+    const answers = isPlainObject(sent) && Array.isArray(sent.answers) ? sent.answers : [];
+    this.#offTarget = answers
+      .map((one) => (typeof one === 'string' ? { text: one, key: one } : one))
+      .filter((one) => isPlainObject(one) && typeof one.text === 'string' && one.text.trim());
+    this.#cueStep = this.#offTarget.length > 0 ? Math.min(MAX_CUE_STEP, Number(sent.cue_step) || 1) : 0;
+    this.#focus = this.#offTarget.length > 0 ? trimmedField(sent, 'focus') : '';
+  }
+
+  /**
+   * Returns a key for the answer when it is correct Japanese that does not use this question's target,
+   * else ''. Two spellings of one answer share a key. Graded without the misses and hints so far, which
+   * change the evidence but not what the answer says.
+   */
+  #offTargetKey(card, res, input) {
+    const target = card.target_lp;
+    if (!target || this.#checkTurn || res.accepted !== true || res.duplicate_noop === true) return '';
+    const clean = this.#wasmBridge.gradeCard({
+      lattice: card.lattice,
+      slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+      sentence_alternatives: Array.isArray(card.sentence_alternatives) ? card.sentence_alternatives : [],
+      near_miss_hints: {},
+      deal_mode: 'practice',
+      srs_update_eligible: true,
+      in_teach_card: false,
+      convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+      history: this.#cardPieces,
+      action: { kind: 'submit', input },
+    });
+    if (clean.completed) {
+      const kind = clean.damped_evidence?.[target];
+      if (kind === 'unaided_correct' || kind === 'assisted_or_hint') return '';
+      return stripJpPunctuation(clean.collapsed_partial);
+    }
+    // A part that would fill the target's own place with something else.
+    const before = [...this.#placed];
+    const added = (res.placed_fragments ?? []).filter((frag) => {
+      const at = before.indexOf(frag);
+      if (at === -1) return true;
+      before.splice(at, 1);
+      return false;
+    });
+    const { slots, lp_bindings: bindings = [] } = card.lattice;
+    const takesTargetPlace = slots.some((slot) => {
+      const holdsTarget =
+        slot.realizations.some((r) => !r.is_alternate_only && !r.is_contrast_near_miss && r.probed_lps.includes(target)) ||
+        bindings.some((b) => b.lp_id === target && b.required_slots.includes(slot.id));
+      return (
+        holdsTarget &&
+        slot.realizations.some(
+          (r) => r.is_alternate_only && !r.probed_lps.includes(target) && added.includes(r.canonical_display)
+        )
+      );
+    });
+    return takesTargetPlace ? `part:${stripJpPunctuation(added.join(''))}` : '';
+  }
+
+  /** What to say after a correct answer that missed the target, one step further each time. */
+  #offTargetText() {
+    if (this.#cueStep <= 1) return this.#teaching ? 'That works too. Now try the one in this lesson.' : '';
+    if (this.#cueStep === 2) return `That works too. ${focusSentence(this.#focus)}`;
+    return this.#hintsExhausted
+      ? 'That works too. Show answer can help, or you can move on.'
+      : 'That works too. Hint and Show answer can help, or you can move on.';
+  }
+
+  /** Closes a question that has a correct answer without the target. The answer is not revealed. */
+  async #handleMoveOn() {
+    if (this.#inFlight || !this.#transport || !this.#canAnswer() || this.#offTarget.length === 0) return;
+    this.#openPanel = null;
+    if (this.#outboxCtrl.mode === 'wasm_batch' && this.#activeBatchCard && this.#cardBatchMeta) {
+      const meta = this.#cardBatchMeta;
+      this.#invalidateTail('off_target');
+      this.#outboxCtrl.enqueueAction({
+        action_request_id: newUuid(),
+        batch_id: meta.batchId,
+        card_idx: meta.cardIdx,
+        prompt_id: meta.promptId,
+        method: 'session.give_up',
+        move_on: true,
+      });
+      void this.#persistOutbox();
+      this.#scheduleFlush(0);
+    } else {
+      const gen = this.#connectionGen;
+      const requestId = this.#requestIdFor('session.give_up', 'move_on');
+      this.#setBusy(true);
+      try {
+        const outcome = await this.#rpc(
+          'session.give_up',
+          { request_id: requestId, session_rev: this.#sessionRev, session_id: this.#sessionId, move_on: true },
+          gen
+        );
+        if (outcome.stale) return;
+        if (outcome.response.error) {
+          await this.#handleRpcError(outcome.response.error, gen);
+          return;
+        }
+        this.#retryState = null;
+        const result = isPlainObject(outcome.response.result) ? outcome.response.result : {};
+        if (Number.isFinite(result.session_rev)) this.#sessionRev = result.session_rev;
+        this.#syncProgress(result);
+      } catch {
+        if (gen !== this.#connectionGen) return;
+        this.#setFeedback('offline');
+        this.#render();
+        return;
+      } finally {
+        if (gen === this.#connectionGen) this.#setBusy(false);
+      }
+    }
+    this.#emit('kg-item-closed');
+    this.#n.input.value = '';
+    this.#resetInputEngine();
+    this.#leaveTurn();
+    this.#notice = 'That one will come back soon.';
+    this.#noticeIsNew = true;
+    await this.#handleNext(true);
   }
 
   #applyAttemptResult(result, submittedInput) {
@@ -4375,7 +4729,20 @@ export class KgPlay extends HTMLElement {
       code === 'register_mix' ||
       code === 'REJECT_REGISTER_MIX';
 
-    if (result.accepted === true || code === 'placed' || code === 'SLOT_FILLED') {
+    if (isPlainObject(result.off_target)) this.#resetOffTarget(result.off_target);
+    else if ((isReject || code === 'REJECT_LONE_FRAGMENT' || code === 'fragment') && this.#offTarget.length > 0) {
+      this.#cueStep = Math.min(MAX_CUE_STEP, this.#cueStep + 1);
+    }
+
+    if (code === 'ACCEPTED_OFF_TARGET' || code === 'NOOP_OFF_TARGET_REPEAT') {
+      this.#n.input.value = '';
+      this.#resetInputEngine();
+      this.#typed = '';
+      this.#lastRejectedInput = '';
+      this.#canChallenge = false;
+      this.#feedbackTextOverride = code === 'ACCEPTED_OFF_TARGET' ? this.#offTargetText() : '';
+      this.#feedbackRubyOverride = null;
+    } else if (result.accepted === true || code === 'placed' || code === 'SLOT_FILLED') {
       this.#n.input.value = '';
       this.#resetInputEngine();
       this.#typed = '';
@@ -4396,6 +4763,9 @@ export class KgPlay extends HTMLElement {
       } else if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
         this.#feedbackTextOverride =
           'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
+        this.#feedbackRubyOverride = null;
+      } else if (this.#offTarget.length > 0 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
+        this.#feedbackTextOverride = `Not placed. Your text is still here to edit. ${focusSentence(this.#focus)}`;
         this.#feedbackRubyOverride = null;
       } else if (code === 'register_differs' || code === 'REJECT_REGISTER_MISMATCH') {
         this.#feedbackTextOverride = registerMismatchText(
@@ -4505,13 +4875,14 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     // Only a correct answer moves on by itself; `Shown.` waits so the answer can be read.
     const autoAdvance = feedbackCode === 'complete';
+    const compare = this.#offTarget.length > 0;
     if (autoAdvance) {
       this.#n.input.value = '';
       this.#resetInputEngine();
       this.#typed = '';
-      this.#startAdvance();
+      this.#startAdvance(compare);
     }
-    this.#setFeedback(feedbackCode);
+    this.#setFeedback(feedbackCode, autoAdvance && compare ? "That's the one." : '');
     this.#preservedDraft = missed ? submittedInput : '';
     this.#preservedDraftTyped = '';
     const doneCollapsed = extractCollapsedPartial(result);
@@ -4550,8 +4921,19 @@ export class KgPlay extends HTMLElement {
         }
       : result;
     this.#results = extractClosureResults(closure, knownRuby);
+    if (compare && this.#results[0]?.label === 'One way to say it') {
+      const words = this.#offTarget.map(({ text }) => ({ text, ops: null }));
+      this.#results[0].label = 'What it was after';
+      this.#results.splice(1, 0, { label: 'Also works', tries: words });
+    }
+    // The miss is already recorded. A check measures what is known, so it does not drill.
+    this.#endEcho();
+    if (closedAs === 'shown' && !this.#checkTurn) {
+      this.#echoTargets = extractEchoTargets(result, this.#requiredRegister);
+      if (this.#echoTargets) this.#clearInput();
+    }
     this.#render();
-    if (autoAdvance) {
+    if (autoAdvance || this.#echoTargets) {
       this.#n.input.focus();
     } else {
       this.#n.next.focus();
@@ -4828,6 +5210,7 @@ export class KgPlay extends HTMLElement {
           accepted_answer: card.accepted_answer,
           answer_ruby: card.answer_ruby,
           answer_glosses: card.answer_glosses,
+          sentence_alternatives: card.sentence_alternatives,
         };
         const nearMissHintRuby = findNearMissHintRuby(card, res.near_miss_hint);
         if (nearMissHintRuby) synthResult.near_miss_hint_ruby = nearMissHintRuby;
@@ -5093,8 +5476,10 @@ export class KgPlay extends HTMLElement {
 
   /** The server has closed the item. If the next one fails to load, `Next` can retry. */
   #leaveTurn(feedbackCode = 'none') {
+    this.#endEcho();
     this.#checkTurn = false;
     this.#phase = 'complete';
+    this.#resetOffTarget(null);
     this.#promptText = '';
     this.#sceneText = '';
     this.#registerText = '';
@@ -5146,6 +5531,7 @@ export class KgPlay extends HTMLElement {
   async #sendChallenge(shareWithReviewer) {
     if (this.#inFlight || !this.#transport || !this.#promptRef) return;
     this.#openPanel = null;
+    this.#endEcho();
     const gen = this.#connectionGen;
     const disputed = this.#lastRejectedInput;
 
@@ -5276,6 +5662,8 @@ export class KgPlay extends HTMLElement {
   }
 
   async #handleRpcError(error, gen) {
+    // Recovery keeps unsent answers, and a repeat is not one.
+    this.#endEcho();
     if (error.code === ERR_UNAUTHORIZED) {
       this.#resetDisconnected();
       return;
@@ -5428,7 +5816,7 @@ export class KgPlay extends HTMLElement {
     this.#openPanel = null;
     this.#renderPanel(false);
     if (!restoreFocus) return;
-    if (this.#canAnswer()) {
+    if (this.#canAnswer() || this.#echoTargets) {
       this.#n.input.focus();
     } else if (this.#phase === 'teaching') {
       this.#n.resume.focus();
@@ -5535,6 +5923,7 @@ export class KgPlay extends HTMLElement {
     this.#n.resume.disabled = busy;
     this.#n.hint.disabled = busy || this.#hintsExhausted;
     this.#n.show.disabled = busy;
+    this.#n.moveOn.disabled = busy;
     this.#n.challenge.disabled = busy;
     // Boosting would drop the saved request ID that a pending finalize must reuse.
     const locked = busy || this.#hasPendingFinalize();
@@ -5979,6 +6368,12 @@ export class KgPlay extends HTMLElement {
       })
     );
 
+    // Once the answer is shown, these move into the results.
+    n.also.hidden = !showItem || this.#offTarget.length === 0;
+    this.#renderLive(n.alsoList, JSON.stringify(this.#offTarget), () =>
+      this.#offTarget.map(({ text }) => el('li', { lang: 'ja', textContent: text }))
+    );
+
     if (updateFeedback) {
       const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
       n.fb.dataset.tone = tone;
@@ -5989,8 +6384,11 @@ export class KgPlay extends HTMLElement {
       }
     }
 
-    n.entry.hidden = !showItem;
-    n.label.textContent = check ? CHECK_ANSWER_LABEL : ANSWER_LABEL;
+    const echoing = complete && this.#echoTargets !== null;
+    n.entry.hidden = !showItem && !echoing;
+    n.label.textContent = echoing ? ECHO_LABEL : check ? CHECK_ANSWER_LABEL : ANSWER_LABEL;
+    n.input.setAttribute('aria-describedby', echoing ? 'answer typed' : 'typed');
+    n.echoNote.hidden = !echoing;
     this.#renderTyped();
     this.#renderCredit();
     this.#renderDraft();
@@ -6005,7 +6403,10 @@ export class KgPlay extends HTMLElement {
             : row.ruby
               ? el(
                   'dd',
-                  JP_TEXT_RE.test(rubyText(row.ruby)) ? { lang: 'ja' } : {},
+                  {
+                    ...(JP_TEXT_RE.test(rubyText(row.ruby)) ? { lang: 'ja' } : {}),
+                    ...(row.isAnswer ? { id: 'answer' } : {}),
+                  },
                   ...(row.words ? this.#wordNodes(row.words) : this.#rubyNodes(row.ruby))
                 )
               : el('dd', { textContent: row.value }),
@@ -6017,6 +6418,8 @@ export class KgPlay extends HTMLElement {
 
     n.actions.hidden = disconnected;
     n.next.hidden = !complete || advancing;
+    n.next.textContent = echoing ? 'Skip' : 'Next';
+    n.next.classList.toggle('main', !echoing);
     n.resume.hidden = !paused && !gated;
     n.resume.textContent = gated ? 'Practice' : 'Keep going';
     if (gated) {
@@ -6027,6 +6430,7 @@ export class KgPlay extends HTMLElement {
     n.hint.hidden = !showItem || check;
     n.show.hidden = !showItem;
     n.show.textContent = check ? "I don't know this" : 'Show answer';
+    n.moveOn.hidden = !showItem || check || this.#offTarget.length === 0;
     n.challenge.hidden =
       check ||
       disconnected || paused || !this.#canChallenge || !this.#lastRejectedInput || !this.#promptRef;

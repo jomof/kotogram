@@ -476,6 +476,7 @@ fn teach_persistence_near_miss_hint_tried_diffs_and_replay_parity() {
                 Uuid::new_v4(),
                 &kg_rpc::EngineCommand::SessionGiveUp {
                     session_id: "s1".to_owned(),
+                    move_on: false,
                 },
                 rev + 1,
                 clock.load(Ordering::SeqCst),
@@ -988,6 +989,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
             Uuid::new_v4(),
             &kg_rpc::EngineCommand::SessionGiveUp {
                 session_id: "s1".to_owned(),
+                move_on: false,
             },
             12,
             clock.load(Ordering::SeqCst),
