@@ -63,8 +63,8 @@ const B2_PROMOTED_DESU_RESOLVED_LP: &str = "lp:morph.na-adj.predicative";
 const B2_PROMOTED_PASSIVE_FILE: &str = "Verb[(ら)れる] (direct passive).yaml";
 const B2_PROMOTED_PASSIVE_TARGET: &str = "lp:gram.passive.direct";
 const B16_GRAPH_REF: &str = "data/staged/batch16/lp-graph.json";
-const B16_GRAPH_SHA256: &str = "cb3cfea4de4891efac1ead1dbb81e45752554bda1f6f0be7a91f5e17c3548a20";
-const B16_CONTENT_SHA256: &str = "a2fd99463c677499c8a62d92d5c4a1e5ad4ce0416758920b029f6d0efc1a067c";
+const B16_GRAPH_SHA256: &str = "4cf2c7f2aa385cb1f6daae441d2f37322287a41c6c82e6837ee4183eb21a9581";
+const B16_CONTENT_SHA256: &str = "3509a605ff8d82ca6fe4a8e139fa620ea5f7bcd8a2d88eed057c37d13d359db0";
 const B16_SOURCE_CONTENT_SHA256: &str =
     "347aa61ec56981eb6c22897e9c0d3420faef44393cad5b01a7343543b7435bf8";
 const B16_REVIEW_VERDICTS_SHA256: &str =

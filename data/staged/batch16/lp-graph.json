@@ -3477,7 +3477,8 @@
         {
           "bundle_id": "b0",
           "required": [
-            "lp:morph.causative.godan"
+            "lp:morph.causative.godan",
+            "lp:morph.causative.godan-r"
           ],
           "rationale_tag": "batch16_any_of_0"
         }
@@ -4725,6 +4726,7 @@
         {
           "bundle_id": "b0",
           "required": [
+            "lp:gram.ni.causative-causee",
             "lp:morph.causative.godan",
             "lp:morph.plain-neg.godan-k"
           ],
@@ -4846,6 +4848,7 @@
         {
           "bundle_id": "b0",
           "required": [
+            "lp:gram.ni.causative-causee",
             "lp:morph.causative.godan",
             "lp:morph.plain-neg.godan-m"
           ],
@@ -4967,6 +4970,7 @@
         {
           "bundle_id": "b0",
           "required": [
+            "lp:gram.ni.causative-causee",
             "lp:morph.causative.godan",
             "lp:morph.plain-neg.godan-r"
           ],
@@ -5088,6 +5092,7 @@
         {
           "bundle_id": "b0",
           "required": [
+            "lp:gram.ni.causative-causee",
             "lp:morph.causative.godan",
             "lp:morph.plain-neg.godan-t"
           ],
@@ -5209,6 +5214,7 @@
         {
           "bundle_id": "b0",
           "required": [
+            "lp:gram.ni.causative-causee",
             "lp:morph.dict.ichidan",
             "lp:morph.plain-past.ichidan"
           ],
@@ -7458,9 +7464,7 @@
       "required_support": [
         "lp:morph.causative.godan-r"
       ],
-      "scaffolded_support": [
-        "lp:morph.causative.godan-r"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.node.because",
         "ext:lp:lex.hayaku.early",
@@ -7524,9 +7528,7 @@
       "required_support": [
         "lp:morph.causative.godan-r"
       ],
-      "scaffolded_support": [
-        "lp:morph.causative.godan-r"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.de.action-place",
         "ext:lp:lex.hashiru.run",
@@ -8222,9 +8224,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wo.direct-object",
         "ext:lp:lex.gakusei.student",
@@ -8267,9 +8267,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.te-kudasai.polite-request",
         "ext:lp:gram.wo.direct-object",
@@ -8290,9 +8288,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:disc.yo.informing",
         "ext:lp:gram.wo.direct-object",
@@ -8357,9 +8353,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wa.contrastive",
         "ext:lp:gram.wa.topic",
@@ -8401,9 +8395,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wo.direct-object",
         "ext:lp:lex.kodomo.child",
@@ -8449,9 +8441,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.te-iru.resultative",
         "ext:lp:gram.wa.topic",
@@ -8474,9 +8464,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:disc.yo.informing",
         "ext:lp:gram.wa.topic",
@@ -8602,9 +8590,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.koto-ni-suru.decide-to",
         "ext:lp:gram.wo.direct-object",
@@ -8625,9 +8611,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wa.topic",
         "ext:lp:gram.wo.direct-object",
@@ -8649,9 +8633,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:disc.yo.informing",
         "ext:lp:gram.wo.direct-object",
@@ -8671,9 +8653,7 @@
       "required_support": [
         "lp:gram.ni.causative-causee"
       ],
-      "scaffolded_support": [
-        "lp:gram.ni.causative-causee"
-      ],
+      "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wa.topic",
         "ext:lp:gram.wo.direct-object",

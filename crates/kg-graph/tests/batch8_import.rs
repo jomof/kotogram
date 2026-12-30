@@ -65,7 +65,7 @@ const B6_V2_REVIEW_REPORT_SHA256: &str =
 const B6_GRAPH_REF: &str = "data/staged/batch6/lp-graph.json";
 const B6_GRAPH_SHA256: &str = "b12a3049c8f9d8ca2bfa4b6ef533ae557d8066bc82e4a1a95b6f89010c623a1d";
 const B6_CONTENT_REF: &str = "data/staged/batch6/content.json";
-const B6_CONTENT_SHA256: &str = "c6097bdd44383872f10e3afd72268985b35d4b808eadf1a576f7e9ff694ca0a7";
+const B6_CONTENT_SHA256: &str = "9c376ca691f765369f24673dc18d8b4240f6db1fccddac7c8c9c25c5e6373da5";
 const B6_DEMO_ANY_CANONICAL_SHA256: &str =
     "aa12626ea1cc6d5808efa245120dc662906b09c405289908c059568cb2f4a77f";
 

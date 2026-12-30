@@ -271,7 +271,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 54);
+    assert_eq!(graph_cache.len(), 58);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -286,7 +286,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "6ac45f06cc63e70c7772a57d673156f46b44ea8b6bda540b236dadc2681e7c5a"
+        "fa29c2e98967824d3bcf108944c02d0e31874a42e483d2272aaa2149299eaae6"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -589,8 +589,8 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
         disp_quarantined += doc["summary"]["quarantined"].as_u64().unwrap();
         disp_excluded += doc["summary"]["excluded_approved"].as_u64().unwrap();
     }
-    assert_eq!(disp_batches, 40);
-    assert_eq!(disp_audited, 1000);
+    assert_eq!(disp_batches, 42);
+    assert_eq!(disp_audited, 1050);
     assert_eq!(disp_quarantined, 0);
     assert_eq!(disp_excluded, 1);
 
@@ -635,9 +635,9 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1499);
-    assert_eq!(unique_lps.len(), 1481);
-    assert_eq!(prompt_owners.len(), 5956);
+    assert_eq!(raw_lps, 1650);
+    assert_eq!(unique_lps.len(), 1632);
+    assert_eq!(prompt_owners.len(), 6560);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

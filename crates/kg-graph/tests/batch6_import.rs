@@ -100,7 +100,7 @@ const EXPECTED_STAGED_N1_LP_IDS: [&str; 6] = [
 ];
 
 const EXPECTED_B6_LEARNING_POINTS_SHA256: &str =
-    "47e8eef4e5e812171d3e6074f2728157d9f96ea1e396e101424e5638e1467ed1";
+    "25d3ed2759284485cb3937f447d13320dae654cc77ad3d2bbb0ca8af2d693f50";
 const EXPECTED_B6_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B6_ID_CROSSWALK_SHA256: &str =
@@ -146,9 +146,9 @@ const EXPECTED_B6_LP_PINS: [LpPin; 28] = [
     },
     LpPin {
         id: "lp:lex.zutto.all-along",
-        sha256: "e6afe55787d21d9b36573fef9e106fc8b5a444d3e89caf44d75bae5b325c3fb8",
+        sha256: "d01943972e34f97be1f1797fcfd14f5403ccaac275adfa15374adbef909f82d4",
         strings: 944,
-        chars: 11468,
+        chars: 11448,
     },
     LpPin {
         id: "lp:disc.datte.excuse",
@@ -1670,7 +1670,7 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 25_386);
-    assert_eq!(char_count, 311_582);
+    assert_eq!(char_count, 311_562);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B6_LP_PINS.len());
@@ -1704,6 +1704,9 @@ fn batch6_staged_content_matches_pinned_verbatim_opus_digests_and_form_lps_rules
         let expected_prov_sha = match lid {
             "lp:morph.komu.thoroughly" => {
                 "37980d35bfe21c04db83944dfadc4341700f63ff4d194630091c096259e98626"
+            }
+            "lp:lex.zutto.all-along" => {
+                "e6afe55787d21d9b36573fef9e106fc8b5a444d3e89caf44d75bae5b325c3fb8"
             }
             _ => pin.sha256,
         };

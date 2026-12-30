@@ -81,9 +81,9 @@ const WAVE5_SPECS: [Wave5Spec; 3] = [
         source_dispositions_sha256: "a6e6eebc65dbc1c6f63be693b342d99fd0742f453ec18a6a6b4b43ff0cae480f",
         review_verdicts_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
         review_report_sha256: "a629774ccf21290a61b71d4451ae7db484f738f28179578fc07f34acd68545f6",
-        content_sha256: "13cffc556cb1259640166ff9a64f39942897116711085068848ff0c1a6561885",
-        graph_sha256: "f5d692e157c0b8595bb118faf1b38464d54679554c480824c2ee000f3307e47d",
-        lps_sha256: "c1f90e29710fb1969edc439519ff77b15dd2defe0db39008599de19637c01e08",
+        content_sha256: "afb13cddf77a25dad28ffd056c40b56f34a97e1dc8a6b03416af42b584a09665",
+        graph_sha256: "a96055ded49765a5c684ed390e165e2efcf2b114c4555ad4a0715b10359c0607",
+        lps_sha256: "8c69efec2de419c8675f7e359732fe5bc23a0bc24573f067f93fbc2d2e1747ec",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
         lp_count: 29,
@@ -228,7 +228,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 54);
+    assert_eq!(graph_cache.len(), 58);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -534,7 +534,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "6ac45f06cc63e70c7772a57d673156f46b44ea8b6bda540b236dadc2681e7c5a"
+        "fa29c2e98967824d3bcf108944c02d0e31874a42e483d2272aaa2149299eaae6"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),
@@ -597,9 +597,9 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1499);
-    assert_eq!(unique_lps.len(), 1481);
-    assert_eq!(prompt_owners.len(), 5_956);
+    assert_eq!(raw_lps, 1650);
+    assert_eq!(unique_lps.len(), 1632);
+    assert_eq!(prompt_owners.len(), 6_560);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

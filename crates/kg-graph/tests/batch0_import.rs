@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "081eb970bb457d5cd1f7a960ec9f80f8474e3d46eec746cdd14f05666e320759";
+    "a76f3433324fa292661672b164620290cbfb51c1a8d04998b9ccd10c4ac86c39";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -146,7 +146,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:disc.tokoro-wo.apologetic-preface",
-        "9581faaf22b8675d345282727026f13c3d78e2d7eb59b39c4003173070cbd6b1",
+        "2dcaffb85b48b45e093acba36134db0c881f63f4fff8790a6291e000b29f75c6",
     ),
     (
         "lp:gram.tokoro-wo.contrary-to-norm",

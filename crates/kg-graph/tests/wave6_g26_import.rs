@@ -63,9 +63,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
             "be1a3e3968141ae88ca43788e2e4dca5569f75cb16013b3542e32279cab6d0ec",
         ),
         review_report_sha256: "e4e96cd66738580bb132b478910501d984ed46be7850fc063b738ffbb7b11ed9",
-        content_sha256: "9e2747ba222b9780c1cda033bf3be44c768b11d29598916f245381206d01aeed",
-        graph_sha256: "a3625f1afcb1ed8b7dd0480c67db79aec301a80445690b80043fd18644e37ba9",
-        lps_sha256: "7719c7dbd34fa66ec1d8edbed868f70cc4a433c043e3c43bd78b4ff749ead845",
+        content_sha256: "2f8ce939780f61c675a166079dbe7f0079fe7bf4f81626290f338f471892aaef",
+        graph_sha256: "11c83bc9d64884c16f1a21e7cfb5ee1fae782bffbe4e13aa24742a31b1269570",
+        lps_sha256: "17ec57b3faee50fec31c229501ca37d78a538afe0547e2085cfad59118b3e6a2",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "7e528f3a11303034ba94d40851d974f78fd44bdfa6917696f0aec4c23b334bc8",
         lp_count: 28,
@@ -366,7 +366,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 54);
+    assert_eq!(graph_cache.len(), 58);
 
     // Bridge-b must stay 100% byte-identical (zero Wave 6 held patches applied).
     assert_eq!(
@@ -381,7 +381,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "6ac45f06cc63e70c7772a57d673156f46b44ea8b6bda540b236dadc2681e7c5a"
+        "fa29c2e98967824d3bcf108944c02d0e31874a42e483d2272aaa2149299eaae6"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -847,8 +847,8 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
         disp_quarantined += doc["summary"]["quarantined"].as_u64().unwrap();
         disp_excluded += doc["summary"]["excluded_approved"].as_u64().unwrap();
     }
-    assert_eq!(disp_batches, 40);
-    assert_eq!(disp_audited, 1000);
+    assert_eq!(disp_batches, 42);
+    assert_eq!(disp_audited, 1050);
     assert_eq!(disp_quarantined, 0);
     assert_eq!(disp_excluded, 1);
 
@@ -922,9 +922,9 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             "merged graph missing G26_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 1499);
-    assert_eq!(unique_lps.len(), 1481);
-    assert_eq!(prompt_owners.len(), 5956);
+    assert_eq!(raw_lps, 1650);
+    assert_eq!(unique_lps.len(), 1632);
+    assert_eq!(prompt_owners.len(), 6560);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
