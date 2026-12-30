@@ -41,10 +41,9 @@ use kg_grade::{
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
-use crate::pack_compiler::{build_pack_to_file, BuildPackOptions};
+use kg_cli::{mistake_export, play_mine};
 
-#[path = "mistake_export.rs"]
-mod mistake_export;
+use crate::pack_compiler::{build_pack_to_file, BuildPackOptions};
 
 #[derive(Debug, Args)]
 pub struct CorpusArgs {
@@ -293,6 +292,10 @@ pub enum CorpusCommand {
 
     /// Export aggregated, strictly PII-free unexplained learner mistakes from `.redb` stores.
     ExportMistakes(mistake_export::ExportMistakesArgs),
+
+    /// Mine offline play-session gaps (`anti_repetition`, `co_target_pairs`, `friction_hotspots`,
+    /// and `mistakes_summary`) from `.redb` stores as strictly PII-free `kotogram-play-mine/v1` JSON.
+    MinePlay(play_mine::MinePlayArgs),
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -431,6 +434,7 @@ pub fn run(args: CorpusArgs) -> Result<()> {
         CorpusCommand::ExportMistakes(export_args) => {
             mistake_export::run_export_mistakes(export_args)
         }
+        CorpusCommand::MinePlay(mine_args) => play_mine::run_mine_play(mine_args),
     }
 }
 

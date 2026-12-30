@@ -13,6 +13,7 @@ pub(crate) mod vocab_rpc;
 
 pub use core_engine::{
     CoreSessionEngine, DealMode, LiveCorpusOutcome, LiveCorpusRequest, LiveCorpusSelector,
+    LpLapseSummary, ProfileReplayInspection,
 };
 pub use dispatcher::RpcDispatcher;
 pub use engine::{EngineCommand, EngineError, EngineOutput, SessionEngine, SymbolicFixtureEngine};

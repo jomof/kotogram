@@ -3,7 +3,9 @@
 pub mod corpus_wire;
 pub mod dispositions;
 pub mod holdouts;
+pub mod mistake_export;
 pub mod pack_compiler;
+pub mod play_mine;
 pub mod preview;
 pub mod serve;
 

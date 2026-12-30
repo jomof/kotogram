@@ -12287,6 +12287,66 @@ fn prompt_spec_to_lattice(spec: &PromptSpec) -> RealizationLattice {
     }
 }
 
+/// Read-only per-LP lapse summary extracted from `CoreSessionEngine` replay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LpLapseSummary {
+    pub consecutive_failures: u32,
+    pub consecutive_move_ons: u32,
+    pub pending_reteach: bool,
+}
+
+/// Read-only offline replay snapshot exposed for `kg corpus mine-play`.
+#[derive(Debug, Clone)]
+pub struct ProfileReplayInspection {
+    pub dual: DualTrackIngestor,
+    pub introduced_lps: BTreeSet<String>,
+    pub cooldown_ready_ms_by_lp: BTreeMap<String, i64>,
+    pub lapse_by_lp: BTreeMap<String, LpLapseSummary>,
+    pub novelty_exposures: BTreeMap<String, (u32, u64)>,
+    pub novelty_turn_seq: u64,
+}
+
+impl CoreSessionEngine {
+    /// Replays `events` into a read-only snapshot without mutating `self.replay_cache`.
+    pub fn inspect_profile_replay(&self, events: &[StoredEvent]) -> ProfileReplayInspection {
+        let snap = self.replay_snapshot_with_cache(events, false);
+        let mut cooldown_ready_ms_by_lp = BTreeMap::new();
+        for lp_id in snap
+            .pedagogy
+            .introduced_lps
+            .iter()
+            .chain(snap.replayed_dual.dual.production().records().keys())
+        {
+            if let Some(tick) = snap.pedagogy.cooldown_ready_tick(lp_id) {
+                cooldown_ready_ms_by_lp.insert(lp_id.clone(), tick.as_millis_saturating());
+            }
+        }
+        let lapse_by_lp = snap
+            .pedagogy
+            .lapse_state
+            .iter()
+            .map(|(lp_id, st)| {
+                (
+                    lp_id.clone(),
+                    LpLapseSummary {
+                        consecutive_failures: st.consecutive_failures,
+                        consecutive_move_ons: st.consecutive_move_ons,
+                        pending_reteach: st.pending_reteach,
+                    },
+                )
+            })
+            .collect();
+        ProfileReplayInspection {
+            dual: snap.replayed_dual.dual.clone(),
+            introduced_lps: snap.pedagogy.introduced_lps.clone(),
+            cooldown_ready_ms_by_lp,
+            lapse_by_lp,
+            novelty_exposures: snap.novelty_exposures.clone(),
+            novelty_turn_seq: snap.novelty_turn_seq,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

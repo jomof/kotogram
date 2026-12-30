@@ -5,11 +5,11 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use clap::Args;
 use kg_contracts::sha256_hex;
-use kg_grade::{normalize_surface, GradeSession, SlotId, SlotSpec, TurnOutcome};
-use kg_rpc::{load_preview_pack, PreviewPackItem};
+use kg_grade::{GradeSession, SlotId, SlotSpec, TurnOutcome, normalize_surface};
+use kg_rpc::{LoadedPreviewPack, PreviewPackItem, load_preview_pack};
 use kg_store::{LearnerEventPayload, RedbEventStore, StoreError, StoredEvent};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -171,24 +171,55 @@ pub fn run_export_mistakes(args: ExportMistakesArgs) -> Result<()> {
 
     let loaded_pack = load_preview_pack(&args.pack)
         .map_err(|err| anyhow!("failed to load --pack: {}", err.static_message()))?;
-    let mut pack_items: BTreeMap<String, &PreviewPackItem> = BTreeMap::new();
-    let mut ordered_slots_by_id: BTreeMap<String, Vec<SlotId>> = BTreeMap::new();
-    for item in &loaded_pack.pack.items {
-        let mut ordered: Vec<&SlotSpec> = item.lattice.slots.iter().collect();
-        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
-        let slot_ids = ordered.into_iter().map(|s| s.id.clone()).collect();
-        ordered_slots_by_id.insert(item.id.clone(), slot_ids);
-        pack_items.insert(item.id.clone(), item);
-    }
-
     let seen_keys = match args.seen_ledger.as_deref() {
         Some(path) => load_seen_ledger(path)?,
         None => BTreeSet::new(),
     };
 
     let db_files = discover_redb_files(&args.dbs)?;
+    let db_events = read_redb_files_via_temp_copies(&db_files)?;
+    let report = build_mistake_report_from_db_events(
+        &loaded_pack,
+        &db_events,
+        args.min_profiles,
+        &seen_keys,
+    );
+
+    let mut encoded = serde_json::to_string_pretty(&report)?;
+    encoded.push('\n');
+
+    if let Some(ref out_path) = args.out {
+        write_file_ensuring_parent(out_path, encoded.as_bytes())?;
+    }
+    print!("{encoded}");
+
+    if args.update_seen_ledger {
+        if let Some(ref ledger_path) = args.seen_ledger {
+            let mut updated = seen_keys;
+            for cluster in &report.clusters {
+                updated.insert((cluster.prompt_id.clone(), cluster.normalized_input.clone()));
+            }
+            write_seen_ledger(ledger_path, &updated)?;
+        }
+    }
+
+    if let Some(ref queue) = args.enqueue_mq {
+        if !report.clusters.is_empty() && (report.clusters.len() >= args.min_batch || args.flush) {
+            enqueue_clusters_to_mq(queue.trim(), report.clusters.len(), &encoded)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Safely temp-copies each `.redb` file into a disposable `/tmp` directory, opens read-only
+/// (repairing only the disposable temp copy if needed), reads & sorts all events per profile,
+/// and deletes all temp copies when returning.
+pub fn read_redb_files_via_temp_copies(
+    db_files: &[PathBuf],
+) -> Result<Vec<BTreeMap<String, Vec<StoredEvent>>>> {
     let temp_dir = TempDirGuard::create()?;
-    let mut accumulators: BTreeMap<(String, String), ClusterAccumulator> = BTreeMap::new();
+    let mut per_db_events = Vec::with_capacity(db_files.len());
 
     for (idx, db_path) in db_files.iter().enumerate() {
         let copy_path = temp_dir.path().join(format!("db_{idx}.redb"));
@@ -221,8 +252,35 @@ pub fn run_export_mistakes(args: ExportMistakesArgs) -> Result<()> {
         let mut all_events = store
             .read_all_events()
             .with_context(|| format!("failed to read events from {}", db_path.display()))?;
-        for (profile_id, events) in &mut all_events {
+        for events in all_events.values_mut() {
             events.sort_by_key(|ev| ev.seq);
+        }
+        per_db_events.push(all_events);
+    }
+
+    Ok(per_db_events)
+}
+
+/// Computes a `kotogram-mistake-export/v1` report from already-loaded per-DB event maps.
+pub fn build_mistake_report_from_db_events(
+    loaded_pack: &LoadedPreviewPack,
+    db_events: &[BTreeMap<String, Vec<StoredEvent>>],
+    min_profiles: usize,
+    seen_keys: &BTreeSet<(String, String)>,
+) -> MistakeExportReport {
+    let mut pack_items: BTreeMap<String, &PreviewPackItem> = BTreeMap::new();
+    let mut ordered_slots_by_id: BTreeMap<String, Vec<SlotId>> = BTreeMap::new();
+    for item in &loaded_pack.pack.items {
+        let mut ordered: Vec<&SlotSpec> = item.lattice.slots.iter().collect();
+        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+        let slot_ids = ordered.into_iter().map(|s| s.id.clone()).collect();
+        ordered_slots_by_id.insert(item.id.clone(), slot_ids);
+        pack_items.insert(item.id.clone(), item);
+    }
+
+    let mut accumulators: BTreeMap<(String, String), ClusterAccumulator> = BTreeMap::new();
+    for all_events in db_events {
+        for (profile_id, events) in all_events {
             let profile_hash = hash_profile_id(profile_id);
             replay_profile_mistakes(
                 profile_hash,
@@ -237,7 +295,7 @@ pub fn run_export_mistakes(args: ExportMistakesArgs) -> Result<()> {
     let mut clusters = Vec::new();
     for ((prompt_id, normalized_input), acc) in accumulators {
         let distinct_profiles = acc.profile_hashes.len() as u64;
-        if (distinct_profiles as usize) < args.min_profiles {
+        if (distinct_profiles as usize) < min_profiles {
             continue;
         }
         let key = (prompt_id.clone(), normalized_input.clone());
@@ -271,39 +329,13 @@ pub fn run_export_mistakes(args: ExportMistakesArgs) -> Result<()> {
     });
 
     let total_rejects = clusters.iter().map(|c| c.count).sum();
-    let report = MistakeExportReport {
+    MistakeExportReport {
         schema: MISTAKE_EXPORT_SCHEMA.to_owned(),
-        min_profiles: args.min_profiles,
+        min_profiles,
         cluster_count: clusters.len(),
         total_rejects,
         clusters,
-    };
-
-    let mut encoded = serde_json::to_string_pretty(&report)?;
-    encoded.push('\n');
-
-    if let Some(ref out_path) = args.out {
-        write_file_ensuring_parent(out_path, encoded.as_bytes())?;
     }
-    print!("{encoded}");
-
-    if args.update_seen_ledger {
-        if let Some(ref ledger_path) = args.seen_ledger {
-            let mut updated = seen_keys;
-            for cluster in &report.clusters {
-                updated.insert((cluster.prompt_id.clone(), cluster.normalized_input.clone()));
-            }
-            write_seen_ledger(ledger_path, &updated)?;
-        }
-    }
-
-    if let Some(ref queue) = args.enqueue_mq {
-        if !report.clusters.is_empty() && (report.clusters.len() >= args.min_batch || args.flush) {
-            enqueue_clusters_to_mq(queue.trim(), report.clusters.len(), &encoded)?;
-        }
-    }
-
-    Ok(())
 }
 
 fn replay_profile_mistakes(
@@ -484,7 +516,7 @@ fn is_noise_input(normalized: &str) -> bool {
     !normalized.chars().any(char::is_alphanumeric)
 }
 
-fn hash_profile_id(profile_id: &str) -> [u8; 32] {
+pub fn hash_profile_id(profile_id: &str) -> [u8; 32] {
     Sha256::digest(profile_id.as_bytes()).into()
 }
 
@@ -505,6 +537,13 @@ fn pick_most_common_reason(counts: &BTreeMap<&'static str, u64>) -> &'static str
 }
 
 fn discover_redb_files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    discover_redb_files_with_sibling_archive(inputs, false)
+}
+
+pub fn discover_redb_files_with_sibling_archive(
+    inputs: &[PathBuf],
+    include_sibling_archive: bool,
+) -> Result<Vec<PathBuf>> {
     let mut seen_canonical: BTreeSet<PathBuf> = BTreeSet::new();
     let mut discovered: Vec<PathBuf> = Vec::new();
 
@@ -517,6 +556,14 @@ fn discover_redb_files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
             let canon = fs::canonicalize(input).unwrap_or_else(|_| input.clone());
             if seen_canonical.insert(canon) {
                 discovered.push(input.clone());
+            }
+            if include_sibling_archive {
+                if let Some(parent) = input.parent() {
+                    let archive_dir = parent.join("archive");
+                    if archive_dir.is_dir() {
+                        collect_redb_recursive(&archive_dir, &mut seen_canonical, &mut discovered)?;
+                    }
+                }
             }
         }
     }
@@ -570,7 +617,7 @@ fn has_git_component(path: &Path) -> bool {
         .any(|comp| matches!(comp, Component::Normal(seg) if seg == ".git"))
 }
 
-fn ensure_safe_export_path(path: &Path) -> Result<()> {
+pub fn ensure_safe_export_path(path: &Path) -> Result<()> {
     if is_redb_filename(path) {
         bail!("refusing to write to .redb path");
     }
@@ -607,7 +654,7 @@ fn ensure_safe_export_path(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn write_file_ensuring_parent(path: &Path, bytes: &[u8]) -> Result<()> {
+pub fn write_file_ensuring_parent(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).with_context(|| {
