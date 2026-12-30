@@ -20,6 +20,7 @@ use crate::{
     EvidenceKind, IngestionOutcome, LpMacroKind, LpRecord, Rating, ReviewObservation,
     SECONDS_PER_DAY, ScheduleError, ScheduleOutcome, ScheduledAction, Scheduler, SelectionInput,
     SelectorConfig, TailFairnessCursor, project_7d_debt_minutes_iter, select_action,
+    select_action_with_tie_ranks,
 };
 
 /// Empirical expected active seconds per standalone vocabulary turn (`5.0 s [prov]`).
@@ -508,6 +509,44 @@ pub fn select_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
     input: &VocabSelectionInput<'_>,
     standalone_tail_cursor: TailFairnessCursor,
 ) -> Result<(VocabSelectionResult, TailFairnessCursor), ScheduleError> {
+    select_vocab_action_with_tail_cursor_inner(
+        scheduler,
+        config,
+        ingestor,
+        input,
+        standalone_tail_cursor,
+        None,
+    )
+}
+
+/// Variant of [`select_vocab_action_with_tail_cursor`] using `tie_ranks` as the final
+/// deterministic tie-breaker when utility and unlock/due timestamps tie.
+pub fn select_vocab_action_with_tail_cursor_and_tie_ranks<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    config: &SelectorConfig,
+    ingestor: &DualTrackIngestor,
+    input: &VocabSelectionInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+    tie_ranks: &BTreeMap<String, usize>,
+) -> Result<(VocabSelectionResult, TailFairnessCursor), ScheduleError> {
+    select_vocab_action_with_tail_cursor_inner(
+        scheduler,
+        config,
+        ingestor,
+        input,
+        standalone_tail_cursor,
+        Some(tie_ranks),
+    )
+}
+
+fn select_vocab_action_with_tail_cursor_inner<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    config: &SelectorConfig,
+    ingestor: &DualTrackIngestor,
+    input: &VocabSelectionInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
+) -> Result<(VocabSelectionResult, TailFairnessCursor), ScheduleError> {
     let mut suppressed = BTreeSet::new();
     let filtered_active: Vec<ActiveLp> = input
         .active_vocab_lps
@@ -544,20 +583,20 @@ pub fn select_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
         .cloned()
         .collect();
 
-    let result = select_action(
-        scheduler,
-        config,
-        &SelectionInput {
-            now: input.now,
-            approved_content_count: input.approved_vocab_count,
-            active_lps: &filtered_active,
-            eligible_new_lps: &vocab_only_new,
-            debt_budget: input.combined_debt_budget,
-            new_introduced_today: input.combined_new_introduced_today,
-            // Standalone vocab never consumes the contextual G/V tail reservation cursor.
-            tail_cursor: standalone_tail_cursor,
-        },
-    )?;
+    let selection_input = SelectionInput {
+        now: input.now,
+        approved_content_count: input.approved_vocab_count,
+        active_lps: &filtered_active,
+        eligible_new_lps: &vocab_only_new,
+        debt_budget: input.combined_debt_budget,
+        new_introduced_today: input.combined_new_introduced_today,
+        // Standalone vocab never consumes the contextual G/V tail reservation cursor.
+        tail_cursor: standalone_tail_cursor,
+    };
+    let result = match tie_ranks {
+        Some(ranks) => select_action_with_tie_ranks(scheduler, config, &selection_input, ranks)?,
+        None => select_action(scheduler, config, &selection_input)?,
+    };
 
     let optional_practice = matches!(result.action, ScheduledAction::EarlyConsolidation { .. });
     Ok((
@@ -731,6 +770,48 @@ pub fn select_interleaved_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
     input: &InterleaveVocabInput<'_>,
     standalone_tail_cursor: TailFairnessCursor,
 ) -> Result<(InterleaveVocabDecision, TailFairnessCursor), ScheduleError> {
+    select_interleaved_vocab_action_with_tail_cursor_inner(
+        scheduler,
+        selector_config,
+        interleave_config,
+        ingestor,
+        input,
+        standalone_tail_cursor,
+        None,
+    )
+}
+
+/// Variant of [`select_interleaved_vocab_action_with_tail_cursor`] using `tie_ranks` as the
+/// final deterministic tie-breaker when utility and unlock/due timestamps tie.
+pub fn select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    selector_config: &SelectorConfig,
+    interleave_config: &InterleaveConfig,
+    ingestor: &DualTrackIngestor,
+    input: &InterleaveVocabInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+    tie_ranks: &BTreeMap<String, usize>,
+) -> Result<(InterleaveVocabDecision, TailFairnessCursor), ScheduleError> {
+    select_interleaved_vocab_action_with_tail_cursor_inner(
+        scheduler,
+        selector_config,
+        interleave_config,
+        ingestor,
+        input,
+        standalone_tail_cursor,
+        Some(tie_ranks),
+    )
+}
+
+fn select_interleaved_vocab_action_with_tail_cursor_inner<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    selector_config: &SelectorConfig,
+    interleave_config: &InterleaveConfig,
+    ingestor: &DualTrackIngestor,
+    input: &InterleaveVocabInput<'_>,
+    standalone_tail_cursor: TailFairnessCursor,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
+) -> Result<(InterleaveVocabDecision, TailFairnessCursor), ScheduleError> {
     selector_config.validate()?;
     interleave_config.validate()?;
 
@@ -823,12 +904,13 @@ pub fn select_interleaved_vocab_action_with_tail_cursor<S: Scheduler + ?Sized>(
     filtered_selection.active_vocab_lps = &filtered_active;
     filtered_selection.eligible_new_vocab_lps = &filtered_new;
 
-    let (result, next_tail_cursor) = select_vocab_action_with_tail_cursor(
+    let (result, next_tail_cursor) = select_vocab_action_with_tail_cursor_inner(
         scheduler,
         selector_config,
         ingestor,
         &filtered_selection,
         standalone_tail_cursor,
+        tie_ranks,
     )?;
     let (deal_vocab, skip_reason) = match result.action {
         ScheduledAction::DueReview { .. } | ScheduledAction::IntroduceNew { .. } => (true, None),

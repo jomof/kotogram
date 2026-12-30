@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -453,6 +454,38 @@ pub fn select_action<S: Scheduler + ?Sized>(
     config: &SelectorConfig,
     input: &SelectionInput<'_>,
 ) -> Result<SelectionResult, ScheduleError> {
+    select_action_inner(scheduler, config, input, None)
+}
+
+/// Variant of [`select_action`] that uses `tie_ranks` (smaller rank wins) as the final
+/// deterministic tie-breaker before lexicographical `lp_id` ordering when utility and
+/// unlock/due timestamps tie.
+pub fn select_action_with_tie_ranks<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    config: &SelectorConfig,
+    input: &SelectionInput<'_>,
+    tie_ranks: &BTreeMap<String, usize>,
+) -> Result<SelectionResult, ScheduleError> {
+    select_action_inner(scheduler, config, input, Some(tie_ranks))
+}
+
+fn cmp_tie_rank_asc(tie_ranks: Option<&BTreeMap<String, usize>>, a: &str, b: &str) -> Ordering {
+    match tie_ranks {
+        Some(ranks) => {
+            let ra = ranks.get(a).copied().unwrap_or(usize::MAX);
+            let rb = ranks.get(b).copied().unwrap_or(usize::MAX);
+            ra.cmp(&rb)
+        }
+        None => Ordering::Equal,
+    }
+}
+
+fn select_action_inner<S: Scheduler + ?Sized>(
+    scheduler: &S,
+    config: &SelectorConfig,
+    input: &SelectionInput<'_>,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
+) -> Result<SelectionResult, ScheduleError> {
     config.validate()?;
     let damping = config.debt.evaluate(&input.debt_budget);
     let cursor = sanitize_cursor(input.tail_cursor);
@@ -482,7 +515,13 @@ pub fn select_action<S: Scheduler + ?Sized>(
         });
     }
 
-    if let Some(due_lp_id) = pick_due_review(scheduler, config, input, damping.backlog_recovery)? {
+    if let Some(due_lp_id) = pick_due_review(
+        scheduler,
+        config,
+        input,
+        damping.backlog_recovery,
+        tie_ranks,
+    )? {
         return Ok(SelectionResult {
             action: ScheduledAction::DueReview {
                 lp_id: due_lp_id,
@@ -498,7 +537,7 @@ pub fn select_action<S: Scheduler + ?Sized>(
 
     if input.new_introduced_today < effective_new_cap && !input.eligible_new_lps.is_empty() {
         let auto_overflow_active = input.new_introduced_today >= damping.new_cap;
-        let (action, next_cursor) = pick_introduce_new(config, input, cursor);
+        let (action, next_cursor) = pick_introduce_new(config, input, cursor, tie_ranks);
         return Ok(SelectionResult {
             action,
             next_cursor,
@@ -510,7 +549,7 @@ pub fn select_action<S: Scheduler + ?Sized>(
 
     let consolidation_cap =
         config.effective_daily_new_cap_at_consolidation(&damping, input.new_introduced_today);
-    let fallback = pick_early_consolidation(scheduler, config, input)?;
+    let fallback = pick_early_consolidation(scheduler, config, input, tie_ranks)?;
     Ok(SelectionResult {
         action: fallback,
         next_cursor: cursor,
@@ -525,6 +564,7 @@ fn pick_due_review<S: Scheduler + ?Sized>(
     config: &SelectorConfig,
     input: &SelectionInput<'_>,
     backlog_recovery: bool,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
 ) -> Result<Option<String>, ScheduleError> {
     struct ScoredDue<'a> {
         lp_id: &'a str,
@@ -569,6 +609,7 @@ fn pick_due_review<S: Scheduler + ?Sized>(
             .cmp(&a.recoverable)
             .then_with(|| b.priority.total_cmp(&a.priority))
             .then_with(|| a.raw_due_at.cmp(&b.raw_due_at))
+            .then_with(|| cmp_tie_rank_asc(tie_ranks, a.lp_id, b.lp_id))
             .then_with(|| a.lp_id.cmp(b.lp_id))
     });
 
@@ -579,6 +620,7 @@ fn pick_introduce_new(
     config: &SelectorConfig,
     input: &SelectionInput<'_>,
     mut cursor: TailFairnessCursor,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
 ) -> (ScheduledAction, TailFairnessCursor) {
     cursor.deficit += config.tail_quota;
 
@@ -603,6 +645,7 @@ fn pick_introduce_new(
             .min_by(|a, b| {
                 a.unlocked_at
                     .cmp(&b.unlocked_at)
+                    .then_with(|| cmp_tie_rank_asc(tie_ranks, &a.lp_id, &b.lp_id))
                     .then_with(|| a.lp_id.cmp(&b.lp_id))
             })
             .expect("non-empty tail pool contains at least one candidate");
@@ -629,7 +672,7 @@ fn pick_introduce_new(
     let chosen = input
         .eligible_new_lps
         .iter()
-        .max_by(|a, b| cmp_regular_new(a, b, input.now, config.new_age_alpha))
+        .max_by(|a, b| cmp_regular_new(a, b, input.now, config.new_age_alpha, tie_ranks))
         .expect("caller ensured eligible_new_lps is non-empty");
 
     if chosen.is_tail {
@@ -654,12 +697,14 @@ fn cmp_regular_new(
     b: &CandidateNewLp,
     now: ClockTick,
     age_alpha: f64,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
 ) -> Ordering {
     let score_a = aged_new_utility(a, now, age_alpha);
     let score_b = aged_new_utility(b, now, age_alpha);
     score_a
         .total_cmp(&score_b)
         .then_with(|| b.unlocked_at.cmp(&a.unlocked_at))
+        .then_with(|| cmp_tie_rank_asc(tie_ranks, &b.lp_id, &a.lp_id))
         .then_with(|| b.lp_id.cmp(&a.lp_id))
 }
 
@@ -673,6 +718,7 @@ fn pick_early_consolidation<S: Scheduler + ?Sized>(
     scheduler: &S,
     config: &SelectorConfig,
     input: &SelectionInput<'_>,
+    tie_ranks: Option<&BTreeMap<String, usize>>,
 ) -> Result<ScheduledAction, ScheduleError> {
     if input.active_lps.is_empty() {
         let chosen = input
@@ -681,6 +727,7 @@ fn pick_early_consolidation<S: Scheduler + ?Sized>(
             .min_by(|a, b| {
                 a.unlocked_at
                     .cmp(&b.unlocked_at)
+                    .then_with(|| cmp_tie_rank_asc(tie_ranks, &a.lp_id, &b.lp_id))
                     .then_with(|| a.lp_id.cmp(&b.lp_id))
             })
             .expect("caller ensured at least one active or candidate LP");
@@ -727,6 +774,7 @@ fn pick_early_consolidation<S: Scheduler + ?Sized>(
                 // Inside cooldown, pick the oldest-reviewed LP to maximize spacing.
                 a.last_review_at
                     .cmp(&b.last_review_at)
+                    .then_with(|| cmp_tie_rank_asc(tie_ranks, a.lp_id, b.lp_id))
                     .then_with(|| a.lp_id.cmp(b.lp_id))
             } else {
                 b.below_max_r
@@ -734,6 +782,7 @@ fn pick_early_consolidation<S: Scheduler + ?Sized>(
                     .then_with(|| a.s90.total_cmp(&b.s90))
                     .then_with(|| a.r_now.total_cmp(&b.r_now))
                     .then_with(|| a.last_review_at.cmp(&b.last_review_at))
+                    .then_with(|| cmp_tie_rank_asc(tie_ranks, a.lp_id, b.lp_id))
                     .then_with(|| a.lp_id.cmp(b.lp_id))
             }
         })

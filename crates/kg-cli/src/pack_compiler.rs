@@ -15,25 +15,26 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use kg_contracts::{
-    sha256_hex, EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId,
-    VocabQuizKind,
+    EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId, VocabQuizKind,
+    sha256_hex,
 };
 use kg_core::{
-    grade_vocab_input, normalize_vocab_surface, VocabConfusable, VocabGradeOutcome, VocabItemSpec,
+    VocabConfusable, VocabGradeOutcome, VocabItemSpec, grade_vocab_input, normalize_vocab_surface,
 };
-use kg_corpus::obligations::is_unratified_edition_id;
+use kg_corpus::obligations::{VocabTier, is_unratified_edition_id, load_vocab_obligations_file};
 use kg_grade::{
-    is_bare_particle, EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding,
-    OrderingConstraint, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
-    SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
+    EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding, OrderingConstraint,
+    Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SentenceAlternative,
+    SessionStatus, SlotId, SlotSpec, TurnOutcome, is_bare_particle,
 };
 use kg_rpc::{
-    contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments,
-    near_miss_hint_leaks_answer, split_ruby_segments, AnswerGlossPart, RubySegment,
-    SelfTeachExample, TeachExampleParts,
+    AnswerGlossPart, RubySegment, SelfTeachExample, TeachExampleParts, contains_raw_lp_id,
+    is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments, near_miss_hint_leaks_answer,
+    split_ruby_segments,
 };
+use kg_schedule::{DependentBundle, ProbedLpInput, RankingConfig, compute_unlock_bonus};
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
@@ -350,7 +351,7 @@ pub struct CompiledPackItem {
 }
 
 /// Compiled `kotogram-dev-preview/v1` runtime/preview pack document.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompiledPack {
     pub schema: String,
     pub edition_id: String,
@@ -361,6 +362,8 @@ pub struct CompiledPack {
     pub items: Vec<CompiledPackItem>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vocab_items: Vec<VocabItemSpec>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lp_utilities: BTreeMap<String, f64>,
 }
 
 /// Deterministic JSON summary emitted to stdout by `kg corpus build-pack`.
@@ -1317,6 +1320,7 @@ pub fn compile_staged_dir(
     }
 
     let vocab_item_count = vocab_items.len();
+    let lp_utilities = compute_compiled_lp_utilities(staged_dir, &ordered, &items, &vocab_items)?;
     let pack = CompiledPack {
         schema: COMPILED_PACK_SCHEMA.to_owned(),
         edition_id: resolved_edition_id.clone(),
@@ -1326,6 +1330,7 @@ pub fn compile_staged_dir(
         labels: CompiledPackLabels::existing_preview_labels(),
         items,
         vocab_items,
+        lp_utilities,
     };
 
     let mut encoded_json = serde_json::to_string(&pack).map_err(|e| {
@@ -5527,6 +5532,169 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
     Ok(compiled)
 }
 
+fn load_optional_vocab_u_freq_map(staged_dir: &Path) -> Result<BTreeMap<String, f64>> {
+    let Some(vocab_path) = staged_dir
+        .parent()
+        .map(|parent| parent.join("obligations").join("vocab-v1.json"))
+    else {
+        return Ok(BTreeMap::new());
+    };
+    if !vocab_path.is_file() {
+        return Ok(BTreeMap::new());
+    }
+    let (manifest, _) = load_vocab_obligations_file(&vocab_path)
+        .with_context(|| format!("failed to load vocab obligations {}", vocab_path.display()))?;
+    let mut map = BTreeMap::new();
+    for entry in manifest.obligations {
+        let val = match entry.u_freq {
+            Some(u) if u.is_finite() && u > 0.0 => u.max(0.01),
+            _ => match entry.tier {
+                VocabTier::Core => 0.57,
+                VocabTier::Mid => 0.43,
+                VocabTier::Low | VocabTier::Idiom => 0.32,
+                VocabTier::UnweightedTail => 0.16,
+            },
+        };
+        map.insert(entry.lp_id, val);
+    }
+    Ok(map)
+}
+
+fn offline_band_tier_u_freq_prior(band: &str, is_tail: bool) -> f64 {
+    let base: f64 = match band.trim() {
+        "N5" => 0.55,
+        "N4" => 0.45,
+        "N3" => 0.38,
+        "N2" => 0.32,
+        "N1" => 0.22,
+        _ => 0.35,
+    };
+    if is_tail { base.min(0.22) } else { base }
+}
+
+fn record_req_edges<'a>(
+    edges: &mut BTreeMap<(&'a str, &'a str), usize>,
+    req: BTreeSet<&'a str>,
+    dependent_lp: &'a str,
+) {
+    let k = req.len();
+    if k > 0 {
+        for prereq_lp in req {
+            edges
+                .entry((prereq_lp, dependent_lp))
+                .and_modify(|prev| *prev = (*prev).min(k))
+                .or_insert(k);
+        }
+    }
+}
+
+fn compute_compiled_lp_utilities(
+    staged_dir: &Path,
+    ordered: &[MergedLpRecord],
+    items: &[CompiledPackItem],
+    vocab_items: &[VocabItemSpec],
+) -> Result<BTreeMap<String, f64>> {
+    let vocab_u_freq = load_optional_vocab_u_freq_map(staged_dir)?;
+
+    let mut active_lps: BTreeSet<&str> = BTreeSet::new();
+    for item in items {
+        active_lps.insert(item.target_lp.as_str());
+    }
+    for spec in vocab_items {
+        active_lps.insert(spec.lp_id.as_str());
+    }
+
+    let mut u_freq_by_lp: BTreeMap<&str, f64> = BTreeMap::new();
+    for rec in ordered {
+        let lid = rec.id.as_str();
+        if !active_lps.contains(lid) {
+            continue;
+        }
+        let u = vocab_u_freq
+            .get(lid)
+            .copied()
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or_else(|| offline_band_tier_u_freq_prior(&rec.band, rec.is_tail));
+        u_freq_by_lp.insert(lid, u.max(0.01));
+    }
+
+    // Track minimum dependency bundle size `k >= 1` from each prereq/support LP `i`
+    // to each dependent LP `j` across all compiled items and DNF branches.
+    let mut min_bundle_by_edge: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+    for item in items {
+        let j = item.target_lp.as_str();
+        let sup: BTreeSet<&str> = item
+            .support_lps
+            .iter()
+            .map(String::as_str)
+            .filter(|&lp| lp != j && active_lps.contains(lp))
+            .collect();
+
+        if item.prereq_any_of.is_empty() && item.prereq_lps.is_empty() {
+            record_req_edges(&mut min_bundle_by_edge, sup, j);
+        } else if item.prereq_any_of.is_empty() {
+            let mut req = sup;
+            for dep in &item.prereq_lps {
+                let dep_str = dep.as_str();
+                if dep_str != j && active_lps.contains(dep_str) {
+                    req.insert(dep_str);
+                }
+            }
+            record_req_edges(&mut min_bundle_by_edge, req, j);
+        } else {
+            for branch in &item.prereq_any_of {
+                let mut req = sup.clone();
+                for dep in branch {
+                    let dep_str = dep.as_str();
+                    if dep_str != j && active_lps.contains(dep_str) {
+                        req.insert(dep_str);
+                    }
+                }
+                record_req_edges(&mut min_bundle_by_edge, req, j);
+            }
+        }
+    }
+
+    let mut dependents_by_lp: BTreeMap<&str, Vec<DependentBundle>> = BTreeMap::new();
+    for ((i, j), remaining_in_bundle) in min_bundle_by_edge {
+        let dependent_utility = u_freq_by_lp.get(j).copied().unwrap_or(0.35);
+        dependents_by_lp
+            .entry(i)
+            .or_default()
+            .push(DependentBundle {
+                dependent_lp_id: j.to_owned(),
+                dependent_utility,
+                remaining_in_bundle,
+            });
+    }
+
+    let ranking_cfg = RankingConfig::default();
+    let mut lp_utilities = BTreeMap::new();
+    for (lp_id, u_freq_i) in u_freq_by_lp {
+        let dependents = dependents_by_lp.remove(lp_id).unwrap_or_default();
+        let unlock = compute_unlock_bonus(
+            &ranking_cfg,
+            &[ProbedLpInput {
+                lp_id: lp_id.to_owned(),
+                u_freq: u_freq_i,
+                state: None,
+                last_review_at: None,
+                is_missing_or_rusty_prereq: true,
+                dependents,
+                wait_age_secs: 0,
+                delayed_unaided_correct: 0,
+            }],
+        );
+        let base_utility = (u_freq_i + ranking_cfg.gamma_unlock * unlock).max(0.01);
+        if !base_utility.is_finite() || base_utility <= 0.0 {
+            bail!("computed non-finite or non-positive base_utility for {lp_id}");
+        }
+        lp_utilities.insert(lp_id.to_owned(), base_utility);
+    }
+
+    Ok(lp_utilities)
+}
+
 fn is_redb_path(path: &Path) -> bool {
     if path
         .extension()
@@ -6706,16 +6874,20 @@ mod frozen_compat_tests {
         assert_eq!(artifact_default.pack.edition_id, "v1.1.0");
         assert!(artifact_default.pack.rubric_eligible);
         assert_eq!(artifact_default.summary.pack_count, 2);
-        assert!(artifact_default
-            .pack
-            .items
-            .iter()
-            .any(|it| it.target_lp == "lp:gram.dake.only"));
-        assert!(artifact_default
-            .pack
-            .items
-            .iter()
-            .any(|it| it.target_lp == "lp:gram.synth.v110"));
+        assert!(
+            artifact_default
+                .pack
+                .items
+                .iter()
+                .any(|it| it.target_lp == "lp:gram.dake.only")
+        );
+        assert!(
+            artifact_default
+                .pack
+                .items
+                .iter()
+                .any(|it| it.target_lp == "lp:gram.synth.v110")
+        );
 
         let artifact_explicit = compile_staged_dir(
             tmp.path(),
@@ -6740,7 +6912,10 @@ mod frozen_compat_tests {
             },
         )
         .expect_err("must refuse downgrading v1.1.0 packs to v1.0.0");
-        assert!(err_downgrade.to_string().contains("v1.1.0"), "{err_downgrade:#}");
+        assert!(
+            err_downgrade.to_string().contains("v1.1.0"),
+            "{err_downgrade:#}"
+        );
     }
 
     #[test]
@@ -6762,7 +6937,11 @@ mod frozen_compat_tests {
         );
         let mut content_bytes = fs::read(tmp_content.path().join("bridge-b/content.json")).unwrap();
         content_bytes.push(b' ');
-        fs::write(tmp_content.path().join("bridge-b/content.json"), content_bytes).unwrap();
+        fs::write(
+            tmp_content.path().join("bridge-b/content.json"),
+            content_bytes,
+        )
+        .unwrap();
 
         for edition_opt in [None, Some("v1.1.0".to_owned())] {
             let err = compile_staged_dir(
@@ -6999,7 +7178,7 @@ mod frozen_compat_tests {
         assert_eq!(artifact.summary.pack_count, 71);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "4b3b2e44cfa42361e6783a5e6750f4d701ac0f2a48c837ce2af7987dba6d6ca6"
+            "71298cc61e1c0f903ffa52f2c8fb963e045ac22d98a443b1938853b4d252503d"
         );
     }
 }

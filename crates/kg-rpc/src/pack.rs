@@ -511,6 +511,8 @@ pub struct PreviewPack {
     pub items: Vec<PreviewPackItem>,
     #[serde(default)]
     pub vocab_items: Vec<VocabItemSpec>,
+    #[serde(default)]
+    pub lp_utilities: BTreeMap<String, f64>,
 }
 
 /// Validated `kotogram-dev-preview/v1` pack paired with its raw-byte lowercase SHA-256 digest.
@@ -651,6 +653,14 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
     }
 
     validate_vocab_items(&pack.vocab_items)?;
+
+    for (lp_id, &utility) in &pack.lp_utilities {
+        validate_non_empty_clean(lp_id)?;
+        LpId::new(lp_id).map_err(|_| PackLoadError::InvalidField)?;
+        if !utility.is_finite() || utility <= 0.0 {
+            return Err(PackLoadError::InvalidField);
+        }
+    }
 
     Ok(())
 }

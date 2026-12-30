@@ -34,8 +34,8 @@ use kg_schedule::{
     Rating, ScheduledAction, Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor,
     VocabCadenceMeta, VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record,
     compute_level_breakdown, is_blocked_by_confusable_spacing, project_7d_debt_minutes_iter,
-    select_action, select_interleaved_vocab_action_with_tail_cursor, select_neighbor_rechecks,
-    select_vocab_action_with_tail_cursor,
+    select_action_with_tie_ranks, select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks,
+    select_neighbor_rechecks, select_vocab_action_with_tail_cursor_and_tie_ranks,
 };
 use kg_store::{
     EvidenceKind as StoreEvidenceKind, LearnerEventPayload, LpEvidenceRecord, ProfileProjection,
@@ -864,6 +864,11 @@ struct CachedReplaySnapshot {
     vocab_introduced_lps: BTreeSet<String>,
     active_question_baseline_by_session: BTreeMap<String, ActiveQuestionBaseline>,
     last_question_by_session: BTreeMap<String, LastQuestionRecord>,
+    first_event_tick: Option<ScheduleClockTick>,
+    unlocked_at_ms_by_known_lp: Vec<i64>,
+    prompt_no_prereq_ok: Vec<bool>,
+    prompt_with_prereq_ok: Vec<bool>,
+    prompt_counted: Vec<bool>,
 }
 
 impl Default for CachedReplaySnapshot {
@@ -916,6 +921,11 @@ impl Default for CachedReplaySnapshot {
             vocab_introduced_lps: BTreeSet::new(),
             active_question_baseline_by_session: BTreeMap::new(),
             last_question_by_session: BTreeMap::new(),
+            first_event_tick: None,
+            unlocked_at_ms_by_known_lp: Vec::new(),
+            prompt_no_prereq_ok: Vec::new(),
+            prompt_with_prereq_ok: Vec::new(),
+            prompt_counted: Vec::new(),
         }
     }
 }
@@ -1074,6 +1084,7 @@ struct CatalogIndices {
     prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
+    anchor_order_ranks: BTreeMap<String, usize>,
 }
 
 fn build_catalog_indices(catalog: &PromptCatalog, seed: Seed) -> CatalogIndices {
@@ -1086,6 +1097,7 @@ fn build_catalog_indices(catalog: &PromptCatalog, seed: Seed) -> CatalogIndices 
     let mut prompts_by_anchor_lp: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     let mut catalog_anchors = BTreeSet::new();
     let mut anchor_order = Vec::new();
+    let mut anchor_order_ranks = BTreeMap::new();
     for (idx, spec) in catalog.prompts.iter().enumerate() {
         let lp_id = spec.anchor_lp.as_str();
         prompts_by_anchor_lp
@@ -1093,13 +1105,16 @@ fn build_catalog_indices(catalog: &PromptCatalog, seed: Seed) -> CatalogIndices 
             .or_default()
             .push(idx);
         if catalog_anchors.insert(lp_id.to_owned()) {
-            anchor_order.push((lp_id.to_owned(), (idx + len - shift) % len));
+            let rot_idx = (idx + len - shift) % len;
+            anchor_order.push((lp_id.to_owned(), rot_idx));
+            anchor_order_ranks.insert(lp_id.to_owned(), rot_idx);
         }
     }
     CatalogIndices {
         prompts_by_anchor_lp,
         catalog_anchors,
         anchor_order,
+        anchor_order_ranks,
     }
 }
 
@@ -1157,6 +1172,11 @@ struct DerivedEngineIndices {
     initial_eligible_pack_prompt_count: usize,
     initial_eligible_by_anchor_no_prereq: Vec<bool>,
     initial_eligible_by_anchor_with_prereq: Vec<bool>,
+    initial_prompt_no_prereq_ok: Vec<bool>,
+    initial_prompt_with_prereq_ok: Vec<bool>,
+    initial_unlocked_at_ms_by_known_lp: Vec<i64>,
+    prompts_depending_on_lp: Vec<Vec<usize>>,
+    prompts_anchored_by_known_lp: Vec<Vec<usize>>,
 }
 
 fn is_pack_prompt_meta_eligible(
@@ -1241,16 +1261,8 @@ fn build_derived_engine_indices(
         prompt_idx_by_id.insert(spec.prompt_id.as_str().to_owned(), idx);
         if let Some(meta) = pack_meta.get(spec.prompt_id.as_str()) {
             let anchor_lp_idx = intern_lp(&meta.target_lp);
-            let support_lp_idxs = meta
-                .support_lps
-                .iter()
-                .map(|lp| intern_lp(lp))
-                .collect();
-            let prereq_lp_idxs = meta
-                .prereq_lps
-                .iter()
-                .map(|lp| intern_lp(lp))
-                .collect();
+            let support_lp_idxs = meta.support_lps.iter().map(|lp| intern_lp(lp)).collect();
+            let prereq_lp_idxs = meta.prereq_lps.iter().map(|lp| intern_lp(lp)).collect();
             let prereq_any_of_idxs = meta
                 .prereq_any_of
                 .iter()
@@ -1304,6 +1316,34 @@ fn build_derived_engine_indices(
         &mut initial_eligible_by_anchor_with_prereq,
     );
 
+    let mut initial_prompt_no_prereq_ok = vec![false; pack_prompts_by_idx.len()];
+    let mut initial_prompt_with_prereq_ok = vec![false; pack_prompts_by_idx.len()];
+    let mut prompts_depending_on_lp = vec![Vec::new(); known_lp_count];
+    let mut prompts_anchored_by_known_lp = vec![Vec::new(); known_lp_count];
+    for (p_idx, meta_opt) in pack_prompts_by_idx.iter().enumerate() {
+        let Some(meta) = meta_opt else {
+            continue;
+        };
+        let no_prereq = is_pack_prompt_meta_eligible(meta, &empty_known, false);
+        initial_prompt_no_prereq_ok[p_idx] = no_prereq;
+        initial_prompt_with_prereq_ok[p_idx] =
+            no_prereq && is_pack_prompt_meta_eligible(meta, &empty_known, true);
+        prompts_anchored_by_known_lp[meta.anchor_lp_idx].push(p_idx);
+        let mut dep_idxs = BTreeSet::new();
+        dep_idxs.extend(meta.support_lp_idxs.iter().copied());
+        dep_idxs.extend(meta.prereq_lp_idxs.iter().copied());
+        for branch in &meta.prereq_any_of_idxs {
+            dep_idxs.extend(branch.iter().copied());
+        }
+        for dep_idx in dep_idxs {
+            prompts_depending_on_lp[dep_idx].push(p_idx);
+        }
+    }
+    let initial_unlocked_at_ms_by_known_lp = initial_eligible_by_anchor_with_prereq
+        .iter()
+        .map(|&eligible| if eligible { i64::MIN } else { i64::MAX })
+        .collect();
+
     DerivedEngineIndices {
         edition_lp_ids_vec,
         edition_lp_index,
@@ -1316,6 +1356,11 @@ fn build_derived_engine_indices(
         initial_eligible_pack_prompt_count,
         initial_eligible_by_anchor_no_prereq,
         initial_eligible_by_anchor_with_prereq,
+        initial_prompt_no_prereq_ok,
+        initial_prompt_with_prereq_ok,
+        initial_unlocked_at_ms_by_known_lp,
+        prompts_depending_on_lp,
+        prompts_anchored_by_known_lp,
     }
 }
 
@@ -1346,10 +1391,12 @@ pub struct CoreSessionEngine {
     prompts_by_anchor_lp: BTreeMap<String, Vec<usize>>,
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
+    anchor_order_ranks: BTreeMap<String, usize>,
     edition_lp_ids: BTreeSet<String>,
     derived_indices: DerivedEngineIndices,
     pack_meta: BTreeMap<String, PackItemMeta>,
     tail_lps: BTreeSet<String>,
+    lp_utilities: BTreeMap<String, f64>,
     lp_labels: BTreeMap<String, String>,
     pack_labels: Option<PreviewPackLabels>,
     pack_sha256: Option<String>,
@@ -1442,10 +1489,12 @@ impl CoreSessionEngine {
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
+            anchor_order_ranks: indices.anchor_order_ranks,
             edition_lp_ids,
             derived_indices,
             pack_meta,
             tail_lps: BTreeSet::new(),
+            lp_utilities: BTreeMap::new(),
             lp_labels: BTreeMap::new(),
             pack_labels: None,
             pack_sha256: None,
@@ -1627,6 +1676,12 @@ impl CoreSessionEngine {
         let prod_cold_start_scheduler = Fsrs7::new(PRODUCTION_COLD_START_DESIRED_RETENTION)
             .map_err(|_| PackLoadError::SchedulerInitFailed)?;
 
+        let lp_utilities = pack
+            .lp_utilities
+            .into_iter()
+            .filter(|(_, u)| u.is_finite() && *u > 0.0)
+            .collect();
+
         Ok(Self {
             core,
             vocab_catalog,
@@ -1642,10 +1697,12 @@ impl CoreSessionEngine {
             prompts_by_anchor_lp: indices.prompts_by_anchor_lp,
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
+            anchor_order_ranks: indices.anchor_order_ranks,
             edition_lp_ids,
             derived_indices,
             pack_meta,
             tail_lps,
+            lp_utilities,
             lp_labels,
             pack_labels: Some(pack.labels),
             pack_sha256: Some(sha256),
@@ -1701,6 +1758,45 @@ impl CoreSessionEngine {
     pub fn with_selector_config(mut self, selector_config: SelectorConfig) -> Self {
         self.selector_config = selector_config;
         self
+    }
+
+    /// Attach or override per-LP base utilities (non-finite or non-positive values are ignored
+    /// so runtime falls back cleanly to `1.0`).
+    pub fn with_lp_utilities(mut self, lp_utilities: BTreeMap<String, f64>) -> Self {
+        self.lp_utilities = lp_utilities
+            .into_iter()
+            .filter(|(_, u)| u.is_finite() && *u > 0.0)
+            .collect();
+        self
+    }
+
+    fn lp_base_utility(&self, lp_id: &str) -> f64 {
+        self.lp_utilities
+            .get(lp_id)
+            .copied()
+            .filter(|u| u.is_finite() && *u > 0.0)
+            .unwrap_or(1.0)
+    }
+
+    fn lp_unlocked_at(
+        &self,
+        snap: &CachedReplaySnapshot,
+        lp_id: &str,
+        now: ScheduleClockTick,
+    ) -> ScheduleClockTick {
+        let start_tick = snap.first_event_tick.unwrap_or(now);
+        if let Some(&idx) = self.derived_indices.known_lp_index.get(lp_id)
+            && idx < snap.unlocked_at_ms_by_known_lp.len()
+        {
+            let raw_ms = snap.unlocked_at_ms_by_known_lp[idx];
+            if raw_ms == i64::MIN {
+                return start_tick;
+            }
+            if raw_ms != i64::MAX {
+                return ScheduleClockTick::from_millis_floor(raw_ms);
+            }
+        }
+        start_tick
     }
 
     pub fn vocab_catalog(&self) -> &VocabCatalog {
@@ -2028,6 +2124,9 @@ impl CoreSessionEngine {
         );
         let first_intro_ms_by_edition_lp =
             vec![i64::MAX; self.derived_indices.edition_lp_ids_vec.len()];
+        let prompt_no_prereq_ok = self.derived_indices.initial_prompt_no_prereq_ok.clone();
+        let prompt_with_prereq_ok = self.derived_indices.initial_prompt_with_prereq_ok.clone();
+        let prompt_counted = prompt_with_prereq_ok.clone();
         CachedReplaySnapshot {
             level_inputs,
             known_mask: vec![false; self.derived_indices.known_lp_count],
@@ -2045,6 +2144,14 @@ impl CoreSessionEngine {
             cached_level_stale: false,
             first_intro_ms_by_edition_lp,
             new_introduced_by_day: BTreeMap::new(),
+            first_event_tick: None,
+            unlocked_at_ms_by_known_lp: self
+                .derived_indices
+                .initial_unlocked_at_ms_by_known_lp
+                .clone(),
+            prompt_no_prereq_ok,
+            prompt_with_prereq_ok,
+            prompt_counted,
             ..CachedReplaySnapshot::default()
         }
     }
@@ -2071,13 +2178,61 @@ impl CoreSessionEngine {
         *snap.new_introduced_by_day.entry(new_day).or_insert(0) += 1;
     }
 
-    fn mark_known_lp(&self, snap: &mut CachedReplaySnapshot, lp_id: &str) {
-        if let Some(&idx) = self.derived_indices.known_lp_index.get(lp_id)
-            && idx < snap.known_mask.len()
-            && !snap.known_mask[idx]
+    fn mark_known_lp(&self, snap: &mut CachedReplaySnapshot, lp_id: &str, ts_ms: i64) {
+        let Some(&idx) = self.derived_indices.known_lp_index.get(lp_id) else {
+            return;
+        };
+        if idx >= snap.known_mask.len() || snap.known_mask[idx] {
+            return;
+        }
+        snap.known_mask[idx] = true;
+
+        let prompt_count = self.derived_indices.pack_prompts_by_idx.len();
+        if snap.prompt_no_prereq_ok.len() != prompt_count
+            || snap.prompt_with_prereq_ok.len() != prompt_count
+            || snap.prompt_counted.len() != prompt_count
+            || snap.eligible_pack_by_anchor_no_prereq.len() != self.derived_indices.known_lp_count
+            || snap.eligible_pack_by_anchor_with_prereq.len() != self.derived_indices.known_lp_count
+            || snap.unlocked_at_ms_by_known_lp.len() != self.derived_indices.known_lp_count
         {
-            snap.known_mask[idx] = true;
             snap.pack_eligibility_stale = true;
+            return;
+        }
+
+        // Becoming known lets prompts anchored at `lp_id` count without prereq checks.
+        for &p_idx in &self.derived_indices.prompts_anchored_by_known_lp[idx] {
+            if snap.prompt_no_prereq_ok[p_idx] && !snap.prompt_counted[p_idx] {
+                snap.prompt_counted[p_idx] = true;
+                snap.eligible_pack_prompt_count = snap.eligible_pack_prompt_count.saturating_add(1);
+            }
+        }
+
+        for &p_idx in &self.derived_indices.prompts_depending_on_lp[idx] {
+            let Some(meta) = self.derived_indices.pack_prompts_by_idx[p_idx].as_ref() else {
+                continue;
+            };
+            if !snap.prompt_no_prereq_ok[p_idx]
+                && is_pack_prompt_meta_eligible(meta, &snap.known_mask, false)
+            {
+                snap.prompt_no_prereq_ok[p_idx] = true;
+                snap.eligible_pack_by_anchor_no_prereq[meta.anchor_lp_idx] = true;
+            }
+            if snap.prompt_no_prereq_ok[p_idx]
+                && !snap.prompt_with_prereq_ok[p_idx]
+                && is_pack_prompt_meta_eligible(meta, &snap.known_mask, true)
+            {
+                snap.prompt_with_prereq_ok[p_idx] = true;
+                snap.eligible_pack_by_anchor_with_prereq[meta.anchor_lp_idx] = true;
+                if snap.unlocked_at_ms_by_known_lp[meta.anchor_lp_idx] == i64::MAX {
+                    snap.unlocked_at_ms_by_known_lp[meta.anchor_lp_idx] = ts_ms;
+                }
+            }
+            let now_counted = snap.prompt_no_prereq_ok[p_idx]
+                && (snap.known_mask[meta.anchor_lp_idx] || snap.prompt_with_prereq_ok[p_idx]);
+            if now_counted && !snap.prompt_counted[p_idx] {
+                snap.prompt_counted[p_idx] = true;
+                snap.eligible_pack_prompt_count = snap.eligible_pack_prompt_count.saturating_add(1);
+            }
         }
     }
 
@@ -2091,14 +2246,44 @@ impl CoreSessionEngine {
             snap.eligible_pack_by_anchor_no_prereq.resize(count, false);
         }
         if snap.eligible_pack_by_anchor_with_prereq.len() != count {
-            snap.eligible_pack_by_anchor_with_prereq.resize(count, false);
+            snap.eligible_pack_by_anchor_with_prereq
+                .resize(count, false);
         }
-        snap.eligible_pack_prompt_count = recompute_pack_eligibility_into(
-            &self.derived_indices.pack_prompts_by_idx,
-            &snap.known_mask,
-            &mut snap.eligible_pack_by_anchor_no_prereq,
-            &mut snap.eligible_pack_by_anchor_with_prereq,
-        );
+        let prompt_count = self.derived_indices.pack_prompts_by_idx.len();
+        snap.prompt_no_prereq_ok.resize(prompt_count, false);
+        snap.prompt_with_prereq_ok.resize(prompt_count, false);
+        snap.prompt_counted.resize(prompt_count, false);
+        snap.eligible_pack_by_anchor_no_prereq.fill(false);
+        snap.eligible_pack_by_anchor_with_prereq.fill(false);
+        let mut eligible_count = 0usize;
+        for (p_idx, meta_opt) in self.derived_indices.pack_prompts_by_idx.iter().enumerate() {
+            let Some(meta) = meta_opt else {
+                snap.prompt_no_prereq_ok[p_idx] = false;
+                snap.prompt_with_prereq_ok[p_idx] = false;
+                snap.prompt_counted[p_idx] = false;
+                continue;
+            };
+            let base_ok = is_pack_prompt_meta_eligible(meta, &snap.known_mask, false);
+            snap.prompt_no_prereq_ok[p_idx] = base_ok;
+            if !base_ok {
+                snap.prompt_with_prereq_ok[p_idx] = false;
+                snap.prompt_counted[p_idx] = false;
+                continue;
+            }
+            let anchor_idx = meta.anchor_lp_idx;
+            snap.eligible_pack_by_anchor_no_prereq[anchor_idx] = true;
+            let prereq_ok = is_pack_prompt_meta_eligible(meta, &snap.known_mask, true);
+            snap.prompt_with_prereq_ok[p_idx] = prereq_ok;
+            if prereq_ok {
+                snap.eligible_pack_by_anchor_with_prereq[anchor_idx] = true;
+            }
+            let counted = snap.known_mask[anchor_idx] || prereq_ok;
+            snap.prompt_counted[p_idx] = counted;
+            if counted {
+                eligible_count += 1;
+            }
+        }
+        snap.eligible_pack_prompt_count = eligible_count;
         snap.pack_eligibility_stale = false;
     }
 
@@ -2117,12 +2302,17 @@ impl CoreSessionEngine {
             .placed_items
             .get(lp_id)
             .is_some_and(|p| !p.demoted);
-        snap.level_inputs[idx] = LevelLpInput::from_states(mastery, record, introduced, placed_active);
+        snap.level_inputs[idx] =
+            LevelLpInput::from_states(mastery, record, introduced, placed_active);
         snap.cached_level_stale = true;
     }
 
     fn apply_events_to_snapshot(&self, snap: &mut CachedReplaySnapshot, events: &[StoredEvent]) {
         for ev in events {
+            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
+            if snap.first_event_tick.is_none() {
+                snap.first_event_tick = Some(tick);
+            }
             snap.vocab_replay.apply_event(ev, Some(&self.vocab_catalog));
             {
                 let sess = snap
@@ -2132,7 +2322,6 @@ impl CoreSessionEngine {
                 self.apply_event_to_replayed_session(sess, ev);
             }
             let sid = ev.session_id.as_str();
-            let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
                 LearnerEventPayload::PromptAssigned {
                     prompt_id,
@@ -2650,7 +2839,11 @@ impl CoreSessionEngine {
                                             snap.pedagogy
                                                 .introduced_lps
                                                 .insert(entry.lp_id.clone());
-                                            self.mark_known_lp(snap, &entry.lp_id);
+                                            self.mark_known_lp(
+                                                snap,
+                                                &entry.lp_id,
+                                                ev.server_timestamp_ms,
+                                            );
                                         }
                                         ok
                                     } else {
@@ -2950,7 +3143,7 @@ impl CoreSessionEngine {
                                 snap.pedagogy_served_seq,
                                 helped_retry,
                             );
-                            self.mark_known_lp(snap, &turn.target_lp);
+                            self.mark_known_lp(snap, &turn.target_lp, ev.server_timestamp_ms);
                             self.sync_level_input_for_lp(snap, &turn.target_lp);
                             self.record_in_scope_intro_ts(
                                 snap,
@@ -3215,7 +3408,7 @@ impl CoreSessionEngine {
                                 snap.pedagogy
                                     .record_given_up(&turn, tick, ev.server_timestamp_ms);
                             }
-                            self.mark_known_lp(snap, &turn.target_lp);
+                            self.mark_known_lp(snap, &turn.target_lp, ev.server_timestamp_ms);
                             self.sync_level_input_for_lp(snap, &turn.target_lp);
                             self.record_in_scope_intro_ts(
                                 snap,
@@ -3748,10 +3941,11 @@ impl CoreSessionEngine {
                             s90_days: outcome.s90_days,
                             instantaneous_r,
                         };
-                        let _ = st
-                            .mastery
-                            .get_or_insert_with(MasteryState::default)
-                            .record(&mastery_cfg, &obs, snapshot);
+                        let _ = st.mastery.get_or_insert_with(MasteryState::default).record(
+                            &mastery_cfg,
+                            &obs,
+                            snapshot,
+                        );
                         if srs_eligible
                             && rating == Rating::Again
                             && let Some(pmeta) = snap.placement.placed_items.get(lp_id)
@@ -3836,8 +4030,8 @@ impl CoreSessionEngine {
 
         for (lp_id, st) in overlay {
             if let Some(&idx) = self.derived_indices.edition_lp_index.get(lp_id) {
-                let placed_active = snap.placement.placed_items.contains_key(lp_id)
-                    && !st.placed_demoted;
+                let placed_active =
+                    snap.placement.placed_items.contains_key(lp_id) && !st.placed_demoted;
                 inputs[idx] = LevelLpInput::from_states(
                     st.mastery.as_ref(),
                     st.record.as_ref(),
@@ -4058,7 +4252,7 @@ impl CoreSessionEngine {
             }
         }
         for lp_id in updated_lps {
-            self.mark_known_lp(snap, lp_id);
+            self.mark_known_lp(snap, lp_id, ev.server_timestamp_ms);
             self.sync_level_input_for_lp(snap, lp_id);
             self.record_in_scope_intro_ts(snap, lp_id, ev.server_timestamp_ms);
         }
@@ -4108,7 +4302,11 @@ impl CoreSessionEngine {
             return Arc::new(self.new_empty_snapshot());
         };
 
-        let mut guard = self.replay_cache.0.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = self
+            .replay_cache
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
 
         if let Some(snap_arc) = guard.as_mut() {
             let n = snap_arc.prefix_len;
@@ -4123,6 +4321,12 @@ impl CoreSessionEngine {
                 && snap_arc.known_mask.len() == self.derived_indices.known_lp_count
                 && snap_arc.eligible_pack_by_anchor_no_prereq.len()
                     == self.derived_indices.known_lp_count
+                && snap_arc.unlocked_at_ms_by_known_lp.len() == self.derived_indices.known_lp_count
+                && snap_arc.prompt_no_prereq_ok.len()
+                    == self.derived_indices.pack_prompts_by_idx.len()
+                && snap_arc.prompt_with_prereq_ok.len()
+                    == self.derived_indices.pack_prompts_by_idx.len()
+                && snap_arc.prompt_counted.len() == self.derived_indices.pack_prompts_by_idx.len()
                 && snap_arc.first_intro_ms_by_edition_lp.len()
                     == self.derived_indices.edition_lp_ids_vec.len()
                 && !events[n..]
@@ -4819,7 +5023,9 @@ impl CoreSessionEngine {
                 let next_eligible_at = pedagogy
                     .cooldown_ready_tick(lp_id)
                     .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
-                let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
+                let base_utility = self.lp_base_utility(lp_id);
+                let utility =
+                    base_utility + dual.contextual_reinforcement_bonus(lp_id, base_utility);
                 active_lps.push(ActiveLp {
                     lp_id: lp_id.clone(),
                     state: rec.state,
@@ -4831,8 +5037,7 @@ impl CoreSessionEngine {
             }
 
             let mut eligible_new_lps = Vec::new();
-            let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> =
-                None;
+            let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> = None;
             for (lp_id, rot_idx) in &self.anchor_order {
                 let lp_id = lp_id.as_str();
                 let rot_idx = *rot_idx;
@@ -4865,8 +5070,9 @@ impl CoreSessionEngine {
                     }
                 }
                 let last_served = pedagogy.last_served_lp(lp_id);
-                let base_utility = if is_introduced { 0.25 } else { 1.0 };
-                let raw_utility = base_utility / (1.0 + (last_served as f64));
+                let compiled_utility = self.lp_base_utility(lp_id);
+                let intro_damping = if is_introduced { 0.25 } else { 1.0 };
+                let raw_utility = (compiled_utility * intro_damping) / (1.0 + (last_served as f64));
                 let utility = if is_introduced {
                     raw_utility + dual.contextual_reinforcement_bonus(lp_id, raw_utility)
                 } else {
@@ -4882,7 +5088,7 @@ impl CoreSessionEngine {
                     macro_kind,
                     utility,
                     is_tail: self.tail_lps.contains(lp_id),
-                    unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
+                    unlocked_at: self.lp_unlocked_at(snap, lp_id, now),
                 });
             }
 
@@ -4908,7 +5114,7 @@ impl CoreSessionEngine {
                 };
             let prod_scheduler =
                 self.production_scheduler(snap.replayed_dual.prod_interday_probe_count);
-            let selection = select_action(
+            let selection = select_action_with_tie_ranks(
                 prod_scheduler,
                 &self.selector_config,
                 &kg_schedule::SelectionInput {
@@ -4920,6 +5126,7 @@ impl CoreSessionEngine {
                     new_introduced_today,
                     tail_cursor: snap.tail_cursor,
                 },
+                &self.anchor_order_ranks,
             )
             .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
             let next_cursor = selection.next_cursor;
@@ -5095,7 +5302,8 @@ impl CoreSessionEngine {
                                     }
                             })
                             .min_by_key(|(lp_id, rot_idx)| {
-                                let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
+                                let unseen_rank =
+                                    u8::from(!pedagogy.introduced_lps.contains(lp_id));
                                 (unseen_rank, pedagogy.last_served_lp(lp_id), *rot_idx)
                             })
                             .map(|(lp_id, _)| lp_id.clone());
@@ -5201,7 +5409,8 @@ impl CoreSessionEngine {
             {
                 continue;
             }
-            let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
+            let base_utility = self.lp_base_utility(lp_id);
+            let utility = base_utility + dual.contextual_reinforcement_bonus(lp_id, base_utility);
             active_lps.push(ActiveLp {
                 lp_id: lp_id.clone(),
                 state: rec.state,
@@ -5215,7 +5424,8 @@ impl CoreSessionEngine {
         let shift = (self.seed.value() % (len as u64)) as usize;
         let mut seen_new_lps = BTreeSet::new();
         let mut eligible_new_lps = Vec::new();
-        for (idx, spec) in catalog.prompts.iter().enumerate() {
+        let start_tick = snap.first_event_tick.unwrap_or(now);
+        for spec in &catalog.prompts {
             let lp_id = spec.anchor_lp.as_str();
             if excluded_lps.contains(lp_id)
                 || ingestor.record(lp_id).is_some()
@@ -5223,7 +5433,6 @@ impl CoreSessionEngine {
             {
                 continue;
             }
-            let rot_idx = (idx + len - shift) % len;
             let last_served = session
                 .last_served_turn_by_prompt
                 .get(spec.prompt_id.as_str())
@@ -5231,7 +5440,7 @@ impl CoreSessionEngine {
                 .unwrap_or(0);
             // Recently given-up unrecorded prompts sort behind never-served prompts without
             // removing them from eligibility.
-            let utility = 1.0 / (1.0 + (last_served as f64));
+            let utility = self.lp_base_utility(lp_id) / (1.0 + (last_served as f64));
             let macro_kind = if lp_id.starts_with("lp:lex.") || lp_id.starts_with("sym.lp.v.") {
                 LpMacroKind::Vocabulary
             } else {
@@ -5242,7 +5451,7 @@ impl CoreSessionEngine {
                 macro_kind,
                 utility,
                 is_tail: self.tail_lps.contains(lp_id) || spec.band == JlptBand::N1,
-                unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
+                unlocked_at: start_tick,
             });
         }
 
@@ -5257,7 +5466,7 @@ impl CoreSessionEngine {
 
         let prod_scheduler =
             self.production_scheduler(snap.replayed_dual.prod_interday_probe_count);
-        let selection = select_action(
+        let selection = select_action_with_tie_ranks(
             prod_scheduler,
             &self.selector_config,
             &kg_schedule::SelectionInput {
@@ -5269,6 +5478,7 @@ impl CoreSessionEngine {
                 new_introduced_today,
                 tail_cursor: snap.tail_cursor,
             },
+            &self.anchor_order_ranks,
         )
         .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
         let next_cursor = selection.next_cursor;
@@ -5418,7 +5628,7 @@ impl CoreSessionEngine {
                 continue;
             }
             if now >= rec.raw_due_at && now >= rec.next_eligible_at {
-                optional_weighted_due.push((lp_id.clone(), 1.0));
+                optional_weighted_due.push((lp_id.clone(), self.lp_base_utility(lp_id)));
             }
         }
 
@@ -5714,11 +5924,14 @@ impl CoreSessionEngine {
 
         let mut active_vocab_lps = Vec::new();
         let mut eligible_new_vocab_lps = Vec::new();
+        let mut vocab_tie_ranks: BTreeMap<String, usize> = BTreeMap::new();
         let mut cadence_by_lp: BTreeMap<String, VocabCadenceMeta> = BTreeMap::new();
         let mut referenced_siblings: BTreeSet<String> = BTreeSet::new();
+        let start_tick = snap.first_event_tick.unwrap_or(now);
 
         for (lp_id, group) in &specs_by_lp {
             let min_rot = group.iter().map(|(r, _)| *r).min().unwrap_or(0);
+            vocab_tie_ranks.insert((*lp_id).to_owned(), min_rot);
             let last_turn = vocab_sess.last_vocab_turn_by_lp.get(*lp_id).copied();
             let last_dealt_tick = last_vocab_dealt_ms_by_lp
                 .get(*lp_id)
@@ -5772,7 +5985,7 @@ impl CoreSessionEngine {
                     last_review_at: rec.last_review_at,
                     raw_due_at: rec.raw_due_at,
                     next_eligible_at,
-                    utility: 1.0,
+                    utility: self.lp_base_utility(lp_id),
                 });
             } else if !snap
                 .placement
@@ -5781,16 +5994,25 @@ impl CoreSessionEngine {
                 .is_some_and(|pmeta| !pmeta.demoted)
             {
                 let last_served = last_turn.unwrap_or(0);
-                let utility = 1.0 / (1.0 + (last_served as f64));
+                let utility = self.lp_base_utility(lp_id) / (1.0 + (last_served as f64));
                 let is_tail = group
                     .iter()
                     .any(|(_, s)| s.is_tail || s.band == JlptBand::N1);
+                let unlocked_at = if require_introduced {
+                    pedagogy
+                        .and_then(|p| p.first_introduced_ms_by_lp.get(*lp_id).copied())
+                        .or_else(|| replayed_dual.prod_first_seen_ms.get(*lp_id).copied())
+                        .map(ScheduleClockTick::from_millis_floor)
+                        .unwrap_or(start_tick)
+                } else {
+                    start_tick
+                };
                 eligible_new_vocab_lps.push(CandidateNewLp {
                     lp_id: (*lp_id).to_owned(),
                     macro_kind: LpMacroKind::Vocabulary,
                     utility,
                     is_tail,
-                    unlocked_at: ScheduleClockTick::from_secs(min_rot as i64),
+                    unlocked_at,
                 });
             }
         }
@@ -5926,25 +6148,27 @@ impl CoreSessionEngine {
                         },
                     ));
                 }
-                let (result, next_vocab_cursor) = select_vocab_action_with_tail_cursor(
-                    &self.scheduler,
-                    &self.selector_config,
-                    dual,
-                    &VocabSelectionInput {
-                        now,
-                        approved_vocab_count: len,
-                        active_vocab_lps: &filtered_active,
-                        eligible_new_vocab_lps: &filtered_new,
-                        combined_debt_budget,
-                        combined_new_introduced_today,
-                        suppress_recent_production: false,
-                        contextual_tail_cursor: snap.tail_cursor,
-                    },
-                    snap.vocab_tail_cursor,
-                )
-                .map_err(|_| {
-                    EngineError::InvalidInput("vocab scheduler selection failed".to_owned())
-                })?;
+                let (result, next_vocab_cursor) =
+                    select_vocab_action_with_tail_cursor_and_tie_ranks(
+                        &self.scheduler,
+                        &self.selector_config,
+                        dual,
+                        &VocabSelectionInput {
+                            now,
+                            approved_vocab_count: len,
+                            active_vocab_lps: &filtered_active,
+                            eligible_new_vocab_lps: &filtered_new,
+                            combined_debt_budget,
+                            combined_new_introduced_today,
+                            suppress_recent_production: false,
+                            contextual_tail_cursor: snap.tail_cursor,
+                        },
+                        snap.vocab_tail_cursor,
+                        &vocab_tie_ranks,
+                    )
+                    .map_err(|_| {
+                        EngineError::InvalidInput("vocab scheduler selection failed".to_owned())
+                    })?;
                 match result.action {
                     ScheduledAction::DueReview { lp_id, .. } => Ok(pick_spec(&lp_id).map_or(
                         VocabDealChoice::NoApprovedVocab,
@@ -6008,7 +6232,7 @@ impl CoreSessionEngine {
             }
             StudyActivityMode::MixedInterleaved => {
                 let (decision, next_vocab_cursor) =
-                    select_interleaved_vocab_action_with_tail_cursor(
+                    select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks(
                         &self.scheduler,
                         &self.selector_config,
                         &self.interleave_config,
@@ -6033,6 +6257,7 @@ impl CoreSessionEngine {
                             sibling_states: &sibling_states,
                         },
                         snap.vocab_tail_cursor,
+                        &vocab_tie_ranks,
                     )
                     .map_err(|_| {
                         EngineError::InvalidInput("vocab interleave selection failed".to_owned())
@@ -7289,12 +7514,8 @@ impl CoreSessionEngine {
                         map.insert("placement_offer".to_owned(), json!(false));
                     }
                     let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
-                    let after_level = self.level_after_events(
-                        snap,
-                        session_id,
-                        &out_events,
-                        server_timestamp_ms,
-                    );
+                    let after_level =
+                        self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                     let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -8611,12 +8832,8 @@ impl CoreSessionEngine {
                         );
                         map.insert("reteach".to_owned(), json!(false));
                     }
-                    let after_level = self.level_after_events(
-                        snap,
-                        session_id,
-                        &out.events,
-                        server_timestamp_ms,
-                    );
+                    let after_level =
+                        self.level_after_events(snap, session_id, &out.events, server_timestamp_ms);
                     let completed = out
                         .view
                         .get("completed")
@@ -9451,12 +9668,8 @@ impl CoreSessionEngine {
                         active_vocab,
                         next_session_rev,
                     )?;
-                    let after_level = self.level_after_events(
-                        snap,
-                        session_id,
-                        &out.events,
-                        server_timestamp_ms,
-                    );
+                    let after_level =
+                        self.level_after_events(snap, session_id, &out.events, server_timestamp_ms);
                     if let Some(map) = out.view.as_object_mut() {
                         map.insert("score".to_owned(), json!(snap.total_score));
                         map.insert("reteach".to_owned(), json!(false));
@@ -9689,8 +9902,7 @@ impl CoreSessionEngine {
                         "rubric_points": 0,
                     });
                     if comp.is_some() {
-                        let before_level =
-                            self.compute_level_breakdown_for_snapshot(snap).progress;
+                        let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
                         let after_level = self.level_after_events(
                             snap,
                             session_id,
@@ -11613,11 +11825,8 @@ impl CoreSessionEngine {
         let after_level = self
             .compute_level_breakdown_for_snapshot(&working_snap)
             .progress;
-        let early_consolidation = self.is_session_in_early_consolidation(
-            &working_snap,
-            session_id,
-            server_timestamp_ms,
-        );
+        let early_consolidation =
+            self.is_session_in_early_consolidation(&working_snap, session_id, server_timestamp_ms);
         let pacing = self.build_pacing_json_for_session(
             &working_snap,
             Some(session_id),

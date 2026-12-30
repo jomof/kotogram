@@ -133,7 +133,7 @@ pub use policy::{
     ActiveLp, CandidateNewLp, ConsolidationReason, DebtBudget, DebtDamping, DebtDampingConfig,
     DueDebtItem, HybridOverflowConfig, MisconfigurationReason, ScheduledAction, SelectionInput,
     SelectionResult, SelectorConfig, TailFairnessCursor, project_7d_debt_minutes,
-    project_7d_debt_minutes_iter, select_action,
+    project_7d_debt_minutes_iter, select_action, select_action_with_tie_ranks,
 };
 pub use ranking::{
     ConfusableEdge, ConfusableSiblingState, ConfusableStatus, DependentBundle,
@@ -166,6 +166,8 @@ pub use vocab::{
     VocabIngestionOutcome, VocabSelectionInput, VocabSelectionResult,
     is_blocked_by_confusable_spacing, partition_datasets_by_channel,
     partition_observations_by_channel, select_interleaved_vocab_action,
-    select_interleaved_vocab_action_with_tail_cursor, select_vocab_action,
-    select_vocab_action_with_tail_cursor, vocab_evidence_to_rating,
+    select_interleaved_vocab_action_with_tail_cursor,
+    select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks, select_vocab_action,
+    select_vocab_action_with_tail_cursor, select_vocab_action_with_tail_cursor_and_tie_ranks,
+    vocab_evidence_to_rating,
 };

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use kg_contracts::sha256_hex;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -1059,20 +1059,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
 
     // Verify `kg rpc --pack` end-to-end roundtrip with zero pre-close leaks.
     let db_path = tmp.path().join("rpc-smoke.redb");
-    let first_item = &items[0];
-    let first_answer = first_item["answer"].as_str().unwrap();
-    let first_hint = first_item["hint"].as_str().unwrap();
-    let first_explanation = first_item["explanation"].as_str().unwrap();
-    let first_example = first_item["example"].as_str().unwrap();
-    let first_lattice_id = first_item["lattice"]["lattice_id"].as_str().unwrap();
-    let first_slot_ids: Vec<&str> = first_item["lattice"]["slots"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|s| s["id"].as_str().unwrap())
-        .collect();
-
-    let rpc_res = send_rpc_ndjson(
+    let rpc_open = send_rpc_ndjson(
         &[
             "--state-db",
             db_path.to_str().unwrap(),
@@ -1096,6 +1083,55 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
                 "method": "attempt.submit",
                 "params": { "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }
             }),
+        ],
+    );
+    assert_eq!(rpc_open.len(), 2);
+    assert_eq!(
+        rpc_open[0]["result"]["content_edition"],
+        format!("dev-preview:{expected_sha}")
+    );
+    assert_eq!(rpc_open[0]["result"]["deal_mode"], "teach");
+    assert_eq!(rpc_open[0]["result"]["rubric_points"], 0);
+    assert_eq!(rpc_open[1]["result"]["feedback_code"], "BEGIN_PRACTICE");
+    assert_eq!(rpc_open[1]["result"]["deal_mode"], "practice");
+
+    let dealt_explanation = rpc_open[0]["result"]["prompt"]["teaching"]["explanation"]
+        .as_str()
+        .expect("teaching explanation");
+    let dealt_prompt = rpc_open[1]["result"]["prompt"]["prompt"]
+        .as_str()
+        .expect("practice prompt");
+    let first_item = items
+        .iter()
+        .find(|it| {
+            it["prompt"].as_str() == Some(dealt_prompt)
+                && it["explanation"].as_str() == Some(dealt_explanation)
+        })
+        .expect("dealt item must exist in compiled pack");
+    let first_answer = first_item["answer"].as_str().unwrap();
+    let first_hint = first_item["hint"].as_str().unwrap();
+    let first_explanation = first_item["explanation"].as_str().unwrap();
+    let first_example = first_item["example"].as_str().unwrap();
+    let first_lattice_id = first_item["lattice"]["lattice_id"].as_str().unwrap();
+    let first_slot_ids: Vec<&str> = first_item["lattice"]["slots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+
+    let rpc_rest = send_rpc_ndjson(
+        &[
+            "--state-db",
+            db_path.to_str().unwrap(),
+            "--profile",
+            "pack-compiler-smoke",
+            "--engine",
+            "core",
+            "--pack",
+            out_a.to_str().unwrap(),
+        ],
+        &[
             json!({
                 "jsonrpc": "2.0",
                 "id": 3,
@@ -1126,24 +1162,11 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }),
         ],
     );
-    assert_eq!(rpc_res.len(), 5);
-    assert_eq!(
-        rpc_res[0]["result"]["content_edition"],
-        format!("dev-preview:{expected_sha}")
-    );
-    assert_eq!(rpc_res[0]["result"]["deal_mode"], "teach");
-    assert_eq!(rpc_res[0]["result"]["rubric_points"], 0);
-    assert_eq!(
-        rpc_res[0]["result"]["prompt"]["teaching"]["explanation"],
-        first_explanation
-    );
-
-    assert_eq!(rpc_res[1]["result"]["feedback_code"], "BEGIN_PRACTICE");
-    assert_eq!(rpc_res[1]["result"]["deal_mode"], "practice");
-    assert_eq!(rpc_res[2]["result"]["accepted"], false);
+    assert_eq!(rpc_rest.len(), 3);
+    assert_eq!(rpc_rest[0]["result"]["accepted"], false);
 
     // Pre-close responses must never leak answer, hint, explanation, example, lattice_id, slot IDs, or answer glosses/diffs.
-    for (idx, resp) in [(1usize, &rpc_res[1]), (2usize, &rpc_res[2])] {
+    for (idx, resp) in [(1usize, &rpc_open[1]), (2usize, &rpc_rest[0])] {
         let serialized = serde_json::to_string(&resp["result"]).unwrap();
         for secret in [
             first_answer,
@@ -1173,22 +1196,22 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         );
     }
 
-    assert_eq!(rpc_res[3]["result"]["completed"], true);
+    assert_eq!(rpc_rest[1]["result"]["completed"], true);
     assert_eq!(
-        rpc_res[3]["result"]["answer_ruby"],
+        rpc_rest[1]["result"]["answer_ruby"],
         first_item["answer_ruby"]
     );
     assert_eq!(
-        rpc_res[3]["result"]["answer_glosses"],
+        rpc_rest[1]["result"]["answer_glosses"],
         first_item["answer_glosses"]
     );
     assert!(
-        rpc_res[3]["result"]["placed_fragments_ruby"]
+        rpc_rest[1]["result"]["placed_fragments_ruby"]
             .as_array()
             .is_some_and(|arr| !arr.is_empty()),
         "completed turn must expose placed_fragments_ruby"
     );
-    let ce = rpc_res[3]["result"]["closure_evidence"]
+    let ce = rpc_rest[1]["result"]["closure_evidence"]
         .as_array()
         .expect("closure_evidence array");
     assert!(!ce.is_empty());
@@ -1198,7 +1221,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             .expect("closure_evidence must carry learner-safe label");
         assert!(!lbl.trim().is_empty() && !lbl.starts_with("lp:"));
     }
-    assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
+    assert_eq!(rpc_rest[2]["result"]["deal_mode"], "teach");
 }
 
 const CANONICAL_BATCHES: [&str; 71] = [
@@ -2566,9 +2589,11 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
     );
 
     // Specific regression assertions on compiled 19-pack items.
-    assert!(item_by_id["st:disc.konnichiwa/intro"]
-        .get("support_lps")
-        .is_none());
+    assert!(
+        item_by_id["st:disc.konnichiwa/intro"]
+            .get("support_lps")
+            .is_none()
+    );
     assert_eq!(
         item_by_id["st:disc.konnichiwa/probe"]["support_lps"],
         json!(["lp:lex.sensei.teacher"])
@@ -3250,10 +3275,12 @@ fn teach_headline_expands_bound_stems_and_te_prefixes() {
     assert_ne!(intro["target_surface"], "い");
     assert_eq!(intro["example_ja"], "友達が呼んでいます。");
     assert_eq!(intro["target_ruby"], json!([{ "text": "でいます" }]));
-    assert!(intro["example_ja"]
-        .as_str()
-        .unwrap()
-        .contains(intro["target_surface"].as_str().unwrap()));
+    assert!(
+        intro["example_ja"]
+            .as_str()
+            .unwrap()
+            .contains(intro["target_surface"].as_str().unwrap())
+    );
 
     let probe = items
         .iter()
@@ -3262,10 +3289,12 @@ fn teach_headline_expands_bound_stems_and_te_prefixes() {
     assert_eq!(probe["target_surface"], "ています");
     assert_eq!(probe["example_ja"], "食べています。");
     assert_eq!(probe["target_ruby"], json!([{ "text": "ています" }]));
-    assert!(probe["example_ja"]
-        .as_str()
-        .unwrap()
-        .contains(probe["target_surface"].as_str().unwrap()));
+    assert!(
+        probe["example_ja"]
+            .as_str()
+            .unwrap()
+            .contains(probe["target_surface"].as_str().unwrap())
+    );
 
     // Renyou stem LPs deliberately isolate the verb stem rather than swallowing ます.
     let renyou_probe = items
@@ -3446,7 +3475,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "3a841074204baf974bce018d136e2278d9fdd9bddad91a4bbe5cea3809f373d5"
+        "67c47d3f482e180a282a803f4c134e9abbc1fbb93a203d31dcb6e6fc9fe0f257"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3495,7 +3524,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "4b3b2e44cfa42361e6783a5e6750f4d701ac0f2a48c837ce2af7987dba6d6ca6"
+        "71298cc61e1c0f903ffa52f2c8fb963e045ac22d98a443b1938853b4d252503d"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4044,8 +4073,8 @@ fn build_pack_with_prose_ruby_fails_closed_on_missing_malformed_or_stale_entries
 }
 
 #[test]
-fn build_pack_with_prose_ruby_fails_closed_on_unconsumed_or_explanation_scoped_contextual_overrides(
-) {
+fn build_pack_with_prose_ruby_fails_closed_on_unconsumed_or_explanation_scoped_contextual_overrides()
+ {
     let tmp = TempDir::new().expect("tempdir");
     let staged_dir = tmp.path().join("staged");
 
@@ -5780,5 +5809,197 @@ fn d26_standalone_copula_and_466_multislot_host_partials_e2e_on_compiled_pack() 
     assert_eq!(
         multislot_partial[4]["completed"], true,
         "{multislot_partial:?}"
+    );
+}
+
+#[test]
+fn d32_lp_utilities_and_v1_1_0_first_20_sanity_and_tmp_degradation() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = repo_root().join("data/staged");
+    let out_path = tmp.path().join("v1_1_0_pack.json");
+
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--edition-id",
+            "v1.1.0",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let raw_bytes = fs::read(&out_path).expect("read compiled v1.1.0 pack");
+    assert!(
+        raw_bytes.len() < 128 * 1024 * 1024,
+        "pack size {} exceeded 128 MiB",
+        raw_bytes.len()
+    );
+    let pack_doc: Value = serde_json::from_slice(&raw_bytes).expect("parse compiled pack");
+    let lp_utilities = pack_doc["lp_utilities"]
+        .as_object()
+        .expect("lp_utilities map");
+    assert_eq!(lp_utilities.len(), 2070);
+    for (lp, val) in lp_utilities {
+        let u = val.as_f64().expect("finite utility float");
+        assert!(u.is_finite() && u > 0.0, "invalid utility on {lp}: {u}");
+    }
+    let u_iku = lp_utilities["lp:lex.iku.go"].as_f64().unwrap();
+    let u_odoru = lp_utilities["lp:lex.odoru.dance"].as_f64().unwrap();
+    let u_obaachan = lp_utilities["lp:lex.obaachan.grandma"].as_f64().unwrap();
+    assert!(
+        u_iku > u_odoru && u_odoru > u_obaachan,
+        "expected u_iku ({u_iku}) > u_odoru ({u_odoru}) > u_obaachan ({u_obaachan})"
+    );
+
+    // Check first 20 introduced LPs for a fresh learner on v1.1.0 pack.
+    let db_path = tmp.path().join("first20.redb");
+    let engine = kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&raw_bytes)
+        .expect("load pack into CoreSessionEngine");
+    let store = kg_store::RedbEventStore::open(&db_path).expect("open redb");
+    let clock = kg_rpc::FixedClock::new(1_700_000_000_000);
+    let dispatcher = kg_rpc::RpcDispatcher::new(store, engine, clock);
+    let auth = kg_rpc::AuthContext::new("d32-first20");
+
+    let mut by_prompt: BTreeMap<String, (String, String, String, bool)> = BTreeMap::new();
+    for it in pack_doc["items"].as_array().unwrap() {
+        let prompt = it["prompt"].as_str().unwrap().to_owned();
+        by_prompt.entry(prompt).or_insert_with(|| {
+            (
+                it["target_lp"].as_str().unwrap().to_owned(),
+                it["answer"].as_str().unwrap().to_owned(),
+                it["band"].as_str().unwrap().to_owned(),
+                it["is_tail"].as_bool().unwrap_or(false),
+            )
+        });
+    }
+    let mut vocab_by_cue: BTreeMap<String, String> = BTreeMap::new();
+    for vi in pack_doc["vocab_items"].as_array().unwrap() {
+        vocab_by_cue.insert(
+            vi["prompt_token"].as_str().unwrap().to_owned(),
+            vi["canonical_display"].as_str().unwrap().to_owned(),
+        );
+    }
+
+    let mut rev = 0u64;
+    let mut rpc_id = 1u64;
+    let mut call = |method: &str, params: Value| -> Value {
+        let resp = dispatcher.handle_request(
+            &auth,
+            kg_rpc::JsonRpcRequest {
+                jsonrpc: kg_rpc::JSONRPC_VERSION.to_owned(),
+                id: Some(json!(rpc_id)),
+                method: method.to_owned(),
+                params: Some(params),
+            },
+        );
+        rpc_id += 1;
+        resp.result.expect("RPC result")
+    };
+
+    let boost = call(
+        "profile.boost_daily_new",
+        json!({ "request_id": Uuid::new_v4(), "session_id": "s1", "session_rev": rev, "delta": 25 }),
+    );
+    rev = boost["session_rev"].as_u64().unwrap();
+
+    let mut seen_lps = BTreeSet::new();
+    let mut introduced_20 = Vec::new();
+    for _ in 0..60 {
+        if introduced_20.len() >= 20 {
+            break;
+        }
+        let next = call(
+            kg_rpc::METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        );
+        rev = next["session_rev"].as_u64().unwrap();
+        if next["activity_channel"] == "vocab_standalone" {
+            let cue = next["prompt"]["cue_code"].as_str().unwrap();
+            let ans = &vocab_by_cue[cue];
+            let sub = call(
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": ans }),
+            );
+            rev = sub["session_rev"].as_u64().unwrap();
+            continue;
+        }
+        let prompt_str = if next["deal_mode"] == "teach" {
+            let prac = call(
+                kg_rpc::METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            );
+            rev = prac["session_rev"].as_u64().unwrap();
+            prac["prompt"]["prompt"].as_str().unwrap().to_owned()
+        } else {
+            next["prompt"]["prompt"].as_str().unwrap().to_owned()
+        };
+        let (lp, ans, band, is_tail) = &by_prompt[&prompt_str];
+        if seen_lps.insert(lp.clone()) {
+            introduced_20.push((lp.clone(), band.clone(), *is_tail));
+        }
+        let close = call(
+            kg_rpc::METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": ans }),
+        );
+        rev = close["session_rev"].as_u64().unwrap();
+    }
+
+    assert_eq!(introduced_20.len(), 20);
+    for (idx, (lp, band, is_tail)) in introduced_20.iter().enumerate() {
+        assert_eq!(
+            band,
+            "N5",
+            "turn {} introduced non-N5 LP {lp} ({band})",
+            idx + 1
+        );
+        assert!(
+            !is_tail,
+            "turn {} introduced tail LP {lp} outside tail_quota",
+            idx + 1
+        );
+    }
+
+    // Verify `/tmp/` staged-dir invocation without `obligations/` nearby degrades cleanly & deterministically.
+    let tmp_staged = tmp.path().join("isolated/staged");
+    let synth_pack = minimal_unratified_content_pack();
+    write_minimal_staged_pack(&tmp_staged, "synth", &synth_pack);
+    let out_iso_a = tmp.path().join("iso_a.json");
+    let out_iso_b = tmp.path().join("iso_b.json");
+    for out_iso in [&out_iso_a, &out_iso_b] {
+        let iso_res = run_kg(
+            &[
+                "corpus",
+                "build-pack",
+                "--staged-dir",
+                tmp_staged.to_str().unwrap(),
+                "--out",
+                out_iso.to_str().unwrap(),
+                "--allow-unratified",
+            ],
+            &[("NO_COLOR", "1")],
+        );
+        assert!(
+            iso_res.status.success(),
+            "isolated /tmp build-pack failed: {}",
+            String::from_utf8_lossy(&iso_res.stderr)
+        );
+    }
+    let iso_bytes_a = fs::read(&out_iso_a).unwrap();
+    let iso_bytes_b = fs::read(&out_iso_b).unwrap();
+    assert_eq!(iso_bytes_a, iso_bytes_b);
+    let iso_doc: Value = serde_json::from_slice(&iso_bytes_a).unwrap();
+    assert!(
+        iso_doc["lp_utilities"]["lp:lex.synth.alpha"]
+            .as_f64()
+            .is_some_and(|u| u.is_finite() && u > 0.0)
     );
 }

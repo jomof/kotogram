@@ -280,8 +280,7 @@ impl ParityHarness {
 
     fn open_cold(&self) -> RpcDispatcher<RedbEventStore, CoreSessionEngine, TestClock> {
         let cold_engine =
-            CoreSessionEngine::from_preview_pack_with_seed(self.loaded.clone(), self.seed)
-                .unwrap();
+            CoreSessionEngine::from_preview_pack_with_seed(self.loaded.clone(), self.seed).unwrap();
         RpcDispatcher::new(
             RedbEventStore::open(&self.cold_db_path).unwrap(),
             cold_engine,
@@ -788,7 +787,12 @@ fn cached_vs_cold_parity_across_placement_and_profile_reset() {
         )
         .result
         .unwrap();
-    assert_eq!(deal_after_reset["turn_id"], json!("vturn_1").as_str().map_or(Value::Null, |_| deal_after_reset["turn_id"].clone()));
+    assert_eq!(
+        deal_after_reset["turn_id"],
+        json!("vturn_1")
+            .as_str()
+            .map_or(Value::Null, |_| deal_after_reset["turn_id"].clone())
+    );
     h.assert_inspection_parity(sid);
 }
 
@@ -1294,4 +1298,137 @@ fn d36_cached_vs_cold_parity_across_guidance_ladder_nudge_part_and_completion() 
         .unwrap();
     assert_eq!(sub3["completed"], true);
     h.assert_inspection_parity(sid);
+}
+
+#[test]
+fn cached_vs_cold_parity_with_real_unlocked_at_across_unlocks_and_reset() {
+    let mut doc: Value = serde_json::from_slice(&build_parity_pack()).unwrap();
+    doc["lp_utilities"] = json!({
+        "lp:parity.item1": 0.90,
+        "lp:parity.item2": 0.45,
+        "lp:parity.item3": 0.80,
+        "lp:parity.item4": 0.30,
+        "lp:parity.item5": 0.30,
+        "lp:parity.item6": 0.30
+    });
+    let pack_bytes = serde_json::to_vec(&doc).unwrap();
+    let mut h = ParityHarness::with_pack("parity-unlock", 17, 1_700_000_000_000, &pack_bytes);
+    let sid = "s-unlock";
+
+    // Turn 1: item1 (utility 0.90) beats item2 (0.45) and item4..6 (0.30).
+    let deal1 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": sid,
+                "mode": "practice"
+            }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(deal1["prompt"]["prompt"], "Prompt 1");
+    let mut rev = deal1["session_rev"].as_u64().unwrap();
+    let prac1 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid
+            }),
+        )
+        .result
+        .unwrap();
+    rev = prac1["session_rev"].as_u64().unwrap();
+    h.clock.advance_ms(60_000);
+    let close1 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": answer_for_prompt_json(&prac1["prompt"])
+            }),
+        )
+        .result
+        .unwrap();
+    rev = close1["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // Advance 90 days so item1 becomes due and item2 vs item3 aged utilities are evaluated.
+    h.clock.advance_ms(90 * 86_400_000);
+    let deal2 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "mode": "practice"
+            }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(deal2["deal_mode"], "review");
+    assert_eq!(deal2["prompt"]["prompt"], "Prompt 1");
+    rev = deal2["session_rev"].as_u64().unwrap();
+    let review_close = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": answer_for_prompt_json(&deal2["prompt"])
+            }),
+        )
+        .result
+        .unwrap();
+    rev = review_close["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // Next new LP must be item3 (aged 0.80 > item2's aged 0.45) on both cached and cold engines.
+    let deal3 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "mode": "practice"
+            }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(deal3["deal_mode"], "teach");
+    assert_eq!(deal3["prompt"]["prompt"], "Prompt 3");
+    rev = deal3["session_rev"].as_u64().unwrap();
+
+    // Reset profile out-of-band and confirm both cached and cold restart cleanly at item1.
+    h.clock.advance_ms(5_000);
+    h.commit_out_of_band(
+        sid,
+        vec![LearnerEventPayload::ProfileReset {
+            reason: "unlock_parity_reset".to_owned(),
+        }],
+        "unlock.reset",
+    );
+    rev += 1;
+    h.assert_inspection_parity(sid);
+    let post_reset = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "mode": "practice"
+            }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(post_reset["prompt"]["prompt"], "Prompt 1");
 }
