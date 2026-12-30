@@ -16,7 +16,7 @@ use crate::model::{
     CHECKPOINT_SCHEMA_VERSION, Checkpoint, CommandCommitRecord, CommitInput, CommitOutcome,
     CommitStatus, ProfileExport, ProfileProjection, StoredEvent,
 };
-use crate::trait_api::EventStore;
+use crate::trait_api::{EventStore, IncrementalEvents};
 
 /// Append-only learner event log keyed by `(profile_id, event_seq)`.
 const EVENTS_TABLE: TableDefinition<(&str, u64), &[u8]> = TableDefinition::new("learner_events");
@@ -561,6 +561,69 @@ impl EventStore for RedbEventStore {
         Ok(events)
     }
 
+    fn supports_projection_cache(&self) -> bool {
+        true
+    }
+
+    fn latest_event_seq(&self, profile_id: &str) -> Result<u64, StoreError> {
+        let read_txn = self.db.begin_read()?;
+        let tbl = read_txn.open_table(EVENTS_TABLE)?;
+        Ok(tbl
+            .range((profile_id, 0u64)..=(profile_id, u64::MAX))?
+            .next_back()
+            .transpose()?
+            .map(|(k, _)| k.value().1)
+            .unwrap_or(0))
+    }
+
+    fn read_events_incremental(
+        &self,
+        profile_id: &str,
+        expected_first: Option<(u64, Uuid)>,
+        expected_last: Option<(u64, Uuid)>,
+        target_last_seq: u64,
+    ) -> Result<IncrementalEvents, StoreError> {
+        if target_last_seq == 0 {
+            return Ok(IncrementalEvents::Reset(Vec::new()));
+        }
+        let read_txn = self.db.begin_read()?;
+        let tbl = read_txn.open_table(EVENTS_TABLE)?;
+        redb_read_events_incremental(
+            &tbl,
+            profile_id,
+            expected_first,
+            expected_last,
+            target_last_seq,
+        )
+    }
+
+    fn read_latest_events_incremental(
+        &self,
+        profile_id: &str,
+        expected_first: Option<(u64, Uuid)>,
+        expected_last: Option<(u64, Uuid)>,
+    ) -> Result<(u64, IncrementalEvents), StoreError> {
+        let read_txn = self.db.begin_read()?;
+        let tbl = read_txn.open_table(EVENTS_TABLE)?;
+        let target_last_seq = tbl
+            .range((profile_id, 0u64)..=(profile_id, u64::MAX))?
+            .next_back()
+            .transpose()?
+            .map(|(k, _)| k.value().1)
+            .unwrap_or(0);
+        if target_last_seq == 0 {
+            return Ok((0, IncrementalEvents::Reset(Vec::new())));
+        }
+        let inc = redb_read_events_incremental(
+            &tbl,
+            profile_id,
+            expected_first,
+            expected_last,
+            target_last_seq,
+        )?;
+        Ok((target_last_seq, inc))
+    }
+
     fn load_projection(&self, profile_id: &str) -> Result<ProfileProjection, StoreError> {
         let read_txn = self.db.begin_read()?;
         let cp_tbl = read_txn.open_table(CHECKPOINTS_TABLE)?;
@@ -710,6 +773,68 @@ impl EventStore for RedbEventStore {
         write_txn.commit()?;
         Ok(deleted)
     }
+}
+
+fn redb_read_events_incremental<E>(
+    tbl: &E,
+    profile_id: &str,
+    expected_first: Option<(u64, Uuid)>,
+    expected_last: Option<(u64, Uuid)>,
+    target_last_seq: u64,
+) -> Result<IncrementalEvents, StoreError>
+where
+    E: ReadableTable<(&'static str, u64), &'static [u8]>,
+{
+    if let (Some((f_seq, f_req)), Some((l_seq, l_req))) = (expected_first, expected_last)
+        && f_seq > 0
+        && l_seq >= f_seq
+        && l_seq <= target_last_seq
+    {
+        let first_matches = match tbl.get((profile_id, f_seq))? {
+            Some(v) => {
+                let ev: StoredEvent = serde_json::from_slice(v.value())?;
+                ev.seq == f_seq && ev.request_id == f_req
+            }
+            None => false,
+        };
+        let last_matches = first_matches
+            && match tbl.get((profile_id, l_seq))? {
+                Some(v) => {
+                    let ev: StoredEvent = serde_json::from_slice(v.value())?;
+                    ev.seq == l_seq && ev.request_id == l_req
+                }
+                None => false,
+            };
+        if last_matches {
+            if l_seq == target_last_seq {
+                return Ok(IncrementalEvents::Append(Vec::new()));
+            }
+            let start_seq = l_seq.saturating_add(1);
+            let mut delta = Vec::new();
+            let mut expected_seq = start_seq;
+            let mut contiguous = true;
+            for item in tbl.range((profile_id, start_seq)..=(profile_id, target_last_seq))? {
+                let (_, v) = item?;
+                let ev: StoredEvent = serde_json::from_slice(v.value())?;
+                if ev.seq != expected_seq {
+                    contiguous = false;
+                    break;
+                }
+                expected_seq = expected_seq.saturating_add(1);
+                delta.push(ev);
+            }
+            if contiguous && expected_seq == target_last_seq.saturating_add(1) {
+                return Ok(IncrementalEvents::Append(delta));
+            }
+        }
+    }
+
+    let mut events = Vec::new();
+    for item in tbl.range((profile_id, 1u64)..=(profile_id, target_last_seq))? {
+        let (_, v) = item?;
+        events.push(serde_json::from_slice(v.value())?);
+    }
+    Ok(IncrementalEvents::Reset(events))
 }
 
 fn validate_id(field: &str, value: &str) -> Result<(), StoreError> {
@@ -964,5 +1089,79 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o644)).unwrap();
         }
+    }
+
+    #[test]
+    fn incremental_reads_append_verify_prefix_and_reset_on_mismatch() {
+        let store = RedbEventStore::in_memory().unwrap();
+        assert_eq!(store.latest_event_seq("p1").unwrap(), 0);
+        assert_eq!(
+            store
+                .read_latest_events_incremental("p1", None, None)
+                .unwrap(),
+            (0, IncrementalEvents::Reset(Vec::new()))
+        );
+
+        let req1 = Uuid::new_v4();
+        store
+            .commit_command(CommitInput {
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                request_id: req1,
+                method: "session.start".to_owned(),
+                request_hash: request_fingerprint("session.start", &serde_json::json!({})),
+                expected_session_rev: 0,
+                server_timestamp_ms: 1_700_000_000_000,
+                content_edition: "dev-preview:test".to_owned(),
+                events: vec![LearnerEventPayload::SessionStarted {
+                    session_id: "s1".to_owned(),
+                    content_edition: "dev-preview:test".to_owned(),
+                }],
+                response_json: serde_json::json!({}),
+            })
+            .unwrap();
+
+        let (seq1, res1) = store
+            .read_latest_events_incremental("p1", None, None)
+            .unwrap();
+        assert_eq!(seq1, 1);
+        assert!(matches!(res1, IncrementalEvents::Reset(ref v) if v.len() == 1));
+
+        // Same prefix -> empty Append delta.
+        let (seq_same, res_same) = store
+            .read_latest_events_incremental("p1", Some((1, req1)), Some((1, req1)))
+            .unwrap();
+        assert_eq!(seq_same, 1);
+        assert_eq!(res_same, IncrementalEvents::Append(Vec::new()));
+
+        // Append second commit -> Append delta of len 1.
+        let req2 = Uuid::new_v4();
+        store
+            .commit_command(CommitInput {
+                profile_id: "p1".to_owned(),
+                session_id: "s1".to_owned(),
+                request_id: req2,
+                method: "profile.reset".to_owned(),
+                request_hash: request_fingerprint("profile.reset", &serde_json::json!({})),
+                expected_session_rev: 1,
+                server_timestamp_ms: 1_700_000_001_000,
+                content_edition: "dev-preview:test".to_owned(),
+                events: vec![LearnerEventPayload::ProfileReset {
+                    reason: "test".to_owned(),
+                }],
+                response_json: serde_json::json!({}),
+            })
+            .unwrap();
+        let (seq2, res2) = store
+            .read_latest_events_incremental("p1", Some((1, req1)), Some((1, req1)))
+            .unwrap();
+        assert_eq!(seq2, 2);
+        assert!(matches!(res2, IncrementalEvents::Append(ref v) if v.len() == 1 && v[0].seq == 2));
+
+        // Stale or mismatched cached request_id triggers full Reset.
+        let (_, res_mismatch) = store
+            .read_latest_events_incremental("p1", Some((1, Uuid::new_v4())), Some((1, req1)))
+            .unwrap();
+        assert!(matches!(res_mismatch, IncrementalEvents::Reset(ref v) if v.len() == 2));
     }
 }

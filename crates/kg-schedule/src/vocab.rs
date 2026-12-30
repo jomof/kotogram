@@ -19,7 +19,7 @@ use crate::{
     ConfusableStatus, DebtBudget, DebtDamping, DueDebtItem, EvidenceEvent, EvidenceIngestor,
     EvidenceKind, IngestionOutcome, LpMacroKind, LpRecord, Rating, ReviewObservation,
     SECONDS_PER_DAY, ScheduleError, ScheduleOutcome, ScheduledAction, Scheduler, SelectionInput,
-    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes, select_action,
+    SelectorConfig, TailFairnessCursor, project_7d_debt_minutes_iter, select_action,
 };
 
 /// Empirical expected active seconds per standalone vocabulary turn (`5.0 s [prov]`).
@@ -367,31 +367,28 @@ impl DualTrackIngestor {
         sentence_expected_secs: f64,
         vocab_expected_secs: f64,
     ) -> Result<CombinedDebtProjection, ScheduleError> {
-        let sentence_items: Vec<DueDebtItem<'_>> = self
-            .production
-            .records()
-            .values()
-            .map(|rec| DueDebtItem {
+        let sentence_minutes = project_7d_debt_minutes_iter(
+            scheduler,
+            self.production.records().values().map(|rec| DueDebtItem {
                 state: &rec.state,
                 last_review_at: rec.last_review_at,
                 due_at: rec.raw_due_at,
                 expected_active_secs: sentence_expected_secs,
-            })
-            .collect();
-        let vocab_items: Vec<DueDebtItem<'_>> = self
-            .standalone_records
-            .values()
-            .map(|rec| DueDebtItem {
+            }),
+            now,
+            lapse_cost_multiplier,
+        )?;
+        let vocab_standalone_minutes = project_7d_debt_minutes_iter(
+            scheduler,
+            self.standalone_records.values().map(|rec| DueDebtItem {
                 state: &rec.state,
                 last_review_at: rec.last_review_at,
                 due_at: rec.raw_due_at,
                 expected_active_secs: vocab_expected_secs,
-            })
-            .collect();
-        let sentence_minutes =
-            project_7d_debt_minutes(scheduler, &sentence_items, now, lapse_cost_multiplier)?;
-        let vocab_standalone_minutes =
-            project_7d_debt_minutes(scheduler, &vocab_items, now, lapse_cost_multiplier)?;
+            }),
+            now,
+            lapse_cost_multiplier,
+        )?;
         Ok(CombinedDebtProjection {
             sentence_minutes,
             vocab_standalone_minutes,

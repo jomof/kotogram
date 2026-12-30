@@ -102,6 +102,7 @@ pub struct DecodedVocabDeal {
 
 #[derive(Debug, Clone)]
 pub struct DecodedVocabGraded {
+    pub lp_id: String,
     pub completed: bool,
     pub given_up: bool,
     pub abstained: bool,
@@ -156,6 +157,7 @@ pub fn decode_vocab_graded(raw: &str) -> Option<DecodedVocabGraded> {
         rec.score_delta,
     );
     Some(DecodedVocabGraded {
+        lp_id: rec.lp_id,
         completed: rec.completed,
         given_up: rec.given_up,
         abstained: rec.abstained,
@@ -256,8 +258,8 @@ pub struct ActiveRpcVocabTurn {
     pub tried_attempts: Vec<VocabTriedAttempt>,
 }
 
-#[derive(Debug, Default)]
-pub struct ReplayedVocabState {
+#[derive(Debug, Default, Clone)]
+pub struct VocabSessionState {
     pub activity_mode: StudyActivityMode,
     pub activity_mode_explicit: bool,
     pub sentence_served_in_session: u64,
@@ -269,8 +271,222 @@ pub struct ReplayedVocabState {
     pub turns: BTreeMap<String, (String, bool)>,
     pub last_vocab_turn_by_lp: BTreeMap<String, u64>,
     pub last_vocab_turn_by_item: BTreeMap<String, u64>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct VocabReplayAccumulator {
+    pub sessions: BTreeMap<String, VocabSessionState>,
     pub last_vocab_dealt_ms_by_lp: BTreeMap<String, i64>,
     pub last_vocab_dealt_ms_by_item: BTreeMap<String, i64>,
+    pub profile_completed_count: u64,
+    pub profile_unaided_count: u64,
+}
+
+impl VocabReplayAccumulator {
+    pub fn apply_event(&mut self, ev: &StoredEvent, catalog: Option<&VocabCatalog>) {
+        let sid = ev.session_id.as_str();
+        match &ev.payload {
+            LearnerEventPayload::PromptAssigned { .. } => {
+                let sess = self.sessions.entry(ev.session_id.clone()).or_default();
+                sess.sentence_served_in_session += 1;
+                sess.total_deals_in_session += 1;
+                sess.sentences_since_last_vocab += 1;
+                sess.last_deal_was_vocab = false;
+                if let Some(active) = sess.active.take()
+                    && let Some(entry) = sess.turns.get_mut(&active.turn_id)
+                {
+                    entry.1 = true;
+                }
+            }
+            LearnerEventPayload::PreviewCommand {
+                action, argument, ..
+            } => match action.as_str() {
+                ACTION_ACTIVITY_MODE => {
+                    if let Some(mode) = argument.as_deref().and_then(parse_activity_mode) {
+                        let sess = self.sessions.entry(ev.session_id.clone()).or_default();
+                        sess.activity_mode = mode;
+                        sess.activity_mode_explicit = true;
+                    }
+                }
+                ACTION_VOCAB_DEAL => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<DealRecord>(s).ok())
+                    {
+                        let resolved_lp_id = rec.lp_id.clone().or_else(|| {
+                            catalog.and_then(|cat| {
+                                VocabItemId::new(&rec.vocab_item_id)
+                                    .ok()
+                                    .and_then(|id| cat.find(&id))
+                                    .map(|spec| spec.lp_id.as_str().to_owned())
+                            })
+                        });
+                        self.last_vocab_dealt_ms_by_item
+                            .entry(rec.vocab_item_id.clone())
+                            .and_modify(|prev| {
+                                if ev.server_timestamp_ms > *prev {
+                                    *prev = ev.server_timestamp_ms;
+                                }
+                            })
+                            .or_insert(ev.server_timestamp_ms);
+                        if let Some(ref lp_id) = resolved_lp_id {
+                            self.last_vocab_dealt_ms_by_lp
+                                .entry(lp_id.clone())
+                                .and_modify(|prev| {
+                                    if ev.server_timestamp_ms > *prev {
+                                        *prev = ev.server_timestamp_ms;
+                                    }
+                                })
+                                .or_insert(ev.server_timestamp_ms);
+                        }
+                        let sess = self.sessions.entry(ev.session_id.clone()).or_default();
+                        sess.vocab_served_in_session += 1;
+                        sess.total_deals_in_session += 1;
+                        sess.sentences_since_last_vocab = 0;
+                        sess.last_deal_was_vocab = true;
+                        sess.last_vocab_turn_by_item
+                            .insert(rec.vocab_item_id.clone(), sess.total_deals_in_session);
+                        if let Some(lp_id) = resolved_lp_id {
+                            sess.last_vocab_turn_by_lp
+                                .insert(lp_id, sess.total_deals_in_session);
+                        }
+                        sess.turns
+                            .insert(rec.turn_id.clone(), (rec.vocab_item_id.clone(), false));
+                        sess.active = Some(ActiveRpcVocabTurn {
+                            turn_id: rec.turn_id,
+                            vocab_item_id: rec.vocab_item_id,
+                            quiz_kind: rec.quiz_kind,
+                            deal_mode: rec.deal_mode,
+                            optional_practice: rec.optional_practice,
+                            srs_update_eligible: rec.srs_update_eligible,
+                            hints_used: 0,
+                            hint_cues: Vec::new(),
+                            had_error: false,
+                            primary_recorded: false,
+                            tried_attempts: Vec::new(),
+                        });
+                    }
+                }
+                ACTION_VOCAB_HINT => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<HintRecord>(s).ok())
+                        && let Some(sess) = self.sessions.get_mut(sid)
+                        && let Some(active) = sess.active.as_mut()
+                        && active.turn_id == rec.turn_id
+                    {
+                        active.hints_used += 1;
+                        active.hint_cues.push(rec.cue);
+                    }
+                }
+                ACTION_VOCAB_NOOP => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<NoopTriedRecord>(s).ok())
+                        && let Some(sess) = self.sessions.get_mut(sid)
+                        && let Some(active) = sess.active.as_mut()
+                        && active.turn_id == rec.turn_id
+                    {
+                        push_vocab_tried_dedup(
+                            &mut active.tried_attempts,
+                            rec.raw_input,
+                            rec.normalized_input,
+                        );
+                    }
+                }
+                ACTION_VOCAB_REJECT => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<RejectRecord>(s).ok())
+                        && let Some(sess) = self.sessions.get_mut(sid)
+                        && let Some(active) = sess.active.as_mut()
+                        && active.turn_id == rec.turn_id
+                    {
+                        let _ = rec.confusable;
+                        active.had_error = true;
+                        if let Some(raw) = rec.raw_input {
+                            let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
+                            push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
+                        }
+                    }
+                }
+                ACTION_VOCAB_GRADED => {
+                    if let Some(rec) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<GradedRecord>(s).ok())
+                    {
+                        match rec.evidence {
+                            VocabEvidenceKind::VocabStandaloneRecall => {
+                                self.profile_completed_count += 1;
+                                self.profile_unaided_count += 1;
+                            }
+                            VocabEvidenceKind::VocabStandaloneAssisted => {
+                                self.profile_completed_count += 1;
+                            }
+                            VocabEvidenceKind::VocabStandaloneError
+                            | VocabEvidenceKind::VocabStandaloneExposed
+                            | VocabEvidenceKind::VocabStandaloneAbstain => {}
+                        }
+                        if let Some(sess) = self.sessions.get_mut(sid)
+                            && let Some(active) = sess.active.as_mut()
+                            && active.turn_id == rec.turn_id
+                        {
+                            active.primary_recorded = true;
+                            if rec.evidence == VocabEvidenceKind::VocabStandaloneError
+                                || !rec.completed
+                            {
+                                active.had_error = true;
+                                if let Some(raw) = rec.raw_input {
+                                    let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
+                                    push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
+                                }
+                            }
+                            if rec.completed {
+                                if let Some(entry) = sess.turns.get_mut(&rec.turn_id) {
+                                    entry.1 = true;
+                                }
+                                sess.active = None;
+                            }
+                        }
+                    }
+                }
+                PLACEMENT_ACTION_STARTED => {
+                    if let Some(sess) = self.sessions.get_mut(sid) {
+                        if let Some(active) = sess.active.take()
+                            && let Some(entry) = sess.turns.get_mut(&active.turn_id)
+                        {
+                            entry.1 = true;
+                        }
+                        sess.last_deal_was_vocab = false;
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    pub fn to_replayed_vocab_state(&self, session_id: &str) -> ReplayedVocabState {
+        let sess = self.sessions.get(session_id).cloned().unwrap_or_default();
+        ReplayedVocabState {
+            activity_mode: sess.activity_mode,
+            vocab_served_in_session: sess.vocab_served_in_session,
+            sentences_since_last_vocab: sess.sentences_since_last_vocab,
+            active: sess.active,
+            last_deal_was_vocab: sess.last_deal_was_vocab,
+            profile_completed_count: self.profile_completed_count,
+            profile_unaided_count: self.profile_unaided_count,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct ReplayedVocabState {
+    pub activity_mode: StudyActivityMode,
+    pub vocab_served_in_session: u64,
+    pub sentences_since_last_vocab: u64,
+    pub active: Option<ActiveRpcVocabTurn>,
+    pub last_deal_was_vocab: bool,
     pub profile_completed_count: u64,
     pub profile_unaided_count: u64,
 }
@@ -293,189 +509,11 @@ pub fn replay_vocab_state_with_catalog(
     session_id: &str,
     catalog: Option<&VocabCatalog>,
 ) -> ReplayedVocabState {
-    let mut state = ReplayedVocabState::default();
+    let mut acc = VocabReplayAccumulator::default();
     for ev in events_since_last_reset(events) {
-        let same_session = ev.session_id == session_id;
-        match &ev.payload {
-            LearnerEventPayload::PromptAssigned { .. } if same_session => {
-                state.sentence_served_in_session += 1;
-                state.total_deals_in_session += 1;
-                state.sentences_since_last_vocab += 1;
-                state.last_deal_was_vocab = false;
-                if let Some(active) = state.active.take()
-                    && let Some(entry) = state.turns.get_mut(&active.turn_id)
-                {
-                    entry.1 = true;
-                }
-            }
-            LearnerEventPayload::PreviewCommand {
-                action, argument, ..
-            } => match action.as_str() {
-                ACTION_ACTIVITY_MODE if same_session => {
-                    if let Some(mode) = argument.as_deref().and_then(parse_activity_mode) {
-                        state.activity_mode = mode;
-                        state.activity_mode_explicit = true;
-                    }
-                }
-                ACTION_VOCAB_DEAL => {
-                    if let Some(rec) = argument
-                        .as_deref()
-                        .and_then(|s| serde_json::from_str::<DealRecord>(s).ok())
-                    {
-                        let resolved_lp_id = rec.lp_id.clone().or_else(|| {
-                            catalog.and_then(|cat| {
-                                VocabItemId::new(&rec.vocab_item_id)
-                                    .ok()
-                                    .and_then(|id| cat.find(&id))
-                                    .map(|spec| spec.lp_id.as_str().to_owned())
-                            })
-                        });
-                        state
-                            .last_vocab_dealt_ms_by_item
-                            .entry(rec.vocab_item_id.clone())
-                            .and_modify(|prev| {
-                                if ev.server_timestamp_ms > *prev {
-                                    *prev = ev.server_timestamp_ms;
-                                }
-                            })
-                            .or_insert(ev.server_timestamp_ms);
-                        if let Some(ref lp_id) = resolved_lp_id {
-                            state
-                                .last_vocab_dealt_ms_by_lp
-                                .entry(lp_id.clone())
-                                .and_modify(|prev| {
-                                    if ev.server_timestamp_ms > *prev {
-                                        *prev = ev.server_timestamp_ms;
-                                    }
-                                })
-                                .or_insert(ev.server_timestamp_ms);
-                        }
-                        if same_session {
-                            state.vocab_served_in_session += 1;
-                            state.total_deals_in_session += 1;
-                            state.sentences_since_last_vocab = 0;
-                            state.last_deal_was_vocab = true;
-                            state
-                                .last_vocab_turn_by_item
-                                .insert(rec.vocab_item_id.clone(), state.total_deals_in_session);
-                            if let Some(lp_id) = resolved_lp_id {
-                                state
-                                    .last_vocab_turn_by_lp
-                                    .insert(lp_id, state.total_deals_in_session);
-                            }
-                            state
-                                .turns
-                                .insert(rec.turn_id.clone(), (rec.vocab_item_id.clone(), false));
-                            state.active = Some(ActiveRpcVocabTurn {
-                                turn_id: rec.turn_id,
-                                vocab_item_id: rec.vocab_item_id,
-                                quiz_kind: rec.quiz_kind,
-                                deal_mode: rec.deal_mode,
-                                optional_practice: rec.optional_practice,
-                                srs_update_eligible: rec.srs_update_eligible,
-                                hints_used: 0,
-                                hint_cues: Vec::new(),
-                                had_error: false,
-                                primary_recorded: false,
-                                tried_attempts: Vec::new(),
-                            });
-                        }
-                    }
-                }
-                ACTION_VOCAB_HINT if same_session => {
-                    if let Some(rec) = argument
-                        .as_deref()
-                        .and_then(|s| serde_json::from_str::<HintRecord>(s).ok())
-                        && let Some(active) = state.active.as_mut()
-                        && active.turn_id == rec.turn_id
-                    {
-                        active.hints_used += 1;
-                        active.hint_cues.push(rec.cue);
-                    }
-                }
-                ACTION_VOCAB_NOOP if same_session => {
-                    if let Some(rec) = argument
-                        .as_deref()
-                        .and_then(|s| serde_json::from_str::<NoopTriedRecord>(s).ok())
-                        && let Some(active) = state.active.as_mut()
-                        && active.turn_id == rec.turn_id
-                    {
-                        push_vocab_tried_dedup(
-                            &mut active.tried_attempts,
-                            rec.raw_input,
-                            rec.normalized_input,
-                        );
-                    }
-                }
-                ACTION_VOCAB_REJECT if same_session => {
-                    if let Some(rec) = argument
-                        .as_deref()
-                        .and_then(|s| serde_json::from_str::<RejectRecord>(s).ok())
-                        && let Some(active) = state.active.as_mut()
-                        && active.turn_id == rec.turn_id
-                    {
-                        let _ = rec.confusable;
-                        active.had_error = true;
-                        if let Some(raw) = rec.raw_input {
-                            let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
-                            push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
-                        }
-                    }
-                }
-                ACTION_VOCAB_GRADED => {
-                    if let Some(rec) = argument
-                        .as_deref()
-                        .and_then(|s| serde_json::from_str::<GradedRecord>(s).ok())
-                    {
-                        match rec.evidence {
-                            VocabEvidenceKind::VocabStandaloneRecall => {
-                                state.profile_completed_count += 1;
-                                state.profile_unaided_count += 1;
-                            }
-                            VocabEvidenceKind::VocabStandaloneAssisted => {
-                                state.profile_completed_count += 1;
-                            }
-                            VocabEvidenceKind::VocabStandaloneError
-                            | VocabEvidenceKind::VocabStandaloneExposed
-                            | VocabEvidenceKind::VocabStandaloneAbstain => {}
-                        }
-                        if same_session
-                            && let Some(active) = state.active.as_mut()
-                            && active.turn_id == rec.turn_id
-                        {
-                            active.primary_recorded = true;
-                            if rec.evidence == VocabEvidenceKind::VocabStandaloneError
-                                || !rec.completed
-                            {
-                                active.had_error = true;
-                                if let Some(raw) = rec.raw_input {
-                                    let norm = rec.normalized_input.unwrap_or_else(|| raw.clone());
-                                    push_vocab_tried_dedup(&mut active.tried_attempts, raw, norm);
-                                }
-                            }
-                            if rec.completed {
-                                if let Some(entry) = state.turns.get_mut(&rec.turn_id) {
-                                    entry.1 = true;
-                                }
-                                state.active = None;
-                            }
-                        }
-                    }
-                }
-                PLACEMENT_ACTION_STARTED if same_session => {
-                    if let Some(active) = state.active.take()
-                        && let Some(entry) = state.turns.get_mut(&active.turn_id)
-                    {
-                        entry.1 = true;
-                    }
-                    state.last_deal_was_vocab = false;
-                }
-                _ => {}
-            },
-            _ => {}
-        }
+        acc.apply_event(ev, catalog);
     }
-    state
+    acc.to_replayed_vocab_state(session_id)
 }
 
 pub fn replay_vocab_into_dual_ingestor<S: Scheduler + ?Sized>(
@@ -786,6 +824,41 @@ pub fn handle_vocab_next_spec_with_tail_cursor(
     consolidation_reason: Option<&str>,
     next_vocab_tail_cursor: Option<TailFairnessCursor>,
 ) -> EngineOutput {
+    handle_vocab_next_spec_for_served_count(
+        spec,
+        edition,
+        session_id,
+        session_exists,
+        session_mode,
+        activity_mode,
+        state.vocab_served_in_session,
+        next_session_rev,
+        deal_mode,
+        optional_practice,
+        srs_update_eligible,
+        selection_reason,
+        consolidation_reason,
+        next_vocab_tail_cursor,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn handle_vocab_next_spec_for_served_count(
+    spec: &VocabItemSpec,
+    edition: &str,
+    session_id: &str,
+    session_exists: bool,
+    session_mode: SessionMode,
+    activity_mode: StudyActivityMode,
+    vocab_served_in_session: u64,
+    next_session_rev: u64,
+    deal_mode: Option<&str>,
+    optional_practice: bool,
+    srs_update_eligible: bool,
+    selection_reason: Option<&str>,
+    consolidation_reason: Option<&str>,
+    next_vocab_tail_cursor: Option<TailFairnessCursor>,
+) -> EngineOutput {
     let mut events = Vec::new();
     if !session_exists {
         events.push(LearnerEventPayload::SessionStarted {
@@ -793,7 +866,7 @@ pub fn handle_vocab_next_spec_with_tail_cursor(
             content_edition: edition.to_owned(),
         });
     }
-    let turn_id = format!("vturn_{}", state.vocab_served_in_session + 1);
+    let turn_id = format!("vturn_{}", vocab_served_in_session + 1);
     let rec = DealRecord {
         turn_id: turn_id.clone(),
         vocab_item_id: spec.vocab_item_id.as_str().to_owned(),

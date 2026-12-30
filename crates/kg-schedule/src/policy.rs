@@ -129,6 +129,20 @@ pub fn project_7d_debt_minutes<S: Scheduler + ?Sized>(
     now: ClockTick,
     lapse_cost_multiplier: f64,
 ) -> Result<f64, ScheduleError> {
+    project_7d_debt_minutes_iter(scheduler, items.iter().copied(), now, lapse_cost_multiplier)
+}
+
+/// Iterator variant of [`project_7d_debt_minutes`] avoiding temporary `Vec` allocation.
+pub fn project_7d_debt_minutes_iter<'a, S, I>(
+    scheduler: &S,
+    items: I,
+    now: ClockTick,
+    lapse_cost_multiplier: f64,
+) -> Result<f64, ScheduleError>
+where
+    S: Scheduler + ?Sized,
+    I: IntoIterator<Item = DueDebtItem<'a>>,
+{
     let horizon = now.add_secs(SEVEN_DAYS_SECS);
     let c_lapse = finite_non_neg(lapse_cost_multiplier);
     let mut total_min = 0.0_f64;

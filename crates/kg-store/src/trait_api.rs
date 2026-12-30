@@ -5,6 +5,16 @@ use crate::model::{
     Checkpoint, CommitInput, CommitOutcome, ProfileExport, ProfileProjection, StoredEvent,
 };
 
+/// Result of [`EventStore::read_events_incremental`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IncrementalEvents {
+    /// Cached prefix `(expected_first, expected_last)` matched; append `delta` events in seq order.
+    Append(Vec<StoredEvent>),
+    /// Cache was absent or invalidated (reset, gap, rollback, or out-of-band rewrite);
+    /// contains the full consistent prefix `1..=target_last_seq`.
+    Reset(Vec<StoredEvent>),
+}
+
 /// Storage-agnostic interface for Kotogram learner state.
 ///
 /// Implemented locally by [`crate::RedbEventStore`] and specified for web scale in
@@ -33,6 +43,53 @@ pub trait EventStore: Send + Sync {
     /// Read append-only events strictly after `after_seq` for a single profile.
     fn read_events(&self, profile_id: &str, after_seq: u64)
     -> Result<Vec<StoredEvent>, StoreError>;
+
+    /// Return whether `ProfileProjection` can be maintained incrementally from
+    /// [`Self::read_latest_events_incremental`] without re-reading persisted checkpoints.
+    fn supports_projection_cache(&self) -> bool {
+        false
+    }
+
+    /// Return the highest stored `event_seq` for `profile_id` (`0` if empty).
+    fn latest_event_seq(&self, profile_id: &str) -> Result<u64, StoreError> {
+        Ok(self.load_projection(profile_id)?.last_event_seq)
+    }
+
+    /// Verify a cached prefix `(expected_first, expected_last)` and return either the
+    /// incremental tail strictly after `expected_last` up to `target_last_seq` or a full
+    /// reset slice `1..=target_last_seq`.
+    fn read_events_incremental(
+        &self,
+        profile_id: &str,
+        _expected_first: Option<(u64, Uuid)>,
+        _expected_last: Option<(u64, Uuid)>,
+        target_last_seq: u64,
+    ) -> Result<IncrementalEvents, StoreError> {
+        if target_last_seq == 0 {
+            return Ok(IncrementalEvents::Reset(Vec::new()));
+        }
+        let mut events = self.read_events(profile_id, 0)?;
+        events.retain(|ev| ev.seq <= target_last_seq);
+        Ok(IncrementalEvents::Reset(events))
+    }
+
+    /// Atomically determine `latest_event_seq` and verify/read the incremental delta from
+    /// `(expected_first, expected_last)`.
+    fn read_latest_events_incremental(
+        &self,
+        profile_id: &str,
+        expected_first: Option<(u64, Uuid)>,
+        expected_last: Option<(u64, Uuid)>,
+    ) -> Result<(u64, IncrementalEvents), StoreError> {
+        let target_last_seq = self.latest_event_seq(profile_id)?;
+        let inc = self.read_events_incremental(
+            profile_id,
+            expected_first,
+            expected_last,
+            target_last_seq,
+        )?;
+        Ok((target_last_seq, inc))
+    }
 
     /// Load a profile projection using its latest checkpoint plus bounded delta replay.
     fn load_projection(&self, profile_id: &str) -> Result<ProfileProjection, StoreError>;

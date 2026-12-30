@@ -11,7 +11,7 @@
 //! - real-pack `CorpusGrowth` (`CorpusServiceSelector` -> miss -> ticket -> fallback -> promote -> hit),
 //! - optional `CoreRpcStdioDriver` spawning `kg rpc --engine core --pack ...` over OS pipes.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -254,6 +254,16 @@ pub struct CoreRpcSimBackend {
     last_synced_event_seq: u64,
     cached_event_count: usize,
     cached_lp_counts: BTreeMap<String, LpCounters>,
+    target_lp_index: HashMap<String, usize>,
+    cached_target_introduced: Vec<bool>,
+    cached_target_durable: Vec<bool>,
+    cached_target_progress: Vec<usize>,
+    cached_introduced_lps: Vec<LpId>,
+    cached_durable_lps: Vec<LpId>,
+    cached_bounded_review_progress: usize,
+    cached_known_lp_strings: BTreeSet<String>,
+    cached_known_epoch: u64,
+    tail_tracker_checked_epoch: u64,
 }
 
 impl CoreRpcSimBackend {
@@ -463,6 +473,13 @@ impl CoreRpcSimBackend {
         let dispatcher =
             RpcDispatcher::new(store, engine, clock.clone()).with_admin_inspector(true);
 
+        let target_lp_index: HashMap<String, usize> = target_lps
+            .iter()
+            .enumerate()
+            .map(|(idx, lp)| (lp.0.clone(), idx))
+            .collect();
+        let target_count = target_lps.len();
+
         let mut backend = Self {
             loaded,
             config,
@@ -499,6 +516,16 @@ impl CoreRpcSimBackend {
             last_synced_event_seq: 0,
             cached_event_count: 0,
             cached_lp_counts: BTreeMap::new(),
+            target_lp_index,
+            cached_target_introduced: vec![false; target_count],
+            cached_target_durable: vec![false; target_count],
+            cached_target_progress: vec![0; target_count],
+            cached_introduced_lps: Vec::new(),
+            cached_durable_lps: Vec::new(),
+            cached_bounded_review_progress: 0,
+            cached_known_lp_strings: BTreeSet::new(),
+            cached_known_epoch: 0,
+            tail_tracker_checked_epoch: u64::MAX,
         };
         backend.refresh_coverage_counts();
         Ok(backend)
@@ -771,6 +798,44 @@ impl CoreRpcSimBackend {
         resp.result
     }
 
+    fn is_lp_introduced_counter(&self, c: &LpCounters) -> bool {
+        match self.config.activity_mode {
+            StudyActivityMode::SentenceProduction => c.prod_introduced,
+            StudyActivityMode::VocabStandalone => c.vocab_introduced,
+            StudyActivityMode::MixedInterleaved => c.prod_introduced || c.vocab_introduced,
+        }
+    }
+
+    fn is_lp_durable_counter(&self, lp_id: &str, c: &LpCounters, req: u64) -> bool {
+        match self.config.activity_mode {
+            StudyActivityMode::SentenceProduction => c.prod_ok >= req,
+            StudyActivityMode::VocabStandalone => c.vocab_ok >= req,
+            StudyActivityMode::MixedInterleaved => {
+                if self.items_by_lp.contains_key(lp_id) {
+                    c.prod_ok >= req
+                } else {
+                    c.vocab_ok >= req
+                }
+            }
+        }
+    }
+
+    fn lp_bounded_progress_counter(&self, c: &LpCounters, req: u64) -> usize {
+        let count = match self.config.activity_mode {
+            StudyActivityMode::SentenceProduction => c.prod_ok,
+            StudyActivityMode::VocabStandalone => c.vocab_ok,
+            StudyActivityMode::MixedInterleaved => c.prod_ok.max(c.vocab_ok),
+        };
+        usize::try_from(count.min(req)).unwrap_or(usize::MAX)
+    }
+
+    fn has_unsynced_events(&self) -> bool {
+        self.dispatcher
+            .store()
+            .latest_event_seq(SIM_PROFILE_ID)
+            .is_ok_and(|seq| seq > self.last_synced_event_seq)
+    }
+
     fn sync_event_counts(&mut self) {
         let Ok(events) = self
             .dispatcher
@@ -779,10 +844,89 @@ impl CoreRpcSimBackend {
         else {
             return;
         };
+        if events.is_empty() {
+            return;
+        }
+        let mut touched_lps = Vec::new();
         for ev in &events {
             self.last_synced_event_seq = self.last_synced_event_seq.max(ev.seq);
             self.cached_event_count += 1;
-            apply_event_to_lp_counters(&ev.payload, &mut self.cached_lp_counts);
+            apply_event_to_lp_counters_tracked(
+                &ev.payload,
+                &mut self.cached_lp_counts,
+                Some(&mut touched_lps),
+            );
+        }
+        let req = self.config.required_unaided_correct_for_durable.max(1);
+        let mut intro_dirty = false;
+        let mut durable_dirty = false;
+        for lp in touched_lps {
+            let Some(c) = self.cached_lp_counts.get(&lp) else {
+                continue;
+            };
+            if (c.prod_introduced || c.vocab_introduced)
+                && self.cached_known_lp_strings.insert(lp.clone())
+            {
+                self.cached_known_epoch = self.cached_known_epoch.saturating_add(1);
+            }
+            let Some(&idx) = self.target_lp_index.get(&lp) else {
+                continue;
+            };
+            let new_intro = self.is_lp_introduced_counter(c);
+            let new_durable = self.is_lp_durable_counter(&lp, c, req);
+            let new_prog = self.lp_bounded_progress_counter(c, req);
+
+            let kind = self
+                .lp_kinds
+                .get(&self.target_lps[idx])
+                .copied()
+                .unwrap_or(LpKind::Grammar);
+            if new_intro != self.cached_target_introduced[idx] {
+                self.cached_target_introduced[idx] = new_intro;
+                let sc = stage_mut(&mut self.stages, kind);
+                if new_intro {
+                    sc.reached_lps += 1;
+                } else {
+                    sc.reached_lps = sc.reached_lps.saturating_sub(1);
+                }
+                intro_dirty = true;
+            }
+            if new_durable != self.cached_target_durable[idx] {
+                self.cached_target_durable[idx] = new_durable;
+                let sc = stage_mut(&mut self.stages, kind);
+                if new_durable {
+                    sc.durable_lps += 1;
+                } else {
+                    sc.durable_lps = sc.durable_lps.saturating_sub(1);
+                }
+                durable_dirty = true;
+            }
+            let old_prog = self.cached_target_progress[idx];
+            if new_prog != old_prog {
+                self.cached_target_progress[idx] = new_prog;
+                self.cached_bounded_review_progress = self
+                    .cached_bounded_review_progress
+                    .saturating_add(new_prog)
+                    .saturating_sub(old_prog);
+            }
+        }
+        if intro_dirty {
+            self.cached_introduced_lps = self
+                .target_lps
+                .iter()
+                .zip(self.cached_target_introduced.iter())
+                .filter(|&(_, &on)| on)
+                .map(|(lp, _)| lp.clone())
+                .collect();
+        }
+        if durable_dirty {
+            self.cached_durable_lps = self
+                .target_lps
+                .iter()
+                .zip(self.cached_target_durable.iter())
+                .filter(|&(_, &on)| on)
+                .map(|(lp, _)| lp.clone())
+                .collect();
         }
     }
 
@@ -810,13 +954,7 @@ impl CoreRpcSimBackend {
             .filter(|lp| {
                 counts
                     .get(&lp.0)
-                    .is_some_and(|c| match self.config.activity_mode {
-                        StudyActivityMode::SentenceProduction => c.prod_introduced,
-                        StudyActivityMode::VocabStandalone => c.vocab_introduced,
-                        StudyActivityMode::MixedInterleaved => {
-                            c.prod_introduced || c.vocab_introduced
-                        }
-                    })
+                    .is_some_and(|c| self.is_lp_introduced_counter(c))
             })
             .cloned()
             .collect()
@@ -829,17 +967,7 @@ impl CoreRpcSimBackend {
             .filter(|lp| {
                 counts
                     .get(&lp.0)
-                    .is_some_and(|c| match self.config.activity_mode {
-                        StudyActivityMode::SentenceProduction => c.prod_ok >= req,
-                        StudyActivityMode::VocabStandalone => c.vocab_ok >= req,
-                        StudyActivityMode::MixedInterleaved => {
-                            if self.items_by_lp.contains_key(&lp.0) {
-                                c.prod_ok >= req
-                            } else {
-                                c.vocab_ok >= req
-                            }
-                        }
-                    })
+                    .is_some_and(|c| self.is_lp_durable_counter(&lp.0, c, req))
             })
             .cloned()
             .collect()
@@ -847,32 +975,6 @@ impl CoreRpcSimBackend {
 
     fn refresh_coverage_counts(&mut self) {
         self.sync_event_counts();
-        let intro: BTreeSet<LpId> = self
-            .introduced_lps_from_counts(&self.cached_lp_counts)
-            .into_iter()
-            .collect();
-        let durable: BTreeSet<LpId> = self
-            .durable_lps_from_counts(&self.cached_lp_counts)
-            .into_iter()
-            .collect();
-
-        self.stages.grammar.reached_lps = 0;
-        self.stages.vocab.reached_lps = 0;
-        self.stages.tail.reached_lps = 0;
-        self.stages.grammar.durable_lps = 0;
-        self.stages.vocab.durable_lps = 0;
-        self.stages.tail.durable_lps = 0;
-
-        for lp in &self.target_lps {
-            let kind = self.lp_kinds.get(lp).copied().unwrap_or(LpKind::Grammar);
-            let sc = stage_mut(&mut self.stages, kind);
-            if intro.contains(lp) {
-                sc.reached_lps += 1;
-            }
-            if durable.contains(lp) {
-                sc.durable_lps += 1;
-            }
-        }
     }
 
     fn known_lp_strings(&self, counts: &BTreeMap<String, LpCounters>) -> BTreeSet<String> {
@@ -921,31 +1023,36 @@ impl CoreRpcSimBackend {
         let step = self.tail_tracker.step_counter;
 
         self.sync_event_counts();
-        let known = self.known_lp_strings(&self.cached_lp_counts);
-
-        for tlp in &self.tail_lps {
-            if self.tail_tracker.unlocked_at_step.contains_key(tlp) {
-                continue;
-            }
-            if self.config.mode == SimMode::CorpusGrowth
-                && self.held_back_lps.contains(tlp)
-                && !self.promoted_lps.contains(tlp)
-            {
-                continue;
-            }
-            let unlocked = match self.config.activity_mode {
-                StudyActivityMode::VocabStandalone => self.vocab_by_lp.contains_key(&tlp.0),
-                StudyActivityMode::SentenceProduction | StudyActivityMode::MixedInterleaved => {
-                    self.items_by_lp.get(&tlp.0).is_some_and(|indices| {
-                        indices.iter().any(|&idx| {
-                            item_is_structurally_eligible(&self.loaded.pack.items[idx], &known)
-                        })
-                    }) || (self.config.activity_mode == StudyActivityMode::MixedInterleaved
-                        && self.vocab_by_lp.contains_key(&tlp.0))
+        if self.tail_tracker_checked_epoch != self.cached_known_epoch {
+            self.tail_tracker_checked_epoch = self.cached_known_epoch;
+            for tlp in &self.tail_lps {
+                if self.tail_tracker.unlocked_at_step.contains_key(tlp) {
+                    continue;
                 }
-            };
-            if unlocked {
-                self.tail_tracker.unlocked_at_step.insert(tlp.clone(), step);
+                if self.config.mode == SimMode::CorpusGrowth
+                    && self.held_back_lps.contains(tlp)
+                    && !self.promoted_lps.contains(tlp)
+                {
+                    continue;
+                }
+                let unlocked = match self.config.activity_mode {
+                    StudyActivityMode::VocabStandalone => self.vocab_by_lp.contains_key(&tlp.0),
+                    StudyActivityMode::SentenceProduction
+                    | StudyActivityMode::MixedInterleaved => {
+                        self.items_by_lp.get(&tlp.0).is_some_and(|indices| {
+                            indices.iter().any(|&idx| {
+                                item_is_structurally_eligible(
+                                    &self.loaded.pack.items[idx],
+                                    &self.cached_known_lp_strings,
+                                )
+                            })
+                        }) || (self.config.activity_mode == StudyActivityMode::MixedInterleaved
+                            && self.vocab_by_lp.contains_key(&tlp.0))
+                    }
+                };
+                if unlocked {
+                    self.tail_tracker.unlocked_at_step.insert(tlp.clone(), step);
+                }
             }
         }
 
@@ -1186,7 +1293,7 @@ impl SimBackend for CoreRpcSimBackend {
 
         if self.config.complete_when_all_durable && self.scheduled_promotions.is_empty() {
             self.sync_event_counts();
-            if self.durable_lps_from_counts(&self.cached_lp_counts).len() == self.target_lps.len() {
+            if self.cached_durable_lps.len() == self.target_lps.len() {
                 let res = SessionNextResult::SessionComplete {
                     reason: "all_core_rpc_target_lps_durable".to_string(),
                 };
@@ -1975,9 +2082,18 @@ impl SimBackend for CoreRpcSimBackend {
 
 impl PrivilegedOracle for CoreRpcSimBackend {
     fn oracle_snapshot(&self) -> OracleSnapshot {
-        let counts = self.lp_evidence_counts();
-        let introduced_lps = self.introduced_lps_from_counts(&counts);
-        let durable_lps = self.durable_lps_from_counts(&counts);
+        let (introduced_lps, durable_lps) = if !self.has_unsynced_events() {
+            (
+                self.cached_introduced_lps.clone(),
+                self.cached_durable_lps.clone(),
+            )
+        } else {
+            let counts = self.lp_evidence_counts();
+            (
+                self.introduced_lps_from_counts(&counts),
+                self.durable_lps_from_counts(&counts),
+            )
+        };
 
         let active_optimal_inputs = self
             .active
@@ -2167,19 +2283,17 @@ impl PrivilegedOracle for CoreRpcSimBackend {
     }
 
     fn bounded_review_progress(&self) -> usize {
+        if !self.has_unsynced_events() {
+            return self.cached_bounded_review_progress;
+        }
         let counts = self.lp_evidence_counts();
         let req = self.config.required_unaided_correct_for_durable.max(1);
         self.target_lps
             .iter()
             .map(|lp| {
-                counts.get(&lp.0).map_or(0, |c| {
-                    let count = match self.config.activity_mode {
-                        StudyActivityMode::SentenceProduction => c.prod_ok,
-                        StudyActivityMode::VocabStandalone => c.vocab_ok,
-                        StudyActivityMode::MixedInterleaved => c.prod_ok.max(c.vocab_ok),
-                    };
-                    usize::try_from(count.min(req)).unwrap_or(usize::MAX)
-                })
+                counts
+                    .get(&lp.0)
+                    .map_or(0, |c| self.lp_bounded_progress_counter(c, req))
             })
             .fold(0usize, usize::saturating_add)
     }
@@ -2746,10 +2860,21 @@ fn apply_event_to_lp_counters(
     payload: &LearnerEventPayload,
     out: &mut BTreeMap<String, LpCounters>,
 ) {
+    apply_event_to_lp_counters_tracked(payload, out, None);
+}
+
+fn apply_event_to_lp_counters_tracked(
+    payload: &LearnerEventPayload,
+    out: &mut BTreeMap<String, LpCounters>,
+    mut touched: Option<&mut Vec<String>>,
+) {
     match payload {
         LearnerEventPayload::PromptAssigned { target_lp_ids, .. } => {
             for lp in target_lp_ids {
                 out.entry(lp.clone()).or_default().prod_introduced = true;
+                if let Some(ref mut t) = touched {
+                    t.push(lp.clone());
+                }
             }
         }
         LearnerEventPayload::AttemptSubmitted { evidence, .. }
@@ -2778,6 +2903,9 @@ fn apply_event_to_lp_counters(
                     }
                     StoreEvidenceKind::ExposedOnly | StoreEvidenceKind::Unobserved => {}
                 }
+                if let Some(ref mut t) = touched {
+                    t.push(rec.lp_id.clone());
+                }
             }
         }
         LearnerEventPayload::PreviewCommand {
@@ -2789,6 +2917,9 @@ fn apply_event_to_lp_counters(
             {
                 if let Some(lp) = val.get("lp_id").and_then(Value::as_str) {
                     out.entry(lp.to_owned()).or_default().vocab_introduced = true;
+                    if let Some(ref mut t) = touched {
+                        t.push(lp.to_owned());
+                    }
                 }
             }
         }
@@ -2800,28 +2931,31 @@ fn apply_event_to_lp_counters(
                 .and_then(|s| serde_json::from_str::<Value>(s).ok())
             {
                 if let Some(lp) = val.get("lp_id").and_then(Value::as_str) {
-                    let e = out.entry(lp.to_owned()).or_default();
-                    e.vocab_introduced = true;
-                    match val.get("evidence").and_then(Value::as_str) {
-                        Some("vocab_standalone_recall") => {
-                            e.vocab_ok += 1;
-                            e.ok += 1;
-                            e.reviews += 1;
-                        }
-                        Some("vocab_standalone_error") => {
-                            e.vocab_err += 1;
-                            e.err += 1;
-                            e.reviews += 1;
-                        }
-                        Some("vocab_standalone_assisted") => {
-                            e.assisted += 1;
-                            e.reviews += 1;
-                        }
-                        Some("vocab_standalone_abstain") => {
-                            e.abstain += 1;
-                        }
-                        _ => {}
+                let e = out.entry(lp.to_owned()).or_default();
+                e.vocab_introduced = true;
+                match val.get("evidence").and_then(Value::as_str) {
+                    Some("vocab_standalone_recall") => {
+                        e.vocab_ok += 1;
+                        e.ok += 1;
+                        e.reviews += 1;
                     }
+                    Some("vocab_standalone_error") => {
+                        e.vocab_err += 1;
+                        e.err += 1;
+                        e.reviews += 1;
+                    }
+                    Some("vocab_standalone_assisted") => {
+                        e.assisted += 1;
+                        e.reviews += 1;
+                    }
+                    Some("vocab_standalone_abstain") => {
+                        e.abstain += 1;
+                    }
+                    _ => {}
+                }
+                if let Some(ref mut t) = touched {
+                    t.push(lp.to_owned());
+                }
                 }
             }
         }

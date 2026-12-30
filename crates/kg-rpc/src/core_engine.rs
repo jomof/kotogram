@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -68,11 +68,11 @@ use crate::protocol::{
     SessionMode,
 };
 use crate::vocab_rpc::{
-    ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, ReplayedVocabState, build_pre_close_vocab_prompt_json,
-    canonical_vocab_reading, current_vocab_credit_bps, decode_vocab_deal, decode_vocab_graded,
-    handle_set_activity_mode, handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint,
-    handle_vocab_input, handle_vocab_next_empty, handle_vocab_next_spec_with_tail_cursor,
-    replay_vocab_into_dual_ingestor_with_meta, replay_vocab_state_with_catalog,
+    ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, VocabReplayAccumulator, VocabSessionState,
+    build_pre_close_vocab_prompt_json, canonical_vocab_reading, current_vocab_credit_bps,
+    decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode, handle_vocab_feedback,
+    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next_empty,
+    handle_vocab_next_spec_for_served_count, replay_vocab_into_dual_ingestor_with_meta,
     vocab_answer_glosses, vocab_answer_ruby,
 };
 
@@ -656,7 +656,7 @@ impl ActiveTurn {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct ReplayedSession {
     turn_count: u64,
     turns: BTreeMap<String, (String, bool)>,
@@ -793,6 +793,20 @@ struct CachedReplaySnapshot {
     placement_sentence_turns_by_session: BTreeMap<String, ActiveTurn>,
     tail_cursor: TailFairnessCursor,
     vocab_tail_cursor: TailFairnessCursor,
+    vocab_replay: VocabReplayAccumulator,
+    replayed_sessions: BTreeMap<String, ReplayedSession>,
+    novelty_exposures: BTreeMap<String, (u32, u64)>,
+    novelty_turn_seq: u64,
+    level_inputs: Vec<LevelLpInput>,
+    known_mask: Vec<bool>,
+    pack_eligibility_stale: bool,
+    eligible_pack_prompt_count: usize,
+    eligible_pack_by_anchor_no_prereq: Vec<bool>,
+    eligible_pack_by_anchor_with_prereq: Vec<bool>,
+    cached_level: Option<LevelBreakdown>,
+    cached_level_stale: bool,
+    first_intro_ms_by_edition_lp: Vec<i64>,
+    new_introduced_by_day: BTreeMap<i64, u32>,
 }
 
 impl Default for CachedReplaySnapshot {
@@ -828,6 +842,20 @@ impl Default for CachedReplaySnapshot {
             placement_sentence_turns_by_session: BTreeMap::new(),
             tail_cursor: TailFairnessCursor::new(),
             vocab_tail_cursor: TailFairnessCursor::new(),
+            vocab_replay: VocabReplayAccumulator::default(),
+            replayed_sessions: BTreeMap::new(),
+            novelty_exposures: BTreeMap::new(),
+            novelty_turn_seq: 0,
+            level_inputs: Vec::new(),
+            known_mask: Vec::new(),
+            pack_eligibility_stale: false,
+            eligible_pack_prompt_count: 0,
+            eligible_pack_by_anchor_no_prereq: Vec::new(),
+            eligible_pack_by_anchor_with_prereq: Vec::new(),
+            cached_level: None,
+            cached_level_stale: true,
+            first_intro_ms_by_edition_lp: Vec::new(),
+            new_introduced_by_day: BTreeMap::new(),
         }
     }
 }
@@ -931,7 +959,7 @@ struct PromptIndexSelection {
 }
 
 enum VocabDealChoice<'a> {
-    Sentence,
+    Sentence(Option<PackPromptSelection>),
     Vocab {
         spec: &'a VocabItemSpec,
         deal_mode: Option<&'static str>,
@@ -942,6 +970,189 @@ enum VocabDealChoice<'a> {
         next_vocab_tail_cursor: Option<TailFairnessCursor>,
     },
     NoApprovedVocab,
+}
+
+#[derive(Debug, Clone)]
+struct PackPromptIndexMeta {
+    anchor_lp_idx: usize,
+    support_lp_idxs: Vec<usize>,
+    prereq_lp_idxs: Vec<usize>,
+    prereq_any_of_idxs: Vec<Vec<usize>>,
+}
+
+#[derive(Debug, Clone)]
+struct DerivedEngineIndices {
+    edition_lp_ids_vec: Vec<String>,
+    edition_lp_index: HashMap<String, usize>,
+    known_lp_index: HashMap<String, usize>,
+    known_lp_count: usize,
+    prompt_idx_by_id: HashMap<String, usize>,
+    pack_prompts_by_idx: Vec<Option<PackPromptIndexMeta>>,
+    vocab_symmetric_confusables: BTreeMap<String, BTreeSet<String>>,
+    in_scope_lps: HashSet<String>,
+    initial_eligible_pack_prompt_count: usize,
+    initial_eligible_by_anchor_no_prereq: Vec<bool>,
+    initial_eligible_by_anchor_with_prereq: Vec<bool>,
+}
+
+fn is_pack_prompt_meta_eligible(
+    meta: &PackPromptIndexMeta,
+    known_mask: &[bool],
+    check_prereqs: bool,
+) -> bool {
+    if !meta.support_lp_idxs.iter().all(|&i| known_mask[i]) {
+        return false;
+    }
+    if check_prereqs {
+        if !meta.prereq_lp_idxs.iter().all(|&i| known_mask[i]) {
+            return false;
+        }
+        if !meta.prereq_any_of_idxs.is_empty()
+            && !meta
+                .prereq_any_of_idxs
+                .iter()
+                .any(|branch| branch.iter().all(|&i| known_mask[i]))
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn recompute_pack_eligibility_into(
+    pack_prompts_by_idx: &[Option<PackPromptIndexMeta>],
+    known_mask: &[bool],
+    no_prereq: &mut [bool],
+    with_prereq: &mut [bool],
+) -> usize {
+    no_prereq.fill(false);
+    with_prereq.fill(false);
+    let mut eligible_count = 0usize;
+    for meta in pack_prompts_by_idx.iter().flatten() {
+        let base_ok = is_pack_prompt_meta_eligible(meta, known_mask, false);
+        if !base_ok {
+            continue;
+        }
+        let anchor_idx = meta.anchor_lp_idx;
+        no_prereq[anchor_idx] = true;
+        let prereq_ok = is_pack_prompt_meta_eligible(meta, known_mask, true);
+        if prereq_ok {
+            with_prereq[anchor_idx] = true;
+        }
+        let anchor_known = known_mask[anchor_idx];
+        if anchor_known || prereq_ok {
+            eligible_count += 1;
+        }
+    }
+    eligible_count
+}
+
+fn build_derived_engine_indices(
+    catalog: &PromptCatalog,
+    vocab_catalog: &VocabCatalog,
+    catalog_anchors: &BTreeSet<String>,
+    pack_meta: &BTreeMap<String, PackItemMeta>,
+    edition_lp_ids: &BTreeSet<String>,
+) -> DerivedEngineIndices {
+    let edition_lp_ids_vec: Vec<String> = edition_lp_ids.iter().cloned().collect();
+    let mut edition_lp_index = HashMap::with_capacity(edition_lp_ids_vec.len());
+    for (idx, lp) in edition_lp_ids_vec.iter().enumerate() {
+        edition_lp_index.insert(lp.clone(), idx);
+    }
+
+    let mut known_lp_index = edition_lp_index.clone();
+    let mut intern_lp = |lp: &str| -> usize {
+        if let Some(&idx) = known_lp_index.get(lp) {
+            idx
+        } else {
+            let idx = known_lp_index.len();
+            known_lp_index.insert(lp.to_owned(), idx);
+            idx
+        }
+    };
+
+    let mut prompt_idx_by_id = HashMap::with_capacity(catalog.prompts.len());
+    let mut pack_prompts_by_idx = Vec::with_capacity(catalog.prompts.len());
+    for (idx, spec) in catalog.prompts.iter().enumerate() {
+        prompt_idx_by_id.insert(spec.prompt_id.as_str().to_owned(), idx);
+        if let Some(meta) = pack_meta.get(spec.prompt_id.as_str()) {
+            let anchor_lp_idx = intern_lp(&meta.target_lp);
+            let support_lp_idxs = meta
+                .support_lps
+                .iter()
+                .map(|lp| intern_lp(lp))
+                .collect();
+            let prereq_lp_idxs = meta
+                .prereq_lps
+                .iter()
+                .map(|lp| intern_lp(lp))
+                .collect();
+            let prereq_any_of_idxs = meta
+                .prereq_any_of
+                .iter()
+                .map(|branch| branch.iter().map(|lp| intern_lp(lp)).collect())
+                .collect();
+            pack_prompts_by_idx.push(Some(PackPromptIndexMeta {
+                anchor_lp_idx,
+                support_lp_idxs,
+                prereq_lp_idxs,
+                prereq_any_of_idxs,
+            }));
+        } else {
+            pack_prompts_by_idx.push(None);
+        }
+    }
+    let known_lp_count = known_lp_index.len();
+
+    let eligible_vocab = vocab_catalog.eligible_items();
+    let mut vocab_symmetric_confusables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut in_scope_lps: HashSet<String> =
+        HashSet::with_capacity(catalog_anchors.len() + eligible_vocab.len());
+    for anchor in catalog_anchors {
+        in_scope_lps.insert(anchor.clone());
+    }
+    for spec in &eligible_vocab {
+        let a = spec.lp_id.as_str();
+        in_scope_lps.insert(a.to_owned());
+        for conf in &spec.confusables {
+            let b = conf.sibling_lp_id.as_str();
+            if a == b {
+                continue;
+            }
+            vocab_symmetric_confusables
+                .entry(a.to_owned())
+                .or_default()
+                .insert(b.to_owned());
+            vocab_symmetric_confusables
+                .entry(b.to_owned())
+                .or_default()
+                .insert(a.to_owned());
+        }
+    }
+
+    let empty_known = vec![false; known_lp_count];
+    let mut initial_eligible_by_anchor_no_prereq = vec![false; known_lp_count];
+    let mut initial_eligible_by_anchor_with_prereq = vec![false; known_lp_count];
+    let initial_eligible_pack_prompt_count = recompute_pack_eligibility_into(
+        &pack_prompts_by_idx,
+        &empty_known,
+        &mut initial_eligible_by_anchor_no_prereq,
+        &mut initial_eligible_by_anchor_with_prereq,
+    );
+
+    DerivedEngineIndices {
+        edition_lp_ids_vec,
+        edition_lp_index,
+        known_lp_index,
+        known_lp_count,
+        prompt_idx_by_id,
+        pack_prompts_by_idx,
+        vocab_symmetric_confusables,
+        in_scope_lps,
+        initial_eligible_pack_prompt_count,
+        initial_eligible_by_anchor_no_prereq,
+        initial_eligible_by_anchor_with_prereq,
+    }
 }
 
 fn build_edition_lp_ids(catalog: &PromptCatalog, vocab_catalog: &VocabCatalog) -> BTreeSet<String> {
@@ -971,6 +1182,7 @@ pub struct CoreSessionEngine {
     catalog_anchors: BTreeSet<String>,
     anchor_order: Vec<(String, usize)>,
     edition_lp_ids: BTreeSet<String>,
+    derived_indices: DerivedEngineIndices,
     pack_meta: BTreeMap<String, PackItemMeta>,
     tail_lps: BTreeSet<String>,
     lp_labels: BTreeMap<String, String>,
@@ -1034,6 +1246,14 @@ impl CoreSessionEngine {
         let indices = build_catalog_indices(&catalog, seed);
         let vocab_catalog = VocabCatalog::empty();
         let edition_lp_ids = build_edition_lp_ids(&catalog, &vocab_catalog);
+        let pack_meta = BTreeMap::new();
+        let derived_indices = build_derived_engine_indices(
+            &catalog,
+            &vocab_catalog,
+            &indices.catalog_anchors,
+            &pack_meta,
+            &edition_lp_ids,
+        );
         let placement_curriculum = PlacementCurriculum::build(&catalog, &vocab_catalog, &[]);
 
         Ok(Self {
@@ -1051,7 +1271,8 @@ impl CoreSessionEngine {
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
             edition_lp_ids,
-            pack_meta: BTreeMap::new(),
+            derived_indices,
+            pack_meta,
             tail_lps: BTreeSet::new(),
             lp_labels: BTreeMap::new(),
             pack_labels: None,
@@ -1209,6 +1430,13 @@ impl CoreSessionEngine {
             items: pack.vocab_items,
         };
         let edition_lp_ids = build_edition_lp_ids(&catalog, &vocab_catalog);
+        let derived_indices = build_derived_engine_indices(
+            &catalog,
+            &vocab_catalog,
+            &indices.catalog_anchors,
+            &pack_meta,
+            &edition_lp_ids,
+        );
         let placement_curriculum =
             PlacementCurriculum::build(&catalog, &vocab_catalog, &placement_inputs);
         let core = CoreEngine::with_lattices(catalog, core_lattices)
@@ -1231,6 +1459,7 @@ impl CoreSessionEngine {
             catalog_anchors: indices.catalog_anchors,
             anchor_order: indices.anchor_order,
             edition_lp_ids,
+            derived_indices,
             pack_meta,
             tail_lps,
             lp_labels,
@@ -1273,6 +1502,14 @@ impl CoreSessionEngine {
                 PlacementCurriculum::build(self.core.catalog(), &self.vocab_catalog, &[]);
         }
         self.edition_lp_ids = build_edition_lp_ids(self.core.catalog(), &self.vocab_catalog);
+        self.derived_indices = build_derived_engine_indices(
+            self.core.catalog(),
+            &self.vocab_catalog,
+            &self.catalog_anchors,
+            &self.pack_meta,
+            &self.edition_lp_ids,
+        );
+        self.replay_cache = ReplayPrefixCache::default();
         self
     }
 
@@ -1290,11 +1527,11 @@ impl CoreSessionEngine {
         self.is_pack_backed() && !self.vocab_catalog.eligible_items().is_empty()
     }
 
-    fn effective_activity_mode(&self, vocab_state: &ReplayedVocabState) -> StudyActivityMode {
-        if !vocab_state.activity_mode_explicit && self.auto_interleave_enabled() {
+    fn effective_activity_mode_for_session(&self, sess: &VocabSessionState) -> StudyActivityMode {
+        if !sess.activity_mode_explicit && self.auto_interleave_enabled() {
             StudyActivityMode::MixedInterleaved
         } else {
-            vocab_state.activity_mode
+            sess.activity_mode
         }
     }
 
@@ -1432,158 +1669,251 @@ impl CoreSessionEngine {
     }
 
     fn prompt_spec(&self, prompt_id: &str) -> Option<&PromptSpec> {
-        let pid = PromptId::new(prompt_id).ok()?;
-        self.catalog().find(&pid)
+        self.derived_indices
+            .prompt_idx_by_id
+            .get(prompt_id)
+            .map(|&idx| &self.catalog().prompts[idx])
     }
 
-    fn replay_session(&self, events: &[StoredEvent], session_id: &str) -> ReplayedSession {
-        let mut state = ReplayedSession::default();
-        let recent = events_since_last_reset(events);
-        let mut active_meta: Option<(String, String, usize)> = None;
-
-        for (idx, ev) in recent.iter().enumerate() {
-            if ev.session_id != session_id {
-                continue;
+    fn apply_event_to_replayed_session(&self, state: &mut ReplayedSession, ev: &StoredEvent) {
+        match &ev.payload {
+            LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                state.turn_count += 1;
+                state.prompts_served_in_session += 1;
+                let turn_id = format_turn_id(state.turn_count);
+                state
+                    .turns
+                    .insert(turn_id.clone(), (prompt_id.clone(), false));
+                state
+                    .last_served_turn_by_prompt
+                    .insert(prompt_id.clone(), state.turn_count);
+                state.active = self.new_active_turn(turn_id, prompt_id);
             }
-            match &ev.payload {
-                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
-                    state.turn_count += 1;
-                    state.prompts_served_in_session += 1;
-                    let turn_id = format_turn_id(state.turn_count);
-                    state
-                        .turns
-                        .insert(turn_id.clone(), (prompt_id.clone(), false));
-                    state
-                        .last_served_turn_by_prompt
-                        .insert(prompt_id.clone(), state.turn_count);
-                    active_meta = self
-                        .lattices
-                        .contains_key(prompt_id.as_str())
-                        .then(|| (turn_id, prompt_id.clone(), idx));
+            LearnerEventPayload::AttemptApplied { display_mask, .. } => {
+                if let Some(ref mut turn) = state.active
+                    && let Some(entry) = CoreJournalEntry::decode(display_mask)
+                {
+                    apply_journal_entry(turn, &entry);
                 }
-                LearnerEventPayload::AttemptSubmitted { completed, .. } => {
-                    if *completed
-                        && let Some((turn_id, _, _)) = active_meta.take()
-                        && let Some(entry) = state.turns.get_mut(&turn_id)
-                    {
-                        entry.1 = true;
+            }
+            LearnerEventPayload::AttemptSubmitted {
+                completed,
+                display_mask,
+                ..
+            } => {
+                if let Some(ref mut turn) = state.active
+                    && let Some(entry) = CoreJournalEntry::decode(display_mask)
+                {
+                    if !*completed {
+                        record_journal_tried_attempt(turn, &entry);
                     }
+                    apply_journal_entry(turn, &entry);
                 }
-                LearnerEventPayload::PromptGivenUp { .. } => {
-                    if let Some((turn_id, _, _)) = active_meta.take()
-                        && let Some(entry) = state.turns.get_mut(&turn_id)
-                    {
-                        entry.1 = true;
-                    }
+                if *completed
+                    && let Some(turn) = state.active.take()
+                    && let Some(entry) = state.turns.get_mut(&turn.turn_id)
+                {
+                    entry.1 = true;
                 }
-                LearnerEventPayload::FeedbackSubmitted {
-                    kind, ticket_id, ..
-                } => {
-                    if kind == FeedbackKind::UnseenAltChallenge.as_str()
-                        && let Some((ref turn_id, _, _)) = active_meta
-                        && ticket_matches_turn(ticket_id, turn_id)
-                    {
-                        let (turn_id, _, _) = active_meta.take().expect("checked Some above");
-                        if let Some(entry) = state.turns.get_mut(&turn_id) {
-                            entry.1 = true;
+            }
+            LearnerEventPayload::HintIssued { hint_level, .. } => {
+                if let Some(ref mut turn) = state.active {
+                    if self.pack_meta.contains_key(&turn.prompt_id) {
+                        if *hint_level > 0 {
+                            let _ = turn.apply_pack_hint();
+                        }
+                    } else {
+                        while turn.hints_used < *hint_level {
+                            if !turn.apply_next_hint() {
+                                turn.hints_used = *hint_level;
+                                break;
+                            }
                         }
                     }
                 }
-                LearnerEventPayload::PreviewCommand { action, .. } => {
-                    if (action == ACTION_VOCAB_DEAL || action == PLACEMENT_ACTION_STARTED)
-                        && let Some((turn_id, _, _)) = active_meta.take()
-                        && let Some(entry) = state.turns.get_mut(&turn_id)
+            }
+            LearnerEventPayload::PromptGivenUp { .. } => {
+                if let Some(turn) = state.active.take()
+                    && let Some(entry) = state.turns.get_mut(&turn.turn_id)
+                {
+                    entry.1 = true;
+                }
+            }
+            LearnerEventPayload::FeedbackSubmitted {
+                kind, ticket_id, ..
+            } => {
+                if kind == FeedbackKind::UnseenAltChallenge.as_str()
+                    && let Some(ref turn) = state.active
+                    && ticket_matches_turn(ticket_id, &turn.turn_id)
+                {
+                    let turn = state.active.take().expect("checked Some above");
+                    if let Some(entry) = state.turns.get_mut(&turn.turn_id) {
+                        entry.1 = true;
+                    }
+                }
+            }
+            LearnerEventPayload::PreviewCommand {
+                action, argument, ..
+            } => match action.as_str() {
+                ACTION_VOCAB_DEAL | PLACEMENT_ACTION_STARTED => {
+                    if let Some(turn) = state.active.take()
+                        && let Some(entry) = state.turns.get_mut(&turn.turn_id)
                     {
                         entry.1 = true;
                     }
                 }
-                LearnerEventPayload::AttemptApplied { .. }
-                | LearnerEventPayload::HintIssued { .. }
-                | LearnerEventPayload::SessionStarted { .. }
-                | LearnerEventPayload::ProfileReset { .. } => {}
+                CORE_DEAL_ACTION => {
+                    if let Some(ref mut turn) = state.active
+                        && let Some(mode) = argument.as_deref().and_then(DealMode::parse)
+                    {
+                        turn.origin_mode = mode;
+                        turn.in_teach_card = mode == DealMode::Teach;
+                    }
+                }
+                CORE_SELECTION_META_ACTION => {
+                    if let Some(ref mut turn) = state.active
+                        && let Some(meta) =
+                            argument.as_deref().and_then(SelectionMetaRecord::decode)
+                    {
+                        turn.srs_update_eligible = meta.srs_update_eligible;
+                        turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
+                        turn.teach_example_id = meta.teach_example_id;
+                    }
+                }
+                _ => {}
+            },
+            LearnerEventPayload::SessionStarted { .. }
+            | LearnerEventPayload::ProfileReset { .. } => {}
+        }
+    }
+
+    fn new_empty_snapshot(&self) -> CachedReplaySnapshot {
+        let level_inputs =
+            vec![LevelLpInput::default(); self.derived_indices.edition_lp_ids_vec.len()];
+        let cached_level = compute_level_breakdown(
+            level_inputs.iter(),
+            self.derived_indices.edition_lp_ids_vec.len() as u32,
+            self.edition.is_ratified(),
+            1,
+        );
+        let first_intro_ms_by_edition_lp =
+            vec![i64::MAX; self.derived_indices.edition_lp_ids_vec.len()];
+        CachedReplaySnapshot {
+            level_inputs,
+            known_mask: vec![false; self.derived_indices.known_lp_count],
+            pack_eligibility_stale: false,
+            eligible_pack_prompt_count: self.derived_indices.initial_eligible_pack_prompt_count,
+            eligible_pack_by_anchor_no_prereq: self
+                .derived_indices
+                .initial_eligible_by_anchor_no_prereq
+                .clone(),
+            eligible_pack_by_anchor_with_prereq: self
+                .derived_indices
+                .initial_eligible_by_anchor_with_prereq
+                .clone(),
+            cached_level: Some(cached_level),
+            cached_level_stale: false,
+            first_intro_ms_by_edition_lp,
+            new_introduced_by_day: BTreeMap::new(),
+            ..CachedReplaySnapshot::default()
+        }
+    }
+
+    fn record_in_scope_intro_ts(&self, snap: &mut CachedReplaySnapshot, lp_id: &str, ts_ms: i64) {
+        let Some(&idx) = self.derived_indices.edition_lp_index.get(lp_id) else {
+            return;
+        };
+        if idx >= snap.first_intro_ms_by_edition_lp.len() {
+            return;
+        }
+        let prev = snap.first_intro_ms_by_edition_lp[idx];
+        if ts_ms >= prev {
+            return;
+        }
+        if prev != i64::MAX {
+            let old_day = prev.div_euclid(MS_PER_DAY);
+            if let Some(count) = snap.new_introduced_by_day.get_mut(&old_day) {
+                *count = count.saturating_sub(1);
             }
         }
+        snap.first_intro_ms_by_edition_lp[idx] = ts_ms;
+        let new_day = ts_ms.div_euclid(MS_PER_DAY);
+        *snap.new_introduced_by_day.entry(new_day).or_insert(0) += 1;
+    }
 
-        if let Some((turn_id, prompt_id, start_idx)) = active_meta {
-            let mut active = self.new_active_turn(turn_id, &prompt_id);
-            if let Some(ref mut turn) = active {
-                for ev in &recent[start_idx + 1..] {
-                    if ev.session_id != session_id {
-                        continue;
-                    }
-                    match &ev.payload {
-                        LearnerEventPayload::AttemptApplied { display_mask, .. } => {
-                            if let Some(entry) = CoreJournalEntry::decode(display_mask) {
-                                apply_journal_entry(turn, &entry);
-                            }
-                        }
-                        LearnerEventPayload::AttemptSubmitted {
-                            completed,
-                            display_mask,
-                            ..
-                        } => {
-                            if let Some(entry) = CoreJournalEntry::decode(display_mask) {
-                                if !*completed {
-                                    record_journal_tried_attempt(turn, &entry);
-                                }
-                                apply_journal_entry(turn, &entry);
-                            }
-                        }
-                        LearnerEventPayload::HintIssued { hint_level, .. } => {
-                            if self.pack_meta.contains_key(&turn.prompt_id) {
-                                if *hint_level > 0 {
-                                    let _ = turn.apply_pack_hint();
-                                }
-                            } else {
-                                while turn.hints_used < *hint_level {
-                                    if !turn.apply_next_hint() {
-                                        turn.hints_used = *hint_level;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        LearnerEventPayload::PreviewCommand {
-                            action, argument, ..
-                        } => match action.as_str() {
-                            CORE_DEAL_ACTION => {
-                                if let Some(mode) = argument.as_deref().and_then(DealMode::parse) {
-                                    turn.origin_mode = mode;
-                                    turn.in_teach_card = mode == DealMode::Teach;
-                                }
-                            }
-                            CORE_SELECTION_META_ACTION => {
-                                if let Some(meta) =
-                                    argument.as_deref().and_then(SelectionMetaRecord::decode)
-                                {
-                                    turn.srs_update_eligible = meta.srs_update_eligible;
-                                    turn.reteach =
-                                        meta.reteach && turn.origin_mode == DealMode::Teach;
-                                    turn.teach_example_id = meta.teach_example_id;
-                                }
-                            }
-                            _ => {}
-                        },
-                        LearnerEventPayload::PromptAssigned { .. }
-                        | LearnerEventPayload::PromptGivenUp { .. }
-                        | LearnerEventPayload::FeedbackSubmitted { .. }
-                        | LearnerEventPayload::SessionStarted { .. }
-                        | LearnerEventPayload::ProfileReset { .. } => {}
-                    }
-                }
-            }
-            state.active = active;
+    fn mark_known_lp(&self, snap: &mut CachedReplaySnapshot, lp_id: &str) {
+        if let Some(&idx) = self.derived_indices.known_lp_index.get(lp_id)
+            && idx < snap.known_mask.len()
+            && !snap.known_mask[idx]
+        {
+            snap.known_mask[idx] = true;
+            snap.pack_eligibility_stale = true;
         }
+    }
 
-        state
+    fn recompute_pack_eligibility(&self, snap: &mut CachedReplaySnapshot) {
+        let count = self.derived_indices.known_lp_count;
+        if snap.known_mask.len() != count {
+            snap.pack_eligibility_stale = false;
+            return;
+        }
+        if snap.eligible_pack_by_anchor_no_prereq.len() != count {
+            snap.eligible_pack_by_anchor_no_prereq.resize(count, false);
+        }
+        if snap.eligible_pack_by_anchor_with_prereq.len() != count {
+            snap.eligible_pack_by_anchor_with_prereq.resize(count, false);
+        }
+        snap.eligible_pack_prompt_count = recompute_pack_eligibility_into(
+            &self.derived_indices.pack_prompts_by_idx,
+            &snap.known_mask,
+            &mut snap.eligible_pack_by_anchor_no_prereq,
+            &mut snap.eligible_pack_by_anchor_with_prereq,
+        );
+        snap.pack_eligibility_stale = false;
+    }
+
+    fn sync_level_input_for_lp(&self, snap: &mut CachedReplaySnapshot, lp_id: &str) {
+        let Some(&idx) = self.derived_indices.edition_lp_index.get(lp_id) else {
+            return;
+        };
+        if idx >= snap.level_inputs.len() {
+            return;
+        }
+        let mastery = snap.mastery_by_lp.get(lp_id);
+        let record = snap.replayed_dual.dual.production_record(lp_id);
+        let introduced = snap.pedagogy.introduced_lps.contains(lp_id);
+        let placed_active = snap
+            .placement
+            .placed_items
+            .get(lp_id)
+            .is_some_and(|p| !p.demoted);
+        snap.level_inputs[idx] = LevelLpInput::from_states(mastery, record, introduced, placed_active);
+        snap.cached_level_stale = true;
     }
 
     fn apply_events_to_snapshot(&self, snap: &mut CachedReplaySnapshot, events: &[StoredEvent]) {
         for ev in events {
+            snap.vocab_replay.apply_event(ev, Some(&self.vocab_catalog));
+            {
+                let sess = snap
+                    .replayed_sessions
+                    .entry(ev.session_id.clone())
+                    .or_default();
+                self.apply_event_to_replayed_session(sess, ev);
+            }
             let sid = ev.session_id.as_str();
             let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
                 LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                    snap.novelty_turn_seq = snap.novelty_turn_seq.saturating_add(1);
+                    let turn_seq = snap.novelty_turn_seq;
+                    snap.novelty_exposures
+                        .entry(prompt_id.clone())
+                        .and_modify(|(count, last)| {
+                            *count = count.saturating_add(1);
+                            *last = turn_seq;
+                        })
+                        .or_insert((1, turn_seq));
                     let turn_start_level = self
                         .compute_level_breakdown_for_snapshot(snap)
                         .progress
@@ -1879,6 +2209,12 @@ impl CoreSessionEngine {
                             &mut snap.replayed_dual.vocab_first_seen_ms,
                             &mut snap.replayed_dual.delayed_recalls_by_lp,
                         );
+                        if let Some(rec) = argument.as_deref().and_then(decode_vocab_graded)
+                            && let Some(&ts) =
+                                snap.replayed_dual.vocab_first_seen_ms.get(&rec.lp_id)
+                        {
+                            self.record_in_scope_intro_ts(snap, &rec.lp_id, ts);
+                        }
                     }
                     PLACEMENT_ACTION_STARTED => {
                         if let Some(started) = argument
@@ -1996,6 +2332,7 @@ impl CoreSessionEngine {
                                             snap.pedagogy
                                                 .introduced_lps
                                                 .insert(entry.lp_id.clone());
+                                            self.mark_known_lp(snap, &entry.lp_id);
                                         }
                                         ok
                                     } else {
@@ -2004,6 +2341,7 @@ impl CoreSessionEngine {
                                             .seed_placement_vocab(&entry.lp_id, lp_rec)
                                     };
                                     if seeded {
+                                        let lp_id_ref = entry.lp_id.clone();
                                         snap.placement.placed_items.insert(
                                             entry.lp_id,
                                             PlacedItemMeta {
@@ -2017,6 +2355,7 @@ impl CoreSessionEngine {
                                                 demoted: false,
                                             },
                                         );
+                                        self.sync_level_input_for_lp(snap, &lp_id_ref);
                                     }
                                 }
                             }
@@ -2150,7 +2489,9 @@ impl CoreSessionEngine {
                             deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
                         }
                     }
-                    self.refresh_high_water_level(snap);
+                    if !evidence.is_empty() {
+                        self.refresh_high_water_level(snap);
+                    }
                 }
                 LearnerEventPayload::AttemptSubmitted {
                     prompt_id,
@@ -2206,6 +2547,7 @@ impl CoreSessionEngine {
                         }
                         record_turn_evidence(turn, evidence);
                     }
+                    let mut ped_introduced_changed = false;
                     if *completed {
                         snap.turn_start_level_by_session.remove(sid);
                         let ped_turn = snap.pedagogy_active_by_session.remove(sid);
@@ -2223,6 +2565,14 @@ impl CoreSessionEngine {
                                 snap.pedagogy_served_seq,
                                 helped_retry,
                             );
+                            self.mark_known_lp(snap, &turn.target_lp);
+                            self.sync_level_input_for_lp(snap, &turn.target_lp);
+                            self.record_in_scope_intro_ts(
+                                snap,
+                                &turn.target_lp,
+                                ev.server_timestamp_ms,
+                            );
+                            ped_introduced_changed = true;
                         }
                         let (score_delta, one_shot_complete, hints_used, origin_mode, turn_err) =
                             match completed_turn {
@@ -2298,7 +2648,9 @@ impl CoreSessionEngine {
                             deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
                         }
                     }
-                    self.refresh_high_water_level(snap);
+                    if !evidence.is_empty() || ped_introduced_changed {
+                        self.refresh_high_water_level(snap);
+                    }
                 }
                 LearnerEventPayload::HintIssued { hint_level, .. } => {
                     let h = snap
@@ -2343,6 +2695,7 @@ impl CoreSessionEngine {
                     snap.turn_start_level_by_session.remove(sid);
                     snap.placement.note_organic_turn_interrupted(sid, true);
                     let mut was_moved_on = false;
+                    let mut ped_introduced_changed = false;
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
                         was_moved_on = turn.moved_on;
                         if turn.srs_update_eligible {
@@ -2357,6 +2710,14 @@ impl CoreSessionEngine {
                                 snap.pedagogy
                                     .record_given_up(&turn, tick, ev.server_timestamp_ms);
                             }
+                            self.mark_known_lp(snap, &turn.target_lp);
+                            self.sync_level_input_for_lp(snap, &turn.target_lp);
+                            self.record_in_scope_intro_ts(
+                                snap,
+                                &turn.target_lp,
+                                ev.server_timestamp_ms,
+                            );
+                            ped_introduced_changed = !turn.in_teach_card;
                         }
                     }
                     if let Some(turn) = snap.score_turns_by_session.remove(sid) {
@@ -2368,7 +2729,9 @@ impl CoreSessionEngine {
                             entry.score_delta = 0;
                         });
                     }
-                    self.refresh_high_water_level(snap);
+                    if !evidence.is_empty() || ped_introduced_changed {
+                        self.refresh_high_water_level(snap);
+                    }
                 }
                 LearnerEventPayload::FeedbackSubmitted {
                     prompt_id,
@@ -2413,11 +2776,19 @@ impl CoreSessionEngine {
                             }
                         }
                     }
-                    self.refresh_high_water_level(snap);
+                    if !evidence.is_empty() {
+                        self.refresh_high_water_level(snap);
+                    }
                 }
                 LearnerEventPayload::SessionStarted { .. }
                 | LearnerEventPayload::ProfileReset { .. } => {}
             }
+        }
+        if snap.pack_eligibility_stale {
+            self.recompute_pack_eligibility(snap);
+        }
+        if snap.cached_level_stale {
+            self.refresh_high_water_level(snap);
         }
     }
 
@@ -2429,9 +2800,29 @@ impl CoreSessionEngine {
     }
 
     fn compute_level_breakdown_for_snapshot(&self, snap: &CachedReplaySnapshot) -> LevelBreakdown {
+        if !snap.cached_level_stale
+            && let Some(ref cached) = snap.cached_level
+            && snap.level_inputs.len() == self.derived_indices.edition_lp_ids_vec.len()
+            && cached.progress.high_water_level == snap.high_water_level
+        {
+            return *cached;
+        }
+        self.compute_level_breakdown_uncached(snap)
+    }
+
+    fn compute_level_breakdown_uncached(&self, snap: &CachedReplaySnapshot) -> LevelBreakdown {
+        if snap.level_inputs.len() == self.derived_indices.edition_lp_ids_vec.len() {
+            return compute_level_breakdown(
+                snap.level_inputs.iter(),
+                self.derived_indices.edition_lp_ids_vec.len() as u32,
+                self.edition.is_ratified(),
+                snap.high_water_level,
+            );
+        }
         let dual = &snap.replayed_dual.dual;
         let inputs: Vec<LevelLpInput> = self
-            .edition_lp_ids
+            .derived_indices
+            .edition_lp_ids_vec
             .iter()
             .map(|lp_id| {
                 let mastery = snap.mastery_by_lp.get(lp_id);
@@ -2447,44 +2838,333 @@ impl CoreSessionEngine {
             .collect();
         compute_level_breakdown(
             &inputs,
-            self.edition_lp_ids.len() as u32,
+            self.derived_indices.edition_lp_ids_vec.len() as u32,
             self.edition.is_ratified(),
             snap.high_water_level,
         )
     }
 
     fn refresh_high_water_level(&self, snap: &mut CachedReplaySnapshot) {
-        let breakdown = self.compute_level_breakdown_for_snapshot(snap);
+        let mut breakdown = self.compute_level_breakdown_uncached(snap);
         snap.high_water_level = snap
             .high_water_level
             .max(breakdown.progress.high_water_level)
             .clamp(1, 100);
+        breakdown.progress.high_water_level = snap.high_water_level;
+        snap.cached_level = Some(breakdown);
+        snap.cached_level_stale = false;
     }
 
-    fn snapshot_after_events(
+    fn level_after_events(
         &self,
         snap: &CachedReplaySnapshot,
         session_id: &str,
         out_events: &[LearnerEventPayload],
         server_timestamp_ms: i64,
-    ) -> CachedReplaySnapshot {
-        let mut next = snap.clone();
-        let synthetic: Vec<StoredEvent> = out_events
-            .iter()
-            .enumerate()
-            .map(|(idx, payload)| StoredEvent {
-                seq: snap.last_seq.saturating_add((idx as u64) + 1),
-                profile_id: snap.profile_id.clone(),
-                session_id: session_id.to_owned(),
-                session_rev: 0,
-                request_id: Uuid::nil(),
-                server_timestamp_ms,
-                content_edition: self.content_edition().to_owned(),
-                payload: payload.clone(),
+    ) -> LevelProgress {
+        if out_events.is_empty() {
+            return self.compute_level_breakdown_for_snapshot(snap).progress;
+        }
+        let needs_full_fallback = out_events.iter().any(|p| {
+            matches!(p, LearnerEventPayload::PromptAssigned { .. })
+                || matches!(
+                    p,
+                    LearnerEventPayload::PreviewCommand { action, .. }
+                        if action == PLACEMENT_ACTION_COMPLETED
+                )
+        });
+        if needs_full_fallback {
+            let mut next = snap.clone();
+            let synthetic: Vec<StoredEvent> = out_events
+                .iter()
+                .enumerate()
+                .map(|(idx, payload)| StoredEvent {
+                    seq: snap.last_seq.saturating_add((idx as u64) + 1),
+                    profile_id: snap.profile_id.clone(),
+                    session_id: session_id.to_owned(),
+                    session_rev: 0,
+                    request_id: Uuid::nil(),
+                    server_timestamp_ms,
+                    content_edition: self.content_edition().to_owned(),
+                    payload: payload.clone(),
+                })
+                .collect();
+            self.apply_events_to_snapshot(&mut next, &synthetic);
+            return self.compute_level_breakdown_for_snapshot(&next).progress;
+        }
+
+        let affects_level = out_events.iter().any(|p| match p {
+            LearnerEventPayload::AttemptApplied { evidence, .. }
+            | LearnerEventPayload::FeedbackSubmitted { evidence, .. } => !evidence.is_empty(),
+            LearnerEventPayload::AttemptSubmitted {
+                completed,
+                evidence,
+                ..
+            } => *completed || !evidence.is_empty(),
+            LearnerEventPayload::PromptGivenUp { .. } => true,
+            _ => false,
+        });
+        if !affects_level {
+            return self.compute_level_breakdown_for_snapshot(snap).progress;
+        }
+
+        struct LocalLpOverlay {
+            mastery: Option<MasteryState>,
+            record: Option<kg_schedule::LpRecord>,
+            last_prod_tick: Option<ScheduleClockTick>,
+            introduced: bool,
+            placed_demoted: bool,
+        }
+
+        let mut overlay: BTreeMap<&str, LocalLpOverlay> = BTreeMap::new();
+        let mut local_seen: BTreeSet<(String, &str)> = BTreeSet::new();
+        let mut ped_turn = snap.pedagogy_active_by_session.get(session_id).cloned();
+        let srs_eligible = snap
+            .active_deal_by_session
+            .get(session_id)
+            .is_none_or(|d| d.srs_update_eligible);
+        let tick = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let mastery_cfg = MasteryConfig::default();
+
+        fn ensure_overlay<'m, 's>(
+            overlay: &'m mut BTreeMap<&'s str, LocalLpOverlay>,
+            snap: &CachedReplaySnapshot,
+            lp_id: &'s str,
+        ) -> &'m mut LocalLpOverlay {
+            overlay.entry(lp_id).or_insert_with(|| LocalLpOverlay {
+                mastery: snap.mastery_by_lp.get(lp_id).cloned(),
+                record: snap.replayed_dual.dual.production_record(lp_id).cloned(),
+                last_prod_tick: snap.replayed_dual.last_prod_tick_by_lp.get(lp_id).copied(),
+                introduced: snap.pedagogy.introduced_lps.contains(lp_id),
+                placed_demoted: snap
+                    .placement
+                    .placed_items
+                    .get(lp_id)
+                    .is_some_and(|p| p.demoted),
             })
-            .collect();
-        self.apply_events_to_snapshot(&mut next, &synthetic);
-        next
+        }
+
+        for (idx, payload) in out_events.iter().enumerate() {
+            let synth_seq = snap.last_seq.saturating_add((idx as u64) + 1);
+            let (prompt_id, evidence): (&str, &[LpEvidenceRecord]) = match payload {
+                LearnerEventPayload::AttemptApplied {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::AttemptSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::PromptGivenUp {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::FeedbackSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => (prompt_id.as_str(), evidence.as_slice()),
+                _ => continue,
+            };
+
+            if !evidence.is_empty() {
+                let opp = snap
+                    .dual_session_opportunity
+                    .get(session_id)
+                    .cloned()
+                    .unwrap_or_else(|| format!("{session_id}:seq_{synth_seq}"));
+                let is_intro_context = self.is_intro_prompt(prompt_id);
+                for rec in evidence {
+                    let lp_id = rec.lp_id.as_str();
+                    if snap
+                        .replayed_dual
+                        .dual
+                        .production()
+                        .seen_kind(&opp, lp_id)
+                        .is_some()
+                        || !local_seen.insert((opp.clone(), lp_id))
+                    {
+                        continue;
+                    }
+                    let sched_kind = store_to_schedule_evidence(rec.kind);
+                    let Some(rating) = sched_kind.to_rating() else {
+                        continue;
+                    };
+                    let st = ensure_overlay(&mut overlay, snap, lp_id);
+                    let (previous_state, elapsed_days) = match st.record.as_ref() {
+                        Some(r) => (Some(&r.state), tick.elapsed_days_since(r.last_review_at)),
+                        None => (None, 0.0),
+                    };
+                    if let Ok(outcome) =
+                        self.scheduler
+                            .schedule(previous_state, rating, elapsed_days, tick)
+                    {
+                        let prev_organic_tick = st.last_prod_tick;
+                        let (rc, uc, ec) = match st.record.as_ref() {
+                            Some(prev) => (
+                                prev.review_count + 1,
+                                prev.unaided_correct_count + u64::from(rating == Rating::Good),
+                                prev.unaided_error_count + u64::from(rating == Rating::Again),
+                            ),
+                            None => (
+                                1,
+                                u64::from(rating == Rating::Good),
+                                u64::from(rating == Rating::Again),
+                            ),
+                        };
+                        st.record = Some(kg_schedule::LpRecord {
+                            state: outcome.state,
+                            last_review_at: tick,
+                            raw_due_at: outcome.raw_due_at,
+                            next_eligible_at: outcome.next_eligible_at,
+                            last_interval_days: outcome.interval_days,
+                            last_s90_days: outcome.s90_days,
+                            review_count: rc,
+                            unaided_correct_count: uc,
+                            unaided_error_count: ec,
+                        });
+                        if prev_organic_tick.is_none_or(|prev| tick > prev) {
+                            st.last_prod_tick = Some(tick);
+                        }
+                        let delta_t_secs =
+                            prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                        let instantaneous_r = self
+                            .scheduler
+                            .current_retrievability(&outcome.state, 0.0)
+                            .unwrap_or(1.0);
+                        let obs = MasteryObservation {
+                            opportunity_id: opp.clone(),
+                            context_id: prompt_id.to_owned(),
+                            is_intro_context,
+                            kind: sched_kind,
+                            tick,
+                            delta_t_secs,
+                        };
+                        let snapshot = StabilitySnapshot::Fsrs {
+                            s90_days: outcome.s90_days,
+                            instantaneous_r,
+                        };
+                        let _ = st
+                            .mastery
+                            .get_or_insert_with(MasteryState::default)
+                            .record(&mastery_cfg, &obs, snapshot);
+                        if srs_eligible
+                            && rating == Rating::Again
+                            && let Some(pmeta) = snap.placement.placed_items.get(lp_id)
+                            && pmeta.tier.is_implicit_credit()
+                            && !pmeta.verified
+                            && !st.placed_demoted
+                        {
+                            st.placed_demoted = true;
+                        }
+                    }
+                }
+            }
+
+            match payload {
+                LearnerEventPayload::AttemptSubmitted {
+                    completed,
+                    display_mask,
+                    ..
+                } => {
+                    let decoded = CoreJournalEntry::decode(display_mask);
+                    if let Some(turn) = ped_turn.as_mut() {
+                        if matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::BeginPractice
+                                    | CoreJournalEntry::Input { .. }
+                                    | CoreJournalEntry::OffTarget { .. }
+                            )
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
+                            turn.moved_on = true;
+                        }
+                    }
+                    if *completed
+                        && let Some(turn) = ped_turn.take()
+                        && turn.srs_update_eligible
+                    {
+                        let lp = self
+                            .derived_indices
+                            .edition_lp_index
+                            .get_key_value(&turn.target_lp)
+                            .map(|(k, _)| k.as_str());
+                        if let Some(lp_str) = lp {
+                            ensure_overlay(&mut overlay, snap, lp_str).introduced = true;
+                        }
+                    }
+                }
+                LearnerEventPayload::PromptGivenUp { .. } => {
+                    if let Some(turn) = ped_turn.take()
+                        && turn.srs_update_eligible
+                        && !turn.in_teach_card
+                    {
+                        let lp = self
+                            .derived_indices
+                            .edition_lp_index
+                            .get_key_value(&turn.target_lp)
+                            .map(|(k, _)| k.as_str());
+                        if let Some(lp_str) = lp {
+                            ensure_overlay(&mut overlay, snap, lp_str).introduced = true;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        if overlay.is_empty() {
+            return self.compute_level_breakdown_for_snapshot(snap).progress;
+        }
+
+        let mut inputs = if snap.level_inputs.len() == self.derived_indices.edition_lp_ids_vec.len()
+        {
+            snap.level_inputs.clone()
+        } else {
+            let dual = &snap.replayed_dual.dual;
+            self.derived_indices
+                .edition_lp_ids_vec
+                .iter()
+                .map(|lp_id| {
+                    let mastery = snap.mastery_by_lp.get(lp_id);
+                    let record = dual.production_record(lp_id);
+                    let introduced = snap.pedagogy.introduced_lps.contains(lp_id);
+                    let placed_active = snap
+                        .placement
+                        .placed_items
+                        .get(lp_id)
+                        .is_some_and(|p| !p.demoted);
+                    LevelLpInput::from_states(mastery, record, introduced, placed_active)
+                })
+                .collect()
+        };
+
+        for (lp_id, st) in overlay {
+            if let Some(&idx) = self.derived_indices.edition_lp_index.get(lp_id) {
+                let placed_active = snap.placement.placed_items.contains_key(lp_id)
+                    && !st.placed_demoted;
+                inputs[idx] = LevelLpInput::from_states(
+                    st.mastery.as_ref(),
+                    st.record.as_ref(),
+                    st.introduced,
+                    placed_active,
+                );
+            }
+        }
+
+        compute_level_breakdown(
+            inputs.iter(),
+            self.derived_indices.edition_lp_ids_vec.len() as u32,
+            self.edition.is_ratified(),
+            snap.high_water_level,
+        )
+        .progress
     }
 
     fn attach_level_fields(view: &mut Value, progress: &LevelProgress) {
@@ -2546,6 +3226,7 @@ impl CoreSessionEngine {
         let is_intro_context = self.is_intro_prompt(prompt_id);
         let mastery_cfg = MasteryConfig::default();
         let mut trigger_rechecks: Vec<(PlacementDomain, u8)> = Vec::new();
+        let mut updated_lps: Vec<&str> = Vec::new();
         {
             let out = &mut snap.replayed_dual;
             for rec in evidence {
@@ -2614,8 +3295,14 @@ impl CoreSessionEngine {
                         pmeta.verified = true;
                         trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
                     }
+                    updated_lps.push(rec.lp_id.as_str());
                 }
             }
+        }
+        for lp_id in updated_lps {
+            self.mark_known_lp(snap, lp_id);
+            self.sync_level_input_for_lp(snap, lp_id);
+            self.record_in_scope_intro_ts(snap, lp_id, ev.server_timestamp_ms);
         }
         for (domain, band_rank) in trigger_rechecks {
             let candidates: Vec<NeighborRecheckCandidate> = snap
@@ -2657,70 +3344,66 @@ impl CoreSessionEngine {
         update_cache: bool,
     ) -> Arc<CachedReplaySnapshot> {
         let Some(first) = events.first() else {
-            return Arc::new(CachedReplaySnapshot::default());
+            return Arc::new(self.new_empty_snapshot());
         };
         let Some(last) = events.last() else {
-            return Arc::new(CachedReplaySnapshot::default());
+            return Arc::new(self.new_empty_snapshot());
         };
 
-        let cached = self
-            .replay_cache
-            .0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
+        let mut guard = self.replay_cache.0.lock().unwrap_or_else(|e| e.into_inner());
 
-        if let Some(ref snap) = cached {
-            let n = snap.prefix_len;
+        if let Some(snap_arc) = guard.as_mut() {
+            let n = snap_arc.prefix_len;
             let prefix_matches = n > 0
                 && events.len() >= n
-                && first.profile_id == snap.profile_id
-                && first.seq == snap.first_seq
-                && first.request_id == snap.first_request_id
-                && events[n - 1].seq == snap.last_seq
-                && events[n - 1].request_id == snap.last_request_id
+                && first.profile_id == snap_arc.profile_id
+                && first.seq == snap_arc.first_seq
+                && first.request_id == snap_arc.first_request_id
+                && events[n - 1].seq == snap_arc.last_seq
+                && events[n - 1].request_id == snap_arc.last_request_id
+                && snap_arc.level_inputs.len() == self.derived_indices.edition_lp_ids_vec.len()
+                && snap_arc.known_mask.len() == self.derived_indices.known_lp_count
+                && snap_arc.eligible_pack_by_anchor_no_prereq.len()
+                    == self.derived_indices.known_lp_count
+                && snap_arc.first_intro_ms_by_edition_lp.len()
+                    == self.derived_indices.edition_lp_ids_vec.len()
                 && !events[n..]
                     .iter()
                     .any(|ev| matches!(ev.payload, LearnerEventPayload::ProfileReset { .. }));
             if prefix_matches {
                 if events.len() == n {
-                    return Arc::clone(snap);
+                    return Arc::clone(snap_arc);
                 }
-                let mut next_snap = (**snap).clone();
+                if update_cache {
+                    let next_snap = Arc::make_mut(snap_arc);
+                    self.apply_events_to_snapshot(next_snap, &events[n..]);
+                    next_snap.prefix_len = events.len();
+                    next_snap.last_seq = last.seq;
+                    next_snap.last_request_id = last.request_id;
+                    return Arc::clone(snap_arc);
+                }
+                let mut next_snap = (**snap_arc).clone();
+                drop(guard);
                 self.apply_events_to_snapshot(&mut next_snap, &events[n..]);
                 next_snap.prefix_len = events.len();
                 next_snap.last_seq = last.seq;
                 next_snap.last_request_id = last.request_id;
-                let arc = Arc::new(next_snap);
-                if update_cache {
-                    *self
-                        .replay_cache
-                        .0
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
-                }
-                return arc;
+                return Arc::new(next_snap);
             }
         }
 
-        let mut fresh = CachedReplaySnapshot {
-            profile_id: first.profile_id.clone(),
-            prefix_len: events.len(),
-            first_seq: first.seq,
-            first_request_id: first.request_id,
-            last_seq: last.seq,
-            last_request_id: last.request_id,
-            ..CachedReplaySnapshot::default()
-        };
+        let mut fresh = self.new_empty_snapshot();
+        fresh.profile_id = first.profile_id.clone();
+        fresh.prefix_len = events.len();
+        fresh.first_seq = first.seq;
+        fresh.first_request_id = first.request_id;
+        fresh.last_seq = last.seq;
+        fresh.last_request_id = last.request_id;
         let recent = events_since_last_reset(events);
         self.apply_events_to_snapshot(&mut fresh, recent);
         let arc = Arc::new(fresh);
         if update_cache {
-            *self
-                .replay_cache
-                .0
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = Some(Arc::clone(&arc));
+            *guard = Some(Arc::clone(&arc));
         }
         arc
     }
@@ -2852,29 +3535,49 @@ impl CoreSessionEngine {
         boost_override: Option<(u32, Option<u32>)>,
         server_timestamp_ms: i64,
     ) -> (u32, kg_schedule::DebtDamping, u32) {
+        self.compute_pacing_state_with_budget(
+            snap,
+            mode,
+            early_consolidation,
+            boost_override,
+            server_timestamp_ms,
+            None,
+        )
+    }
+
+    fn compute_pacing_state_with_budget(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<(u32, Option<u32>)>,
+        server_timestamp_ms: i64,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
+    ) -> (u32, kg_schedule::DebtDamping, u32) {
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
-        let (daily_new_boost_today, daily_new_boost_floor_today) = match boost_override {
-            Some((b, f)) => (b, f),
-            None => (
-                snap.daily_new_boost_for_day(today),
-                snap.daily_new_boost_floor_for_day(today),
-            ),
+        let (debt_budget, new_introduced_today) = match precomputed_budget {
+            Some((b, n)) if boost_override.is_none() => (*b, *n),
+            _ => {
+                let (daily_new_boost_today, daily_new_boost_floor_today) = match boost_override {
+                    Some((b, f)) => (b, f),
+                    None => (
+                        snap.daily_new_boost_for_day(today),
+                        snap.daily_new_boost_floor_for_day(today),
+                    ),
+                };
+                let b = self.combined_debt_budget(
+                    &snap.replayed_dual.dual,
+                    now,
+                    mode,
+                    daily_new_boost_today,
+                    daily_new_boost_floor_today,
+                );
+                let n = self.combined_new_introduced_today(snap, today);
+                (b, n)
+            }
         };
-        let debt_budget = self.combined_debt_budget(
-            &snap.replayed_dual.dual,
-            now,
-            mode,
-            daily_new_boost_today,
-            daily_new_boost_floor_today,
-        );
         let damping = self.selector_config.debt.evaluate(&debt_budget);
-        let new_introduced_today = self.combined_new_introduced_today(
-            &snap.replayed_dual,
-            &snap.pedagogy,
-            &self.catalog_anchors,
-            today,
-        );
         let daily_new_cap = if early_consolidation {
             self.selector_config
                 .effective_daily_new_cap_at_consolidation(&damping, new_introduced_today)
@@ -2914,13 +3617,33 @@ impl CoreSessionEngine {
         boost_override: Option<(u32, Option<u32>)>,
         server_timestamp_ms: i64,
     ) -> Value {
-        self.build_pacing_json_for_session(
+        self.build_pacing_json_with_budget(
+            snap,
+            mode,
+            early_consolidation,
+            boost_override,
+            server_timestamp_ms,
+            None,
+        )
+    }
+
+    fn build_pacing_json_with_budget(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<(u32, Option<u32>)>,
+        server_timestamp_ms: i64,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
+    ) -> Value {
+        self.build_pacing_json_for_session_with_budget(
             snap,
             None,
             mode,
             early_consolidation,
             boost_override,
             server_timestamp_ms,
+            precomputed_budget,
         )
     }
 
@@ -2933,16 +3656,39 @@ impl CoreSessionEngine {
         boost_override: Option<(u32, Option<u32>)>,
         server_timestamp_ms: i64,
     ) -> Value {
+        self.build_pacing_json_for_session_with_budget(
+            snap,
+            session_id,
+            mode,
+            early_consolidation,
+            boost_override,
+            server_timestamp_ms,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_pacing_json_for_session_with_budget(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: Option<&str>,
+        mode: SessionMode,
+        early_consolidation: bool,
+        boost_override: Option<(u32, Option<u32>)>,
+        server_timestamp_ms: i64,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
+    ) -> Value {
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let daily_new_boost_today = boost_override
             .map(|(b, _)| b)
             .unwrap_or_else(|| snap.daily_new_boost_for_day(today));
-        let (new_introduced_today, _, daily_new_cap) = self.compute_pacing_state(
+        let (new_introduced_today, _, daily_new_cap) = self.compute_pacing_state_with_budget(
             snap,
             mode,
             early_consolidation,
             boost_override,
             server_timestamp_ms,
+            precomputed_budget,
         );
         let daily_new_cap_reached = new_introduced_today >= daily_new_cap;
         let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
@@ -2975,21 +3721,15 @@ impl CoreSessionEngine {
         })
     }
 
-    fn combined_new_introduced_today(
-        &self,
-        replayed: &ReplayedDualState,
-        pedagogy: &ProfilePedagogy,
-        catalog_anchors: &BTreeSet<String>,
-        today: i64,
-    ) -> u32 {
-        let vocab_lps: BTreeSet<&str> = self
-            .vocab_catalog
-            .eligible_items()
-            .into_iter()
-            .map(|spec| spec.lp_id.as_str())
-            .collect();
-        let in_scope = |lp_id: &str| catalog_anchors.contains(lp_id) || vocab_lps.contains(lp_id);
-        let mut earliest_ms: BTreeMap<&str, i64> = BTreeMap::new();
+    fn combined_new_introduced_today(&self, snap: &CachedReplaySnapshot, today: i64) -> u32 {
+        if snap.first_intro_ms_by_edition_lp.len() == self.derived_indices.edition_lp_ids_vec.len()
+        {
+            return snap.new_introduced_by_day.get(&today).copied().unwrap_or(0);
+        }
+        let replayed = &snap.replayed_dual;
+        let pedagogy = &snap.pedagogy;
+        let in_scope = &self.derived_indices.in_scope_lps;
+        let mut earliest_ms: HashMap<&str, i64> = HashMap::new();
         for (lp_id, &ts) in replayed
             .prod_first_seen_ms
             .iter()
@@ -2997,7 +3737,7 @@ impl CoreSessionEngine {
             .chain(pedagogy.first_introduced_ms_by_lp.iter())
         {
             let key = lp_id.as_str();
-            if in_scope(key) {
+            if in_scope.contains(key) {
                 earliest_ms
                     .entry(key)
                     .and_modify(|prev| *prev = (*prev).min(ts))
@@ -3064,6 +3804,71 @@ impl CoreSessionEngine {
             .map(|(_, cand_id, _, _, _)| cand_id.to_owned())
     }
 
+    fn with_known_mask<R>(&self, snap: &CachedReplaySnapshot, f: impl FnOnce(&[bool]) -> R) -> R {
+        if snap.known_mask.len() == self.derived_indices.known_lp_count {
+            f(&snap.known_mask)
+        } else {
+            let mut mask = vec![false; self.derived_indices.known_lp_count];
+            for lp in &snap.pedagogy.introduced_lps {
+                if let Some(&idx) = self.derived_indices.known_lp_index.get(lp.as_str()) {
+                    mask[idx] = true;
+                }
+            }
+            for lp in snap.replayed_dual.dual.production().records().keys() {
+                if let Some(&idx) = self.derived_indices.known_lp_index.get(lp.as_str()) {
+                    mask[idx] = true;
+                }
+            }
+            f(&mask)
+        }
+    }
+
+    fn is_known_lp_in_mask(&self, lp_id: &str, known_mask: &[bool]) -> bool {
+        self.derived_indices
+            .known_lp_index
+            .get(lp_id)
+            .is_some_and(|&idx| known_mask[idx])
+    }
+
+    fn is_pack_prompt_idx_eligible(
+        &self,
+        idx: usize,
+        known_mask: &[bool],
+        check_prereqs: bool,
+    ) -> bool {
+        let Some(Some(meta)) = self.derived_indices.pack_prompts_by_idx.get(idx) else {
+            return false;
+        };
+        is_pack_prompt_meta_eligible(meta, known_mask, check_prereqs)
+    }
+
+    fn has_eligible_pack_sentence_for_lp(
+        &self,
+        snap: &CachedReplaySnapshot,
+        lp_id: &str,
+        known_mask: &[bool],
+        check_prereqs: bool,
+    ) -> bool {
+        if !snap.pack_eligibility_stale
+            && snap.eligible_pack_by_anchor_no_prereq.len() == self.derived_indices.known_lp_count
+        {
+            let Some(&idx) = self.derived_indices.known_lp_index.get(lp_id) else {
+                return false;
+            };
+            return if check_prereqs {
+                snap.eligible_pack_by_anchor_with_prereq[idx]
+            } else {
+                snap.eligible_pack_by_anchor_no_prereq[idx]
+            };
+        }
+        let Some(indices) = self.prompts_by_anchor_lp.get(lp_id) else {
+            return false;
+        };
+        indices
+            .iter()
+            .any(|&idx| self.is_pack_prompt_idx_eligible(idx, known_mask, check_prereqs))
+    }
+
     fn is_pack_prompt_eligible(
         &self,
         prompt_id: &str,
@@ -3100,27 +3905,24 @@ impl CoreSessionEngine {
         true
     }
 
-    fn has_eligible_pack_sentence_for_lp(
-        &self,
-        lp_id: &str,
-        known_lps: &BTreeSet<String>,
-        check_prereqs: bool,
-    ) -> bool {
-        let Some(indices) = self.prompts_by_anchor_lp.get(lp_id) else {
-            return false;
-        };
-        let prompts = &self.catalog().prompts;
-        indices.iter().any(|&idx| {
-            self.is_pack_prompt_eligible(prompts[idx].prompt_id.as_str(), known_lps, check_prereqs)
-        })
-    }
-
     fn has_any_eligible_pack_sentence(&self, snap: &CachedReplaySnapshot) -> bool {
-        let known_lps =
-            Self::compute_known_lps(&snap.pedagogy, snap.replayed_dual.dual.production());
-        self.catalog().prompts.iter().any(|p| {
-            let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
-            self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+        if !snap.pack_eligibility_stale
+            && snap.known_mask.len() == self.derived_indices.known_lp_count
+        {
+            return snap.eligible_pack_prompt_count > 0;
+        }
+        self.with_known_mask(snap, |known_mask| {
+            self.derived_indices
+                .pack_prompts_by_idx
+                .iter()
+                .enumerate()
+                .any(|(idx, meta_opt)| {
+                    let Some(meta) = meta_opt else {
+                        return false;
+                    };
+                    let check_prereqs = !known_mask[meta.anchor_lp_idx];
+                    self.is_pack_prompt_idx_eligible(idx, known_mask, check_prereqs)
+                })
         })
     }
 
@@ -3130,12 +3932,32 @@ impl CoreSessionEngine {
         mode: SessionMode,
         server_timestamp_ms: i64,
     ) -> Result<Option<PackPromptSelection>, EngineError> {
-        if let Some(choice) =
-            self.select_next_pack_prompt_inner(snap, mode, server_timestamp_ms, true)?
-        {
+        self.select_next_pack_prompt_with_budget(snap, mode, server_timestamp_ms, None)
+    }
+
+    fn select_next_pack_prompt_with_budget(
+        &self,
+        snap: &CachedReplaySnapshot,
+        mode: SessionMode,
+        server_timestamp_ms: i64,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
+    ) -> Result<Option<PackPromptSelection>, EngineError> {
+        if let Some(choice) = self.select_next_pack_prompt_inner(
+            snap,
+            mode,
+            server_timestamp_ms,
+            true,
+            precomputed_budget,
+        )? {
             return Ok(Some(choice));
         }
-        self.select_next_pack_prompt_inner(snap, mode, server_timestamp_ms, false)
+        self.select_next_pack_prompt_inner(
+            snap,
+            mode,
+            server_timestamp_ms,
+            false,
+            precomputed_budget,
+        )
     }
 
     fn select_next_pack_prompt_inner(
@@ -3144,6 +3966,7 @@ impl CoreSessionEngine {
         mode: SessionMode,
         server_timestamp_ms: i64,
         respect_question_wait: bool,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
     ) -> Result<Option<PackPromptSelection>, EngineError> {
         let catalog = self.catalog();
         let len = catalog.len();
@@ -3154,209 +3977,255 @@ impl CoreSessionEngine {
             respect_question_wait && pedagogy.is_question_waiting(lp_id, snap.pedagogy_served_seq)
         };
         let ingestor = dual.production();
-        let known_lps = Self::compute_known_lps(pedagogy, ingestor);
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let shift = (self.seed.value() % (len as u64)) as usize;
 
-        let eligible_prompt_count = catalog
-            .prompts
-            .iter()
-            .filter(|p| {
-                let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
-                self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
-            })
-            .count();
-
-        let mut active_lps = Vec::new();
-        for (lp_id, rec) in ingestor.records() {
-            if is_waiting(lp_id)
-                || !self.catalog_anchors.contains(lp_id.as_str())
-                || !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, false)
+        self.with_known_mask(snap, |known_mask| {
+            let eligible_prompt_count = if !snap.pack_eligibility_stale
+                && snap.known_mask.len() == self.derived_indices.known_lp_count
             {
-                continue;
-            }
-            let next_eligible_at = pedagogy
-                .cooldown_ready_tick(lp_id)
-                .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
-            let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
-            active_lps.push(ActiveLp {
-                lp_id: lp_id.clone(),
-                state: rec.state,
-                last_review_at: rec.last_review_at,
-                raw_due_at: rec.raw_due_at,
-                next_eligible_at,
-                utility,
-            });
-        }
+                snap.eligible_pack_prompt_count
+            } else {
+                self.derived_indices
+                    .pack_prompts_by_idx
+                    .iter()
+                    .enumerate()
+                    .filter(|(idx, meta_opt)| {
+                        let Some(meta) = meta_opt else {
+                            return false;
+                        };
+                        let check_prereqs = !known_mask[meta.anchor_lp_idx];
+                        self.is_pack_prompt_idx_eligible(*idx, known_mask, check_prereqs)
+                    })
+                    .count()
+            };
 
-        let mut eligible_new_lps = Vec::new();
-        let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> = None;
-        for (lp_id, rot_idx) in &self.anchor_order {
-            let lp_id = lp_id.as_str();
-            let rot_idx = *rot_idx;
-            if ingestor.record(lp_id).is_some() || is_waiting(lp_id) {
-                continue;
-            }
-            let is_introduced = pedagogy.introduced_lps.contains(lp_id);
-            let check_prereqs = !known_lps.contains(lp_id);
-            if !self.has_eligible_pack_sentence_for_lp(lp_id, &known_lps, check_prereqs) {
-                continue;
-            }
-            if is_introduced
-                && let Some(ready_at) = pedagogy.cooldown_ready_tick(lp_id)
-                && now >= ready_at
-            {
-                let key = (ready_at, pedagogy.last_served_lp(lp_id), rot_idx);
-                if earliest_teach_only_due
-                    .as_ref()
-                    .is_none_or(|cur| key < (cur.0, cur.1, cur.2))
+            let mut active_lps = Vec::new();
+            for (lp_id, rec) in ingestor.records() {
+                if is_waiting(lp_id)
+                    || !self.catalog_anchors.contains(lp_id.as_str())
+                    || !self.has_eligible_pack_sentence_for_lp(snap, lp_id, known_mask, false)
                 {
-                    earliest_teach_only_due = Some((
-                        ready_at,
-                        pedagogy.last_served_lp(lp_id),
-                        rot_idx,
-                        lp_id.to_owned(),
-                    ));
+                    continue;
                 }
+                let next_eligible_at = pedagogy
+                    .cooldown_ready_tick(lp_id)
+                    .map_or(rec.next_eligible_at, |cd| rec.next_eligible_at.max(cd));
+                let utility = 1.0 + dual.contextual_reinforcement_bonus(lp_id, 1.0);
+                active_lps.push(ActiveLp {
+                    lp_id: lp_id.clone(),
+                    state: rec.state,
+                    last_review_at: rec.last_review_at,
+                    raw_due_at: rec.raw_due_at,
+                    next_eligible_at,
+                    utility,
+                });
             }
-            let last_served = pedagogy.last_served_lp(lp_id);
-            let base_utility = if is_introduced { 0.25 } else { 1.0 };
-            let raw_utility = base_utility / (1.0 + (last_served as f64));
-            let utility = if is_introduced {
-                raw_utility + dual.contextual_reinforcement_bonus(lp_id, raw_utility)
-            } else {
-                raw_utility
-            };
-            let macro_kind = if lp_id.starts_with("lp:lex.") {
-                LpMacroKind::Vocabulary
-            } else {
-                LpMacroKind::Grammar
-            };
-            eligible_new_lps.push(CandidateNewLp {
-                lp_id: lp_id.to_owned(),
-                macro_kind,
-                utility,
-                is_tail: self.tail_lps.contains(lp_id),
-                unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
-            });
-        }
 
-        let debt_budget = self.combined_debt_budget(
-            dual,
-            now,
-            mode,
-            snap.daily_new_boost_for_day(today),
-            snap.daily_new_boost_floor_for_day(today),
-        );
-        let new_introduced_today = self.combined_new_introduced_today(
-            replayed_dual,
-            pedagogy,
-            &self.catalog_anchors,
-            today,
-        );
-
-        let selection = select_action(
-            &self.scheduler,
-            &self.selector_config,
-            &kg_schedule::SelectionInput {
-                now,
-                approved_content_count: eligible_prompt_count,
-                active_lps: &active_lps,
-                eligible_new_lps: &eligible_new_lps,
-                debt_budget,
-                new_introduced_today,
-                tail_cursor: snap.tail_cursor,
-            },
-        )
-        .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
-        let next_cursor = selection.next_cursor;
-
-        let (
-            chosen_lp,
-            is_due,
-            selection_reason,
-            consolidation_reason,
-            srs_update_eligible,
-            stop_cue,
-        ) = match selection.action {
-            ScheduledAction::DueReview {
-                lp_id, stop_cue, ..
-            } => (
-                Some(lp_id),
-                true,
-                SelectionReason::DueReview,
-                None,
-                true,
-                stop_cue,
-            ),
-            ScheduledAction::IntroduceNew {
-                lp_id, stop_cue, ..
-            } => {
-                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (
-                        Some(due_lp),
-                        true,
-                        SelectionReason::DueReview,
-                        None,
-                        true,
-                        false,
-                    )
+            let mut eligible_new_lps = Vec::new();
+            let mut earliest_teach_only_due: Option<(ScheduleClockTick, u64, usize, String)> =
+                None;
+            for (lp_id, rot_idx) in &self.anchor_order {
+                let lp_id = lp_id.as_str();
+                let rot_idx = *rot_idx;
+                if ingestor.record(lp_id).is_some() || is_waiting(lp_id) {
+                    continue;
+                }
+                let is_introduced = pedagogy.introduced_lps.contains(lp_id);
+                let check_prereqs = !self.is_known_lp_in_mask(lp_id, known_mask);
+                if !self.has_eligible_pack_sentence_for_lp(snap, lp_id, known_mask, check_prereqs) {
+                    continue;
+                }
+                if is_introduced
+                    && let Some(ready_at) = pedagogy.cooldown_ready_tick(lp_id)
+                    && now >= ready_at
+                {
+                    let key = (ready_at, pedagogy.last_served_lp(lp_id), rot_idx);
+                    if earliest_teach_only_due
+                        .as_ref()
+                        .is_none_or(|cur| key < (cur.0, cur.1, cur.2))
+                    {
+                        earliest_teach_only_due = Some((
+                            ready_at,
+                            pedagogy.last_served_lp(lp_id),
+                            rot_idx,
+                            lp_id.to_owned(),
+                        ));
+                    }
+                }
+                let last_served = pedagogy.last_served_lp(lp_id);
+                let base_utility = if is_introduced { 0.25 } else { 1.0 };
+                let raw_utility = base_utility / (1.0 + (last_served as f64));
+                let utility = if is_introduced {
+                    raw_utility + dual.contextual_reinforcement_bonus(lp_id, raw_utility)
                 } else {
-                    (
-                        Some(lp_id),
-                        false,
-                        SelectionReason::IntroduceNew,
-                        None,
-                        true,
-                        stop_cue,
-                    )
-                }
+                    raw_utility
+                };
+                let macro_kind = if lp_id.starts_with("lp:lex.") {
+                    LpMacroKind::Vocabulary
+                } else {
+                    LpMacroKind::Grammar
+                };
+                eligible_new_lps.push(CandidateNewLp {
+                    lp_id: lp_id.to_owned(),
+                    macro_kind,
+                    utility,
+                    is_tail: self.tail_lps.contains(lp_id),
+                    unlocked_at: ScheduleClockTick::from_secs(rot_idx as i64),
+                });
             }
-            ScheduledAction::EarlyConsolidation {
-                lp_id,
-                reason,
+
+            let (debt_budget, new_introduced_today) = match precomputed_budget {
+                Some((b, n)) => (*b, *n),
+                None => (
+                    self.combined_debt_budget(
+                        dual,
+                        now,
+                        mode,
+                        snap.daily_new_boost_for_day(today),
+                        snap.daily_new_boost_floor_for_day(today),
+                    ),
+                    self.combined_new_introduced_today(snap, today),
+                ),
+            };
+
+            let selection = select_action(
+                &self.scheduler,
+                &self.selector_config,
+                &kg_schedule::SelectionInput {
+                    now,
+                    approved_content_count: eligible_prompt_count,
+                    active_lps: &active_lps,
+                    eligible_new_lps: &eligible_new_lps,
+                    debt_budget,
+                    new_introduced_today,
+                    tail_cursor: snap.tail_cursor,
+                },
+            )
+            .map_err(|_| EngineError::InvalidInput("scheduler selection failed".to_owned()))?;
+            let next_cursor = selection.next_cursor;
+
+            let (
+                chosen_lp,
+                is_due,
+                selection_reason,
+                consolidation_reason,
                 srs_update_eligible,
                 stop_cue,
-                ..
-            } => {
-                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (
-                        Some(due_lp),
-                        true,
-                        SelectionReason::DueReview,
-                        None,
-                        true,
-                        false,
-                    )
-                } else if reason == ConsolidationReason::ExposureOnlyWhilePaused
-                    && !pedagogy.introduced_lps.is_empty()
-                {
-                    let taught_candidate = self
-                        .anchor_order
-                        .iter()
-                        .filter(|(cand_lp, _)| {
-                            !is_waiting(cand_lp.as_str())
-                                && pedagogy.introduced_lps.contains(cand_lp.as_str())
-                                && ingestor.record(cand_lp.as_str()).is_none()
-                                && self.has_eligible_pack_sentence_for_lp(
-                                    cand_lp.as_str(),
-                                    &known_lps,
-                                    false,
-                                )
-                        })
-                        .min_by_key(|(cand_lp, rot_idx)| {
-                            (pedagogy.last_served_lp(cand_lp.as_str()), *rot_idx)
-                        })
-                        .map(|(cand_lp, _)| cand_lp.clone());
-                    if let Some(taught_lp) = taught_candidate {
+            ) = match selection.action {
+                ScheduledAction::DueReview {
+                    lp_id, stop_cue, ..
+                } => (
+                    Some(lp_id),
+                    true,
+                    SelectionReason::DueReview,
+                    None,
+                    true,
+                    stop_cue,
+                ),
+                ScheduledAction::IntroduceNew {
+                    lp_id, stop_cue, ..
+                } => {
+                    if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
                         (
-                            Some(taught_lp),
+                            Some(due_lp),
+                            true,
+                            SelectionReason::DueReview,
+                            None,
+                            true,
+                            false,
+                        )
+                    } else {
+                        (
+                            Some(lp_id),
+                            false,
+                            SelectionReason::IntroduceNew,
+                            None,
+                            true,
+                            stop_cue,
+                        )
+                    }
+                }
+                ScheduledAction::EarlyConsolidation {
+                    lp_id,
+                    reason,
+                    srs_update_eligible,
+                    stop_cue,
+                    ..
+                } => {
+                    if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
+                        (
+                            Some(due_lp),
+                            true,
+                            SelectionReason::DueReview,
+                            None,
+                            true,
+                            false,
+                        )
+                    } else if reason == ConsolidationReason::ExposureOnlyWhilePaused
+                        && !pedagogy.introduced_lps.is_empty()
+                    {
+                        let taught_candidate = self
+                            .anchor_order
+                            .iter()
+                            .filter(|(cand_lp, _)| {
+                                !is_waiting(cand_lp.as_str())
+                                    && pedagogy.introduced_lps.contains(cand_lp.as_str())
+                                    && ingestor.record(cand_lp.as_str()).is_none()
+                                    && self.has_eligible_pack_sentence_for_lp(
+                                        snap,
+                                        cand_lp.as_str(),
+                                        known_mask,
+                                        false,
+                                    )
+                            })
+                            .min_by_key(|(cand_lp, rot_idx)| {
+                                (pedagogy.last_served_lp(cand_lp.as_str()), *rot_idx)
+                            })
+                            .map(|(cand_lp, _)| cand_lp.clone());
+                        if let Some(taught_lp) = taught_candidate {
+                            (
+                                Some(taught_lp),
+                                false,
+                                SelectionReason::EarlyConsolidation,
+                                Some(ConsolidationReason::CooldownRefresh),
+                                false,
+                                true,
+                            )
+                        } else {
+                            (
+                                Some(lp_id),
+                                false,
+                                SelectionReason::EarlyConsolidation,
+                                Some(reason),
+                                srs_update_eligible,
+                                stop_cue,
+                            )
+                        }
+                    } else if reason == ConsolidationReason::CooldownRefresh {
+                        let rotated_lp = active_lps
+                            .iter()
+                            .filter(|lp| {
+                                now.elapsed_secs_since(lp.last_review_at)
+                                    < self.selector_config.t_min_same_day_secs
+                            })
+                            .min_by(|a, b| {
+                                pedagogy
+                                    .last_served_lp(&a.lp_id)
+                                    .cmp(&pedagogy.last_served_lp(&b.lp_id))
+                                    .then_with(|| a.last_review_at.cmp(&b.last_review_at))
+                                    .then_with(|| a.lp_id.cmp(&b.lp_id))
+                            })
+                            .map(|lp| lp.lp_id.clone())
+                            .unwrap_or(lp_id);
+                        (
+                            Some(rotated_lp),
                             false,
                             SelectionReason::EarlyConsolidation,
-                            Some(ConsolidationReason::CooldownRefresh),
-                            false,
-                            true,
+                            Some(reason),
+                            srs_update_eligible,
+                            stop_cue,
                         )
                     } else {
                         (
@@ -3368,135 +4237,97 @@ impl CoreSessionEngine {
                             stop_cue,
                         )
                     }
-                } else if reason == ConsolidationReason::CooldownRefresh {
-                    let rotated_lp = active_lps
-                        .iter()
-                        .filter(|lp| {
-                            now.elapsed_secs_since(lp.last_review_at)
-                                < self.selector_config.t_min_same_day_secs
-                        })
-                        .min_by(|a, b| {
-                            pedagogy
-                                .last_served_lp(&a.lp_id)
-                                .cmp(&pedagogy.last_served_lp(&b.lp_id))
-                                .then_with(|| a.last_review_at.cmp(&b.last_review_at))
-                                .then_with(|| a.lp_id.cmp(&b.lp_id))
-                        })
-                        .map(|lp| lp.lp_id.clone())
-                        .unwrap_or(lp_id);
-                    (
-                        Some(rotated_lp),
-                        false,
-                        SelectionReason::EarlyConsolidation,
-                        Some(reason),
-                        srs_update_eligible,
-                        stop_cue,
-                    )
-                } else {
-                    (
-                        Some(lp_id),
-                        false,
-                        SelectionReason::EarlyConsolidation,
-                        Some(reason),
-                        srs_update_eligible,
-                        stop_cue,
-                    )
                 }
-            }
-            ScheduledAction::DeploymentMisconfigured { .. } => {
-                if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
-                    (
-                        Some(due_lp),
-                        true,
-                        SelectionReason::DueReview,
-                        None,
-                        true,
-                        false,
-                    )
-                } else {
-                    let fallback = self
-                        .anchor_order
-                        .iter()
-                        .filter(|(lp_id, _)| {
-                            !is_waiting(lp_id.as_str()) && {
-                                let check_prereqs = !known_lps.contains(lp_id.as_str());
-                                self.has_eligible_pack_sentence_for_lp(
-                                    lp_id,
-                                    &known_lps,
-                                    check_prereqs,
-                                )
-                            }
-                        })
-                        .min_by_key(|(lp_id, rot_idx)| {
-                            let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
-                            (unseen_rank, pedagogy.last_served_lp(lp_id), *rot_idx)
-                        })
-                        .map(|(lp_id, _)| lp_id.clone());
-                    let reason = if fallback.is_some() {
-                        SelectionReason::Fallback
+                ScheduledAction::DeploymentMisconfigured { .. } => {
+                    if let Some((_, _, _, due_lp)) = earliest_teach_only_due {
+                        (
+                            Some(due_lp),
+                            true,
+                            SelectionReason::DueReview,
+                            None,
+                            true,
+                            false,
+                        )
                     } else {
-                        SelectionReason::None
-                    };
-                    (fallback, false, reason, None, true, false)
+                        let fallback = self
+                            .anchor_order
+                            .iter()
+                            .filter(|(lp_id, _)| {
+                                !is_waiting(lp_id.as_str()) && {
+                                    let check_prereqs = !self.is_known_lp_in_mask(lp_id, known_mask);
+                                    self.has_eligible_pack_sentence_for_lp(
+                                        snap,
+                                        lp_id,
+                                        known_mask,
+                                        check_prereqs,
+                                    )
+                                }
+                            })
+                            .min_by_key(|(lp_id, rot_idx)| {
+                                let unseen_rank = u8::from(!pedagogy.introduced_lps.contains(lp_id));
+                                (unseen_rank, pedagogy.last_served_lp(lp_id), *rot_idx)
+                            })
+                            .map(|(lp_id, _)| lp_id.clone());
+                        let reason = if fallback.is_some() {
+                            SelectionReason::Fallback
+                        } else {
+                            SelectionReason::None
+                        };
+                        (fallback, false, reason, None, true, false)
+                    }
                 }
-            }
-        };
+            };
 
-        let Some(ref lp_id) = chosen_lp else {
-            return Ok(None);
-        };
+            let Some(ref lp_id) = chosen_lp else {
+                return Ok(None);
+            };
 
-        let check_prereqs = !known_lps.contains(lp_id.as_str());
-        let deal_mode = if !pedagogy.introduced_lps.contains(lp_id.as_str())
-            || pedagogy.is_pending_reteach(lp_id.as_str())
-        {
-            DealMode::Teach
-        } else if is_due || mode == SessionMode::Review {
-            DealMode::Review
-        } else {
-            DealMode::Practice
-        };
+            let check_prereqs = !self.is_known_lp_in_mask(lp_id, known_mask);
+            let deal_mode = if !pedagogy.introduced_lps.contains(lp_id.as_str())
+                || pedagogy.is_pending_reteach(lp_id.as_str())
+            {
+                DealMode::Teach
+            } else if is_due || mode == SessionMode::Review {
+                DealMode::Review
+            } else {
+                DealMode::Practice
+            };
 
-        let Some(indices) = self.prompts_by_anchor_lp.get(lp_id.as_str()) else {
-            return Ok(None);
-        };
-        let Some(&idx) = indices
-            .iter()
-            .filter(|&&i| {
-                self.is_pack_prompt_eligible(
-                    catalog.prompts[i].prompt_id.as_str(),
-                    &known_lps,
-                    check_prereqs,
-                )
-            })
-            .min_by_key(|&&i| {
-                let pid = catalog.prompts[i].prompt_id.as_str();
-                let is_intro = pid.ends_with("/intro");
-                let role_rank = if deal_mode == DealMode::Teach {
-                    u8::from(!is_intro)
-                } else {
-                    u8::from(is_intro)
-                };
-                (
-                    role_rank,
-                    pedagogy.last_served_prompt(pid),
-                    (i + len - shift) % len,
-                )
-            })
-        else {
-            return Ok(None);
-        };
+            let Some(indices) = self.prompts_by_anchor_lp.get(lp_id.as_str()) else {
+                return Ok(None);
+            };
+            let Some(&idx) = indices
+                .iter()
+                .filter(|&&i| self.is_pack_prompt_idx_eligible(i, known_mask, check_prereqs))
+                .min_by_key(|&&i| {
+                    let pid = catalog.prompts[i].prompt_id.as_str();
+                    let is_intro = pid.ends_with("/intro");
+                    let role_rank = if deal_mode == DealMode::Teach {
+                        u8::from(!is_intro)
+                    } else {
+                        u8::from(is_intro)
+                    };
+                    (
+                        role_rank,
+                        pedagogy.last_served_prompt(pid),
+                        (i + len - shift) % len,
+                    )
+                })
+            else {
+                return Ok(None);
+            };
 
-        Ok(Some(PackPromptSelection {
-            idx,
-            deal_mode,
-            reason: selection_reason,
-            consolidation_reason,
-            srs_update_eligible,
-            stop_cue,
-            next_tail_cursor: (selection_reason == SelectionReason::IntroduceNew)
-                .then_some(next_cursor),
-        }))
+            Ok(Some(PackPromptSelection {
+                idx,
+                deal_mode,
+                reason: selection_reason,
+                consolidation_reason,
+                srs_update_eligible,
+                stop_cue,
+                next_tail_cursor: (selection_reason == SelectionReason::IntroduceNew)
+                    .then_some(next_cursor),
+            }))
+        })
     }
 
     fn select_next_prompt_index(
@@ -3568,12 +4399,7 @@ impl CoreSessionEngine {
             snap.daily_new_boost_for_day(today),
             snap.daily_new_boost_floor_for_day(today),
         );
-        let new_introduced_today = self.combined_new_introduced_today(
-            replayed_dual,
-            &snap.pedagogy,
-            &self.catalog_anchors,
-            today,
-        );
+        let new_introduced_today = self.combined_new_introduced_today(snap, today);
 
         let selection = select_action(
             &self.scheduler,
@@ -3674,7 +4500,6 @@ impl CoreSessionEngine {
     fn build_live_corpus_request(
         &self,
         snap: &CachedReplaySnapshot,
-        events: &[StoredEvent],
         anchor_lp: &str,
         required_formality: Option<RegisterFormality>,
         server_timestamp_ms: i64,
@@ -3725,21 +4550,6 @@ impl CoreSessionEngine {
             BTreeSet::new()
         };
 
-        let mut novelty_exposures: BTreeMap<String, (u32, u64)> = BTreeMap::new();
-        let mut turn_seq = 0u64;
-        for ev in events_since_last_reset(events) {
-            if let LearnerEventPayload::PromptAssigned { prompt_id, .. } = &ev.payload {
-                turn_seq = turn_seq.saturating_add(1);
-                novelty_exposures
-                    .entry(prompt_id.clone())
-                    .and_modify(|(count, last)| {
-                        *count = count.saturating_add(1);
-                        *last = turn_seq;
-                    })
-                    .or_insert((1, turn_seq));
-            }
-        }
-
         LiveCorpusRequest {
             anchor_lp: anchor_lp.to_owned(),
             co_target_lps,
@@ -3747,7 +4557,7 @@ impl CoreSessionEngine {
             allowed_support,
             forbidden_untaught,
             required_formality,
-            novelty_exposures,
+            novelty_exposures: snap.novelty_exposures.clone(),
         }
     }
 
@@ -3857,16 +4667,19 @@ impl CoreSessionEngine {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn select_vocab_for_session_next(
         &self,
         snap: &CachedReplaySnapshot,
         mode: SessionMode,
         effective_mode: StudyActivityMode,
-        vocab_state: &ReplayedVocabState,
+        vocab_sess: &VocabSessionState,
+        last_vocab_dealt_ms_by_lp: &BTreeMap<String, i64>,
         server_timestamp_ms: i64,
+        precomputed_budget: Option<&(DebtBudget, u32)>,
     ) -> Result<VocabDealChoice<'_>, EngineError> {
         if effective_mode == StudyActivityMode::SentenceProduction {
-            return Ok(VocabDealChoice::Sentence);
+            return Ok(VocabDealChoice::Sentence(None));
         }
 
         let eligible = self.vocab_catalog.eligible_items();
@@ -3875,13 +4688,44 @@ impl CoreSessionEngine {
         } else {
             !self.catalog().is_empty()
         };
+        let mut computed_budget: Option<(DebtBudget, u32)> = precomputed_budget.copied();
+        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+        let replayed_dual = &snap.replayed_dual;
+        let dual = &replayed_dual.dual;
+
+        let mut ensure_budget = || -> (DebtBudget, u32) {
+            if let Some(b) = computed_budget {
+                return b;
+            }
+            let b = self.combined_debt_budget(
+                dual,
+                now,
+                mode,
+                snap.daily_new_boost_for_day(today),
+                snap.daily_new_boost_floor_for_day(today),
+            );
+            let n = self.combined_new_introduced_today(snap, today);
+            computed_budget = Some((b, n));
+            (b, n)
+        };
+
+        let cached_pack_selection = if effective_mode == StudyActivityMode::MixedInterleaved
+            && self.is_pack_backed()
+            && sentence_available
+        {
+            let budget = ensure_budget();
+            self.select_next_pack_prompt_with_budget(snap, mode, server_timestamp_ms, Some(&budget))?
+        } else {
+            None
+        };
         let sentence_has_active_work = if effective_mode == StudyActivityMode::MixedInterleaved
             && self.is_pack_backed()
             && sentence_available
         {
             !matches!(
-                self.select_next_pack_prompt(snap, mode, server_timestamp_ms)?,
-                Some(sel) if sel.reason == SelectionReason::EarlyConsolidation
+                cached_pack_selection,
+                Some(ref sel) if sel.reason == SelectionReason::EarlyConsolidation
             )
         } else {
             sentence_available
@@ -3891,32 +4735,25 @@ impl CoreSessionEngine {
                 if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
                     VocabDealChoice::NoApprovedVocab
                 } else {
-                    VocabDealChoice::Sentence
+                    VocabDealChoice::Sentence(cached_pack_selection)
                 },
             );
         }
 
-        let replayed_dual = &snap.replayed_dual;
-        let dual = &replayed_dual.dual;
+        if effective_mode == StudyActivityMode::MixedInterleaved
+            && sentence_has_active_work
+            && (vocab_sess.last_deal_was_vocab
+                || vocab_sess.sentences_since_last_vocab
+                    < self.interleave_config.min_sentences_between_vocab)
+        {
+            return Ok(VocabDealChoice::Sentence(cached_pack_selection));
+        }
+
         let pedagogy = self.is_pack_backed().then_some(&snap.pedagogy);
-        let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
-        let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let len = eligible.len();
         let shift = (self.seed.value() % (len as u64)) as usize;
 
-        let combined_debt_budget = self.combined_debt_budget(
-            dual,
-            now,
-            mode,
-            snap.daily_new_boost_for_day(today),
-            snap.daily_new_boost_floor_for_day(today),
-        );
-        let combined_new_introduced_today = self.combined_new_introduced_today(
-            replayed_dual,
-            &snap.pedagogy,
-            &self.catalog_anchors,
-            today,
-        );
+        let (combined_debt_budget, combined_new_introduced_today) = ensure_budget();
         let damping = self.selector_config.debt.evaluate(&combined_debt_budget);
         let intake_paused = damping.new_cap == 0 || damping.backlog_recovery;
 
@@ -3946,29 +4783,12 @@ impl CoreSessionEngine {
                 if effective_mode == StudyActivityMode::VocabStandalone || !sentence_available {
                     VocabDealChoice::NoApprovedVocab
                 } else {
-                    VocabDealChoice::Sentence
+                    VocabDealChoice::Sentence(cached_pack_selection)
                 },
             );
         }
 
-        let mut symmetric_confusables: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
-        for spec in &eligible {
-            let a = spec.lp_id.as_str();
-            for conf in &spec.confusables {
-                let b = conf.sibling_lp_id.as_str();
-                if a == b {
-                    continue;
-                }
-                symmetric_confusables
-                    .entry(a)
-                    .or_default()
-                    .insert(b.to_owned());
-                symmetric_confusables
-                    .entry(b)
-                    .or_default()
-                    .insert(a.to_owned());
-            }
-        }
+        let symmetric_confusables = &self.derived_indices.vocab_symmetric_confusables;
 
         let mut active_vocab_lps = Vec::new();
         let mut eligible_new_vocab_lps = Vec::new();
@@ -3977,9 +4797,8 @@ impl CoreSessionEngine {
 
         for (lp_id, group) in &specs_by_lp {
             let min_rot = group.iter().map(|(r, _)| *r).min().unwrap_or(0);
-            let last_turn = vocab_state.last_vocab_turn_by_lp.get(*lp_id).copied();
-            let last_dealt_tick = vocab_state
-                .last_vocab_dealt_ms_by_lp
+            let last_turn = vocab_sess.last_vocab_turn_by_lp.get(*lp_id).copied();
+            let last_dealt_tick = last_vocab_dealt_ms_by_lp
                 .get(*lp_id)
                 .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
             let last_ctx_tick = pedagogy
@@ -4057,8 +4876,7 @@ impl CoreSessionEngine {
         let mut sibling_states: BTreeMap<String, ConfusableSiblingState> = BTreeMap::new();
         for sib in &referenced_siblings {
             let last_seen_at = [
-                vocab_state
-                    .last_vocab_dealt_ms_by_lp
+                last_vocab_dealt_ms_by_lp
                     .get(sib)
                     .map(|ms| ScheduleClockTick::from_millis_floor(*ms)),
                 dual.standalone_record(sib).map(|r| r.last_review_at),
@@ -4106,7 +4924,7 @@ impl CoreSessionEngine {
                     .iter()
                     .min_by_key(|(rot_idx, spec)| {
                         (
-                            vocab_state
+                            vocab_sess
                                 .last_vocab_turn_by_item
                                 .get(spec.vocab_item_id.as_str())
                                 .copied()
@@ -4157,13 +4975,13 @@ impl CoreSessionEngine {
                         .min_by(|(lp_a, grp_a), (lp_b, grp_b)| {
                             let rot_a = grp_a.iter().map(|(r, _)| *r).min().unwrap_or(0);
                             let rot_b = grp_b.iter().map(|(r, _)| *r).min().unwrap_or(0);
-                            vocab_state
+                            vocab_sess
                                 .last_vocab_turn_by_lp
                                 .get(**lp_a)
                                 .copied()
                                 .unwrap_or(0)
                                 .cmp(
-                                    &vocab_state
+                                    &vocab_sess
                                         .last_vocab_turn_by_lp
                                         .get(**lp_b)
                                         .copied()
@@ -4239,7 +5057,7 @@ impl CoreSessionEngine {
                         let chosen_lp = if reason == ConsolidationReason::CooldownRefresh {
                             self.rotate_vocab_cooldown_refresh_lp(
                                 &filtered_active,
-                                vocab_state,
+                                vocab_sess,
                                 now,
                                 lp_id,
                             )
@@ -4284,9 +5102,9 @@ impl CoreSessionEngine {
                                 suppress_recent_production: true,
                                 contextual_tail_cursor: snap.tail_cursor,
                             },
-                            sentences_since_last_vocab: vocab_state.sentences_since_last_vocab,
-                            total_turns_in_session: vocab_state.total_deals_in_session,
-                            last_deal_was_vocab: vocab_state.last_deal_was_vocab,
+                            sentences_since_last_vocab: vocab_sess.sentences_since_last_vocab,
+                            total_turns_in_session: vocab_sess.total_deals_in_session,
+                            last_deal_was_vocab: vocab_sess.last_deal_was_vocab,
                             sentence_content_available: sentence_has_active_work,
                             defer_early_consolidation_to_sentences: true,
                             cadence_by_lp: &cadence_by_lp,
@@ -4299,13 +5117,13 @@ impl CoreSessionEngine {
                     })?;
                 if !decision.deal_vocab {
                     return Ok(if sentence_available {
-                        VocabDealChoice::Sentence
+                        VocabDealChoice::Sentence(cached_pack_selection)
                     } else {
                         VocabDealChoice::NoApprovedVocab
                     });
                 }
                 let fallback_choice = if sentence_available {
-                    VocabDealChoice::Sentence
+                    VocabDealChoice::Sentence(cached_pack_selection)
                 } else {
                     VocabDealChoice::NoApprovedVocab
                 };
@@ -4361,7 +5179,7 @@ impl CoreSessionEngine {
                             } else {
                                 &filtered
                             };
-                            self.rotate_vocab_cooldown_refresh_lp(pool, vocab_state, now, lp_id)
+                            self.rotate_vocab_cooldown_refresh_lp(pool, vocab_sess, now, lp_id)
                         } else {
                             lp_id
                         };
@@ -4380,14 +5198,14 @@ impl CoreSessionEngine {
                     ScheduledAction::DeploymentMisconfigured { .. } => Ok(fallback_choice),
                 }
             }
-            StudyActivityMode::SentenceProduction => Ok(VocabDealChoice::Sentence),
+            StudyActivityMode::SentenceProduction => Ok(VocabDealChoice::Sentence(None)),
         }
     }
 
     fn rotate_vocab_cooldown_refresh_lp(
         &self,
         active_lps: &[ActiveLp],
-        vocab_state: &ReplayedVocabState,
+        vocab_sess: &VocabSessionState,
         now: ScheduleClockTick,
         fallback_lp: String,
     ) -> String {
@@ -4397,13 +5215,13 @@ impl CoreSessionEngine {
                 now.elapsed_secs_since(lp.last_review_at) < self.selector_config.t_min_same_day_secs
             })
             .min_by(|a, b| {
-                vocab_state
+                vocab_sess
                     .last_vocab_turn_by_lp
                     .get(&a.lp_id)
                     .copied()
                     .unwrap_or(0)
                     .cmp(
-                        &vocab_state
+                        &vocab_sess
                             .last_vocab_turn_by_lp
                             .get(&b.lp_id)
                             .copied()
@@ -4723,11 +5541,8 @@ impl CoreSessionEngine {
                 map.insert("placement_offer".to_owned(), json!(false));
             }
             let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
-            let after_snap =
-                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
-            let after_level = self
-                .compute_level_breakdown_for_snapshot(&after_snap)
-                .progress;
+            let after_level =
+                self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
             let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
@@ -4909,11 +5724,8 @@ impl CoreSessionEngine {
                 map.insert("placement_offer".to_owned(), json!(false));
             }
             let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
-            let after_snap =
-                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
-            let after_level = self
-                .compute_level_breakdown_for_snapshot(&after_snap)
-                .progress;
+            let after_level =
+                self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
             let mut view = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
@@ -5111,11 +5923,8 @@ impl CoreSessionEngine {
                 map.insert("placement_offer".to_owned(), json!(false));
             }
             let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
-            let after_snap =
-                self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
-            let after_level = self
-                .compute_level_breakdown_for_snapshot(&after_snap)
-                .progress;
+            let after_level =
+                self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
             let pack_meta = self.pack_meta.get(&active.prompt_id);
             let accepted_done = clean_pass || off_target_inconclusive;
             let mut v = json!({
@@ -5274,11 +6083,8 @@ impl CoreSessionEngine {
         }
 
         let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
-        let after_snap =
-            self.snapshot_after_events(snap, session_id, &out_events, server_timestamp_ms);
-        let after_level = self
-            .compute_level_breakdown_for_snapshot(&after_snap)
-            .progress;
+        let after_level =
+            self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
 
         let mut view = json!({
             "session_id": session_id,
@@ -5339,42 +6145,41 @@ impl CoreSessionEngine {
         next_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
-        self.evaluate_inner_with_cache(
+        Self::require_event_history(projection, events)?;
+        let snap = self.replay_snapshot(events);
+        self.evaluate_inner_with_snapshot(
             projection,
-            events,
+            &snap,
             request_id,
             cmd,
             next_session_rev,
             server_timestamp_ms,
-            true,
         )
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn evaluate_inner_with_cache(
+    fn evaluate_inner_with_snapshot(
         &self,
         projection: &ProfileProjection,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         request_id: Uuid,
         cmd: &EngineCommand,
         next_session_rev: u64,
         server_timestamp_ms: i64,
-        update_cache: bool,
     ) -> Result<EngineOutput, EngineError> {
-        Self::require_event_history(projection, events)?;
         let edition_str = self.content_edition().to_owned();
+        let default_vocab_sess = VocabSessionState::default();
 
         match cmd {
             EngineCommand::ProfileBoostDailyNew { session_id, delta } => {
                 let clamped = (*delta).clamp(1, 20);
-                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
                 let early_consolidation = snap
                     .active_deal_by_session
                     .get(session_id.as_str())
                     .is_some_and(|d| d.stop_cue || d.action == SelectionReason::EarlyConsolidation);
                 let (pre_introduced, _, pre_cap) = self.compute_pacing_state(
-                    &snap,
+                    snap,
                     SessionMode::Practice,
                     early_consolidation,
                     None,
@@ -5403,7 +6208,7 @@ impl CoreSessionEngine {
                 });
                 let new_boost_today = snap.daily_new_boost_for_day(today).saturating_add(clamped);
                 let pacing = self.build_pacing_json(
-                    &snap,
+                    snap,
                     SessionMode::Practice,
                     early_consolidation,
                     Some((new_boost_today, Some(new_floor_today))),
@@ -5435,7 +6240,6 @@ impl CoreSessionEngine {
                 session_id,
                 confirm_rerun,
             } => {
-                let snap = self.replay_snapshot(events);
                 if snap
                     .placement
                     .active_run_by_session
@@ -5445,7 +6249,7 @@ impl CoreSessionEngine {
                         "placement is already active in this session".to_owned(),
                     ));
                 }
-                let organic_active = self.organic_active_lps_count(&snap);
+                let organic_active = self.organic_active_lps_count(snap);
                 let has_prior_placement =
                     snap.placement.placement_completed || !snap.placement.placed_items.is_empty();
                 if has_prior_placement
@@ -5502,7 +6306,7 @@ impl CoreSessionEngine {
                         None,
                     )?;
                     let mut pacing = self.build_pacing_json_for_session(
-                        &snap,
+                        snap,
                         Some(session_id),
                         SessionMode::Practice,
                         false,
@@ -5535,7 +6339,7 @@ impl CoreSessionEngine {
                     });
                     Self::attach_level_fields(
                         &mut view,
-                        &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                        &self.compute_level_breakdown_for_snapshot(snap).progress,
                     );
                     Ok(EngineOutput {
                         content_edition: edition_str,
@@ -5551,7 +6355,7 @@ impl CoreSessionEngine {
                         &comp,
                     ));
                     let mut pacing = self.build_pacing_json_for_session(
-                        &snap,
+                        snap,
                         Some(session_id),
                         SessionMode::Practice,
                         false,
@@ -5562,16 +6366,13 @@ impl CoreSessionEngine {
                         map.insert("placement_active".to_owned(), json!(false));
                         map.insert("placement_offer".to_owned(), json!(false));
                     }
-                    let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
-                    let after_snap = self.snapshot_after_events(
-                        &snap,
+                    let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+                    let after_level = self.level_after_events(
+                        snap,
                         session_id,
                         &out_events,
                         server_timestamp_ms,
                     );
-                    let after_level = self
-                        .compute_level_breakdown_for_snapshot(&after_snap)
-                        .progress;
                     let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -5602,7 +6403,6 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::PlacementDismissOffer { session_id } => {
-                let snap = self.replay_snapshot(events);
                 let mut out_events = Vec::new();
                 if !projection.sessions.contains_key(session_id) {
                     out_events.push(LearnerEventPayload::SessionStarted {
@@ -5634,7 +6434,7 @@ impl CoreSessionEngine {
                             d.stop_cue || d.action == SelectionReason::EarlyConsolidation
                         });
                 let mut pacing = self.build_pacing_json_for_session(
-                    &snap,
+                    snap,
                     Some(session_id),
                     SessionMode::Practice,
                     early_consolidation,
@@ -5666,7 +6466,6 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::PlacementExit { session_id } => {
-                let snap = self.replay_snapshot(events);
                 let mut run = snap
                     .placement
                     .active_run_by_session
@@ -5688,7 +6487,7 @@ impl CoreSessionEngine {
                     self.placement_preview_event(session_id, PLACEMENT_ACTION_COMPLETED, &comp),
                 ];
                 let mut pacing = self.build_pacing_json_for_session(
-                    &snap,
+                    snap,
                     Some(session_id),
                     SessionMode::Practice,
                     false,
@@ -5699,12 +6498,9 @@ impl CoreSessionEngine {
                     map.insert("placement_active".to_owned(), json!(false));
                     map.insert("placement_offer".to_owned(), json!(false));
                 }
-                let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
-                let after_snap =
-                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
-                let after_level = self
-                    .compute_level_breakdown_for_snapshot(&after_snap)
-                    .progress;
+                let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
+                let after_level =
+                    self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                 let mut view = json!({
                     "ok": true,
                     "session_id": session_id,
@@ -5745,11 +6541,13 @@ impl CoreSessionEngine {
                 mode,
                 activity_override,
             } => {
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let effective_mode =
-                    activity_override.unwrap_or_else(|| self.effective_activity_mode(&vocab_state));
-                let snap = self.replay_snapshot(events);
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
+                let effective_mode = activity_override
+                    .unwrap_or_else(|| self.effective_activity_mode_for_session(vocab_sess));
                 if snap
                     .placement
                     .active_run_by_session
@@ -5757,18 +6555,32 @@ impl CoreSessionEngine {
                 {
                     return self.handle_placement_next(
                         projection,
-                        &snap,
+                        snap,
                         session_id,
                         next_session_rev,
                         server_timestamp_ms,
                     );
                 }
-                match self.select_vocab_for_session_next(
-                    &snap,
+                let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
+                let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
+                let shared_budget = (
+                    self.combined_debt_budget(
+                        &snap.replayed_dual.dual,
+                        now,
+                        *mode,
+                        snap.daily_new_boost_for_day(today),
+                        snap.daily_new_boost_floor_for_day(today),
+                    ),
+                    self.combined_new_introduced_today(snap, today),
+                );
+                let cached_pack_selection = match self.select_vocab_for_session_next(
+                    snap,
                     *mode,
                     effective_mode,
-                    &vocab_state,
+                    vocab_sess,
+                    &snap.vocab_replay.last_vocab_dealt_ms_by_lp,
                     server_timestamp_ms,
+                    Some(&shared_budget),
                 )? {
                     VocabDealChoice::Vocab {
                         spec,
@@ -5779,14 +6591,14 @@ impl CoreSessionEngine {
                         consolidation_reason,
                         next_vocab_tail_cursor,
                     } => {
-                        let mut out = handle_vocab_next_spec_with_tail_cursor(
+                        let mut out = handle_vocab_next_spec_for_served_count(
                             spec,
                             &edition_str,
                             session_id,
                             projection.sessions.contains_key(session_id),
                             *mode,
                             effective_mode,
-                            &vocab_state,
+                            vocab_sess.vocab_served_in_session,
                             next_session_rev,
                             deal_mode,
                             optional_practice,
@@ -5797,15 +6609,16 @@ impl CoreSessionEngine {
                         );
                         let early_consolidation =
                             selection_reason == SelectionReason::EarlyConsolidation;
-                        let pacing = self.build_pacing_json(
-                            &snap,
+                        let pacing = self.build_pacing_json_with_budget(
+                            snap,
                             *mode,
                             early_consolidation,
                             None,
                             server_timestamp_ms,
+                            Some(&shared_budget),
                         );
                         let level_progress =
-                            self.compute_level_breakdown_for_snapshot(&snap).progress;
+                            self.compute_level_breakdown_for_snapshot(snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
@@ -5824,10 +6637,16 @@ impl CoreSessionEngine {
                             next_session_rev,
                             self.is_all_symbolic(),
                         );
-                        let pacing =
-                            self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        let pacing = self.build_pacing_json_with_budget(
+                            snap,
+                            *mode,
+                            false,
+                            None,
+                            server_timestamp_ms,
+                            Some(&shared_budget),
+                        );
                         let level_progress =
-                            self.compute_level_breakdown_for_snapshot(&snap).progress;
+                            self.compute_level_breakdown_for_snapshot(snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
@@ -5836,9 +6655,9 @@ impl CoreSessionEngine {
                         Self::attach_level_fields(&mut out.view, &level_progress);
                         return Ok(out);
                     }
-                    VocabDealChoice::Sentence => {}
-                }
-                let mut replayed = self.replay_session(events, session_id);
+                    VocabDealChoice::Sentence(cached_sel) => cached_sel,
+                };
+                let replayed_opt = snap.replayed_sessions.get(session_id);
                 let existing = projection.sessions.get(session_id);
 
                 if self.catalog().is_empty() {
@@ -5850,8 +6669,7 @@ impl CoreSessionEngine {
                             .cloned()
                             .unwrap_or_else(|| "sym.lp.bootstrap".to_owned());
                         let req = self.build_live_corpus_request(
-                            &snap,
-                            events,
+                            snap,
                             &anchor,
                             None,
                             server_timestamp_ms,
@@ -5896,10 +6714,16 @@ impl CoreSessionEngine {
                                 ));
                             }
                         };
-                        let pacing =
-                            self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                        let pacing = self.build_pacing_json_with_budget(
+                            snap,
+                            *mode,
+                            false,
+                            None,
+                            server_timestamp_ms,
+                            Some(&shared_budget),
+                        );
                         let level_progress =
-                            self.compute_level_breakdown_for_snapshot(&snap).progress;
+                            self.compute_level_breakdown_for_snapshot(snap).progress;
                         if let Some(map) = out.view.as_object_mut() {
                             map.insert("score".to_owned(), json!(snap.total_score));
                             map.insert("pacing".to_owned(), pacing);
@@ -5941,8 +6765,14 @@ impl CoreSessionEngine {
                         session_id: session_id.clone(),
                         content_edition: edition_str.clone(),
                     }];
-                    let pacing =
-                        self.build_pacing_json(&snap, *mode, false, None, server_timestamp_ms);
+                    let pacing = self.build_pacing_json_with_budget(
+                        snap,
+                        *mode,
+                        false,
+                        None,
+                        server_timestamp_ms,
+                        Some(&shared_budget),
+                    );
                     let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
@@ -5959,7 +6789,7 @@ impl CoreSessionEngine {
                     });
                     Self::attach_level_fields(
                         &mut view,
-                        &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                        &self.compute_level_breakdown_for_snapshot(snap).progress,
                     );
                     return Ok(EngineOutput {
                         content_edition: edition_str,
@@ -5977,7 +6807,16 @@ impl CoreSessionEngine {
                     mut stop_cue,
                     next_tail_cursor,
                 ) = if self.is_pack_backed() {
-                    match self.select_next_pack_prompt(&snap, *mode, server_timestamp_ms)? {
+                    let pack_sel = match cached_pack_selection {
+                        Some(sel) => Some(sel),
+                        None => self.select_next_pack_prompt_with_budget(
+                            snap,
+                            *mode,
+                            server_timestamp_ms,
+                            Some(&shared_budget),
+                        )?,
+                    };
+                    match pack_sel {
                         Some(choice) => (
                             choice.idx,
                             choice.deal_mode,
@@ -6001,12 +6840,13 @@ impl CoreSessionEngine {
                                     content_edition: edition_str.clone(),
                                 }]
                             };
-                            let pacing = self.build_pacing_json(
-                                &snap,
+                            let pacing = self.build_pacing_json_with_budget(
+                                snap,
                                 *mode,
                                 false,
                                 None,
                                 server_timestamp_ms,
+                                Some(&shared_budget),
                             );
                             let mut view = json!({
                                 "session_id": session_id,
@@ -6024,7 +6864,7 @@ impl CoreSessionEngine {
                             });
                             Self::attach_level_fields(
                                 &mut view,
-                                &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                                &self.compute_level_breakdown_for_snapshot(snap).progress,
                             );
                             return Ok(EngineOutput {
                                 content_edition: edition_str,
@@ -6034,9 +6874,10 @@ impl CoreSessionEngine {
                         }
                     }
                 } else {
+                    let default_replayed = ReplayedSession::default();
                     let choice = self.select_next_prompt_index(
-                        &snap,
-                        &replayed,
+                        snap,
+                        replayed_opt.unwrap_or(&default_replayed),
                         *mode,
                         server_timestamp_ms,
                     )?;
@@ -6055,7 +6896,7 @@ impl CoreSessionEngine {
                 if let Some(ref selector) = self.live_corpus {
                     let chosen_spec = &self.catalog().prompts[chosen_idx];
                     let extra_anchor =
-                        self.next_pending_extra_lp(&snap, chosen_spec.anchor_lp.as_str());
+                        self.next_pending_extra_lp(snap, chosen_spec.anchor_lp.as_str());
                     let (req_anchor, req_formality) = match extra_anchor {
                         Some(ref extra) => (extra.as_str(), None),
                         None => (
@@ -6064,8 +6905,7 @@ impl CoreSessionEngine {
                         ),
                     };
                     let req = self.build_live_corpus_request(
-                        &snap,
-                        events,
+                        snap,
                         req_anchor,
                         req_formality,
                         server_timestamp_ms,
@@ -6108,7 +6948,7 @@ impl CoreSessionEngine {
                                 chosen_idx = idx;
                                 if self.is_pack_backed() {
                                     deal_mode = self.recompute_pack_deal_mode(
-                                        &snap,
+                                        snap,
                                         idx,
                                         *mode,
                                         server_timestamp_ms,
@@ -6166,15 +7006,16 @@ impl CoreSessionEngine {
                                     Some(ticket_created),
                                     Some(demand_count),
                                 );
-                                let pacing = self.build_pacing_json(
-                                    &snap,
+                                let pacing = self.build_pacing_json_with_budget(
+                                    snap,
                                     *mode,
                                     false,
                                     None,
                                     server_timestamp_ms,
+                                    Some(&shared_budget),
                                 );
                                 let level_progress =
-                                    self.compute_level_breakdown_for_snapshot(&snap).progress;
+                                    self.compute_level_breakdown_for_snapshot(snap).progress;
                                 if let Some(map) = out.view.as_object_mut() {
                                     map.insert("score".to_owned(), json!(snap.total_score));
                                     map.insert("pacing".to_owned(), pacing);
@@ -6218,15 +7059,16 @@ impl CoreSessionEngine {
                                 None,
                                 None,
                             );
-                            let pacing = self.build_pacing_json(
-                                &snap,
+                            let pacing = self.build_pacing_json_with_budget(
+                                snap,
                                 *mode,
                                 false,
                                 None,
                                 server_timestamp_ms,
+                                Some(&shared_budget),
                             );
                             let level_progress =
-                                self.compute_level_breakdown_for_snapshot(&snap).progress;
+                                self.compute_level_breakdown_for_snapshot(snap).progress;
                             if let Some(map) = out.view.as_object_mut() {
                                 map.insert("score".to_owned(), json!(snap.total_score));
                                 map.insert("pacing".to_owned(), pacing);
@@ -6275,8 +7117,8 @@ impl CoreSessionEngine {
                     )
                 })?;
 
-                replayed.turn_count += 1;
-                let turn_id = format_turn_id(replayed.turn_count);
+                let next_turn_count = replayed_opt.map_or(0, |r| r.turn_count) + 1;
+                let turn_id = format_turn_id(next_turn_count);
                 let target_lp_ids = self
                     .lattices
                     .get(&prompt_id)
@@ -6382,12 +7224,13 @@ impl CoreSessionEngine {
                 );
                 let early_consolidation =
                     stop_cue || selection_reason == SelectionReason::EarlyConsolidation;
-                let pacing = self.build_pacing_json(
-                    &snap,
+                let pacing = self.build_pacing_json_with_budget(
+                    snap,
                     *mode,
                     early_consolidation,
                     None,
                     server_timestamp_ms,
+                    Some(&shared_budget),
                 );
                 let mut view = json!({
                     "session_id": session_id,
@@ -6440,7 +7283,7 @@ impl CoreSessionEngine {
                 }
                 Self::attach_level_fields(
                     &mut view,
-                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                    &self.compute_level_breakdown_for_snapshot(snap).progress,
                 );
 
                 Ok(EngineOutput {
@@ -6451,7 +7294,6 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptApply { session_id, input } => {
-                let snap = self.replay_snapshot(events);
                 if snap
                     .placement
                     .active_run_by_session
@@ -6459,7 +7301,7 @@ impl CoreSessionEngine {
                     .is_some_and(|r| r.active_deal.is_some())
                 {
                     return self.handle_placement_attempt_input(
-                        &snap,
+                        snap,
                         session_id,
                         input,
                         false,
@@ -6467,14 +7309,17 @@ impl CoreSessionEngine {
                         server_timestamp_ms,
                     );
                 }
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                if let Some(ref active_vocab) = vocab_state.active {
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
+                if let Some(ref active_vocab) = vocab_sess.active {
                     let mut out = handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        self.effective_activity_mode(&vocab_state),
+                        self.effective_activity_mode_for_session(vocab_sess),
                         active_vocab,
                         input,
                         next_session_rev,
@@ -6486,19 +7331,20 @@ impl CoreSessionEngine {
                     }
                     return Ok(out);
                 }
-                if vocab_state.last_deal_was_vocab {
+                if vocab_sess.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
                         session_id: session_id.clone(),
                     });
                 }
-                let mut replayed = self.replay_session(events, session_id);
-                let active =
-                    replayed
-                        .active
-                        .as_mut()
-                        .ok_or_else(|| EngineError::NoActivePrompt {
-                            session_id: session_id.clone(),
-                        })?;
+                let mut active = snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .and_then(|s| s.active.as_ref())
+                    .cloned()
+                    .ok_or_else(|| EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    })?;
+                let active = &mut active;
                 let spec = self.prompt_spec(&active.prompt_id).ok_or_else(|| {
                     EngineError::InvalidInput(
                         "active prompt unavailable in current catalog".to_owned(),
@@ -6763,9 +7609,6 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::AttemptSubmit { session_id, input } => {
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -6773,7 +7616,7 @@ impl CoreSessionEngine {
                     .is_some_and(|r| r.active_deal.is_some())
                 {
                     return self.handle_placement_attempt_input(
-                        &snap,
+                        snap,
                         session_id,
                         input.as_deref().unwrap_or(""),
                         true,
@@ -6781,13 +7624,18 @@ impl CoreSessionEngine {
                         server_timestamp_ms,
                     );
                 }
-                if let Some(ref active_vocab) = vocab_state.active {
-                    let before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
+                if let Some(ref active_vocab) = vocab_sess.active {
+                    let before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
                     let mut out = handle_vocab_input(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        self.effective_activity_mode(&vocab_state),
+                        self.effective_activity_mode_for_session(vocab_sess),
                         active_vocab,
                         input.as_deref().unwrap_or(""),
                         next_session_rev,
@@ -6806,15 +7654,12 @@ impl CoreSessionEngine {
                         );
                         map.insert("reteach".to_owned(), json!(false));
                     }
-                    let after_snap = self.snapshot_after_events(
-                        &snap,
+                    let after_level = self.level_after_events(
+                        snap,
                         session_id,
                         &out.events,
                         server_timestamp_ms,
                     );
-                    let after_level = self
-                        .compute_level_breakdown_for_snapshot(&after_snap)
-                        .progress;
                     let completed = out
                         .view
                         .get("completed")
@@ -6828,19 +7673,20 @@ impl CoreSessionEngine {
                     );
                     return Ok(out);
                 }
-                if vocab_state.last_deal_was_vocab {
+                if vocab_sess.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
                         session_id: session_id.clone(),
                     });
                 }
-                let mut replayed = self.replay_session(events, session_id);
-                let active =
-                    replayed
-                        .active
-                        .as_mut()
-                        .ok_or_else(|| EngineError::NoActivePrompt {
-                            session_id: session_id.clone(),
-                        })?;
+                let mut active = snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .and_then(|s| s.active.as_ref())
+                    .cloned()
+                    .ok_or_else(|| EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    })?;
+                let active = &mut active;
                 let spec = self.prompt_spec(&active.prompt_id).ok_or_else(|| {
                     EngineError::InvalidInput(
                         "active prompt unavailable in current catalog".to_owned(),
@@ -6927,7 +7773,7 @@ impl CoreSessionEngine {
                             )),
                         );
                     }
-                    let cur_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                    let cur_level = self.compute_level_breakdown_for_snapshot(snap).progress;
                     Self::attach_level_transition_fields(&mut view, &cur_level, &cur_level, false);
                     return Ok(EngineOutput {
                         content_edition: edition_str,
@@ -7169,17 +8015,14 @@ impl CoreSessionEngine {
                 let completed = active.ready_to_submit();
                 let lv = active.session.learner_view();
                 let metrics = active.session.metrics();
-                let mut before_level = self.compute_level_breakdown_for_snapshot(&snap).progress;
+                let mut before_level = self.compute_level_breakdown_for_snapshot(snap).progress;
                 if completed
                     && let Some(&turn_start) = snap.turn_start_level_by_session.get(session_id)
                 {
                     before_level.level = before_level.level.min(turn_start);
                 }
-                let after_snap =
-                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
-                let after_level = self
-                    .compute_level_breakdown_for_snapshot(&after_snap)
-                    .progress;
+                let after_level =
+                    self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                 let mut view = if completed {
                     let raw_closure = map_evidence_for_turn(
                         active.origin_mode,
@@ -7320,7 +8163,6 @@ impl CoreSessionEngine {
             }
 
             EngineCommand::SessionHint { session_id } => {
-                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -7331,31 +8173,35 @@ impl CoreSessionEngine {
                         "hints are disabled during placement".to_owned(),
                     ));
                 }
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                if let Some(ref active_vocab) = vocab_state.active {
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
+                if let Some(ref active_vocab) = vocab_sess.active {
                     return handle_vocab_hint(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        self.effective_activity_mode(&vocab_state),
+                        self.effective_activity_mode_for_session(vocab_sess),
                         active_vocab,
                         next_session_rev,
                     );
                 }
-                if vocab_state.last_deal_was_vocab {
+                if vocab_sess.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
                         session_id: session_id.clone(),
                     });
                 }
-                let mut replayed = self.replay_session(events, session_id);
-                let active =
-                    replayed
-                        .active
-                        .as_mut()
-                        .ok_or_else(|| EngineError::NoActivePrompt {
-                            session_id: session_id.clone(),
-                        })?;
+                let mut active = snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .and_then(|s| s.active.as_ref())
+                    .cloned()
+                    .ok_or_else(|| EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    })?;
+                let active = &mut active;
                 let pack_meta = self.pack_meta.get(&active.prompt_id);
                 if active.in_teach_card {
                     return Err(EngineError::InvalidInput(
@@ -7452,9 +8298,6 @@ impl CoreSessionEngine {
                 session_id,
                 move_on,
             } => {
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 if snap
                     .placement
                     .active_run_by_session
@@ -7462,30 +8305,32 @@ impl CoreSessionEngine {
                     .is_some_and(|r| r.active_deal.is_some())
                 {
                     return self.handle_placement_give_up(
-                        &snap,
+                        snap,
                         session_id,
                         next_session_rev,
                         server_timestamp_ms,
                     );
                 }
-                if let Some(ref active_vocab) = vocab_state.active {
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
+                if let Some(ref active_vocab) = vocab_sess.active {
                     let mut out = handle_vocab_give_up(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        self.effective_activity_mode(&vocab_state),
+                        self.effective_activity_mode_for_session(vocab_sess),
                         active_vocab,
                         next_session_rev,
                     )?;
-                    let after_snap = self.snapshot_after_events(
-                        &snap,
+                    let after_level = self.level_after_events(
+                        snap,
                         session_id,
                         &out.events,
                         server_timestamp_ms,
                     );
-                    let after_level = self
-                        .compute_level_breakdown_for_snapshot(&after_snap)
-                        .progress;
                     if let Some(map) = out.view.as_object_mut() {
                         map.insert("score".to_owned(), json!(snap.total_score));
                         map.insert("reteach".to_owned(), json!(false));
@@ -7493,19 +8338,20 @@ impl CoreSessionEngine {
                     Self::attach_level_fields(&mut out.view, &after_level);
                     return Ok(out);
                 }
-                if vocab_state.last_deal_was_vocab {
+                if vocab_sess.last_deal_was_vocab {
                     return Err(EngineError::NoActivePrompt {
                         session_id: session_id.clone(),
                     });
                 }
-                let mut replayed = self.replay_session(events, session_id);
-                let active =
-                    replayed
-                        .active
-                        .as_mut()
-                        .ok_or_else(|| EngineError::NoActivePrompt {
-                            session_id: session_id.clone(),
-                        })?;
+                let mut active = snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .and_then(|s| s.active.as_ref())
+                    .cloned()
+                    .ok_or_else(|| EngineError::NoActivePrompt {
+                        session_id: session_id.clone(),
+                    })?;
+                let active = &mut active;
                 let pack_meta = self.pack_meta.get(&active.prompt_id);
                 let is_symbolic = self
                     .prompt_spec(&active.prompt_id)
@@ -7608,11 +8454,8 @@ impl CoreSessionEngine {
                         }
                     }
                 }
-                let after_snap =
-                    self.snapshot_after_events(&snap, session_id, &out_events, server_timestamp_ms);
-                let after_level = self
-                    .compute_level_breakdown_for_snapshot(&after_snap)
-                    .progress;
+                let after_level =
+                    self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                 Self::attach_level_fields(&mut view, &after_level);
 
                 Ok(EngineOutput {
@@ -7629,8 +8472,7 @@ impl CoreSessionEngine {
                 kind,
                 note: _,
             } if turn_id.as_deref().is_some_and(|tid| {
-                self.replay_snapshot_with_cache(events, update_cache)
-                    .placement
+                snap.placement
                     .active_run_by_session
                     .get(session_id)
                     .is_some_and(|r| {
@@ -7639,7 +8481,6 @@ impl CoreSessionEngine {
                     })
             }) =>
             {
-                let snap = self.replay_snapshot_with_cache(events, update_cache);
                 let mut run = snap
                     .placement
                     .active_run_by_session
@@ -7689,16 +8530,13 @@ impl CoreSessionEngine {
                     });
                     if comp.is_some() {
                         let before_level =
-                            self.compute_level_breakdown_for_snapshot(&snap).progress;
-                        let after_snap = self.snapshot_after_events(
-                            &snap,
+                            self.compute_level_breakdown_for_snapshot(snap).progress;
+                        let after_level = self.level_after_events(
+                            snap,
                             session_id,
                             &out_events,
                             server_timestamp_ms,
                         );
-                        let after_level = self
-                            .compute_level_breakdown_for_snapshot(&after_snap)
-                            .progress;
                         Self::attach_level_transition_fields(
                             &mut view,
                             &before_level,
@@ -7750,18 +8588,20 @@ impl CoreSessionEngine {
                 kind,
                 note,
             } => {
-                let mut replayed = self.replay_session(events, session_id);
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
                 if let Some(tid) = turn_id
-                    && let Some(ref active_vocab) = vocab_state.active
+                    && let Some(ref active_vocab) = vocab_sess.active
                     && active_vocab.turn_id == *tid
                 {
                     return handle_vocab_feedback(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
-                        self.effective_activity_mode(&vocab_state),
+                        self.effective_activity_mode_for_session(vocab_sess),
                         active_vocab,
                         tid,
                         *kind,
@@ -7770,19 +8610,21 @@ impl CoreSessionEngine {
                     );
                 }
                 let is_symbolic = self.is_all_symbolic();
+                let replayed = snap.replayed_sessions.get(session_id);
 
                 if let Some(tid) = turn_id {
-                    let (resolved_prompt_id, is_closed) =
-                        replayed.turns.get(tid.as_str()).cloned().ok_or_else(|| {
-                            EngineError::InvalidInput("unknown turn_id".to_owned())
-                        })?;
+                    let (resolved_prompt_id, is_closed) = replayed
+                        .and_then(|r| r.turns.get(tid.as_str()))
+                        .cloned()
+                        .ok_or_else(|| EngineError::InvalidInput("unknown turn_id".to_owned()))?;
                     let ticket_id = format!("tkt_{tid}_{server_timestamp_ms}");
 
                     let (evidence, abstained) = if *kind == FeedbackKind::UnseenAltChallenge {
                         if !is_closed
-                            && let Some(active) = replayed.active.as_mut()
+                            && let Some(active) = replayed.and_then(|r| r.active.as_ref())
                             && active.turn_id == *tid
                         {
+                            let mut active = active.clone();
                             let before = active.session.damped_srs_evidence();
                             let _ = active.session.challenge_unseen_alt(note.as_deref());
                             let after = active.session.damped_srs_evidence();
@@ -7834,12 +8676,13 @@ impl CoreSessionEngine {
                     let pid = prompt_id.as_deref().ok_or_else(|| {
                         EngineError::InvalidInput("turn_id or prompt_id is required".to_owned())
                     })?;
-                    let is_currently_active =
-                        replayed.active.as_ref().is_some_and(|a| a.prompt_id == pid);
+                    let is_currently_active = replayed
+                        .and_then(|r| r.active.as_ref())
+                        .is_some_and(|a| a.prompt_id == pid);
                     // Never resolve an active prompt by caller-supplied `prompt_id` (no oracle).
                     let evidence = if *kind == FeedbackKind::UnseenAltChallenge
                         && !is_currently_active
-                        && replayed.has_closed_prompt(pid)
+                        && replayed.is_some_and(|r| r.has_closed_prompt(pid))
                         && let Some((lat, _)) = self.lattices.get(pid)
                     {
                         lat.all_target_lps()
@@ -7887,7 +8730,7 @@ impl CoreSessionEngine {
                 after_batch_id,
             } => self.handle_prefetch_batch(
                 projection,
-                events,
+                snap,
                 session_id,
                 *count,
                 after_batch_id.as_deref(),
@@ -7900,7 +8743,7 @@ impl CoreSessionEngine {
                 actions,
             } => self.handle_flush_batch(
                 projection,
-                events,
+                snap,
                 session_id,
                 actions,
                 next_session_rev,
@@ -8075,7 +8918,6 @@ impl CoreSessionEngine {
     fn provisionally_complete_vocab_card(
         &self,
         prov_snap: &mut CachedReplaySnapshot,
-        prov_vocab: &mut ReplayedVocabState,
         session_id: &str,
         edition_str: &str,
         session_exists_prov: &mut bool,
@@ -8090,15 +8932,19 @@ impl CoreSessionEngine {
         next_vocab_tail_cursor: Option<TailFairnessCursor>,
         synth_ts: i64,
     ) -> Result<(), EngineError> {
-        let lp_id = spec.lp_id.as_str().to_owned();
-        let deal_out = handle_vocab_next_spec_with_tail_cursor(
+        let vocab_served_in_session = prov_snap
+            .vocab_replay
+            .sessions
+            .get(session_id)
+            .map_or(0, |s| s.vocab_served_in_session);
+        let deal_out = handle_vocab_next_spec_for_served_count(
             spec,
             edition_str,
             session_id,
             *session_exists_prov,
             SessionMode::Practice,
             effective_mode,
-            prov_vocab,
+            vocab_served_in_session,
             next_session_rev,
             deal_mode,
             optional_practice,
@@ -8108,7 +8954,7 @@ impl CoreSessionEngine {
             next_vocab_tail_cursor,
         );
         *session_exists_prov = true;
-        let turn_id = format!("vturn_{}", prov_vocab.vocab_served_in_session + 1);
+        let turn_id = format!("vturn_{}", vocab_served_in_session + 1);
         let grade_out = handle_vocab_input(
             &self.vocab_catalog,
             edition_str,
@@ -8139,22 +8985,6 @@ impl CoreSessionEngine {
         let mut step_events = deal_out.events;
         step_events.extend(grade_out.events);
         self.apply_synthetic_provisional_events(prov_snap, session_id, &step_events, synth_ts);
-        prov_vocab.vocab_served_in_session += 1;
-        prov_vocab.total_deals_in_session += 1;
-        prov_vocab.sentences_since_last_vocab = 0;
-        prov_vocab.last_deal_was_vocab = true;
-        prov_vocab.last_vocab_turn_by_item.insert(
-            spec.vocab_item_id.as_str().to_owned(),
-            prov_vocab.total_deals_in_session,
-        );
-        prov_vocab
-            .last_vocab_turn_by_lp
-            .insert(lp_id.clone(), prov_vocab.total_deals_in_session);
-        prov_vocab
-            .last_vocab_dealt_ms_by_item
-            .insert(spec.vocab_item_id.as_str().to_owned(), synth_ts);
-        prov_vocab.last_vocab_dealt_ms_by_lp.insert(lp_id, synth_ts);
-        prov_vocab.active = None;
         Ok(())
     }
 
@@ -8162,8 +8992,6 @@ impl CoreSessionEngine {
     fn provisionally_complete_sentence_card(
         &self,
         prov_snap: &mut CachedReplaySnapshot,
-        prov_vocab: &mut ReplayedVocabState,
-        prov_replayed: &mut ReplayedSession,
         session_id: &str,
         edition_str: &str,
         session_exists_prov: &mut bool,
@@ -8256,30 +9084,19 @@ impl CoreSessionEngine {
         });
 
         self.apply_synthetic_provisional_events(prov_snap, session_id, &step_events, synth_ts);
-        prov_vocab.sentence_served_in_session += 1;
-        prov_vocab.total_deals_in_session += 1;
-        prov_vocab.sentences_since_last_vocab += 1;
-        prov_vocab.last_deal_was_vocab = false;
-        prov_vocab.active = None;
-        prov_replayed.turn_count += 1;
-        prov_replayed.prompts_served_in_session += 1;
-        prov_replayed
-            .last_served_turn_by_prompt
-            .insert(prompt_id.to_owned(), prov_replayed.turn_count);
     }
 
     #[allow(clippy::too_many_arguments)]
     fn handle_prefetch_batch(
         &self,
         projection: &ProfileProjection,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         session_id: &str,
         count: u32,
         after_batch_id: Option<&str>,
         next_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Result<EngineOutput, EngineError> {
-        let snap = self.replay_snapshot(events);
         if snap
             .placement
             .active_run_by_session
@@ -8300,11 +9117,15 @@ impl CoreSessionEngine {
         let batch_seq = snap.next_batch_seq.saturating_add(1);
         let batch_id = format!("batch_{batch_seq:04}");
 
-        let mut prov_snap = (*snap).clone();
-        let mut prov_vocab =
-            replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-        let mut prov_replayed = self.replay_session(events, session_id);
-        let effective_mode = self.effective_activity_mode(&prov_vocab);
+        let mut prov_snap = snap.clone();
+        let default_vocab_sess = VocabSessionState::default();
+        let effective_mode = self.effective_activity_mode_for_session(
+            prov_snap
+                .vocab_replay
+                .sessions
+                .get(session_id)
+                .unwrap_or(&default_vocab_sess),
+        );
         let mut session_exists_prov = projection.sessions.contains_key(session_id);
 
         let mut cards: Vec<Value> = Vec::with_capacity(target_count);
@@ -8333,7 +9154,6 @@ impl CoreSessionEngine {
                         let lp_id = spec.lp_id.as_str().to_owned();
                         self.provisionally_complete_vocab_card(
                             &mut prov_snap,
-                            &mut prov_vocab,
                             session_id,
                             &edition_str,
                             &mut session_exists_prov,
@@ -8370,8 +9190,6 @@ impl CoreSessionEngine {
                         .and_then(parse_consolidation_reason);
                     self.provisionally_complete_sentence_card(
                         &mut prov_snap,
-                        &mut prov_vocab,
-                        &mut prov_replayed,
                         session_id,
                         &edition_str,
                         &mut session_exists_prov,
@@ -8404,15 +9222,22 @@ impl CoreSessionEngine {
                 card_idx
             };
             let synth_ts = server_timestamp_ms.saturating_add((synth_offset as i64) * 30_000);
+            let prov_vocab_sess = prov_snap
+                .vocab_replay
+                .sessions
+                .get(session_id)
+                .unwrap_or(&default_vocab_sess);
             let vocab_choice = self.select_vocab_for_session_next(
                 &prov_snap,
                 SessionMode::Practice,
                 effective_mode,
-                &prov_vocab,
+                prov_vocab_sess,
+                &prov_snap.vocab_replay.last_vocab_dealt_ms_by_lp,
                 synth_ts,
+                None,
             )?;
 
-            match vocab_choice {
+            let cached_pack_choice = match vocab_choice {
                 VocabDealChoice::NoApprovedVocab => break,
                 VocabDealChoice::Vocab {
                     spec,
@@ -8467,7 +9292,6 @@ impl CoreSessionEngine {
                     // Advance provisional lookahead state with optimistic clean completion.
                     self.provisionally_complete_vocab_card(
                         &mut prov_snap,
-                        &mut prov_vocab,
                         session_id,
                         &edition_str,
                         &mut session_exists_prov,
@@ -8505,8 +9329,8 @@ impl CoreSessionEngine {
                     prev_stop_cue = stop_cue;
                     continue;
                 }
-                VocabDealChoice::Sentence => {}
-            }
+                VocabDealChoice::Sentence(cached_pack_choice) => cached_pack_choice,
+            };
 
             if self.catalog().is_empty() {
                 break;
@@ -8521,9 +9345,14 @@ impl CoreSessionEngine {
                 mut stop_cue,
                 next_tail_cursor,
             ) = if self.is_pack_backed() {
-                let Some(choice) =
-                    self.select_next_pack_prompt(&prov_snap, SessionMode::Practice, synth_ts)?
-                else {
+                let Some(choice) = (match cached_pack_choice {
+                    Some(choice) => Some(choice),
+                    None => self.select_next_pack_prompt(
+                        &prov_snap,
+                        SessionMode::Practice,
+                        synth_ts,
+                    )?,
+                }) else {
                     break;
                 };
                 (
@@ -8536,9 +9365,14 @@ impl CoreSessionEngine {
                     choice.next_tail_cursor,
                 )
             } else {
+                let default_replayed = ReplayedSession::default();
+                let prov_replayed = prov_snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .unwrap_or(&default_replayed);
                 let choice = self.select_next_prompt_index(
                     &prov_snap,
-                    &prov_replayed,
+                    prov_replayed,
                     SessionMode::Practice,
                     synth_ts,
                 )?;
@@ -8566,7 +9400,6 @@ impl CoreSessionEngine {
                 };
                 let req = self.build_live_corpus_request(
                     &prov_snap,
-                    events,
                     req_anchor,
                     req_formality,
                     synth_ts,
@@ -8730,8 +9563,6 @@ impl CoreSessionEngine {
 
             self.provisionally_complete_sentence_card(
                 &mut prov_snap,
-                &mut prov_vocab,
-                &mut prov_replayed,
                 session_id,
                 &edition_str,
                 &mut session_exists_prov,
@@ -8800,14 +9631,14 @@ impl CoreSessionEngine {
         });
 
         let pacing = self.build_pacing_json_for_session(
-            &snap,
+            snap,
             Some(session_id),
             SessionMode::Practice,
             early_consolidation,
             None,
             server_timestamp_ms,
         );
-        let level_progress = self.compute_level_breakdown_for_snapshot(&snap).progress;
+        let level_progress = self.compute_level_breakdown_for_snapshot(snap).progress;
         let mut view = json!({
             "session_id": session_id,
             "session_rev": next_session_rev,
@@ -8830,7 +9661,6 @@ impl CoreSessionEngine {
     fn is_session_in_early_consolidation(
         &self,
         snap: &CachedReplaySnapshot,
-        events: &[StoredEvent],
         session_id: &str,
         server_timestamp_ms: i64,
     ) -> bool {
@@ -8844,15 +9674,21 @@ impl CoreSessionEngine {
         if let Some(deal) = snap.active_deal_by_session.get(session_id) {
             return deal.stop_cue || deal.action == SelectionReason::EarlyConsolidation;
         }
-        let vocab_state =
-            replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
-        let effective_mode = self.effective_activity_mode(&vocab_state);
+        let default_vocab_sess = VocabSessionState::default();
+        let vocab_sess = snap
+            .vocab_replay
+            .sessions
+            .get(session_id)
+            .unwrap_or(&default_vocab_sess);
+        let effective_mode = self.effective_activity_mode_for_session(vocab_sess);
         match self.select_vocab_for_session_next(
             snap,
             SessionMode::Practice,
             effective_mode,
-            &vocab_state,
+            vocab_sess,
+            &snap.vocab_replay.last_vocab_dealt_ms_by_lp,
             server_timestamp_ms,
+            None,
         ) {
             Ok(VocabDealChoice::Vocab {
                 selection_reason,
@@ -8860,27 +9696,38 @@ impl CoreSessionEngine {
                 ..
             }) => optional_practice || selection_reason == SelectionReason::EarlyConsolidation,
             Ok(VocabDealChoice::NoApprovedVocab) | Err(_) => false,
-            Ok(VocabDealChoice::Sentence) => {
+            Ok(VocabDealChoice::Sentence(cached_pack_choice)) => {
                 if self.catalog().is_empty() {
                     return false;
                 }
                 if self.is_pack_backed() {
+                    let choice = match cached_pack_choice {
+                        Some(c) => Some(c),
+                        None => self
+                            .select_next_pack_prompt(
+                                snap,
+                                SessionMode::Practice,
+                                server_timestamp_ms,
+                            )
+                            .ok()
+                            .flatten(),
+                    };
                     matches!(
-                        self.select_next_pack_prompt(
-                            snap,
-                            SessionMode::Practice,
-                            server_timestamp_ms
-                        ),
-                        Ok(Some(choice))
+                        choice,
+                        Some(choice)
                             if choice.stop_cue
                                 || choice.reason == SelectionReason::EarlyConsolidation
                     )
                 } else {
-                    let replayed = self.replay_session(events, session_id);
+                    let default_replayed = ReplayedSession::default();
+                    let replayed = snap
+                        .replayed_sessions
+                        .get(session_id)
+                        .unwrap_or(&default_replayed);
                     matches!(
                         self.select_next_prompt_index(
                             snap,
-                            &replayed,
+                            replayed,
                             SessionMode::Practice,
                             server_timestamp_ms
                         ),
@@ -8897,7 +9744,7 @@ impl CoreSessionEngine {
     fn handle_flush_batch(
         &self,
         projection: &ProfileProjection,
-        events: &[StoredEvent],
+        initial_snap: &CachedReplaySnapshot,
         session_id: &str,
         actions: &[FlushBatchAction],
         next_session_rev: u64,
@@ -8909,7 +9756,6 @@ impl CoreSessionEngine {
             )));
         }
 
-        let initial_snap = self.replay_snapshot(events);
         if initial_snap
             .placement
             .active_run_by_session
@@ -8922,14 +9768,13 @@ impl CoreSessionEngine {
 
         let edition_str = self.content_edition().to_owned();
         let before_level = self
-            .compute_level_breakdown_for_snapshot(&initial_snap)
+            .compute_level_breakdown_for_snapshot(initial_snap)
             .progress;
 
-        let mut working_events: Vec<StoredEvent> = events.to_vec();
-        let mut working_snap: CachedReplaySnapshot = (*initial_snap).clone();
+        let mut working_snap: CachedReplaySnapshot = initial_snap.clone();
         let mut working_projection: ProfileProjection = projection.clone();
         let mut session_exists = working_projection.sessions.contains_key(session_id);
-        let mut synthetic_seq: u64 = working_events.last().map_or(1, |e| e.seq + 1);
+        let mut synthetic_seq: u64 = initial_snap.last_seq.saturating_add(1);
 
         let mut all_out_events: Vec<LearnerEventPayload> = Vec::new();
         let mut newly_committed_ids: Vec<Uuid> = Vec::new();
@@ -8939,7 +9784,6 @@ impl CoreSessionEngine {
 
         let append_step_events = |step_events: Vec<LearnerEventPayload>,
                                   req_id: Uuid,
-                                  working_events: &mut Vec<StoredEvent>,
                                   working_snap: &mut CachedReplaySnapshot,
                                   working_projection: &mut ProfileProjection,
                                   all_out_events: &mut Vec<LearnerEventPayload>,
@@ -8958,7 +9802,8 @@ impl CoreSessionEngine {
                 *synthetic_seq = synthetic_seq.saturating_add(1);
                 working_projection.apply_event(&stored);
                 self.apply_events_to_snapshot(working_snap, std::slice::from_ref(&stored));
-                working_events.push(stored);
+                working_snap.last_seq = stored.seq;
+                working_snap.last_request_id = stored.request_id;
                 all_out_events.push(payload);
             }
         };
@@ -9020,8 +9865,7 @@ impl CoreSessionEngine {
                 )));
             }
 
-            let deal_bound_card = |working_events: &mut Vec<StoredEvent>,
-                                   working_snap: &mut CachedReplaySnapshot,
+            let deal_bound_card = |working_snap: &mut CachedReplaySnapshot,
                                    working_projection: &mut ProfileProjection,
                                    all_out_events: &mut Vec<LearnerEventPayload>,
                                    session_exists: &mut bool,
@@ -9042,20 +9886,21 @@ impl CoreSessionEngine {
                     let spec = self.vocab_catalog.find(&vid).ok_or_else(|| {
                         EngineError::InvalidInput("bound vocab item unavailable".to_owned())
                     })?;
-                    let vocab_state = replay_vocab_state_with_catalog(
-                        working_events,
-                        session_id,
-                        Some(&self.vocab_catalog),
-                    );
-                    let effective_mode = self.effective_activity_mode(&vocab_state);
-                    let out = handle_vocab_next_spec_with_tail_cursor(
+                    let default_vocab_sess = VocabSessionState::default();
+                    let vocab_sess = working_snap
+                        .vocab_replay
+                        .sessions
+                        .get(session_id)
+                        .unwrap_or(&default_vocab_sess);
+                    let effective_mode = self.effective_activity_mode_for_session(vocab_sess);
+                    let out = handle_vocab_next_spec_for_served_count(
                         spec,
                         &edition_str,
                         session_id,
                         true,
                         SessionMode::Practice,
                         effective_mode,
-                        &vocab_state,
+                        vocab_sess.vocab_served_in_session,
                         next_session_rev,
                         bound_card.deal_mode.as_deref(),
                         bound_card.optional_practice,
@@ -9133,7 +9978,6 @@ impl CoreSessionEngine {
                 append_step_events(
                     deal_events,
                     action.action_request_id,
-                    working_events,
                     working_snap,
                     working_projection,
                     all_out_events,
@@ -9147,28 +9991,27 @@ impl CoreSessionEngine {
                 | FlushActionKind::SessionHint
                 | FlushActionKind::SessionGiveUp => {
                     let is_active_bound = if bound_card.is_vocab {
-                        replay_vocab_state_with_catalog(
-                            &working_events,
-                            session_id,
-                            Some(&self.vocab_catalog),
-                        )
-                        .active
-                        .is_some_and(|av| av.vocab_item_id == bound_card.prompt_id)
+                        working_snap
+                            .vocab_replay
+                            .sessions
+                            .get(session_id)
+                            .and_then(|s| s.active.as_ref())
+                            .is_some_and(|av| av.vocab_item_id == bound_card.prompt_id)
                     } else {
-                        let vocab_state = replay_vocab_state_with_catalog(
-                            &working_events,
-                            session_id,
-                            Some(&self.vocab_catalog),
-                        );
-                        !vocab_state.last_deal_was_vocab
-                            && self
-                                .replay_session(&working_events, session_id)
-                                .active
+                        let last_deal_was_vocab = working_snap
+                            .vocab_replay
+                            .sessions
+                            .get(session_id)
+                            .is_some_and(|s| s.last_deal_was_vocab);
+                        !last_deal_was_vocab
+                            && working_snap
+                                .replayed_sessions
+                                .get(session_id)
+                                .and_then(|r| r.active.as_ref())
                                 .is_some_and(|a| a.prompt_id == bound_card.prompt_id)
                     };
                     if !is_active_bound {
                         deal_bound_card(
-                            &mut working_events,
                             &mut working_snap,
                             &mut working_projection,
                             &mut all_out_events,
@@ -9196,72 +10039,68 @@ impl CoreSessionEngine {
                         EngineError::InvalidInput("feedback.submit action requires kind".to_owned())
                     })?;
                     let (turn_id, prompt_id) = if bound_card.is_vocab {
-                        let vocab_state = replay_vocab_state_with_catalog(
-                            &working_events,
-                            session_id,
-                            Some(&self.vocab_catalog),
-                        );
-                        if let Some(av) = vocab_state
-                            .active
-                            .as_ref()
+                        let vocab_sess = working_snap.vocab_replay.sessions.get(session_id);
+                        if let Some(av) = vocab_sess
+                            .and_then(|s| s.active.as_ref())
                             .filter(|av| av.vocab_item_id == bound_card.prompt_id)
                         {
                             (Some(av.turn_id.clone()), None)
-                        } else if vocab_state
-                            .turns
-                            .values()
-                            .any(|(vid, closed)| *closed && vid == &bound_card.prompt_id)
-                        {
+                        } else if vocab_sess.is_some_and(|s| {
+                            s.turns
+                                .values()
+                                .any(|(vid, closed)| *closed && vid == &bound_card.prompt_id)
+                        }) {
                             (None, Some(bound_card.prompt_id.clone()))
                         } else {
                             deal_bound_card(
-                                &mut working_events,
                                 &mut working_snap,
                                 &mut working_projection,
                                 &mut all_out_events,
                                 &mut session_exists,
                                 &mut synthetic_seq,
                             )?;
-                            let after_vocab = replay_vocab_state_with_catalog(
-                                &working_events,
-                                session_id,
-                                Some(&self.vocab_catalog),
-                            );
-                            let tid = after_vocab.active.map(|av| av.turn_id).ok_or_else(|| {
-                                EngineError::InvalidInput(
-                                    "failed to activate bound vocab card".to_owned(),
-                                )
-                            })?;
+                            let tid = working_snap
+                                .vocab_replay
+                                .sessions
+                                .get(session_id)
+                                .and_then(|s| s.active.as_ref())
+                                .map(|av| av.turn_id.clone())
+                                .ok_or_else(|| {
+                                    EngineError::InvalidInput(
+                                        "failed to activate bound vocab card".to_owned(),
+                                    )
+                                })?;
                             (Some(tid), None)
                         }
                     } else {
-                        let replayed = self.replay_session(&working_events, session_id);
+                        let replayed = working_snap.replayed_sessions.get(session_id);
                         if let Some(active) = replayed
-                            .active
-                            .as_ref()
+                            .and_then(|r| r.active.as_ref())
                             .filter(|a| a.prompt_id == bound_card.prompt_id)
                         {
                             (Some(active.turn_id.clone()), None)
-                        } else if let Some(closed_tid) = replayed
-                            .turns
-                            .iter()
-                            .rev()
-                            .find(|(_, (pid, closed))| *closed && pid == &bound_card.prompt_id)
-                            .map(|(tid, _)| tid.clone())
-                        {
+                        } else if let Some(closed_tid) = replayed.and_then(|r| {
+                            r.turns
+                                .iter()
+                                .rev()
+                                .find(|(_, (pid, closed))| *closed && pid == &bound_card.prompt_id)
+                                .map(|(tid, _)| tid.clone())
+                        }) {
                             (Some(closed_tid), None)
                         } else {
                             deal_bound_card(
-                                &mut working_events,
                                 &mut working_snap,
                                 &mut working_projection,
                                 &mut all_out_events,
                                 &mut session_exists,
                                 &mut synthetic_seq,
                             )?;
-                            let after_replayed = self.replay_session(&working_events, session_id);
-                            let tid =
-                                after_replayed.active.map(|a| a.turn_id).ok_or_else(|| {
+                            let tid = working_snap
+                                .replayed_sessions
+                                .get(session_id)
+                                .and_then(|r| r.active.as_ref())
+                                .map(|a| a.turn_id.clone())
+                                .ok_or_else(|| {
                                     EngineError::InvalidInput(
                                         "failed to activate bound sentence card".to_owned(),
                                     )
@@ -9279,14 +10118,13 @@ impl CoreSessionEngine {
                 }
             };
 
-            let step_out = self.evaluate_inner_with_cache(
+            let step_out = self.evaluate_inner_with_snapshot(
                 &working_projection,
-                &working_events,
+                &working_snap,
                 action.action_request_id,
                 &sub_cmd,
                 next_session_rev,
                 server_timestamp_ms,
-                false,
             )?;
             let step_completed = step_out
                 .view
@@ -9342,7 +10180,6 @@ impl CoreSessionEngine {
             append_step_events(
                 step_out.events,
                 action.action_request_id,
-                &mut working_events,
                 &mut working_snap,
                 &mut working_projection,
                 &mut all_out_events,
@@ -9387,7 +10224,6 @@ impl CoreSessionEngine {
             .progress;
         let early_consolidation = self.is_session_in_early_consolidation(
             &working_snap,
-            &working_events,
             session_id,
             server_timestamp_ms,
         );
@@ -9419,21 +10255,28 @@ impl CoreSessionEngine {
     fn resume_inner(
         &self,
         projection: &ProfileProjection,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         session_id: &str,
         current_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Value {
         let is_symbolic = self.is_all_symbolic();
-        let snap = self.replay_snapshot(events);
+        let default_replayed = ReplayedSession::default();
+        let default_vocab_sess = VocabSessionState::default();
         match projection.sessions.get(session_id) {
             Some(sess) => {
-                let replayed = self.replay_session(events, session_id);
-                let vocab_state =
-                    replay_vocab_state_with_catalog(events, session_id, Some(&self.vocab_catalog));
+                let replayed = snap
+                    .replayed_sessions
+                    .get(session_id)
+                    .unwrap_or(&default_replayed);
+                let vocab_sess = snap
+                    .vocab_replay
+                    .sessions
+                    .get(session_id)
+                    .unwrap_or(&default_vocab_sess);
                 let mut active_pack_meta: Option<(DealMode, &'static str, &'static str, bool)> =
                     None;
-                let active_vocab_deal_mode = vocab_state
+                let active_vocab_deal_mode = vocab_sess
                     .active
                     .as_ref()
                     .and_then(|av| av.deal_mode.clone());
@@ -9449,7 +10292,7 @@ impl CoreSessionEngine {
                         )
                         .ok()
                     })
-                } else if let Some(ref av) = vocab_state.active {
+                } else if let Some(ref av) = vocab_sess.active {
                     VocabItemId::new(&av.vocab_item_id)
                         .ok()
                         .and_then(|id| self.vocab_catalog.find(&id))
@@ -9468,7 +10311,7 @@ impl CoreSessionEngine {
                             }
                             obj
                         })
-                } else if vocab_state.last_deal_was_vocab {
+                } else if vocab_sess.last_deal_was_vocab {
                     None
                 } else {
                     replayed.active.as_ref().and_then(|active| {
@@ -9536,7 +10379,7 @@ impl CoreSessionEngine {
                             d.stop_cue || d.action == SelectionReason::EarlyConsolidation
                         });
                 let pacing = self.build_pacing_json_for_session(
-                    &snap,
+                    snap,
                     Some(session_id),
                     SessionMode::Practice,
                     early_consolidation,
@@ -9552,7 +10395,7 @@ impl CoreSessionEngine {
                     "session_id": session_id,
                     "session_rev": current_session_rev,
                     "exists": true,
-                    "activity_mode": self.effective_activity_mode(&vocab_state),
+                    "activity_mode": self.effective_activity_mode_for_session(vocab_sess),
                     "content_edition": sess.content_edition,
                     "active_prompt": active_prompt,
                     "prompts_completed": sess.prompts_completed,
@@ -9580,7 +10423,7 @@ impl CoreSessionEngine {
                     map.insert("reteach".to_owned(), json!(reteach));
                     map.insert("stage".to_owned(), json!(stage));
                     map.insert("kind".to_owned(), json!(kind));
-                } else if let Some(ref av) = vocab_state.active
+                } else if let Some(ref av) = vocab_sess.active
                     && let Some(map) = view.as_object_mut()
                 {
                     if let Some(deal_mode) = active_vocab_deal_mode {
@@ -9603,13 +10446,13 @@ impl CoreSessionEngine {
                 }
                 Self::attach_level_fields(
                     &mut view,
-                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                    &self.compute_level_breakdown_for_snapshot(snap).progress,
                 );
                 view
             }
             None => {
                 let pacing = self.build_pacing_json_for_session(
-                    &snap,
+                    snap,
                     Some(session_id),
                     SessionMode::Practice,
                     false,
@@ -9642,7 +10485,7 @@ impl CoreSessionEngine {
                 });
                 Self::attach_level_fields(
                     &mut view,
-                    &self.compute_level_breakdown_for_snapshot(&snap).progress,
+                    &self.compute_level_breakdown_for_snapshot(snap).progress,
                 );
                 view
             }
@@ -9652,7 +10495,7 @@ impl CoreSessionEngine {
     fn summary_inner(
         &self,
         projection: &ProfileProjection,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         server_timestamp_ms: i64,
     ) -> Value {
         let total_prompts_completed: u64 = projection
@@ -9660,10 +10503,8 @@ impl CoreSessionEngine {
             .values()
             .map(|s| s.prompts_completed)
             .sum();
-        let snap = self.replay_snapshot(events);
         let dual = &snap.replayed_dual.dual;
         let ingestor = dual.production();
-        let vocab_state = replay_vocab_state_with_catalog(events, "", Some(&self.vocab_catalog));
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
         let vocab_due_count = dual.due_vocab_count(now);
         let due_lp_count = ingestor
@@ -9682,13 +10523,13 @@ impl CoreSessionEngine {
             .min();
 
         let pacing = self.build_pacing_json(
-            &snap,
+            snap,
             SessionMode::Practice,
             false,
             None,
             server_timestamp_ms,
         );
-        let level_progress = self.compute_level_breakdown_for_snapshot(&snap).progress;
+        let level_progress = self.compute_level_breakdown_for_snapshot(snap).progress;
 
         let mut view = json!({
             "profile_id": projection.profile_id,
@@ -9701,8 +10542,8 @@ impl CoreSessionEngine {
             "total_events": projection.total_events,
             "session_count": projection.sessions.len(),
             "total_prompts_completed": total_prompts_completed,
-            "vocab_standalone_completed_count": vocab_state.profile_completed_count,
-            "vocab_standalone_unaided_count": vocab_state.profile_unaided_count,
+            "vocab_standalone_completed_count": snap.vocab_replay.profile_completed_count,
+            "vocab_standalone_unaided_count": snap.vocab_replay.profile_unaided_count,
             "vocab_due_count": vocab_due_count,
             "feedback_submitted": projection.feedback_submitted,
             "lp_evidence": projection.lp_evidence,
@@ -9721,11 +10562,10 @@ impl CoreSessionEngine {
 
     fn build_admin_srs_inspector_inner(
         &self,
-        events: &[StoredEvent],
+        snap: &CachedReplaySnapshot,
         session_id: &str,
         server_timestamp_ms: i64,
     ) -> Value {
-        let snap = self.replay_snapshot(events);
         let dual = &snap.replayed_dual.dual;
         let ingestor = dual.production();
         let now = ScheduleClockTick::from_millis_floor(server_timestamp_ms);
@@ -9739,12 +10579,7 @@ impl CoreSessionEngine {
             snap.daily_new_boost_floor_for_day(today),
         );
         let damping = self.selector_config.debt.evaluate(&debt_budget);
-        let new_introduced_today = self.combined_new_introduced_today(
-            &snap.replayed_dual,
-            &snap.pedagogy,
-            &self.catalog_anchors,
-            today,
-        );
+        let new_introduced_today = self.combined_new_introduced_today(snap, today);
 
         let due_production = ingestor
             .records()
@@ -9758,19 +10593,30 @@ impl CoreSessionEngine {
             })
             .count();
         let due_vocab = dual.due_vocab_count(now);
-        let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(&snap, server_timestamp_ms);
+        let (next_due_at_ms, next_due_in_ms) = self.compute_next_due(snap, server_timestamp_ms);
 
         let total_prompts = self.catalog().len();
         let eligible_prompts = if self.is_pack_backed() {
-            let known_lps = Self::compute_known_lps(&snap.pedagogy, ingestor);
-            self.catalog()
-                .prompts
-                .iter()
-                .filter(|p| {
-                    let check_prereqs = !known_lps.contains(p.anchor_lp.as_str());
-                    self.is_pack_prompt_eligible(p.prompt_id.as_str(), &known_lps, check_prereqs)
+            if !snap.pack_eligibility_stale
+                && snap.known_mask.len() == self.derived_indices.known_lp_count
+            {
+                snap.eligible_pack_prompt_count
+            } else {
+                self.with_known_mask(snap, |known_mask| {
+                    self.derived_indices
+                        .pack_prompts_by_idx
+                        .iter()
+                        .enumerate()
+                        .filter(|(idx, meta_opt)| {
+                            let Some(meta) = meta_opt else {
+                                return false;
+                            };
+                            let check_prereqs = !known_mask[meta.anchor_lp_idx];
+                            self.is_pack_prompt_idx_eligible(*idx, known_mask, check_prereqs)
+                        })
+                        .count()
                 })
-                .count()
+            }
         } else {
             total_prompts
         };
@@ -9907,8 +10753,8 @@ impl CoreSessionEngine {
             }
         }
         let now_sec = now.as_secs();
-        let organic_active_lps = self.organic_active_lps_count(&snap);
-        let level_info = self.compute_level_breakdown_for_snapshot(&snap);
+        let organic_active_lps = self.organic_active_lps_count(snap);
+        let level_info = self.compute_level_breakdown_for_snapshot(snap);
 
         json!({
             "selection": selection,
@@ -10029,7 +10875,8 @@ impl SessionEngine for CoreSessionEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, &[], session_id, current_session_rev, 0)
+        let snap = self.replay_snapshot(&[]);
+        self.resume_inner(projection, &snap, session_id, current_session_rev, 0)
     }
 
     fn build_resume_view_with_events(
@@ -10039,7 +10886,8 @@ impl SessionEngine for CoreSessionEngine {
         session_id: &str,
         current_session_rev: u64,
     ) -> Value {
-        self.resume_inner(projection, events, session_id, current_session_rev, 0)
+        let snap = self.replay_snapshot(events);
+        self.resume_inner(projection, &snap, session_id, current_session_rev, 0)
     }
 
     fn build_resume_view_with_events_at(
@@ -10050,9 +10898,10 @@ impl SessionEngine for CoreSessionEngine {
         current_session_rev: u64,
         server_timestamp_ms: i64,
     ) -> Value {
+        let snap = self.replay_snapshot(events);
         self.resume_inner(
             projection,
-            events,
+            &snap,
             session_id,
             current_session_rev,
             server_timestamp_ms,
@@ -10069,14 +10918,14 @@ impl SessionEngine for CoreSessionEngine {
         client_capabilities: Option<&ClientCapabilities>,
         strict_server: bool,
     ) -> Value {
+        let snap = self.replay_snapshot(events);
         let mut view = self.resume_inner(
             projection,
-            events,
+            &snap,
             session_id,
             current_session_rev,
             server_timestamp_ms,
         );
-        let snap = self.replay_snapshot(events);
         let placement_active = snap
             .placement
             .active_run_by_session
@@ -10103,7 +10952,8 @@ impl SessionEngine for CoreSessionEngine {
     }
 
     fn build_profile_summary(&self, projection: &ProfileProjection) -> Value {
-        self.summary_inner(projection, &[], 0)
+        let snap = self.replay_snapshot(&[]);
+        self.summary_inner(projection, &snap, 0)
     }
 
     fn build_profile_summary_with_events(
@@ -10112,7 +10962,8 @@ impl SessionEngine for CoreSessionEngine {
         events: &[StoredEvent],
         server_timestamp_ms: i64,
     ) -> Value {
-        self.summary_inner(projection, events, server_timestamp_ms)
+        let snap = self.replay_snapshot(events);
+        self.summary_inner(projection, &snap, server_timestamp_ms)
     }
 
     fn build_admin_srs_inspector(
@@ -10122,7 +10973,8 @@ impl SessionEngine for CoreSessionEngine {
         session_id: &str,
         server_timestamp_ms: i64,
     ) -> Option<Value> {
-        Some(self.build_admin_srs_inspector_inner(events, session_id, server_timestamp_ms))
+        let snap = self.replay_snapshot(events);
+        Some(self.build_admin_srs_inspector_inner(&snap, session_id, server_timestamp_ms))
     }
 }
 

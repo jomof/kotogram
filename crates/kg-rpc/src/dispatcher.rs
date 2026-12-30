@@ -1,5 +1,9 @@
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
 use kg_store::{
-    CommitInput, CommitStatus, EventStore, StoreError, StoredEvent, request_fingerprint,
+    CommitInput, CommitStatus, EventStore, IncrementalEvents, ProfileProjection, StoreError,
+    StoredEvent, request_fingerprint,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -23,6 +27,83 @@ use crate::protocol::{
 };
 use crate::trust::{AuthContext, Clock, reject_untrusted_client_fields};
 
+const MAX_CACHED_PROFILE_EVENT_LOGS: usize = 64;
+
+#[derive(Clone)]
+struct CachedProfileEvents {
+    events: Arc<Vec<StoredEvent>>,
+    projection: Arc<ProfileProjection>,
+    first_seq: u64,
+    first_request_id: Uuid,
+    last_seq: u64,
+    last_request_id: Uuid,
+    last_access: u64,
+}
+
+#[derive(Default)]
+struct ProfileEventCache {
+    entries: BTreeMap<String, CachedProfileEvents>,
+    access_seq: u64,
+}
+
+impl ProfileEventCache {
+    fn touch_seq(&mut self) -> u64 {
+        self.access_seq = self.access_seq.saturating_add(1);
+        self.access_seq
+    }
+
+    fn insert(
+        &mut self,
+        profile_id: String,
+        events: Vec<StoredEvent>,
+        projection: Option<Arc<ProfileProjection>>,
+    ) -> (Arc<ProfileProjection>, Arc<Vec<StoredEvent>>) {
+        let Some(first) = events.first() else {
+            self.entries.remove(&profile_id);
+            let proj = projection
+                .unwrap_or_else(|| Arc::new(ProfileProjection::empty(profile_id)));
+            return (proj, Arc::new(Vec::new()));
+        };
+        let last = events.last().expect("non-empty events");
+        let first_seq = first.seq;
+        let first_request_id = first.request_id;
+        let last_seq = last.seq;
+        let last_request_id = last.request_id;
+        let proj = projection.unwrap_or_else(|| {
+            let mut p = ProfileProjection::empty(&profile_id);
+            for ev in &events {
+                p.apply_event(ev);
+            }
+            Arc::new(p)
+        });
+        if !self.entries.contains_key(&profile_id)
+            && self.entries.len() >= MAX_CACHED_PROFILE_EVENT_LOGS
+            && let Some(oldest_key) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, entry)| entry.last_access)
+                .map(|(k, _)| k.clone())
+        {
+            self.entries.remove(&oldest_key);
+        }
+        let access = self.touch_seq();
+        let events_arc = Arc::new(events);
+        self.entries.insert(
+            profile_id,
+            CachedProfileEvents {
+                events: Arc::clone(&events_arc),
+                projection: Arc::clone(&proj),
+                first_seq,
+                first_request_id,
+                last_seq,
+                last_request_id,
+                last_access: access,
+            },
+        );
+        (proj, events_arc)
+    }
+}
+
 /// Stateful JSON-RPC 2.0 dispatcher enforcing zero client trust, server-owned clock &
 /// identity, optimistic `session_rev` concurrency, and UUID `request_id` idempotency.
 pub struct RpcDispatcher<S, E, C> {
@@ -31,6 +112,7 @@ pub struct RpcDispatcher<S, E, C> {
     clock: C,
     admin_inspector_enabled: bool,
     strict_server: bool,
+    event_cache: Mutex<ProfileEventCache>,
 }
 
 impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
@@ -41,6 +123,7 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             clock,
             admin_inspector_enabled: false,
             strict_server: false,
+            event_cache: Mutex::new(ProfileEventCache::default()),
         }
     }
 
@@ -348,16 +431,10 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     );
                 }
                 match (
-                    self.store.load_projection(&auth.profile_id),
+                    self.load_consistent_state(&auth.profile_id),
                     self.store.session_rev(&auth.profile_id, &p.session_id),
                 ) {
-                    (Ok(proj), Ok(rev)) => {
-                        let events = match self
-                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
-                        {
-                            Ok(evs) => evs,
-                            Err(err) => return map_store_error(id, err),
-                        };
+                    (Ok((proj, events)), Ok(rev)) => {
                         let view = self.engine.build_resume_view_with_capabilities(
                             &proj,
                             &events,
@@ -378,23 +455,15 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     Ok(v) => v,
                     Err(e) => return e.into_response(id),
                 };
-                match self.store.load_projection(&auth.profile_id) {
-                    Ok(proj) => {
-                        let events = match self
-                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
-                        {
-                            Ok(evs) => evs,
-                            Err(err) => return map_store_error(id, err),
-                        };
-                        JsonRpcResponse::ok(
-                            id,
-                            self.engine.build_profile_summary_with_events(
-                                &proj,
-                                &events,
-                                self.clock.now_ms(),
-                            ),
-                        )
-                    }
+                match self.load_consistent_state(&auth.profile_id) {
+                    Ok((proj, events)) => JsonRpcResponse::ok(
+                        id,
+                        self.engine.build_profile_summary_with_events(
+                            &proj,
+                            &events,
+                            self.clock.now_ms(),
+                        ),
+                    ),
                     Err(err) => map_store_error(id, err),
                 }
             }
@@ -569,14 +638,8 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                     Some(sid) => sid.trim().to_owned(),
                     None => "local-main".to_owned(),
                 };
-                match self.store.load_projection(&auth.profile_id) {
-                    Ok(proj) => {
-                        let events = match self
-                            .load_consistent_events(&auth.profile_id, proj.last_event_seq)
-                        {
-                            Ok(evs) => evs,
-                            Err(err) => return map_store_error(id, err),
-                        };
+                match self.load_consistent_state(&auth.profile_id) {
+                    Ok((proj, events)) => {
                         match self.engine.build_admin_srs_inspector(
                             &proj,
                             &events,
@@ -660,13 +723,8 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
         }
 
         // Evaluate the pure engine with a consistent projection/event snapshot and server clock.
-        let projection = match self.store.load_projection(&auth.profile_id) {
-            Ok(p) => p,
-            Err(err) => return map_store_error(id, err),
-        };
-        let events = match self.load_consistent_events(&auth.profile_id, projection.last_event_seq)
-        {
-            Ok(evs) => evs,
+        let (projection, events) = match self.load_consistent_state(&auth.profile_id) {
+            Ok(state) => state,
             Err(err) => return map_store_error(id, err),
         };
         let server_ts_ms = self.clock.now_ms();
@@ -742,17 +800,166 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             Err(err) => map_store_error(id, err),
         }
     }
-    fn load_consistent_events(
+    fn load_consistent_state(
+        &self,
+        profile_id: &str,
+    ) -> Result<(Arc<ProfileProjection>, Arc<Vec<StoredEvent>>), StoreError> {
+        if !self.store.supports_projection_cache() {
+            let proj = Arc::new(self.store.load_projection(profile_id)?);
+            let events =
+                self.load_consistent_events_with_proj(profile_id, proj.last_event_seq, Some(Arc::clone(&proj)))?;
+            return Ok((proj, events));
+        }
+
+        let (expected_first, expected_last) = {
+            let guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(entry) = guard.entries.get(profile_id) {
+                (
+                    Some((entry.first_seq, entry.first_request_id)),
+                    Some((entry.last_seq, entry.last_request_id)),
+                )
+            } else {
+                (None, None)
+            }
+        };
+
+        let (last_event_seq, inc) = self.store.read_latest_events_incremental(
+            profile_id,
+            expected_first,
+            expected_last,
+        )?;
+        if last_event_seq == 0 {
+            self.event_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .entries
+                .remove(profile_id);
+            return Ok((
+                Arc::new(ProfileProjection::empty(profile_id)),
+                Arc::new(Vec::new()),
+            ));
+        }
+
+        match inc {
+            IncrementalEvents::Append(delta) => {
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                let access = guard.touch_seq();
+                if let Some(entry) = guard.entries.get_mut(profile_id)
+                    && expected_first == Some((entry.first_seq, entry.first_request_id))
+                    && expected_last == Some((entry.last_seq, entry.last_request_id))
+                {
+                    if !delta.is_empty() {
+                        let proj = Arc::make_mut(&mut entry.projection);
+                        for ev in &delta {
+                            proj.apply_event(ev);
+                        }
+                        let vec = Arc::make_mut(&mut entry.events);
+                        vec.extend(delta);
+                        if let Some(last) = vec.last() {
+                            entry.last_seq = last.seq;
+                            entry.last_request_id = last.request_id;
+                        }
+                    }
+                    entry.last_access = access;
+                    return Ok((
+                        Arc::clone(&entry.projection),
+                        Arc::clone(&entry.events),
+                    ));
+                }
+                drop(guard);
+                let IncrementalEvents::Reset(events) =
+                    self.store
+                        .read_events_incremental(profile_id, None, None, last_event_seq)?
+                else {
+                    unreachable!("None expected keys always return IncrementalEvents::Reset");
+                };
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                Ok(guard.insert(profile_id.to_owned(), events, None))
+            }
+            IncrementalEvents::Reset(events) => {
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                Ok(guard.insert(profile_id.to_owned(), events, None))
+            }
+        }
+    }
+
+    fn load_consistent_events_with_proj(
         &self,
         profile_id: &str,
         last_event_seq: u64,
-    ) -> Result<Vec<StoredEvent>, StoreError> {
+        external_proj: Option<Arc<ProfileProjection>>,
+    ) -> Result<Arc<Vec<StoredEvent>>, StoreError> {
         if last_event_seq == 0 {
-            return Ok(Vec::new());
+            self.event_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .entries
+                .remove(profile_id);
+            return Ok(Arc::new(Vec::new()));
         }
-        let mut events = self.store.read_events(profile_id, 0)?;
-        events.retain(|ev| ev.seq <= last_event_seq);
-        Ok(events)
+
+        let (expected_first, expected_last) = {
+            let guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(entry) = guard.entries.get(profile_id)
+                && entry.last_seq <= last_event_seq
+            {
+                (
+                    Some((entry.first_seq, entry.first_request_id)),
+                    Some((entry.last_seq, entry.last_request_id)),
+                )
+            } else {
+                (None, None)
+            }
+        };
+
+        match self.store.read_events_incremental(
+            profile_id,
+            expected_first,
+            expected_last,
+            last_event_seq,
+        )? {
+            IncrementalEvents::Append(delta) => {
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                let access = guard.touch_seq();
+                if let Some(entry) = guard.entries.get_mut(profile_id)
+                    && expected_first == Some((entry.first_seq, entry.first_request_id))
+                    && expected_last == Some((entry.last_seq, entry.last_request_id))
+                {
+                    if let Some(proj) = external_proj {
+                        entry.projection = proj;
+                    } else if !delta.is_empty() {
+                        let proj = Arc::make_mut(&mut entry.projection);
+                        for ev in &delta {
+                            proj.apply_event(ev);
+                        }
+                    }
+                    if !delta.is_empty() {
+                        let vec = Arc::make_mut(&mut entry.events);
+                        vec.extend(delta);
+                        if let Some(last) = vec.last() {
+                            entry.last_seq = last.seq;
+                            entry.last_request_id = last.request_id;
+                        }
+                    }
+                    entry.last_access = access;
+                    return Ok(Arc::clone(&entry.events));
+                }
+                drop(guard);
+                // Another thread modified the cache concurrently; fall back to a clean full read.
+                let IncrementalEvents::Reset(events) =
+                    self.store
+                        .read_events_incremental(profile_id, None, None, last_event_seq)?
+                else {
+                    unreachable!("None expected keys always return IncrementalEvents::Reset");
+                };
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                Ok(guard.insert(profile_id.to_owned(), events, external_proj).1)
+            }
+            IncrementalEvents::Reset(events) => {
+                let mut guard = self.event_cache.lock().unwrap_or_else(|e| e.into_inner());
+                Ok(guard.insert(profile_id.to_owned(), events, external_proj).1)
+            }
+        }
     }
 
     fn check_idempotency(

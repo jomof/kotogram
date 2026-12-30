@@ -32,7 +32,7 @@ pub use postgres_store::{
     checkpoint_envelope_aad, envelope_decrypt, envelope_encrypt, event_envelope_aad,
 };
 pub use redb_store::{RedbEventStore, StoreConfig, ensure_outside_git_repo};
-pub use trait_api::EventStore;
+pub use trait_api::{EventStore, IncrementalEvents};
 
 #[cfg(test)]
 mod tests {
