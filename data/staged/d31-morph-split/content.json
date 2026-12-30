@@ -14934,6 +14934,36 @@
             "lp:gram.ga.subject"
           ],
           "why": "Sounds as if you'd already been talking about your friend. This is the first your flatmate has heard of it."
+        },
+        {
+          "japanese": "明日、おばあちゃんは来る。",
+          "reading": "あしたおばあちゃんはくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "Sounds as if you'd already been talking about Grandma. Mark a new piece of news with が."
+        },
+        {
+          "japanese": "明日、おばあさんが来る。",
+          "reading": "あしたおばあさんがくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:lex.obaachan.grandma"
+          ],
+          "why": "Sounds like someone else's grandmother, or an old lady. With family, use the warmer word for your own."
+        },
+        {
+          "japanese": "友達が行く。",
+          "reading": "ともだちがいく",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-kuru.core/intro",
+          "fails_lps": [
+            "lp:morph.irreg-kuru.core"
+          ],
+          "why": "That verb means going away from here. Your friend is coming to your place."
         }
       ],
       "split": {

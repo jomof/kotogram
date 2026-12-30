@@ -19038,6 +19038,96 @@
                 "lp:morph.plain-neg.godan-r"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "買わない。",
+              "reading": "かわない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Dropping わたしは and よ is natural when the hat is right in front of you.",
+              "slots": [
+                {
+                  "slot": "NEG",
+                  "text": "買わない",
+                  "reading": "かわない",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-neg.godan-w"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "私は買わない。",
+              "reading": "わたしはかわない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Ending without よ is fine too.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG",
+                  "text": "買わない",
+                  "reading": "かわない",
+                  "span": [
+                    2,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-neg.godan-w"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },
@@ -20028,6 +20118,36 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "私は言わないよ。",
+          "reading": "わたしはいわないよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:b20.morph.plain-neg.godan-w/intro",
+          "fails_lps": [
+            "lp:lex.kau.buy"
+          ],
+          "why": "That verb means to say something. Here you want the verb for buying."
+        },
+        {
+          "japanese": "私は言わない。",
+          "reading": "わたしはいわない",
+          "role": "contrast_near_miss",
+          "applies_to": "st:b20.morph.plain-neg.godan-w/intro",
+          "fails_lps": [
+            "lp:lex.kau.buy"
+          ],
+          "why": "That verb means to say something. Here you want the verb for buying."
+        },
+        {
+          "japanese": "私が買わないよ。",
+          "reading": "わたしがかわないよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:b20.morph.plain-neg.godan-w/intro",
+          "fails_lps": [
+            "lp:gram.wa.topic"
+          ],
+          "why": "Sounds as if you're singling yourself out as the one who won't buy it. You're just turning the hat down."
         }
       ]
     },

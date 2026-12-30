@@ -15968,6 +15968,26 @@
             "lp:lex.matsu.wait"
           ],
           "why": "Says your father has something, or is holding it. The verb for waiting starts with a different sound."
+        },
+        {
+          "japanese": "友達の家が食べた。",
+          "reading": "ともだちのいえがたべた",
+          "role": "negative_invalid",
+          "applies_to": "st:lex.ie.house/delayed_1",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "That makes the house the one that ate. Places where an action happens take で."
+        },
+        {
+          "japanese": "父は家で待ちます。",
+          "reading": "ちちはいえでまちます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.ie.house/delayed_2",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says your father will wait, or usually waits. He's waiting there right now."
         }
       ],
       "adjudication_notes": [

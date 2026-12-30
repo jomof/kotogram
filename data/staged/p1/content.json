@@ -8648,6 +8648,16 @@
             "lp:gram.wa.topic"
           ],
           "why": "This makes your friend the place someone is going. Your friend is the one who's going."
+        },
+        {
+          "japanese": "水は友達は飲みました。",
+          "reading": "みずはともだちはのみました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.wa.topic/delayed_2",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "Your colleague asked about the water, not your friend. Mark your friend with が."
         }
       ],
       "adjudication_notes": [

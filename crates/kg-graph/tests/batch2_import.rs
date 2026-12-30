@@ -78,7 +78,7 @@ const B2_PROMOTED_BAKARI_FILE: &str = "ばかり (only・just, often with nuance
 const QUARANTINED_FILE_LP_IDS: [&str; 0] = [];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "fa9099284d0264438167869ee11b2261c4ee753f11cd177c3584f9f512a63cdb";
+    "7e7ffdfbbc2b2196ef71968f00be48d72f9ef920052bae1999f6068560ddd682";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -89,7 +89,7 @@ const EXPECTED_B2_ID_CROSSWALK_SHA256: &str =
 const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 33] = [
     (
         "lp:lex.koko.here",
-        "7ccb28a109c5b4dc23972ba2f93a3ebebee033d5d235c6cbea72b1189fbac5cc",
+        "74bb5abbbde8db2b3edd56de8020bda960bc729040d91d4edf85c090038bc3b9",
     ),
     (
         "lp:lex.asoko.over-there",
@@ -700,7 +700,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 );
                                 assert_eq!(
                                     tref.content_sha256,
-                                    "3b8df4de2875b358dae4af871b1b8fb4e4e196cbdf711f5545370d0feeb55b81"
+                                    "6ac912499b0799678144c4aa3d113235afa9e711e9078f82f1a80175cc6243b3"
                                 );
                                 assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
                                 assert_eq!(tref.review_verdict, "accept");
@@ -1387,8 +1387,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 23_857);
-    assert_eq!(char_count, 297_329);
+    assert_eq!(str_count, 23_898);
+    assert_eq!(char_count, 297_864);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B2_PER_LP_SHA256.len());
@@ -1680,7 +1680,7 @@ fn staged_batches_retain_only_six_renyou_chuushi_slots_and_zero_cycles() {
     }
 
     assert_eq!(godan_slots, 120);
-    assert_eq!(ichidan_slots, 99);
+    assert_eq!(ichidan_slots, 100);
 
     let expected_kept: Vec<(String, String, String, String)> = [
         (

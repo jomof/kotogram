@@ -20875,6 +20875,16 @@
             "lp:lex.isogashii.busy"
           ],
           "why": "The opposite: the teacher has time to spare."
+        },
+        {
+          "japanese": "昨日、忙しい？",
+          "reading": "きのういそがしい",
+          "role": "negative_invalid",
+          "applies_to": "st:lex.isogashii.busy/delayed_1",
+          "fails_lps": [
+            "lp:lex.ashita.tomorrow"
+          ],
+          "why": "That means yesterday. The match is tomorrow."
         }
       ],
       "adjudication_notes": [

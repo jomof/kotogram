@@ -28743,6 +28743,232 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "みんなが駅で待っています。",
+              "reading": "みんながえきでまっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "が is fine too.",
+              "slots": [
+                {
+                  "slot": "MINNA",
+                  "text": "みんな",
+                  "reading": "みんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.minna.everyone"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "待って",
+                  "reading": "まって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.matsu.wait",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "みんなは駅で待っています。",
+              "reading": "みんなはえきでまっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too. It tells someone where everyone is.",
+              "slots": [
+                {
+                  "slot": "MINNA",
+                  "text": "みんな",
+                  "reading": "みんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.minna.everyone"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "待って",
+                  "reading": "まって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.matsu.wait",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -43207,6 +43433,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "毎朝この薬を飲みます。",
+          "reading": "まいあさこのくすりをのみます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw2.lex.maiasa.every-morning/delayed_1",
+          "fails_lps": [
+            "lp:gram.ka.question"
+          ],
+          "why": "Without か, this comes out as a statement. Add it at the end to make a question."
         }
       ],
       "vocab_spec": {

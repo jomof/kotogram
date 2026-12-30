@@ -3507,6 +3507,26 @@
             "lp:morph.renyou-stem.ichidan"
           ],
           "why": "たい can't follow 寝る as it is. Take る off first."
+        },
+        {
+          "japanese": "友達が昨日見ました。",
+          "reading": "ともだちがきのうみました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.renyou.stem.ichidan/delayed_2",
+          "fails_lps": [
+            "lp:gram.wa.topic"
+          ],
+          "why": "Your coworker already brought up your friend. Use は for the topic."
+        },
+        {
+          "japanese": "友達は明日見ました。",
+          "reading": "ともだちはあしたみました",
+          "role": "negative_invalid",
+          "applies_to": "st:morph.renyou.stem.ichidan/delayed_2",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "That means tomorrow. Your friend has already seen the film."
         }
       ],
       "adjudication_notes": [

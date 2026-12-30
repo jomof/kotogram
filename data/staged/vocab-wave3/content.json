@@ -21390,6 +21390,36 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "なんが話ですか？",
+          "reading": "なんがはなしですか",
+          "role": "negative_invalid",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "が can't join two nouns. の does that."
+        },
+        {
+          "japanese": "何で話ですか？",
+          "reading": "なんではなしですか",
+          "role": "negative_invalid",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "なんで on its own means \"why\". To ask what the talk is about, join the two nouns with の."
+        },
+        {
+          "japanese": "なんは話ですか？",
+          "reading": "なんははなしですか",
+          "role": "negative_invalid",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "は can't join two nouns. の does that."
         }
       ],
       "vocab_spec": {

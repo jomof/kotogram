@@ -1858,6 +1858,84 @@
                 "lp:gram.wa.topic",
                 "lp:lex.neko.cat"
               ]
+            },
+            {
+              "japanese": "ここでいつも寝ます。",
+              "reading": "ここでいつもねます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Putting ここ first puts the focus on the spot you're patting.",
+              "slots": [
+                {
+                  "slot": "HERE",
+                  "text": "ここ",
+                  "reading": "ここ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.koko.here"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ]
+                },
+                {
+                  "slot": "S1",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "寝",
+                  "reading": "ね",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.renyou-stem.ichidan"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ]
+                }
+              ],
+              "extra_support_lps": []
             }
           ]
         }
@@ -1924,6 +2002,19 @@
           "confused_with": "lp:morph.polite-nonpast.godan",
           "blame_lp_id": "lp:morph.renyou-stem.ichidan",
           "why": "Right verb, but there's an extra sound before the polite ending. This verb adds the ending straight away.",
+          "expected_target_evidence": "unobserved",
+          "expected_blamed_evidence": "unaided_error",
+          "expected_view": "not_placed"
+        },
+        {
+          "japanese": "今ここで寝ます。",
+          "reading": "いまここでねます",
+          "role": "contrast_near_miss",
+          "error_class": "wrong_lp",
+          "against": "st:b2.lex.koko.here/delayed_2",
+          "confused_with": "lp:lex.ima.now",
+          "blame_lp_id": "lp:lex.itsumo.always",
+          "why": "That means now, as if the cat's about to go to sleep. Your visitor wants to know where it usually sleeps.",
           "expected_target_evidence": "unobserved",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"

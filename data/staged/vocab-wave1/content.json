@@ -10558,6 +10558,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "私は読みます。",
+          "reading": "わたしはよみます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw1.lex.watashi.i/delayed_1",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "The teacher asked who. The answer to a \"who\" question takes が, not は."
         }
       ],
       "vocab_spec": {
@@ -12039,6 +12049,36 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "駅が待っている。",
+          "reading": "えきがまっている",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.eki.station/intro",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "が makes the station do the waiting. Where an action happens takes で."
+        },
+        {
+          "japanese": "駅に待っている。",
+          "reading": "えきにまっている",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.eki.station/intro",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "に is for where something exists or where you're heading. Waiting is an action you do there, so it takes で."
+        },
+        {
+          "japanese": "駅は待っている。",
+          "reading": "えきはまっている",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.eki.station/intro",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "は makes the station the topic instead of the place where you're waiting. Use で for the place."
         }
       ],
       "vocab_spec": {
@@ -15045,6 +15085,26 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "この本は子供が本です。",
+          "reading": "このほんはこどもがほんです",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kodomo.child/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "が marks the subject, so it can't join two nouns. の does that."
+        },
+        {
+          "japanese": "この本は子供に本です。",
+          "reading": "このほんはこどもにほんです",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kodomo.child/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "に can mean \"to\" someone, but it can't join two nouns. の does that."
         }
       ],
       "vocab_spec": {
@@ -26726,6 +26786,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "電車で寝った。",
+          "reading": "でんしゃでねった",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.densha.train/delayed_2",
+          "fails_lps": [
+            "lp:morph.plain-past.ichidan"
+          ],
+          "why": "This verb just drops る before the past ending, with no small っ."
         }
       ],
       "vocab_spec": {
@@ -45786,6 +45856,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "この傘は高いだ。",
+          "reading": "このかさはたかいだ",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.takai.expensive/intro",
+          "fails_lps": [
+            "lp:lex.takai.expensive"
+          ],
+          "why": "Adjectives like this one don't take だ in plain speech. Just stop at the adjective."
         }
       ],
       "vocab_spec": {
@@ -50394,6 +50474,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "先生の手紙が読みました。",
+          "reading": "せんせいのてがみがよみました",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.tegami.letter/probe",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "が makes the letter do the reading. What you read takes を."
         }
       ],
       "vocab_spec": {
@@ -58865,6 +58955,46 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "駅が傘を買いました。",
+          "reading": "えきがかさをかいました",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kasa.umbrella/probe",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "が makes the station do the buying. Where you buy something takes で."
+        },
+        {
+          "japanese": "駅に傘を買いました。",
+          "reading": "えきにかさをかいました",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kasa.umbrella/probe",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "に is for where something exists or where you're heading. Buying happens at a place, so it takes で."
+        },
+        {
+          "japanese": "駅は傘を買いました。",
+          "reading": "えきはかさをかいました",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kasa.umbrella/probe",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "は makes the station the topic instead of the place where you bought it. Use で for the place."
+        },
+        {
+          "japanese": "駅で傘が買いました。",
+          "reading": "えきでかさがかいました",
+          "role": "negative_invalid",
+          "applies_to": "st:vw1.lex.kasa.umbrella/probe",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "が makes the umbrella do the buying. What you buy takes を."
         }
       ],
       "vocab_spec": {

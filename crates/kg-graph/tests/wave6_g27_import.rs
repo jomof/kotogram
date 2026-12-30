@@ -314,7 +314,7 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 66);
+    assert_eq!(graph_cache.len(), 71);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -329,7 +329,7 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
     // Accepted Gate 27 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "3a250ca967cbb09b6265c32db25c22f44c71e4f55e4d8eee07df3140b8a8aa91"
+        "235c2b69200343ba210149b1775001f4415b70e53b99f8dacad43ac3fd839248"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -655,8 +655,8 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
         disp_quarantined += doc["summary"]["quarantined"].as_u64().unwrap();
         disp_excluded += doc["summary"]["excluded_approved"].as_u64().unwrap();
     }
-    assert_eq!(disp_batches, 46);
-    assert_eq!(disp_audited, 1150);
+    assert_eq!(disp_batches, 50);
+    assert_eq!(disp_audited, 1250);
     assert_eq!(disp_quarantined, 0);
     assert_eq!(disp_excluded, 1);
 
@@ -747,9 +747,9 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
             "merged graph missing G27_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 1933);
-    assert_eq!(unique_lps.len(), 1915);
-    assert_eq!(prompt_owners.len(), 7690);
+    assert_eq!(raw_lps, 2088);
+    assert_eq!(unique_lps.len(), 2070);
+    assert_eq!(prompt_owners.len(), 8310);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

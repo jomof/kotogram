@@ -12066,6 +12066,16 @@
             "lp:lex.isogashii.busy"
           ],
           "why": "Nearly. The word for busy has one wrong sound in the middle."
+        },
+        {
+          "japanese": "いつもこの本を読みました。",
+          "reading": "いつもこのほんをよみました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.itsumo.always/delayed_2",
+          "fails_lps": [
+            "lp:morph.polite-nonpast.godan"
+          ],
+          "why": "That's in the past, as if you don't read it any more. You still read this book regularly."
         }
       ],
       "adjudication_notes": [

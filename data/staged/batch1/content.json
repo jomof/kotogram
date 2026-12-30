@@ -2756,6 +2756,80 @@
                 "lp:morph.contraction.i-nuki-teru",
                 "lp:morph.te-form.ichidan"
               ]
+            },
+            {
+              "japanese": "毎朝ニュースを見る。",
+              "reading": "まいあさにゅーすをみる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "\"Every morning\" already covers \"always\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "毎朝",
+                  "reading": "まいあさ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.maiasa.every-morning"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    2,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "見る",
+                  "reading": "みる",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.maiasa.every-morning"
+              ]
             }
           ]
         },

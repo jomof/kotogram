@@ -117,11 +117,11 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     )
     .expect("compile_staged_dir");
 
-    assert_eq!(artifact.summary.pack_count, 66);
-    assert_eq!(artifact.summary.item_count, 7690);
-    assert_eq!(artifact.summary.verified_canonical_count, 7690);
+    assert_eq!(artifact.summary.pack_count, 71);
+    assert_eq!(artifact.summary.item_count, 8310);
+    assert_eq!(artifact.summary.verified_canonical_count, 8310);
     assert_eq!(artifact.summary.false_nm_completions, 0);
-    assert_eq!(artifact.summary.alt_compiled_count, 15620);
+    assert_eq!(artifact.summary.alt_compiled_count, 16883);
     assert_eq!(artifact.summary.alt_dropped_count, 139);
 
     let staged_alts = collect_staged_alts();
@@ -222,14 +222,14 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     println!(
         "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed}; tco_reg_rejected={tco_reg_rejected_after}"
     );
-    assert_eq!(fc_total, 9805);
+    assert_eq!(fc_total, 10648);
     assert!(
         fc_before_accepted < 5000,
         "expected ~4400 BEFORE accepted, got {fc_before_accepted}"
     );
-    assert_eq!(fc_after_accepted, 9805);
-    assert_eq!(fc_reading_after_accepted, 9805);
-    assert_eq!(mok_total, 5570);
+    assert_eq!(fc_after_accepted, 10648);
+    assert_eq!(fc_reading_after_accepted, 10648);
+    assert_eq!(mok_total, 5990);
     assert!(mok_after_completed > mok_before_completed);
     assert!(tco_reg_rejected_after > 200);
 
