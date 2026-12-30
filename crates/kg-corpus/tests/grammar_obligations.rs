@@ -207,17 +207,17 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
         load_grammar_obligations_file(&manifest_path).expect("grammar-v1.json should validate");
     assert!(report.valid, "violations: {:?}", report.violations);
     assert_eq!(manifest.edition_status, EditionStatus::Ratified);
-    assert_eq!(manifest.edition_id, "v1.0.0");
+    assert_eq!(manifest.edition_id, "v1.1.0");
     assert_eq!(
         manifest.edition_digest.as_deref(),
-        Some("b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert!(manifest.rubric_eligible);
     assert!(report.rubric_eligible);
-    assert_eq!(manifest.obligations.len(), 1607);
-    assert_eq!(manifest.stratum_counts.total_g, 1607);
+    assert_eq!(manifest.obligations.len(), 1629);
+    assert_eq!(manifest.stratum_counts.total_g, 1629);
     assert!(manifest.stratum_counts.cross_extra >= 1);
-    assert_eq!(manifest.kind_counts.sum(), Some(1607));
+    assert_eq!(manifest.kind_counts.sum(), Some(1629));
     assert_eq!(manifest.morphology_skeleton.skeleton_total_lps, 262);
     assert_eq!(manifest.morphology_skeleton.row2_grammar_lps, 256);
     assert_eq!(
@@ -290,7 +290,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         })
         .collect();
     staged_packs.sort();
-    assert_eq!(staged_packs.len(), 58);
+    assert_eq!(staged_packs.len(), 59);
     let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
     assert_eq!(
         snap_pack_ids,

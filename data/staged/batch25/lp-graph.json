@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "v1.0.0",
-  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.naa.musing",
@@ -340,7 +340,9 @@
     "ext:lp:morph.i-adj.kunai-negative",
     "ext:lp:morph.i-adj.past",
     "ext:lp:morph.irreg-kuru.core",
-    "ext:lp:morph.irreg-suru.core",
+    "ext:lp:morph.irreg-kuru.te-form",
+    "ext:lp:morph.irreg-suru.renyou",
+    "ext:lp:morph.irreg-suru.te-form",
     "ext:lp:morph.na-adj.attributive",
     "ext:lp:morph.na-adj.predicative",
     "ext:lp:morph.passive.godan",
@@ -371,7 +373,7 @@
     "lp:disc.desukara.so-polite": {
       "id": "lp:disc.desukara.so-polite",
       "slug": "disc.desukara.so-polite",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "discourse",
       "band": "n5",
@@ -497,7 +499,7 @@
     "lp:disc.itte-mireba.so-to-speak": {
       "id": "lp:disc.itte-mireba.so-to-speak",
       "slug": "disc.itte-mireba.so-to-speak",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "discourse",
       "band": "n1",
@@ -625,7 +627,7 @@
     "lp:exc.onaji.prenominal-vs-node": {
       "id": "lp:exc.onaji.prenominal-vs-node",
       "slug": "exc.onaji.prenominal-vs-node",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "lexical_exception",
       "band": "n5",
@@ -742,7 +744,7 @@
     "lp:gram.ikanaru.no-matter-what-kind": {
       "id": "lp:gram.ikanaru.no-matter-what-kind",
       "slug": "gram.ikanaru.no-matter-what-kind",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -870,7 +872,7 @@
     "lp:gram.kagiri-de.as-of-the-last": {
       "id": "lp:gram.kagiri-de.as-of-the-last",
       "slug": "gram.kagiri-de.as-of-the-last",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1009,7 +1011,7 @@
     "lp:gram.nai-wa-nai.no-exceptions": {
       "id": "lp:gram.nai-wa-nai.no-exceptions",
       "slug": "gram.nai-wa-nai.no-exceptions",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1142,7 +1144,7 @@
     "lp:gram.naishi.or-range": {
       "id": "lp:gram.naishi.or-range",
       "slug": "gram.naishi.or-range",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -1267,7 +1269,7 @@
     "lp:gram.no-wa-da.plain-cleft": {
       "id": "lp:gram.no-wa-da.plain-cleft",
       "slug": "gram.no-wa-da.plain-cleft",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -1401,7 +1403,7 @@
     "lp:gram.soba-kara.undone-as-soon-as": {
       "id": "lp:gram.soba-kara.undone-as-soon-as",
       "slug": "gram.soba-kara.undone-as-soon-as",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1527,7 +1529,7 @@
     "lp:gram.sou-ni-mieru.gives-that-look": {
       "id": "lp:gram.sou-ni-mieru.gives-that-look",
       "slug": "gram.sou-ni-mieru.gives-that-look",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1660,7 +1662,7 @@
     "lp:gram.to-ii.i-hope": {
       "id": "lp:gram.to-ii.i-hope",
       "slug": "gram.to-ii.i-hope",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1786,7 +1788,7 @@
     "lp:gram.to-ii.should-do": {
       "id": "lp:gram.to-ii.should-do",
       "slug": "gram.to-ii.should-do",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1912,7 +1914,7 @@
     "lp:gram.to-mieru.must-be-from-signs": {
       "id": "lp:gram.to-mieru.must-be-from-signs",
       "slug": "gram.to-mieru.must-be-from-signs",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -2045,7 +2047,7 @@
     "lp:gram.to-naru.turn-out-as": {
       "id": "lp:gram.to-naru.turn-out-as",
       "slug": "gram.to-naru.turn-out-as",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2170,7 +2172,7 @@
     "lp:gram.to-omou.think": {
       "id": "lp:gram.to-omou.think",
       "slug": "gram.to-omou.think",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -2317,7 +2319,7 @@
     "lp:gram.to.same-as": {
       "id": "lp:gram.to.same-as",
       "slug": "gram.to.same-as",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -2443,7 +2445,7 @@
     "lp:gram.toka.hearsay": {
       "id": "lp:gram.toka.hearsay",
       "slug": "gram.toka.hearsay",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2575,7 +2577,7 @@
     "lp:gram.tokoro-kara.given-that": {
       "id": "lp:gram.tokoro-kara.given-that",
       "slug": "gram.tokoro-kara.given-that",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2701,7 +2703,7 @@
     "lp:lex.dochira-sama.who-honorific": {
       "id": "lp:lex.dochira-sama.who-honorific",
       "slug": "lex.dochira-sama.who-honorific",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n2",
@@ -2829,7 +2831,7 @@
     "lp:lex.ki-ni-iranai.not-to-ones-liking": {
       "id": "lp:lex.ki-ni-iranai.not-to-ones-liking",
       "slug": "lex.ki-ni-iranai.not-to-ones-liking",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -2948,7 +2950,7 @@
     "lp:lex.ki-ni-iru.take-a-liking": {
       "id": "lp:lex.ki-ni-iru.take-a-liking",
       "slug": "lex.ki-ni-iru.take-a-liking",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3074,7 +3076,7 @@
     "lp:lex.ki-ni-kuwanai.cant-stand": {
       "id": "lp:lex.ki-ni-kuwanai.cant-stand",
       "slug": "lex.ki-ni-kuwanai.cant-stand",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3193,7 +3195,7 @@
     "lp:lex.kono-ue-nai.unsurpassed": {
       "id": "lp:lex.kono-ue-nai.unsurpassed",
       "slug": "lex.kono-ue-nai.unsurpassed",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n1",
@@ -3321,7 +3323,7 @@
     "lp:lex.motomeru.demand": {
       "id": "lp:lex.motomeru.demand",
       "slug": "lex.motomeru.demand",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3440,7 +3442,7 @@
     "lp:lex.motomeru.seek": {
       "id": "lp:lex.motomeru.seek",
       "slug": "lex.motomeru.seek",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3559,7 +3561,7 @@
     "lp:lex.te-ni-ireru.obtain": {
       "id": "lp:lex.te-ni-ireru.obtain",
       "slug": "lex.te-ni-ireru.obtain",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -4176,7 +4178,7 @@
         "ext:lp:lex.kaijou.venue",
         "ext:lp:lex.kuru.come",
         "ext:lp:lex.takushii.taxi",
-        "ext:lp:morph.irreg-kuru.core"
+        "ext:lp:morph.irreg-kuru.te-form"
       ],
       "scaffolds_target": false
     },
@@ -4836,7 +4838,7 @@
         "ext:lp:lex.shigoto.job",
         "ext:lp:lex.suru.do",
         "ext:lp:morph.dict.ichidan",
-        "ext:lp:morph.irreg-suru.core"
+        "ext:lp:morph.irreg-suru.te-form"
       ],
       "scaffolds_target": false
     },
@@ -5677,7 +5679,7 @@
         "ext:lp:lex.heiten.shop-closing",
         "ext:lp:lex.kafe.cafe",
         "ext:lp:lex.kongetsu.this-month",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolds_target": false

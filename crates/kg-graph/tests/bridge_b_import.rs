@@ -251,10 +251,16 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
+    let expected_digest = if is_bridge_b {
+        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
+    } else {
+        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
+    };
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
-        "{}: edition_digest must match v1.0.0",
+        Some(expected_digest),
+        "{}: edition_digest must match expected edition",
         path.display()
     );
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");

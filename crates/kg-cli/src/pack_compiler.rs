@@ -6944,22 +6944,62 @@ mod frozen_compat_tests {
     }
 
     #[test]
-    fn frozen_compat_preserves_pure_v1_0_0_data_staged() {
+    fn frozen_compat_preserves_pure_v1_0_0_synthetic_staged() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v100",
+                edition: "v1.0.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v100_only",
+                sent_id: "st:synth.v100_only",
+            },
+        );
+
         let artifact = compile_staged_dir(
-            &repo_root().join("data/staged"),
+            tmp.path(),
             &BuildPackOptions {
                 allow_unratified: false,
                 edition_id: Some("v1.0.0".to_owned()),
                 prose_ruby_path: None,
             },
         )
-        .expect("compile pure v1.0.0 data/staged");
+        .expect("compile pure v1.0.0 synthetic staged");
         assert_eq!(artifact.summary.edition_id, "v1.0.0");
         assert!(artifact.summary.rubric_eligible);
-        assert_eq!(artifact.summary.pack_count, 58);
+        assert_eq!(artifact.summary.pack_count, 2);
+    }
+
+    #[test]
+    fn frozen_compat_live_data_staged_composes_v1_1_0_with_bridge_b() {
+        let root = repo_root();
+        assert_eq!(
+            sha256_hex(&fs::read(root.join("data/staged/bridge-b/content.json")).unwrap()),
+            "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b"
+        );
+        assert_eq!(
+            sha256_hex(&fs::read(root.join("data/staged/bridge-b/lp-graph.json")).unwrap()),
+            "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5"
+        );
+        let artifact = compile_staged_dir(
+            &root.join("data/staged"),
+            &BuildPackOptions {
+                allow_unratified: false,
+                edition_id: Some("v1.1.0".to_owned()),
+                prose_ruby_path: None,
+            },
+        )
+        .expect("compile live v1.1.0 data/staged with untouched bridge-b");
+        assert_eq!(artifact.summary.edition_id, "v1.1.0");
+        assert!(artifact.summary.rubric_eligible);
+        assert_eq!(artifact.summary.pack_count, 59);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "50fd8f94930ba6f50ed2af507069a99343e935f714e41d23bc18d3a07e7d9be8"
+            "01ebc648207be7dc0ec4cdf5ef0cd2a9000fe198b3fe144c566ed5b39afa580a"
         );
     }
 }

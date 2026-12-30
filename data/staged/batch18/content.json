@@ -2,7 +2,7 @@
   "schema": "kotogram-staged-content/v1",
   "source_schema": "kotogram-batch18-content/v1",
   "batch": "batch18",
-  "edition": "v1.0.0",
+  "edition": "v1.1.0",
   "rubric_eligible": true,
   "staging_status": "ratified",
   "staging_filter_policy": "strict_accepted_file_dispositions_only_29_of_29",
@@ -1000,1706 +1000,6 @@
     }
   ],
   "learning_points": [
-    {
-      "id": "lp:morph.copula-desu.past",
-      "kind": "morphology_rule",
-      "domain": "grammar",
-      "band": "N5",
-      "band_status": "unverified_estimate",
-      "is_tail": false,
-      "status": "approved",
-      "supersedes_starter_pack_entry": false,
-      "legacy_lead": {
-        "file": "でした (past copula, polite).yaml",
-        "sha256": "79778c5293db2ee68de557b66d835cbe4f7b798c2ccec88c6a076ff27d1c17e4",
-        "legacy_band": "N5",
-        "use": "topic lead only"
-      },
-      "production_contrast": {
-        "summary": "Saying politely what something was, or what it was like: 漁師でした, 静かでした.",
-        "contrast_axis": "morphological",
-        "target_choice_tag": "deshita_after_a_noun_or_na_adjective_for_a_polite_past",
-        "default_or_distractor_tags": [
-          "desu_for_now",
-          "datta_with_friends",
-          "katta_after_an_i_adjective"
-        ],
-        "falsifiable_criterion": "desu_or_da_or_na_stands_before_deshita_or_a_na_adjective_takes_katta"
-      },
-      "prereqs": {
-        "any_of": [
-          {
-            "all_of": [
-              "lp:gram.desu.polite-copula"
-            ]
-          }
-        ]
-      },
-      "confusables": [
-        {
-          "lp": "lp:gram.desu.polite-copula",
-          "relation": "near_synonym",
-          "axis": "past_versus_now"
-        },
-        {
-          "lp": "lp:gram.datta.plain-copula-past",
-          "relation": "near_synonym",
-          "axis": "polite_versus_plain"
-        },
-        {
-          "lp": "lp:morph.na-adj.past-datta",
-          "relation": "register_mismatch",
-          "axis": "polite_versus_plain"
-        },
-        {
-          "lp": "lp:morph.i-adj.past",
-          "relation": "false_friend",
-          "axis": "noun_or_na_adjective_versus_i_adjective"
-        },
-        {
-          "lp": "lp:gram.de-wa-arimasen.polite-copula-negative",
-          "relation": "near_synonym",
-          "axis": "was_versus_is_not"
-        },
-        {
-          "lp": "lp:morph.polite-past.mashita",
-          "relation": "false_friend",
-          "axis": "after_a_noun_versus_after_a_verb"
-        }
-      ],
-      "register_profile": {
-        "politeness": "polite",
-        "formality": "neutral",
-        "channel": "spoken",
-        "honorific": "none",
-        "stance": "neutral",
-        "setting": "everyday",
-        "gating": "required_min_politeness",
-        "tags": []
-      },
-      "morphology_refs": [],
-      "ending_coverage": null,
-      "utility": null,
-      "utility_status": "unscored_no_frequency_data",
-      "evidence_rules": {
-        "required_spans": [
-          {
-            "role": "WAS",
-            "span_kind": "continuous",
-            "varies_by_sentence": false,
-            "host_required": true
-          }
-        ],
-        "optional_roles": [],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": true,
-        "accepts_unseen_alt_abstain": true,
-        "fragment_guard_note": "でした has to follow a noun or a な-adjective directly. After ません it belongs to the verb."
-      },
-      "intro_spec": {
-        "status": "draft",
-        "text": "でした is the past of です: 漁師でした, \"was a fisherman\"; 静かでした, \"was quiet\". It follows a noun or a な-adjective directly, with no だ and no な. With friends, it's だった. An い-adjective doesn't take でした. It changes its own ending and then adds です: 寒かったです. To ask, add か.",
-        "author_id": "curator-b18",
-        "author_model_family": "claude_opus",
-        "reviewer_id": null
-      },
-      "sentences": [
-        {
-          "id": "st:b18.morph.copula.desu.past/intro",
-          "role": "intro",
-          "prompt_en": "Politely say that your grandfather was a fisherman.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "祖父は、漁師でした。",
-          "reading": "そふはりょうしでした",
-          "has_katakana": false,
-          "idiomatic_en": "My grandfather was a fisherman.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "祖父",
-              "reading": "そふ",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.sofu.my-grandfather"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "漁師",
-              "reading": "りょうし",
-              "span": [
-                4,
-                6
-              ],
-              "lps": [
-                "lp:lex.ryoushi.fisherman"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "WAS",
-              "text": "でした",
-              "reading": "でした",
-              "span": [
-                6,
-                9
-              ],
-              "lps": [
-                "lp:morph.copula-desu.past"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "WAS",
-              "span_kind": "continuous",
-              "slots": [
-                "WAS"
-              ],
-              "span": [
-                6,
-                9
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.ryoushi.fisherman",
-              "delivery": "on_screen_gloss",
-              "source": "batch38_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.sofu.my-grandfather",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "祖父は、この島の漁師でした。",
-              "reading": "そふはこのしまのりょうしでした",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"A fisherman on this island\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "祖父",
-                  "reading": "そふ",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.sofu.my-grandfather"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "この",
-                  "reading": "この",
-                  "span": [
-                    4,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.kono.this"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "島",
-                  "reading": "しま",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.shima.island"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "漁師",
-                  "reading": "りょうし",
-                  "span": [
-                    8,
-                    10
-                  ],
-                  "lps": [
-                    "lp:lex.ryoushi.fisherman"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "WAS",
-                  "text": "でした",
-                  "reading": "でした",
-                  "span": [
-                    10,
-                    13
-                  ],
-                  "lps": [
-                    "lp:morph.copula-desu.past"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.no.noun-link",
-                "lp:lex.kono.this",
-                "lp:lex.shima.island"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "祖父は、漁師だったんです。",
-              "reading": "そふはりょうしだったんです",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "だったんです is polite too. It adds that you're explaining something.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "祖父",
-                  "reading": "そふ",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.sofu.my-grandfather"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "漁師",
-                  "reading": "りょうし",
-                  "span": [
-                    4,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.ryoushi.fisherman"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "だった",
-                  "reading": "だった",
-                  "span": [
-                    6,
-                    9
-                  ],
-                  "lps": [
-                    "lp:gram.datta.plain-copula-past"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "んです",
-                  "reading": "んです",
-                  "span": [
-                    9,
-                    12
-                  ],
-                  "lps": [
-                    "lp:gram.no-da.explanatory"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.datta.plain-copula-past",
-                "lp:gram.no-da.explanatory"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b18.morph.copula.desu.past/probe",
-          "role": "probe",
-          "prompt_en": "Politely say that the room at the inn was very quiet.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "旅館の部屋は、とても静かでした。",
-          "reading": "りょかんのへやはとてもしずかでした",
-          "has_katakana": false,
-          "idiomatic_en": "The room at the inn was very quiet.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "旅館",
-              "reading": "りょかん",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.ryokan.traditional-inn"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "の",
-              "reading": "の",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:gram.no.noun-link"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "部屋",
-              "reading": "へや",
-              "span": [
-                3,
-                5
-              ],
-              "lps": [
-                "lp:lex.heya.room"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                5,
-                6
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S5",
-              "text": "とても",
-              "reading": "とても",
-              "span": [
-                7,
-                10
-              ],
-              "lps": [
-                "lp:lex.totemo.very"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "LIKE",
-              "text": "静か",
-              "reading": "しずか",
-              "span": [
-                10,
-                12
-              ],
-              "lps": [
-                "lp:lex.shizuka.quiet"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "静",
-                  "しず"
-                ]
-              ]
-            },
-            {
-              "slot": "WAS",
-              "text": "でした",
-              "reading": "でした",
-              "span": [
-                12,
-                15
-              ],
-              "lps": [
-                "lp:morph.copula-desu.past"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "WAS",
-              "span_kind": "continuous",
-              "slots": [
-                "WAS"
-              ],
-              "span": [
-                12,
-                15
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.no.noun-link",
-              "delivery": "on_screen_gloss",
-              "source": "batch0",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.heya.room",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.ryokan.traditional-inn",
-              "delivery": "on_screen_gloss",
-              "source": "batch16_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.shizuka.quiet",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.totemo.very",
-              "delivery": "on_screen_gloss",
-              "source": "batch5",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "古い旅館の部屋は、とても静かでした。",
-              "reading": "ふるいりょかんのへやはとてもしずかでした",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"The old inn\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "古い",
-                  "reading": "ふるい",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.furui.old"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "古",
-                      "ふる"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S2",
-                  "text": "旅館",
-                  "reading": "りょかん",
-                  "span": [
-                    2,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.ryokan.traditional-inn"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "部屋",
-                  "reading": "へや",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.heya.room"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "とても",
-                  "reading": "とても",
-                  "span": [
-                    9,
-                    12
-                  ],
-                  "lps": [
-                    "lp:lex.totemo.very"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "LIKE",
-                  "text": "静か",
-                  "reading": "しずか",
-                  "span": [
-                    12,
-                    14
-                  ],
-                  "lps": [
-                    "lp:lex.shizuka.quiet"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "静",
-                      "しず"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "WAS",
-                  "text": "でした",
-                  "reading": "でした",
-                  "span": [
-                    14,
-                    17
-                  ],
-                  "lps": [
-                    "lp:morph.copula-desu.past"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.furui.old"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "旅館の部屋は、全然うるさくなかったです。",
-              "reading": "りょかんのへやはぜんぜんうるさくなかったです",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"It wasn't noisy at all\". An い-adjective puts the past in its own ending.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "旅館",
-                  "reading": "りょかん",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.ryokan.traditional-inn"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "部屋",
-                  "reading": "へや",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.heya.room"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "全然",
-                  "reading": "ぜんぜん",
-                  "span": [
-                    7,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.zenzen.not-at-all"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "うるさくなかった",
-                  "reading": "うるさくなかった",
-                  "span": [
-                    9,
-                    17
-                  ],
-                  "lps": [
-                    "lp:lex.urusai.noisy",
-                    "lp:morph.i-adj.past-negative"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "です",
-                  "reading": "です",
-                  "span": [
-                    17,
-                    19
-                  ],
-                  "lps": [],
-                  "form_lps": [
-                    "lp:gram.desu.polite-copula"
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.urusai.noisy",
-                "lp:lex.zenzen.not-at-all",
-                "lp:morph.i-adj.past-negative"
-              ],
-              "form_only_lps": [
-                "lp:gram.desu.polite-copula"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "st:b18.morph.copula.desu.past/delayed_1",
-          "role": "delayed_1",
-          "prompt_en": "Politely say that yesterday was your little sister's birthday.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "昨日は、妹の誕生日でした。",
-          "reading": "きのうはいもうとのたんじょうびでした",
-          "has_katakana": false,
-          "idiomatic_en": "Yesterday was my little sister's birthday.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "昨日",
-              "reading": "きのう",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.kinou.yesterday"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "妹",
-              "reading": "いもうと",
-              "span": [
-                4,
-                5
-              ],
-              "lps": [
-                "lp:lex.imouto.my-little-sister"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "の",
-              "reading": "の",
-              "span": [
-                5,
-                6
-              ],
-              "lps": [
-                "lp:gram.no.noun-link"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S5",
-              "text": "誕生日",
-              "reading": "たんじょうび",
-              "span": [
-                6,
-                9
-              ],
-              "lps": [
-                "lp:lex.tanjoubi.birthday"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "WAS",
-              "text": "でした",
-              "reading": "でした",
-              "span": [
-                9,
-                12
-              ],
-              "lps": [
-                "lp:morph.copula-desu.past"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "WAS",
-              "span_kind": "continuous",
-              "slots": [
-                "WAS"
-              ],
-              "span": [
-                9,
-                12
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.no.noun-link",
-              "delivery": "on_screen_gloss",
-              "source": "batch0",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.imouto.my-little-sister",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kinou.yesterday",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.tanjoubi.birthday",
-              "delivery": "on_screen_gloss",
-              "source": "batch3_debt",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "昨日は、下の妹の誕生日でした。",
-              "reading": "きのうはしたのいもうとのたんじょうびでした",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"My youngest sister\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "昨日",
-                  "reading": "きのう",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.kinou.yesterday"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "下",
-                  "reading": "した",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.shita.under"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "OF2",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "妹",
-                  "reading": "いもうと",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.imouto.my-little-sister"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "誕生日",
-                  "reading": "たんじょうび",
-                  "span": [
-                    8,
-                    11
-                  ],
-                  "lps": [
-                    "lp:lex.tanjoubi.birthday"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "WAS",
-                  "text": "でした",
-                  "reading": "でした",
-                  "span": [
-                    11,
-                    14
-                  ],
-                  "lps": [
-                    "lp:morph.copula-desu.past"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.shita.under"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "昨日は、妹の誕生日だったので、ケーキを買いました。",
-              "reading": "きのうはいもうとのたんじょうびだったのでけーきをかいました",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"It was my sister's birthday, so I bought a cake\". It says more, and the past of です is gone.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "昨日",
-                  "reading": "きのう",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.kinou.yesterday"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "妹",
-                  "reading": "いもうと",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.imouto.my-little-sister"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "誕生日",
-                  "reading": "たんじょうび",
-                  "span": [
-                    6,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.tanjoubi.birthday"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "だった",
-                  "reading": "だった",
-                  "span": [
-                    9,
-                    12
-                  ],
-                  "lps": [
-                    "lp:gram.datta.plain-copula-past"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "ので",
-                  "reading": "ので",
-                  "span": [
-                    12,
-                    14
-                  ],
-                  "lps": [
-                    "lp:gram.node.because"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S8",
-                  "text": "ケーキ",
-                  "reading": "けーき",
-                  "span": [
-                    15,
-                    18
-                  ],
-                  "lps": [
-                    "lp:lex.keeki.cake"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S9",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    18,
-                    19
-                  ],
-                  "lps": [
-                    "lp:gram.wo.direct-object"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S10",
-                  "text": "買い",
-                  "reading": "かい",
-                  "span": [
-                    19,
-                    21
-                  ],
-                  "lps": [
-                    "lp:lex.kau.buy",
-                    "lp:morph.renyou-stem.godan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "買",
-                      "か"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S11",
-                  "text": "ました",
-                  "reading": "ました",
-                  "span": [
-                    21,
-                    24
-                  ],
-                  "lps": [
-                    "lp:morph.polite-past.mashita"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.datta.plain-copula-past",
-                "lp:gram.node.because",
-                "lp:gram.wo.direct-object",
-                "lp:lex.kau.buy",
-                "lp:lex.keeki.cake",
-                "lp:morph.polite-past.mashita",
-                "lp:morph.renyou-stem.godan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b18.morph.copula.desu.past/delayed_2",
-          "role": "delayed_2",
-          "prompt_en": "Politely ask if the house move was tough.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "引っ越しは、大変でしたか？",
-          "reading": "ひっこしはたいへんでしたか",
-          "has_katakana": false,
-          "idiomatic_en": "Was the house move tough?",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "引っ越し",
-              "reading": "ひっこし",
-              "span": [
-                0,
-                4
-              ],
-              "lps": [
-                "lp:lex.hikkoshi.house-move"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "引",
-                  "ひ"
-                ],
-                [
-                  "越",
-                  "こ"
-                ]
-              ]
-            },
-            {
-              "slot": "S2",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                4,
-                5
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "LIKE",
-              "text": "大変",
-              "reading": "たいへん",
-              "span": [
-                6,
-                8
-              ],
-              "lps": [
-                "lp:lex.taihen.tough"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "WAS",
-              "text": "でした",
-              "reading": "でした",
-              "span": [
-                8,
-                11
-              ],
-              "lps": [
-                "lp:morph.copula-desu.past"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S5",
-              "text": "か",
-              "reading": "か",
-              "span": [
-                11,
-                12
-              ],
-              "lps": [
-                "lp:gram.ka.question"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "WAS",
-              "span_kind": "continuous",
-              "slots": [
-                "WAS"
-              ],
-              "span": [
-                8,
-                11
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.ka.question",
-              "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.hikkoshi.house-move",
-              "delivery": "on_screen_gloss",
-              "source": "batch10_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.taihen.tough",
-              "delivery": "on_screen_gloss",
-              "source": "batch16_debt",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "先週の引っ越しは、大変でしたか？",
-              "reading": "せんしゅうのひっこしはたいへんでしたか",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"Last week's house move\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "先週",
-                  "reading": "せんしゅう",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.senshuu.last-week"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "引っ越し",
-                  "reading": "ひっこし",
-                  "span": [
-                    3,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.hikkoshi.house-move"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "引",
-                      "ひ"
-                    ],
-                    [
-                      "越",
-                      "こ"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S4",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "LIKE",
-                  "text": "大変",
-                  "reading": "たいへん",
-                  "span": [
-                    9,
-                    11
-                  ],
-                  "lps": [
-                    "lp:lex.taihen.tough"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "WAS",
-                  "text": "でした",
-                  "reading": "でした",
-                  "span": [
-                    11,
-                    14
-                  ],
-                  "lps": [
-                    "lp:morph.copula-desu.past"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "か",
-                  "reading": "か",
-                  "span": [
-                    14,
-                    15
-                  ],
-                  "lps": [
-                    "lp:gram.ka.question"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.no.noun-link",
-                "lp:lex.senshuu.last-week"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "引っ越しは、疲れませんでしたか？",
-              "reading": "ひっこしはつかれませんでしたか",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Didn't it tire you out?\" 疲れる is a verb, so the past is in ませんでした.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "引っ越し",
-                  "reading": "ひっこし",
-                  "span": [
-                    0,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.hikkoshi.house-move"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "引",
-                      "ひ"
-                    ],
-                    [
-                      "越",
-                      "こ"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "疲れ",
-                  "reading": "つかれ",
-                  "span": [
-                    6,
-                    8
-                  ],
-                  "lps": [
-                    "lp:lex.tsukareru.get-tired",
-                    "lp:morph.renyou-stem.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "疲",
-                      "つか"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S4",
-                  "text": "ませんでした",
-                  "reading": "ませんでした",
-                  "span": [
-                    8,
-                    14
-                  ],
-                  "lps": [
-                    "lp:morph.polite-neg-past.masendeshita"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "か",
-                  "reading": "か",
-                  "span": [
-                    14,
-                    15
-                  ],
-                  "lps": [
-                    "lp:gram.ka.question"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.tsukareru.get-tired",
-                "lp:morph.polite-neg-past.masendeshita",
-                "lp:morph.renyou-stem.ichidan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        }
-      ],
-      "contrast_near_misses": [
-        {
-          "japanese": "祖父は、漁師ですでした。",
-          "reading": "そふはりょうしですでした",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b18.morph.copula.desu.past/intro",
-          "confused_with": "lp:gram.desu.polite-copula",
-          "blame_lp_id": "lp:morph.copula-desu.past",
-          "fails_lps": [
-            "lp:morph.copula-desu.past"
-          ],
-          "why": "でした replaces です, so the two don't stand together.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "旅館の部屋は、とても静かなでした。",
-          "reading": "りょかんのへやはとてもしずかなでした",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b18.morph.copula.desu.past/probe",
-          "confused_with": "lp:morph.na-adj.attributive",
-          "blame_lp_id": "lp:morph.copula-desu.past",
-          "fails_lps": [
-            "lp:morph.copula-desu.past"
-          ],
-          "why": "な is for the place before a noun. Before でした there's nothing: 静かでした.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "昨日は、妹の誕生日だでした。",
-          "reading": "きのうはいもうとのたんじょうびだでした",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b18.morph.copula.desu.past/delayed_1",
-          "confused_with": "lp:gram.da.plain-copula",
-          "blame_lp_id": "lp:morph.copula-desu.past",
-          "fails_lps": [
-            "lp:morph.copula-desu.past"
-          ],
-          "why": "だ is another form of です, so it can't stand before でした.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "引っ越しは、大変かったですか？",
-          "reading": "ひっこしはたいへんかったですか",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b18.morph.copula.desu.past/delayed_2",
-          "confused_with": "lp:morph.i-adj.past",
-          "blame_lp_id": "lp:morph.copula-desu.past",
-          "fails_lps": [
-            "lp:morph.copula-desu.past"
-          ],
-          "why": "大変 is a な-adjective, so its polite past is 大変でした.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        }
-      ]
-    },
     {
       "id": "lp:gram.no-ga-jouzu.good-or-bad-at-doing",
       "kind": "grammar",
@@ -14054,7 +12354,7 @@
                   ],
                   "lps": [
                     "lp:gram.you-ni-suru.make-sure-to",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -14088,7 +12388,7 @@
               "extra_support_lps": [
                 "lp:gram.you-ni-suru.make-sure-to",
                 "lp:morph.contraction.i-nuki-teru",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.te-form",
                 "lp:morph.plain-neg.ichidan"
               ],
               "form_only_lps": []
@@ -33431,7 +31731,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.plain-neg",
                 "lp:morph.plain-neg-past.nakatta"
               ],
               "form_lps": [],
@@ -33512,9 +31812,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-neg",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -33657,7 +31957,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.plain-neg",
                     "lp:morph.plain-neg-past.nakatta"
                   ],
                   "form_lps": [],
@@ -33765,7 +32065,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.plain-neg",
                     "lp:morph.plain-neg-past.nakatta"
                   ],
                   "form_lps": [],
@@ -38594,7 +36894,7 @@
               ],
               "lps": [
                 "lp:lex.denwa-suru.phone-someone",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_lps": [],
               "furigana": [
@@ -38727,9 +37027,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -38809,7 +37109,7 @@
                   ],
                   "lps": [
                     "lp:lex.denwa-suru.phone-someone",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -38939,7 +37239,7 @@
                   ],
                   "lps": [
                     "lp:lex.denwa-suru.phone-someone",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -50239,7 +48539,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.plain-neg",
                 "lp:morph.plain-neg-past.nakatta"
               ],
               "form_lps": []
@@ -50301,9 +48601,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-neg",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -50426,7 +48726,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.plain-neg-past.nakatta"
                   ],
                   "form_lps": []
@@ -50542,7 +48842,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.plain-neg-past.nakatta"
                   ],
                   "form_lps": []
@@ -51332,7 +49632,7 @@
               ],
               "lps": [
                 "lp:gram.ni-suru.make-into",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_lps": []
             },
@@ -51429,9 +49729,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -51583,7 +49883,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-suru.make-into",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -51723,7 +50023,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-suru.make-into",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -55812,7 +54112,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": []
             }
@@ -55877,9 +54177,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -56064,7 +54364,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -56170,7 +54470,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.plain-past",
                     "lp:morph.tari.representative"
                   ],
                   "form_lps": [],
@@ -56191,14 +54491,14 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
               ],
               "extra_support_lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.plain-past",
                 "lp:morph.tari.representative"
               ],
               "form_only_lps": []

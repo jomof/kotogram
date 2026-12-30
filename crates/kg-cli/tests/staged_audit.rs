@@ -1083,7 +1083,7 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
 
     let doc: Value = serde_json::from_slice(&json_out.stdout).expect("parse data/staged JSON");
     assert_eq!(doc["schema"], "kotogram-staged-audit/v1");
-    assert_eq!(doc["edition_id"], "v1.0.0");
+    assert_eq!(doc["edition_id"], "v1.1.0");
     assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["passed"], true);
 

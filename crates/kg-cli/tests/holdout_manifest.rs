@@ -265,7 +265,7 @@ fn empty_scaffold_holdouts_audit_passes_deterministically() {
         &v1_empty,
         &json!({
             "schema": HOLDOUT_MANIFEST_SCHEMA,
-            "edition_id": "v1.0.0",
+            "edition_id": "v1.1.0",
             "edition_digest": prefixed_digest,
             "rubric_eligible": false,
             "author_ids": [],

@@ -60,13 +60,13 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
         source_graph_sha256: "87eef5925c798c2444b800ee260d3df5ed61759410ea732bf34621219691e5a8",
         source_dispositions_sha256: None,
         review_report_sha256: "4fa05f1fa4792072a5fdd624e3403c4141859e706f4bb66c56746a64d770e09d",
-        content_sha256: "9f08a803f6521f4b9616a3864fa4d40c29431f6b75a15ff205de989b059f4b27",
-        graph_sha256: "0bedc75d770c2e2621d6f725bbca8064ba7265c0011db18f58866790bd961379",
-        lps_sha256: "0f295badb593674d68557c2f15fc40bd22d5af6e1379c4b701182c4028661a90",
+        content_sha256: "9f07f7fb8a1132c9feb6e2602d037dbf329c3730d12378f37ebdccc248439355",
+        graph_sha256: "446d4bee55d9a50c1829c01bd00b49748f3c25adc7982b88bc4d925e44a0ba4a",
+        lps_sha256: "08392ebaf22af8d1da545b2c113cc40cd8c090c4b197e8d80e67d61887f92187",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
-        ext_scaffolds: 224,
+        ext_scaffolds: 229,
         waiver_files: 0,
         waiver_rows: 0,
     },
@@ -84,13 +84,13 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
             "d3a70803e8a3ed9e1583c34ce1ab001b427813c9393103cfa9526b5e58409373",
         ),
         review_report_sha256: "facad37a18ae9932a86e2bce0a0f56ef5f53f439db78e136cc7ef34098a2bb87",
-        content_sha256: "ca468d150f2259300ea9afecc091e7e12a5def584a63038377fab2f8bb6d1aae",
-        graph_sha256: "2095c615d7f38ffbdbc5cad8657d047c8ad4ade656e17d3363593139e629e1bf",
-        lps_sha256: "2d0f1381d83db06ec1a98337ca379781313d019675ad6d0ae451df8a1ad518db",
+        content_sha256: "b21de49c2eea0737f7a8ff663b2cec23a0a67e3ce370691269c6298a07f63581",
+        graph_sha256: "a09819360f5b75ac62fb9744c7277dd42d1ea01dba644f3ba4c8ab92b4be96e9",
+        lps_sha256: "63bcb6960da21c06f3c7e37c3b0d1dc470da76d5e799942695f6293c27fde599",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "3f37141e002d4f80c9009afecb9436d862a3952282ef9d6e64d750179fe3569e",
         lp_count: 32,
-        ext_scaffolds: 388,
+        ext_scaffolds: 391,
         waiver_files: 0,
         waiver_rows: 0,
     },
@@ -108,13 +108,13 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
             "6c31c25f4972ad557acf74acebb7c066e8546ed91fe794b5c7025c3ac5ff24e9",
         ),
         review_report_sha256: "ebd0e749cea1f7f5cc01e55fd313c4cf18459677daa44f3b5c69e5b6577da3d6",
-        content_sha256: "81d7c3918b5f5a8a170d2c670f435ab083e67f98ddff7eed7fffcebc3e2a05ba",
-        graph_sha256: "0db4861de05f9be23483d651ce1aabb6fd570072ba2e273816d1ebdb67660a2b",
-        lps_sha256: "67a237d6ae7557e2071b71bd1d989f24e2b725c7dba3a0525b2c8360fd045892",
+        content_sha256: "22c65b443535a235eabc69aac2e055f931d2c68cdc061ab717b20ee4eec4b137",
+        graph_sha256: "6588da94c6a29230e09b857c1af58bf9278165a971b7c25174e83a50b0437905",
+        lps_sha256: "f97effbd014765ebb769c9c69cccf9af5e6e4ad8bfc1d0b1e8cab34b7479d124",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "7e528f3a11303034ba94d40851d974f78fd44bdfa6917696f0aec4c23b334bc8",
-        lp_count: 31,
-        ext_scaffolds: 371,
+        lp_count: 30,
+        ext_scaffolds: 365,
         waiver_files: 1,
         waiver_rows: 3,
     },
@@ -130,13 +130,13 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
         source_graph_sha256: "61df0df3ed502e2dc63c23c29d88a82a740b04a2bec6012394ed392788e94aeb",
         source_dispositions_sha256: None,
         review_report_sha256: "e37c9ca615a88a594e23424bf308ab1a8759f1784a0cb1fab7b186a939d8fca6",
-        content_sha256: "3c207a01ed97fed61a02b7e50bd91bc83a9ea5587a0f7b886552f1bdcf43d617",
-        graph_sha256: "7cf35cc90b4793d0f6115d69612fed0f1dfabdd529274517bc0ca49ffaad78bf",
-        lps_sha256: "889e3fcd32e67f78c770b11955150d7e1bc89923e207a2978a56427c66d7bd31",
+        content_sha256: "c8b4e2e3b706db8016a038bc7f55c335c4e13766a40bd26f50da0ba9fe3a8588",
+        graph_sha256: "59f0a4515d2edc610f0bc8836ecaaa259a9985868d1fbd80e20b0c2b4aeec0d4",
+        lps_sha256: "d5762872028ba45b6ce5141279eac8f25e1bb503f7a9712926d19af8007bb6d5",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
-        ext_scaffolds: 317,
+        ext_scaffolds: 319,
         waiver_files: 0,
         waiver_rows: 0,
     },
@@ -215,10 +215,16 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
+    let expected_digest = if is_bridge_b {
+        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
+    } else {
+        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
+    };
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
-        "{}: edition_digest must match v1.0.0",
+        Some(expected_digest),
+        "{}: edition_digest must match expected edition",
         path.display()
     );
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
@@ -259,7 +265,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 58);
+    assert_eq!(graph_cache.len(), 59);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -274,7 +280,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "fa29c2e98967824d3bcf108944c02d0e31874a42e483d2272aaa2149299eaae6"
+        "4641ae6c1f699b28b5b3cba8e785bd97ea303f88d326a4a0c628c31ba74ab84a"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -290,10 +296,10 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
         let graph = &graph_cache[b].1;
 
         assert_eq!(graph.schema_version, SCHEMA_VERSION);
-        assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+        assert_eq!(graph.edition_id.as_str(), "v1.1.0");
         assert_eq!(
             graph.edition_digest.as_deref(),
-            Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+            Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
         );
         assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
         assert_eq!(graph.nodes.len(), spec.lp_count, "{b} nodes");
@@ -314,7 +320,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
         let expected_ticket = format!("{}:{}", spec.reviewer_id, spec.review_lease);
         for (lid, node) in &graph.nodes {
             assert_eq!(&node.id, lid);
-            assert_eq!(node.edition.as_str(), "v1.0.0", "{b} {lid}");
+            assert_eq!(node.edition.as_str(), "v1.1.0", "{b} {lid}");
             assert!(node.root.is_none(), "{b} {lid}");
             assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{b} {lid}");
             assert_eq!(
@@ -374,7 +380,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
         let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
         assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
         assert_eq!(c_doc["batch"], b);
-        assert_eq!(c_doc["edition"], "v1.0.0");
+        assert_eq!(c_doc["edition"], "v1.1.0");
         assert_eq!(c_doc["rubric_eligible"], true);
         assert_eq!(c_doc["staging_status"], "ratified");
         assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
@@ -448,7 +454,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
             assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
             assert_eq!(d_doc["batch"], b);
-            assert_eq!(d_doc["edition"], "v1.0.0");
+            assert_eq!(d_doc["edition"], "v1.1.0");
             assert_eq!(d_doc["staged_content_rubric_eligible"], true);
             assert_eq!(d_doc["provenance"]["author_ids"], json!(spec.author_ids));
             if let Some(exp_disp_sha) = spec.source_dispositions_sha256 {
@@ -465,7 +471,8 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             assert_eq!(sum["quarantined"], 0);
             assert_eq!(sum["excluded_approved"], 0);
             assert_eq!(sum["strict_imported_complete"], 25);
-            assert_eq!(sum["staged_lp_count"], spec.lp_count as u64);
+            let expected_staged = if b == "batch34" { spec.lp_count + 1 } else { spec.lp_count };
+            assert_eq!(sum["staged_lp_count"], expected_staged as u64);
 
             let mut b_waiver_files = 0_usize;
             let mut b_waiver_rows = 0_usize;
@@ -675,9 +682,9 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
 
     // Verify zero G25_CROSSWALK old IDs across all 48 packs (except bridge-b) and full
     // 48-pack cycle-free composition (1,281 raw / 1,263 unique / 5,084 prompts).
-    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();
@@ -726,10 +733,13 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
                 );
             }
             unique_lps.insert(lid.as_str().to_owned());
-            merged
-                .nodes
-                .entry(lid.clone())
-                .or_insert_with(|| node.clone());
+            merged.nodes.entry(lid.clone()).or_insert_with(|| {
+                let mut cloned = node.clone();
+                if pack == "bridge-b" {
+                    cloned.edition = merged.edition_id.clone();
+                }
+                cloned
+            });
         }
         for (pid, prompt) in &g.prompts {
             let prev = prompt_owners.insert(pid.as_str().to_owned(), pack.clone());
@@ -743,9 +753,9 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             "merged graph missing G25_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 1650);
-    assert_eq!(unique_lps.len(), 1632);
-    assert_eq!(prompt_owners.len(), 6560);
+    assert_eq!(raw_lps, 1674);
+    assert_eq!(unique_lps.len(), 1656);
+    assert_eq!(prompt_owners.len(), 6654);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

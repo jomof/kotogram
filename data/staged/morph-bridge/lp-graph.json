@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "v1.0.0",
-  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:colloc.shiranai-hito.stranger",
@@ -50,7 +50,6 @@
     "ext:lp:lex.otouto.my-little-brother",
     "ext:lp:lex.saka.slope",
     "ext:lp:lex.sensei.teacher",
-    "ext:lp:lex.sobo.my-grandmother",
     "ext:lp:lex.taberu.eat",
     "ext:lp:lex.tanomu.ask-favour",
     "ext:lp:lex.tomodachi.friend",
@@ -60,7 +59,8 @@
     "ext:lp:lex.yasumu.take-off",
     "ext:lp:lex.yobu.call",
     "ext:lp:lex.yomu.read",
-    "ext:lp:morph.conditional-ba.ichidan",
+    "ext:lp:morph.irreg-kuru.plain-neg",
+    "ext:lp:morph.irreg-kuru.renyou",
     "ext:lp:morph.plain-neg-past.nakatta",
     "ext:lp:morph.plain-neg.ichidan",
     "ext:lp:morph.plain-past.godan-ku",
@@ -70,14 +70,13 @@
     "ext:lp:morph.polite-nonpast.godan",
     "ext:lp:morph.polite-nonpast.ichidan",
     "ext:lp:morph.polite-past.mashita",
-    "ext:lp:morph.volitional.ichidan",
     "ext:lp:reg.o-prefix.polite"
   ],
   "nodes": {
     "lp:disc.yo.informing": {
       "id": "lp:disc.yo.informing",
       "slug": "disc.yo.informing",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "discourse",
       "band": "n5",
@@ -173,7 +172,7 @@
     "lp:exc.aru.negative": {
       "id": "lp:exc.aru.negative",
       "slug": "exc.aru.negative",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "lexical_exception",
       "band": "n5",
@@ -282,7 +281,7 @@
     "lp:gram.ka.question": {
       "id": "lp:gram.ka.question",
       "slug": "gram.ka.question",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -386,7 +385,7 @@
     "lp:gram.ni.recipient": {
       "id": "lp:gram.ni.recipient",
       "slug": "gram.ni.recipient",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -493,7 +492,7 @@
     "lp:lex.hanasu.speak": {
       "id": "lp:lex.hanasu.speak",
       "slug": "lex.hanasu.speak",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -582,7 +581,7 @@
     "lp:morph.i-adj.te-form": {
       "id": "lp:morph.i-adj.te-form",
       "slug": "morph.i-adj.te-form",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -692,239 +691,10 @@
         "review_ticket": "review-morph-a-fixes:lse_105"
       }
     },
-    "lp:morph.irreg-kuru.core": {
-      "id": "lp:morph.irreg-kuru.core",
-      "slug": "morph.irreg-kuru.core",
-      "edition": "v1.0.0",
-      "domain": "grammar",
-      "kind": "morphology_rule",
-      "band": "n5",
-      "is_tail": false,
-      "allow_as_temp_scaffold": false,
-      "fixture_origin": "edition_content",
-      "morphology_refs": [
-        "morph:irreg_kuru:dict",
-        "morph:irreg_kuru:nai",
-        "morph:irreg_kuru:renyou",
-        "morph:irreg_kuru:te",
-        "morph:irreg_kuru:ta",
-        "morph:irreg_kuru:ba",
-        "morph:irreg_kuru:imp",
-        "morph:irreg_kuru:vol",
-        "morph:irreg_kuru:zu"
-      ],
-      "production_contrast": {
-        "contrast_axis": "morphological",
-        "target_choice_tag": "morph.irreg-kuru.core",
-        "default_or_distractor_tags": [
-          "lp:lex.iku.go"
-        ],
-        "falsifiable_criterion": "\"Come\", with a reading that keeps changing, as opposed to 行く, which moves away from you."
-      },
-      "prereqs": [
-        {
-          "bundle_id": "b0",
-          "required": [
-            "lp:morph.irreg-suru.core"
-          ],
-          "rationale_tag": "morph-bridge_any_of_0"
-        },
-        {
-          "bundle_id": "b1",
-          "required": [
-            "lp:lex.iku.go",
-            "lp:morph.plain-past.ichidan"
-          ],
-          "rationale_tag": "morph-bridge_any_of_1"
-        }
-      ],
-      "soft_sequence": [],
-      "co_practice": [],
-      "confusables": [
-        {
-          "target": "lp:morph.irreg-suru.core",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "morphology_rule_contrast"
-        },
-        {
-          "target": "lp:lex.iku.go",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "morphology_rule_contrast"
-        },
-        {
-          "target": "lp:orth.kuru.reading-alternation",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "morphology_rule_contrast"
-        }
-      ],
-      "register_profile": {
-        "addressee_politeness": "unmarked",
-        "formality_medium": "unmarked",
-        "referent_honorification": "none",
-        "speaker_stance": "unmarked",
-        "domain_setting": "unmarked",
-        "region": "unmarked",
-        "register_gating": "required_exact",
-        "nonstandard_colloquial": false,
-        "sociolinguistic_tags": []
-      },
-      "utility": {
-        "point": 0.5,
-        "lower": 0.0,
-        "upper": 1.0,
-        "confidence": 0.1,
-        "blend_tag": "unscored_staged_placeholder",
-        "provenance": []
-      },
-      "evidence_rules": {
-        "required_spans": [],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": false,
-        "accepts_unseen_alt_abstain": true,
-        "allowed_evidence_outcomes": [
-          "unaided_correct",
-          "unaided_error",
-          "assisted_or_hint",
-          "exposed_only",
-          "unobserved",
-          "abstain_unseen_alt"
-        ]
-      },
-      "intro_spec": {
-        "status": "approved",
-        "intro_id": "intro:morph.irreg-kuru.core",
-        "content_ref": "data/staged/morph-bridge/content.json#lp:morph.irreg-kuru.core#explanation",
-        "author_model_family": "claude_opus",
-        "author_id": "curator-morph-a-fix (opus-5.6-high)",
-        "reviewer_id": "review-morph-a-fixes",
-        "distinct_intro_prompt_id": "st:morph.irreg-kuru.core/intro"
-      },
-      "lineage": {
-        "origin": "created",
-        "parents": [],
-        "status": "active",
-        "superseded_by": [],
-        "review_ticket": "review-morph-a-fixes:lse_105"
-      }
-    },
-    "lp:morph.irreg-suru.core": {
-      "id": "lp:morph.irreg-suru.core",
-      "slug": "morph.irreg-suru.core",
-      "edition": "v1.0.0",
-      "domain": "grammar",
-      "kind": "morphology_rule",
-      "band": "n5",
-      "is_tail": false,
-      "allow_as_temp_scaffold": false,
-      "fixture_origin": "edition_content",
-      "morphology_refs": [
-        "morph:irreg_suru:dict",
-        "morph:irreg_suru:nai",
-        "morph:irreg_suru:renyou",
-        "morph:irreg_suru:te",
-        "morph:irreg_suru:ta",
-        "morph:irreg_suru:ba",
-        "morph:irreg_suru:imp",
-        "morph:irreg_suru:vol"
-      ],
-      "production_contrast": {
-        "contrast_axis": "morphological",
-        "target_choice_tag": "morph.irreg-suru.core",
-        "default_or_distractor_tags": [
-          "lp:morph.irreg-kuru.core"
-        ],
-        "falsifiable_criterion": "\"Do\", with a pattern of its own, as opposed to 来る, the other verb that breaks the rules."
-      },
-      "prereqs": [
-        {
-          "bundle_id": "b0",
-          "required": [
-            "lp:morph.polite-nonpast.godan",
-            "lp:morph.polite-past.mashita"
-          ],
-          "rationale_tag": "morph-bridge_any_of_0"
-        }
-      ],
-      "soft_sequence": [],
-      "co_practice": [],
-      "confusables": [
-        {
-          "target": "lp:morph.irreg-kuru.core",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "morphology_rule_contrast"
-        },
-        {
-          "target": "lp:morph.irreg-suru.potential-dekiru",
-          "relation": "near_synonym",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "morphology_rule_contrast"
-        }
-      ],
-      "register_profile": {
-        "addressee_politeness": "unmarked",
-        "formality_medium": "unmarked",
-        "referent_honorification": "none",
-        "speaker_stance": "unmarked",
-        "domain_setting": "unmarked",
-        "region": "unmarked",
-        "register_gating": "required_exact",
-        "nonstandard_colloquial": false,
-        "sociolinguistic_tags": []
-      },
-      "utility": {
-        "point": 0.5,
-        "lower": 0.0,
-        "upper": 1.0,
-        "confidence": 0.1,
-        "blend_tag": "unscored_staged_placeholder",
-        "provenance": []
-      },
-      "evidence_rules": {
-        "required_spans": [],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": false,
-        "accepts_unseen_alt_abstain": true,
-        "allowed_evidence_outcomes": [
-          "unaided_correct",
-          "unaided_error",
-          "assisted_or_hint",
-          "exposed_only",
-          "unobserved",
-          "abstain_unseen_alt"
-        ]
-      },
-      "intro_spec": {
-        "status": "approved",
-        "intro_id": "intro:morph.irreg-suru.core",
-        "content_ref": "data/staged/morph-bridge/content.json#lp:morph.irreg-suru.core#explanation",
-        "author_model_family": "claude_opus",
-        "author_id": "curator-morph-a-fix (opus-5.6-high)",
-        "reviewer_id": "review-morph-a-fixes",
-        "distinct_intro_prompt_id": "st:morph.irreg-suru.core/intro"
-      },
-      "lineage": {
-        "origin": "created",
-        "parents": [],
-        "status": "active",
-        "superseded_by": [],
-        "review_ticket": "review-morph-a-fixes:lse_105"
-      }
-    },
     "lp:morph.te-form.godan-ku": {
       "id": "lp:morph.te-form.godan-ku",
       "slug": "morph.te-form.godan-ku",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1030,7 +800,7 @@
     "lp:morph.te-form.godan-nu-bu-mu": {
       "id": "lp:morph.te-form.godan-nu-bu-mu",
       "slug": "morph.te-form.godan-nu-bu-mu",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1138,7 +908,7 @@
     "lp:morph.te-form.godan-su": {
       "id": "lp:morph.te-form.godan-su",
       "slug": "morph.te-form.godan-su",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1245,7 +1015,7 @@
     "lp:morph.te-form.godan-u-tsu-ru": {
       "id": "lp:morph.te-form.godan-u-tsu-ru",
       "slug": "morph.te-form.godan-u-tsu-ru",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1353,7 +1123,7 @@
     "lp:morph.te-form.ichidan": {
       "id": "lp:morph.te-form.ichidan",
       "slug": "morph.te-form.ichidan",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n5",
@@ -1791,15 +1561,14 @@
       "role": "delayed_review",
       "status": "approved",
       "is_holdout": false,
-      "required_support": [
-        "lp:morph.irreg-kuru.core"
-      ],
+      "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.ashita.tomorrow",
         "ext:lp:lex.isogashii.busy",
         "ext:lp:lex.sensei.teacher",
+        "ext:lp:morph.irreg-kuru.renyou",
         "ext:lp:morph.polite-neg.masen"
       ],
       "scaffolds_target": false
@@ -1836,163 +1605,6 @@
         "ext:lp:lex.komaru.be-stuck",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-kuru.core/delayed_1": {
-      "id": "st:morph.irreg-kuru.core/delayed_1",
-      "target_lp": "lp:morph.irreg-kuru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.ga.subject",
-        "ext:lp:lex.iku.go",
-        "ext:lp:lex.tomodachi.friend",
-        "ext:lp:morph.conditional-ba.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-kuru.core/delayed_2": {
-      "id": "st:morph.irreg-kuru.core/delayed_2",
-      "target_lp": "lp:morph.irreg-kuru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.to.quotative",
-        "ext:lp:gram.wa.topic",
-        "ext:lp:lex.ashita.tomorrow",
-        "ext:lp:lex.iu.say",
-        "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:morph.plain-neg.ichidan",
-        "ext:lp:morph.polite-nonpast.godan",
-        "ext:lp:morph.polite-past.mashita"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-kuru.core/intro": {
-      "id": "st:morph.irreg-kuru.core/intro",
-      "target_lp": "lp:morph.irreg-kuru.core",
-      "role": "intro_only",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.ga.subject",
-        "ext:lp:lex.tomodachi.friend"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-kuru.core/probe": {
-      "id": "st:morph.irreg-kuru.core/probe",
-      "target_lp": "lp:morph.irreg-kuru.core",
-      "role": "immediate_probe",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.ga.subject",
-        "ext:lp:lex.kinou.yesterday",
-        "ext:lp:lex.sobo.my-grandmother",
-        "ext:lp:morph.polite-past.mashita"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-kuru.core/volitional": {
-      "id": "st:morph.irreg-kuru.core/volitional",
-      "target_lp": "lp:morph.irreg-kuru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.ashita.tomorrow",
-        "ext:lp:morph.volitional.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-suru.core/delayed_1": {
-      "id": "st:morph.irreg-suru.core/delayed_1",
-      "target_lp": "lp:morph.irreg-suru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.to.with",
-        "ext:lp:lex.kinou.yesterday",
-        "ext:lp:lex.ocha.tea",
-        "ext:lp:lex.tomodachi.friend",
-        "ext:lp:morph.plain-past.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-suru.core/delayed_2": {
-      "id": "st:morph.irreg-suru.core/delayed_2",
-      "target_lp": "lp:morph.irreg-suru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.ashita.tomorrow",
-        "ext:lp:morph.conditional-ba.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-suru.core/intro": {
-      "id": "st:morph.irreg-suru.core/intro",
-      "target_lp": "lp:morph.irreg-suru.core",
-      "role": "intro_only",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.nanika.something"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-suru.core/probe": {
-      "id": "st:morph.irreg-suru.core/probe",
-      "target_lp": "lp:morph.irreg-suru.core",
-      "role": "immediate_probe",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.de.action-place",
-        "ext:lp:gram.te-iru.progressive",
-        "ext:lp:gram.wa.topic",
-        "ext:lp:lex.daidokoro.kitchen",
-        "ext:lp:lex.nanika.something",
-        "ext:lp:lex.sobo.my-grandmother",
-        "ext:lp:morph.polite-nonpast.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:morph.irreg-suru.core/volitional": {
-      "id": "st:morph.irreg-suru.core/volitional",
-      "target_lp": "lp:morph.irreg-suru.core",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:lex.ocha.tea",
-        "ext:lp:morph.volitional.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -2069,15 +1681,14 @@
       "role": "delayed_review",
       "status": "approved",
       "is_holdout": false,
-      "required_support": [
-        "lp:morph.irreg-kuru.core"
-      ],
+      "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
         "ext:lp:gram.te-mo.even-if",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.otouto.my-little-brother",
         "ext:lp:lex.yobu.call",
+        "ext:lp:morph.irreg-kuru.plain-neg",
         "ext:lp:morph.plain-neg.ichidan"
       ],
       "scaffolds_target": false

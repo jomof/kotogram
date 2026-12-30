@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "v1.0.0",
-  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:colloc.shiranai-hito.stranger",
@@ -111,7 +111,6 @@
     "ext:lp:lex.deru.attend",
     "ext:lp:lex.doa.door",
     "ext:lp:lex.e.painting",
-    "ext:lp:lex.eigo.english",
     "ext:lp:lex.eki.station",
     "ext:lp:lex.enki-suru.postpone",
     "ext:lp:lex.enryo.restraint",
@@ -135,7 +134,6 @@
     "ext:lp:lex.hakobu.carry",
     "ext:lp:lex.hanashi.story",
     "ext:lp:lex.hanasu.speak",
-    "ext:lp:lex.happyou-suru.give-presentation",
     "ext:lp:lex.harau.pay",
     "ext:lp:lex.hashi.bridge",
     "ext:lp:lex.hashiru.run",
@@ -281,7 +279,6 @@
     "ext:lp:lex.neko.cat",
     "ext:lp:lex.neru.sleep",
     "ext:lp:lex.netsu.fever",
-    "ext:lp:lex.nichiyoubi.sunday",
     "ext:lp:lex.nigai.bitter",
     "ext:lp:lex.nihon.japan",
     "ext:lp:lex.nimotsu.luggage",
@@ -363,11 +360,9 @@
     "ext:lp:lex.sofu.my-grandfather",
     "ext:lp:lex.soko.there-by-you",
     "ext:lp:lex.sonna-ni.so-much",
-    "ext:lp:lex.souji.cleaning",
     "ext:lp:lex.sugu.right-away",
     "ext:lp:lex.suki.like",
     "ext:lp:lex.sumu.reside",
-    "ext:lp:lex.suru.do",
     "ext:lp:lex.suwaru.sit",
     "ext:lp:lex.taihen.tough",
     "ext:lp:lex.tairitsu-suru.clash",
@@ -415,7 +410,6 @@
     "ext:lp:lex.yakusoku.promise",
     "ext:lp:lex.yameru.quit-job",
     "ext:lp:lex.yameru.stop-doing",
-    "ext:lp:lex.yasumi-no-hi.day-off",
     "ext:lp:lex.yasumi.day-off",
     "ext:lp:lex.yasumu.take-off",
     "ext:lp:lex.yobu.call",
@@ -426,7 +420,6 @@
     "ext:lp:lex.yuubinkyoku.post-office",
     "ext:lp:lex.yuukou.valid",
     "ext:lp:lex.zenbu.all",
-    "ext:lp:lex.zenin.everyone",
     "ext:lp:lex.zutsuu.headache",
     "ext:lp:lex.zutto.all-along",
     "ext:lp:morph.conditional-ba.godan",
@@ -436,8 +429,13 @@
     "ext:lp:morph.i-adj.adv-ku",
     "ext:lp:morph.i-adj.past",
     "ext:lp:morph.i-adj.te-form",
-    "ext:lp:morph.irreg-kuru.core",
-    "ext:lp:morph.irreg-suru.core",
+    "ext:lp:morph.irreg-kuru.neg-zu",
+    "ext:lp:morph.irreg-kuru.plain-past",
+    "ext:lp:morph.irreg-kuru.te-form",
+    "ext:lp:morph.irreg-suru.plain-neg",
+    "ext:lp:morph.irreg-suru.plain-past",
+    "ext:lp:morph.irreg-suru.renyou",
+    "ext:lp:morph.irreg-suru.te-form",
     "ext:lp:morph.irreg-suru.voice",
     "ext:lp:morph.na-adj.adverbial-ni",
     "ext:lp:morph.na-adj.attributive",
@@ -472,7 +470,7 @@
     "lp:disc.mata.in-addition": {
       "id": "lp:disc.mata.in-addition",
       "slug": "disc.mata.in-addition",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "discourse",
       "band": "n3",
@@ -613,7 +611,7 @@
     "lp:exc.hoshii.optative-hoshigaru": {
       "id": "lp:exc.hoshii.optative-hoshigaru",
       "slug": "exc.hoshii.optative-hoshigaru",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "lexical_exception",
       "band": "n5",
@@ -727,7 +725,7 @@
     "lp:gram.demo-nandemo-nai.not-at-all": {
       "id": "lp:gram.demo-nandemo-nai.not-at-all",
       "slug": "gram.demo-nandemo-nai.not-at-all",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -837,7 +835,7 @@
     "lp:gram.fuu.in-the-style-of": {
       "id": "lp:gram.fuu.in-the-style-of",
       "slug": "gram.fuu.in-the-style-of",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -947,7 +945,7 @@
     "lp:gram.ga.stative-object": {
       "id": "lp:gram.ga.stative-object",
       "slug": "gram.ga.stative-object",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -1059,7 +1057,7 @@
     "lp:gram.kanenai.might-well": {
       "id": "lp:gram.kanenai.might-well",
       "slug": "gram.kanenai.might-well",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -1170,7 +1168,7 @@
     "lp:gram.kkonai.no-way": {
       "id": "lp:gram.kkonai.no-way",
       "slug": "gram.kkonai.no-way",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -1281,7 +1279,7 @@
     "lp:gram.koto-ni.to-my-feeling": {
       "id": "lp:gram.koto-ni.to-my-feeling",
       "slug": "gram.koto-ni.to-my-feeling",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n3",
@@ -1392,7 +1390,7 @@
     "lp:gram.made-mo-nai.not-even-needed": {
       "id": "lp:gram.made-mo-nai.not-even-needed",
       "slug": "gram.made-mo-nai.not-even-needed",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1512,7 +1510,7 @@
     "lp:gram.mono-to-suru.shall": {
       "id": "lp:gram.mono-to-suru.shall",
       "slug": "gram.mono-to-suru.shall",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1632,7 +1630,7 @@
     "lp:gram.ni-kagitta-koto-de-wa-nai.not-only-here": {
       "id": "lp:gram.ni-kagitta-koto-de-wa-nai.not-only-here",
       "slug": "gram.ni-kagitta-koto-de-wa-nai.not-only-here",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1745,7 +1743,7 @@
     "lp:gram.ni-matsuwaru.surrounding": {
       "id": "lp:gram.ni-matsuwaru.surrounding",
       "slug": "gram.ni-matsuwaru.surrounding",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n1",
@@ -1858,7 +1856,7 @@
     "lp:gram.o-negau.formal-request": {
       "id": "lp:gram.o-negau.formal-request",
       "slug": "gram.o-negau.formal-request",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -1976,7 +1974,7 @@
     "lp:gram.wake-ni-wa-ikanai.cannot-afford-to": {
       "id": "lp:gram.wake-ni-wa-ikanai.cannot-afford-to",
       "slug": "gram.wake-ni-wa-ikanai.cannot-afford-to",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2101,7 +2099,7 @@
     "lp:gram.wo-megutte.over-an-issue": {
       "id": "lp:gram.wo-megutte.over-an-issue",
       "slug": "gram.wo-megutte.over-an-issue",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2221,7 +2219,7 @@
     "lp:gram.zaru-wo-enai.have-no-choice": {
       "id": "lp:gram.zaru-wo-enai.have-no-choice",
       "slug": "gram.zaru-wo-enai.have-no-choice",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n2",
@@ -2349,7 +2347,7 @@
     "lp:lex.dondon.rapidly": {
       "id": "lp:lex.dondon.rapidly",
       "slug": "lex.dondon.rapidly",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -2460,7 +2458,7 @@
     "lp:lex.hoka-ni.besides": {
       "id": "lp:lex.hoka-ni.besides",
       "slug": "lex.hoka-ni.besides",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -2564,7 +2562,7 @@
     "lp:lex.hoshii.want": {
       "id": "lp:lex.hoshii.want",
       "slug": "lex.hoshii.want",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2682,7 +2680,7 @@
     "lp:lex.iru.exist-animate": {
       "id": "lp:lex.iru.exist-animate",
       "slug": "lex.iru.exist-animate",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2814,7 +2812,7 @@
     "lp:lex.jimen.ground": {
       "id": "lp:lex.jimen.ground",
       "slug": "lex.jimen.ground",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -2925,7 +2923,7 @@
     "lp:lex.kirai.dislike": {
       "id": "lp:lex.kirai.dislike",
       "slug": "lex.kirai.dislike",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3043,7 +3041,7 @@
     "lp:lex.negau.wish": {
       "id": "lp:lex.negau.wish",
       "slug": "lex.negau.wish",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -3161,7 +3159,7 @@
     "lp:lex.tenjou.ceiling": {
       "id": "lp:lex.tenjou.ceiling",
       "slug": "lex.tenjou.ceiling",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3272,7 +3270,7 @@
     "lp:lex.tsui.just-now": {
       "id": "lp:lex.tsui.just-now",
       "slug": "lex.tsui.just-now",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3382,7 +3380,7 @@
     "lp:lex.tsui.without-meaning-to": {
       "id": "lp:lex.tsui.without-meaning-to",
       "slug": "lex.tsui.without-meaning-to",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3508,7 +3506,7 @@
     "lp:lex.wazawaza.go-to-trouble": {
       "id": "lp:lex.wazawaza.go-to-trouble",
       "slug": "lex.wazawaza.go-to-trouble",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n3",
@@ -3612,7 +3610,7 @@
     "lp:morph.causative-passive.godan-b": {
       "id": "lp:morph.causative-passive.godan-b",
       "slug": "morph.causative-passive.godan-b",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -3726,7 +3724,7 @@
     "lp:morph.causative-passive.godan-g": {
       "id": "lp:morph.causative-passive.godan-g",
       "slug": "morph.causative-passive.godan-g",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -3840,7 +3838,7 @@
     "lp:morph.causative-passive.godan-k": {
       "id": "lp:morph.causative-passive.godan-k",
       "slug": "morph.causative-passive.godan-k",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -3960,7 +3958,7 @@
     "lp:morph.causative-passive.godan-m": {
       "id": "lp:morph.causative-passive.godan-m",
       "slug": "morph.causative-passive.godan-m",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4080,7 +4078,7 @@
     "lp:morph.causative-passive.godan-r": {
       "id": "lp:morph.causative-passive.godan-r",
       "slug": "morph.causative-passive.godan-r",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4200,7 +4198,7 @@
     "lp:morph.causative-passive.godan-s": {
       "id": "lp:morph.causative-passive.godan-s",
       "slug": "morph.causative-passive.godan-s",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4349,7 +4347,7 @@
     "lp:morph.causative-passive.godan-t": {
       "id": "lp:morph.causative-passive.godan-t",
       "slug": "morph.causative-passive.godan-t",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4462,7 +4460,7 @@
     "lp:morph.causative-passive.godan-w": {
       "id": "lp:morph.causative-passive.godan-w",
       "slug": "morph.causative-passive.godan-w",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4576,7 +4574,7 @@
     "lp:morph.causative-passive.ichidan": {
       "id": "lp:morph.causative-passive.ichidan",
       "slug": "morph.causative-passive.ichidan",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "morphology_rule",
       "band": "n4",
@@ -4679,120 +4677,6 @@
         "reviewer_id": "review-b15",
         "distinct_intro_prompt_id": "st:b15.morph.causative-passive.ichidan/intro",
         "content_ref": "data/staged/batch15/content.json#lp:morph.causative-passive.ichidan#intro"
-      },
-      "lineage": {
-        "origin": "derived_legacy",
-        "parents": [],
-        "status": "active",
-        "superseded_by": [],
-        "review_ticket": "review-b15:lse_320"
-      },
-      "source_provenance": {
-        "legacy_sha256": "817c77da06a101cd65b81806a5d1ba34295008963e42465366dc341b902c6947",
-        "disposition": "split_imported",
-        "data_card_ref": "data/dispositions/batch15.json",
-        "license_tag": "original_opus_draft_unratified"
-      }
-    },
-    "lp:morph.causative-passive.irregular": {
-      "id": "lp:morph.causative-passive.irregular",
-      "slug": "morph.causative-passive.irregular",
-      "edition": "v1.0.0",
-      "domain": "grammar",
-      "kind": "morphology_rule",
-      "band": "n4",
-      "is_tail": false,
-      "allow_as_temp_scaffold": false,
-      "fixture_origin": "edition_content",
-      "morphology_refs": [
-        "morph:irreg_kuru:caus_pass",
-        "morph:irreg_suru:caus_pass"
-      ],
-      "production_contrast": {
-        "contrast_axis": "morphological",
-        "target_choice_tag": "saserareru_for_suru_and_kosaserareru_for_kuru",
-        "default_or_distractor_tags": [
-          "the_passives_sareru_and_korareru",
-          "the_causatives_saseru_and_kosaseru",
-          "the_ru_verb_ending"
-        ],
-        "falsifiable_criterion": "shi_stays_before_saserareru_or_kuru_is_read_ki_or_ku_or_only_one_of_the_two_endings_is_there"
-      },
-      "prereqs": [
-        {
-          "bundle_id": "b0",
-          "required": [
-            "lp:morph.irreg-kuru.voice",
-            "lp:morph.irreg-suru.voice"
-          ]
-        }
-      ],
-      "soft_sequence": [],
-      "co_practice": [],
-      "confusables": [
-        {
-          "target": "lp:morph.irreg-suru.voice",
-          "relation": "morphological_syncretism",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "being_made_to_do_versus_making_or_being_done"
-        },
-        {
-          "target": "lp:morph.irreg-kuru.voice",
-          "relation": "morphological_syncretism",
-          "direction": "unidirectional",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "being_made_to_come_versus_making_come"
-        },
-        {
-          "target": "lp:morph.causative-passive.ichidan",
-          "relation": "morphological_syncretism",
-          "direction": "symmetric",
-          "interference_weight": 0.5,
-          "disambiguation_axis": "suru_and_kuru_versus_a_ru_verb"
-        }
-      ],
-      "register_profile": {
-        "addressee_politeness": "unmarked",
-        "formality_medium": "unmarked",
-        "referent_honorification": "none",
-        "speaker_stance": "neutral",
-        "domain_setting": "everyday",
-        "region": "unmarked",
-        "register_gating": "required_min_politeness",
-        "nonstandard_colloquial": false,
-        "sociolinguistic_tags": []
-      },
-      "utility": {
-        "point": 0.5,
-        "lower": 0.0,
-        "upper": 1.0,
-        "confidence": 0.01,
-        "blend_tag": "placeholder_unscored",
-        "provenance": []
-      },
-      "evidence_rules": {
-        "required_spans": [
-          {
-            "role": "MADE",
-            "span_kind": "continuous",
-            "host_required": true
-          }
-        ],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": true,
-        "accepts_unseen_alt_abstain": true,
-        "allowed_evidence_outcomes": []
-      },
-      "intro_spec": {
-        "status": "approved",
-        "intro_id": "intro:b15.morph.causative-passive.irregular",
-        "author_model_family": "claude_opus",
-        "author_id": "curator-b15",
-        "reviewer_id": "review-b15",
-        "distinct_intro_prompt_id": "st:b15.morph.causative-passive.irregular/intro",
-        "content_ref": "data/staged/batch15/content.json#lp:morph.causative-passive.irregular#intro"
       },
       "lineage": {
         "origin": "derived_legacy",
@@ -5621,7 +5505,7 @@
         "ext:lp:lex.ichido.once",
         "ext:lp:lex.kaesu.return-something",
         "ext:lp:lex.ryoukin.charge",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.plain-neg.godan-s",
         "ext:lp:morph.plain-past.godan-u-tsu-ru",
         "ext:lp:morph.polite-nonpast.godan"
@@ -5736,7 +5620,7 @@
         "ext:lp:lex.kyou.today",
         "ext:lp:lex.shoukai-suru.introduce",
         "ext:lp:lex.tsuki.moon",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -6013,7 +5897,7 @@
         "ext:lp:lex.tairitsu-suru.clash",
         "ext:lp:lex.tsukaikata.way-of-using",
         "ext:lp:morph.dict.ichidan",
-        "ext:lp:morph.irreg-suru.core"
+        "ext:lp:morph.irreg-suru.te-form"
       ],
       "scaffolds_target": false
     },
@@ -6053,7 +5937,7 @@
         "ext:lp:lex.aruku.walk",
         "ext:lp:lex.basu.bus",
         "ext:lp:lex.kuru.come",
-        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-kuru.neg-zu",
         "ext:lp:morph.plain-neg-past.nakatta",
         "ext:lp:morph.te-form.godan-ku"
       ],
@@ -6071,7 +5955,7 @@
         "ext:lp:gram.ijou-wa.now-that",
         "ext:lp:lex.iku.go",
         "ext:lp:lex.yakusoku-suru.promise",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.plain-past",
         "ext:lp:morph.plain-neg.ichidan"
       ],
       "scaffolds_target": false
@@ -6680,7 +6564,7 @@
         "ext:lp:gram.te-kuru-iku.directional",
         "ext:lp:lex.mizu.water",
         "ext:lp:lex.ochiru.fall",
-        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-kuru.plain-past",
         "ext:lp:morph.plain-past.ichidan",
         "ext:lp:morph.te-form.ichidan"
       ],
@@ -6967,7 +6851,7 @@
         "ext:lp:gram.te-kurete-arigatou.thanks-for-doing",
         "ext:lp:lex.kuru.come",
         "ext:lp:lex.kuukou.airport",
-        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-kuru.te-form",
         "ext:lp:morph.te-form.ichidan"
       ],
       "scaffolds_target": false
@@ -6985,7 +6869,7 @@
         "ext:lp:gram.desu.polite-copula",
         "ext:lp:gram.nakute-mo-ii.no-need",
         "ext:lp:lex.denwa-suru.phone-someone",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.plain-neg",
         "ext:lp:morph.neg-te.nakute"
       ],
       "scaffolds_target": false
@@ -7700,89 +7584,6 @@
         "ext:lp:lex.oboeru.memorise",
         "ext:lp:lex.sensei.teacher",
         "ext:lp:lex.shi.poem",
-        "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou-stem.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:b15.morph.causative-passive.irregular/delayed_1": {
-      "id": "st:b15.morph.causative-passive.irregular/delayed_1",
-      "target_lp": "lp:morph.causative-passive.irregular",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.de.means-instrument",
-        "ext:lp:gram.ga.subject",
-        "ext:lp:gram.wa.topic",
-        "ext:lp:lex.eigo.english",
-        "ext:lp:lex.happyou-suru.give-presentation",
-        "ext:lp:lex.kyou.today",
-        "ext:lp:lex.zenin.everyone",
-        "ext:lp:morph.plain-past.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:b15.morph.causative-passive.irregular/delayed_2": {
-      "id": "st:b15.morph.causative-passive.irregular/delayed_2",
-      "target_lp": "lp:morph.causative-passive.irregular",
-      "role": "delayed_review",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.mo.also",
-        "ext:lp:gram.ni.destination",
-        "ext:lp:gram.wa.topic",
-        "ext:lp:lex.gakkou.school",
-        "ext:lp:lex.imouto.my-little-sister",
-        "ext:lp:lex.kuru.come",
-        "ext:lp:lex.nichiyoubi.sunday",
-        "ext:lp:morph.irreg-kuru.core",
-        "ext:lp:morph.polite-past.mashita",
-        "ext:lp:morph.renyou-stem.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:b15.morph.causative-passive.irregular/intro": {
-      "id": "st:b15.morph.causative-passive.irregular/intro",
-      "target_lp": "lp:morph.causative-passive.irregular",
-      "role": "intro_only",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:disc.yo.informing",
-        "ext:lp:gram.ni.time",
-        "ext:lp:gram.no.noun-link",
-        "ext:lp:gram.wo.direct-object",
-        "ext:lp:lex.kaisha.company",
-        "ext:lp:lex.nichiyoubi.sunday",
-        "ext:lp:lex.souji.cleaning",
-        "ext:lp:lex.suru.do",
-        "ext:lp:morph.plain-past.ichidan"
-      ],
-      "scaffolds_target": false
-    },
-    "st:b15.morph.causative-passive.irregular/probe": {
-      "id": "st:b15.morph.causative-passive.irregular/probe",
-      "target_lp": "lp:morph.causative-passive.irregular",
-      "role": "immediate_probe",
-      "status": "approved",
-      "is_holdout": false,
-      "required_support": [],
-      "scaffolded_support": [],
-      "external_scaffolds": [
-        "ext:lp:gram.made.continuous-endpoint",
-        "ext:lp:gram.ni.time",
-        "ext:lp:lex.kaisha.company",
-        "ext:lp:lex.kuru.come",
-        "ext:lp:lex.yasumi-no-hi.day-off",
-        "ext:lp:morph.irreg-kuru.core",
         "ext:lp:morph.polite-past.mashita",
         "ext:lp:morph.renyou-stem.ichidan"
       ],

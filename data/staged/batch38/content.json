@@ -2,7 +2,7 @@
   "schema": "kotogram-staged-content/v1",
   "source_schema": "kotogram-batch38-content/v1",
   "batch": "batch38",
-  "edition": "v1.0.0",
+  "edition": "v1.1.0",
   "rubric_eligible": true,
   "staging_status": "ratified",
   "staging_filter_policy": "strict_accepted_file_dispositions_only_33_of_33",
@@ -9111,7 +9111,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.te-form",
                 "lp:gram.te.casual-request"
               ],
               "form_lps": [],
@@ -9191,9 +9191,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -9293,7 +9293,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.te-form",
                     "lp:gram.te.casual-request"
                   ],
                   "form_lps": [],
@@ -9416,7 +9416,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.te-form",
                     "lp:gram.te.casual-request"
                   ],
                   "form_lps": [],
@@ -9753,7 +9753,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru-iku.directional",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -9762,7 +9762,7 @@
                 "lp:gram.ga.subject",
                 "lp:gram.te-kuru-iku.directional",
                 "lp:lex.deru.come-out",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.plain-past",
                 "lp:morph.te-form.ichidan"
               ],
               "form_only_lps": []
@@ -11990,7 +11990,7 @@
               ],
               "lps": [
                 "lp:gram.te-kuru-iku.directional",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.renyou"
               ],
               "form_lps": []
             },
@@ -12111,9 +12111,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.renyou",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -12302,7 +12302,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru-iku.directional",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -12495,7 +12495,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru-iku.directional",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -13762,7 +13762,7 @@
                   ],
                   "lps": [
                     "lp:gram.ga-suru.sense",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -13798,7 +13798,7 @@
                 "lp:gram.kara.source",
                 "lp:gram.no.noun-link",
                 "lp:lex.oto.sound",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_only_lps": []
             }
@@ -14384,7 +14384,7 @@
               ],
               "lps": [
                 "lp:lex.hantai-suru.oppose",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_lps": [],
               "furigana": [
@@ -14532,9 +14532,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -14643,7 +14643,7 @@
                   ],
                   "lps": [
                     "lp:lex.hantai-suru.oppose",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -14791,7 +14791,7 @@
                   ],
                   "lps": [
                     "lp:lex.hantai-suru.oppose",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -20083,7 +20083,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.te-form",
                 "lp:gram.te.casual-request"
               ],
               "form_lps": [],
@@ -20172,9 +20172,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -20298,7 +20298,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.te-form",
                     "lp:gram.te.casual-request"
                   ],
                   "form_lps": [],
@@ -20449,7 +20449,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.te-form",
                     "lp:gram.te.casual-request"
                   ],
                   "form_lps": [],
@@ -23649,7 +23649,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.plain-past"
               ],
               "form_lps": [],
               "furigana": [
@@ -23711,9 +23711,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -23856,7 +23856,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -23981,7 +23981,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -28420,7 +28420,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.renyou"
               ],
               "form_lps": []
             },
@@ -28503,9 +28503,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.renyou",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -28649,7 +28649,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -28797,7 +28797,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -28985,7 +28985,7 @@
               ],
               "lps": [
                 "lp:gram.te-kuru-iku.directional",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.plain-past"
               ],
               "form_lps": []
             },
@@ -29087,9 +29087,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -29267,7 +29267,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru-iku.directional",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": []
                 },
@@ -29449,7 +29449,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru-iku.directional",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": []
                 },
@@ -34171,7 +34171,7 @@
                   ],
                   "lps": [
                     "lp:lex.oowarai-suru.laugh-out-loud",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -34198,7 +34198,7 @@
               ],
               "extra_support_lps": [
                 "lp:lex.oowarai-suru.laugh-out-loud",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_only_lps": []
             },
@@ -35704,7 +35704,7 @@
               ],
               "lps": [
                 "lp:lex.tenken-suru.inspect",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": [],
               "group": "EVENT",
@@ -35848,9 +35848,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -35899,7 +35899,7 @@
                   ],
                   "lps": [
                     "lp:lex.tenken-suru.inspect",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": [],
                   "group": "EVENT",
@@ -36022,7 +36022,7 @@
                   ],
                   "lps": [
                     "lp:lex.tenken-suru.inspect",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": [],
                   "group": "EVENT",
@@ -44481,7 +44481,7 @@
               ],
               "lps": [
                 "lp:gram.ni-ataishinai.not-deserving",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-neg"
               ],
               "form_lps": [],
               "group": "NIATAISHINAI",
@@ -44544,9 +44544,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-neg",
               "delivery": "prerequisite",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -44661,7 +44661,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-ataishinai.not-deserving",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-neg"
                   ],
                   "form_lps": [],
                   "group": "NIATAISHINAI",
@@ -44882,7 +44882,7 @@
               ],
               "lps": [
                 "lp:gram.ni-ataishinai.not-deserving",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-neg"
               ],
               "form_lps": [],
               "group": "NIATAISHINAI",
@@ -44958,9 +44958,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-neg",
               "delivery": "prerequisite",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -45083,7 +45083,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-ataishinai.not-deserving",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-neg"
                   ],
                   "form_lps": [],
                   "group": "NIATAISHINAI",
@@ -45332,7 +45332,7 @@
               ],
               "lps": [
                 "lp:gram.ni-ataishinai.not-deserving",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.renyou"
               ],
               "form_lps": [],
               "group": "NIATAISHINAI",
@@ -45411,9 +45411,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.renyou",
               "delivery": "prerequisite",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -45514,7 +45514,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-ataishinai.not-deserving",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.renyou"
                   ],
                   "form_lps": [],
                   "group": "NIATAISHINAI",
@@ -45811,7 +45811,7 @@
               ],
               "lps": [
                 "lp:gram.ni-ataishinai.not-deserving",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-neg"
               ],
               "form_lps": [],
               "group": "NIATAISHINAI",
@@ -45892,9 +45892,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-neg",
               "delivery": "prerequisite",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -46022,7 +46022,7 @@
                   ],
                   "lps": [
                     "lp:gram.ni-ataishinai.not-deserving",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-neg"
                   ],
                   "form_lps": [],
                   "group": "NIATAISHINAI",
@@ -47913,7 +47913,7 @@
                   ],
                   "lps": [
                     "lp:lex.denwa-suru.phone-someone",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.neg-te.nakute"
                   ],
                   "form_lps": [],
@@ -49114,7 +49114,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -49160,7 +49160,7 @@
               ],
               "extra_support_lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.te-form",
                 "lp:morph.tari.representative"
               ],
               "form_only_lps": []
@@ -50527,7 +50527,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_lps": [],
               "group": "QUESTION"
@@ -50643,9 +50643,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -50730,7 +50730,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "group": "QUESTION"
@@ -50865,7 +50865,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "group": "QUESTION"
@@ -55933,7 +55933,7 @@
                   ],
                   "lps": [
                     "lp:gram.ga-suru.sense",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": []
                 },
@@ -58126,7 +58126,7 @@
                   ],
                   "lps": [
                     "lp:lex.heiten-suru.close-down-shop",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -58166,7 +58166,7 @@
               ],
               "extra_support_lps": [
                 "lp:lex.heiten-suru.close-down-shop",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_only_lps": []
             },
@@ -58911,7 +58911,7 @@
               "lps": [
                 "lp:gram.you-ga-mai-ga.whether-or-not",
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.volitional"
               ],
               "form_lps": [],
               "furigana": [
@@ -58945,7 +58945,7 @@
               "lps": [
                 "lp:gram.you-ga-mai-ga.whether-or-not",
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.plain-neg",
                 "lp:morph.neg-vol.mai"
               ],
               "form_lps": [],
@@ -59163,9 +59163,15 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-neg",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
+              "use": "evidence"
+            },
+            {
+              "lp": "lp:morph.irreg-kuru.volitional",
+              "delivery": "on_screen_gloss",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -59227,7 +59233,7 @@
                   "lps": [
                     "lp:gram.you-ga-mai-ga.whether-or-not",
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.volitional"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -59424,7 +59430,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -59457,7 +59463,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
+                    "lp:morph.irreg-kuru.plain-neg",
                     "lp:morph.neg-te.nakute"
                   ],
                   "form_lps": [],
@@ -61583,7 +61589,7 @@
               "lps": [
                 "lp:gram.you-ga.no-matter-what",
                 "lp:lex.hantai-suru.oppose",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.volitional"
               ],
               "form_lps": [],
               "group": "QUESTION",
@@ -61762,9 +61768,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.volitional",
               "delivery": "on_screen_gloss",
-              "source": "morph_bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -61822,7 +61828,7 @@
                   "lps": [
                     "lp:gram.you-ga.no-matter-what",
                     "lp:lex.hantai-suru.oppose",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.volitional"
                   ],
                   "form_lps": [],
                   "group": "QUESTION",
@@ -61974,7 +61980,7 @@
                   ],
                   "lps": [
                     "lp:lex.hantai-suru.oppose",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "group": "QUESTION",

@@ -1926,12 +1926,45 @@ mod frozen_compat_tests {
     }
 
     #[test]
-    fn frozen_compat_preserves_pure_v1_0_0_data_staged() {
-        let report = audit_staged_dir(&repo_root().join("data/staged"))
-            .expect("pure v1.0.0 data/staged audit");
+    fn frozen_compat_preserves_pure_v1_0_0_synthetic_staged() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_graph_pack(
+            tmp.path(),
+            "batch-v100",
+            &make_approved_root_graph(
+                "v1.0.0",
+                Some(V1_0_0_DIGEST),
+                "lp:gram.synth.v100_root",
+                "gram.synth.v100_root",
+                "st:synth.v100_root/probe",
+            ),
+        );
+
+        let report = audit_staged_dir(tmp.path())
+            .expect("pure v1.0.0 synthetic staged audit");
         assert_eq!(report.edition_id, "v1.0.0");
         assert!(report.passed);
         assert!(report.rubric_eligible);
-        assert_eq!(report.pack_count, 58);
+        assert_eq!(report.pack_count, 2);
+    }
+
+    #[test]
+    fn frozen_compat_live_data_staged_composes_v1_1_0_with_bridge_b() {
+        let root = repo_root();
+        assert_eq!(
+            sha256_hex(&fs::read(root.join("data/staged/bridge-b/content.json")).unwrap()),
+            "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b"
+        );
+        assert_eq!(
+            sha256_hex(&fs::read(root.join("data/staged/bridge-b/lp-graph.json")).unwrap()),
+            "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5"
+        );
+        let report = audit_staged_dir(&root.join("data/staged"))
+            .expect("live v1.1.0 data/staged audit composing untouched v1.0.0 bridge-b");
+        assert_eq!(report.edition_id, "v1.1.0");
+        assert!(report.passed);
+        assert!(report.rubric_eligible);
+        assert_eq!(report.pack_count, 59);
     }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "v1.0.0",
-  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.onegai-shimasu.please",
@@ -205,7 +205,12 @@
     "ext:lp:morph.dict.ichidan",
     "ext:lp:morph.i-adj.past",
     "ext:lp:morph.irreg-kuru.core",
+    "ext:lp:morph.irreg-kuru.plain-past",
+    "ext:lp:morph.irreg-kuru.renyou",
+    "ext:lp:morph.irreg-kuru.te-form",
     "ext:lp:morph.irreg-suru.core",
+    "ext:lp:morph.irreg-suru.renyou",
+    "ext:lp:morph.irreg-suru.te-form",
     "ext:lp:morph.na-adj.adverbial-ni",
     "ext:lp:morph.na-adj.attributive",
     "ext:lp:morph.na-adj.predicative",
@@ -233,7 +238,7 @@
     "lp:lex.ani.my-older-brother": {
       "id": "lp:lex.ani.my-older-brother",
       "slug": "lex.ani.my-older-brother",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -329,7 +334,7 @@
     "lp:lex.aruku.walk": {
       "id": "lp:lex.aruku.walk",
       "slug": "lex.aruku.walk",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -409,7 +414,7 @@
     "lp:lex.asa.morning": {
       "id": "lp:lex.asa.morning",
       "slug": "lex.asa.morning",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -497,7 +502,7 @@
     "lp:lex.atarashii.new": {
       "id": "lp:lex.atarashii.new",
       "slug": "lex.atarashii.new",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -585,7 +590,7 @@
     "lp:lex.basu.bus": {
       "id": "lp:lex.basu.bus",
       "slug": "lex.basu.bus",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -673,7 +678,7 @@
     "lp:lex.densha.train": {
       "id": "lp:lex.densha.train",
       "slug": "lex.densha.train",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -761,7 +766,7 @@
     "lp:lex.eki.station": {
       "id": "lp:lex.eki.station",
       "slug": "lex.eki.station",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -841,7 +846,7 @@
     "lp:lex.furui.old": {
       "id": "lp:lex.furui.old",
       "slug": "lex.furui.old",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -929,7 +934,7 @@
     "lp:lex.haha.my-mother": {
       "id": "lp:lex.haha.my-mother",
       "slug": "lex.haha.my-mother",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1017,7 +1022,7 @@
     "lp:lex.hashi.bridge": {
       "id": "lp:lex.hashi.bridge",
       "slug": "lex.hashi.bridge",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1097,7 +1102,7 @@
     "lp:lex.heya.room": {
       "id": "lp:lex.heya.room",
       "slug": "lex.heya.room",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1177,7 +1182,7 @@
     "lp:lex.hito.person": {
       "id": "lp:lex.hito.person",
       "slug": "lex.hito.person",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1265,7 +1270,7 @@
     "lp:lex.ima.now": {
       "id": "lp:lex.ima.now",
       "slug": "lex.ima.now",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1345,7 +1350,7 @@
     "lp:lex.imouto.my-little-sister": {
       "id": "lp:lex.imouto.my-little-sister",
       "slug": "lex.imouto.my-little-sister",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1441,7 +1446,7 @@
     "lp:lex.inu.dog": {
       "id": "lp:lex.inu.dog",
       "slug": "lex.inu.dog",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1529,7 +1534,7 @@
     "lp:lex.jikan.time": {
       "id": "lp:lex.jikan.time",
       "slug": "lex.jikan.time",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1609,7 +1614,7 @@
     "lp:lex.jitensha.bicycle": {
       "id": "lp:lex.jitensha.bicycle",
       "slug": "lex.jitensha.bicycle",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1689,7 +1694,7 @@
     "lp:lex.kagi.key": {
       "id": "lp:lex.kagi.key",
       "slug": "lex.kagi.key",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1769,7 +1774,7 @@
     "lp:lex.kaigi.meeting": {
       "id": "lp:lex.kaigi.meeting",
       "slug": "lex.kaigi.meeting",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -1849,7 +1854,7 @@
     "lp:lex.kaisha.company": {
       "id": "lp:lex.kaisha.company",
       "slug": "lex.kaisha.company",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1929,7 +1934,7 @@
     "lp:lex.kaku.write": {
       "id": "lp:lex.kaku.write",
       "slug": "lex.kaku.write",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2009,7 +2014,7 @@
     "lp:lex.kasa.umbrella": {
       "id": "lp:lex.kasa.umbrella",
       "slug": "lex.kasa.umbrella",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2097,7 +2102,7 @@
     "lp:lex.kodomo.child": {
       "id": "lp:lex.kodomo.child",
       "slug": "lex.kodomo.child",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2177,7 +2182,7 @@
     "lp:lex.koto.matter": {
       "id": "lp:lex.koto.matter",
       "slug": "lex.koto.matter",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2265,7 +2270,7 @@
     "lp:lex.kyou.today": {
       "id": "lp:lex.kyou.today",
       "slug": "lex.kyou.today",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2361,7 +2366,7 @@
     "lp:lex.mado.window": {
       "id": "lp:lex.mado.window",
       "slug": "lex.mado.window",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2441,7 +2446,7 @@
     "lp:lex.mainichi.every-day": {
       "id": "lp:lex.mainichi.every-day",
       "slug": "lex.mainichi.every-day",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2529,7 +2534,7 @@
     "lp:lex.mise.shop": {
       "id": "lp:lex.mise.shop",
       "slug": "lex.mise.shop",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2609,7 +2614,7 @@
     "lp:lex.mura.village": {
       "id": "lp:lex.mura.village",
       "slug": "lex.mura.village",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2697,7 +2702,7 @@
     "lp:lex.nagai.long": {
       "id": "lp:lex.nagai.long",
       "slug": "lex.nagai.long",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2777,7 +2782,7 @@
     "lp:lex.neko.cat": {
       "id": "lp:lex.neko.cat",
       "slug": "lex.neko.cat",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2865,7 +2870,7 @@
     "lp:lex.nimotsu.luggage": {
       "id": "lp:lex.nimotsu.luggage",
       "slug": "lex.nimotsu.luggage",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -2945,7 +2950,7 @@
     "lp:lex.oto.sound": {
       "id": "lp:lex.oto.sound",
       "slug": "lex.oto.sound",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -3025,7 +3030,7 @@
     "lp:lex.ryouri.cooking": {
       "id": "lp:lex.ryouri.cooking",
       "slug": "lex.ryouri.cooking",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -3105,7 +3110,7 @@
     "lp:lex.samui.cold-weather": {
       "id": "lp:lex.samui.cold-weather",
       "slug": "lex.samui.cold-weather",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3193,7 +3198,7 @@
     "lp:lex.shachou.president": {
       "id": "lp:lex.shachou.president",
       "slug": "lex.shachou.president",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -3273,7 +3278,7 @@
     "lp:lex.shashin.photo": {
       "id": "lp:lex.shashin.photo",
       "slug": "lex.shashin.photo",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3353,7 +3358,7 @@
     "lp:lex.shigoto.job": {
       "id": "lp:lex.shigoto.job",
       "slug": "lex.shigoto.job",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3433,7 +3438,7 @@
     "lp:lex.shizuka.quiet": {
       "id": "lp:lex.shizuka.quiet",
       "slug": "lex.shizuka.quiet",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3513,7 +3518,7 @@
     "lp:lex.sofu.my-grandfather": {
       "id": "lp:lex.sofu.my-grandfather",
       "slug": "lex.sofu.my-grandfather",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n4",
@@ -3609,7 +3614,7 @@
     "lp:lex.takai.expensive": {
       "id": "lp:lex.takai.expensive",
       "slug": "lex.takai.expensive",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3697,7 +3702,7 @@
     "lp:lex.tegami.letter": {
       "id": "lp:lex.tegami.letter",
       "slug": "lex.tegami.letter",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3777,7 +3782,7 @@
     "lp:lex.tsukuru.make": {
       "id": "lp:lex.tsukuru.make",
       "slug": "lex.tsukuru.make",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3881,7 +3886,7 @@
     "lp:lex.uchi.my-home": {
       "id": "lp:lex.uchi.my-home",
       "slug": "lex.uchi.my-home",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -3969,7 +3974,7 @@
     "lp:lex.umi.sea": {
       "id": "lp:lex.umi.sea",
       "slug": "lex.umi.sea",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4049,7 +4054,7 @@
     "lp:lex.watashi.i": {
       "id": "lp:lex.watashi.i",
       "slug": "lex.watashi.i",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4137,7 +4142,7 @@
     "lp:lex.yama.mountain": {
       "id": "lp:lex.yama.mountain",
       "slug": "lex.yama.mountain",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4225,7 +4230,7 @@
     "lp:lex.yasui.cheap": {
       "id": "lp:lex.yasui.cheap",
       "slug": "lex.yasui.cheap",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4321,7 +4326,7 @@
     "lp:lex.yoru.night": {
       "id": "lp:lex.yoru.night",
       "slug": "lex.yoru.night",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4409,7 +4414,7 @@
     "lp:lex.zenbu.all": {
       "id": "lp:lex.zenbu.all",
       "slug": "lex.zenbu.all",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -4806,7 +4811,7 @@
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
         "ext:lp:lex.kuru.come",
-        "ext:lp:morph.irreg-kuru.core"
+        "ext:lp:morph.irreg-kuru.plain-past"
       ],
       "scaffolds_target": false
     },
@@ -5252,7 +5257,7 @@
         "ext:lp:gram.ga.subject",
         "ext:lp:gram.no.noun-link",
         "ext:lp:lex.kuru.come",
-        "ext:lp:morph.irreg-kuru.core",
+        "ext:lp:morph.irreg-kuru.renyou",
         "ext:lp:morph.polite-past.mashita"
       ],
       "scaffolds_target": false
@@ -6163,7 +6168,7 @@
       "external_scaffolds": [
         "ext:lp:gram.ni.recipient",
         "ext:lp:lex.denwa-suru.phone-someone",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -6297,7 +6302,7 @@
         "ext:lp:gram.de.action-place",
         "ext:lp:lex.benkyou-suru.study",
         "ext:lp:lex.toshokan.library",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -6797,7 +6802,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:gram.wo.direct-object",
         "ext:lp:lex.suru.do",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false
@@ -7140,7 +7145,7 @@
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.naka.inside",
         "ext:lp:lex.suru.do",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.te-form",
         "ext:lp:morph.na-adj.adverbial-ni"
       ],
       "scaffolds_target": false
@@ -7373,7 +7378,7 @@
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
         "ext:lp:lex.kuru.come",
-        "ext:lp:morph.irreg-kuru.core"
+        "ext:lp:morph.irreg-kuru.plain-past"
       ],
       "scaffolds_target": false
     },
@@ -7529,7 +7534,7 @@
         "ext:lp:gram.te-kudasai.polite-request",
         "ext:lp:lex.kuru.come",
         "ext:lp:lex.nichiyoubi.sunday",
-        "ext:lp:morph.irreg-kuru.core"
+        "ext:lp:morph.irreg-kuru.te-form"
       ],
       "scaffolds_target": false
     },
@@ -7816,7 +7821,7 @@
         "ext:lp:gram.no.noun-link",
         "ext:lp:lex.ashita.tomorrow",
         "ext:lp:lex.denwa-suru.phone-someone",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.renyou",
         "ext:lp:morph.polite-nonpast.godan"
       ],
       "scaffolds_target": false

@@ -283,7 +283,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             "--out",
             out_a.to_str().unwrap(),
             "--edition-id",
-            "v1.0.0",
+            "v1.1.0",
         ],
         &[("NO_COLOR", "1"), ("TERM", "dumb")],
     );
@@ -296,7 +296,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             "--out",
             out_b.to_str().unwrap(),
             "--edition-id",
-            "v1.0.0",
+            "v1.1.0",
         ],
         &[("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "1")],
     );
@@ -326,27 +326,27 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     let expected_sha = sha256_hex(&bytes_a);
     let summary: Value = serde_json::from_slice(&res_a.stdout).expect("parse summary JSON");
     assert_eq!(summary["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(summary["edition_id"], "v1.0.0");
+    assert_eq!(summary["edition_id"], "v1.1.0");
     assert_eq!(summary["pack_sha256"], expected_sha);
-    assert_eq!(summary["pack_count"], 58);
-    assert_eq!(summary["unique_lp_count"], 1632);
-    assert_eq!(summary["item_count"], 6560);
+    assert_eq!(summary["pack_count"], 59);
+    assert_eq!(summary["unique_lp_count"], 1656);
+    assert_eq!(summary["item_count"], 6654);
     assert_eq!(summary["vocab_item_count"], 678);
-    assert_eq!(summary["slot_count"], 30606);
-    assert_eq!(summary["verified_canonical_count"], 6560);
+    assert_eq!(summary["slot_count"], 30956);
+    assert_eq!(summary["verified_canonical_count"], 6654);
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["alt_compiled_count"], 13382);
-    assert_eq!(summary["alt_dropped_count"], 121);
+    assert_eq!(summary["alt_compiled_count"], 13537);
+    assert_eq!(summary["alt_dropped_count"], 139);
     assert_eq!(summary["rubric_eligible"], true);
 
     let pack_doc: Value = serde_json::from_slice(&bytes_a).expect("parse compiled pack JSON");
     assert_eq!(pack_doc["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(pack_doc["edition_id"], "v1.0.0");
+    assert_eq!(pack_doc["edition_id"], "v1.1.0");
     assert_eq!(pack_doc["rubric_eligible"], true);
     assert_eq!(pack_doc["rubric_points"], 0);
 
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 6560);
+    assert_eq!(items.len(), 6654);
 
     let vocab_items = pack_doc["vocab_items"]
         .as_array()
@@ -783,7 +783,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(unique_lps.len(), 1632);
+    assert_eq!(unique_lps.len(), 1656);
     assert_eq!(optional_in_bindings, 0);
     assert_eq!(soft_punct_surfaces, 0);
 
@@ -826,7 +826,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             }
         }
     }
-    assert_eq!(expected_prose_by_sid.len(), 6560);
+    assert_eq!(expected_prose_by_sid.len(), 6654);
     assert!(
         !expected_prose_by_sid.contains_key("st:lex.sensei/probe_atomic"),
         "held st:lex.sensei/probe_atomic must remain excluded from compiled pack"
@@ -1043,7 +1043,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         serde_json::from_slice(&check_out.stdout).expect("parse check-preview JSON");
     assert_eq!(check_json["ok"], true);
     assert_eq!(check_json["schema"], "kotogram-dev-preview/v1");
-    assert_eq!(check_json["items"], 6560);
+    assert_eq!(check_json["items"], 6654);
     assert_eq!(check_json["rubric_points"], 0);
     assert_eq!(check_json["sha256"], expected_sha);
 
@@ -1191,7 +1191,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(rpc_res[4]["result"]["deal_mode"], "teach");
 }
 
-const CANONICAL_BATCHES: [&str; 58] = [
+const CANONICAL_BATCHES: [&str; 59] = [
     "starter",
     "p1",
     "p2a",
@@ -1200,6 +1200,7 @@ const CANONICAL_BATCHES: [&str; 58] = [
     "bridge-b",
     "morph-bridge",
     "renyou-stem",
+    "d31-morph-split",
     "batch0",
     "batch1",
     "batch2",
@@ -1321,7 +1322,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
     let items = pack_doc["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 6560);
+    assert_eq!(items.len(), 6654);
 
     let mut forbidden_by_sid: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for batch in CANONICAL_BATCHES {
@@ -1340,7 +1341,7 @@ fn build_pack_support_glosses_exclude_target_slots_and_parts() {
             }
         }
     }
-    assert_eq!(forbidden_by_sid.len(), 6560);
+    assert_eq!(forbidden_by_sid.len(), 6654);
 
     let mut items_with_support = 0usize;
     let mut saw_mizu_intro = false;
@@ -1871,9 +1872,9 @@ fn audit_grammar_passes_on_committed_manifest_and_live_cross_checks() {
     assert_eq!(summary["edition_status"], "ratified");
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(summary["manifest_sha256"], expected_sha);
-    assert_eq!(summary["obligation_count"], 1607);
+    assert_eq!(summary["obligation_count"], 1629);
     assert_eq!(summary["staged_dir_verified"], true);
-    assert_eq!(summary["staged_pack_count"], 58);
+    assert_eq!(summary["staged_pack_count"], 59);
     assert_eq!(summary["dispositions_dir_verified"], true);
     assert_eq!(summary["disposition_batch_count"], 42);
     assert_eq!(summary["vocab_boundary_verified"], true);
@@ -2774,7 +2775,7 @@ fn build_pack_compiles_register_mismatch_realizations_and_rejects_end_to_end() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse summary");
-    assert_eq!(summary["item_count"], 6560);
+    assert_eq!(summary["item_count"], 6654);
     assert_eq!(summary["false_nm_completions"], 0);
 
     let raw_bytes = fs::read(&out_path).expect("read compiled pack");
@@ -3409,7 +3410,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
             "--out",
             out_path.to_str().unwrap(),
             "--edition-id",
-            "v1.0.0",
+            "v1.1.0",
         ],
         &[("NO_COLOR", "1")],
     );
@@ -3419,11 +3420,11 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["edition_id"], "v1.0.0");
+    assert_eq!(summary["edition_id"], "v1.1.0");
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "ddd48b76ebe12c5c17c623dd523b4b3c0c554cc7ef8fb9db5a21976d3df0e83c"
+        "23620cc205a9771ff749e225d661ffd85f965702a8c0159d06d5e3a3f08ff84d"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3431,12 +3432,12 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert!(!compiled_raw.contains("near_miss_hints_ruby"));
     let compiled: Value = serde_json::from_str(&compiled_raw).expect("parse compiled pack");
     let items = compiled["items"].as_array().expect("items array");
-    assert_eq!(items.len(), 6560);
+    assert_eq!(items.len(), 6654);
     assert!(
         items
             .iter()
             .all(|it| it.get("self_teach_example").is_some()),
-        "all 6,560 items must carry self_teach_example"
+        "all 6,654 items must carry self_teach_example"
     );
 }
 
@@ -3458,7 +3459,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
             "--out",
             out_path.to_str().unwrap(),
             "--edition-id",
-            "v1.0.0",
+            "v1.1.0",
         ],
         &[("NO_COLOR", "1")],
     );
@@ -3468,11 +3469,11 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["edition_id"], "v1.0.0");
+    assert_eq!(summary["edition_id"], "v1.1.0");
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "50fd8f94930ba6f50ed2af507069a99343e935f714e41d23bc18d3a07e7d9be8"
+        "01ebc648207be7dc0ec4cdf5ef0cd2a9000fe198b3fe144c566ed5b39afa580a"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3492,10 +3493,10 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         .filter_map(Value::as_object)
         .map(|by_surf| by_surf.len())
         .sum();
-    assert_eq!(expl_count, 6134);
-    assert_eq!(hint_count, 1850);
-    assert_eq!(nm_ruby_count, 2638);
-    assert_eq!(items.len(), 6560);
+    assert_eq!(expl_count, 6228);
+    assert_eq!(hint_count, 1912);
+    assert_eq!(nm_ruby_count, 2658);
+    assert_eq!(items.len(), 6654);
     for it in items {
         let ste = it
             .get("self_teach_example")
@@ -4650,7 +4651,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 5741);
+    assert_eq!(summary["near_miss_hints_clean"], 5834);
     assert_eq!(summary["near_miss_hints_skipped"], 4);
 
     let pack_doc: Value =
@@ -4906,7 +4907,7 @@ fn pred_boundary_uncollapses_te_iru_sentences_and_validates_end_to_end() {
     );
     assert_eq!(
         slot_displays("st:morph.irreg-suru.core/probe"),
-        vec!["そぼは", "だいどころで", "なにか", "しています"]
+        vec!["そぼは", "だいどころで", "なにか", "して", "います"]
     );
     // Valid merges remain intact.
     assert_eq!(
@@ -5105,7 +5106,7 @@ fn te_iru_uncontracted_counterparts_auto_accepted_without_expanding_plain_verbs_
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["verified_canonical_count"], 6560);
+    assert_eq!(summary["verified_canonical_count"], 6654);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
@@ -5268,8 +5269,8 @@ fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["near_miss_hints_clean"], 5741);
-    assert_eq!(summary["verified_canonical_count"], 6560);
+    assert_eq!(summary["near_miss_hints_clean"], 5834);
+    assert_eq!(summary["verified_canonical_count"], 6654);
 
     let pack_doc: Value =
         serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
@@ -5572,7 +5573,7 @@ fn d26_standalone_copula_and_466_multislot_host_partials_e2e_on_compiled_pack() 
             "--staged-dir",
             repo_root().join("data/staged").to_str().unwrap(),
             "--edition-id",
-            "v1.0.0",
+            "v1.1.0",
             "--out",
             pack_path.to_str().unwrap(),
         ],

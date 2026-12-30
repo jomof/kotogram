@@ -194,8 +194,8 @@ fn assert_strict_cycle_blind_and_untrusted(report: &GraphAuditReport) {
     );
 }
 
-fn assert_ratified_partial_graph_unblocked(report: &GraphAuditReport) {
-    assert_eq!(report.edition.as_str(), "v1.0.0");
+fn assert_ratified_partial_graph_unblocked(report: &GraphAuditReport, expected_edition: &str) {
+    assert_eq!(report.edition.as_str(), expected_edition);
     assert!(report.rubric_eligible);
     assert!(report.draft_structural_cycles.is_empty());
     assert!(
@@ -269,9 +269,9 @@ fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapP
         .chain(ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.iter())
         .copied()
         .collect();
-    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned());
     let mut seen_overlaps = BTreeSet::new();
 
     for (pack_name, graph) in packs {
@@ -313,7 +313,11 @@ fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapP
                     }
                 }
             } else {
-                merged.nodes.insert(lp_id.clone(), node.clone());
+                let mut cloned = node.clone();
+                if pack_name == "bridge-b" {
+                    cloned.edition = merged.edition_id.clone();
+                }
+                merged.nodes.insert(lp_id.clone(), cloned);
             }
         }
 
@@ -834,14 +838,15 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
             "staged pack `{pack}` has draft structural cycles: {cycles:?}"
         );
 
+        let expected_edition = if pack == "bridge-b" { "v1.0.0" } else { "v1.1.0" };
         let report_default = audit_graph_file(&path, &AuditConfig::default())
             .unwrap_or_else(|e| panic!("audit_graph_file({pack}) failed: {e}"));
         assert!(report_default.draft_structural_cycles.is_empty());
-        assert_ratified_partial_graph_unblocked(&report_default);
+        assert_ratified_partial_graph_unblocked(&report_default, expected_edition);
 
         let report_strict = audit_graph(&graph, &strict_cfg);
         assert!(report_strict.draft_structural_cycles.is_empty());
-        assert_ratified_partial_graph_unblocked(&report_strict);
+        assert_ratified_partial_graph_unblocked(&report_strict, expected_edition);
 
         packs.insert(pack.clone(), graph);
     }
@@ -884,7 +889,7 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         );
         let audit = audit_graph(&merged, &AuditConfig::default());
         assert!(audit.draft_structural_cycles.is_empty());
-        assert_ratified_partial_graph_unblocked(&audit);
+        assert_ratified_partial_graph_unblocked(&audit, "v1.1.0");
     }
 
     // Regression probe on a real partial staged pack: planting a 2-node cycle on

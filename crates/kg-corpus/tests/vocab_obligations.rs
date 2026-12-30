@@ -497,10 +497,10 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
         load_vocab_obligations_file(&manifest_path).expect("vocab-v1.json should validate");
     assert!(report.valid, "violations: {:?}", report.violations);
     assert_eq!(manifest.edition_status, EditionStatus::Ratified);
-    assert_eq!(manifest.edition_id, "v1.0.0");
+    assert_eq!(manifest.edition_id, "v1.1.0");
     assert_eq!(
         manifest.edition_digest.as_deref(),
-        Some("b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert!(manifest.rubric_eligible);
     assert!(report.rubric_eligible);
@@ -520,14 +520,14 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
-    assert_eq!(live.pack_ids.len(), 58);
-    assert_eq!(snap.vocab_domain_total, 3675);
+    assert_eq!(live.pack_ids.len(), 59);
+    assert_eq!(snap.vocab_domain_total, 3674);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
     assert_eq!(snap.vocab_authored, 682);
     assert_eq!(snap.vocab_authored, live.vocab_authored);
     assert_eq!(snap.vocab_owed_canonical, 2377);
     assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
-    assert_eq!(snap.vocab_owed_alt_confusable_only, 575);
+    assert_eq!(snap.vocab_owed_alt_confusable_only, 574);
     assert_eq!(
         snap.vocab_owed_alt_confusable_only,
         live.vocab_owed_alt_confusable_only
@@ -541,7 +541,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     assert_eq!(snap.vocab_lex_count, live.vocab_lex_count);
     assert_eq!(snap.vocab_colloc_count, 10);
     assert_eq!(snap.vocab_colloc_count, live.vocab_colloc_count);
-    assert_eq!(snap.vocab_orth_count, 2);
+    assert_eq!(snap.vocab_orth_count, 1);
     assert_eq!(snap.vocab_orth_count, live.vocab_orth_count);
     assert_eq!(snap.excluded_discourse_row2_total, 147);
     assert_eq!(

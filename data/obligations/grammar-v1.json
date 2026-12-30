@@ -1,8 +1,8 @@
 {
   "schema": "kotogram-grammar-obligations/v1",
   "edition_status": "ratified",
-  "edition_id": "v1.0.0",
-  "edition_digest": "b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "rubric_eligible": true,
   "canonical_unit": "productive_choice_contrast",
   "stratification_rule": {
@@ -40,17 +40,17 @@
     }
   ],
   "stratum_counts": {
-    "n5": 269,
-    "n4": 361,
+    "n5": 281,
+    "n4": 370,
     "n3": 379,
-    "n2": 297,
+    "n2": 298,
     "n1": 221,
     "cross_extra": 80,
-    "total_g": 1607
+    "total_g": 1629
   },
   "kind_counts": {
-    "grammar": 1205,
-    "morphology_rule": 207,
+    "grammar": 1206,
+    "morphology_rule": 228,
     "lexical_exception": 26,
     "register_choice": 20,
     "discourse": 149
@@ -157,7 +157,7 @@
       {
         "pack_id": "atomic-roots-v2",
         "lp_graph_ref": "data/staged/atomic-roots-v2/lp-graph.json",
-        "lp_graph_sha256": "0a3bbff3c4ae3d07884ec3fd7f8928ab1997182dc994514f9750971c8bbf6575",
+        "lp_graph_sha256": "730a3301f29f93fabc51c59b63253122d68684ad5c0af00263552a557e7d8935",
         "total_nodes": 14,
         "grammar_domain_nodes": 3,
         "vocab_domain_nodes": 11
@@ -165,7 +165,7 @@
       {
         "pack_id": "batch0",
         "lp_graph_ref": "data/staged/batch0/lp-graph.json",
-        "lp_graph_sha256": "d3a4302194036a95f57b864e30782f5ab0256da62e16c595990474bc906bffdb",
+        "lp_graph_sha256": "9e5003abb132ac0b25b3dfa772dca32a527a0aadc12a54bfe87a354436730216",
         "total_nodes": 34,
         "grammar_domain_nodes": 33,
         "vocab_domain_nodes": 1
@@ -173,7 +173,7 @@
       {
         "pack_id": "batch1",
         "lp_graph_ref": "data/staged/batch1/lp-graph.json",
-        "lp_graph_sha256": "fb7a6945890c58edb34ee52d64e0f14cf14a77a45b22a928832cb936f896de43",
+        "lp_graph_sha256": "801e7ae9ccb0f46904c7f8a6c6dc16b9b894e1a07671e3ca8afafc88057c1f9d",
         "total_nodes": 28,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 11
@@ -181,7 +181,7 @@
       {
         "pack_id": "batch10",
         "lp_graph_ref": "data/staged/batch10/lp-graph.json",
-        "lp_graph_sha256": "2c66ce62166d324fd0de9cb4704e5b512b2b3cd6ff935f48ad089093157fa733",
+        "lp_graph_sha256": "a5816815f882bc50c40b84c128b1c734225c4b3bc5d0eea4b54754ef68f63a15",
         "total_nodes": 35,
         "grammar_domain_nodes": 25,
         "vocab_domain_nodes": 10
@@ -189,7 +189,7 @@
       {
         "pack_id": "batch11",
         "lp_graph_ref": "data/staged/batch11/lp-graph.json",
-        "lp_graph_sha256": "8b70b74797b4591cf25a94e0a8361d3971670b2651b0410537f599f13b927416",
+        "lp_graph_sha256": "1f7c5ea5a46b3a5fe5001cb02dd9fe4955ada427ae1e5915d53789743bd8778c",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -197,7 +197,7 @@
       {
         "pack_id": "batch12",
         "lp_graph_ref": "data/staged/batch12/lp-graph.json",
-        "lp_graph_sha256": "e64d647ffb0776a09e9fb20412c15eda2404d2542070fd0bca0dc325a70dc0d4",
+        "lp_graph_sha256": "13ad466cefc13b23ca0ed2ed611694acef1095d2c2675d3c8c79093d20bf821d",
         "total_nodes": 26,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 8
@@ -205,7 +205,7 @@
       {
         "pack_id": "batch13",
         "lp_graph_ref": "data/staged/batch13/lp-graph.json",
-        "lp_graph_sha256": "22ed1a7c93464545a60d95096ad146f35f9f321c00bee3a3aba468e15f63f7e1",
+        "lp_graph_sha256": "85b87b20738f2dc041fb963206eb1697663ea7b43bfc9daf258933d47d986400",
         "total_nodes": 31,
         "grammar_domain_nodes": 24,
         "vocab_domain_nodes": 7
@@ -213,7 +213,7 @@
       {
         "pack_id": "batch14",
         "lp_graph_ref": "data/staged/batch14/lp-graph.json",
-        "lp_graph_sha256": "79380bdd6c46337dd0049116bb737a6744545d08963b1b2bcd48a37ed4175610",
+        "lp_graph_sha256": "cd9ade8e42e2e1b2af348808b33e9ebb8fdcacc32d87052295339b98e3bcf887",
         "total_nodes": 29,
         "grammar_domain_nodes": 24,
         "vocab_domain_nodes": 5
@@ -221,23 +221,23 @@
       {
         "pack_id": "batch15",
         "lp_graph_ref": "data/staged/batch15/lp-graph.json",
-        "lp_graph_sha256": "75f7d846e51a3d0ee8aa7557c5a74be097d14e2e9261ebb9da0039066be15a16",
-        "total_nodes": 37,
-        "grammar_domain_nodes": 26,
+        "lp_graph_sha256": "9eda0fdec2711dfb2c9630e54549a0014e7ac473b239f9af2439b6d71d93c337",
+        "total_nodes": 36,
+        "grammar_domain_nodes": 25,
         "vocab_domain_nodes": 11
       },
       {
         "pack_id": "batch16",
         "lp_graph_ref": "data/staged/batch16/lp-graph.json",
-        "lp_graph_sha256": "4cf2c7f2aa385cb1f6daae441d2f37322287a41c6c82e6837ee4183eb21a9581",
-        "total_nodes": 40,
-        "grammar_domain_nodes": 34,
+        "lp_graph_sha256": "93b7f9a892748bb611813a865cb890d248f6a2a68a16ce0ddafb3bc590c09282",
+        "total_nodes": 38,
+        "grammar_domain_nodes": 32,
         "vocab_domain_nodes": 6
       },
       {
         "pack_id": "batch17",
         "lp_graph_ref": "data/staged/batch17/lp-graph.json",
-        "lp_graph_sha256": "d0876786b81b4392e37a90d33d1633198ebac8b94a0407939aa58c41bc993650",
+        "lp_graph_sha256": "005a7f447cb4caa6fb1c729978a9387a25e86750b8cbd1e956a40d552d4e691d",
         "total_nodes": 26,
         "grammar_domain_nodes": 25,
         "vocab_domain_nodes": 1
@@ -245,15 +245,15 @@
       {
         "pack_id": "batch18",
         "lp_graph_ref": "data/staged/batch18/lp-graph.json",
-        "lp_graph_sha256": "a96055ded49765a5c684ed390e165e2efcf2b114c4555ad4a0715b10359c0607",
-        "total_nodes": 29,
-        "grammar_domain_nodes": 24,
+        "lp_graph_sha256": "2239bfd76d5b9592a1768c8ff04a57fdb75e09da61b56c8436dc0f5ba78641c7",
+        "total_nodes": 28,
+        "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 5
       },
       {
         "pack_id": "batch19",
         "lp_graph_ref": "data/staged/batch19/lp-graph.json",
-        "lp_graph_sha256": "4ad64af50736b3e1855900e922242224277907b194f82f20d21b9e29d81195f2",
+        "lp_graph_sha256": "1f5acb435c1ffa9fb844e86d7c9a4c6c327faa976077fabb14e228a9c915890f",
         "total_nodes": 23,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 6
@@ -261,7 +261,7 @@
       {
         "pack_id": "batch2",
         "lp_graph_ref": "data/staged/batch2/lp-graph.json",
-        "lp_graph_sha256": "16d157b6c2845a98e59b97bcb5b54893fcfa958ab86f92812d0748635280ff4b",
+        "lp_graph_sha256": "515b9e76fcde77566dd811db240bfe546aa77bfb65bb719f8519de8c83bbdbfc",
         "total_nodes": 33,
         "grammar_domain_nodes": 24,
         "vocab_domain_nodes": 9
@@ -269,7 +269,7 @@
       {
         "pack_id": "batch20",
         "lp_graph_ref": "data/staged/batch20/lp-graph.json",
-        "lp_graph_sha256": "c85b48f7a77f89b44913ef48cf245e4424ee2054f0d7517b6cf3f9ed5f210b31",
+        "lp_graph_sha256": "24814219f38bbf6dcef3dfe77a3116fba1ba13bfb71e51a274d7b2faa4932b73",
         "total_nodes": 36,
         "grammar_domain_nodes": 34,
         "vocab_domain_nodes": 2
@@ -277,7 +277,7 @@
       {
         "pack_id": "batch21",
         "lp_graph_ref": "data/staged/batch21/lp-graph.json",
-        "lp_graph_sha256": "6fd8b2e940e96eb04486b8cb392bd4c04da84f13c2ff074e7cf97064273227c3",
+        "lp_graph_sha256": "93753ad9f73fbf531dbcef463748dd304c9be0a957e3ecf157ffdd37fb189055",
         "total_nodes": 25,
         "grammar_domain_nodes": 19,
         "vocab_domain_nodes": 6
@@ -285,7 +285,7 @@
       {
         "pack_id": "batch22",
         "lp_graph_ref": "data/staged/batch22/lp-graph.json",
-        "lp_graph_sha256": "061054429e314666ecc4d176f1537e82e6cba312db671f8383ae1100b2bd2ade",
+        "lp_graph_sha256": "f085b31433156c077e04d7900421d1806db0643074c0c423b0dce6bb27a48635",
         "total_nodes": 28,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 10
@@ -293,7 +293,7 @@
       {
         "pack_id": "batch23",
         "lp_graph_ref": "data/staged/batch23/lp-graph.json",
-        "lp_graph_sha256": "8a9a42f4e05faaf08cca8ff6b09c25b7ed09fc14e241b22f801612bc07fc9262",
+        "lp_graph_sha256": "1ce495a4a8e6933af802c32c1adcbc2c70c945567c578388c1234ae1c061ed05",
         "total_nodes": 25,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 2
@@ -301,7 +301,7 @@
       {
         "pack_id": "batch24",
         "lp_graph_ref": "data/staged/batch24/lp-graph.json",
-        "lp_graph_sha256": "4aac94811825fbc60de5a46d7201f36a3982450c4d72e7a30edbc1762c4386ee",
+        "lp_graph_sha256": "c8464d4b69f8959ce18c2c85f0ab51503a72a16c64b6b78acfcb781095d904ec",
         "total_nodes": 26,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 9
@@ -309,7 +309,7 @@
       {
         "pack_id": "batch25",
         "lp_graph_ref": "data/staged/batch25/lp-graph.json",
-        "lp_graph_sha256": "9decfada1a95b5db61764a2bfdfcb359c77d6bb310c8b835ff699e2517ea8273",
+        "lp_graph_sha256": "b730c42245a0cbb79452e4fea77875265ec103c87ef5cda1384d9d052ebcfff5",
         "total_nodes": 26,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 8
@@ -317,7 +317,7 @@
       {
         "pack_id": "batch26",
         "lp_graph_ref": "data/staged/batch26/lp-graph.json",
-        "lp_graph_sha256": "17441d8cf41ebf1c0744bcfa9a5c89b3addba9472d3592eb9d6e7433fac38847",
+        "lp_graph_sha256": "b791e6d719a5239d52faa5f037890158fc920f891270c358892308d71c20cb1c",
         "total_nodes": 26,
         "grammar_domain_nodes": 16,
         "vocab_domain_nodes": 10
@@ -325,7 +325,7 @@
       {
         "pack_id": "batch27",
         "lp_graph_ref": "data/staged/batch27/lp-graph.json",
-        "lp_graph_sha256": "4a40fcc4732975818b695679a9f22d94ce70189b61de641bdbd41e73397af94b",
+        "lp_graph_sha256": "983e1917e098e557ee5239c8fbe691af5b7f614241483602a4abf9447e5ff424",
         "total_nodes": 23,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 6
@@ -333,7 +333,7 @@
       {
         "pack_id": "batch28",
         "lp_graph_ref": "data/staged/batch28/lp-graph.json",
-        "lp_graph_sha256": "51b514d3e722af38205f760952ceaadd72f976523c6e44d19a429b07ca3d257a",
+        "lp_graph_sha256": "85fb688d3cacd7d5093656524430f6a318879f83289481aecf96d0c719039533",
         "total_nodes": 25,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 8
@@ -341,7 +341,7 @@
       {
         "pack_id": "batch29",
         "lp_graph_ref": "data/staged/batch29/lp-graph.json",
-        "lp_graph_sha256": "c002a17d98b4662ef8ad8c3227694e7166b259ea8f44c3fd786c884c12504177",
+        "lp_graph_sha256": "4ad31d4a39aeeb3bc769790e2e27fe6166f9a03ec183fcd8485c307c9ee35499",
         "total_nodes": 29,
         "grammar_domain_nodes": 18,
         "vocab_domain_nodes": 11
@@ -349,7 +349,7 @@
       {
         "pack_id": "batch3",
         "lp_graph_ref": "data/staged/batch3/lp-graph.json",
-        "lp_graph_sha256": "0aa4444fe1a057c0e60afa8cfd66d2e98d0fb6c79c9fc6d12ae1b83282411344",
+        "lp_graph_sha256": "22fdab5e819303d82f22d04ce9fbb9002a5dcc10aa01d9e1c1de2167ffc12c7f",
         "total_nodes": 33,
         "grammar_domain_nodes": 22,
         "vocab_domain_nodes": 11
@@ -357,7 +357,7 @@
       {
         "pack_id": "batch32",
         "lp_graph_ref": "data/staged/batch32/lp-graph.json",
-        "lp_graph_sha256": "878243e3d9029eefe1871527725199fad33bfcb29aec112aad15556139047446",
+        "lp_graph_sha256": "23a3582c310f519124163ff73cd252753b03a831e74db51319cdd305fa5e7b25",
         "total_nodes": 23,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 6
@@ -365,7 +365,7 @@
       {
         "pack_id": "batch33",
         "lp_graph_ref": "data/staged/batch33/lp-graph.json",
-        "lp_graph_sha256": "18f1474460c5b16028800ccf3db083348f609fc989681cbb8ee36a1d7eee840e",
+        "lp_graph_sha256": "72d43475aea8119d0ad98f222067ca386bb1111d262ff8c386767845c8268b16",
         "total_nodes": 31,
         "grammar_domain_nodes": 26,
         "vocab_domain_nodes": 5
@@ -373,15 +373,15 @@
       {
         "pack_id": "batch34",
         "lp_graph_ref": "data/staged/batch34/lp-graph.json",
-        "lp_graph_sha256": "0db4861de05f9be23483d651ce1aabb6fd570072ba2e273816d1ebdb67660a2b",
-        "total_nodes": 31,
-        "grammar_domain_nodes": 20,
+        "lp_graph_sha256": "6588da94c6a29230e09b857c1af58bf9278165a971b7c25174e83a50b0437905",
+        "total_nodes": 30,
+        "grammar_domain_nodes": 19,
         "vocab_domain_nodes": 11
       },
       {
         "pack_id": "batch35",
         "lp_graph_ref": "data/staged/batch35/lp-graph.json",
-        "lp_graph_sha256": "11c83bc9d64884c16f1a21e7cfb5ee1fae782bffbe4e13aa24742a31b1269570",
+        "lp_graph_sha256": "68e5d03740a2c6fc1dc774a9d798376a8d88ea4d64228aee9aee9eaafba6cf4e",
         "total_nodes": 28,
         "grammar_domain_nodes": 22,
         "vocab_domain_nodes": 6
@@ -389,7 +389,7 @@
       {
         "pack_id": "batch36",
         "lp_graph_ref": "data/staged/batch36/lp-graph.json",
-        "lp_graph_sha256": "a1fbf4dc75c1dca524c2fc5dd4253cadebdcbc9102f093fd36c8f1c432bf794a",
+        "lp_graph_sha256": "0cb8d146aabcba663e52dd0fa678be9c54ef66564d75fb595286d32b25b8f5f0",
         "total_nodes": 29,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 12
@@ -397,7 +397,7 @@
       {
         "pack_id": "batch38",
         "lp_graph_ref": "data/staged/batch38/lp-graph.json",
-        "lp_graph_sha256": "4fc5ec488d62e49db030c58331ab890b33722bd2d8d90ab7323e4a8009bfa22c",
+        "lp_graph_sha256": "d9236f1263d8e547e5b86aa6484407fe8f5045e6590ad55d733e0db619593f55",
         "total_nodes": 33,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 10
@@ -405,7 +405,7 @@
       {
         "pack_id": "batch39",
         "lp_graph_ref": "data/staged/batch39/lp-graph.json",
-        "lp_graph_sha256": "25a7ed3bdc15fb3d2ed42f304e6ad3a0bc315efe672109ac4937676217fd86dc",
+        "lp_graph_sha256": "af2652a7d39570f27a7d5f55ab20bf0f53de491d32c4e0c519ef7a37e49cd770",
         "total_nodes": 34,
         "grammar_domain_nodes": 21,
         "vocab_domain_nodes": 13
@@ -413,7 +413,7 @@
       {
         "pack_id": "batch4",
         "lp_graph_ref": "data/staged/batch4/lp-graph.json",
-        "lp_graph_sha256": "74ea3b38f86135a4f8cb3de873ec9e21d09df19194c07abe202361ba97658dca",
+        "lp_graph_sha256": "6c77246710cab5e245fdcff967377e7c9359845c4caf70abd7dbddaf840a10da",
         "total_nodes": 26,
         "grammar_domain_nodes": 23,
         "vocab_domain_nodes": 3
@@ -421,7 +421,7 @@
       {
         "pack_id": "batch40",
         "lp_graph_ref": "data/staged/batch40/lp-graph.json",
-        "lp_graph_sha256": "8b5d4681f95260324d5c1fa14f94a2adc3918c1710b02314b003ab6787dfa128",
+        "lp_graph_sha256": "a395b738cc5eb243369a47926ac7c2d27440cfe5c077cc93a3aa03148439ed27",
         "total_nodes": 29,
         "grammar_domain_nodes": 21,
         "vocab_domain_nodes": 8
@@ -429,7 +429,7 @@
       {
         "pack_id": "batch41",
         "lp_graph_ref": "data/staged/batch41/lp-graph.json",
-        "lp_graph_sha256": "b703d30973cec537845e2ce0ef1eb190e6f6e337d6a92c5b54939198bc70b646",
+        "lp_graph_sha256": "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
         "total_nodes": 32,
         "grammar_domain_nodes": 21,
         "vocab_domain_nodes": 11
@@ -437,7 +437,7 @@
       {
         "pack_id": "batch42",
         "lp_graph_ref": "data/staged/batch42/lp-graph.json",
-        "lp_graph_sha256": "2095c615d7f38ffbdbc5cad8657d047c8ad4ade656e17d3363593139e629e1bf",
+        "lp_graph_sha256": "a09819360f5b75ac62fb9744c7277dd42d1ea01dba644f3ba4c8ab92b4be96e9",
         "total_nodes": 32,
         "grammar_domain_nodes": 13,
         "vocab_domain_nodes": 19
@@ -445,7 +445,7 @@
       {
         "pack_id": "batch46",
         "lp_graph_ref": "data/staged/batch46/lp-graph.json",
-        "lp_graph_sha256": "ac9f150e26b8bbe4c849a8125409ef576a17339dea4454a87df2ebe69fa080c4",
+        "lp_graph_sha256": "6d14f2fb1d09071ca25bff0c808948bc955f56eb15ccff5e2b3317af2cc09dd2",
         "total_nodes": 31,
         "grammar_domain_nodes": 13,
         "vocab_domain_nodes": 18
@@ -453,7 +453,7 @@
       {
         "pack_id": "batch47",
         "lp_graph_ref": "data/staged/batch47/lp-graph.json",
-        "lp_graph_sha256": "7dde8da13186408b3242f96ac2bd0d29d801464a43b98305effd156eafa2ec4b",
+        "lp_graph_sha256": "1bf79337d9a411013852b42083591888310fcbd55c1decd320846e6038dfd87d",
         "total_nodes": 26,
         "grammar_domain_nodes": 16,
         "vocab_domain_nodes": 10
@@ -461,7 +461,7 @@
       {
         "pack_id": "batch5",
         "lp_graph_ref": "data/staged/batch5/lp-graph.json",
-        "lp_graph_sha256": "3bf49ed5ebf489dc111ea6357540807d2e99b6104795b47d8b56a37fcdd12156",
+        "lp_graph_sha256": "d8cedb7d6c4b3e6d91aa6527e2fd7b76d5ff86f0e91389b2ed3a5f072312913d",
         "total_nodes": 30,
         "grammar_domain_nodes": 25,
         "vocab_domain_nodes": 5
@@ -469,7 +469,7 @@
       {
         "pack_id": "batch6",
         "lp_graph_ref": "data/staged/batch6/lp-graph.json",
-        "lp_graph_sha256": "b12a3049c8f9d8ca2bfa4b6ef533ae557d8066bc82e4a1a95b6f89010c623a1d",
+        "lp_graph_sha256": "de9f2131502f2a114e760184386913df520e5b12011b36d3826ce511f34c3da9",
         "total_nodes": 28,
         "grammar_domain_nodes": 20,
         "vocab_domain_nodes": 8
@@ -477,7 +477,7 @@
       {
         "pack_id": "batch7",
         "lp_graph_ref": "data/staged/batch7/lp-graph.json",
-        "lp_graph_sha256": "c4a13bbcd93c98ce58516e45c7c96c080313a5abd0e51b9723ab3cfb1885c4b0",
+        "lp_graph_sha256": "492ffc16492c76299b611f1ee2d620f72c1c32b4043aa3adc7fd37a2e3269dd2",
         "total_nodes": 26,
         "grammar_domain_nodes": 24,
         "vocab_domain_nodes": 2
@@ -485,7 +485,7 @@
       {
         "pack_id": "batch8",
         "lp_graph_ref": "data/staged/batch8/lp-graph.json",
-        "lp_graph_sha256": "67bf483a73a62a5d74092774a297bbce7d16ab967c7fd429db454c68a2968c64",
+        "lp_graph_sha256": "b96b74db465e36fa07b129ad03c19d4f124acf46771fac0606066a86c77d713d",
         "total_nodes": 24,
         "grammar_domain_nodes": 22,
         "vocab_domain_nodes": 2
@@ -493,7 +493,7 @@
       {
         "pack_id": "batch9",
         "lp_graph_ref": "data/staged/batch9/lp-graph.json",
-        "lp_graph_sha256": "e992a3da7e2adaef7ac46fef844dbce6200d18e17c1277c952d250776fd08d86",
+        "lp_graph_sha256": "13fd0a096b0670a2521271c953a063b0dfaf40c48893ba200c9058ef291fd56a",
         "total_nodes": 25,
         "grammar_domain_nodes": 15,
         "vocab_domain_nodes": 10
@@ -509,23 +509,31 @@
       {
         "pack_id": "d22-orphans",
         "lp_graph_ref": "data/staged/d22-orphans/lp-graph.json",
-        "lp_graph_sha256": "69cd8fec75f7f9e8ea22a66d5f731838ee98e2713200b366f91e5a20dc98b6bd",
+        "lp_graph_sha256": "cf018808dd7df86c5f944ca499fd2501bacda3519bab86156650cab11e89d0be",
         "total_nodes": 5,
         "grammar_domain_nodes": 4,
         "vocab_domain_nodes": 1
       },
       {
+        "pack_id": "d31-morph-split",
+        "lp_graph_ref": "data/staged/d31-morph-split/lp-graph.json",
+        "lp_graph_sha256": "0aca0de9613f3360ab28bbc99016cf7dcb28988bbccb16a44dc09fc74bcdfabd",
+        "total_nodes": 31,
+        "grammar_domain_nodes": 31,
+        "vocab_domain_nodes": 0
+      },
+      {
         "pack_id": "morph-bridge",
         "lp_graph_ref": "data/staged/morph-bridge/lp-graph.json",
-        "lp_graph_sha256": "ab3d4dd04a442f6fed95dbe767b350bd1758d8a5e131fe693f0c10710b3a59f0",
-        "total_nodes": 13,
-        "grammar_domain_nodes": 12,
+        "lp_graph_sha256": "dbbb4da0a05e421bddb477f5b5e344e1f52d9fa7c3d7428b75ab473ac108f745",
+        "total_nodes": 11,
+        "grammar_domain_nodes": 10,
         "vocab_domain_nodes": 1
       },
       {
         "pack_id": "p1",
         "lp_graph_ref": "data/staged/p1/lp-graph.json",
-        "lp_graph_sha256": "7f5a992eb2e1d5e6739512eced0ec294e53c11c45ad703118375543084fa4a31",
+        "lp_graph_sha256": "502c7c7687813d223b34d68336d5e5611b195c6ef3bdd207d95e945eeabee36a",
         "total_nodes": 15,
         "grammar_domain_nodes": 9,
         "vocab_domain_nodes": 6
@@ -533,7 +541,7 @@
       {
         "pack_id": "p2a",
         "lp_graph_ref": "data/staged/p2a/lp-graph.json",
-        "lp_graph_sha256": "269cf5833764f66488ee2a501d976d4855688e2ae5ad2f7048ed614d21f5ef46",
+        "lp_graph_sha256": "8f3af63fa25302b31cb7991ece5fe894620b2d149ac8aed67414eda09782917d",
         "total_nodes": 19,
         "grammar_domain_nodes": 3,
         "vocab_domain_nodes": 16
@@ -541,7 +549,7 @@
       {
         "pack_id": "p2b",
         "lp_graph_ref": "data/staged/p2b/lp-graph.json",
-        "lp_graph_sha256": "bfea4967fcf92376cb01ccef9dd96b3b0dc27f57192a20b31fd4c83eb4086f9a",
+        "lp_graph_sha256": "6ed2d5066964c4737f72b44fe652d7921849030a0ea33fc7d5f9d1701268fb27",
         "total_nodes": 22,
         "grammar_domain_nodes": 5,
         "vocab_domain_nodes": 17
@@ -549,7 +557,7 @@
       {
         "pack_id": "p3",
         "lp_graph_ref": "data/staged/p3/lp-graph.json",
-        "lp_graph_sha256": "56411c93dffba0149d8f5a9a8877293922d4b544ef0d458dd7f677d18e0944c8",
+        "lp_graph_sha256": "cbb92d97ad2bce2544a17a849eb33a483b116f09d772e2283405ae3368da76c0",
         "total_nodes": 12,
         "grammar_domain_nodes": 2,
         "vocab_domain_nodes": 10
@@ -557,7 +565,7 @@
       {
         "pack_id": "renyou-stem",
         "lp_graph_ref": "data/staged/renyou-stem/lp-graph.json",
-        "lp_graph_sha256": "0e56a4b8529c82c7b68b47182212520e6019eb3dccae0c302430ea55404dfd4a",
+        "lp_graph_sha256": "f575a0848602873efbb6132ecade0730c800a0ec55d0f3370ad27cabb71771da",
         "total_nodes": 2,
         "grammar_domain_nodes": 2,
         "vocab_domain_nodes": 0
@@ -565,7 +573,7 @@
       {
         "pack_id": "starter",
         "lp_graph_ref": "data/staged/starter/lp-graph.json",
-        "lp_graph_sha256": "54ebcad6a8f16d82b447b80e33dcf40b1f5b9e467ae2af7e3a3e8259986664fd",
+        "lp_graph_sha256": "fc87be48e8bf747ef56dde7385ef90b2ebd29b1357746430a14ef1282bce4757",
         "total_nodes": 20,
         "grammar_domain_nodes": 17,
         "vocab_domain_nodes": 3
@@ -573,7 +581,7 @@
       {
         "pack_id": "vocab-wave1",
         "lp_graph_ref": "data/staged/vocab-wave1/lp-graph.json",
-        "lp_graph_sha256": "0bedc75d770c2e2621d6f725bbca8064ba7265c0011db18f58866790bd961379",
+        "lp_graph_sha256": "446d4bee55d9a50c1829c01bd00b49748f3c25adc7982b88bc4d925e44a0ba4a",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
@@ -581,7 +589,7 @@
       {
         "pack_id": "vocab-wave2",
         "lp_graph_ref": "data/staged/vocab-wave2/lp-graph.json",
-        "lp_graph_sha256": "7cf35cc90b4793d0f6115d69612fed0f1dfabdd529274517bc0ca49ffaad78bf",
+        "lp_graph_sha256": "59f0a4515d2edc610f0bc8836ecaaa259a9985868d1fbd80e20b0c2b4aeec0d4",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
@@ -589,7 +597,7 @@
       {
         "pack_id": "vocab-wave3",
         "lp_graph_ref": "data/staged/vocab-wave3/lp-graph.json",
-        "lp_graph_sha256": "c90130e193bf50adb5aae0779b545db64c1bba679a6a37f628efeddb3c55a9f5",
+        "lp_graph_sha256": "694b0fd9015831b7c0b00df67b372358173e4f566ddccaf605df7921a9a73fd0",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
@@ -597,7 +605,7 @@
       {
         "pack_id": "vocab-wave4",
         "lp_graph_ref": "data/staged/vocab-wave4/lp-graph.json",
-        "lp_graph_sha256": "e6ebdf0dc3822f07353d2ed5c1a0fd245f10416b90a9eb9ac026e8fd673b9581",
+        "lp_graph_sha256": "863e829299fb69e89373cb08cabd43bc739d10aa4939c9917684837ecd4569cc",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
@@ -605,7 +613,7 @@
       {
         "pack_id": "vocab-wave5",
         "lp_graph_ref": "data/staged/vocab-wave5/lp-graph.json",
-        "lp_graph_sha256": "59624a81b08e50c5a440828b0e537b52c372546f7113b61dcca5065d1c61c28a",
+        "lp_graph_sha256": "c1503532e63677a6362e5385894f57573f876f9457b1134e1176e1e43052f64e",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
@@ -613,38 +621,38 @@
       {
         "pack_id": "vocab-wave6",
         "lp_graph_ref": "data/staged/vocab-wave6/lp-graph.json",
-        "lp_graph_sha256": "8691aa9ee787eee99f83e2e2312574d3734c3238039373dde6485247a946f1ce",
+        "lp_graph_sha256": "f5f2413114c7358a8b087d06d93179a6f0cc379d6f604d9e35a647a84c725fd8",
         "total_nodes": 50,
         "grammar_domain_nodes": 0,
         "vocab_domain_nodes": 50
       }
     ],
-    "unique_total_nodes": 1632,
+    "unique_total_nodes": 1656,
     "cross_pack_overlap_nodes": 18,
-    "grammar_domain_total": 950,
+    "grammar_domain_total": 974,
     "grammar_by_kind": {
-      "grammar": 748,
-      "morphology_rule": 110,
+      "grammar": 749,
+      "morphology_rule": 133,
       "lexical_exception": 13,
       "register_choice": 4,
       "discourse": 75
     },
     "grammar_by_stratum": {
-      "n5": 156,
-      "n4": 230,
-      "n3": 178,
-      "n2": 185,
+      "n5": 168,
+      "n4": 239,
+      "n3": 180,
+      "n2": 186,
       "n1": 201,
       "cross_extra": 0,
-      "total_g": 950
+      "total_g": 974
     },
     "excluded_vocab_row3_total": 682,
-    "overlap_with_morph_skeleton_lps": 123,
-    "staged_nodes_with_morph_refs": 133,
-    "staged_unique_morph_cells": 196,
+    "overlap_with_morph_skeleton_lps": 140,
+    "staged_nodes_with_morph_refs": 158,
+    "staged_unique_morph_cells": 203,
     "staged_unique_legacy_sha256s": 740,
     "id_reconciliation_pending_count": 0,
-    "note": "Ratified v1.0.0 staging inventory across 58 approved packs (1632 unique LPs, 0 quarantined legacy files)."
+    "note": "Ratified v1.1.0 staging inventory across 59 approved packs (1656 unique LPs, 0 quarantined legacy files)."
   },
   "obligations": [
     {
@@ -4272,7 +4280,9 @@
       "estimated_jlpt_band": "N2",
       "band_status": "verified",
       "stratum": "n2",
-      "morphology_refs": [],
+      "morphology_refs": [
+        "morph:i_adj:nom_mi"
+      ],
       "legacy_source_sha256s": [
         "a63c0bf700ff92a72cac7622208575e6893f047e9c382e5c98bb6ecf99f2c5a5"
       ],
@@ -4740,6 +4750,28 @@
       "lineage": {
         "origin": "derived_legacy",
         "status": "active"
+      }
+    },
+    {
+      "lp_id": "lp:gram.ba.suggestion-why-not",
+      "slug": "gram-ba-suggestion-why-not",
+      "domain": "grammar",
+      "kind": "grammar",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [],
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
       }
     },
     {
@@ -5326,7 +5358,9 @@
       "estimated_jlpt_band": "N5",
       "band_status": "verified",
       "stratum": "n5",
-      "morphology_refs": [],
+      "morphology_refs": [
+        "morph:copula:da:conj"
+      ],
       "legacy_source_sha256s": [
         "7bd7542332216a726eef7afdb7e3ccd270b881a69914cd2d8c92578b8d8448d6"
       ],
@@ -23017,7 +23051,9 @@
       "estimated_jlpt_band": "N4",
       "band_status": "verified",
       "stratum": "n4",
-      "morphology_refs": [],
+      "morphology_refs": [
+        "morph:copula:da:cond_ba"
+      ],
       "legacy_source_sha256s": [
         "40beb3ef01773adc939ce46d563867845501ad6ec2763040ea5faee86e79441f"
       ],
@@ -27049,6 +27085,7 @@
       "band_status": "verified",
       "stratum": "n4",
       "morphology_refs": [
+        "morph:copula:da:cond_tara",
         "morph:godan:tara",
         "morph:ichidan:tara"
       ],
@@ -32532,6 +32569,30 @@
       }
     },
     {
+      "lp_id": "lp:morph.causative-passive.irreg-kuru",
+      "slug": "morph-causative-passive-irreg-kuru",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_kuru:caus_pass"
+      ],
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.causative-passive.irregular"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.causative-passive.irregular",
       "slug": "morph-causative-passive-irregular",
       "domain": "grammar",
@@ -32541,7 +32602,6 @@
       "band_status": "verified",
       "stratum": "n4",
       "morphology_refs": [
-        "morph:irreg_kuru:caus_pass",
         "morph:irreg_suru:caus_pass"
       ],
       "legacy_source_sha256s": [
@@ -33763,6 +33823,31 @@
       }
     },
     {
+      "lp_id": "lp:morph.copula-da.neg-te",
+      "slug": "morph-copula-da-neg-te",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:copula:da:neg_te"
+      ],
+      "morph_family": "copula_5tier",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.copula-da.te-cond-conj"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.copula-da.te-cond-conj",
       "slug": "morph-copula-da-te-cond-conj",
       "domain": "grammar",
@@ -33772,11 +33857,6 @@
       "band_status": "unverified_estimate",
       "stratum": "n5",
       "morphology_refs": [
-        "morph:copula:da:cond_ba",
-        "morph:copula:da:cond_tara",
-        "morph:copula:da:conj",
-        "morph:copula:da:neg_te",
-        "morph:copula:da:past_neg",
         "morph:copula:da:te"
       ],
       "morph_skeleton_lp_id": "lp:morph.copula.da.te-cond-conj",
@@ -33806,8 +33886,7 @@
       "band_status": "verified",
       "stratum": "n5",
       "morphology_refs": [
-        "morph:copula:desu:past_aff",
-        "morph:copula:desu:past_neg"
+        "morph:copula:desu:past_aff"
       ],
       "morph_skeleton_lp_id": "lp:morph.copula.desu.past",
       "morph_family": "copula_5tier",
@@ -33822,6 +33901,31 @@
       "lineage": {
         "origin": "derived_legacy",
         "status": "active"
+      }
+    },
+    {
+      "lp_id": "lp:morph.copula-desu.past-neg",
+      "slug": "morph-copula-desu-past-neg",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:copula:desu:past_neg"
+      ],
+      "morph_family": "copula_5tier",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.copula-desu.past"
+        ]
       }
     },
     {
@@ -34155,7 +34259,6 @@
       "band_status": "verified",
       "stratum": "n4",
       "morphology_refs": [
-        "morph:i_adj:nom_mi",
         "morph:i_adj:nom_sa"
       ],
       "morph_skeleton_lp_id": "lp:morph.i-adj.nominal-sa-mi",
@@ -34636,6 +34739,56 @@
       }
     },
     {
+      "lp_id": "lp:morph.irreg-kuru.causative",
+      "slug": "morph-irreg-kuru-causative",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_kuru:caus"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.voice"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.conditional-ba",
+      "slug": "morph-irreg-kuru-conditional-ba",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_kuru:ba"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.irreg-kuru.core",
       "slug": "morph-irreg-kuru-core",
       "domain": "grammar",
@@ -34645,15 +34798,7 @@
       "band_status": "verified",
       "stratum": "n5",
       "morphology_refs": [
-        "morph:irreg_kuru:ba",
-        "morph:irreg_kuru:dict",
-        "morph:irreg_kuru:imp",
-        "morph:irreg_kuru:nai",
-        "morph:irreg_kuru:renyou",
-        "morph:irreg_kuru:ta",
-        "morph:irreg_kuru:te",
-        "morph:irreg_kuru:vol",
-        "morph:irreg_kuru:zu"
+        "morph:irreg_kuru:dict"
       ],
       "morph_skeleton_lp_id": "lp:morph.irreg-kuru.core",
       "morph_family": "irreg_kuru",
@@ -34667,6 +34812,181 @@
       }
     },
     {
+      "lp_id": "lp:morph.irreg-kuru.imperative",
+      "slug": "morph-irreg-kuru-imperative",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_kuru:imp"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.neg-zu",
+      "slug": "morph-irreg-kuru-neg-zu",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N2",
+      "band_status": "verified",
+      "stratum": "n2",
+      "morphology_refs": [
+        "morph:irreg_kuru:zu"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.plain-neg",
+      "slug": "morph-irreg-kuru-plain-neg",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_kuru:nai"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.plain-past",
+      "slug": "morph-irreg-kuru-plain-past",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_kuru:ta"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.potential",
+      "slug": "morph-irreg-kuru-potential",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_kuru:pot"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.voice"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.renyou",
+      "slug": "morph-irreg-kuru-renyou",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_kuru:renyou"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-kuru.te-form",
+      "slug": "morph-irreg-kuru-te-form",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_kuru:te"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.irreg-kuru.voice",
       "slug": "morph-irreg-kuru-voice",
       "domain": "grammar",
@@ -34676,10 +34996,7 @@
       "band_status": "verified",
       "stratum": "n4",
       "morphology_refs": [
-        "morph:irreg_kuru:caus",
-        "morph:irreg_kuru:caus_pass",
-        "morph:irreg_kuru:pass",
-        "morph:irreg_kuru:pot"
+        "morph:irreg_kuru:pass"
       ],
       "morph_skeleton_lp_id": "lp:morph.irreg-kuru.voice",
       "morph_family": "irreg_kuru",
@@ -34697,6 +35014,81 @@
       }
     },
     {
+      "lp_id": "lp:morph.irreg-kuru.volitional",
+      "slug": "morph-irreg-kuru-volitional",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_kuru:vol"
+      ],
+      "morph_family": "irreg_kuru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-kuru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.causative",
+      "slug": "morph-irreg-suru-causative",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_suru:caus"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.voice"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.conditional-ba",
+      "slug": "morph-irreg-suru-conditional-ba",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_suru:ba"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.irreg-suru.core",
       "slug": "morph-irreg-suru-core",
       "domain": "grammar",
@@ -34706,14 +35098,7 @@
       "band_status": "verified",
       "stratum": "n5",
       "morphology_refs": [
-        "morph:irreg_suru:ba",
-        "morph:irreg_suru:dict",
-        "morph:irreg_suru:imp",
-        "morph:irreg_suru:nai",
-        "morph:irreg_suru:renyou",
-        "morph:irreg_suru:ta",
-        "morph:irreg_suru:te",
-        "morph:irreg_suru:vol"
+        "morph:irreg_suru:dict"
       ],
       "morph_skeleton_lp_id": "lp:morph.irreg-suru.core",
       "morph_family": "irreg_suru",
@@ -34724,6 +35109,31 @@
       "lineage": {
         "origin": "created",
         "status": "active"
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.imperative",
+      "slug": "morph-irreg-suru-imperative",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N4",
+      "band_status": "verified",
+      "stratum": "n4",
+      "morphology_refs": [
+        "morph:irreg_suru:imp"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
       }
     },
     {
@@ -34747,6 +35157,56 @@
       "lineage": {
         "origin": "created",
         "status": "active"
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.plain-neg",
+      "slug": "morph-irreg-suru-plain-neg",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_suru:nai"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.plain-past",
+      "slug": "morph-irreg-suru-plain-past",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_suru:ta"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
       }
     },
     {
@@ -34777,6 +35237,56 @@
       }
     },
     {
+      "lp_id": "lp:morph.irreg-suru.renyou",
+      "slug": "morph-irreg-suru-renyou",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_suru:renyou"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.te-form",
+      "slug": "morph-irreg-suru-te-form",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_suru:te"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
+      }
+    },
+    {
       "lp_id": "lp:morph.irreg-suru.voice",
       "slug": "morph-irreg-suru-voice",
       "domain": "grammar",
@@ -34786,8 +35296,6 @@
       "band_status": "verified",
       "stratum": "n4",
       "morphology_refs": [
-        "morph:irreg_suru:caus",
-        "morph:irreg_suru:caus_pass",
         "morph:irreg_suru:pass"
       ],
       "morph_skeleton_lp_id": "lp:morph.irreg-suru.voice",
@@ -34803,6 +35311,31 @@
       "lineage": {
         "origin": "derived_legacy",
         "status": "active"
+      }
+    },
+    {
+      "lp_id": "lp:morph.irreg-suru.volitional",
+      "slug": "morph-irreg-suru-volitional",
+      "domain": "grammar",
+      "kind": "morphology_rule",
+      "fixture_kind": "production",
+      "estimated_jlpt_band": "N5",
+      "band_status": "verified",
+      "stratum": "n5",
+      "morphology_refs": [
+        "morph:irreg_suru:vol"
+      ],
+      "morph_family": "irreg_suru",
+      "is_tail": false,
+      "register_tags": [
+        "unmarked"
+      ],
+      "lineage": {
+        "origin": "split_from",
+        "status": "active",
+        "parents": [
+          "lp:morph.irreg-suru.core"
+        ]
       }
     },
     {

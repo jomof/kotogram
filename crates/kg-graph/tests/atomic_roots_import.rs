@@ -257,10 +257,16 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
+    let expected_digest = if is_bridge_b {
+        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
+    } else {
+        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
+    };
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
-        "{}: edition_digest must match v1.0.0",
+        Some(expected_digest),
+        "{}: edition_digest must match expected edition",
         path.display()
     );
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
@@ -293,9 +299,9 @@ fn discover_staged_pack_names(staged_dir: &Path) -> Vec<String> {
 }
 
 fn merge_staged_packs(staged_dir: &Path, pack_names: &[String]) -> LpGraph {
-    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned());
     for pack in pack_names {
         let (_, graph) = load_and_roundtrip_graph(&staged_dir.join(pack).join("lp-graph.json"));
         merged
@@ -324,7 +330,11 @@ fn merge_staged_packs(staged_dir: &Path, pack_names: &[String]) -> LpGraph {
                     }
                 }
             } else {
-                merged.nodes.insert(lp_id.clone(), node.clone());
+                let mut cloned = node.clone();
+                if pack == "bridge-b" {
+                    cloned.edition = merged.edition_id.clone();
+                }
+                merged.nodes.insert(lp_id.clone(), cloned);
             }
         }
 
@@ -423,10 +433,10 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
 
     let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(graph.edition_id.as_str(), "v1.1.0");
     assert_eq!(
         graph.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 14);
@@ -539,7 +549,7 @@ fn atomic_roots_v2_stages_14_of_15_verbatim_and_excludes_sensei() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-atomic-roots-overlay/v1");
     assert_eq!(doc["batch"], "atomic-roots-v2");
-    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["edition"], "v1.1.0");
     assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(

@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 const UNRATIFIED_ED: &str = "unratified-sym-0";
-const RATIFIED_ED: &str = "v1.0.0";
+const RATIFIED_ED: &str = "v1.1.0";
 const SAMPLE_DIGEST: &str =
     "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

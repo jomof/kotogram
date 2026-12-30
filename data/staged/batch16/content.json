@@ -2,7 +2,7 @@
   "schema": "kotogram-staged-content/v1",
   "source_schema": "kotogram-batch16-content/v1",
   "batch": "batch16",
-  "edition": "v1.0.0",
+  "edition": "v1.1.0",
   "rubric_eligible": true,
   "staging_status": "ratified",
   "staging_filter_policy": "strict_accepted_file_dispositions_only_40_of_40",
@@ -4946,7 +4946,7 @@
               ],
               "lps": [
                 "lp:lex.suru.have-feature",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": []
             },
@@ -5021,9 +5021,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -5130,7 +5130,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.have-feature",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 },
@@ -5229,7 +5229,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.have-feature",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 },
@@ -8435,7 +8435,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.renyou"
               ],
               "form_lps": []
             },
@@ -8516,9 +8516,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.renyou",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -8676,7 +8676,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -8861,7 +8861,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -13374,7 +13374,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.plain-neg-past.nakatta"
                   ],
                   "form_lps": []
@@ -13384,7 +13384,7 @@
                 "lp:gram.wo.direct-object",
                 "lp:lex.kaimono.shopping",
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-neg"
               ],
               "form_only_lps": []
             }
@@ -15150,7 +15150,7 @@
               ],
               "lps": [
                 "lp:gram.koto-ni-suru.decide-to",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": []
             }
@@ -15212,9 +15212,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -15355,7 +15355,7 @@
                   ],
                   "lps": [
                     "lp:gram.koto-ni-suru.decide-to",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -15489,7 +15489,7 @@
                   ],
                   "lps": [
                     "lp:gram.koto-ni-suru.decide-to",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -20832,7 +20832,7 @@
               ],
               "lps": [
                 "lp:lex.chikoku-suru.be-late",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": [],
               "furigana": [
@@ -20979,9 +20979,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -21042,7 +21042,7 @@
                   ],
                   "lps": [
                     "lp:lex.chikoku-suru.be-late",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -21181,7 +21181,7 @@
                   ],
                   "lps": [
                     "lp:lex.chikoku-suru.be-late",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -29312,7 +29312,7 @@
               ],
               "lps": [
                 "lp:lex.nyuuin-suru.be-hospitalised",
-                "lp:morph.irreg-suru.voice",
+                "lp:morph.irreg-suru.causative",
                 "lp:morph.renyou-stem.ichidan"
               ],
               "form_lps": [],
@@ -29387,9 +29387,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.voice",
+              "lp": "lp:morph.irreg-suru.causative",
               "delivery": "on_screen_gloss",
-              "source": "batch16",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -29495,7 +29495,7 @@
                   ],
                   "lps": [
                     "lp:lex.nyuuin-suru.be-hospitalised",
-                    "lp:morph.irreg-suru.voice",
+                    "lp:morph.irreg-suru.causative",
                     "lp:morph.renyou-stem.ichidan"
                   ],
                   "form_lps": [],
@@ -29732,3637 +29732,6 @@
             "lp:gram.wo.intransitive-causee"
           ],
           "why": "The other way round: it says that your father put the doctor in hospital.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        }
-      ]
-    },
-    {
-      "id": "lp:morph.irreg-suru.voice",
-      "kind": "morphology_rule",
-      "domain": "grammar",
-      "band": "N4",
-      "band_status": "unverified_estimate",
-      "is_tail": false,
-      "status": "approved",
-      "supersedes_starter_pack_entry": false,
-      "legacy_lead": {
-        "file": "Verb[させる] (causative).yaml",
-        "sha256": "5aeb30f1ea51019a3b0cacc788e3fa346162c4694e833017b0e44cf8ce3630d5",
-        "legacy_band": "N4",
-        "use": "topic lead only"
-      },
-      "production_contrast": {
-        "summary": "Turning する into \"make do\" (させる) and \"be done\" (される).",
-        "contrast_axis": "morphological",
-        "target_choice_tag": "saseru_and_sareru_as_the_causative_and_passive_of_suru",
-        "default_or_distractor_tags": [
-          "stem_shi_plus_saseru",
-          "ichidan_rareru",
-          "plain_suru"
-        ],
-        "falsifiable_criterion": "shi_stays_before_the_ending_or_the_two_endings_are_swapped"
-      },
-      "prereqs": {
-        "any_of": [
-          {
-            "all_of": [
-              "lp:morph.irreg-suru.core",
-              "lp:morph.causative.ichidan",
-              "lp:morph.passive.ichidan"
-            ]
-          }
-        ]
-      },
-      "confusables": [
-        {
-          "lp": "lp:morph.causative.ichidan",
-          "relation": "morphological_syncretism",
-          "axis": "irregular_suru_versus_ru_verb"
-        },
-        {
-          "lp": "lp:morph.passive.ichidan",
-          "relation": "morphological_syncretism",
-          "axis": "irregular_suru_versus_ru_verb"
-        },
-        {
-          "lp": "lp:morph.irreg-kuru.voice",
-          "relation": "morphological_syncretism",
-          "axis": "suru_versus_kuru"
-        }
-      ],
-      "register_profile": {
-        "politeness": "any",
-        "formality": "any",
-        "channel": "any",
-        "honorific": "none",
-        "stance": "neutral",
-        "setting": "everyday",
-        "gating": "required_min_politeness",
-        "tags": []
-      },
-      "morphology_refs": [
-        "morph:irreg_suru:caus",
-        "morph:irreg_suru:pass"
-      ],
-      "ending_coverage": null,
-      "utility": null,
-      "utility_status": "unscored_no_frequency_data",
-      "evidence_rules": {
-        "required_spans": [
-          {
-            "role": "VOICE",
-            "span_kind": "continuous",
-            "varies_by_sentence": false,
-            "host_required": true
-          }
-        ],
-        "optional_roles": [],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": true,
-        "accepts_unseen_alt_abstain": true,
-        "fragment_guard_note": "It needs する itself, or a noun joined to する."
-      },
-      "intro_spec": {
-        "status": "draft",
-        "text": "する is irregular. \"Make somebody do\" is させる, and \"be done\" is される. The same goes for every verb made of a noun and する: 参加させる, 発表される. No し is left in front. Both are る-verbs, so they go on to させた, されて and so on.",
-        "author_id": "curator-b16",
-        "author_model_family": "claude_opus",
-        "reviewer_id": null
-      },
-      "sentences": [
-        {
-          "id": "st:b16.morph.irreg-suru.voice/intro",
-          "role": "intro",
-          "prompt_en": "Casually say that you made your little brother do the cleaning.",
-          "register": {
-            "politeness": "plain",
-            "formality": "casual",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "弟に掃除をさせたよ。",
-          "reading": "おとうとにそうじをさせたよ",
-          "has_katakana": false,
-          "idiomatic_en": "I made my little brother do the cleaning.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "弟",
-              "reading": "おとうと",
-              "span": [
-                0,
-                1
-              ],
-              "lps": [
-                "lp:lex.otouto.my-little-brother"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "NI",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                1,
-                2
-              ],
-              "lps": [
-                "lp:gram.ni.causative-causee"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "掃除",
-              "reading": "そうじ",
-              "span": [
-                2,
-                4
-              ],
-              "lps": [
-                "lp:lex.souji.cleaning"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "を",
-              "reading": "を",
-              "span": [
-                4,
-                5
-              ],
-              "lps": [
-                "lp:gram.wo.direct-object"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "させた",
-              "reading": "させた",
-              "span": [
-                5,
-                8
-              ],
-              "lps": [
-                "lp:morph.irreg-suru.voice",
-                "lp:lex.suru.do",
-                "lp:morph.plain-past.ichidan"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S6",
-              "text": "よ",
-              "reading": "よ",
-              "span": [
-                8,
-                9
-              ],
-              "lps": [
-                "lp:disc.yo.informing"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                5,
-                8
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:disc.yo.informing",
-              "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.ni.causative-causee",
-              "delivery": "on_screen_gloss",
-              "source": "batch16",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wo.direct-object",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.otouto.my-little-brother",
-              "delivery": "on_screen_gloss",
-              "source": "p2b",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.souji.cleaning",
-              "delivery": "on_screen_gloss",
-              "source": "batch11_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.suru.do",
-              "delivery": "on_screen_gloss",
-              "source": "bridge-b",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.plain-past.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "弟にトイレの掃除をさせたよ。",
-              "reading": "おとうとにといれのそうじをさせたよ",
-              "register": {
-                "politeness": "plain",
-                "formality": "casual",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"Clean the toilet\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "弟",
-                  "reading": "おとうと",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.otouto.my-little-brother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "NI",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.ni.causative-causee"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "トイレ",
-                  "reading": "といれ",
-                  "span": [
-                    2,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.toire.toilet"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "掃除",
-                  "reading": "そうじ",
-                  "span": [
-                    6,
-                    8
-                  ],
-                  "lps": [
-                    "lp:lex.souji.cleaning"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    8,
-                    9
-                  ],
-                  "lps": [
-                    "lp:gram.wo.direct-object"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "させた",
-                  "reading": "させた",
-                  "span": [
-                    9,
-                    12
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-suru.voice",
-                    "lp:lex.suru.do",
-                    "lp:morph.plain-past.ichidan"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S8",
-                  "text": "よ",
-                  "reading": "よ",
-                  "span": [
-                    12,
-                    13
-                  ],
-                  "lps": [
-                    "lp:disc.yo.informing"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.no.noun-link",
-                "lp:lex.toire.toilet"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "弟に掃除をしてもらったよ。",
-              "reading": "おとうとにそうじをしてもらったよ",
-              "register": {
-                "politeness": "plain",
-                "formality": "casual",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Got him to do it\". It sounds like a favour.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "弟",
-                  "reading": "おとうと",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.otouto.my-little-brother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.ni.source-giver"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "掃除",
-                  "reading": "そうじ",
-                  "span": [
-                    2,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.souji.cleaning"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.wo.direct-object"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "して",
-                  "reading": "して",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "もらった",
-                  "reading": "もらった",
-                  "span": [
-                    7,
-                    11
-                  ],
-                  "lps": [
-                    "lp:gram.juju.te-morau-itadaku",
-                    "lp:morph.plain-past.godan-u-tsu-ru"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "よ",
-                  "reading": "よ",
-                  "span": [
-                    11,
-                    12
-                  ],
-                  "lps": [
-                    "lp:disc.yo.informing"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.juju.te-morau-itadaku",
-                "lp:gram.ni.source-giver",
-                "lp:morph.irreg-suru.core",
-                "lp:morph.plain-past.godan-u-tsu-ru"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-suru.voice/probe",
-          "role": "probe",
-          "prompt_en": "Politely tell a coworker that the meeting was postponed to next week.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "会議は、来週に延期されました。",
-          "reading": "かいぎはらいしゅうにえんきされました",
-          "has_katakana": false,
-          "idiomatic_en": "The meeting was postponed to next week.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "会議",
-              "reading": "かいぎ",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.kaigi.meeting"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "来週",
-              "reading": "らいしゅう",
-              "span": [
-                4,
-                6
-              ],
-              "lps": [
-                "lp:lex.raishuu.next-week"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                6,
-                7
-              ],
-              "lps": [
-                "lp:gram.ni.result-of-change"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "延期され",
-              "reading": "えんきされ",
-              "span": [
-                7,
-                11
-              ],
-              "lps": [
-                "lp:morph.irreg-suru.voice",
-                "lp:lex.enki-suru.postpone",
-                "lp:morph.renyou-stem.ichidan"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "延期",
-                  "えんき"
-                ]
-              ]
-            },
-            {
-              "slot": "S6",
-              "text": "ました",
-              "reading": "ました",
-              "span": [
-                11,
-                14
-              ],
-              "lps": [
-                "lp:morph.polite-past.mashita"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                7,
-                11
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.ni.result-of-change",
-              "delivery": "on_screen_gloss",
-              "source": "batch3",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.enki-suru.postpone",
-              "delivery": "on_screen_gloss",
-              "source": "batch1_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kaigi.meeting",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.raishuu.next-week",
-              "delivery": "on_screen_gloss",
-              "source": "batch10_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.polite-past.mashita",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.renyou-stem.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "renyou-stem",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "明日の会議は、来週に延期されました。",
-              "reading": "あしたのかいぎはらいしゅうにえんきされました",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"Tomorrow's meeting\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "明日",
-                  "reading": "あした",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.ashita.tomorrow"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "会議",
-                  "reading": "かいぎ",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.kaigi.meeting"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "来週",
-                  "reading": "らいしゅう",
-                  "span": [
-                    7,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.raishuu.next-week"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    9,
-                    10
-                  ],
-                  "lps": [
-                    "lp:gram.ni.result-of-change"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "延期され",
-                  "reading": "えんきされ",
-                  "span": [
-                    10,
-                    14
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-suru.voice",
-                    "lp:lex.enki-suru.postpone",
-                    "lp:morph.renyou-stem.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "延期",
-                      "えんき"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S8",
-                  "text": "ました",
-                  "reading": "ました",
-                  "span": [
-                    14,
-                    17
-                  ],
-                  "lps": [
-                    "lp:morph.polite-past.mashita"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.no.noun-link",
-                "lp:lex.ashita.tomorrow"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "会議は、来週に変わりました。",
-              "reading": "かいぎはらいしゅうにかわりました",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Changed to next week\". Natural, but it isn't the passive.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "会議",
-                  "reading": "かいぎ",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.kaigi.meeting"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "来週",
-                  "reading": "らいしゅう",
-                  "span": [
-                    4,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.raishuu.next-week"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:gram.ni.result-of-change"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "変わり",
-                  "reading": "かわり",
-                  "span": [
-                    7,
-                    10
-                  ],
-                  "lps": [
-                    "lp:lex.kawaru.change",
-                    "lp:morph.renyou-stem.godan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "変",
-                      "か"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S6",
-                  "text": "ました",
-                  "reading": "ました",
-                  "span": [
-                    10,
-                    13
-                  ],
-                  "lps": [
-                    "lp:morph.polite-past.mashita"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.kawaru.change",
-                "lp:morph.renyou-stem.godan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-suru.voice/delayed_1",
-          "role": "delayed_1",
-          "prompt_en": "In your diary, in plain style, write that your mother made you practise kanji every day.",
-          "register": {
-            "politeness": "plain",
-            "formality": "neutral",
-            "channel": "written",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "母は、私に毎日漢字を練習させた。",
-          "reading": "はははわたしにまいにちかんじをれんしゅうさせた",
-          "has_katakana": false,
-          "idiomatic_en": "My mother made me practise kanji every day.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "母",
-              "reading": "はは",
-              "span": [
-                0,
-                1
-              ],
-              "lps": [
-                "lp:lex.haha.my-mother"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                1,
-                2
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "私",
-              "reading": "わたし",
-              "span": [
-                3,
-                4
-              ],
-              "lps": [
-                "lp:lex.watashi.i"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "NI",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                4,
-                5
-              ],
-              "lps": [
-                "lp:gram.ni.causative-causee"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S5",
-              "text": "毎日",
-              "reading": "まいにち",
-              "span": [
-                5,
-                7
-              ],
-              "lps": [
-                "lp:lex.mainichi.every-day"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S6",
-              "text": "漢字",
-              "reading": "かんじ",
-              "span": [
-                7,
-                9
-              ],
-              "lps": [
-                "lp:lex.kanji.kanji"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S7",
-              "text": "を",
-              "reading": "を",
-              "span": [
-                9,
-                10
-              ],
-              "lps": [
-                "lp:gram.wo.direct-object"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "練習させた",
-              "reading": "れんしゅうさせた",
-              "span": [
-                10,
-                15
-              ],
-              "lps": [
-                "lp:morph.irreg-suru.voice",
-                "lp:lex.renshuu-suru.practise",
-                "lp:morph.plain-past.ichidan"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "練習",
-                  "れんしゅう"
-                ]
-              ]
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                10,
-                15
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.ni.causative-causee",
-              "delivery": "on_screen_gloss",
-              "source": "batch16",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wo.direct-object",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.haha.my-mother",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kanji.kanji",
-              "delivery": "on_screen_gloss",
-              "source": "batch2_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.mainichi.every-day",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.renshuu-suru.practise",
-              "delivery": "on_screen_gloss",
-              "source": "batch22_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.watashi.i",
-              "delivery": "on_screen_gloss",
-              "source": "batch1_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.plain-past.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "母は、私に毎日新しい漢字を練習させた。",
-              "reading": "はははわたしにまいにちあたらしいかんじをれんしゅうさせた",
-              "register": {
-                "politeness": "plain",
-                "formality": "neutral",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"New kanji\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "母",
-                  "reading": "はは",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.haha.my-mother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "私",
-                  "reading": "わたし",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.watashi.i"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "NI",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.ni.causative-causee"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "毎日",
-                  "reading": "まいにち",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.mainichi.every-day"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "新しい",
-                  "reading": "あたらしい",
-                  "span": [
-                    7,
-                    10
-                  ],
-                  "lps": [
-                    "lp:lex.atarashii.new"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "新",
-                      "あたら"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S7",
-                  "text": "漢字",
-                  "reading": "かんじ",
-                  "span": [
-                    10,
-                    12
-                  ],
-                  "lps": [
-                    "lp:lex.kanji.kanji"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S8",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    12,
-                    13
-                  ],
-                  "lps": [
-                    "lp:gram.wo.direct-object"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "練習させた",
-                  "reading": "れんしゅうさせた",
-                  "span": [
-                    13,
-                    18
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-suru.voice",
-                    "lp:lex.renshuu-suru.practise",
-                    "lp:morph.plain-past.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "練習",
-                      "れんしゅう"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.atarashii.new"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "母は、私に毎日漢字を練習するように言った。",
-              "reading": "はははわたしにまいにちかんじをれんしゅうするようにいった",
-              "register": {
-                "politeness": "plain",
-                "formality": "neutral",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Told me to practise\". It doesn't say that you did.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "母",
-                  "reading": "はは",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.haha.my-mother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "私",
-                  "reading": "わたし",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.watashi.i"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.ni.recipient"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "毎日",
-                  "reading": "まいにち",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.mainichi.every-day"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "漢字",
-                  "reading": "かんじ",
-                  "span": [
-                    7,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.kanji.kanji"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    9,
-                    10
-                  ],
-                  "lps": [
-                    "lp:gram.wo.direct-object"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S8",
-                  "text": "練習する",
-                  "reading": "れんしゅうする",
-                  "span": [
-                    10,
-                    14
-                  ],
-                  "lps": [
-                    "lp:lex.renshuu-suru.practise",
-                    "lp:morph.irreg-suru.core"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "練習",
-                      "れんしゅう"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S9",
-                  "text": "ように",
-                  "reading": "ように",
-                  "span": [
-                    14,
-                    17
-                  ],
-                  "lps": [
-                    "lp:gram.you-ni-iu.tell-to"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S10",
-                  "text": "言った",
-                  "reading": "いった",
-                  "span": [
-                    17,
-                    20
-                  ],
-                  "lps": [
-                    "lp:lex.iu.say",
-                    "lp:gram.you-ni-iu.tell-to",
-                    "lp:morph.plain-past.godan-u-tsu-ru"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "言",
-                      "い"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.ni.recipient",
-                "lp:gram.you-ni-iu.tell-to",
-                "lp:lex.iu.say",
-                "lp:morph.irreg-suru.core",
-                "lp:morph.plain-past.godan-u-tsu-ru"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-suru.voice/delayed_2",
-          "role": "delayed_2",
-          "prompt_en": "In a report, in plain written style, state that this bridge was repaired last year.",
-          "register": {
-            "politeness": "plain",
-            "formality": "formal",
-            "channel": "written",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "この橋は、昨年修理された。",
-          "reading": "このはしはさくねんしゅうりされた",
-          "has_katakana": false,
-          "idiomatic_en": "This bridge was repaired last year.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "この",
-              "reading": "この",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.kono.this"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "橋",
-              "reading": "はし",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:lex.hashi.bridge"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "は",
-              "reading": "は",
-              "span": [
-                3,
-                4
-              ],
-              "lps": [
-                "lp:gram.wa.topic"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "昨年",
-              "reading": "さくねん",
-              "span": [
-                5,
-                7
-              ],
-              "lps": [
-                "lp:lex.sakunen.last-year-formal"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "修理された",
-              "reading": "しゅうりされた",
-              "span": [
-                7,
-                12
-              ],
-              "lps": [
-                "lp:morph.irreg-suru.voice",
-                "lp:lex.shuuri-suru.repair",
-                "lp:morph.plain-past.ichidan"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "修理",
-                  "しゅうり"
-                ]
-              ]
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                7,
-                12
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.wa.topic",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.hashi.bridge",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kono.this",
-              "delivery": "on_screen_gloss",
-              "source": "p2a",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.sakunen.last-year-formal",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.shuuri-suru.repair",
-              "delivery": "on_screen_gloss",
-              "source": "batch22_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.plain-past.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "この橋は、昨年の秋に修理された。",
-              "reading": "このはしはさくねんのあきにしゅうりされた",
-              "register": {
-                "politeness": "plain",
-                "formality": "formal",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "\"In the autumn of last year\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "この",
-                  "reading": "この",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.kono.this"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "橋",
-                  "reading": "はし",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.hashi.bridge"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "昨年",
-                  "reading": "さくねん",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.sakunen.last-year-formal"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "の",
-                  "reading": "の",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.no.noun-link"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "秋",
-                  "reading": "あき",
-                  "span": [
-                    8,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.aki.autumn"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    9,
-                    10
-                  ],
-                  "lps": [
-                    "lp:gram.ni.time"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "修理された",
-                  "reading": "しゅうりされた",
-                  "span": [
-                    10,
-                    15
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-suru.voice",
-                    "lp:lex.shuuri-suru.repair",
-                    "lp:morph.plain-past.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "修理",
-                      "しゅうり"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.ni.time",
-                "lp:gram.no.noun-link",
-                "lp:lex.aki.autumn"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "この橋は、昨年直された。",
-              "reading": "このはしはさくねんなおされた",
-              "register": {
-                "politeness": "plain",
-                "formality": "formal",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Was fixed\". Plainer, and an う-verb.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "この",
-                  "reading": "この",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.kono.this"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "橋",
-                  "reading": "はし",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.hashi.bridge"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "は",
-                  "reading": "は",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:gram.wa.topic"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "昨年",
-                  "reading": "さくねん",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.sakunen.last-year-formal"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "直された",
-                  "reading": "なおされた",
-                  "span": [
-                    7,
-                    11
-                  ],
-                  "lps": [
-                    "lp:lex.naosu.fix",
-                    "lp:morph.passive.godan",
-                    "lp:morph.plain-past.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "直",
-                      "なお"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.naosu.fix",
-                "lp:morph.passive.godan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        }
-      ],
-      "contrast_near_misses": [
-        {
-          "japanese": "弟に掃除をしさせたよ。",
-          "reading": "おとうとにそうじをしさせたよ",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-suru.voice/intro",
-          "confused_with": "lp:morph.causative.ichidan",
-          "blame_lp_id": "lp:morph.irreg-suru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-suru.voice"
-          ],
-          "why": "する turns into させる as a whole. No し is left.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "会議は、来週に延期しられました。",
-          "reading": "かいぎはらいしゅうにえんきしられました",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-suru.voice/probe",
-          "confused_with": "lp:morph.passive.ichidan",
-          "blame_lp_id": "lp:morph.irreg-suru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-suru.voice"
-          ],
-          "why": "The passive of する is される.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "母は、私に毎日漢字を練習された。",
-          "reading": "はははわたしにまいにちかんじをれんしゅうされた",
-          "role": "contrast_near_miss",
-          "error_class": "wrong_lp",
-          "against": "st:b16.morph.irreg-suru.voice/delayed_1",
-          "confused_with": "lp:morph.passive.ichidan",
-          "blame_lp_id": "lp:morph.irreg-suru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-suru.voice"
-          ],
-          "why": "される is \"be done\". \"Made me practise\" is させた.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "この橋は、昨年修理すれた。",
-          "reading": "このはしはさくねんしゅうりすれた",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-suru.voice/delayed_2",
-          "confused_with": "lp:morph.passive.godan",
-          "blame_lp_id": "lp:morph.irreg-suru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-suru.voice"
-          ],
-          "why": "する doesn't follow the う-verb pattern. It's された.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        }
-      ]
-    },
-    {
-      "id": "lp:morph.irreg-kuru.voice",
-      "kind": "morphology_rule",
-      "domain": "grammar",
-      "band": "N4",
-      "band_status": "unverified_estimate",
-      "is_tail": false,
-      "status": "approved",
-      "supersedes_starter_pack_entry": false,
-      "legacy_lead": {
-        "file": "Verb[させる] (causative).yaml",
-        "sha256": "5aeb30f1ea51019a3b0cacc788e3fa346162c4694e833017b0e44cf8ce3630d5",
-        "legacy_band": "N4",
-        "use": "topic lead only"
-      },
-      "production_contrast": {
-        "summary": "Turning 来る into \"make come\" (来させる) and \"can come\" or \"be visited\" (来られる).",
-        "contrast_axis": "morphological",
-        "target_choice_tag": "ko_reading_before_saseru_and_rareru",
-        "default_or_distractor_tags": [
-          "ku_or_ki_reading",
-          "godan_ra_seru",
-          "iku_forms"
-        ],
-        "falsifiable_criterion": "the_stem_is_read_ku_or_ki_or_the_ending_is_the_u_verb_one"
-      },
-      "prereqs": {
-        "any_of": [
-          {
-            "all_of": [
-              "lp:morph.irreg-kuru.core",
-              "lp:morph.causative.ichidan",
-              "lp:morph.passive.ichidan"
-            ]
-          }
-        ]
-      },
-      "confusables": [
-        {
-          "lp": "lp:morph.irreg-suru.voice",
-          "relation": "morphological_syncretism",
-          "axis": "kuru_versus_suru"
-        },
-        {
-          "lp": "lp:morph.causative.ichidan",
-          "relation": "morphological_syncretism",
-          "axis": "irregular_kuru_versus_ru_verb"
-        },
-        {
-          "lp": "lp:reg.ra-nuki.colloquial",
-          "relation": "register_mismatch",
-          "axis": "korareru_versus_koreru"
-        }
-      ],
-      "register_profile": {
-        "politeness": "any",
-        "formality": "any",
-        "channel": "any",
-        "honorific": "none",
-        "stance": "neutral",
-        "setting": "everyday",
-        "gating": "required_min_politeness",
-        "tags": []
-      },
-      "morphology_refs": [
-        "morph:irreg_kuru:caus",
-        "morph:irreg_kuru:pot",
-        "morph:irreg_kuru:pass"
-      ],
-      "ending_coverage": null,
-      "utility": null,
-      "utility_status": "unscored_no_frequency_data",
-      "evidence_rules": {
-        "required_spans": [
-          {
-            "role": "VOICE",
-            "span_kind": "continuous",
-            "varies_by_sentence": false,
-            "host_required": true
-          }
-        ],
-        "optional_roles": [],
-        "discontinuous_groups": [],
-        "lone_fragment_guard": true,
-        "register_branch_lock": true,
-        "accepts_unseen_alt_abstain": true,
-        "fragment_guard_note": "来 has to be read こ, with させる or られる after it."
-      },
-      "intro_spec": {
-        "status": "draft",
-        "text": "来る is irregular. Before させる and られる it's read こ. 来させる is \"make somebody come\". 来られる is \"can come\", and it's also the passive, for a visit you didn't want: 夜中に来られた. In casual speech, \"can come\" often shrinks to 来れる, but the full form is the safe one.",
-        "author_id": "curator-b16",
-        "author_model_family": "claude_opus",
-        "reviewer_id": null
-      },
-      "sentences": [
-        {
-          "id": "st:b16.morph.irreg-kuru.voice/intro",
-          "role": "intro",
-          "prompt_en": "You're planning a barbecue. Casually ask a friend if they can come tomorrow.",
-          "register": {
-            "politeness": "plain",
-            "formality": "casual",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "明日、来られる？",
-          "reading": "あしたこられる",
-          "has_katakana": false,
-          "idiomatic_en": "Can you come tomorrow?",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "明日",
-              "reading": "あした",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.ashita.tomorrow"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "来られる",
-              "reading": "こられる",
-              "span": [
-                3,
-                7
-              ],
-              "lps": [
-                "lp:morph.irreg-kuru.voice",
-                "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
-                "lp:morph.dict.ichidan"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "来",
-                  "こ"
-                ]
-              ]
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                3,
-                7
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:lex.ashita.tomorrow",
-              "delivery": "on_screen_gloss",
-              "source": "atomic-roots-v2",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kuru.come",
-              "delivery": "on_screen_gloss",
-              "source": "batch22",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.dict.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "batch1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.irreg-kuru.core",
-              "delivery": "prerequisite",
-              "source": "morph-bridge",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "明日、うちに来られる？",
-              "reading": "あしたうちにこられる",
-              "register": {
-                "politeness": "plain",
-                "formality": "casual",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "Adds \"to my place\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "明日",
-                  "reading": "あした",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.ashita.tomorrow"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "うち",
-                  "reading": "うち",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.uchi.my-home"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:gram.ni.destination"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "来られる",
-                  "reading": "こられる",
-                  "span": [
-                    6,
-                    10
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-kuru.voice",
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
-                    "lp:morph.dict.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "こ"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.ni.destination",
-                "lp:lex.uchi.my-home"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "明日、来れる？",
-              "reading": "あしたこれる",
-              "register": {
-                "politeness": "plain",
-                "formality": "casual",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "Very common in casual speech, but this practises the full form.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "明日",
-                  "reading": "あした",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.ashita.tomorrow"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "来れる",
-                  "reading": "これる",
-                  "span": [
-                    3,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
-                    "lp:reg.ra-nuki.colloquial"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "こ"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:reg.ra-nuki.colloquial"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-kuru.voice/probe",
-          "role": "probe",
-          "prompt_en": "Politely say that you made your little brother come to the station.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "弟を駅まで来させました。",
-          "reading": "おとうとをえきまでこさせました",
-          "has_katakana": false,
-          "idiomatic_en": "I made my little brother come to the station.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "弟",
-              "reading": "おとうと",
-              "span": [
-                0,
-                1
-              ],
-              "lps": [
-                "lp:lex.otouto.my-little-brother"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "WO",
-              "text": "を",
-              "reading": "を",
-              "span": [
-                1,
-                2
-              ],
-              "lps": [
-                "lp:gram.wo.intransitive-causee"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "駅",
-              "reading": "えき",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:lex.eki.station"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "まで",
-              "reading": "まで",
-              "span": [
-                3,
-                5
-              ],
-              "lps": [
-                "lp:gram.made.continuous-endpoint"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "来させ",
-              "reading": "こさせ",
-              "span": [
-                5,
-                8
-              ],
-              "lps": [
-                "lp:morph.irreg-kuru.voice",
-                "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "来",
-                  "こ"
-                ]
-              ]
-            },
-            {
-              "slot": "S6",
-              "text": "ました",
-              "reading": "ました",
-              "span": [
-                8,
-                11
-              ],
-              "lps": [
-                "lp:morph.polite-past.mashita"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                5,
-                8
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.made.continuous-endpoint",
-              "delivery": "on_screen_gloss",
-              "source": "batch11",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wo.intransitive-causee",
-              "delivery": "on_screen_gloss",
-              "source": "batch16",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.eki.station",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kuru.come",
-              "delivery": "on_screen_gloss",
-              "source": "batch22",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.otouto.my-little-brother",
-              "delivery": "on_screen_gloss",
-              "source": "p2b",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.irreg-kuru.core",
-              "delivery": "prerequisite",
-              "source": "morph-bridge",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.polite-past.mashita",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "弟に駅まで来させました。",
-              "reading": "おとうとにえきまでこさせました",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "に works too, because coming is something he chooses to do.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "弟",
-                  "reading": "おとうと",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.otouto.my-little-brother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.ni.causative-causee"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "駅",
-                  "reading": "えき",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.eki.station"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "まで",
-                  "reading": "まで",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.made.continuous-endpoint"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "来させ",
-                  "reading": "こさせ",
-                  "span": [
-                    5,
-                    8
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-kuru.voice",
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "こ"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S6",
-                  "text": "ました",
-                  "reading": "ました",
-                  "span": [
-                    8,
-                    11
-                  ],
-                  "lps": [
-                    "lp:morph.polite-past.mashita"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.ni.causative-causee"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "弟に駅まで来てもらいました。",
-              "reading": "おとうとにえきまできてもらいました",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Got him to come\". It sounds like a favour.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "弟",
-                  "reading": "おとうと",
-                  "span": [
-                    0,
-                    1
-                  ],
-                  "lps": [
-                    "lp:lex.otouto.my-little-brother"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    1,
-                    2
-                  ],
-                  "lps": [
-                    "lp:gram.ni.source-giver"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "駅",
-                  "reading": "えき",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.eki.station"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "まで",
-                  "reading": "まで",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.made.continuous-endpoint"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "来て",
-                  "reading": "きて",
-                  "span": [
-                    5,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "き"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S6",
-                  "text": "もらい",
-                  "reading": "もらい",
-                  "span": [
-                    7,
-                    10
-                  ],
-                  "lps": [
-                    "lp:gram.juju.te-morau-itadaku",
-                    "lp:morph.renyou-stem.godan"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S7",
-                  "text": "ました",
-                  "reading": "ました",
-                  "span": [
-                    10,
-                    13
-                  ],
-                  "lps": [
-                    "lp:morph.polite-past.mashita"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.juju.te-morau-itadaku",
-                "lp:gram.ni.source-giver",
-                "lp:morph.renyou-stem.godan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-kuru.voice/delayed_1",
-          "role": "delayed_1",
-          "prompt_en": "In your diary, in plain style, write that a guest came, to your annoyance, when you were busy.",
-          "register": {
-            "politeness": "plain",
-            "formality": "neutral",
-            "channel": "written",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "忙しい時に、客に来られた。",
-          "reading": "いそがしいときにきゃくにこられた",
-          "has_katakana": false,
-          "idiomatic_en": "A guest turned up on me when I was busy.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "忙しい",
-              "reading": "いそがしい",
-              "span": [
-                0,
-                3
-              ],
-              "lps": [
-                "lp:lex.isogashii.busy"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "忙",
-                  "いそが"
-                ]
-              ]
-            },
-            {
-              "slot": "S2",
-              "text": "時",
-              "reading": "とき",
-              "span": [
-                3,
-                4
-              ],
-              "lps": [
-                "lp:lex.toki.time",
-                "lp:gram.toki.when"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                4,
-                5
-              ],
-              "lps": [
-                "lp:gram.ni.time"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S4",
-              "text": "客",
-              "reading": "きゃく",
-              "span": [
-                6,
-                7
-              ],
-              "lps": [
-                "lp:lex.kyaku.customer-plain"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "NI",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                7,
-                8
-              ],
-              "lps": [
-                "lp:gram.ni.passive-agent"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "来られた",
-              "reading": "こられた",
-              "span": [
-                8,
-                12
-              ],
-              "lps": [
-                "lp:morph.irreg-kuru.voice",
-                "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
-                "lp:gram.passive.adversative-indirect",
-                "lp:morph.plain-past.ichidan"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "来",
-                  "こ"
-                ]
-              ]
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                8,
-                12
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.ni.passive-agent",
-              "delivery": "on_screen_gloss",
-              "source": "batch0",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.ni.time",
-              "delivery": "on_screen_gloss",
-              "source": "p2b",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.passive.adversative-indirect",
-              "delivery": "on_screen_gloss",
-              "source": "batch0",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.toki.when",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.isogashii.busy",
-              "delivery": "on_screen_gloss",
-              "source": "atomic-roots-v2",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kuru.come",
-              "delivery": "on_screen_gloss",
-              "source": "batch22",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kyaku.customer-plain",
-              "delivery": "on_screen_gloss",
-              "source": "batch10_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.toki.time",
-              "delivery": "on_screen_gloss",
-              "source": "batch10_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.irreg-kuru.core",
-              "delivery": "prerequisite",
-              "source": "morph-bridge",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.plain-past.ichidan",
-              "delivery": "on_screen_gloss",
-              "source": "starter",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "忙しい時に、急に客に来られた。",
-              "reading": "いそがしいときにきゅうにきゃくにこられた",
-              "register": {
-                "politeness": "plain",
-                "formality": "neutral",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "Adds \"suddenly\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "忙しい",
-                  "reading": "いそがしい",
-                  "span": [
-                    0,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.isogashii.busy"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "忙",
-                      "いそが"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S2",
-                  "text": "時",
-                  "reading": "とき",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.toki.time",
-                    "lp:gram.toki.when"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.ni.time"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "急に",
-                  "reading": "きゅうに",
-                  "span": [
-                    6,
-                    8
-                  ],
-                  "lps": [
-                    "lp:lex.kyuu-ni.suddenly"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "急",
-                      "きゅう"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S5",
-                  "text": "客",
-                  "reading": "きゃく",
-                  "span": [
-                    8,
-                    9
-                  ],
-                  "lps": [
-                    "lp:lex.kyaku.customer-plain"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "NI",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    9,
-                    10
-                  ],
-                  "lps": [
-                    "lp:gram.ni.passive-agent"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "来られた",
-                  "reading": "こられた",
-                  "span": [
-                    10,
-                    14
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-kuru.voice",
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
-                    "lp:gram.passive.adversative-indirect",
-                    "lp:morph.plain-past.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "こ"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.kyuu-ni.suddenly"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "忙しい時に、客が来て困った。",
-              "reading": "いそがしいときにきゃくがきてこまった",
-              "register": {
-                "politeness": "plain",
-                "formality": "neutral",
-                "channel": "written",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"A guest came, and it was a nuisance\". Natural, but it isn't the passive.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "忙しい",
-                  "reading": "いそがしい",
-                  "span": [
-                    0,
-                    3
-                  ],
-                  "lps": [
-                    "lp:lex.isogashii.busy"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "忙",
-                      "いそが"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S2",
-                  "text": "時",
-                  "reading": "とき",
-                  "span": [
-                    3,
-                    4
-                  ],
-                  "lps": [
-                    "lp:lex.toki.time",
-                    "lp:gram.toki.when"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    4,
-                    5
-                  ],
-                  "lps": [
-                    "lp:gram.ni.time"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S4",
-                  "text": "客",
-                  "reading": "きゃく",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:lex.kyaku.customer-plain"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "が",
-                  "reading": "が",
-                  "span": [
-                    7,
-                    8
-                  ],
-                  "lps": [
-                    "lp:gram.ga.subject"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "来て",
-                  "reading": "きて",
-                  "span": [
-                    8,
-                    10
-                  ],
-                  "lps": [
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "き"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S7",
-                  "text": "困った",
-                  "reading": "こまった",
-                  "span": [
-                    10,
-                    13
-                  ],
-                  "lps": [
-                    "lp:lex.komaru.be-stuck",
-                    "lp:morph.plain-past.godan-u-tsu-ru"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "困",
-                      "こま"
-                    ]
-                  ]
-                }
-              ],
-              "extra_support_lps": [
-                "lp:gram.ga.subject",
-                "lp:lex.komaru.be-stuck",
-                "lp:morph.plain-past.godan-u-tsu-ru"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        },
-        {
-          "id": "st:b16.morph.irreg-kuru.voice/delayed_2",
-          "role": "delayed_2",
-          "prompt_en": "Politely ask a manager not to make people who are feeling unwell come in to the office.",
-          "register": {
-            "politeness": "polite",
-            "formality": "neutral",
-            "channel": "spoken",
-            "honorific": "none"
-          },
-          "register_gating": "required_min_politeness",
-          "japanese": "体調が悪い人を、会社に来させないでください。",
-          "reading": "たいちょうがわるいひとをかいしゃにこさせないでください",
-          "has_katakana": false,
-          "idiomatic_en": "Please don't make people who are feeling unwell come in to the office.",
-          "slots": [
-            {
-              "slot": "S1",
-              "text": "体調",
-              "reading": "たいちょう",
-              "span": [
-                0,
-                2
-              ],
-              "lps": [
-                "lp:lex.taichou.physical-condition"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S2",
-              "text": "が",
-              "reading": "が",
-              "span": [
-                2,
-                3
-              ],
-              "lps": [
-                "lp:gram.ga.subject"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S3",
-              "text": "悪い",
-              "reading": "わるい",
-              "span": [
-                3,
-                5
-              ],
-              "lps": [
-                "lp:lex.warui.bad"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "悪",
-                  "わる"
-                ]
-              ]
-            },
-            {
-              "slot": "S4",
-              "text": "人",
-              "reading": "ひと",
-              "span": [
-                5,
-                6
-              ],
-              "lps": [
-                "lp:lex.hito.person"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S5",
-              "text": "を",
-              "reading": "を",
-              "span": [
-                6,
-                7
-              ],
-              "lps": [
-                "lp:gram.wo.intransitive-causee"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "S6",
-              "text": "会社",
-              "reading": "かいしゃ",
-              "span": [
-                8,
-                10
-              ],
-              "lps": [
-                "lp:lex.kaisha.company"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "TO",
-              "text": "に",
-              "reading": "に",
-              "span": [
-                10,
-                11
-              ],
-              "lps": [
-                "lp:gram.ni.destination"
-              ],
-              "form_lps": []
-            },
-            {
-              "slot": "VOICE",
-              "text": "来させないで",
-              "reading": "こさせないで",
-              "span": [
-                11,
-                17
-              ],
-              "lps": [
-                "lp:morph.irreg-kuru.voice",
-                "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core",
-                "lp:morph.neg-te.naide"
-              ],
-              "form_lps": [],
-              "furigana": [
-                [
-                  "来",
-                  "こ"
-                ]
-              ]
-            },
-            {
-              "slot": "S9",
-              "text": "ください",
-              "reading": "ください",
-              "span": [
-                17,
-                21
-              ],
-              "lps": [
-                "lp:gram.te-kudasai.polite-request"
-              ],
-              "form_lps": []
-            }
-          ],
-          "target_spans": [
-            {
-              "role": "VOICE",
-              "span_kind": "continuous",
-              "slots": [
-                "VOICE"
-              ],
-              "span": [
-                11,
-                17
-              ]
-            }
-          ],
-          "support_lps": [
-            {
-              "lp": "lp:gram.ga.subject",
-              "delivery": "on_screen_gloss",
-              "source": "p1",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.ni.destination",
-              "delivery": "on_screen_gloss",
-              "source": "p2b",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.te-kudasai.polite-request",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:gram.wo.intransitive-causee",
-              "delivery": "on_screen_gloss",
-              "source": "batch16",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.hito.person",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kaisha.company",
-              "delivery": "on_screen_gloss",
-              "source": "batch0_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.kuru.come",
-              "delivery": "on_screen_gloss",
-              "source": "batch22",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.taichou.physical-condition",
-              "delivery": "on_screen_gloss",
-              "source": "new_debt",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:lex.warui.bad",
-              "delivery": "on_screen_gloss",
-              "source": "batch19",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.irreg-kuru.core",
-              "delivery": "prerequisite",
-              "source": "morph-bridge",
-              "use": "evidence"
-            },
-            {
-              "lp": "lp:morph.neg-te.naide",
-              "delivery": "on_screen_gloss",
-              "source": "batch39",
-              "use": "evidence"
-            }
-          ],
-          "valid_alternatives": [
-            {
-              "japanese": "体調が悪い人を、無理に会社に来させないでください。",
-              "reading": "たいちょうがわるいひとをむりにかいしゃにこさせないでください",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "full_credit",
-              "expected_target_evidence": "unaided_correct",
-              "unrequested_register_evidence": null,
-              "note": "Adds \"against their will\".",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "体調",
-                  "reading": "たいちょう",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.taichou.physical-condition"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "が",
-                  "reading": "が",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.ga.subject"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "悪い",
-                  "reading": "わるい",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.warui.bad"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "悪",
-                      "わる"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S4",
-                  "text": "人",
-                  "reading": "ひと",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.hito.person"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:gram.wo.intransitive-causee"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "無理に",
-                  "reading": "むりに",
-                  "span": [
-                    8,
-                    11
-                  ],
-                  "lps": [
-                    "lp:lex.muri-ni.forcibly"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "無理",
-                      "むり"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S7",
-                  "text": "会社",
-                  "reading": "かいしゃ",
-                  "span": [
-                    11,
-                    13
-                  ],
-                  "lps": [
-                    "lp:lex.kaisha.company"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "TO",
-                  "text": "に",
-                  "reading": "に",
-                  "span": [
-                    13,
-                    14
-                  ],
-                  "lps": [
-                    "lp:gram.ni.destination"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "VOICE",
-                  "text": "来させないで",
-                  "reading": "こさせないで",
-                  "span": [
-                    14,
-                    20
-                  ],
-                  "lps": [
-                    "lp:morph.irreg-kuru.voice",
-                    "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core",
-                    "lp:morph.neg-te.naide"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "来",
-                      "こ"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S10",
-                  "text": "ください",
-                  "reading": "ください",
-                  "span": [
-                    20,
-                    24
-                  ],
-                  "lps": [
-                    "lp:gram.te-kudasai.polite-request"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.muri-ni.forcibly"
-              ],
-              "form_only_lps": []
-            },
-            {
-              "japanese": "体調が悪い人を、休ませてください。",
-              "reading": "たいちょうがわるいひとをやすませてください",
-              "register": {
-                "politeness": "polite",
-                "formality": "neutral",
-                "channel": "spoken",
-                "honorific": "none"
-              },
-              "verdict": "meaning_ok_no_target_credit",
-              "expected_target_evidence": "unobserved",
-              "unrequested_register_evidence": null,
-              "note": "\"Please let them take the day off\". Natural, and the other side of the same request.",
-              "slots": [
-                {
-                  "slot": "S1",
-                  "text": "体調",
-                  "reading": "たいちょう",
-                  "span": [
-                    0,
-                    2
-                  ],
-                  "lps": [
-                    "lp:lex.taichou.physical-condition"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S2",
-                  "text": "が",
-                  "reading": "が",
-                  "span": [
-                    2,
-                    3
-                  ],
-                  "lps": [
-                    "lp:gram.ga.subject"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S3",
-                  "text": "悪い",
-                  "reading": "わるい",
-                  "span": [
-                    3,
-                    5
-                  ],
-                  "lps": [
-                    "lp:lex.warui.bad"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "悪",
-                      "わる"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S4",
-                  "text": "人",
-                  "reading": "ひと",
-                  "span": [
-                    5,
-                    6
-                  ],
-                  "lps": [
-                    "lp:lex.hito.person"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S5",
-                  "text": "を",
-                  "reading": "を",
-                  "span": [
-                    6,
-                    7
-                  ],
-                  "lps": [
-                    "lp:gram.wo.intransitive-causee"
-                  ],
-                  "form_lps": []
-                },
-                {
-                  "slot": "S6",
-                  "text": "休ませて",
-                  "reading": "やすませて",
-                  "span": [
-                    8,
-                    12
-                  ],
-                  "lps": [
-                    "lp:lex.yasumu.take-off",
-                    "lp:morph.causative.godan-m",
-                    "lp:morph.te-form.ichidan"
-                  ],
-                  "form_lps": [],
-                  "furigana": [
-                    [
-                      "休",
-                      "やす"
-                    ]
-                  ]
-                },
-                {
-                  "slot": "S7",
-                  "text": "ください",
-                  "reading": "ください",
-                  "span": [
-                    12,
-                    16
-                  ],
-                  "lps": [
-                    "lp:gram.te-kudasai.polite-request"
-                  ],
-                  "form_lps": []
-                }
-              ],
-              "extra_support_lps": [
-                "lp:lex.yasumu.take-off",
-                "lp:morph.causative.godan-m",
-                "lp:morph.te-form.ichidan"
-              ],
-              "form_only_lps": []
-            }
-          ]
-        }
-      ],
-      "contrast_near_misses": [
-        {
-          "japanese": "明日、くられる？",
-          "reading": "あしたくられる",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-kuru.voice/intro",
-          "confused_with": "lp:morph.irreg-kuru.core",
-          "blame_lp_id": "lp:morph.irreg-kuru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-kuru.voice"
-          ],
-          "why": "Before られる, 来 is read こ.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "弟を駅まできさせました。",
-          "reading": "おとうとをえきまできさせました",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-kuru.voice/probe",
-          "confused_with": "lp:morph.irreg-kuru.core",
-          "blame_lp_id": "lp:morph.irreg-kuru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-kuru.voice"
-          ],
-          "why": "き is for 来ました. Before させる it's こ.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "忙しい時に、客にこれられた。",
-          "reading": "いそがしいときにきゃくにこれられた",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-kuru.voice/delayed_1",
-          "confused_with": "lp:morph.passive.ichidan",
-          "blame_lp_id": "lp:morph.irreg-kuru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-kuru.voice"
-          ],
-          "why": "One れ too many: こられた.",
-          "expected_target_evidence": "unaided_error",
-          "expected_blamed_evidence": "unaided_error",
-          "expected_view": "not_placed"
-        },
-        {
-          "japanese": "体調が悪い人を、会社にこらせないでください。",
-          "reading": "たいちょうがわるいひとをかいしゃにこらせないでください",
-          "role": "negative_invalid",
-          "error_class": "malformed",
-          "against": "st:b16.morph.irreg-kuru.voice/delayed_2",
-          "confused_with": "lp:morph.causative.godan-r",
-          "blame_lp_id": "lp:morph.irreg-kuru.voice",
-          "fails_lps": [
-            "lp:morph.irreg-kuru.voice"
-          ],
-          "why": "来る isn't an う-verb. It's 来させないで.",
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
@@ -40234,7 +36603,7 @@
               ],
               "lps": [
                 "lp:lex.insatsu-suru.print",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.renyou"
               ],
               "form_lps": [],
               "furigana": [
@@ -40322,9 +36691,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.renyou",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -40404,7 +36773,7 @@
                   ],
                   "lps": [
                     "lp:lex.insatsu-suru.print",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.renyou"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -42584,7 +38953,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru.start-to",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.renyou"
                   ],
                   "form_lps": []
                 },
@@ -42604,7 +38973,7 @@
               ],
               "extra_support_lps": [
                 "lp:gram.te-kuru.start-to",
-                "lp:morph.irreg-kuru.core",
+                "lp:morph.irreg-kuru.renyou",
                 "lp:morph.te-form.godan-u-tsu-ru"
               ],
               "form_only_lps": []
@@ -43829,7 +40198,7 @@
               ],
               "lps": [
                 "lp:lex.kakunin-suru.check",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_lps": [],
               "furigana": [
@@ -43893,9 +40262,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -43992,7 +40361,7 @@
                   ],
                   "lps": [
                     "lp:lex.kakunin-suru.check",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -44097,7 +40466,7 @@
                   ],
                   "lps": [
                     "lp:lex.kakunin-suru.check",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -48814,7 +45183,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-neg"
               ],
               "form_lps": []
             }
@@ -48881,9 +45250,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-neg",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -49030,7 +45399,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-neg"
                   ],
                   "form_lps": []
                 }
@@ -49150,7 +45519,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-neg"
                   ],
                   "form_lps": []
                 }
@@ -50939,7 +47308,7 @@
               ],
               "lps": [
                 "lp:lex.bikutto-suru.flinch",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": []
             }
@@ -50989,9 +47358,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             }
           ],
@@ -51092,7 +47461,7 @@
                   ],
                   "lps": [
                     "lp:lex.bikutto-suru.flinch",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -51198,7 +47567,7 @@
                   ],
                   "lps": [
                     "lp:lex.bikutto-suru.flinch",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -56752,7 +53121,7 @@
               ],
               "lps": [
                 "lp:lex.renshuu-suru.practise",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.conditional-ba"
               ],
               "form_lps": [],
               "furigana": [
@@ -56915,9 +53284,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.conditional-ba",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -56964,7 +53333,7 @@
                   ],
                   "lps": [
                     "lp:lex.renshuu-suru.practise",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.conditional-ba"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -57131,7 +53500,7 @@
                   ],
                   "lps": [
                     "lp:lex.renshuu-suru.practise",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.conditional-ba"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -59838,7 +56207,7 @@
               ],
               "lps": [
                 "lp:lex.kuru.come",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.plain-neg"
               ],
               "form_lps": [],
               "furigana": [
@@ -60056,9 +56425,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-neg",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -60145,7 +56514,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-neg"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -60347,7 +56716,7 @@
                   ],
                   "lps": [
                     "lp:lex.kuru.come",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-neg"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -64292,7 +60661,7 @@
               ],
               "lps": [
                 "lp:lex.nyuuin-suru.be-hospitalised",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.te-form",
                 "lp:gram.te.cause-consequence"
               ],
               "form_lps": [],
@@ -64438,9 +60807,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -64507,7 +60876,7 @@
                   ],
                   "lps": [
                     "lp:lex.nyuuin-suru.be-hospitalised",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.te-form",
                     "lp:gram.te.cause-consequence"
                   ],
                   "form_lps": [],
@@ -64675,7 +61044,7 @@
                   ],
                   "lps": [
                     "lp:lex.nyuuin-suru.be-hospitalised",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.te-form",
                     "lp:gram.te.cause-consequence"
                   ],
                   "form_lps": [],
@@ -68164,7 +64533,7 @@
           {
             "all_of": [
               "lp:gram.wo-yogi-naku-sareru.be-forced-into",
-              "lp:morph.irreg-suru.voice"
+              "lp:morph.irreg-suru.causative"
             ]
           }
         ]
@@ -68347,7 +64716,7 @@
               ],
               "lps": [
                 "lp:gram.wo-yogi-naku-saseru.force-into",
-                "lp:morph.irreg-suru.voice",
+                "lp:morph.irreg-suru.causative",
                 "lp:morph.plain-past.ichidan"
               ],
               "form_lps": [],
@@ -68407,9 +64776,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.voice",
+              "lp": "lp:morph.irreg-suru.causative",
               "delivery": "prerequisite",
-              "source": "batch16",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -68570,7 +64939,7 @@
                   ],
                   "lps": [
                     "lp:gram.wo-yogi-naku-saseru.force-into",
-                    "lp:morph.irreg-suru.voice",
+                    "lp:morph.irreg-suru.causative",
                     "lp:morph.plain-past.ichidan"
                   ],
                   "form_lps": [],
@@ -68805,7 +65174,7 @@
               ],
               "lps": [
                 "lp:gram.wo-yogi-naku-saseru.force-into",
-                "lp:morph.irreg-suru.voice",
+                "lp:morph.irreg-suru.causative",
                 "lp:morph.plain-past.ichidan"
               ],
               "form_lps": [],
@@ -68865,9 +65234,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.voice",
+              "lp": "lp:morph.irreg-suru.causative",
               "delivery": "prerequisite",
-              "source": "batch16",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -69028,7 +65397,7 @@
                   ],
                   "lps": [
                     "lp:gram.wo-yogi-naku-saseru.force-into",
-                    "lp:morph.irreg-suru.voice",
+                    "lp:morph.irreg-suru.causative",
                     "lp:morph.plain-past.ichidan"
                   ],
                   "form_lps": [],
@@ -69313,7 +65682,7 @@
               ],
               "lps": [
                 "lp:gram.wo-yogi-naku-saseru.force-into",
-                "lp:morph.irreg-suru.voice",
+                "lp:morph.irreg-suru.causative",
                 "lp:morph.renyou-stem.ichidan"
               ],
               "form_lps": [],
@@ -69394,9 +65763,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.voice",
+              "lp": "lp:morph.irreg-suru.causative",
               "delivery": "prerequisite",
-              "source": "batch16",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -69589,7 +65958,7 @@
                   ],
                   "lps": [
                     "lp:gram.wo-yogi-naku-saseru.force-into",
-                    "lp:morph.irreg-suru.voice",
+                    "lp:morph.irreg-suru.causative",
                     "lp:morph.renyou-stem.ichidan"
                   ],
                   "form_lps": [],
@@ -69907,7 +66276,7 @@
               ],
               "lps": [
                 "lp:gram.wo-yogi-naku-saseru.force-into",
-                "lp:morph.irreg-suru.voice",
+                "lp:morph.irreg-suru.causative",
                 "lp:morph.te-form.ichidan"
               ],
               "form_lps": [],
@@ -70005,9 +66374,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.voice",
+              "lp": "lp:morph.irreg-suru.causative",
               "delivery": "prerequisite",
-              "source": "batch16",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -70193,7 +66562,7 @@
                   ],
                   "lps": [
                     "lp:gram.wo-yogi-naku-saseru.force-into",
-                    "lp:morph.irreg-suru.voice",
+                    "lp:morph.irreg-suru.causative",
                     "lp:morph.te-form.ichidan"
                   ],
                   "form_lps": [],
@@ -70327,7 +66696,7 @@
                   ],
                   "lps": [
                     "lp:lex.heiten-suru.close-down-shop",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.te-form"
                   ],
                   "form_lps": [],
                   "furigana": [
@@ -70355,7 +66724,7 @@
               "extra_support_lps": [
                 "lp:gram.de.cause-reason",
                 "lp:lex.heiten-suru.close-down-shop",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.te-form"
               ],
               "form_only_lps": []
             }
@@ -73280,7 +69649,7 @@
               ],
               "lps": [
                 "lp:gram.te-kuru.start-to",
-                "lp:morph.irreg-kuru.core"
+                "lp:morph.irreg-kuru.plain-past"
               ],
               "form_lps": []
             }
@@ -73353,9 +69722,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-kuru.core",
+              "lp": "lp:morph.irreg-kuru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -73501,7 +69870,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru.start-to",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -73647,7 +70016,7 @@
                   ],
                   "lps": [
                     "lp:gram.te-kuru.start-to",
-                    "lp:morph.irreg-kuru.core"
+                    "lp:morph.irreg-kuru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -73796,7 +70165,7 @@
               ],
               "lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core"
+                "lp:morph.irreg-suru.plain-past"
               ],
               "form_lps": []
             }
@@ -73869,9 +70238,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.plain-past",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -74014,7 +70383,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -74155,7 +70524,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core"
+                    "lp:morph.irreg-suru.plain-past"
                   ],
                   "form_lps": []
                 }
@@ -80018,7 +76387,7 @@
                   ],
                   "lps": [
                     "lp:lex.suru.do",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.neg-te.naide"
                   ],
                   "form_lps": []
@@ -80072,7 +76441,7 @@
               ],
               "extra_support_lps": [
                 "lp:lex.suru.do",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.plain-neg",
                 "lp:morph.neg-te.naide"
               ],
               "form_only_lps": []
@@ -81307,7 +77676,7 @@
                   ],
                   "lps": [
                     "lp:lex.setsumei-suru.explain",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.plain-neg",
                     "lp:morph.neg-te.naide"
                   ],
                   "form_lps": [],
@@ -81368,7 +77737,7 @@
               "extra_support_lps": [
                 "lp:lex.nani-mo.nothing",
                 "lp:lex.setsumei-suru.explain",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.plain-neg",
                 "lp:morph.neg-te.naide"
               ],
               "form_only_lps": []
@@ -83108,7 +79477,7 @@
               ],
               "lps": [
                 "lp:lex.nebou-suru.oversleep",
-                "lp:morph.irreg-suru.core",
+                "lp:morph.irreg-suru.te-form",
                 "lp:gram.te.cause-consequence"
               ],
               "form_lps": [],
@@ -83278,9 +79647,9 @@
               "use": "evidence"
             },
             {
-              "lp": "lp:morph.irreg-suru.core",
+              "lp": "lp:morph.irreg-suru.te-form",
               "delivery": "on_screen_gloss",
-              "source": "morph-bridge",
+              "source": "d31-morph-split",
               "use": "evidence"
             },
             {
@@ -83341,7 +79710,7 @@
                   ],
                   "lps": [
                     "lp:lex.nebou-suru.oversleep",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.te-form",
                     "lp:gram.te.cause-consequence"
                   ],
                   "form_lps": [],
@@ -83484,7 +79853,7 @@
                   ],
                   "lps": [
                     "lp:lex.nebou-suru.oversleep",
-                    "lp:morph.irreg-suru.core",
+                    "lp:morph.irreg-suru.te-form",
                     "lp:gram.te.cause-consequence"
                   ],
                   "form_lps": [],

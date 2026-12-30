@@ -63,9 +63,9 @@ const B6_V2_REVIEW_VERDICTS_SHA256: &str =
 const B6_V2_REVIEW_REPORT_SHA256: &str =
     "eda0d9eaec7a57b0bcbabd4dbb885480b9ff3ddb77b1066738eef3a855172c9a";
 const B6_GRAPH_REF: &str = "data/staged/batch6/lp-graph.json";
-const B6_GRAPH_SHA256: &str = "b12a3049c8f9d8ca2bfa4b6ef533ae557d8066bc82e4a1a95b6f89010c623a1d";
+const B6_GRAPH_SHA256: &str = "de9f2131502f2a114e760184386913df520e5b12011b36d3826ce511f34c3da9";
 const B6_CONTENT_REF: &str = "data/staged/batch6/content.json";
-const B6_CONTENT_SHA256: &str = "9c376ca691f765369f24673dc18d8b4240f6db1fccddac7c8c9c25c5e6373da5";
+const B6_CONTENT_SHA256: &str = "a108dca5161a98fe0d4c70672387a92f54786c851481b8b791b0db3a4237cd6a";
 const B6_DEMO_ANY_CANONICAL_SHA256: &str =
     "aa12626ea1cc6d5808efa245120dc662906b09c405289908c059568cb2f4a77f";
 
@@ -105,7 +105,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B8_LEARNING_POINTS_SHA256: &str =
-    "e95631ebefea99b056d6d2506fa81c801e1c3b1a01d3c83d5d734dc92c571e59";
+    "278f44e384e8ca0889443d183239198344d20a715fe45df82066f117c6db338d";
 const EXPECTED_B8_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B8_ID_CROSSWALK_SHA256: &str =
@@ -121,15 +121,15 @@ struct LpPin {
 const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     LpPin {
         id: "lp:morph.na-adj.predicative",
-        sha256: "9d34a2e56f366b2324328afa1d5b7c01c608bbc988870354a07d5ec1098117e2",
+        sha256: "03abbdbfef9c83587f9d582d3196ec8faa0a05396be3f388856dbfb34f1c013c",
         strings: 726,
-        chars: 9168,
+        chars: 9195,
     },
     LpPin {
         id: "lp:morph.na-adj.attributive",
-        sha256: "35c787eca3c374ab4cce619c6d4379415069022d3adb01f83827f1519863f7e7",
+        sha256: "b783584ed5654b275758f411e0ef320504bad3dce197cf128ebefe027545daaf",
         strings: 803,
-        chars: 9795,
+        chars: 9801,
     },
     LpPin {
         id: "lp:gram.wa.contrastive",
@@ -151,9 +151,9 @@ const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.juju.te-morau-itadaku",
-        sha256: "fd1de6ebf9a9db7b827d7a2f38734c74a9e79d88a34ba8403b58e52713d6362d",
+        sha256: "ba1986fd78ec82fd82ee63076e7a4c6980aa375247375a96e75c502f458ea4c7",
         strings: 940,
-        chars: 12212,
+        chars: 12227,
     },
     LpPin {
         id: "lp:gram.te-miru.attempt",
@@ -163,27 +163,27 @@ const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.o-suru.humble",
-        sha256: "26b97fd19352335cf71667504dc2fa4ad8738a038cbc11c87d5498a08a654ab0",
+        sha256: "ae0fbdd9e8cfda54a961994fa1ccbbf54339179d4a24181117a7be7b6dfa45bb",
         strings: 917,
-        chars: 11446,
+        chars: 11475,
     },
     LpPin {
         id: "lp:gram.go-suru.humble",
-        sha256: "82800d1cca851f3851284bb53158a77a132905fd150e2d210d9d5b872e7596aa",
+        sha256: "0ac873c3754b8243fc81764949c1f12fd3875d83f8030222f2d444c0f6f745bf",
         strings: 814,
-        chars: 10326,
+        chars: 10359,
     },
     LpPin {
         id: "lp:lex.itasu.do-humble",
-        sha256: "8fe8218f972ad97f5462bfc1ed2de00127b4142ae8fe59cd7740c2ab1e548078",
+        sha256: "d56dc80425481dc6a155c0de9c12a7e3b5454af5af2ada068a07b3306e6e3b2a",
         strings: 696,
-        chars: 9154,
+        chars: 9170,
     },
     LpPin {
         id: "lp:gram.yori.more-degree",
-        sha256: "5e3a913c280c369d1f1d63ae9399c628bd63ca4404e1ccfda3acf30625b2e25d",
+        sha256: "94616b50f0e16552b6a5a363a16b78264381009e582d5e7f4985feea737192ae",
         strings: 953,
-        chars: 11483,
+        chars: 11536,
     },
     LpPin {
         id: "lp:lex.muki.facing-way",
@@ -205,9 +205,9 @@ const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.soretomo.or-question",
-        sha256: "14b6372384e7e14d8e3fde2510d2a75220ed80970ae3906a03d4a20a20a491f5",
+        sha256: "c94df8e043a96e4e05373d06f5fe18538dbe5c9c200dba9d1156365810c1f41f",
         strings: 1026,
-        chars: 12237,
+        chars: 12241,
     },
     LpPin {
         id: "lp:gram.tamae.superior-command",
@@ -241,21 +241,21 @@ const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     },
     LpPin {
         id: "lp:gram.gatera.while-at-it",
-        sha256: "e1fdce9e71e102cea98a4a03af212550c4e4d3ec004328be071321e26df2cb61",
+        sha256: "efaead6107e97e38bf086111973db7b1aa6f9a5f6e033e89053ee98f3c205c82",
         strings: 898,
-        chars: 11282,
+        chars: 11317,
     },
     LpPin {
         id: "lp:gram.sura.even",
-        sha256: "90f727d148b60c989e0b1c072a63acdc28de070924cbf1a891c2baf46e169b5f",
+        sha256: "88c97f7ab5f7c25d1ecdeca534fd2a2bfc5b2f0e1dff9338c835a203a5cb29ad",
         strings: 866,
-        chars: 10522,
+        chars: 10532,
     },
     LpPin {
         id: "lp:gram.to-iou-ka.how-to-put-it",
-        sha256: "fc61113de55cbbf39a6cc3104e9062b561a410749a67339c3be67e7f542f0a59",
+        sha256: "20684f1173dd5b78cfdd69f1c28c0f40b3b145a8bc9ab7d491349b5ecc8bebe9",
         strings: 935,
-        chars: 11416,
+        chars: 11427,
     },
     LpPin {
         id: "lp:gram.ni-atte.under-circumstances",
@@ -545,12 +545,16 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
 
     let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     let top = raw_val.as_object_mut().expect("top-level object");
+    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
+    let expected_digest = if is_bridge_b {
+        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
+    } else {
+        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
+    };
     assert_eq!(
         top.get("edition_digest"),
-        Some(&Value::String(
-            "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned()
-        )),
-        "{}: edition_digest must be pinned on ratified v1.0.0",
+        Some(&Value::String(expected_digest.to_owned())),
+        "{}: edition_digest must be pinned on ratified edition",
         path.display()
     );
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
@@ -565,9 +569,9 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
 
 fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPolicy) -> LpGraph {
     let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS.iter().copied().collect();
-    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned());
     let mut seen_overlaps = BTreeSet::new();
 
     for (&pack_name, graph) in packs {
@@ -611,7 +615,11 @@ fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPol
                 }
                 existing.allow_as_temp_scaffold |= was_scaffold || node.allow_as_temp_scaffold;
             } else {
-                merged.nodes.insert(lp_id.clone(), node.clone());
+                let mut cloned = node.clone();
+                if pack_name == "bridge-b" {
+                    cloned.edition = merged.edition_id.clone();
+                }
+                merged.nodes.insert(lp_id.clone(), cloned);
             }
         }
 
@@ -694,7 +702,7 @@ fn batch8_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch8");
-    assert_eq!(manifest.edition, "v1.0.0");
+    assert_eq!(manifest.edition, "v1.1.0");
     assert!(manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -1354,10 +1362,10 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
     let graph = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(graph.edition_id.as_str(), "v1.1.0");
     assert_eq!(
         graph.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 24);
@@ -1386,7 +1394,7 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
             .get(lid.as_str())
             .unwrap_or_else(|| panic!("unexpected node {lid}"));
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "v1.0.0");
+        assert_eq!(node.edition.as_str(), "v1.1.0");
         assert_eq!(node.fixture_origin, FixtureOrigin::EditionContent);
         assert!(node.utility.is_valid(), "{lid}");
         assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
@@ -1511,7 +1519,7 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         }
     }
 
-    assert_eq!(graph.external_scaffolds.len(), 396);
+    assert_eq!(graph.external_scaffolds.len(), 401);
     assert!(
         !graph
             .external_scaffolds
@@ -1525,10 +1533,10 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
     assert!(default_report.rubric_eligible);
     assert!(!default_report.passed);
     assert!(default_report.fires_cap_89());
-    assert_eq!(default_report.edition.as_str(), "v1.0.0");
+    assert_eq!(default_report.edition.as_str(), "v1.1.0");
     assert_eq!(
         default_report.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(default_report.report.summary.total_lps, 24);
     assert_eq!(default_report.report.summary.unscaffolded_lps, 0);
@@ -1630,9 +1638,9 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         staged_graphs.insert(pack, prior);
     }
 
-    assert_eq!(raw_lp_count, 290);
-    assert_eq!(unique_lps.len(), 286);
-    assert_eq!(unique_prompts.len(), 1162);
+    assert_eq!(raw_lp_count, 288);
+    assert_eq!(unique_lps.len(), 284);
+    assert_eq!(unique_prompts.len(), 1152);
 
     let mut all_13_packs = staged_graphs.clone();
     all_13_packs.insert("batch8", graph.clone());
@@ -1642,8 +1650,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         ("union_bundles", OverlapPolicy::UnionBundles),
     ] {
         let merged = build_merged_staged_graph(&all_13_packs, policy);
-        assert_eq!(merged.nodes.len(), 286, "{label} unique LP count");
-        assert_eq!(merged.prompts.len(), 1162, "{label} unique prompt count");
+        assert_eq!(merged.nodes.len(), 284, "{label} unique LP count");
+        assert_eq!(merged.prompts.len(), 1152, "{label} unique prompt count");
         assert!(
             detect_draft_cycles(&merged).is_empty(),
             "merged 13-pack graph ({label}) has draft structural cycles"
@@ -1665,8 +1673,8 @@ fn batch8_lp_graph_audits_cleanly_is_disjoint_and_has_zero_cycles_standalone_and
         "joined-13-sim-approved",
     );
     assert_eq!(
-        sim_joined_report.report.summary.bootstrapped_lps, 286,
-        "simulated-approved joined 13-pack graph should bootstrap 286/286 LPs"
+        sim_joined_report.report.summary.bootstrapped_lps, 284,
+        "simulated-approved joined 13-pack graph should bootstrap 284/284 LPs"
     );
 
     let mut planted_joined = sim_joined.clone();
@@ -1793,7 +1801,7 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-batch8-content/v2");
     assert_eq!(doc["batch"], "batch8");
-    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["edition"], "v1.1.0");
     assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(
@@ -1892,7 +1900,7 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 20_928);
-    assert_eq!(char_count, 258_694);
+    assert_eq!(char_count, 258_933);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B8_LP_PINS.len());
@@ -1923,10 +1931,31 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
             "batch8 canonical SHA drift on {lid}"
         );
         let expected_prov_sha = match lid {
-            "lp:gram.ni-kakete-wa.when-it-comes-to-skill" => {
-                "f842b5da75f0297f285dfb79a6062059e40e86e6454d81f8c1ada306422d09d2"
-            }
-            _ => pin.sha256,
+            "lp:disc.nandemo.apparently" => "1b9fdda4e0cd95b8acc87bb39a55ba0991f8f3b9c2c7e8970b093c7442960432",
+            "lp:gram.atte-no.owes-its-existence" => "7f0765c00711163f891ccda376ccabd95e662785b0443f9d4ccded3f1843a1d6",
+            "lp:gram.gatera.while-at-it" => "e1fdce9e71e102cea98a4a03af212550c4e4d3ec004328be071321e26df2cb61",
+            "lp:gram.go-suru.humble" => "82800d1cca851f3851284bb53158a77a132905fd150e2d210d9d5b872e7596aa",
+            "lp:gram.juju.te-morau-itadaku" => "fd1de6ebf9a9db7b827d7a2f38734c74a9e79d88a34ba8403b58e52713d6362d",
+            "lp:gram.muki.suited-to" => "041829aa3dabcd0ae0b4a9f6e43685ca514c4a45fc99bff1aba8cb3802caf8cd",
+            "lp:gram.ni-atte.under-circumstances" => "70c02d6a594e213daeb1f4fb48508af18f9ab88c5901d2ac4cfd463715ae4512",
+            "lp:gram.ni-kakete-wa.when-it-comes-to-skill" => "f842b5da75f0297f285dfb79a6062059e40e86e6454d81f8c1ada306422d09d2",
+            "lp:gram.o-suru.humble" => "26b97fd19352335cf71667504dc2fa4ad8738a038cbc11c87d5498a08a654ab0",
+            "lp:gram.soretomo.or-question" => "14b6372384e7e14d8e3fde2510d2a75220ed80970ae3906a03d4a20a20a491f5",
+            "lp:gram.sura.even" => "90f727d148b60c989e0b1c072a63acdc28de070924cbf1a891c2baf46e169b5f",
+            "lp:gram.tamae.superior-command" => "e74ce5dc259aab02190f82e9ad1ef9ab48418ddcd2399d2f58e0bb7f2ab1cb87",
+            "lp:gram.te-aru.intentional-result" => "fe069043e1990c4516bfb9aa98b20e6ea76178dfa3b52f5a7fc4e10d7205f9c3",
+            "lp:gram.te-miru.attempt" => "9de80527c797471d2bba44b8b9caed55954c9f9f7fdca69660013569bb6cf5e3",
+            "lp:gram.te-oku.preparatory" => "fc2975d376ff460e4f0a4ca445e41509d693b2bf48d48c5d9f82525ed9fce75e",
+            "lp:gram.to-iou-ka.how-to-put-it" => "fc61113de55cbbf39a6cc3104e9062b561a410749a67339c3be67e7f542f0a59",
+            "lp:gram.to-iu-mono-da.thats-what-it-is" => "68cc7b3133098d31ecbb0b7cb32bd8dffbf9041ee685c859861b2bb39b408648",
+            "lp:gram.to-shite-mo.even-supposing" => "8579a3146ce8b32f8b99bbc54cd31dcb33a37335f0d822fbf3b299e5cb959c0b",
+            "lp:gram.wa.contrastive" => "43f83ef66fd4f492096bf654b0aeede37d43f0e83c0598207f45a409fed2da28",
+            "lp:gram.yori.more-degree" => "5e3a913c280c369d1f1d63ae9399c628bd63ca4404e1ccfda3acf30625b2e25d",
+            "lp:lex.itasu.do-humble" => "8fe8218f972ad97f5462bfc1ed2de00127b4142ae8fe59cd7740c2ab1e548078",
+            "lp:lex.muki.facing-way" => "0d992cfd44139697494697bbbb6586de060fbe384639d1c25448a417fa1769c9",
+            "lp:morph.na-adj.attributive" => "35c787eca3c374ab4cce619c6d4379415069022d3adb01f83827f1519863f7e7",
+            "lp:morph.na-adj.predicative" => "9d34a2e56f366b2324328afa1d5b7c01c608bbc988870354a07d5ec1098117e2",
+            _ => panic!("missing historical provenance sha for {lid}"),
         };
         assert_eq!(
             prov["per_lp_canonical_sha256"][lid], expected_prov_sha,

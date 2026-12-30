@@ -29,9 +29,9 @@ const B16_REVIEW_VERDICTS_SHA256: &str =
     "60e7e738d8aaedfb02c2188286bbcaf5afc85829a97cb66bf4e45aabf69ac829";
 const B16_REVIEW_REPORT_SHA256: &str =
     "57bf226374a49b69163d0f13a62ecdfc0b96b3d4febacfa868338fe018873023";
-const B16_CONTENT_SHA256: &str = "3509a605ff8d82ca6fe4a8e139fa620ea5f7bcd8a2d88eed057c37d13d359db0";
-const B16_GRAPH_SHA256: &str = "4cf2c7f2aa385cb1f6daae441d2f37322287a41c6c82e6837ee4183eb21a9581";
-const B16_LPS_SHA256: &str = "6b80d48d199391ec4627300aeaee8d1658f8d2e35596bf18975f007ba3ed6169";
+const B16_CONTENT_SHA256: &str = "939fee8ef87478d58649f90a32c704c78853e4227307c5464c9119c7e7a17d9c";
+const B16_GRAPH_SHA256: &str = "93b7f9a892748bb611813a865cb890d248f6a2a68a16ce0ddafb3bc590c09282";
+const B16_LPS_SHA256: &str = "36caf1d0a4a50acfb83ef51a182620c5c09d072304312c9bad0cc2df2d1159e2";
 const B16_RULES_SHA256: &str = "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const B16_CROSSWALK_SHA256: &str =
     "0b2062ce79faba886cd208dafa930cd7557141f9d0456919c9e0cf5c401728ab";
@@ -101,10 +101,16 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
+    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
+    let expected_digest = if is_bridge_b {
+        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
+    } else {
+        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
+    };
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"),
-        "{}: edition_digest must match v1.0.0",
+        Some(expected_digest),
+        "{}: edition_digest must match expected edition",
         path.display()
     );
     let roundtrip_val = serde_json::to_value(&graph).expect("serialize LpGraph");
@@ -145,7 +151,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 58);
+    assert_eq!(graph_cache.len(), 59);
 
     let b = "batch16";
     let g_path = root.join("data/staged/batch16/lp-graph.json");
@@ -160,15 +166,15 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     let graph = &graph_cache[b].1;
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(graph.edition_id.as_str(), "v1.1.0");
     assert_eq!(
         graph.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
-    assert_eq!(graph.nodes.len(), 40);
-    assert_eq!(graph.prompts.len(), 160);
-    assert_eq!(graph.external_scaffolds.len(), 508);
+    assert_eq!(graph.nodes.len(), 38);
+    assert_eq!(graph.prompts.len(), 152);
+    assert_eq!(graph.external_scaffolds.len(), 501);
     assert!(detect_draft_cycles(graph).is_empty());
 
     let report = audit_graph_file(&g_path, &strict_cfg).expect("audit_graph_file");
@@ -180,7 +186,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     let mut band_counts: BTreeMap<Band, usize> = BTreeMap::new();
     for (lid, node) in &graph.nodes {
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "v1.0.0", "{lid}");
+        assert_eq!(node.edition.as_str(), "v1.1.0", "{lid}");
         assert!(node.root.is_none(), "{lid}");
         assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
         assert_eq!(
@@ -231,7 +237,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
         band_counts,
         BTreeMap::from([
             (Band::N5, 7),
-            (Band::N4, 15),
+            (Band::N4, 13),
             (Band::N3, 5),
             (Band::N2, 6),
             (Band::N1, 7),
@@ -249,7 +255,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     assert_no_local_paths(&c_raw, "batch16/content.json");
     let c_doc: Value = serde_json::from_str(&c_raw).expect("parse content");
     assert_eq!(c_doc["schema"], "kotogram-staged-content/v1");
-    assert_eq!(c_doc["edition"], "v1.0.0");
+    assert_eq!(c_doc["edition"], "v1.1.0");
     assert_eq!(c_doc["rubric_eligible"], true);
     assert_eq!(c_doc["excluded_held_lp_ids"], json!([]));
     assert_eq!(c_doc["excluded_defect_lp_ids"], json!([]));
@@ -306,7 +312,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     let d_doc: Value = serde_json::from_str(&d_raw).expect("parse dispositions");
     assert_eq!(d_doc["schema"], "kotogram-legacy-dispositions/v1");
     assert_eq!(d_doc["batch"], b);
-    assert_eq!(d_doc["edition"], "v1.0.0");
+    assert_eq!(d_doc["edition"], "v1.1.0");
     assert_eq!(d_doc["staged_content_rubric_eligible"], true);
     let sum = &d_doc["summary"];
     assert_eq!(sum["denominator"], LEGACY_YAML_DENOMINATOR);
@@ -405,9 +411,9 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
     );
 
     // Verify zero LP/prompt collisions from batch16 across all 29 staged packs and 0 draft cycles.
-    let mut merged = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest =
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned());
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned());
     let mut raw_lps = 0_usize;
     let mut unique_lps: BTreeSet<String> = BTreeSet::new();
     let mut prompt_owners: BTreeMap<String, String> = BTreeMap::new();
@@ -429,10 +435,13 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
                 );
             }
             unique_lps.insert(lid.as_str().to_owned());
-            merged
-                .nodes
-                .entry(lid.clone())
-                .or_insert_with(|| node.clone());
+            merged.nodes.entry(lid.clone()).or_insert_with(|| {
+                let mut cloned = node.clone();
+                if pack == "bridge-b" {
+                    cloned.edition = merged.edition_id.clone();
+                }
+                cloned
+            });
         }
         for (pid, prompt) in &g.prompts {
             let prev = prompt_owners.insert(pid.as_str().to_owned(), pack.clone());
@@ -440,9 +449,9 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1650);
-    assert_eq!(unique_lps.len(), 1632);
-    assert_eq!(prompt_owners.len(), 6_560);
+    assert_eq!(raw_lps, 1674);
+    assert_eq!(unique_lps.len(), 1656);
+    assert_eq!(prompt_owners.len(), 6_654);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

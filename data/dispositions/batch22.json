@@ -1,7 +1,7 @@
 {
   "schema": "kotogram-legacy-dispositions/v1",
   "batch": "batch22",
-  "edition": "v1.0.0",
+  "edition": "v1.1.0",
   "staged_content_rubric_eligible": true,
   "provenance": {
     "author_ids": [
@@ -157,7 +157,7 @@
       "merged_into": 0,
       "split_imported": 0
     },
-    "strict_import_note": "batch22 LPs ratified at edition_id=v1.0.0 (strict_imported_complete=25, split_sources_complete=3/3)."
+    "strict_import_note": "batch22 LPs ratified at edition_id=v1.1.0 (strict_imported_complete=25, split_sources_complete=3/3)."
   },
   "exclusions": [],
   "files": [
@@ -190,7 +190,7 @@
         }
       ],
       "other_lps_covering_part_graph_refs": {
-        "lp:morph.irreg-kuru.core": "data/staged/morph-bridge/lp-graph.json"
+        "lp:morph.irreg-kuru.core": "data/staged/d31-morph-split/lp-graph.json"
       },
       "status": "accepted",
       "disposition_verdict": "accept",
@@ -203,11 +203,11 @@
       "staged_target_refs": [
         {
           "lp_id": "lp:morph.irreg-kuru.core",
-          "pack": "morph-bridge",
-          "graph_ref": "data/staged/morph-bridge/lp-graph.json",
-          "graph_sha256": "ab3d4dd04a442f6fed95dbe767b350bd1758d8a5e131fe693f0c10710b3a59f0",
-          "content_ref": "data/staged/morph-bridge/content.json",
-          "content_sha256": "dce1438c181dd738527a8d50fc14c7646faaacaefeedb0d9a6bc6194c8e76629",
+          "pack": "d31-morph-split",
+          "graph_ref": "data/staged/d31-morph-split/lp-graph.json",
+          "graph_sha256": "0aca0de9613f3360ab28bbc99016cf7dcb28988bbccb16a44dc09fc74bcdfabd",
+          "content_ref": "data/staged/d31-morph-split/content.json",
+          "content_sha256": "6f7f310410159eef00c773e5f709151eaf3e7854d4972f6f24db81f0d1efb9a2",
           "lp_canonical_sha256": "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
           "source_content_sha256": "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19",
           "author_ids": [

@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "a76f3433324fa292661672b164620290cbfb51c1a8d04998b9ccd10c4ac86c39";
+    "b2a7c5028455d1342888b8cc2db9f826c58ec1a9a68d2c027cd1930fa0bc1056";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -78,7 +78,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni.passive-agent",
-        "60e615e933f8bc76c5992084c830eb564f6aaefe6b3b58aef4c083f0fbb60424",
+        "98d01da8f3e93e8debd350368b89da4f74cd7b40a419b3d891ea0d633923f948",
     ),
     (
         "lp:gram.ni.source-giver",
@@ -86,11 +86,11 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te.casual-request",
-        "141fb7a727661d2127a28755292bd32175e18b100a87a349b2a3e274c32e57af",
+        "9436dd284c65028bd082d42292d955e6cae7d5fa2b6f5a56b6f67b6bd875b640",
     ),
     (
         "lp:gram.te-kure.blunt-request",
-        "486abf2d0e2ba4e132fd650d5ad899dfb86eac9dc97cbb560e4d0dfd023db4dc",
+        "30c7f6427467cacfeab3e5ef97678eefca3a4a2ab5edc800b617d2b95551b8bd",
     ),
     (
         "lp:gram.te-yo.pressing-request",
@@ -142,7 +142,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.tokoro-wo.caught-mid-scene",
-        "d9cd12c5ec34c387c026590dcf1dba26a8f68db729196ae3c9a3dd9963ca5bcd",
+        "9dc69dbc0e928c011766dc352ca59070c2707812d8e90adae02eb20624e616d9",
     ),
     (
         "lp:disc.tokoro-wo.apologetic-preface",
@@ -150,7 +150,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.tokoro-wo.contrary-to-norm",
-        "7386efa1ff9e57e627c7cf5c7fddc5436e9ecf95c4b56af993a72025c9422dff",
+        "695c8ee8f0457727049ed3a41b7e5f036df107777c083c72eb0396b037e5152a",
     ),
     (
         "lp:gram.ka-to-iu-to.not-necessarily",
@@ -158,7 +158,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:exc.na-adj-mi.felt-quality",
-        "3bebe17e170a45683e3aaebbf06e41defe69b5001cdb594d5a1c855baaddc60e",
+        "aaf4da90421c7cdf916104ee10592decda71576ca0628f18730cda6f2a1f6851",
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-match",
@@ -166,11 +166,11 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-need",
-        "6323bed5fe891774c0c93637fbbe8ac04f86b6ca3c6a14df4b5228b9e11d984f",
+        "4b4a43a4e76534a17c752ae384b68ca066914f39e93faf3ee4df5657b700f036",
     ),
     (
         "lp:gram.ni-saishite.on-occasion",
-        "04d2bd180fbe289e99e61b4ad8fcab9c1f956f7036f5298fd2832d257ba93811",
+        "70cd25ca0ae5d03e96d06d80676ccf200d0b634ff855008285288933a8d59702",
     ),
     (
         "lp:gram.to-ittemo-kagon-de-wa-nai.not-exaggeration",
@@ -299,7 +299,7 @@ fn batch0_dispositions_manifest_invariants() {
 
     assert_eq!(manifest.schema, "kotogram-legacy-dispositions/v1");
     assert_eq!(manifest.batch, "batch0");
-    assert_eq!(manifest.edition, "v1.0.0");
+    assert_eq!(manifest.edition, "v1.1.0");
     assert!(manifest.staged_content_rubric_eligible);
 
     let prov = &manifest.provenance;
@@ -570,7 +570,7 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
     assert_eq!(
         top.get("edition_digest"),
         Some(&Value::String(
-            "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf".to_owned()
+            "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334".to_owned()
         )),
         "edition_digest must be pinned on ratified v1.0.0"
     );
@@ -581,11 +581,11 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
     );
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(graph.edition_id.as_str(), "v1.1.0");
     assert!(!graph.edition_id.is_unratified());
     assert_eq!(
         graph.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 34);
@@ -597,7 +597,7 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
             .get(lid.as_str())
             .unwrap_or_else(|| panic!("unexpected node {lid}"));
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "v1.0.0");
+        assert_eq!(node.edition.as_str(), "v1.1.0");
         assert_eq!(node.fixture_origin, FixtureOrigin::EditionContent);
         assert!(node.utility.is_valid(), "invalid utility on {lid}");
         assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
@@ -652,7 +652,7 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
         }
     }
 
-    assert_eq!(graph.external_scaffolds.len(), 431);
+    assert_eq!(graph.external_scaffolds.len(), 434);
     assert!(
         graph
             .external_scaffolds
@@ -685,10 +685,10 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
     assert!(report.rubric_eligible);
     assert!(!report.passed);
     assert!(report.fires_cap_89());
-    assert_eq!(report.edition.as_str(), "v1.0.0");
+    assert_eq!(report.edition.as_str(), "v1.1.0");
     assert_eq!(
         report.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(report.report.summary.total_lps, 34);
     assert_eq!(report.report.summary.unscaffolded_lps, 0);
@@ -742,7 +742,7 @@ fn batch0_staged_content_matches_pinned_verbatim_opus_digests() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-batch0-content/v2");
     assert_eq!(doc["batch"], "batch0");
-    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["edition"], "v1.1.0");
     assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["excluded_held_lp_ids"], serde_json::json!([]));
