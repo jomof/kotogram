@@ -57,6 +57,116 @@ const CANONICAL_FOUNDATIONAL_PACKS: &[&str] = &[
     "morph-bridge",
 ];
 
+#[derive(Debug, Clone, Copy)]
+struct FrozenCompatibleBasePack {
+    pack_name: &'static str,
+    base_edition_id: &'static str,
+    #[allow(dead_code)] // Mirrored with staged.rs; lp_graph_sha256 pins the exact file bytes here.
+    base_edition_digest_hex: &'static str,
+    content_sha256: &'static str,
+    lp_graph_sha256: &'static str,
+    allowed_target_editions: &'static [&'static str],
+}
+
+/// Narrow, fail-closed compatibility allowlist permitting immutable frozen base packs
+/// to compose with explicitly allowlisted later ratified editions without altering
+/// on-disk files.
+const FROZEN_COMPATIBLE_BASE_PACKS: &[FrozenCompatibleBasePack] = &[FrozenCompatibleBasePack {
+    pack_name: "bridge-b",
+    base_edition_id: "v1.0.0",
+    base_edition_digest_hex: "b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+    content_sha256: "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b",
+    lp_graph_sha256: "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5",
+    allowed_target_editions: &["v1.1.0"],
+}];
+
+#[derive(Debug, Clone, Copy)]
+struct VerifiedFrozenBase {
+    pack_name: &'static str,
+    base_edition_id: &'static str,
+    allowed_target_editions: &'static [&'static str],
+}
+
+fn find_frozen_compatible_entry(pack_name: &str) -> Option<&'static FrozenCompatibleBasePack> {
+    FROZEN_COMPATIBLE_BASE_PACKS
+        .iter()
+        .find(|entry| entry.pack_name == pack_name)
+}
+
+fn verify_frozen_compatible_content_pack(
+    pack: &DiscoveredContentPack,
+    doc: &StagedContentFile,
+    raw_sha256: &str,
+    entry: &FrozenCompatibleBasePack,
+) -> Result<VerifiedFrozenBase> {
+    if !doc.rubric_eligible {
+        bail!(
+            "frozen-compatible base pack {:?} must have rubric_eligible: true",
+            pack.name
+        );
+    }
+    if doc.staging_status.as_deref() != Some("ratified") {
+        bail!(
+            "frozen-compatible base pack {:?} must have staging_status: \"ratified\"",
+            pack.name
+        );
+    }
+    if doc
+        .learning_points
+        .iter()
+        .any(|lp| lp.status.as_deref() != Some("approved"))
+    {
+        bail!(
+            "frozen-compatible base pack {:?} contains non-approved learning point(s)",
+            pack.name
+        );
+    }
+    if raw_sha256 != entry.content_sha256 {
+        bail!(
+            "frozen-compatible base pack {:?} content.json SHA-256 {} does not match pinned {}",
+            pack.name,
+            raw_sha256,
+            entry.content_sha256
+        );
+    }
+    if let Some(pack_dir) = pack.content_path.parent() {
+        let graph_path = pack_dir.join("lp-graph.json");
+        match fs::metadata(&graph_path) {
+            Ok(meta) => {
+                if !meta.is_file() {
+                    bail!(
+                        "frozen-compatible base pack {:?} has lp-graph.json that is not a regular file",
+                        pack.name
+                    );
+                }
+                let graph_bytes = fs::read(&graph_path).with_context(|| {
+                    format!("failed to read staged graph {}", graph_path.display())
+                })?;
+                let graph_sha256 = sha256_hex(&graph_bytes);
+                if graph_sha256 != entry.lp_graph_sha256 {
+                    bail!(
+                        "frozen-compatible base pack {:?} lp-graph.json SHA-256 {} does not match pinned {}",
+                        pack.name,
+                        graph_sha256,
+                        entry.lp_graph_sha256
+                    );
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(err).with_context(|| {
+                    format!("failed to stat staged graph file {}", graph_path.display())
+                });
+            }
+        }
+    }
+    Ok(VerifiedFrozenBase {
+        pack_name: entry.pack_name,
+        base_edition_id: entry.base_edition_id,
+        allowed_target_editions: entry.allowed_target_editions,
+    })
+}
+
 const BOUND_SUFFIX_ROLES: &[&str] = &[
     "PRED.POL",
     "PRED.PASS",
@@ -703,6 +813,9 @@ pub fn compile_staged_dir(
 
     let mut any_unratified = false;
     let mut observed_editions: BTreeSet<String> = BTreeSet::new();
+    let mut non_frozen_editions: BTreeSet<String> = BTreeSet::new();
+    let mut verified_frozen_bases: Vec<VerifiedFrozenBase> = Vec::new();
+    let mut frozen_tamper_errors: Vec<String> = Vec::new();
 
     for (b_idx, pack) in discovered.iter().enumerate() {
         let raw_bytes = fs::read(&pack.content_path).with_context(|| {
@@ -711,6 +824,7 @@ pub fn compile_staged_dir(
                 pack.content_path.display()
             )
         })?;
+        let raw_sha256 = sha256_hex(&raw_bytes);
         let raw = std::str::from_utf8(&raw_bytes).map_err(|e| {
             anyhow!(
                 "staged pack {:?} content.json is not valid UTF-8: {}",
@@ -764,6 +878,24 @@ pub fn compile_staged_dir(
                 .any(|lp| lp.status.as_deref() != Some("approved"));
         if pack_is_unratified {
             any_unratified = true;
+        }
+
+        let mut is_verified_frozen_base = false;
+        if let Some(entry) = find_frozen_compatible_entry(&pack.name) {
+            if validated_edition.as_str() == entry.base_edition_id {
+                match verify_frozen_compatible_content_pack(pack, &doc, &raw_sha256, entry) {
+                    Ok(verified) => {
+                        verified_frozen_bases.push(verified);
+                        is_verified_frozen_base = true;
+                    }
+                    Err(err) => {
+                        frozen_tamper_errors.push(sanitize_single_line(&err.to_string()));
+                    }
+                }
+            }
+        }
+        if !is_verified_frozen_base {
+            non_frozen_editions.insert(validated_edition.as_str().to_owned());
         }
 
         let mut batch_held: BTreeSet<String> = doc.excluded_held_lp_ids.iter().cloned().collect();
@@ -938,12 +1070,15 @@ pub fn compile_staged_dir(
         }
     }
 
-    let resolved_edition_id = resolve_edition_posture(
+    let resolved_edition_id = resolve_edition_posture(EditionPostureInput {
         any_unratified,
-        &observed_editions,
-        options.allow_unratified,
-        options.edition_id.as_deref(),
-    )?;
+        observed_editions: &observed_editions,
+        non_frozen_editions: &non_frozen_editions,
+        verified_frozen_bases: &verified_frozen_bases,
+        frozen_tamper_errors: &frozen_tamper_errors,
+        allow_unratified: options.allow_unratified,
+        requested_edition_id: options.edition_id.as_deref(),
+    })?;
     let compiled_is_ratified = !any_unratified
         && resolved_edition_id != EditionId::UNRATIFIED
         && !is_unratified_edition_id(&resolved_edition_id);
@@ -1236,13 +1371,18 @@ pub fn compile_staged_dir(
     })
 }
 
-fn resolve_edition_posture(
+struct EditionPostureInput<'a> {
     any_unratified: bool,
-    observed_editions: &BTreeSet<String>,
+    observed_editions: &'a BTreeSet<String>,
+    non_frozen_editions: &'a BTreeSet<String>,
+    verified_frozen_bases: &'a [VerifiedFrozenBase],
+    frozen_tamper_errors: &'a [String],
     allow_unratified: bool,
-    requested_edition_id: Option<&str>,
-) -> Result<String> {
-    if let Some(requested) = requested_edition_id {
+    requested_edition_id: Option<&'a str>,
+}
+
+fn resolve_edition_posture(input: EditionPostureInput<'_>) -> Result<String> {
+    if let Some(requested) = input.requested_edition_id {
         EditionId::new(requested).map_err(|e| {
             anyhow!(
                 "invalid --edition-id: {}",
@@ -1251,14 +1391,15 @@ fn resolve_edition_posture(
         })?;
     }
 
-    let requested_is_unratified = requested_edition_id
+    let requested_is_unratified = input
+        .requested_edition_id
         .is_some_and(|ed| ed == EditionId::UNRATIFIED || is_unratified_edition_id(ed));
 
-    if any_unratified || requested_is_unratified {
-        if !allow_unratified {
+    if input.any_unratified || requested_is_unratified {
+        if !input.allow_unratified {
             bail!("refusing to compile unratified staged drafts without --allow-unratified");
         }
-        if let Some(requested) = requested_edition_id {
+        if let Some(requested) = input.requested_edition_id {
             if requested != EditionId::UNRATIFIED {
                 bail!(
                     "unratified staged drafts must carry edition_id {:?}; refusing --edition-id {:?}",
@@ -1270,15 +1411,70 @@ fn resolve_edition_posture(
         return Ok(EditionId::UNRATIFIED.to_owned());
     }
 
-    if let Some(requested) = requested_edition_id {
-        return Ok(requested.to_owned());
+    if input.observed_editions.len() == 1 {
+        let only = input
+            .observed_editions
+            .iter()
+            .next()
+            .ok_or_else(|| anyhow!("no staged packs discovered"))?;
+        if let Some(requested) = input.requested_edition_id {
+            if requested != only {
+                bail!(
+                    "staged packs carry edition {:?}; refusing mismatched --edition-id {:?}",
+                    only,
+                    sanitize_single_line(requested)
+                );
+            }
+            return Ok(requested.to_owned());
+        }
+        return Ok(only.clone());
     }
-    if observed_editions.len() == 1 {
-        if let Some(only) = observed_editions.iter().next() {
-            return Ok(only.clone());
+
+    if !input.frozen_tamper_errors.is_empty() {
+        bail!(
+            "ratified staged packs disagree on edition identifier; {}",
+            input.frozen_tamper_errors.join("; ")
+        );
+    }
+
+    if input.non_frozen_editions.len() != 1 {
+        bail!(
+            "ratified staged packs disagree on edition identifier: non-frozen editions {:?} cannot be mixed",
+            input.non_frozen_editions
+        );
+    }
+
+    let target_edition = input
+        .non_frozen_editions
+        .iter()
+        .next()
+        .ok_or_else(|| anyhow!("no target-edition staged packs discovered"))?;
+
+    for base in input.verified_frozen_bases {
+        if !base
+            .allowed_target_editions
+            .contains(&target_edition.as_str())
+        {
+            bail!(
+                "frozen-compatible base pack {:?} ({:?}) is not allowlisted for target edition {:?}",
+                base.pack_name,
+                base.base_edition_id,
+                target_edition
+            );
         }
     }
-    bail!("ratified staged packs disagree on edition identifier; pass an explicit --edition-id");
+
+    if let Some(requested) = input.requested_edition_id {
+        if requested != target_edition {
+            bail!(
+                "ratified staged packs resolve to edition {:?}; refusing mismatched --edition-id {:?}",
+                target_edition,
+                sanitize_single_line(requested)
+            );
+        }
+    }
+
+    Ok(target_edition.clone())
 }
 
 fn verify_exclusion_integrity(
@@ -6358,6 +6554,412 @@ mod pred_boundary_tests {
         assert_eq!(
             built.verified_full_credit_alts,
             vec![("冷たいです。".to_owned(), "つめたいです。".to_owned())]
+        );
+    }
+}
+
+#[cfg(test)]
+mod frozen_compat_tests {
+    use super::*;
+
+    fn repo_root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("resolve workspace root")
+    }
+
+    fn copy_real_bridge_b(staged_dir: &Path) {
+        let src = repo_root().join("data/staged/bridge-b");
+        let dst = staged_dir.join("bridge-b");
+        fs::create_dir_all(&dst).expect("create bridge-b dir");
+        fs::copy(src.join("content.json"), dst.join("content.json"))
+            .expect("copy bridge-b content.json");
+        fs::copy(src.join("lp-graph.json"), dst.join("lp-graph.json"))
+            .expect("copy bridge-b lp-graph.json");
+    }
+
+    struct SyntheticPackSpec<'a> {
+        pack_name: &'a str,
+        edition: &'a str,
+        rubric_eligible: bool,
+        staging_status: &'a str,
+        lp_status: &'a str,
+        lp_id: &'a str,
+        sent_id: &'a str,
+    }
+
+    fn write_synthetic_pack(staged_dir: &Path, spec: SyntheticPackSpec<'_>) {
+        let dir = staged_dir.join(spec.pack_name);
+        fs::create_dir_all(&dir).expect("create synthetic pack dir");
+        let doc = serde_json::json!({
+            "schema": "kotogram-staged-content/v1",
+            "batch": spec.pack_name,
+            "edition": spec.edition,
+            "rubric_eligible": spec.rubric_eligible,
+            "staging_status": spec.staging_status,
+            "learning_points": [{
+                "id": spec.lp_id,
+                "band": "N5",
+                "root": true,
+                "status": spec.lp_status,
+                "explanation": "SYNTH_EXPLANATION",
+                "production_contrast": "SYNTH_CONTRAST",
+                "prereqs": { "any_of": [] },
+                "contrast_near_misses": [],
+                "sentences": [
+                    {
+                        "id": format!("{}/intro", spec.sent_id),
+                        "role": "intro",
+                        "japanese": "ぱぴぽ。",
+                        "reading": "ぱぴぽ。",
+                        "prompt_en": "SYNTH_PROMPT_INTRO",
+                        "idiomatic": "SYNTH_IDIOM_INTRO",
+                        "literal": "SYNTH_LIT_INTRO",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "plain",
+                            "policy": "open"
+                        },
+                        "evidence": {
+                            "optional_slots": [],
+                            "target_slots": ["SUBJ"],
+                            "host_slots": []
+                        },
+                        "slots": [
+                            {
+                                "slot": "SUBJ",
+                                "text": "ぱぴぽ",
+                                "reading": "ぱぴぽ",
+                                "span": [0, 3],
+                                "lps": [spec.lp_id],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    },
+                    {
+                        "id": format!("{}/probe", spec.sent_id),
+                        "role": "probe",
+                        "japanese": "まみむ。",
+                        "reading": "まみむ。",
+                        "prompt_en": "SYNTH_PROMPT_PROBE",
+                        "idiomatic": "SYNTH_IDIOM_PROBE",
+                        "literal": "SYNTH_LIT_PROBE",
+                        "register": {
+                            "honorific": "none",
+                            "channel": "spoken",
+                            "formality": "neutral",
+                            "politeness": "plain",
+                            "policy": "open"
+                        },
+                        "evidence": {
+                            "optional_slots": [],
+                            "target_slots": ["SUBJ"],
+                            "host_slots": []
+                        },
+                        "slots": [
+                            {
+                                "slot": "SUBJ",
+                                "text": "まみむ",
+                                "reading": "まみむ",
+                                "span": [0, 3],
+                                "lps": [spec.lp_id],
+                                "form_lps": []
+                            }
+                        ],
+                        "valid_alternatives": []
+                    }
+                ]
+            }]
+        });
+        fs::write(
+            dir.join("content.json"),
+            serde_json::to_vec_pretty(&doc).expect("serialize synthetic pack"),
+        )
+        .expect("write synthetic content.json");
+    }
+
+    #[test]
+    fn frozen_compat_compiles_pinned_bridge_b_with_ratified_v1_1_0() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v110",
+                edition: "v1.1.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v110",
+                sent_id: "st:synth.v110",
+            },
+        );
+
+        let artifact_default = compile_staged_dir(tmp.path(), &BuildPackOptions::default())
+            .expect("compile bridge-b + v1.1.0 without --edition-id");
+        assert_eq!(artifact_default.summary.edition_id, "v1.1.0");
+        assert!(artifact_default.summary.rubric_eligible);
+        assert_eq!(artifact_default.pack.edition_id, "v1.1.0");
+        assert!(artifact_default.pack.rubric_eligible);
+        assert_eq!(artifact_default.summary.pack_count, 2);
+        assert!(artifact_default
+            .pack
+            .items
+            .iter()
+            .any(|it| it.target_lp == "lp:gram.dake.only"));
+        assert!(artifact_default
+            .pack
+            .items
+            .iter()
+            .any(|it| it.target_lp == "lp:gram.synth.v110"));
+
+        let artifact_explicit = compile_staged_dir(
+            tmp.path(),
+            &BuildPackOptions {
+                allow_unratified: false,
+                edition_id: Some("v1.1.0".to_owned()),
+                prose_ruby_path: None,
+            },
+        )
+        .expect("compile bridge-b + v1.1.0 with --edition-id v1.1.0");
+        assert_eq!(
+            artifact_explicit.summary.pack_sha256,
+            artifact_default.summary.pack_sha256
+        );
+
+        let err_downgrade = compile_staged_dir(
+            tmp.path(),
+            &BuildPackOptions {
+                allow_unratified: false,
+                edition_id: Some("v1.0.0".to_owned()),
+                prose_ruby_path: None,
+            },
+        )
+        .expect_err("must refuse downgrading v1.1.0 packs to v1.0.0");
+        assert!(err_downgrade.to_string().contains("v1.1.0"), "{err_downgrade:#}");
+    }
+
+    #[test]
+    fn frozen_compat_rejects_tampered_bridge_b_content_and_lp_graph() {
+        // 1. 1-byte tamper on bridge-b/content.json
+        let tmp_content = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp_content.path());
+        write_synthetic_pack(
+            tmp_content.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v110",
+                edition: "v1.1.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v110",
+                sent_id: "st:synth.v110",
+            },
+        );
+        let mut content_bytes = fs::read(tmp_content.path().join("bridge-b/content.json")).unwrap();
+        content_bytes.push(b' ');
+        fs::write(tmp_content.path().join("bridge-b/content.json"), content_bytes).unwrap();
+
+        for edition_opt in [None, Some("v1.1.0".to_owned())] {
+            let err = compile_staged_dir(
+                tmp_content.path(),
+                &BuildPackOptions {
+                    allow_unratified: false,
+                    edition_id: edition_opt,
+                    prose_ruby_path: None,
+                },
+            )
+            .expect_err("tampered bridge-b/content.json must fail closed");
+            assert!(err.to_string().contains("content.json SHA-256"), "{err:#}");
+        }
+
+        // 2. 1-byte tamper on co-located bridge-b/lp-graph.json
+        let tmp_graph = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp_graph.path());
+        write_synthetic_pack(
+            tmp_graph.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v110",
+                edition: "v1.1.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v110",
+                sent_id: "st:synth.v110",
+            },
+        );
+        let mut graph_bytes = fs::read(tmp_graph.path().join("bridge-b/lp-graph.json")).unwrap();
+        graph_bytes.push(b' ');
+        fs::write(tmp_graph.path().join("bridge-b/lp-graph.json"), graph_bytes).unwrap();
+
+        for edition_opt in [None, Some("v1.1.0".to_owned())] {
+            let err = compile_staged_dir(
+                tmp_graph.path(),
+                &BuildPackOptions {
+                    allow_unratified: false,
+                    edition_id: edition_opt,
+                    prose_ruby_path: None,
+                },
+            )
+            .expect_err("tampered bridge-b/lp-graph.json must fail closed");
+            assert!(err.to_string().contains("lp-graph.json SHA-256"), "{err:#}");
+        }
+    }
+
+    #[test]
+    fn frozen_compat_rejects_other_v1_0_0_pack_mixing_with_v1_1_0() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "starter",
+                edition: "v1.0.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v100_other",
+                sent_id: "st:synth.v100_other",
+            },
+        );
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v110",
+                edition: "v1.1.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v110",
+                sent_id: "st:synth.v110",
+            },
+        );
+
+        for edition_opt in [None, Some("v1.1.0".to_owned())] {
+            let err = compile_staged_dir(
+                tmp.path(),
+                &BuildPackOptions {
+                    allow_unratified: false,
+                    edition_id: edition_opt,
+                    prose_ruby_path: None,
+                },
+            )
+            .expect_err("non-allowlisted v1.0.0 pack mixing with v1.1.0 must fail closed");
+            assert!(
+                err.to_string().contains("disagree on edition identifier"),
+                "{err:#}"
+            );
+        }
+    }
+
+    #[test]
+    fn frozen_compat_rejects_unratified_mixing_with_bridge_b_and_v1_1_0() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v110",
+                edition: "v1.1.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v110",
+                sent_id: "st:synth.v110",
+            },
+        );
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "draft-pack",
+                edition: "unratified",
+                rubric_eligible: false,
+                staging_status: "draft",
+                lp_status: "draft",
+                lp_id: "lp:gram.synth.draft",
+                sent_id: "st:synth.draft",
+            },
+        );
+
+        let err = compile_staged_dir(tmp.path(), &BuildPackOptions::default())
+            .expect_err("unratified mixing without --allow-unratified must fail closed");
+        assert!(err.to_string().contains("--allow-unratified"), "{err:#}");
+
+        let unrat = compile_staged_dir(
+            tmp.path(),
+            &BuildPackOptions {
+                allow_unratified: true,
+                edition_id: None,
+                prose_ruby_path: None,
+            },
+        )
+        .expect("--allow-unratified emits unratified pack");
+        assert_eq!(unrat.summary.edition_id, "unratified");
+        assert!(!unrat.summary.rubric_eligible);
+
+        compile_staged_dir(
+            tmp.path(),
+            &BuildPackOptions {
+                allow_unratified: true,
+                edition_id: Some("v1.1.0".to_owned()),
+                prose_ruby_path: None,
+            },
+        )
+        .expect_err("cannot ratify unratified mix even with --allow-unratified");
+    }
+
+    #[test]
+    fn frozen_compat_rejects_unapproved_target_edition_v2_0_0() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        copy_real_bridge_b(tmp.path());
+        write_synthetic_pack(
+            tmp.path(),
+            SyntheticPackSpec {
+                pack_name: "batch-v200",
+                edition: "v2.0.0",
+                rubric_eligible: true,
+                staging_status: "ratified",
+                lp_status: "approved",
+                lp_id: "lp:gram.synth.v200",
+                sent_id: "st:synth.v200",
+            },
+        );
+
+        for edition_opt in [None, Some("v2.0.0".to_owned())] {
+            let err = compile_staged_dir(
+                tmp.path(),
+                &BuildPackOptions {
+                    allow_unratified: false,
+                    edition_id: edition_opt,
+                    prose_ruby_path: None,
+                },
+            )
+            .expect_err("bridge-b mixing with v2.0.0 must fail closed");
+            assert!(err.to_string().contains("not allowlisted"), "{err:#}");
+        }
+    }
+
+    #[test]
+    fn frozen_compat_preserves_pure_v1_0_0_data_staged() {
+        let artifact = compile_staged_dir(
+            &repo_root().join("data/staged"),
+            &BuildPackOptions {
+                allow_unratified: false,
+                edition_id: Some("v1.0.0".to_owned()),
+                prose_ruby_path: None,
+            },
+        )
+        .expect("compile pure v1.0.0 data/staged");
+        assert_eq!(artifact.summary.edition_id, "v1.0.0");
+        assert!(artifact.summary.rubric_eligible);
+        assert_eq!(artifact.summary.pack_count, 58);
+        assert_eq!(
+            artifact.summary.pack_sha256,
+            "50fd8f94930ba6f50ed2af507069a99343e935f714e41d23bc18d3a07e7d9be8"
         );
     }
 }
