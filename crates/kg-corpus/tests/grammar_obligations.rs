@@ -234,7 +234,7 @@ fn committed_grammar_v1_manifest_is_valid_canonical_and_honest() {
     );
     assert_eq!(manifest.legacy_crosswalk.total_legacy_yaml_files, 1374);
     assert_eq!(manifest.legacy_crosswalk.dispositioned_files_quarantined, 0);
-    assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 1099);
+    assert_eq!(manifest.legacy_crosswalk.strict_imported_complete, 1149);
     assert_eq!(manifest.source_data_cards.len(), 2);
     for cid in ["ninjal-unidic", "worksapp-sudachidict"] {
         let card = manifest
@@ -290,7 +290,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         })
         .collect();
     staged_packs.sort();
-    assert_eq!(staged_packs.len(), 62);
+    assert_eq!(staged_packs.len(), 66);
     let snap_pack_ids: Vec<&str> = snap.packs.iter().map(|p| p.pack_id.as_str()).collect();
     assert_eq!(
         snap_pack_ids,
@@ -446,7 +446,7 @@ fn committed_grammar_v1_snapshot_matches_live_staged_graphs_and_vocab_boundary()
         snap.staged_unique_legacy_sha256s,
         unique_legacy_shas.len() as u64
     );
-    assert_eq!(snap.id_reconciliation_pending_count, 0);
+    assert_eq!(snap.id_reconciliation_pending_count, 1);
     assert_eq!(snap.id_reconciliation_pending_count, pending_reconciliation);
 
     // Live check of `legacy_crosswalk` against all committed `data/dispositions/*.json` manifests.

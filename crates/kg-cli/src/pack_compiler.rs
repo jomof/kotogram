@@ -6996,10 +6996,10 @@ mod frozen_compat_tests {
         .expect("compile live v1.1.0 data/staged with untouched bridge-b");
         assert_eq!(artifact.summary.edition_id, "v1.1.0");
         assert!(artifact.summary.rubric_eligible);
-        assert_eq!(artifact.summary.pack_count, 62);
+        assert_eq!(artifact.summary.pack_count, 66);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "f49b2354b05b97052033e2f5bf0e9f31b901e13f5b289fe2195811a0d695be42"
+            "44e3641393a4171cbf4642f46e49ce24b8a9de5bdc8c9f325197bc8bf48ec7d7"
         );
     }
 }
