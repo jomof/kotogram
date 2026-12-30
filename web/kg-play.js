@@ -2442,7 +2442,7 @@ export class KgPlay extends HTMLElement {
     n.under = el('div', { className: 'under' }, n.typed, n.credit);
     // Stays rendered when empty: it is a live region.
     n.creditSr = el('span', { className: 'sr credit-sr', 'aria-live': 'polite' });
-    n.echoNote = el('p', { className: 'fb', role: 'status', 'aria-live': 'polite', hidden: true });
+    n.echoNote = el('p', { className: 'fb', 'aria-live': 'polite', hidden: true });
     n.label = el('label', { htmlFor: 'in', textContent: ANSWER_LABEL });
     n.entry = el(
       'div',

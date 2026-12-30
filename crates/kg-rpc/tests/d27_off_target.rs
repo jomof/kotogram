@@ -1295,11 +1295,7 @@ fn move_on_two_in_a_row_triggers_lesson_and_two_question_wait_holds_in_prefetch(
     // Play the first 2 cards via `flush_batch` (or answer them) so `lp:gram.ni.time` becomes eligible on card 2+
     let mut actions = Vec::new();
     for card in cards.iter().take(2) {
-        let input = if card["activity_channel"] == "vocab_standalone" {
-            card["accepted_answer"].as_str().unwrap().to_owned()
-        } else {
-            card["accepted_answer"].as_str().unwrap().to_owned()
-        };
+        let input = card["accepted_answer"].as_str().unwrap().to_owned();
         actions.push(json!({
             "action_request_id": Uuid::new_v4(),
             "batch_id": batch["batch_id"],
