@@ -63,18 +63,41 @@ impl EvidenceIngestor {
         scheduler: &S,
         event: &EvidenceEvent,
     ) -> Result<IngestionOutcome, ScheduleError> {
+        self.ingest_with_policy(scheduler, event, None, false)
+    }
+
+    /// Ingest one evidence event against `scheduler` with explicit D35 policy controls.
+    ///
+    /// - `rating_override`: when `Some(rating)` and `event.kind.to_rating().is_some()`,
+    ///   steps `scheduler` using `rating` (e.g. `Rating::Hard` on post-struggle `UnaidedCorrect`).
+    /// - `allow_assisted_to_error`: when `true`, an existing `AssistedOrHint` entry for
+    ///   `(opportunity_id, lp_id)` may be upgraded to `UnaidedError` (since `AssistedOrHint`
+    ///   never touched `records`), while `UnaidedCorrect` and `UnaidedError` remain immutable.
+    pub fn ingest_with_policy<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        event: &EvidenceEvent,
+        rating_override: Option<Rating>,
+        allow_assisted_to_error: bool,
+    ) -> Result<IngestionOutcome, ScheduleError> {
         let key = (event.opportunity_id.clone(), event.lp_id.clone());
         if let Some(&first_kind) = self.seen.get(&key) {
-            return Ok(IngestionOutcome::Duplicate {
-                first_kind,
-                ignored_kind: event.kind,
-            });
+            let allow_upgrade = allow_assisted_to_error
+                && first_kind == EvidenceKind::AssistedOrHint
+                && event.kind == EvidenceKind::UnaidedError;
+            if !allow_upgrade {
+                return Ok(IngestionOutcome::Duplicate {
+                    first_kind,
+                    ignored_kind: event.kind,
+                });
+            }
         }
 
-        let Some(rating) = event.kind.to_rating() else {
+        let Some(base_rating) = event.kind.to_rating() else {
             self.seen.insert(key, event.kind);
             return Ok(IngestionOutcome::IgnoredNonEvidence { kind: event.kind });
         };
+        let rating = rating_override.unwrap_or(base_rating);
 
         let (previous_state, elapsed_days) = match self.records.get(&event.lp_id) {
             Some(record) => (
@@ -86,18 +109,16 @@ impl EvidenceIngestor {
 
         let outcome = scheduler.schedule(previous_state, rating, elapsed_days, event.tick)?;
 
+        let is_pass = rating != Rating::Again;
+        let is_error = rating == Rating::Again;
         let (review_count, unaided_correct_count, unaided_error_count) =
             match self.records.get(&event.lp_id) {
                 Some(prev) => (
                     prev.review_count + 1,
-                    prev.unaided_correct_count + u64::from(rating == Rating::Good),
-                    prev.unaided_error_count + u64::from(rating == Rating::Again),
+                    prev.unaided_correct_count + u64::from(is_pass),
+                    prev.unaided_error_count + u64::from(is_error),
                 ),
-                None => (
-                    1,
-                    u64::from(rating == Rating::Good),
-                    u64::from(rating == Rating::Again),
-                ),
+                None => (1, u64::from(is_pass), u64::from(is_error)),
             };
 
         self.seen.insert(key, event.kind);

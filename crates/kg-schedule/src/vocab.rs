@@ -143,7 +143,23 @@ impl DualTrackIngestor {
         scheduler: &S,
         event: &EvidenceEvent,
     ) -> Result<IngestionOutcome, ScheduleError> {
-        let outcome = self.production.ingest(scheduler, event)?;
+        self.ingest_production_with_policy(scheduler, event, None, false)
+    }
+
+    /// Ingest a contextual sentence-production observation into Track P only with D35 policy controls.
+    pub fn ingest_production_with_policy<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        event: &EvidenceEvent,
+        rating_override: Option<Rating>,
+        allow_assisted_to_error: bool,
+    ) -> Result<IngestionOutcome, ScheduleError> {
+        let outcome = self.production.ingest_with_policy(
+            scheduler,
+            event,
+            rating_override,
+            allow_assisted_to_error,
+        )?;
         if matches!(outcome, IngestionOutcome::Updated { .. })
             && event.kind == EvidenceKind::UnaidedCorrect
         {

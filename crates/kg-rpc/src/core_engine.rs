@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
@@ -25,14 +26,14 @@ use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
     ConfusableStatus, ConsolidationReason, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
     DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
-    DebtBudget, DualTrackIngestor, EvidenceEvent, EvidenceIngestor,
+    DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent, EvidenceIngestor,
     EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, InterleaveConfig,
     InterleaveVocabInput, LevelBreakdown, LevelLpInput, LevelProgress, LpMacroKind, MasteryConfig,
     MasteryObservation, MasteryState, NeighborRecheckCandidate,
     PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind, Rating, ScheduledAction,
     Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor, VocabCadenceMeta,
     VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record, compute_level_breakdown,
-    is_blocked_by_confusable_spacing, select_action,
+    is_blocked_by_confusable_spacing, project_7d_debt_minutes_iter, select_action,
     select_interleaved_vocab_action_with_tail_cursor, select_neighbor_rechecks,
     select_vocab_action_with_tail_cursor,
 };
@@ -99,6 +100,10 @@ const DEFAULT_LAPSE_COST_MULTIPLIER: f64 = 1.0;
 const DEFAULT_EXPECTED_ACTIVE_SECS: f64 = DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS;
 const LAPSE_PRIOR_RATE: f64 = 0.10;
 const LAPSE_PRIOR_PSEUDOCOUNT: f64 = 10.0;
+const LAPSE_EWMA_ALPHA: f64 = 0.08;
+const PRODUCTION_COLD_START_DESIRED_RETENTION: f32 = 0.92;
+const COLD_START_INTERDAY_PROBE_THRESHOLD: u64 = 64;
+const STRUGGLE_VISIBILITY_WINDOW_SECS: i64 = 86_400;
 const MS_PER_DAY: i64 = 86_400_000;
 
 /// Privacy-safe selection request passed from [`CoreSessionEngine`] into an opt-in
@@ -442,8 +447,10 @@ struct ActivePedagogyTurn {
     target_lp: String,
     origin_mode: DealMode,
     in_teach_card: bool,
+    reteach: bool,
     srs_update_eligible: bool,
     moved_on: bool,
+    abstained: bool,
     error_lps: BTreeSet<String>,
     unaided_correct_lps: BTreeSet<String>,
 }
@@ -680,13 +687,35 @@ impl ReplayedSession {
 /// Reconstructs per-attempt grading state and FSRS-7 scheduling state purely from the
 /// append-only `kg-store` event log so crash/restart replay is deterministic with zero
 /// client trust and zero pre-close answer-structure leaks.
-#[derive(Default, Clone)]
+#[derive(Clone)]
 struct ReplayedDualState {
     dual: DualTrackIngestor,
     prod_first_seen_ms: BTreeMap<String, i64>,
     vocab_first_seen_ms: BTreeMap<String, i64>,
     delayed_recalls_by_lp: BTreeMap<String, u32>,
     last_prod_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+    last_non_teach_struggle_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+    last_unaided_correct_tick_by_lp: BTreeMap<String, ScheduleClockTick>,
+    prod_interday_probe_count: u64,
+    prod_review_count: u64,
+    prod_lapse_ewma: f64,
+}
+
+impl Default for ReplayedDualState {
+    fn default() -> Self {
+        Self {
+            dual: DualTrackIngestor::default(),
+            prod_first_seen_ms: BTreeMap::new(),
+            vocab_first_seen_ms: BTreeMap::new(),
+            delayed_recalls_by_lp: BTreeMap::new(),
+            last_prod_tick_by_lp: BTreeMap::new(),
+            last_non_teach_struggle_tick_by_lp: BTreeMap::new(),
+            last_unaided_correct_tick_by_lp: BTreeMap::new(),
+            prod_interday_probe_count: 0,
+            prod_review_count: 0,
+            prod_lapse_ewma: LAPSE_PRIOR_RATE,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -1175,6 +1204,7 @@ pub struct CoreSessionEngine {
     edition: EditionRef,
     seed: Seed,
     scheduler: Fsrs7,
+    prod_cold_start_scheduler: Fsrs7,
     selector_config: SelectorConfig,
     interleave_config: InterleaveConfig,
     lattices: BTreeMap<String, (RealizationLattice, Vec<SlotId>)>,
@@ -1245,6 +1275,12 @@ impl CoreSessionEngine {
         let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION).map_err(|_| {
             EngineError::InvalidInput("failed to initialize FSRS-7 scheduler".to_owned())
         })?;
+        let prod_cold_start_scheduler = Fsrs7::new(PRODUCTION_COLD_START_DESIRED_RETENTION)
+            .map_err(|_| {
+                EngineError::InvalidInput(
+                    "failed to initialize cold-start FSRS-7 scheduler".to_owned(),
+                )
+            })?;
         let indices = build_catalog_indices(&catalog, seed);
         let vocab_catalog = VocabCatalog::empty();
         let edition_lp_ids = build_edition_lp_ids(&catalog, &vocab_catalog);
@@ -1264,6 +1300,7 @@ impl CoreSessionEngine {
             edition,
             seed,
             scheduler,
+            prod_cold_start_scheduler,
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
@@ -1445,6 +1482,8 @@ impl CoreSessionEngine {
             .map_err(|_| PackLoadError::InvalidLattice)?;
         let scheduler = Fsrs7::new(DEFAULT_DESIRED_RETENTION)
             .map_err(|_| PackLoadError::SchedulerInitFailed)?;
+        let prod_cold_start_scheduler = Fsrs7::new(PRODUCTION_COLD_START_DESIRED_RETENTION)
+            .map_err(|_| PackLoadError::SchedulerInitFailed)?;
 
         Ok(Self {
             core,
@@ -1452,6 +1491,7 @@ impl CoreSessionEngine {
             edition,
             seed: seed_val,
             scheduler,
+            prod_cold_start_scheduler,
             selector_config: SelectorConfig::default(),
             interleave_config: InterleaveConfig::default(),
             lattices,
@@ -1615,6 +1655,50 @@ impl CoreSessionEngine {
 
     pub fn catalog(&self) -> &PromptCatalog {
         self.core.catalog()
+    }
+
+    fn production_scheduler(&self, interday_probe_count: u64) -> &Fsrs7 {
+        if interday_probe_count < COLD_START_INTERDAY_PROBE_THRESHOLD {
+            &self.prod_cold_start_scheduler
+        } else {
+            &self.scheduler
+        }
+    }
+
+    fn project_pack_give_up_evidence<'a>(
+        &self,
+        prompt_id: &str,
+        turn: Option<&ActivePedagogyTurn>,
+        evidence: &'a [LpEvidenceRecord],
+    ) -> (Cow<'a, [LpEvidenceRecord]>, bool) {
+        if !self.pack_meta.contains_key(prompt_id) {
+            return (Cow::Borrowed(evidence), false);
+        }
+        let Some(turn) = turn else {
+            return (Cow::Borrowed(evidence), false);
+        };
+        let eligible = is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
+            && !turn.moved_on
+            && !turn.abstained
+            && turn.srs_update_eligible
+            && !turn.unaided_correct_lps.contains(&turn.target_lp)
+            && !turn.error_lps.contains(&turn.target_lp);
+        if !eligible {
+            return (Cow::Borrowed(evidence), false);
+        }
+        if evidence
+            .iter()
+            .any(|r| r.lp_id == turn.target_lp && r.kind == StoreEvidenceKind::UnaidedError)
+        {
+            return (Cow::Borrowed(evidence), true);
+        }
+        let mut projected = evidence.to_vec();
+        upsert_lp_evidence(
+            &mut projected,
+            &turn.target_lp,
+            StoreEvidenceKind::UnaidedError,
+        );
+        (Cow::Owned(projected), true)
     }
 
     fn is_all_symbolic(&self) -> bool {
@@ -1966,8 +2050,10 @@ impl CoreSessionEngine {
                                 target_lp: meta.target_lp.clone(),
                                 origin_mode: DealMode::Practice,
                                 in_teach_card: false,
+                                reteach: false,
                                 srs_update_eligible: true,
                                 moved_on: false,
+                                abstained: false,
                                 error_lps: BTreeSet::new(),
                                 unaided_correct_lps: BTreeSet::new(),
                             },
@@ -2058,6 +2144,7 @@ impl CoreSessionEngine {
                                 meta.stop_cue || meta.reason == SelectionReason::EarlyConsolidation;
                             if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                                 turn.srs_update_eligible = meta.srs_update_eligible;
+                                turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
                             }
                             if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
                                 turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
@@ -2450,6 +2537,22 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
+                    let decoded = CoreJournalEntry::decode(display_mask);
+                    if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid)
+                        && matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::Input { .. } | CoreJournalEntry::OffTarget { .. }
+                            )
+                        )
+                    {
+                        turn.in_teach_card = false;
+                    }
+                    let non_teach_target_lp = self.pack_meta.get(prompt_id).and_then(|meta| {
+                        let turn = snap.pedagogy_active_by_session.get(sid)?;
+                        is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
+                            .then_some(meta.target_lp.as_str())
+                    });
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2457,8 +2560,9 @@ impl CoreSessionEngine {
                         evidence,
                         tick,
                         srs_eligible,
+                        false,
+                        non_teach_target_lp,
                     );
-                    let decoded = CoreJournalEntry::decode(display_mask);
                     if !*accepted
                         && !matches!(
                             decoded,
@@ -2471,14 +2575,6 @@ impl CoreSessionEngine {
                         snap.placement.prs_streak = 0;
                     }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
-                        if matches!(
-                            decoded,
-                            Some(
-                                CoreJournalEntry::Input { .. } | CoreJournalEntry::OffTarget { .. }
-                            )
-                        ) {
-                            turn.in_teach_card = false;
-                        }
                         record_turn_evidence(turn, evidence);
                     }
                     if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
@@ -2506,6 +2602,27 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
+                    let decoded = CoreJournalEntry::decode(display_mask);
+                    if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                        if matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::BeginPractice
+                                    | CoreJournalEntry::Input { .. }
+                                    | CoreJournalEntry::OffTarget { .. }
+                            )
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
+                            turn.moved_on = true;
+                        }
+                    }
+                    let non_teach_target_lp = self.pack_meta.get(prompt_id).and_then(|meta| {
+                        let turn = snap.pedagogy_active_by_session.get(sid)?;
+                        is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
+                            .then_some(meta.target_lp.as_str())
+                    });
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2513,8 +2630,9 @@ impl CoreSessionEngine {
                         evidence,
                         tick,
                         srs_eligible,
+                        false,
+                        non_teach_target_lp,
                     );
-                    let decoded = CoreJournalEntry::decode(display_mask);
                     if matches!(decoded, Some(CoreJournalEntry::BeginPractice)) {
                         snap.placement
                             .last_organic_turn_start_ms_by_session
@@ -2534,19 +2652,6 @@ impl CoreSessionEngine {
                         snap.placement.prs_streak = 0;
                     }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
-                        if matches!(
-                            decoded,
-                            Some(
-                                CoreJournalEntry::BeginPractice
-                                    | CoreJournalEntry::Input { .. }
-                                    | CoreJournalEntry::OffTarget { .. }
-                            )
-                        ) {
-                            turn.in_teach_card = false;
-                        }
-                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
-                            turn.moved_on = true;
-                        }
                         record_turn_evidence(turn, evidence);
                     }
                     let mut ped_introduced_changed = false;
@@ -2686,13 +2791,26 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
+                    let (effective_evidence, allow_assisted_to_error) = self
+                        .project_pack_give_up_evidence(
+                            prompt_id,
+                            snap.pedagogy_active_by_session.get(sid),
+                            evidence,
+                        );
+                    let non_teach_target_lp = self.pack_meta.get(prompt_id).and_then(|meta| {
+                        let turn = snap.pedagogy_active_by_session.get(sid)?;
+                        is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
+                            .then_some(meta.target_lp.as_str())
+                    });
                     self.ingest_production_evidence(
                         snap,
                         ev,
                         prompt_id,
-                        evidence,
+                        &effective_evidence,
                         tick,
                         srs_eligible,
+                        allow_assisted_to_error,
+                        non_teach_target_lp,
                     );
                     snap.turn_start_level_by_session.remove(sid);
                     snap.placement.note_organic_turn_interrupted(sid, true);
@@ -2731,7 +2849,7 @@ impl CoreSessionEngine {
                             entry.score_delta = 0;
                         });
                     }
-                    if !evidence.is_empty() || ped_introduced_changed {
+                    if !effective_evidence.is_empty() || ped_introduced_changed {
                         self.refresh_high_water_level(snap);
                     }
                 }
@@ -2753,9 +2871,14 @@ impl CoreSessionEngine {
                         evidence,
                         tick,
                         srs_eligible,
+                        false,
+                        None,
                     );
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() {
                         snap.turn_start_level_by_session.remove(sid);
+                        if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
+                            turn.abstained = true;
+                        }
                         if snap
                             .pedagogy_active_by_session
                             .get(sid)
@@ -2914,12 +3037,15 @@ impl CoreSessionEngine {
             mastery: Option<MasteryState>,
             record: Option<kg_schedule::LpRecord>,
             last_prod_tick: Option<ScheduleClockTick>,
+            last_non_teach_struggle_tick: Option<ScheduleClockTick>,
+            last_unaided_correct_tick: Option<ScheduleClockTick>,
             introduced: bool,
             placed_demoted: bool,
         }
 
         let mut overlay: BTreeMap<&str, LocalLpOverlay> = BTreeMap::new();
-        let mut local_seen: BTreeSet<(String, &str)> = BTreeSet::new();
+        let mut local_seen: BTreeMap<(String, String), ScheduleEvidenceKind> = BTreeMap::new();
+        let mut local_interday_probe_count = snap.replayed_dual.prod_interday_probe_count;
         let mut ped_turn = snap.pedagogy_active_by_session.get(session_id).cloned();
         let srs_eligible = snap
             .active_deal_by_session
@@ -2937,6 +3063,16 @@ impl CoreSessionEngine {
                 mastery: snap.mastery_by_lp.get(lp_id).cloned(),
                 record: snap.replayed_dual.dual.production_record(lp_id).cloned(),
                 last_prod_tick: snap.replayed_dual.last_prod_tick_by_lp.get(lp_id).copied(),
+                last_non_teach_struggle_tick: snap
+                    .replayed_dual
+                    .last_non_teach_struggle_tick_by_lp
+                    .get(lp_id)
+                    .copied(),
+                last_unaided_correct_tick: snap
+                    .replayed_dual
+                    .last_unaided_correct_tick_by_lp
+                    .get(lp_id)
+                    .copied(),
                 introduced: snap.pedagogy.introduced_lps.contains(lp_id),
                 placed_demoted: snap
                     .placement
@@ -2948,29 +3084,84 @@ impl CoreSessionEngine {
 
         for (idx, payload) in out_events.iter().enumerate() {
             let synth_seq = snap.last_seq.saturating_add((idx as u64) + 1);
-            let (prompt_id, evidence): (&str, &[LpEvidenceRecord]) = match payload {
-                LearnerEventPayload::AttemptApplied {
-                    prompt_id,
-                    evidence,
-                    ..
+            match payload {
+                LearnerEventPayload::AttemptApplied { display_mask, .. } => {
+                    let decoded = CoreJournalEntry::decode(display_mask);
+                    if let Some(turn) = ped_turn.as_mut()
+                        && matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::Input { .. } | CoreJournalEntry::OffTarget { .. }
+                            )
+                        )
+                    {
+                        turn.in_teach_card = false;
+                    }
                 }
-                | LearnerEventPayload::AttemptSubmitted {
-                    prompt_id,
-                    evidence,
-                    ..
+                LearnerEventPayload::AttemptSubmitted { display_mask, .. } => {
+                    let decoded = CoreJournalEntry::decode(display_mask);
+                    if let Some(turn) = ped_turn.as_mut() {
+                        if matches!(
+                            decoded,
+                            Some(
+                                CoreJournalEntry::BeginPractice
+                                    | CoreJournalEntry::Input { .. }
+                                    | CoreJournalEntry::OffTarget { .. }
+                            )
+                        ) {
+                            turn.in_teach_card = false;
+                        }
+                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
+                            turn.moved_on = true;
+                        }
+                    }
                 }
-                | LearnerEventPayload::PromptGivenUp {
-                    prompt_id,
-                    evidence,
-                    ..
+                LearnerEventPayload::FeedbackSubmitted { kind, .. }
+                    if kind == FeedbackKind::UnseenAltChallenge.as_str() =>
+                {
+                    if let Some(turn) = ped_turn.as_mut() {
+                        turn.abstained = true;
+                    }
                 }
-                | LearnerEventPayload::FeedbackSubmitted {
-                    prompt_id,
-                    evidence,
-                    ..
-                } => (prompt_id.as_str(), evidence.as_slice()),
-                _ => continue,
+                _ => {}
+            }
+
+            let (prompt_id, raw_evidence, is_give_up): (&str, &[LpEvidenceRecord], bool) =
+                match payload {
+                    LearnerEventPayload::AttemptApplied {
+                        prompt_id,
+                        evidence,
+                        ..
+                    }
+                    | LearnerEventPayload::AttemptSubmitted {
+                        prompt_id,
+                        evidence,
+                        ..
+                    }
+                    | LearnerEventPayload::FeedbackSubmitted {
+                        prompt_id,
+                        evidence,
+                        ..
+                    } => (prompt_id.as_str(), evidence.as_slice(), false),
+                    LearnerEventPayload::PromptGivenUp {
+                        prompt_id,
+                        evidence,
+                        ..
+                    } => (prompt_id.as_str(), evidence.as_slice(), true),
+                    _ => continue,
+                };
+
+            let (evidence, allow_assisted_to_error) = if is_give_up {
+                self.project_pack_give_up_evidence(prompt_id, ped_turn.as_ref(), raw_evidence)
+            } else {
+                (Cow::Borrowed(raw_evidence), false)
             };
+
+            let non_teach_target_lp = self.pack_meta.get(prompt_id).and_then(|meta| {
+                let turn = ped_turn.as_ref()?;
+                is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
+                    .then_some(meta.target_lp.as_str())
+            });
 
             if !evidence.is_empty() {
                 let opp = snap
@@ -2979,43 +3170,80 @@ impl CoreSessionEngine {
                     .cloned()
                     .unwrap_or_else(|| format!("{session_id}:seq_{synth_seq}"));
                 let is_intro_context = self.is_intro_prompt(prompt_id);
-                for rec in evidence {
-                    let lp_id = rec.lp_id.as_str();
-                    if snap
-                        .replayed_dual
-                        .dual
-                        .production()
-                        .seen_kind(&opp, lp_id)
-                        .is_some()
-                        || !local_seen.insert((opp.clone(), lp_id))
-                    {
-                        continue;
-                    }
-                    let sched_kind = store_to_schedule_evidence(rec.kind);
-                    let Some(rating) = sched_kind.to_rating() else {
+                for rec in evidence.iter() {
+                    let Some(lp_id) = self
+                        .derived_indices
+                        .edition_lp_index
+                        .get_key_value(&rec.lp_id)
+                        .map(|(k, _)| k.as_str())
+                    else {
                         continue;
                     };
+                    let sched_kind = store_to_schedule_evidence(rec.kind);
+                    let prev_seen = local_seen
+                        .get(&(opp.clone(), lp_id.to_owned()))
+                        .copied()
+                        .or_else(|| snap.replayed_dual.dual.production().seen_kind(&opp, lp_id));
+                    if let Some(first_kind) = prev_seen {
+                        let allow_upgrade = allow_assisted_to_error
+                            && first_kind == ScheduleEvidenceKind::AssistedOrHint
+                            && sched_kind == ScheduleEvidenceKind::UnaidedError;
+                        if !allow_upgrade {
+                            continue;
+                        }
+                    }
+                    local_seen.insert((opp.clone(), lp_id.to_owned()), sched_kind);
+
+                    let is_target_non_teach =
+                        srs_eligible && non_teach_target_lp.is_some_and(|t| t == lp_id);
+
+                    let Some(base_rating) = sched_kind.to_rating() else {
+                        if is_target_non_teach && sched_kind == ScheduleEvidenceKind::AssistedOrHint
+                        {
+                            ensure_overlay(&mut overlay, snap, lp_id)
+                                .last_non_teach_struggle_tick = Some(tick);
+                        }
+                        continue;
+                    };
+
                     let st = ensure_overlay(&mut overlay, snap, lp_id);
+                    let rating = if is_target_non_teach
+                        && rec.kind == StoreEvidenceKind::UnaidedCorrect
+                        && st.last_non_teach_struggle_tick.is_some_and(|struggle| {
+                            st.last_unaided_correct_tick.is_none_or(|uc| struggle > uc)
+                                && tick >= struggle
+                                && tick.elapsed_secs_since(struggle)
+                                    <= STRUGGLE_VISIBILITY_WINDOW_SECS
+                        }) {
+                        Rating::Hard
+                    } else {
+                        base_rating
+                    };
+
                     let (previous_state, elapsed_days) = match st.record.as_ref() {
                         Some(r) => (Some(&r.state), tick.elapsed_days_since(r.last_review_at)),
                         None => (None, 0.0),
                     };
+                    let next_interday =
+                        local_interday_probe_count.saturating_add(u64::from(elapsed_days >= 1.0));
+                    let prod_scheduler = self.production_scheduler(next_interday);
                     if let Ok(outcome) =
-                        self.scheduler
-                            .schedule(previous_state, rating, elapsed_days, tick)
+                        prod_scheduler.schedule(previous_state, rating, elapsed_days, tick)
                     {
+                        if elapsed_days >= 1.0 {
+                            local_interday_probe_count =
+                                local_interday_probe_count.saturating_add(1);
+                        }
                         let prev_organic_tick = st.last_prod_tick;
+                        let is_pass = rating != Rating::Again;
+                        let is_error = rating == Rating::Again;
                         let (rc, uc, ec) = match st.record.as_ref() {
                             Some(prev) => (
                                 prev.review_count + 1,
-                                prev.unaided_correct_count + u64::from(rating == Rating::Good),
-                                prev.unaided_error_count + u64::from(rating == Rating::Again),
+                                prev.unaided_correct_count + u64::from(is_pass),
+                                prev.unaided_error_count + u64::from(is_error),
                             ),
-                            None => (
-                                1,
-                                u64::from(rating == Rating::Good),
-                                u64::from(rating == Rating::Again),
-                            ),
+                            None => (1, u64::from(is_pass), u64::from(is_error)),
                         };
                         st.record = Some(kg_schedule::LpRecord {
                             state: outcome.state,
@@ -3031,10 +3259,14 @@ impl CoreSessionEngine {
                         if prev_organic_tick.is_none_or(|prev| tick > prev) {
                             st.last_prod_tick = Some(tick);
                         }
+                        if is_error {
+                            st.last_non_teach_struggle_tick = None;
+                        } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                            st.last_unaided_correct_tick = Some(tick);
+                        }
                         let delta_t_secs =
                             prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
-                        let instantaneous_r = self
-                            .scheduler
+                        let instantaneous_r = prod_scheduler
                             .current_retrievability(&outcome.state, 0.0)
                             .unwrap_or(1.0);
                         let obs = MasteryObservation {
@@ -3067,26 +3299,14 @@ impl CoreSessionEngine {
             }
 
             match payload {
-                LearnerEventPayload::AttemptSubmitted {
-                    completed,
-                    display_mask,
-                    ..
-                } => {
-                    let decoded = CoreJournalEntry::decode(display_mask);
+                LearnerEventPayload::AttemptApplied { .. } => {
                     if let Some(turn) = ped_turn.as_mut() {
-                        if matches!(
-                            decoded,
-                            Some(
-                                CoreJournalEntry::BeginPractice
-                                    | CoreJournalEntry::Input { .. }
-                                    | CoreJournalEntry::OffTarget { .. }
-                            )
-                        ) {
-                            turn.in_teach_card = false;
-                        }
-                        if matches!(decoded, Some(CoreJournalEntry::MovedOn)) {
-                            turn.moved_on = true;
-                        }
+                        record_turn_evidence(turn, &evidence);
+                    }
+                }
+                LearnerEventPayload::AttemptSubmitted { completed, .. } => {
+                    if let Some(turn) = ped_turn.as_mut() {
+                        record_turn_evidence(turn, &evidence);
                     }
                     if *completed
                         && let Some(turn) = ped_turn.take()
@@ -3207,6 +3427,7 @@ impl CoreSessionEngine {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn ingest_production_evidence(
         &self,
         snap: &mut CachedReplaySnapshot,
@@ -3215,6 +3436,8 @@ impl CoreSessionEngine {
         evidence: &[LpEvidenceRecord],
         tick: ScheduleClockTick,
         srs_eligible: bool,
+        allow_assisted_to_error: bool,
+        non_teach_target_lp: Option<&str>,
     ) {
         if evidence.is_empty() {
             return;
@@ -3233,71 +3456,132 @@ impl CoreSessionEngine {
             let out = &mut snap.replayed_dual;
             for rec in evidence {
                 let prev_organic_tick = out.last_prod_tick_by_lp.get(&rec.lp_id).copied();
+                let sched_kind = store_to_schedule_evidence(rec.kind);
                 let sched_ev = EvidenceEvent {
                     opportunity_id: opp.clone(),
                     lp_id: rec.lp_id.clone(),
-                    kind: store_to_schedule_evidence(rec.kind),
+                    kind: sched_kind,
                     tick,
                 };
-                if let Ok(IngestionOutcome::Updated {
-                    rating,
-                    elapsed_days,
-                    outcome,
-                }) = out.dual.ingest_production(&self.scheduler, &sched_ev)
+                let is_target_non_teach =
+                    srs_eligible && non_teach_target_lp.is_some_and(|t| t == rec.lp_id);
+                let rating_override = if is_target_non_teach
+                    && rec.kind == StoreEvidenceKind::UnaidedCorrect
                 {
-                    out.prod_first_seen_ms
-                        .entry(rec.lp_id.clone())
-                        .or_insert(ev.server_timestamp_ms);
-                    out.last_prod_tick_by_lp
-                        .entry(rec.lp_id.clone())
-                        .and_modify(|prev| {
-                            if tick > *prev {
-                                *prev = tick;
-                            }
-                        })
-                        .or_insert(tick);
-                    let delta_t_secs =
-                        prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
-                    let instantaneous_r = self
-                        .scheduler
-                        .current_retrievability(&outcome.state, 0.0)
-                        .unwrap_or(1.0);
-                    let obs = MasteryObservation {
-                        opportunity_id: opp.clone(),
-                        context_id: prompt_id.to_owned(),
-                        is_intro_context,
-                        kind: sched_ev.kind,
-                        tick,
-                        delta_t_secs,
-                    };
-                    let snapshot = StabilitySnapshot::Fsrs {
-                        s90_days: outcome.s90_days,
-                        instantaneous_r,
-                    };
-                    let _ = snap
-                        .mastery_by_lp
-                        .entry(rec.lp_id.clone())
-                        .or_default()
-                        .record(&mastery_cfg, &obs, snapshot);
-                    if rating == Rating::Good && elapsed_days >= 1.0 {
-                        let count = out
-                            .delayed_recalls_by_lp
+                    let has_unconsumed_struggle = out
+                        .last_non_teach_struggle_tick_by_lp
+                        .get(&rec.lp_id)
+                        .is_some_and(|&struggle| {
+                            out.last_unaided_correct_tick_by_lp
+                                .get(&rec.lp_id)
+                                .is_none_or(|&uc| struggle > uc)
+                                && tick >= struggle
+                                && tick.elapsed_secs_since(struggle)
+                                    <= STRUGGLE_VISIBILITY_WINDOW_SECS
+                        });
+                    has_unconsumed_struggle.then_some(Rating::Hard)
+                } else {
+                    None
+                };
+                let next_interday = if sched_kind.to_rating().is_some() {
+                    let is_interday = out
+                        .dual
+                        .production_record(&rec.lp_id)
+                        .is_some_and(|r| tick.elapsed_days_since(r.last_review_at) >= 1.0);
+                    out.prod_interday_probe_count
+                        .saturating_add(u64::from(is_interday))
+                } else {
+                    out.prod_interday_probe_count
+                };
+                let prod_scheduler = self.production_scheduler(next_interday);
+
+                match out.dual.ingest_production_with_policy(
+                    prod_scheduler,
+                    &sched_ev,
+                    rating_override,
+                    allow_assisted_to_error,
+                ) {
+                    Ok(IngestionOutcome::IgnoredNonEvidence {
+                        kind: ScheduleEvidenceKind::AssistedOrHint,
+                    }) => {
+                        if is_target_non_teach {
+                            out.last_non_teach_struggle_tick_by_lp
+                                .insert(rec.lp_id.clone(), tick);
+                        }
+                    }
+                    Ok(IngestionOutcome::Updated {
+                        rating,
+                        elapsed_days,
+                        outcome,
+                    }) => {
+                        if elapsed_days >= 1.0 {
+                            out.prod_interday_probe_count =
+                                out.prod_interday_probe_count.saturating_add(1);
+                        }
+                        let y = if rating == Rating::Again { 1.0 } else { 0.0 };
+                        out.prod_lapse_ewma =
+                            LAPSE_EWMA_ALPHA * y + (1.0 - LAPSE_EWMA_ALPHA) * out.prod_lapse_ewma;
+                        out.prod_review_count = out.prod_review_count.saturating_add(1);
+                        if rating == Rating::Again {
+                            out.last_non_teach_struggle_tick_by_lp.remove(&rec.lp_id);
+                        } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                            out.last_unaided_correct_tick_by_lp
+                                .insert(rec.lp_id.clone(), tick);
+                        }
+                        out.prod_first_seen_ms
                             .entry(rec.lp_id.clone())
-                            .or_insert(0);
-                        *count = count.saturating_add(1);
+                            .or_insert(ev.server_timestamp_ms);
+                        out.last_prod_tick_by_lp
+                            .entry(rec.lp_id.clone())
+                            .and_modify(|prev| {
+                                if tick > *prev {
+                                    *prev = tick;
+                                }
+                            })
+                            .or_insert(tick);
+                        let delta_t_secs =
+                            prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                        let instantaneous_r = prod_scheduler
+                            .current_retrievability(&outcome.state, 0.0)
+                            .unwrap_or(1.0);
+                        let obs = MasteryObservation {
+                            opportunity_id: opp.clone(),
+                            context_id: prompt_id.to_owned(),
+                            is_intro_context,
+                            kind: sched_ev.kind,
+                            tick,
+                            delta_t_secs,
+                        };
+                        let snapshot = StabilitySnapshot::Fsrs {
+                            s90_days: outcome.s90_days,
+                            instantaneous_r,
+                        };
+                        let _ = snap
+                            .mastery_by_lp
+                            .entry(rec.lp_id.clone())
+                            .or_default()
+                            .record(&mastery_cfg, &obs, snapshot);
+                        if rating != Rating::Again && elapsed_days >= 1.0 {
+                            let count = out
+                                .delayed_recalls_by_lp
+                                .entry(rec.lp_id.clone())
+                                .or_insert(0);
+                            *count = count.saturating_add(1);
+                        }
+                        if srs_eligible
+                            && rating == Rating::Again
+                            && let Some(pmeta) = snap.placement.placed_items.get_mut(&rec.lp_id)
+                            && pmeta.tier.is_implicit_credit()
+                            && !pmeta.verified
+                            && !pmeta.demoted
+                        {
+                            pmeta.demoted = true;
+                            pmeta.verified = true;
+                            trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
+                        }
+                        updated_lps.push(rec.lp_id.as_str());
                     }
-                    if srs_eligible
-                        && rating == Rating::Again
-                        && let Some(pmeta) = snap.placement.placed_items.get_mut(&rec.lp_id)
-                        && pmeta.tier.is_implicit_credit()
-                        && !pmeta.verified
-                        && !pmeta.demoted
-                    {
-                        pmeta.demoted = true;
-                        pmeta.verified = true;
-                        trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
-                    }
-                    updated_lps.push(rec.lp_id.as_str());
+                    _ => {}
                 }
             }
         }
@@ -3424,22 +3708,39 @@ impl CoreSessionEngine {
 
     fn combined_debt_budget(
         &self,
-        dual: &DualTrackIngestor,
+        replayed_dual: &ReplayedDualState,
         now: ScheduleClockTick,
         mode: SessionMode,
         daily_new_boost_today: u32,
         daily_new_boost_floor_today: Option<u32>,
     ) -> DebtBudget {
-        let projected_7d_debt_min = dual
-            .project_combined_7d_debt_minutes(
-                &self.scheduler,
-                now,
-                DEFAULT_LAPSE_COST_MULTIPLIER,
-                DEFAULT_EXPECTED_ACTIVE_SECS,
-                DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
-            )
-            .map(|proj| proj.total_minutes)
-            .unwrap_or(0.0);
+        let dual = &replayed_dual.dual;
+        let prod_scheduler = self.production_scheduler(replayed_dual.prod_interday_probe_count);
+        let sentence_minutes = project_7d_debt_minutes_iter(
+            prod_scheduler,
+            dual.production().records().values().map(|rec| DueDebtItem {
+                state: &rec.state,
+                last_review_at: rec.last_review_at,
+                due_at: rec.raw_due_at,
+                expected_active_secs: DEFAULT_EXPECTED_ACTIVE_SECS,
+            }),
+            now,
+            DEFAULT_LAPSE_COST_MULTIPLIER,
+        )
+        .unwrap_or(0.0);
+        let vocab_minutes = project_7d_debt_minutes_iter(
+            &self.scheduler,
+            dual.standalone_records().values().map(|rec| DueDebtItem {
+                state: &rec.state,
+                last_review_at: rec.last_review_at,
+                due_at: rec.raw_due_at,
+                expected_active_secs: DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
+            }),
+            now,
+            DEFAULT_LAPSE_COST_MULTIPLIER,
+        )
+        .unwrap_or(0.0);
+        let projected_7d_debt_min = sentence_minutes + vocab_minutes;
         let smoothed_lapse_rate = |records: &BTreeMap<String, kg_schedule::LpRecord>| -> f64 {
             let (reviews, errors) = records.values().fold((0u64, 0u64), |(r, e), rec| {
                 (
@@ -3450,11 +3751,15 @@ impl CoreSessionEngine {
             (LAPSE_PRIOR_RATE * LAPSE_PRIOR_PSEUDOCOUNT + (errors as f64))
                 / (LAPSE_PRIOR_PSEUDOCOUNT + (reviews as f64))
         };
-        // `srs-scheduler.md` §4.1: smooth each track's lapse rate with a 10-probe prior at
-        // lambda_0 = 0.10 and take `max(lambda_P, lambda_L)` so easy Track L drills cannot
-        // dilute a Track P lapse spike while keeping combined `D_7,total`.
-        let recent_lapse_rate = smoothed_lapse_rate(dual.production().records())
-            .max(smoothed_lapse_rate(dual.standalone_records()));
+        // `srs-scheduler.md` §4.1: Track P uses chronological EWMA (alpha = 0.08, lambda_0 = 0.10)
+        // so Day-1 give-ups pause new intros during struggle bursts without permanent lockout;
+        // take `max(lambda_P, lambda_L)` so easy Track L drills cannot dilute Track P lapses.
+        let prod_lapse_rate = if replayed_dual.prod_review_count > 0 {
+            replayed_dual.prod_lapse_ewma
+        } else {
+            LAPSE_PRIOR_RATE
+        };
+        let recent_lapse_rate = prod_lapse_rate.max(smoothed_lapse_rate(dual.standalone_records()));
         let new_base_override = match mode {
             SessionMode::Practice => (daily_new_boost_today > 0).then(|| {
                 let added = self
@@ -3569,7 +3874,7 @@ impl CoreSessionEngine {
                     ),
                 };
                 let b = self.combined_debt_budget(
-                    &snap.replayed_dual.dual,
+                    &snap.replayed_dual,
                     now,
                     mode,
                     daily_new_boost_today,
@@ -4113,7 +4418,7 @@ impl CoreSessionEngine {
                 Some((b, n)) => (*b, *n),
                 None => (
                     self.combined_debt_budget(
-                        dual,
+                        &snap.replayed_dual,
                         now,
                         mode,
                         snap.daily_new_boost_for_day(today),
@@ -4129,8 +4434,10 @@ impl CoreSessionEngine {
                 } else {
                     &eligible_new_lps
                 };
+            let prod_scheduler =
+                self.production_scheduler(snap.replayed_dual.prod_interday_probe_count);
             let selection = select_action(
-                &self.scheduler,
+                prod_scheduler,
                 &self.selector_config,
                 &kg_schedule::SelectionInput {
                     now,
@@ -4468,7 +4775,7 @@ impl CoreSessionEngine {
         }
 
         let debt_budget = self.combined_debt_budget(
-            dual,
+            &snap.replayed_dual,
             now,
             mode,
             snap.daily_new_boost_for_day(today),
@@ -4476,8 +4783,10 @@ impl CoreSessionEngine {
         );
         let new_introduced_today = self.combined_new_introduced_today(snap, today);
 
+        let prod_scheduler =
+            self.production_scheduler(snap.replayed_dual.prod_interday_probe_count);
         let selection = select_action(
-            &self.scheduler,
+            prod_scheduler,
             &self.selector_config,
             &kg_schedule::SelectionInput {
                 now,
@@ -4825,7 +5134,7 @@ impl CoreSessionEngine {
                 return b;
             }
             let b = self.combined_debt_budget(
-                dual,
+                replayed_dual,
                 now,
                 mode,
                 snap.daily_new_boost_for_day(today),
@@ -6706,7 +7015,7 @@ impl CoreSessionEngine {
                 let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
                 let shared_budget = (
                     self.combined_debt_budget(
-                        &snap.replayed_dual.dual,
+                        &snap.replayed_dual,
                         now,
                         *mode,
                         snap.daily_new_boost_for_day(today),
@@ -8506,20 +8815,49 @@ impl CoreSessionEngine {
                 let _ = active.session.give_up();
                 let after = active.session.damped_srs_evidence();
                 let target_lp = pack_meta.map(|m| m.target_lp.as_str());
-                let delta = map_evidence_for_turn(
+                let mut delta = map_evidence_for_turn(
                     active.origin_mode,
                     active.srs_update_eligible,
                     target_lp,
                     active.cue_step,
                     evidence_delta(&before, &after),
                 );
-                let raw_closure = map_evidence_for_turn(
+                let mut raw_closure = map_evidence_for_turn(
                     active.origin_mode,
                     active.srs_update_eligible,
                     target_lp,
                     active.cue_step,
                     evidence_map_to_records(&after),
                 );
+                if let Some(meta) = pack_meta {
+                    let target_grade_lp = GradeLpId::new(meta.target_lp.clone());
+                    let target_after = after.get(&target_grade_lp).copied();
+                    let lever1_applies = is_non_teach_pack_turn(
+                        active.origin_mode,
+                        active.in_teach_card,
+                        active.reteach,
+                    ) && !is_move_on
+                        && active.session.status() != SessionStatus::Abstained
+                        && active.srs_update_eligible
+                        && !matches!(
+                            target_after,
+                            Some(
+                                GradeEvidenceKind::UnaidedCorrect | GradeEvidenceKind::UnaidedError
+                            )
+                        );
+                    if lever1_applies {
+                        upsert_lp_evidence(
+                            &mut delta,
+                            &meta.target_lp,
+                            StoreEvidenceKind::UnaidedError,
+                        );
+                        upsert_lp_evidence(
+                            &mut raw_closure,
+                            &meta.target_lp,
+                            StoreEvidenceKind::UnaidedError,
+                        );
+                    }
+                }
                 let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
 
                 let out_events = if is_move_on {
@@ -10940,7 +11278,7 @@ impl CoreSessionEngine {
         let today = server_timestamp_ms.div_euclid(MS_PER_DAY);
         let daily_new_boost_today = snap.daily_new_boost_for_day(today);
         let debt_budget = self.combined_debt_budget(
-            dual,
+            &snap.replayed_dual,
             now,
             SessionMode::Practice,
             daily_new_boost_today,
@@ -11017,16 +11355,23 @@ impl CoreSessionEngine {
         };
 
         let active_lp_fsrs = active_deal.and_then(|deal| {
-            let (track, rec) = if deal.activity_channel == EvidenceChannel::VocabStandalone {
-                ("vocab", dual.standalone_record(&deal.lp_id)?)
+            let (track, rec, sched) = if deal.activity_channel == EvidenceChannel::VocabStandalone {
+                (
+                    "vocab",
+                    dual.standalone_record(&deal.lp_id)?,
+                    &self.scheduler,
+                )
             } else {
-                ("production", ingestor.record(&deal.lp_id)?)
+                (
+                    "production",
+                    ingestor.record(&deal.lp_id)?,
+                    self.production_scheduler(snap.replayed_dual.prod_interday_probe_count),
+                )
             };
             let dto = rec.state.as_fsrs().ok()?;
             let dt_days =
                 (now.as_secs().saturating_sub(rec.last_review_at.as_secs()) as f32) / 86_400.0;
-            let retrievability = self
-                .scheduler
+            let retrievability = sched
                 .current_retrievability(&rec.state, dt_days)
                 .ok()
                 .map(f64::from);
@@ -11950,6 +12295,21 @@ fn map_evidence_for_turn(
             .collect();
     }
     records
+}
+
+fn is_non_teach_pack_turn(origin_mode: DealMode, in_teach_card: bool, reteach: bool) -> bool {
+    !in_teach_card && (origin_mode != DealMode::Teach || reteach)
+}
+
+fn upsert_lp_evidence(records: &mut Vec<LpEvidenceRecord>, lp_id: &str, kind: StoreEvidenceKind) {
+    if let Some(existing) = records.iter_mut().find(|r| r.lp_id == lp_id) {
+        existing.kind = kind;
+    } else {
+        records.push(LpEvidenceRecord {
+            lp_id: lp_id.to_owned(),
+            kind,
+        });
+    }
 }
 
 fn record_turn_evidence(turn: &mut ActivePedagogyTurn, evidence: &[LpEvidenceRecord]) {

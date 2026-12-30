@@ -1084,9 +1084,10 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(post_rt_rev["prompt"]["reteach"], false);
 
     // 5. Non-teach deals (`vocab_standalone` & `placement`) always report `reteach: false`.
+    let auth_non_teach = AuthContext::new("learner-reteach-non-teach");
     let v_next = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         20,
         METHOD_SESSION_NEXT,
         json!({
@@ -1101,7 +1102,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(v_next["reteach"], false);
     let v_res = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         21,
         METHOD_SESSION_RESUME,
         json!({ "session_id": "sv_rt" }),
@@ -1111,7 +1112,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(v_res["reteach"], false);
     let v_rej = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         22,
         METHOD_ATTEMPT_SUBMIT,
         json!({
@@ -1126,7 +1127,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(v_rej["reteach"], false);
     let v_gu = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         23,
         METHOD_SESSION_GIVE_UP,
         json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "sv_rt" }),
@@ -1137,7 +1138,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
 
     let p_start = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         24,
         METHOD_PLACEMENT_START,
         json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "sp_rt" }),
@@ -1149,7 +1150,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(p_start["prompt"]["reteach"], false);
     let p_res = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         25,
         METHOD_SESSION_RESUME,
         json!({ "session_id": "sp_rt" }),
@@ -1160,7 +1161,7 @@ fn reteach_flag_lifecycle_first_teach_vs_post_miss_reteach_and_non_teach_deals()
     assert_eq!(p_res["active_prompt"]["reteach"], false);
     let p_sub = rpc(
         &d,
-        &auth,
+        &auth_non_teach,
         26,
         METHOD_ATTEMPT_SUBMIT,
         json!({

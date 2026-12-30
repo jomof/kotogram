@@ -870,7 +870,7 @@ fn section5_credit_score_evidence_and_schedule_table() {
         assert_eq!(moved["tried_attempts"], json!([]));
     }
 
-    // Row 9: Off target, Show answer -> 0 pts, unobserved, answer shown, off-target excluded from tried_attempts.
+    // Row 9: Off target, Show answer -> 0 pts, unaided_error on target (D35), answer shown, off-target excluded from tried_attempts.
     {
         let (_tmp, d, auth, mut rev) = start_review_turn(&pack, "r9", t0);
         let o1 = rpc(
@@ -894,7 +894,7 @@ fn section5_credit_score_evidence_and_schedule_table() {
         assert_eq!(shown["score_delta"], 0);
         assert_eq!(shown["accepted_answer"], "この日に行く？");
         assert_eq!(shown["tried_attempts"], json!([]));
-        assert_eq!(target_evidence_kind(&shown, target), "unobserved");
+        assert_eq!(target_evidence_kind(&shown, target), "unaided_error");
     }
 
     // Row 10: Lesson (DealMode::Teach) -> never unaided_correct.

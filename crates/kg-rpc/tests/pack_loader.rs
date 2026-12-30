@@ -3272,7 +3272,7 @@ fn pack_ruby_segments_and_closure_evidence_labels_on_sentence_and_vocab_turns() 
         give_up["closure_evidence"],
         json!([{
             "lp_id": "lp:jp.eat",
-            "kind": "unobserved",
+            "kind": "unaided_error",
             "label": "食べます"
         }])
     );

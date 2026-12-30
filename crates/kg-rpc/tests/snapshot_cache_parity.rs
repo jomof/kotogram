@@ -885,3 +885,199 @@ fn out_of_band_external_append_and_reset_catchup_parity() {
         .unwrap();
     assert_eq!(post_reset_next["level"], 1);
 }
+
+#[test]
+fn d35_cached_vs_cold_parity_including_legacy_give_up_and_lever2_hard() {
+    let mut h = ParityHarness::new("parity-d35", 23, 1_700_000_000_000);
+    let sid = "s-d35";
+
+    // 1. Complete Teach on item 1 (あいが).
+    let d1 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": sid,
+                "activity_override": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+    let mut rev = d1["session_rev"].as_u64().unwrap();
+    let ans1 = answer_for_prompt_json(&d1["prompt"]);
+    let p1_prompt_id = if ans1 == "あいが" {
+        "st:parity.item1/intro"
+    } else {
+        "st:parity.item2/intro"
+    };
+    let p1_lp_id = if ans1 == "あいが" {
+        "lp:parity.item1"
+    } else {
+        "lp:parity.item2"
+    };
+    let sub1 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": ans1
+            }),
+        )
+        .result
+        .unwrap();
+    rev = sub1["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // 2. Inject an out-of-band legacy Practice/Review turn ending in a legacy PromptGivenUp { kind: Unobserved }!
+    //    Both incremental CachedReplaySnapshot and cold restart must re-project p1_lp_id -> UnaidedError identically.
+    h.clock.advance_ms(120_000);
+    h.commit_out_of_band(
+        sid,
+        vec![
+            LearnerEventPayload::PromptAssigned {
+                session_id: sid.to_owned(),
+                prompt_id: p1_prompt_id.to_owned(),
+                target_lp_ids: vec![p1_lp_id.to_owned()],
+                is_symbolic_fixture: false,
+            },
+            LearnerEventPayload::PreviewCommand {
+                session_id: sid.to_owned(),
+                pack_sha256: String::new(),
+                action: "core_deal".to_owned(),
+                argument: Some("review".to_owned()),
+            },
+            LearnerEventPayload::PromptGivenUp {
+                session_id: sid.to_owned(),
+                prompt_id: p1_prompt_id.to_owned(),
+                evidence: vec![kg_store::LpEvidenceRecord {
+                    lp_id: p1_lp_id.to_owned(),
+                    kind: kg_store::EvidenceKind::Unobserved,
+                }],
+            },
+        ],
+        "oob.legacy_give_up",
+    );
+    rev += 1;
+    h.assert_inspection_parity(sid);
+
+    // 3. Deal next turn on same LP (after 240s > 120s cooldown): hint + complete -> AssistedOrHint;
+    //    then 1h later pass cleanly -> Lever 2 Hard(2) with full parity.
+    h.clock.advance_ms(240_000);
+    let d2 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "activity_override": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+    rev = d2["session_rev"].as_u64().unwrap();
+    let ans2 = answer_for_prompt_json(&d2["prompt"]);
+    let h2 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_HINT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid
+            }),
+        )
+        .result
+        .unwrap();
+    rev = h2["session_rev"].as_u64().unwrap();
+    let sub2 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": ans2
+            }),
+        )
+        .result
+        .unwrap();
+    rev = sub2["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // 4. Advance 1h and pass cleanly -> Lever 2 Hard(2) + live give_up on next turn -> parity across every call.
+    h.clock.advance_ms(3_600_000);
+    let d3 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "activity_override": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+    rev = d3["session_rev"].as_u64().unwrap();
+    let ans3 = answer_for_prompt_json(&d3["prompt"]);
+    let sub3 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": ans3
+            }),
+        )
+        .result
+        .unwrap();
+    rev = sub3["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // 5. Live Review give_up after hint -> AssistedOrHint -> UnaidedError upgrade parity.
+    h.clock.advance_ms(4 * 3_600_000);
+    let d4 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "activity_override": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+    rev = d4["session_rev"].as_u64().unwrap();
+    if d4["deal_mode"] == "review" {
+        let h4 = h
+            .call_and_assert_parity(
+                METHOD_SESSION_HINT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": sid
+                }),
+            )
+            .result
+            .unwrap();
+        rev = h4["session_rev"].as_u64().unwrap();
+        let gu4 = h
+            .call_and_assert_parity(
+                METHOD_SESSION_GIVE_UP,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": sid
+                }),
+            )
+            .result
+            .unwrap();
+        assert_eq!(gu4["given_up"], true);
+        h.assert_inspection_parity(sid);
+    }
+}
