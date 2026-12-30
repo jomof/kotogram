@@ -8267,6 +8267,135 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "Right words, but too polite for a friend."
+      },
+      {
+       "id": "st:lex.hi.day/probe#alt4",
+       "japanese": "雨の日はいつも本を読む。",
+       "reading": "あめのひはいつもほんをよむ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "MOD.N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "MOD.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "日",
+         "reading": "ひ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.hi.day"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADV",
+         "text": "いつも",
+         "reading": "いつも",
+         "span": [
+          4,
+          7
+         ],
+         "lps": [
+          "lp:lex.itsumo.always"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "読む",
+         "reading": "よむ",
+         "span": [
+          9,
+          11
+         ],
+         "lps": [
+          "lp:lex.yomu.read"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:gram.no.noun-link": "unaided_correct",
+        "lp:lex.hi.day": "unaided_correct",
+        "lp:gram.wa.topic": "unaided_correct",
+        "lp:lex.itsumo.always": "unobserved",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wo.direct-object": "unaided_correct",
+        "lp:lex.yomu.read": "unaided_correct"
+       },
+       "note": "Adds \"always\", which suits a habit."
       }
      ]
     },
@@ -9059,6 +9188,16 @@
       "lp:gram.datta.plain-copula-past"
      ],
      "why": "Says it's a busy day now, and it's a little formal. You're telling a flatmate about yesterday."
+    },
+    {
+     "japanese": "昨日が忙しい日だった。",
+     "reading": "きのうがいそがしいひだった",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.hi.day/delayed_2",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Singles out yesterday, as if you'd been asked which day was busy. You're only setting the scene."
     }
    ],
    "adjudication_notes": [

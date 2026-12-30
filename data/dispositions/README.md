@@ -182,12 +182,12 @@ verified), paired with `39` staged packs (`1,007` raw / `989` unique LPs, `3,988
 - **Excluded Approved:** `1` (`required_import_total: 1373`)
 - **Staged Packs:** `44` (`1100` unique LPs: `803` grammar, `297` vocab)
 
-## Gate 25 Zero-Quarantine Status
+## Gate 26 Zero-Quarantine Status
 
 - **Edition:** `v1.0.0` (`staged_content_rubric_eligible: true`)
-- **Batches:** `36` (`batch0`..`batch46`)
-- **Audited Dispositions:** `900 / 1,374`
-- **Strict Imported Complete:** `899` (`split_sources_complete: 148/148`)
+- **Batches:** `40` (`batch0`..`batch46`)
+- **Audited Dispositions:** `1000 / 1,374`
+- **Strict Imported Complete:** `999` (`split_sources_complete: 165/165`)
 - **Quarantined:** `0`
 - **Excluded Approved:** `1` (`required_import_total: 1373`)
-- **Staged Packs:** `48` (`1263` unique LPs / `5084` prompts: `836` grammar, `427` vocab)
+- **Staged Packs:** `54` (`1481` unique LPs / `5956` prompts: `917` grammar, `564` vocab)

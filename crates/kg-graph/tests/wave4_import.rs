@@ -114,9 +114,9 @@ const WAVE4_SPECS: [Wave4Spec; 4] = [
         source_dispositions_sha256: "2cf67127057f430b394a9e251bba62d537f43b46192539b2320c6b4b9580e637",
         review_verdicts_sha256: "4ef7d1dc0ebc86dfce01b914ef8768de6db5a916a8f0492de40c925f60dc6e4b",
         review_report_sha256: "4ef7d1dc0ebc86dfce01b914ef8768de6db5a916a8f0492de40c925f60dc6e4b",
-        content_sha256: "7cddf50fb05aaa8fa032181e9f0db192e6ddc5f8f24e43bd16f671fb02bd099d",
-        graph_sha256: "b25e5ed4095fc92a58ed29e7eb4bdb8b1b1b36101f5fe102905858c3ad337915",
-        lps_sha256: "c72eb773703539cca014b75bba23c814e8e32701f1eb1d48cb1bef33e034329c",
+        content_sha256: "f39729d9468743f2f77be3048665e1e19891e67438e03326880dabc6209d5010",
+        graph_sha256: "75f7d846e51a3d0ee8aa7557c5a74be097d14e2e9261ebb9da0039066be15a16",
+        lps_sha256: "23fa3ec08553442558dd29a247f8712345e7f837c1f72d86f738e766a4ad913e",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "67e9b7e0f674754d14e4ff87c4ded8a9e571722ce3fb4ee824cc20a7924b0e4b",
         lp_count: 37,
@@ -235,7 +235,7 @@ fn wave4_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 48);
+    assert_eq!(graph_cache.len(), 54);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -546,9 +546,9 @@ fn wave4_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 1281);
-    assert_eq!(unique_lps.len(), 1263);
-    assert_eq!(prompt_owners.len(), 5_084);
+    assert_eq!(raw_lps, 1499);
+    assert_eq!(unique_lps.len(), 1481);
+    assert_eq!(prompt_owners.len(), 5_956);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

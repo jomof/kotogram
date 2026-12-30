@@ -60,6 +60,9 @@
     "ext:lp:lex.yasumu.take-off",
     "ext:lp:lex.yobu.call",
     "ext:lp:lex.yomu.read",
+    "ext:lp:morph.conditional-ba.ichidan",
+    "ext:lp:morph.plain-neg-past.nakatta",
+    "ext:lp:morph.plain-neg.ichidan",
     "ext:lp:morph.plain-past.godan-ku",
     "ext:lp:morph.plain-past.godan-u-tsu-ru",
     "ext:lp:morph.plain-past.ichidan",
@@ -67,6 +70,7 @@
     "ext:lp:morph.polite-nonpast.godan",
     "ext:lp:morph.polite-nonpast.ichidan",
     "ext:lp:morph.polite-past.mashita",
+    "ext:lp:morph.volitional.ichidan",
     "ext:lp:reg.o-prefix.polite"
   ],
   "nodes": {
@@ -1520,7 +1524,8 @@
         "ext:lp:gram.ga.subject",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.kinou.yesterday",
-        "ext:lp:lex.ocha.tea"
+        "ext:lp:lex.ocha.tea",
+        "ext:lp:morph.plain-neg-past.nakatta"
       ],
       "scaffolds_target": false
     },
@@ -1845,7 +1850,8 @@
       "external_scaffolds": [
         "ext:lp:gram.ga.subject",
         "ext:lp:lex.iku.go",
-        "ext:lp:lex.tomodachi.friend"
+        "ext:lp:lex.tomodachi.friend",
+        "ext:lp:morph.conditional-ba.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -1863,6 +1869,7 @@
         "ext:lp:lex.ashita.tomorrow",
         "ext:lp:lex.iu.say",
         "ext:lp:lex.otouto.my-little-brother",
+        "ext:lp:morph.plain-neg.ichidan",
         "ext:lp:morph.polite-nonpast.godan",
         "ext:lp:morph.polite-past.mashita"
       ],
@@ -1907,7 +1914,8 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.ashita.tomorrow"
+        "ext:lp:lex.ashita.tomorrow",
+        "ext:lp:morph.volitional.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -1923,7 +1931,8 @@
         "ext:lp:gram.to.with",
         "ext:lp:lex.kinou.yesterday",
         "ext:lp:lex.ocha.tea",
-        "ext:lp:lex.tomodachi.friend"
+        "ext:lp:lex.tomodachi.friend",
+        "ext:lp:morph.plain-past.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -1936,7 +1945,8 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.ashita.tomorrow"
+        "ext:lp:lex.ashita.tomorrow",
+        "ext:lp:morph.conditional-ba.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -1981,7 +1991,8 @@
       "required_support": [],
       "scaffolded_support": [],
       "external_scaffolds": [
-        "ext:lp:lex.ocha.tea"
+        "ext:lp:lex.ocha.tea",
+        "ext:lp:morph.volitional.ichidan"
       ],
       "scaffolds_target": false
     },
@@ -2066,7 +2077,8 @@
         "ext:lp:gram.te-mo.even-if",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:lex.yobu.call"
+        "ext:lp:lex.yobu.call",
+        "ext:lp:morph.plain-neg.ichidan"
       ],
       "scaffolds_target": false
     },

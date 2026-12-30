@@ -55,7 +55,7 @@ const B1_EXCLUDED_FILE: &str = "い-Adjective[stem] (stem).yaml";
 
 const MORPH_BRIDGE_GRAPH_REF: &str = "data/staged/morph-bridge/lp-graph.json";
 const MORPH_BRIDGE_GRAPH_SHA256: &str =
-    "e9e23075daaeea78d70f76218999ea5fc57fb456c0afb4fab0a9fd00fb99a0f7";
+    "ab3d4dd04a442f6fed95dbe767b350bd1758d8a5e131fe693f0c10710b3a59f0";
 const MORPH_BRIDGE_SOURCE_CONTENT_SHA256: &str =
     "54d84aec570252f8036d8665e90dee755b52d9561d54bcd2fecaca75c20f4c19";
 const MORPH_BRIDGE_REVIEW_VERDICTS_SHA256: &str =
@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "bb88b83c125e32ab75eead37506f156c6f01f41bb90d61656589eec971a881c7";
+    "c232fe94d5ee24f0dda3fcc11202328a19e8f484e977098ba5ac239b9adffc6d";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -103,7 +103,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.wa.topic",
-        "5cbafa5a0bb9ff246c49a1b143cd214e706715c899dd479e2a2c15e06fea8f1d",
+        "b39b0d9e91ca902a25875ab4d0bb10bd06fbbe23374a20db25d5ea1b091b51a7",
     ),
     (
         "lp:gram.ga.subject",
@@ -119,7 +119,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.te-iru.progressive",
-        "69c2c7fd1747e34e9d7b70e04ae8cd82b735b03bf997ad2788cc4e21318f17e6",
+        "e2c4f7cbd18099298029b8c1802f3ff78174ba77157615bdd5d002b6d4896277",
     ),
     (
         "lp:gram.te-mo.even-if",
@@ -975,8 +975,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6162);
-    assert_eq!(char_count, 86434);
+    assert_eq!(str_count, 6180);
+    assert_eq!(char_count, 86902);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

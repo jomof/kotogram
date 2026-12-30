@@ -69,7 +69,7 @@ const EXPECTED_TAIL_LP_IDS: [&str; 4] = [
 ];
 
 const EXPECTED_B4_LEARNING_POINTS_SHA256: &str =
-    "a9d668006c1f54d44ee19912985ba8045680eee5006de828edb875058a105e3f";
+    "341d5393c144a06188bfb244d498a915fab194dde593f61100221b25197c0255";
 const EXPECTED_B4_RULES_SHA256: &str =
     "7556c11857bb41c3793ee4d0bd455b8e935a50c00db7ecb7910f637312ed1224";
 const EXPECTED_B4_ID_CROSSWALK_SHA256: &str =
@@ -157,9 +157,9 @@ const EXPECTED_B4_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.mama.unchanged",
-        sha256: "4f972fa44bc21ea7f8bbeecb91d6b7209bb74fae88bb55c6d2acd6386214c5f3",
+        sha256: "97cd369175788f18c4ffa8f977e0bf218cf97d310e32e9f06f47bf06bfbb320a",
         strings: 824,
-        chars: 10337,
+        chars: 10325,
     },
     LpPin {
         id: "lp:gram.kurai.to-the-extent",
@@ -1299,7 +1299,7 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 21_264);
-    assert_eq!(char_count, 267_552);
+    assert_eq!(char_count, 267_540);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B4_LP_PINS.len());
@@ -1330,6 +1330,9 @@ fn batch4_staged_content_matches_pinned_verbatim_opus_digests_and_renyou_rules()
         let expected_prov_sha = match lid {
             "lp:gram.kara.because" => {
                 "2eb626d7b7efe509940fbef94d56a8b94d9ab46d30f3345f47b841af55cb8e60"
+            }
+            "lp:gram.mama.unchanged" => {
+                "4f972fa44bc21ea7f8bbeecb91d6b7209bb74fae88bb55c6d2acd6386214c5f3"
             }
             "lp:gram.gotoshi.literary-likeness" => {
                 "354edc725a894304cc93d7f9113ce669fd679b63b4344a839db7c0bf0b895642"

@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "2f5d9eff434d6da7f77d33476ff0241d769bbef331164ff60ca40bb4f6df0091";
+    "1b1bae1f325d56b766f3f82e4b0018905224a8025c002635d7c7e30480019726";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -94,9 +94,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:morph.te-form.godan-nu-bu-mu",
-        sha256: "5b07911aca88d25aa5ea31130e557fe47385bf8379ae000f07d525a833db72c0",
-        strings: 762,
-        chars: 10635,
+        sha256: "8222495afa4085c44b8792183e7223ff65c1636291bd7d6e09366cb580359410",
+        strings: 766,
+        chars: 10703,
     },
     LpPin {
         id: "lp:morph.te-form.godan-ku",
@@ -118,15 +118,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:morph.irreg-suru.core",
-        sha256: "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
-        strings: 890,
-        chars: 12284,
+        sha256: "acccedbd381a568c9b2fccd5b39649cf97037115d80dcb0115f70b93aa749e88",
+        strings: 902,
+        chars: 12500,
     },
     LpPin {
         id: "lp:morph.irreg-kuru.core",
-        sha256: "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
-        strings: 930,
-        chars: 12568,
+        sha256: "25cd65345f1906826e07157e63076c2544ed5eba735b5d66a9b64a5bac843e97",
+        strings: 942,
+        chars: 12782,
     },
     LpPin {
         id: "lp:morph.i-adj.te-form",
@@ -136,9 +136,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 13] = [
     },
     LpPin {
         id: "lp:exc.aru.negative",
-        sha256: "3de1d59c65277749bd13f1920e56d2052059c8028f45cf4534bb6f13537e86e5",
-        strings: 905,
-        chars: 11141,
+        sha256: "8270a85a155ff344fe6d6abfe209c9155bbe3d5f3141e47493f96b88497ac11e",
+        strings: 909,
+        chars: 11219,
     },
     LpPin {
         id: "lp:disc.yo.informing",
@@ -279,7 +279,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 13);
     assert_eq!(graph.prompts.len(), 54);
-    assert_eq!(graph.external_scaffolds.len(), 64);
+    assert_eq!(graph.external_scaffolds.len(), 68);
     assert_no_held_sentences(&graph_raw, "morph-bridge lp-graph.json");
 
     for held in EXPECTED_HELD_IDS {
@@ -674,7 +674,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (10776, 143054)
+        (10808, 143630)
     );
 
     let mut content_lp_ids = BTreeSet::new();

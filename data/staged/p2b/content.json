@@ -5686,6 +5686,16 @@
       "lp:exc.iku.plain-past"
      ],
      "why": "行く is the odd one out: its past is 行った, not 行いた."
+    },
+    {
+     "japanese": "弟は家に帰ります。",
+     "reading": "おとうとはいえにかえります",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.ni.destination/delayed_1",
+     "fails_lps": [
+      "lp:morph.polite-past.mashita"
+     ],
+     "why": "Says he's going to go back. He has already left the park."
     }
    ],
    "adjudication_notes": [
@@ -12046,6 +12056,16 @@
      ],
      "why": "Right idea, but casual. You're talking to a guest.",
      "error_class": "register"
+    },
+    {
+     "japanese": "父はいつもいそごしいです。",
+     "reading": "ちちはいつもいそごしいです",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.itsumo.always/probe",
+     "fails_lps": [
+      "lp:lex.isogashii.busy"
+     ],
+     "why": "Nearly. The word for busy has one wrong sound in the middle."
     }
    ],
    "adjudication_notes": [

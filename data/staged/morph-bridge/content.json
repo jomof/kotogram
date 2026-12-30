@@ -80,19 +80,19 @@
   "legacy_prose_copied": false,
   "learning_points_count": 13,
   "sentences_count": 54,
-  "learning_points_canonical_sha256": "2f5d9eff434d6da7f77d33476ff0241d769bbef331164ff60ca40bb4f6df0091",
+  "learning_points_canonical_sha256": "1b1bae1f325d56b766f3f82e4b0018905224a8025c002635d7c7e30480019726",
   "rules_canonical_sha256": "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004",
   "per_lp_canonical_sha256": {
    "lp:morph.te-form.ichidan": "57efacb843c4d100c14c2b6aa7946be1fb6e825a3aa33004832d0845a367937f",
    "lp:morph.te-form.godan-u-tsu-ru": "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
-   "lp:morph.te-form.godan-nu-bu-mu": "5b07911aca88d25aa5ea31130e557fe47385bf8379ae000f07d525a833db72c0",
+   "lp:morph.te-form.godan-nu-bu-mu": "8222495afa4085c44b8792183e7223ff65c1636291bd7d6e09366cb580359410",
    "lp:morph.te-form.godan-ku": "b11fa5e0cb6c80129a90d645b22a38536e3ebbbf3cb70d0d20e50104e441c60c",
    "lp:lex.hanasu.speak": "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331",
    "lp:morph.te-form.godan-su": "e7a1a8314a2af4c02e02b29c47327b8786c836bc40310fbfe3badc8dd26fc2b1",
-   "lp:morph.irreg-suru.core": "f73f1b5961d94ea96fdd48823853a3da6cd49dde03fbf8d6e26a94bd28eb9a73",
-   "lp:morph.irreg-kuru.core": "706df9c34bc8c4a1601ad7ef2ed20aba38c4bceac83e4ae0441c582561790921",
+   "lp:morph.irreg-suru.core": "acccedbd381a568c9b2fccd5b39649cf97037115d80dcb0115f70b93aa749e88",
+   "lp:morph.irreg-kuru.core": "25cd65345f1906826e07157e63076c2544ed5eba735b5d66a9b64a5bac843e97",
    "lp:morph.i-adj.te-form": "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8",
-   "lp:exc.aru.negative": "3de1d59c65277749bd13f1920e56d2052059c8028f45cf4534bb6f13537e86e5",
+   "lp:exc.aru.negative": "8270a85a155ff344fe6d6abfe209c9155bbe3d5f3141e47493f96b88497ac11e",
    "lp:disc.yo.informing": "dd8a2d4b0eee385f32c7f8a44a89d8f681c204037d54de0e980b6c1029450ce6",
    "lp:gram.ka.question": "a597990c64b2e6054bd89e51fedd60b6c45e1dd34d81dee9eea2dfba63041392",
    "lp:gram.ni.recipient": "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1"
@@ -100,14 +100,14 @@
   "per_lp_string_counts": {
    "lp:morph.te-form.ichidan": 965,
    "lp:morph.te-form.godan-u-tsu-ru": 947,
-   "lp:morph.te-form.godan-nu-bu-mu": 762,
+   "lp:morph.te-form.godan-nu-bu-mu": 766,
    "lp:morph.te-form.godan-ku": 789,
    "lp:lex.hanasu.speak": 700,
    "lp:morph.te-form.godan-su": 965,
-   "lp:morph.irreg-suru.core": 890,
-   "lp:morph.irreg-kuru.core": 930,
+   "lp:morph.irreg-suru.core": 902,
+   "lp:morph.irreg-kuru.core": 942,
    "lp:morph.i-adj.te-form": 827,
-   "lp:exc.aru.negative": 905,
+   "lp:exc.aru.negative": 909,
    "lp:disc.yo.informing": 683,
    "lp:gram.ka.question": 701,
    "lp:gram.ni.recipient": 712
@@ -5857,6 +5857,12 @@
        "source": "morph_bridge",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.plain-neg.ichidan",
+       "source": "batch20",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -5924,7 +5930,9 @@
        "lps": [
         "lp:morph.irreg-kuru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.plain-neg.ichidan"
+       ]
       }
      ],
      "valid_alternatives": [
@@ -13863,6 +13871,12 @@
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.plain-past.ichidan",
+       "source": "starter",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -13929,7 +13943,9 @@
        "lps": [
         "lp:morph.irreg-suru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.plain-past.ichidan"
+       ]
       }
      ],
      "valid_alternatives": [
@@ -14343,6 +14359,12 @@
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.conditional-ba.ichidan",
+       "source": "batch1",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -14370,7 +14392,9 @@
        "lps": [
         "lp:morph.irreg-suru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
       }
      ],
      "valid_alternatives": [
@@ -14642,6 +14666,12 @@
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.volitional.ichidan",
+       "source": "batch3",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -14669,7 +14699,9 @@
        "lps": [
         "lp:morph.irreg-suru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.volitional.ichidan"
+       ]
       }
      ],
      "valid_alternatives": [
@@ -15907,6 +15939,12 @@
        "source": "p1_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.conditional-ba.ichidan",
+       "source": "batch1",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -15947,7 +15985,9 @@
        "lps": [
         "lp:morph.irreg-kuru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.conditional-ba.ichidan"
+       ]
       },
       {
        "slot": "PRED",
@@ -16347,6 +16387,12 @@
        "source": "starter",
        "use": "form_only",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.plain-neg.ichidan",
+       "source": "batch20",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -16400,7 +16446,9 @@
        "lps": [
         "lp:morph.irreg-kuru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.plain-neg.ichidan"
+       ]
       },
       {
        "slot": "QUOTE.TO",
@@ -16948,6 +16996,12 @@
        "source": "p2a_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.volitional.ichidan",
+       "source": "batch3",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -16975,7 +17029,9 @@
        "lps": [
         "lp:morph.irreg-kuru.core"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.volitional.ichidan"
+       ]
       }
      ],
      "valid_alternatives": [
@@ -20603,6 +20659,12 @@
        "source": "p1_support",
        "use": "evidence",
        "gloss_needed": false
+      },
+      {
+       "lp": "lp:morph.plain-neg-past.nakatta",
+       "source": "batch33",
+       "use": "form_only",
+       "gloss_needed": false
       }
      ],
      "slots": [
@@ -20669,7 +20731,9 @@
        "lps": [
         "lp:exc.aru.negative"
        ],
-       "form_lps": []
+       "form_lps": [
+        "lp:morph.plain-neg-past.nakatta"
+       ]
       }
      ],
      "valid_alternatives": [

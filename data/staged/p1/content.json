@@ -8628,6 +8628,26 @@
       "lp:morph.polite-past.mashita"
      ],
      "why": "Says a friend is drinking it right now. The water has already gone."
+    },
+    {
+     "japanese": "水は友達を飲みました。",
+     "reading": "みずはともだちをのみました",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.wa.topic/delayed_2",
+     "fails_lps": [
+      "lp:gram.ga.subject"
+     ],
+     "why": "That says someone drank your friend. Your friend did the drinking."
+    },
+    {
+     "japanese": "友達に行きます。",
+     "reading": "ともだちにいきます",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.wa.topic/delayed_1",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "This makes your friend the place someone is going. Your friend is the one who's going."
     }
    ],
    "adjudication_notes": [
@@ -12782,6 +12802,16 @@
       "lp:morph.plain-past.godan-nu-bu-mu"
      ],
      "why": "Right idea, but this verb changes its sound in the middle here. Keep the ending polite, too."
+    },
+    {
+     "japanese": "友達は食べます。",
+     "reading": "ともだちはたべます",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.te-iru.progressive/delayed_2",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Says your friend is going to eat. Lunch has already started."
     }
    ],
    "adjudication_notes": [
