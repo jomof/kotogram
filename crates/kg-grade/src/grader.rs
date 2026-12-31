@@ -535,6 +535,30 @@ impl GradeSession {
         &self.filled_slots
     }
 
+    pub fn hinted_slots(&self) -> &BTreeSet<SlotId> {
+        &self.hinted_slots
+    }
+
+    pub fn errored_slots(&self) -> &BTreeSet<SlotId> {
+        &self.errored_slots
+    }
+
+    pub fn feedback_tainted_slots(&self) -> &BTreeSet<SlotId> {
+        &self.feedback_tainted_slots
+    }
+
+    pub fn completed_alt(&self) -> Option<&SentenceAlternative> {
+        self.completed_alt.as_ref()
+    }
+
+    pub fn had_any_error(&self) -> bool {
+        self.had_any_error
+    }
+
+    pub fn had_any_hint(&self) -> bool {
+        self.had_any_hint
+    }
+
     pub fn partial_hosts(&self) -> &BTreeMap<SlotId, HostStemPartial> {
         &self.partial_hosts
     }

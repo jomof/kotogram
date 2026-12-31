@@ -950,6 +950,7 @@ struct ActiveQuestionBaseline {
     rechecked_neighbors_before: u64,
     had_input: bool,
     lp_befores: BTreeMap<(String, u8), LpBaselineSnapshot>,
+    implicit_credits: BTreeMap<String, Rating>,
 }
 
 #[derive(Clone)]
@@ -2507,6 +2508,7 @@ impl CoreSessionEngine {
                                 baseline.srs_update_eligible = meta.srs_update_eligible;
                             }
                             if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
+                                turn.srs_update_eligible = meta.srs_update_eligible;
                                 turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
                                 turn.teach_example_id = meta.teach_example_id.clone();
                             }
@@ -3001,6 +3003,16 @@ impl CoreSessionEngine {
                         evidence.iter().map(|r| r.lp_id.as_str()),
                         tick,
                     );
+                    if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
+                        && let Some(ref entry) = decoded
+                    {
+                        apply_journal_entry(turn, entry);
+                        if !turn.in_teach_card
+                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        {
+                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
+                        }
+                    }
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -3009,6 +3021,7 @@ impl CoreSessionEngine {
                         tick,
                         srs_eligible,
                         allow_assisted_to_error,
+                        true,
                         non_teach_target_lp,
                     );
                     if !*accepted
@@ -3028,16 +3041,6 @@ impl CoreSessionEngine {
                     }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         record_turn_evidence(turn, evidence);
-                    }
-                    if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
-                        && let Some(ref entry) = decoded
-                    {
-                        apply_journal_entry(turn, entry);
-                        if !turn.in_teach_card
-                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
-                        {
-                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
-                        }
                     }
                     if !evidence.is_empty() {
                         self.refresh_high_water_level(snap);
@@ -3094,6 +3097,19 @@ impl CoreSessionEngine {
                         evidence.iter().map(|r| r.lp_id.as_str()),
                         tick,
                     );
+                    if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
+                        && let Some(ref entry) = decoded
+                    {
+                        if !*completed {
+                            record_journal_tried_attempt(turn, entry);
+                        }
+                        apply_journal_entry(turn, entry);
+                        if !turn.in_teach_card
+                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        {
+                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
+                        }
+                    }
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -3102,6 +3118,7 @@ impl CoreSessionEngine {
                         tick,
                         srs_eligible,
                         false,
+                        true,
                         non_teach_target_lp,
                     );
                     if matches!(decoded, Some(CoreJournalEntry::BeginPractice)) {
@@ -3162,10 +3179,7 @@ impl CoreSessionEngine {
                             turn_err,
                             closure_records,
                         ) = match completed_turn {
-                            Some(mut turn) => {
-                                if let Some(ref entry) = decoded {
-                                    apply_journal_entry(&mut turn, entry);
-                                }
+                            Some(turn) => {
                                 let metrics = turn.session.metrics();
                                 let had_err =
                                     ped_turn.as_ref().is_some_and(|pt| !pt.error_lps.is_empty())
@@ -3276,8 +3290,14 @@ impl CoreSessionEngine {
                                 if let Some(pmeta) = snap.placement.placed_items.get_mut(sup_lp)
                                     && pmeta.tier.is_implicit_credit()
                                     && !pmeta.verified
-                                    && let Some(rec) =
-                                        snap.replayed_dual.dual.production().record(sup_lp)
+                                    && let Some(rec) = snap
+                                        .active_question_baseline_by_session
+                                        .get(sid)
+                                        .and_then(|b| b.lp_befores.get(&(sup_lp.clone(), 0)))
+                                        .and_then(|s| s.record.as_ref())
+                                        .or_else(|| {
+                                            snap.replayed_dual.dual.production().record(sup_lp)
+                                        })
                                     && tick.elapsed_secs_since(rec.last_review_at)
                                         >= PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS
                                 {
@@ -3309,18 +3329,6 @@ impl CoreSessionEngine {
                             &closure_records,
                         );
                     } else {
-                        if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
-                            && let Some(ref entry) = decoded
-                        {
-                            record_journal_tried_attempt(turn, entry);
-                            apply_journal_entry(turn, entry);
-                            if !turn.in_teach_card
-                                && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
-                            {
-                                deal.deal_mode =
-                                    Some(turn.effective_deal_mode().as_str().to_owned());
-                            }
-                        }
                         if !evidence.is_empty() || ped_introduced_changed {
                             self.refresh_high_water_level(snap);
                         }
@@ -3384,6 +3392,7 @@ impl CoreSessionEngine {
                         tick,
                         srs_eligible,
                         allow_assisted_to_error,
+                        false,
                         non_teach_target_lp,
                     );
                     snap.turn_start_level_by_session.remove(sid);
@@ -3498,6 +3507,7 @@ impl CoreSessionEngine {
                         evidence,
                         tick,
                         srs_eligible,
+                        false,
                         false,
                         None,
                     );
@@ -3694,6 +3704,7 @@ impl CoreSessionEngine {
         let mut local_seen: BTreeMap<(String, String), ScheduleEvidenceKind> = BTreeMap::new();
         let mut local_interday_probe_count = snap.replayed_dual.prod_interday_probe_count;
         let mut ped_turn = snap.pedagogy_active_by_session.get(session_id).cloned();
+        let mut active_turn = snap.score_turns_by_session.get(session_id).cloned();
         let srs_eligible = snap
             .active_deal_by_session
             .get(session_id)
@@ -3744,6 +3755,11 @@ impl CoreSessionEngine {
                     {
                         turn.in_teach_card = false;
                     }
+                    if let Some(turn) = active_turn.as_mut()
+                        && let Some(ref entry) = decoded
+                    {
+                        apply_journal_entry(turn, entry);
+                    }
                 }
                 LearnerEventPayload::AttemptSubmitted { display_mask, .. } => {
                     let decoded = CoreJournalEntry::decode(display_mask);
@@ -3762,6 +3778,27 @@ impl CoreSessionEngine {
                             turn.moved_on = true;
                         }
                     }
+                    if let Some(turn) = active_turn.as_mut()
+                        && let Some(ref entry) = decoded
+                    {
+                        apply_journal_entry(turn, entry);
+                    }
+                }
+                LearnerEventPayload::HintIssued { hint_level, .. } => {
+                    if let Some(turn) = active_turn.as_mut() {
+                        if self.pack_meta.contains_key(&turn.prompt_id) {
+                            if *hint_level > 0 {
+                                let _ = turn.apply_pack_hint();
+                            }
+                        } else {
+                            while turn.hints_used < *hint_level {
+                                if !turn.apply_next_hint() {
+                                    turn.hints_used = *hint_level;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 }
                 LearnerEventPayload::FeedbackSubmitted { kind, .. }
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() =>
@@ -3773,30 +3810,34 @@ impl CoreSessionEngine {
                 _ => {}
             }
 
-            let (prompt_id, raw_evidence, is_give_up): (&str, &[LpEvidenceRecord], bool) =
-                match payload {
-                    LearnerEventPayload::AttemptApplied {
-                        prompt_id,
-                        evidence,
-                        ..
-                    }
-                    | LearnerEventPayload::AttemptSubmitted {
-                        prompt_id,
-                        evidence,
-                        ..
-                    }
-                    | LearnerEventPayload::FeedbackSubmitted {
-                        prompt_id,
-                        evidence,
-                        ..
-                    } => (prompt_id.as_str(), evidence.as_slice(), false),
-                    LearnerEventPayload::PromptGivenUp {
-                        prompt_id,
-                        evidence,
-                        ..
-                    } => (prompt_id.as_str(), evidence.as_slice(), true),
-                    _ => continue,
-                };
+            let (prompt_id, raw_evidence, is_give_up, allow_implicit_credit): (
+                &str,
+                &[LpEvidenceRecord],
+                bool,
+                bool,
+            ) = match payload {
+                LearnerEventPayload::AttemptApplied {
+                    prompt_id,
+                    evidence,
+                    ..
+                }
+                | LearnerEventPayload::AttemptSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => (prompt_id.as_str(), evidence.as_slice(), false, true),
+                LearnerEventPayload::FeedbackSubmitted {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => (prompt_id.as_str(), evidence.as_slice(), false, false),
+                LearnerEventPayload::PromptGivenUp {
+                    prompt_id,
+                    evidence,
+                    ..
+                } => (prompt_id.as_str(), evidence.as_slice(), true, false),
+                _ => continue,
+            };
 
             let (evidence, allow_assisted_to_error) = if is_give_up {
                 self.project_pack_give_up_evidence(prompt_id, ped_turn.as_ref(), raw_evidence)
@@ -3835,62 +3876,103 @@ impl CoreSessionEngine {
                     else {
                         continue;
                     };
-                    let sched_kind = store_to_schedule_evidence(rec.kind);
                     let prev_seen = local_seen
                         .get(&(opp.clone(), lp_id.to_owned()))
                         .copied()
                         .or_else(|| snap.replayed_dual.dual.production().seen_kind(&opp, lp_id));
+                    let incoming_kind = store_to_schedule_evidence(rec.kind);
                     if let Some(first_kind) = prev_seen {
                         let allow_upgrade = allow_assisted_to_error
                             && first_kind == ScheduleEvidenceKind::AssistedOrHint
-                            && sched_kind == ScheduleEvidenceKind::UnaidedError;
+                            && incoming_kind == ScheduleEvidenceKind::UnaidedError;
                         if !allow_upgrade {
                             continue;
                         }
                     }
-                    local_seen.insert((opp.clone(), lp_id.to_owned()), sched_kind);
+                    local_seen.insert((opp.clone(), lp_id.to_owned()), incoming_kind);
+
+                    let existing_overlay = overlay.get(lp_id);
+                    let prev_record = existing_overlay.map_or_else(
+                        || snap.replayed_dual.dual.production_record(lp_id),
+                        |s| s.record.as_ref(),
+                    );
+                    let last_struggle = existing_overlay.map_or_else(
+                        || {
+                            snap.replayed_dual
+                                .last_non_teach_struggle_tick_by_lp
+                                .get(lp_id)
+                                .copied()
+                        },
+                        |s| s.last_non_teach_struggle_tick,
+                    );
+                    let last_uc = existing_overlay.map_or_else(
+                        || {
+                            snap.replayed_dual
+                                .last_unaided_correct_tick_by_lp
+                                .get(lp_id)
+                                .copied()
+                        },
+                        |s| s.last_unaided_correct_tick,
+                    );
+                    let step_kind = self.classify_production_step(
+                        prompt_id,
+                        rec,
+                        tick,
+                        srs_eligible,
+                        allow_implicit_credit,
+                        active_turn.as_ref(),
+                        ped_turn.as_ref(),
+                        non_teach_target_lp,
+                        prev_record,
+                        last_struggle,
+                        last_uc,
+                    );
 
                     let is_target_non_teach =
                         srs_eligible && non_teach_target_lp.is_some_and(|t| t == lp_id);
 
-                    let Some(base_rating) = sched_kind.to_rating() else {
-                        if is_target_non_teach
-                            && sched_kind == ScheduleEvidenceKind::AssistedOrHint
-                            && !ped_turn
-                                .as_ref()
-                                .is_some_and(|t| t.error_lps.contains(lp_id))
-                        {
-                            ensure_overlay(&mut overlay, snap, lp_id)
-                                .last_non_teach_struggle_tick = Some(tick);
+                    let (rating, is_implicit, mastery_kind) = match step_kind {
+                        ProductionStepKind::Dedicated {
+                            sched_kind,
+                            rating_override,
+                        } => {
+                            let base_rating = sched_kind
+                                .to_rating()
+                                .expect("Dedicated step always has a rating");
+                            (rating_override.unwrap_or(base_rating), false, sched_kind)
                         }
-                        continue;
+                        ProductionStepKind::ImplicitSupporting { rating } => {
+                            (rating, true, ScheduleEvidenceKind::UnaidedCorrect)
+                        }
+                        ProductionStepKind::NonEvidence { sched_kind } => {
+                            if is_target_non_teach
+                                && sched_kind == ScheduleEvidenceKind::AssistedOrHint
+                                && !ped_turn
+                                    .as_ref()
+                                    .is_some_and(|t| t.error_lps.contains(lp_id))
+                            {
+                                ensure_overlay(&mut overlay, snap, lp_id)
+                                    .last_non_teach_struggle_tick = Some(tick);
+                            }
+                            continue;
+                        }
                     };
 
                     let st = ensure_overlay(&mut overlay, snap, lp_id);
-                    let rating = if is_target_non_teach
-                        && rec.kind == StoreEvidenceKind::UnaidedCorrect
-                        && st.last_non_teach_struggle_tick.is_some_and(|struggle| {
-                            st.last_unaided_correct_tick.is_none_or(|uc| struggle > uc)
-                                && tick >= struggle
-                                && tick.elapsed_secs_since(struggle)
-                                    <= STRUGGLE_VISIBILITY_WINDOW_SECS
-                        }) {
-                        Rating::Hard
-                    } else {
-                        base_rating
-                    };
-
                     let (previous_state, elapsed_days) = match st.record.as_ref() {
                         Some(r) => (Some(&r.state), tick.elapsed_days_since(r.last_review_at)),
                         None => (None, 0.0),
                     };
-                    let next_interday =
-                        local_interday_probe_count.saturating_add(u64::from(elapsed_days >= 1.0));
+                    let next_interday = if is_implicit {
+                        local_interday_probe_count
+                    } else {
+                        local_interday_probe_count.saturating_add(u64::from(elapsed_days >= 1.0))
+                    };
                     let prod_scheduler = self.production_scheduler(next_interday);
                     if let Ok(outcome) =
                         prod_scheduler.schedule(previous_state, rating, elapsed_days, tick)
                     {
-                        if elapsed_days >= 1.0 {
+                        if !is_implicit && elapsed_days >= 1.0 {
                             local_interday_probe_count =
                                 local_interday_probe_count.saturating_add(1);
                         }
@@ -3919,10 +4001,12 @@ impl CoreSessionEngine {
                         if prev_organic_tick.is_none_or(|prev| tick > prev) {
                             st.last_prod_tick = Some(tick);
                         }
-                        if is_error {
-                            st.last_non_teach_struggle_tick = None;
-                        } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
-                            st.last_unaided_correct_tick = Some(tick);
+                        if !is_implicit {
+                            if is_error {
+                                st.last_non_teach_struggle_tick = None;
+                            } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                                st.last_unaided_correct_tick = Some(tick);
+                            }
                         }
                         let delta_t_secs =
                             prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
@@ -3933,7 +4017,7 @@ impl CoreSessionEngine {
                             opportunity_id: opp.clone(),
                             context_id: prompt_id.to_owned(),
                             is_intro_context,
-                            kind: sched_kind,
+                            kind: mastery_kind,
                             tick,
                             delta_t_secs,
                         };
@@ -3941,11 +4025,10 @@ impl CoreSessionEngine {
                             s90_days: outcome.s90_days,
                             instantaneous_r,
                         };
-                        let _ = st.mastery.get_or_insert_with(MasteryState::default).record(
-                            &mastery_cfg,
-                            &obs,
-                            snapshot,
-                        );
+                        let _ = st
+                            .mastery
+                            .get_or_insert_with(MasteryState::default)
+                            .record_with_implicit_flag(&mastery_cfg, &obs, snapshot, is_implicit);
                         if srs_eligible
                             && rating == Rating::Again
                             && let Some(pmeta) = snap.placement.placed_items.get(lp_id)
@@ -4089,6 +4172,89 @@ impl CoreSessionEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
+    fn classify_production_step(
+        &self,
+        prompt_id: &str,
+        rec: &LpEvidenceRecord,
+        tick: ScheduleClockTick,
+        srs_eligible: bool,
+        allow_implicit_credit: bool,
+        active_turn: Option<&ActiveTurn>,
+        ped_turn: Option<&ActivePedagogyTurn>,
+        non_teach_target_lp: Option<&str>,
+        prev_record: Option<&LpRecord>,
+        last_non_teach_struggle_tick: Option<ScheduleClockTick>,
+        last_unaided_correct_tick: Option<ScheduleClockTick>,
+    ) -> ProductionStepKind {
+        let sched_kind = store_to_schedule_evidence(rec.kind);
+        if sched_kind.to_rating().is_some() {
+            let is_target_non_teach =
+                srs_eligible && non_teach_target_lp.is_some_and(|t| t == rec.lp_id);
+            let rating_override = if is_target_non_teach
+                && rec.kind == StoreEvidenceKind::UnaidedCorrect
+            {
+                let has_unconsumed_struggle =
+                    last_non_teach_struggle_tick.is_some_and(|struggle| {
+                        last_unaided_correct_tick.is_none_or(|uc| struggle > uc)
+                            && tick >= struggle
+                            && tick.elapsed_secs_since(struggle) <= STRUGGLE_VISIBILITY_WINDOW_SECS
+                    });
+                has_unconsumed_struggle.then_some(Rating::Hard)
+            } else {
+                None
+            };
+            return ProductionStepKind::Dedicated {
+                sched_kind,
+                rating_override,
+            };
+        }
+
+        if rec.kind == StoreEvidenceKind::ExposedOnly
+            && allow_implicit_credit
+            && srs_eligible
+            && let Some(turn) = active_turn
+            && matches!(turn.origin_mode, DealMode::Practice | DealMode::Review)
+            && !turn.in_teach_card
+            && !turn.is_scaffolded()
+            && !turn.lesson_shown
+            && !turn.moved_on
+            && !ped_turn.is_some_and(|pt| {
+                pt.moved_on
+                    || pt.abstained
+                    || pt.in_teach_card
+                    || !matches!(pt.origin_mode, DealMode::Practice | DealMode::Review)
+                    || pt.error_lps.contains(&rec.lp_id)
+                    || pt.unaided_correct_lps.contains(&rec.lp_id)
+            })
+        {
+            let primary_target = self
+                .pack_meta
+                .get(prompt_id)
+                .map(|m| m.target_lp.as_str())
+                .or_else(|| self.prompt_spec(prompt_id).map(|s| s.anchor_lp.as_str()));
+            let is_target_on_turn = primary_target == Some(rec.lp_id.as_str())
+                || turn
+                    .session
+                    .lattice()
+                    .all_target_lps()
+                    .iter()
+                    .any(|lp| lp.0 == rec.lp_id);
+            if !is_target_on_turn
+                && is_supporting_lp_clean_in_turn(turn, &rec.lp_id)
+                && let Some(prev) = prev_record
+                && tick.elapsed_secs_since(prev.last_review_at) >= DEFAULT_T_MIN_SAME_DAY_SECS
+                && tick >= prev.raw_due_at
+            {
+                return ProductionStepKind::ImplicitSupporting {
+                    rating: implicit_supporting_rating(&rec.lp_id),
+                };
+            }
+        }
+
+        ProductionStepKind::NonEvidence { sched_kind }
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn ingest_production_evidence(
         &self,
         snap: &mut CachedReplaySnapshot,
@@ -4098,6 +4264,7 @@ impl CoreSessionEngine {
         tick: ScheduleClockTick,
         srs_eligible: bool,
         allow_assisted_to_error: bool,
+        allow_implicit_credit: bool,
         non_teach_target_lp: Option<&str>,
     ) {
         if evidence.is_empty() {
@@ -4118,137 +4285,225 @@ impl CoreSessionEngine {
         let mastery_cfg = MasteryConfig::default();
         let mut trigger_rechecks: Vec<(PlacementDomain, u8)> = Vec::new();
         let mut updated_lps: Vec<&str> = Vec::new();
+        let mut implicit_updated: Vec<(String, Rating)> = Vec::new();
         {
+            let active_turn = snap.score_turns_by_session.get(sid);
+            let ped_turn = snap.pedagogy_active_by_session.get(sid);
             let out = &mut snap.replayed_dual;
             for rec in evidence {
                 let prev_organic_tick = out.last_prod_tick_by_lp.get(&rec.lp_id).copied();
-                let sched_kind = store_to_schedule_evidence(rec.kind);
-                let sched_ev = EvidenceEvent {
-                    opportunity_id: opp.clone(),
-                    lp_id: rec.lp_id.clone(),
-                    kind: sched_kind,
+                let step_kind = self.classify_production_step(
+                    prompt_id,
+                    rec,
                     tick,
-                };
+                    srs_eligible,
+                    allow_implicit_credit,
+                    active_turn,
+                    ped_turn,
+                    non_teach_target_lp,
+                    out.dual.production_record(&rec.lp_id),
+                    out.last_non_teach_struggle_tick_by_lp
+                        .get(&rec.lp_id)
+                        .copied(),
+                    out.last_unaided_correct_tick_by_lp.get(&rec.lp_id).copied(),
+                );
                 let is_target_non_teach =
                     srs_eligible && non_teach_target_lp.is_some_and(|t| t == rec.lp_id);
-                let rating_override = if is_target_non_teach
-                    && rec.kind == StoreEvidenceKind::UnaidedCorrect
-                {
-                    let has_unconsumed_struggle = out
-                        .last_non_teach_struggle_tick_by_lp
-                        .get(&rec.lp_id)
-                        .is_some_and(|&struggle| {
-                            out.last_unaided_correct_tick_by_lp
-                                .get(&rec.lp_id)
-                                .is_none_or(|&uc| struggle > uc)
-                                && tick >= struggle
-                                && tick.elapsed_secs_since(struggle)
-                                    <= STRUGGLE_VISIBILITY_WINDOW_SECS
-                        });
-                    has_unconsumed_struggle.then_some(Rating::Hard)
-                } else {
-                    None
-                };
-                let next_interday = if sched_kind.to_rating().is_some() {
-                    let is_interday = out
-                        .dual
-                        .production_record(&rec.lp_id)
-                        .is_some_and(|r| tick.elapsed_days_since(r.last_review_at) >= 1.0);
-                    out.prod_interday_probe_count
-                        .saturating_add(u64::from(is_interday))
-                } else {
-                    out.prod_interday_probe_count
-                };
-                let prod_scheduler = self.production_scheduler(next_interday);
 
-                match out.dual.ingest_production_with_policy(
-                    prod_scheduler,
-                    &sched_ev,
-                    rating_override,
-                    allow_assisted_to_error,
-                ) {
-                    Ok(IngestionOutcome::IgnoredNonEvidence {
-                        kind: ScheduleEvidenceKind::AssistedOrHint,
-                    }) => {
-                        if is_target_non_teach && !turn_had_error_on_target {
+                match step_kind {
+                    ProductionStepKind::ImplicitSupporting { rating } => {
+                        let sched_ev = EvidenceEvent {
+                            opportunity_id: opp.clone(),
+                            lp_id: rec.lp_id.clone(),
+                            kind: ScheduleEvidenceKind::ExposedOnly,
+                            tick,
+                        };
+                        let prod_scheduler =
+                            self.production_scheduler(out.prod_interday_probe_count);
+                        if let Ok(IngestionOutcome::Updated {
+                            rating,
+                            elapsed_days,
+                            outcome,
+                        }) = out.dual.ingest_production_implicit_credit(
+                            prod_scheduler,
+                            &sched_ev,
+                            rating,
+                        ) {
+                            // Safety guard #2 (`Policy D-guarded`): shield `prod_lapse_ewma`,
+                            // `prod_review_count`, and `prod_interday_probe_count` from implicit passes.
+                            out.prod_first_seen_ms
+                                .entry(rec.lp_id.clone())
+                                .or_insert(ev.server_timestamp_ms);
+                            out.last_prod_tick_by_lp
+                                .entry(rec.lp_id.clone())
+                                .and_modify(|prev| {
+                                    if tick > *prev {
+                                        *prev = tick;
+                                    }
+                                })
+                                .or_insert(tick);
+                            let delta_t_secs =
+                                prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                            let instantaneous_r = prod_scheduler
+                                .current_retrievability(&outcome.state, 0.0)
+                                .unwrap_or(1.0);
+                            let obs = MasteryObservation {
+                                opportunity_id: opp.clone(),
+                                context_id: prompt_id.to_owned(),
+                                is_intro_context,
+                                kind: ScheduleEvidenceKind::UnaidedCorrect,
+                                tick,
+                                delta_t_secs,
+                            };
+                            let snapshot = StabilitySnapshot::Fsrs {
+                                s90_days: outcome.s90_days,
+                                instantaneous_r,
+                            };
+                            // Safety guard #1 (`Policy D-guarded`): solo-promotion lock.
+                            let _ = snap
+                                .mastery_by_lp
+                                .entry(rec.lp_id.clone())
+                                .or_default()
+                                .record_with_implicit_flag(&mastery_cfg, &obs, snapshot, true);
+                            if elapsed_days >= 1.0 {
+                                let count = out
+                                    .delayed_recalls_by_lp
+                                    .entry(rec.lp_id.clone())
+                                    .or_insert(0);
+                                *count = count.saturating_add(1);
+                            }
+                            implicit_updated.push((rec.lp_id.clone(), rating));
+                            updated_lps.push(rec.lp_id.as_str());
+                        }
+                    }
+                    ProductionStepKind::Dedicated {
+                        sched_kind,
+                        rating_override,
+                    } => {
+                        let sched_ev = EvidenceEvent {
+                            opportunity_id: opp.clone(),
+                            lp_id: rec.lp_id.clone(),
+                            kind: sched_kind,
+                            tick,
+                        };
+                        let is_interday = out
+                            .dual
+                            .production_record(&rec.lp_id)
+                            .is_some_and(|r| tick.elapsed_days_since(r.last_review_at) >= 1.0);
+                        let next_interday = out
+                            .prod_interday_probe_count
+                            .saturating_add(u64::from(is_interday));
+                        let prod_scheduler = self.production_scheduler(next_interday);
+
+                        if let Ok(IngestionOutcome::Updated {
+                            rating,
+                            elapsed_days,
+                            outcome,
+                        }) = out.dual.ingest_production_with_policy(
+                            prod_scheduler,
+                            &sched_ev,
+                            rating_override,
+                            allow_assisted_to_error,
+                        ) {
+                            if elapsed_days >= 1.0 {
+                                out.prod_interday_probe_count =
+                                    out.prod_interday_probe_count.saturating_add(1);
+                            }
+                            let y = if rating == Rating::Again { 1.0 } else { 0.0 };
+                            out.prod_lapse_ewma = LAPSE_EWMA_ALPHA * y
+                                + (1.0 - LAPSE_EWMA_ALPHA) * out.prod_lapse_ewma;
+                            out.prod_review_count = out.prod_review_count.saturating_add(1);
+                            if rating == Rating::Again {
+                                out.last_non_teach_struggle_tick_by_lp.remove(&rec.lp_id);
+                            } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
+                                out.last_unaided_correct_tick_by_lp
+                                    .insert(rec.lp_id.clone(), tick);
+                            }
+                            out.prod_first_seen_ms
+                                .entry(rec.lp_id.clone())
+                                .or_insert(ev.server_timestamp_ms);
+                            out.last_prod_tick_by_lp
+                                .entry(rec.lp_id.clone())
+                                .and_modify(|prev| {
+                                    if tick > *prev {
+                                        *prev = tick;
+                                    }
+                                })
+                                .or_insert(tick);
+                            let delta_t_secs =
+                                prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
+                            let instantaneous_r = prod_scheduler
+                                .current_retrievability(&outcome.state, 0.0)
+                                .unwrap_or(1.0);
+                            let obs = MasteryObservation {
+                                opportunity_id: opp.clone(),
+                                context_id: prompt_id.to_owned(),
+                                is_intro_context,
+                                kind: sched_ev.kind,
+                                tick,
+                                delta_t_secs,
+                            };
+                            let snapshot = StabilitySnapshot::Fsrs {
+                                s90_days: outcome.s90_days,
+                                instantaneous_r,
+                            };
+                            let _ = snap
+                                .mastery_by_lp
+                                .entry(rec.lp_id.clone())
+                                .or_default()
+                                .record(&mastery_cfg, &obs, snapshot);
+                            if rating != Rating::Again && elapsed_days >= 1.0 {
+                                let count = out
+                                    .delayed_recalls_by_lp
+                                    .entry(rec.lp_id.clone())
+                                    .or_insert(0);
+                                *count = count.saturating_add(1);
+                            }
+                            if srs_eligible
+                                && rating == Rating::Again
+                                && let Some(pmeta) = snap.placement.placed_items.get_mut(&rec.lp_id)
+                                && pmeta.tier.is_implicit_credit()
+                                && !pmeta.verified
+                                && !pmeta.demoted
+                            {
+                                pmeta.demoted = true;
+                                pmeta.verified = true;
+                                trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
+                            }
+                            updated_lps.push(rec.lp_id.as_str());
+                        }
+                    }
+                    ProductionStepKind::NonEvidence { sched_kind } => {
+                        let sched_ev = EvidenceEvent {
+                            opportunity_id: opp.clone(),
+                            lp_id: rec.lp_id.clone(),
+                            kind: sched_kind,
+                            tick,
+                        };
+                        let prod_scheduler =
+                            self.production_scheduler(out.prod_interday_probe_count);
+                        if let Ok(IngestionOutcome::IgnoredNonEvidence {
+                            kind: ScheduleEvidenceKind::AssistedOrHint,
+                        }) = out.dual.ingest_production_with_policy(
+                            prod_scheduler,
+                            &sched_ev,
+                            None,
+                            allow_assisted_to_error,
+                        ) && is_target_non_teach
+                            && !turn_had_error_on_target
+                        {
                             out.last_non_teach_struggle_tick_by_lp
                                 .insert(rec.lp_id.clone(), tick);
                         }
                     }
-                    Ok(IngestionOutcome::Updated {
-                        rating,
-                        elapsed_days,
-                        outcome,
-                    }) => {
-                        if elapsed_days >= 1.0 {
-                            out.prod_interday_probe_count =
-                                out.prod_interday_probe_count.saturating_add(1);
-                        }
-                        let y = if rating == Rating::Again { 1.0 } else { 0.0 };
-                        out.prod_lapse_ewma =
-                            LAPSE_EWMA_ALPHA * y + (1.0 - LAPSE_EWMA_ALPHA) * out.prod_lapse_ewma;
-                        out.prod_review_count = out.prod_review_count.saturating_add(1);
-                        if rating == Rating::Again {
-                            out.last_non_teach_struggle_tick_by_lp.remove(&rec.lp_id);
-                        } else if rec.kind == StoreEvidenceKind::UnaidedCorrect {
-                            out.last_unaided_correct_tick_by_lp
-                                .insert(rec.lp_id.clone(), tick);
-                        }
-                        out.prod_first_seen_ms
-                            .entry(rec.lp_id.clone())
-                            .or_insert(ev.server_timestamp_ms);
-                        out.last_prod_tick_by_lp
-                            .entry(rec.lp_id.clone())
-                            .and_modify(|prev| {
-                                if tick > *prev {
-                                    *prev = tick;
-                                }
-                            })
-                            .or_insert(tick);
-                        let delta_t_secs =
-                            prev_organic_tick.map_or(0, |prev| tick.elapsed_secs_since(prev));
-                        let instantaneous_r = prod_scheduler
-                            .current_retrievability(&outcome.state, 0.0)
-                            .unwrap_or(1.0);
-                        let obs = MasteryObservation {
-                            opportunity_id: opp.clone(),
-                            context_id: prompt_id.to_owned(),
-                            is_intro_context,
-                            kind: sched_ev.kind,
-                            tick,
-                            delta_t_secs,
-                        };
-                        let snapshot = StabilitySnapshot::Fsrs {
-                            s90_days: outcome.s90_days,
-                            instantaneous_r,
-                        };
-                        let _ = snap
-                            .mastery_by_lp
-                            .entry(rec.lp_id.clone())
-                            .or_default()
-                            .record(&mastery_cfg, &obs, snapshot);
-                        if rating != Rating::Again && elapsed_days >= 1.0 {
-                            let count = out
-                                .delayed_recalls_by_lp
-                                .entry(rec.lp_id.clone())
-                                .or_insert(0);
-                            *count = count.saturating_add(1);
-                        }
-                        if srs_eligible
-                            && rating == Rating::Again
-                            && let Some(pmeta) = snap.placement.placed_items.get_mut(&rec.lp_id)
-                            && pmeta.tier.is_implicit_credit()
-                            && !pmeta.verified
-                            && !pmeta.demoted
-                        {
-                            pmeta.demoted = true;
-                            pmeta.verified = true;
-                            trigger_rechecks.push((pmeta.domain, pmeta.band_rank));
-                        }
-                        updated_lps.push(rec.lp_id.as_str());
-                    }
-                    _ => {}
                 }
+            }
+        }
+        if !implicit_updated.is_empty()
+            && let Some(baseline) = snap.active_question_baseline_by_session.get_mut(sid)
+        {
+            for (lp_id, rating) in implicit_updated {
+                baseline.implicit_credits.insert(lp_id, rating);
             }
         }
         for lp_id in updated_lps {
@@ -12358,6 +12613,7 @@ impl CoreSessionEngine {
                 rechecked_neighbors_before,
                 had_input: false,
                 lp_befores,
+                implicit_credits: BTreeMap::new(),
             },
         );
     }
@@ -12643,20 +12899,43 @@ impl CoreSessionEngine {
         for rec in closure_records {
             by_lp.insert(rec.lp_id.clone(), rec.kind);
         }
+        let implicit_credits = snap
+            .active_question_baseline_by_session
+            .get(sid)
+            .map(|b| b.implicit_credits.clone())
+            .unwrap_or_default();
+        let format_entry = |lp_id: String, role: &'static str, kind: StoreEvidenceKind| {
+            let implicit_rating = (kind == StoreEvidenceKind::ExposedOnly)
+                .then(|| implicit_credits.get(&lp_id).copied())
+                .flatten();
+            let (evidence_val, updates_srs, is_error) = match implicit_rating {
+                Some(Rating::Hard) => (json!("implicit_hard"), true, false),
+                Some(Rating::Good) => (json!("implicit_good"), true, false),
+                _ => {
+                    let sched_kind = store_to_schedule_evidence(kind);
+                    (
+                        json!(kind),
+                        sched_kind.updates_srs(),
+                        kind == StoreEvidenceKind::UnaidedError,
+                    )
+                }
+            };
+            (
+                lp_id,
+                role,
+                EvidenceChannel::SentenceProduction,
+                evidence_val,
+                updates_srs,
+                is_error,
+            )
+        };
+
         let mut ordered: Vec<(String, &'static str, EvidenceChannel, Value, bool, bool)> =
             Vec::with_capacity(by_lp.len());
         if let Some(target_lp) = primary_target
             && let Some(kind) = by_lp.remove(target_lp)
         {
-            let sched_kind = store_to_schedule_evidence(kind);
-            ordered.push((
-                target_lp.to_owned(),
-                "target",
-                EvidenceChannel::SentenceProduction,
-                json!(kind),
-                sched_kind.updates_srs(),
-                kind == StoreEvidenceKind::UnaidedError,
-            ));
+            ordered.push(format_entry(target_lp.to_owned(), "target", kind));
         }
         for (lp_id, kind) in by_lp {
             let role = if primary_target.is_none_or(|tp| tp == lp_id) {
@@ -12664,15 +12943,7 @@ impl CoreSessionEngine {
             } else {
                 "support"
             };
-            let sched_kind = store_to_schedule_evidence(kind);
-            ordered.push((
-                lp_id,
-                role,
-                EvidenceChannel::SentenceProduction,
-                json!(kind),
-                sched_kind.updates_srs(),
-                kind == StoreEvidenceKind::UnaidedError,
-            ));
+            ordered.push(format_entry(lp_id, role, kind));
         }
 
         self.build_and_store_last_question(
@@ -13872,6 +14143,73 @@ fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
         | CoreJournalEntry::NoOp
         | CoreJournalEntry::UnfinishedInput { .. } => {}
     }
+}
+
+enum ProductionStepKind {
+    Dedicated {
+        sched_kind: ScheduleEvidenceKind,
+        rating_override: Option<Rating>,
+    },
+    ImplicitSupporting {
+        rating: Rating,
+    },
+    NonEvidence {
+        sched_kind: ScheduleEvidenceKind,
+    },
+}
+
+fn implicit_supporting_rating(lp_id: &str) -> Rating {
+    if lp_id.starts_with("lp:lex.") {
+        Rating::Good
+    } else {
+        Rating::Hard
+    }
+}
+
+fn is_supporting_lp_clean_in_turn(turn: &ActiveTurn, lp_id: &str) -> bool {
+    let lattice = turn.session.lattice();
+    let mut matched_any = false;
+    for (slot_id, filled) in turn.session.filled_slots() {
+        let exposes_lp = lattice
+            .slots
+            .iter()
+            .find(|s| &s.id == slot_id)
+            .and_then(|s| {
+                s.realizations
+                    .iter()
+                    .find(|r| r.id == filled.realization_id)
+            })
+            .is_some_and(|r| r.exposed_lps.iter().any(|lp| lp.0 == lp_id));
+        if exposes_lp {
+            matched_any = true;
+            let slot_clean = !filled.had_hint
+                && !filled.had_prior_error
+                && !turn.session.hinted_slots().contains(slot_id)
+                && !turn.session.errored_slots().contains(slot_id)
+                && !turn.session.feedback_tainted_slots().contains(slot_id)
+                && !turn.hinted_slots.contains(slot_id)
+                && !turn.shown_cues.iter().any(|(sid, _)| sid == slot_id);
+            if !slot_clean {
+                return false;
+            }
+        }
+    }
+    if let Some(alt) = turn.session.completed_alt()
+        && alt.exposed_lps.iter().any(|lp| lp.0 == lp_id)
+    {
+        matched_any = true;
+        let alt_clean = !turn.session.had_any_hint()
+            && !turn.session.had_any_error()
+            && turn.session.hinted_slots().is_empty()
+            && turn.session.errored_slots().is_empty()
+            && turn.session.feedback_tainted_slots().is_empty()
+            && turn.hinted_slots.is_empty()
+            && turn.shown_cues.is_empty();
+        if !alt_clean {
+            return false;
+        }
+    }
+    matched_any
 }
 
 fn map_evidence_for_turn(

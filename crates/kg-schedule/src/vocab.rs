@@ -176,6 +176,30 @@ impl DualTrackIngestor {
         Ok(outcome)
     }
 
+    /// Ingest a D43 implicit supporting-LP credit into Track P and refresh
+    /// `last_contextual_unaided_correct_at` so redundant standalone drills stay suppressed.
+    pub fn ingest_production_implicit_credit<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        event: &EvidenceEvent,
+        rating: Rating,
+    ) -> Result<IngestionOutcome, ScheduleError> {
+        let outcome = self
+            .production
+            .ingest_implicit_credit(scheduler, event, rating)?;
+        if matches!(outcome, IngestionOutcome::Updated { .. }) {
+            self.last_contextual_unaided_correct_at
+                .entry(event.lp_id.clone())
+                .and_modify(|prev| {
+                    if event.tick > *prev {
+                        *prev = event.tick;
+                    }
+                })
+                .or_insert(event.tick);
+        }
+        Ok(outcome)
+    }
+
     /// Ingest a standalone vocabulary observation into Track L only.
     ///
     /// Guarantees Track P (`self.production`) remains bit-for-bit identical.

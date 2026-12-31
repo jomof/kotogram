@@ -1432,3 +1432,277 @@ fn cached_vs_cold_parity_with_real_unlocked_at_across_unlocks_and_reset() {
         .unwrap();
     assert_eq!(post_reset["prompt"]["prompt"], "Prompt 1");
 }
+
+#[test]
+fn d43_implicit_credit_cached_vs_cold_parity() {
+    let make_item = |id: &str, lp: &str, surf: &str, nm: &str, prompt: &str, prereqs: &[&str]| {
+        json!({
+            "id": id,
+            "target_lp": lp,
+            "role": "intro",
+            "band": "N5",
+            "explanation": format!("Exp {lp}"),
+            "example": format!("{surf}。"),
+            "target_surface": surf,
+            "example_ja": format!("{surf}。"),
+            "example_reading": surf,
+            "example_en": prompt,
+            "prompt": prompt,
+            "support": [surf],
+            "support_lps": [],
+            "prereq_lps": prereqs,
+            "hint": surf,
+            "answer": format!("{surf}。"),
+            "answer_ruby": [{ "text": format!("{surf}。") }],
+            "answer_glosses": [{ "surface": surf, "gloss": prompt }],
+            "lattice": {
+                "lattice_id": format!("preview:{id}"),
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [{
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": format!("r_{lp}_ok"),
+                            "accepted_surfaces": [surf],
+                            "canonical_display": surf,
+                            "probed_lps": [lp]
+                        },
+                        {
+                            "id": format!("r_{lp}_nm"),
+                            "accepted_surfaces": [nm],
+                            "canonical_display": nm,
+                            "is_contrast_near_miss": true,
+                            "contrast_failed_lps": [lp],
+                            "contrast_code": "contrast_near_miss"
+                        }
+                    ]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        })
+    };
+
+    let pack_bytes = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d43-parity",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview",
+            "teach": "New",
+            "example": "Example",
+            "practice": "Practice",
+            "so_far": "So far",
+            "more_needed": "More needed",
+            "placed": "Placed",
+            "not_placed": "Not placed",
+            "duplicate": "Duplicate",
+            "bind": "Bind",
+            "register_mismatch": "Register mismatch",
+            "order": "Order",
+            "complete": "Complete",
+            "hint": "Hint",
+            "answer": "Answer",
+            "challenge": "Challenge",
+            "actions": "Actions",
+            "continue": "Continue",
+            "stop": "Stop",
+            "again": "Again",
+            "saved": "Saved",
+            "review": "Review"
+        },
+        "items": [
+            make_item("st:d43p.sup_g/intro", "lp:gram.d43p.sup", "ねこが", "ねこは", "Sup G", &[]),
+            make_item("st:d43p.sup_v/intro", "lp:lex.d43p.sup", "よぶ", "よばない", "Sup V", &[]),
+            make_item(
+                "st:d43p.tgt/intro",
+                "lp:gram.d43p.tgt",
+                "てみる",
+                "てみない",
+                "Tgt Intro",
+                &["lp:gram.d43p.sup", "lp:lex.d43p.sup"],
+            ),
+            {
+                "id": "st:d43p.tgt/practice",
+                "target_lp": "lp:gram.d43p.tgt",
+                "role": "practice",
+                "band": "N5",
+                "explanation": "Combined",
+                "example": "ねこがよぶてみる。",
+                "target_surface": "てみる",
+                "example_ja": "ねこがよぶてみる。",
+                "example_reading": "ねこがよぶてみる",
+                "example_en": "Combined",
+                "prompt": "Combined",
+                "support": ["ねこ", "よぶ"],
+                "support_lps": ["lp:gram.d43p.sup", "lp:lex.d43p.sup"],
+                "prereq_lps": ["lp:gram.d43p.sup", "lp:lex.d43p.sup"],
+                "hint": "Hint",
+                "answer": "ねこがよぶてみる。",
+                "answer_ruby": [{ "text": "ねこがよぶてみる。" }],
+                "answer_glosses": [
+                    { "surface": "ねこが", "gloss": "cat" },
+                    { "surface": "よぶ", "gloss": "call" },
+                    { "surface": "てみる", "gloss": "try" }
+                ],
+                "lattice": {
+                    "lattice_id": "preview:st:d43p.tgt/practice",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "r_s0",
+                                "accepted_surfaces": ["ねこが"],
+                                "canonical_display": "ねこが",
+                                "probed_lps": [],
+                                "exposed_lps": ["lp:gram.d43p.sup"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "r_s1",
+                                "accepted_surfaces": ["よぶ"],
+                                "canonical_display": "よぶ",
+                                "probed_lps": [],
+                                "exposed_lps": ["lp:lex.d43p.sup"]
+                            }]
+                        },
+                        {
+                            "id": "s2",
+                            "display_order": 2,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "r_s2",
+                                "accepted_surfaces": ["てみる"],
+                                "canonical_display": "てみる",
+                                "probed_lps": ["lp:gram.d43p.tgt"]
+                            }]
+                        }
+                    ],
+                    "ordering": [
+                        { "before": "s0", "after": "s1" },
+                        { "before": "s1", "after": "s2" }
+                    ],
+                    "lp_bindings": []
+                }
+            }
+        ],
+        "vocab_items": [],
+        "lp_utilities": {
+            "lp:gram.d43p.sup": 0.40,
+            "lp:lex.d43p.sup": 0.30,
+            "lp:gram.d43p.tgt": 0.99
+        }
+    }))
+    .unwrap();
+
+    let mut h = ParityHarness::with_pack("d43-parity", 43, 1_700_000_000_000, &pack_bytes);
+    let sid = "s-d43-parity";
+    let rev_set = h
+        .call_and_assert_parity(
+            METHOD_SESSION_SET_MODE,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": sid,
+                "activity_mode": "sentence_production"
+            }),
+        )
+        .result
+        .unwrap();
+    let mut rev = rev_set["session_rev"].as_u64().unwrap();
+
+    let ans_for = |prompt: &str| match prompt {
+        "Sup G" => "ねこが",
+        "Sup V" => "よぶ",
+        "Tgt Intro" => "てみる",
+        "Combined" => "ねこがよぶてみる",
+        other => panic!("unexpected prompt {other}"),
+    };
+
+    for _ in 0..8 {
+        h.clock.advance_ms(180_000);
+        let d = h
+            .call_and_assert_parity(
+                METHOD_SESSION_NEXT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+            )
+            .result
+            .unwrap();
+        rev = d["session_rev"].as_u64().unwrap();
+        let prompt = d["prompt"]["prompt"].as_str().unwrap().to_owned();
+        if d["deal_mode"] == "teach" {
+            let begin = h
+                .call_and_assert_parity(
+                    METHOD_ATTEMPT_SUBMIT,
+                    json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+                )
+                .result
+                .unwrap();
+            rev = begin["session_rev"].as_u64().unwrap();
+        }
+        let sub = h
+            .call_and_assert_parity(
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": sid,
+                    "input": ans_for(&prompt)
+                }),
+            )
+            .result
+            .unwrap();
+        rev = sub["session_rev"].as_u64().unwrap();
+        h.assert_inspection_parity(sid);
+    }
+
+    // Advance 5 days so all 3 LPs are strictly overdue; `tgt` (0.99) is dealt first (`Combined`).
+    h.clock.advance_ms(5 * 86_400_000);
+    let d_comb = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(d_comb["prompt"]["prompt"], "Combined");
+    rev = d_comb["session_rev"].as_u64().unwrap();
+
+    // Complete `Combined` cleanly -> triggers D43 implicit credits (`implicit_hard` + `implicit_good`)
+    // AND exercises `level_after_events` vs `apply_events_to_snapshot` parity!
+    let sub_comb = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": sid,
+                "input": "ねこがよぶてみる"
+            }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(sub_comb["completed"], true);
+    h.assert_inspection_parity(sid);
+}

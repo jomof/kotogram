@@ -134,6 +134,8 @@ pub struct MasteryObservation {
 pub struct MasteryState {
     pub status: MasteryStatus,
     pub unaided_correct_count: u32,
+    #[serde(default)]
+    pub dedicated_unaided_correct_count: u32,
     pub distinct_non_intro_contexts: BTreeSet<String>,
     pub delayed_non_intro_contexts: BTreeSet<String>,
     pub first_unaided_correct_at: Option<ClockTick>,
@@ -191,6 +193,22 @@ impl MasteryState {
         obs: &MasteryObservation,
         snapshot: StabilitySnapshot,
     ) -> Result<MasteryStatus, ScheduleError> {
+        self.record_with_implicit_flag(config, obs, snapshot, false)
+    }
+
+    /// Record one observation, distinguishing dedicated target reviews (`is_implicit = false`)
+    /// from D43 implicit supporting-LP credits (`is_implicit = true`).
+    ///
+    /// Solo-promotion lock (`Policy D-guarded`): implicit supporting credits never graduate
+    /// `Learning -> Durable` or restore `Rusty -> Durable` on an implicit turn and never
+    /// satisfy the `dedicated_unaided_correct_count >= 1` requirement on their own.
+    pub fn record_with_implicit_flag(
+        &mut self,
+        config: &MasteryConfig,
+        obs: &MasteryObservation,
+        snapshot: StabilitySnapshot,
+        is_implicit: bool,
+    ) -> Result<MasteryStatus, ScheduleError> {
         config.validate()?;
         if !self.seen_opportunities.insert(obs.opportunity_id.clone()) {
             return Ok(self.status);
@@ -202,6 +220,10 @@ impl MasteryState {
         match obs.kind {
             EvidenceKind::UnaidedCorrect => {
                 self.unaided_correct_count = self.unaided_correct_count.saturating_add(1);
+                if !is_implicit {
+                    self.dedicated_unaided_correct_count =
+                        self.dedicated_unaided_correct_count.saturating_add(1);
+                }
                 if self.first_unaided_correct_at.is_none()
                     || self.first_unaided_correct_at.is_some_and(|t| obs.tick < t)
                 {
@@ -234,13 +256,13 @@ impl MasteryState {
 
                 match self.status {
                     MasteryStatus::Learning => {
-                        if self.qualifies_for_durable(config, snapshot) {
+                        if !is_implicit && self.qualifies_for_durable(config, snapshot) {
                             self.status = MasteryStatus::Durable;
                             self.ever_achieved_durable = true;
                         }
                     }
                     MasteryStatus::Rusty => {
-                        if dt >= config.restore_delayed_correct_secs {
+                        if !is_implicit && dt >= config.restore_delayed_correct_secs {
                             self.status = MasteryStatus::Durable;
                             self.consecutive_delayed_lapses = 0;
                         }
@@ -249,7 +271,10 @@ impl MasteryState {
                 }
             }
             EvidenceKind::UnaidedError => {
-                if self.status == MasteryStatus::Durable && dt >= config.min_delayed_gap_secs {
+                if !is_implicit
+                    && self.status == MasteryStatus::Durable
+                    && dt >= config.min_delayed_gap_secs
+                {
                     self.consecutive_delayed_lapses =
                         self.consecutive_delayed_lapses.saturating_add(1);
                     if self.consecutive_delayed_lapses >= config.rusty_consecutive_delayed_lapses {
@@ -284,6 +309,7 @@ impl MasteryState {
         snapshot: StabilitySnapshot,
     ) -> bool {
         self.unaided_correct_count >= config.min_unaided_correct
+            && self.dedicated_unaided_correct_count >= 1
             && self.distinct_non_intro_contexts.len() >= config.min_distinct_contexts
             && !self.delayed_non_intro_contexts.is_empty()
             && self.unaided_correct_span_secs() >= config.min_span_secs

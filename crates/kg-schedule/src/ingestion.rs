@@ -144,6 +144,56 @@ impl EvidenceIngestor {
         })
     }
 
+    /// Ingest a D43 implicit credit for an overdue, cleanly-filled supporting LP (`ExposedOnly`).
+    ///
+    /// Never initializes a brand-new `LpRecord` when none exists and never accepts
+    /// `Rating::Again`. Preserves `event.kind` in `seen` for auditability.
+    pub fn ingest_implicit_credit<S: Scheduler + ?Sized>(
+        &mut self,
+        scheduler: &S,
+        event: &EvidenceEvent,
+        rating: Rating,
+    ) -> Result<IngestionOutcome, ScheduleError> {
+        if rating == Rating::Again {
+            return Err(ScheduleError::InvalidConfig {
+                reason: "implicit supporting credit must not apply Rating::Again".to_string(),
+            });
+        }
+        let key = (event.opportunity_id.clone(), event.lp_id.clone());
+        if let Some(&first_kind) = self.seen.get(&key) {
+            return Ok(IngestionOutcome::Duplicate {
+                first_kind,
+                ignored_kind: event.kind,
+            });
+        }
+        let Some(prev) = self.records.get(&event.lp_id) else {
+            self.seen.insert(key, event.kind);
+            return Ok(IngestionOutcome::IgnoredNonEvidence { kind: event.kind });
+        };
+
+        let elapsed_days = event.tick.elapsed_days_since(prev.last_review_at);
+        let outcome = scheduler.schedule(Some(&prev.state), rating, elapsed_days, event.tick)?;
+        let updated = LpRecord {
+            state: outcome.state,
+            last_review_at: event.tick,
+            raw_due_at: outcome.raw_due_at,
+            next_eligible_at: outcome.next_eligible_at,
+            last_interval_days: outcome.interval_days,
+            last_s90_days: outcome.s90_days,
+            review_count: prev.review_count + 1,
+            unaided_correct_count: prev.unaided_correct_count + 1,
+            unaided_error_count: prev.unaided_error_count,
+        };
+        self.seen.insert(key, event.kind);
+        self.records.insert(event.lp_id.clone(), updated);
+
+        Ok(IngestionOutcome::Updated {
+            rating,
+            elapsed_days,
+            outcome,
+        })
+    }
+
     /// Ingest a shared [`kg_contracts::EvidenceRecord`] under `opportunity_id`.
     pub fn ingest_contract_record<S: Scheduler + ?Sized>(
         &mut self,
