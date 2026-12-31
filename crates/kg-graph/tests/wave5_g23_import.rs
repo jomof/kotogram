@@ -238,7 +238,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 77);
+    assert_eq!(graph_cache.len(), 81);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -568,7 +568,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "f9a1af7129d42c4f21738ed5ac6f7e209651c6088b13403922d163657d44161f"
+        "3afb9ab348752e1069e087a7708163010552273c494c24cb370acff5423363a2"
     );
 
     // Verify zero CROSSWALK_5 old LP IDs across all 39 packs and presence of all 5 new IDs.
@@ -642,9 +642,9 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             "merged graph missing CROSSWALK_5 target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2279);
-    assert_eq!(unique_lps.len(), 2261);
-    assert_eq!(prompt_owners.len(), 9_074);
+    assert_eq!(raw_lps, 2448);
+    assert_eq!(unique_lps.len(), 2430);
+    assert_eq!(prompt_owners.len(), 9_750);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

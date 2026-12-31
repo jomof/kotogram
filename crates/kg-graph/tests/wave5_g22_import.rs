@@ -234,7 +234,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 77);
+    assert_eq!(graph_cache.len(), 81);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -541,7 +541,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "f9a1af7129d42c4f21738ed5ac6f7e209651c6088b13403922d163657d44161f"
+        "3afb9ab348752e1069e087a7708163010552273c494c24cb370acff5423363a2"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),
@@ -607,9 +607,9 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2279);
-    assert_eq!(unique_lps.len(), 2261);
-    assert_eq!(prompt_owners.len(), 9_074);
+    assert_eq!(raw_lps, 2448);
+    assert_eq!(unique_lps.len(), 2430);
+    assert_eq!(prompt_owners.len(), 9_750);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
