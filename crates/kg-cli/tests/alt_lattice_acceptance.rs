@@ -9,8 +9,14 @@ use kg_grade::{
     diff_attempt_against_lattice_with_alts, CreditTier, EvidenceKind, GradeSession, LpId,
     SessionStatus, TurnOutcome,
 };
-use kg_rpc::CoreSessionEngine;
-use serde_json::Value;
+use kg_rpc::{
+    AuthContext, CoreSessionEngine, FixedClock, JsonRpcRequest, RpcDispatcher, JSONRPC_VERSION,
+    METHOD_ATTEMPT_SUBMIT, METHOD_SESSION_NEXT,
+};
+use kg_store::RedbEventStore;
+use serde_json::{json, Value};
+use tempfile::TempDir;
+use uuid::Uuid;
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -418,4 +424,146 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
             );
         }
     }
+
+    // 5. D37 live `st:vw1.lex.watashi.i/intro` (`私は二階の田中です。`): strict-subset
+    //    `二階の田中です` (`meaning_ok_no_target_credit`) triggers `ACCEPTED_OFF_TARGET`
+    //    followed by `full_one_shot` (10_000 bps) on canonical retry.
+    let mut full_doc: Value =
+        serde_json::from_str(&artifact.encoded_json).expect("parse compiled preview pack");
+    let mut intro_items: Vec<Value> = full_doc["items"]
+        .as_array()
+        .expect("items array")
+        .iter()
+        .filter(|it| it["id"] == "st:vw1.lex.watashi.i/intro")
+        .cloned()
+        .collect();
+    assert_eq!(intro_items.len(), 1, "expected st:vw1.lex.watashi.i/intro");
+    // Clear prereq/support gating on the isolated 1-item test pack so `session.next` deals it immediately,
+    // while keeping the compiled `lattice`, `slot_host_partials`, and `sentence_alternatives` verbatim.
+    if let Some(obj) = intro_items[0].as_object_mut() {
+        obj.insert("support_lps".to_owned(), json!([]));
+        obj.insert("prereq_lps".to_owned(), json!([]));
+        obj.insert("prereq_any_of".to_owned(), json!([]));
+    }
+    full_doc["items"] = Value::Array(intro_items);
+    full_doc["vocab_items"] = Value::Array(Vec::new());
+    let intro_pack_bytes = serde_json::to_vec(&full_doc).expect("serialize 1-item intro pack");
+
+    let tmp = TempDir::new().expect("tempdir");
+    let db_path = tmp.path().join("intro_d37.redb");
+    let t0 = 1_700_000_000_000i64;
+    {
+        let store = RedbEventStore::open(&db_path).expect("open seed store");
+        let intro_engine = CoreSessionEngine::from_preview_pack_bytes(&intro_pack_bytes)
+            .expect("load 1-item intro pack");
+        let seed_d = RpcDispatcher::new(store, intro_engine, FixedClock::new(t0));
+        let seed_auth = AuthContext::new("d37-watashi-intro");
+        let call_seed = |id: u64, method: &str, params: Value| -> Value {
+            let resp = seed_d.handle_request(
+                &seed_auth,
+                JsonRpcRequest {
+                    jsonrpc: JSONRPC_VERSION.to_owned(),
+                    id: Some(json!(id)),
+                    method: method.to_owned(),
+                    params: Some(params),
+                },
+            );
+            assert!(resp.error.is_none(), "{method} failed: {:?}", resp.error);
+            resp.result.expect("rpc result")
+        };
+        let next = call_seed(
+            1,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "seed" }),
+        );
+        let mut srev = next["session_rev"].as_u64().expect("session_rev");
+        if next["deal_mode"] == "teach" {
+            let begin = call_seed(
+                2,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": srev, "session_id": "seed" }),
+            );
+            srev = begin["session_rev"].as_u64().expect("session_rev");
+        }
+        let done = call_seed(
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": srev,
+                "session_id": "seed",
+                "input": "私は二階の田中です"
+            }),
+        );
+        assert_eq!(done["completed"], true);
+    }
+
+    let store = RedbEventStore::open(&db_path).expect("open store");
+    let intro_engine = CoreSessionEngine::from_preview_pack_bytes(&intro_pack_bytes)
+        .expect("load 1-item intro pack");
+    let dispatcher = RpcDispatcher::new(store, intro_engine, FixedClock::new(t0 + 4 * 86_400_000));
+    let auth = AuthContext::new("d37-watashi-intro");
+    let call_rpc = |id: u64, method: &str, params: Value| -> Value {
+        let resp = dispatcher.handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(id)),
+                method: method.to_owned(),
+                params: Some(params),
+            },
+        );
+        assert!(resp.error.is_none(), "{method} failed: {:?}", resp.error);
+        resp.result.expect("rpc result")
+    };
+
+    let next = call_rpc(
+        1,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": "s1",
+            "mode": "review"
+        }),
+    );
+    assert_eq!(next["deal_mode"], "review");
+    let mut rev = next["session_rev"].as_u64().expect("session_rev");
+
+    let off = call_rpc(
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": "二階の田中です"
+        }),
+    );
+    rev = off["session_rev"].as_u64().expect("session_rev");
+    assert_eq!(off["accepted"], true);
+    assert_eq!(off["completed"], false);
+    assert_eq!(off["feedback_code"], "ACCEPTED_OFF_TARGET");
+    assert_eq!(off["off_target"]["answers"], json!(["二階の田中です"]));
+
+    let done = call_rpc(
+        4,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1",
+            "input": "私は二階の田中です"
+        }),
+    );
+    assert_eq!(done["completed"], true);
+    assert_eq!(done["credit_tier"], "full_one_shot");
+    assert_eq!(done["credit_bps"], 10_000);
+    let watashi_ev = done["closure_evidence"]
+        .as_array()
+        .expect("closure_evidence")
+        .iter()
+        .find(|e| e["lp_id"] == "lp:lex.watashi.i")
+        .expect("lp:lex.watashi.i in closure_evidence");
+    assert_eq!(watashi_ev["kind"], "unaided_correct");
 }

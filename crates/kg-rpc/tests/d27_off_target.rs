@@ -416,6 +416,20 @@ fn start_review_turn(
     AuthContext,
     u64,
 ) {
+    start_review_turn_for_canon(pack_bytes, profile, ts_ms, "この日に行く？")
+}
+
+fn start_review_turn_for_canon(
+    pack_bytes: &[u8],
+    profile: &str,
+    ts_ms: i64,
+    seed_canon: &str,
+) -> (
+    TempDir,
+    RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock>,
+    AuthContext,
+    u64,
+) {
     let tmp = TempDir::new().unwrap();
     let db = tmp.path().join("test.redb");
     let store = RedbEventStore::open(&db).unwrap();
@@ -425,7 +439,7 @@ fn start_review_turn(
     let d = RpcDispatcher::new(store, engine, FixedClock::new(ts_ms)).with_admin_inspector(true);
     let auth = AuthContext::new(profile);
 
-    // Pre-seed one clean completion 4 days earlier so `lp:gram.ni.time` enters as a Review turn.
+    // Pre-seed one clean completion 4 days earlier so the target enters as a Review turn.
     let mut rev = 0u64;
     let next1 = rpc(
         &d,
@@ -454,7 +468,7 @@ fn start_review_turn(
             "request_id": Uuid::new_v4(),
             "session_rev": rev,
             "session_id": "seed",
-            "input": "この日に行く？"
+            "input": seed_canon
         }),
     );
     assert_eq!(done["completed"], true);
@@ -1641,5 +1655,255 @@ fn canonical_answers_earn_target_credit_pack_wide_when_installed() {
                 "canonical answer must never be flagged off-target"
             );
         }
+    }
+}
+
+#[test]
+fn d37_strict_subset_meaning_ok_alts_trigger_accepted_off_target_and_full_one_shot_retry() {
+    let items = json!([
+        {
+            "id": "st:vw1.lex.watashi.i/delayed_2",
+            "target_lp": "lp:lex.watashi.i",
+            "domain": "vocab",
+            "band": JlptBand::N5,
+            "role": "delayed_2",
+            "explanation": "Use 私 when contrasting yourself.",
+            "example": "私はお茶を飲む。 (わたしはおちゃをのむ。) \"I'll have tea.\"",
+            "prompt": "Everyone else is having coffee. Casually say that you'll have tea.",
+            "support": [],
+            "hint": "Start with 私は.",
+            "answer": "私はお茶を飲む。",
+            "lattice": {
+                "lattice_id": "sym:d37_ocha",
+                "is_symbolic_fixture": false,
+                "register_policy": {
+                    "kind": "required",
+                    "required": "casual",
+                    "required_target_lps": ["lp:lex.watashi.i"]
+                },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": ["わたしは", "私は"],
+                            "canonical_display": "わたしは",
+                            "probed_lps": ["lp:lex.watashi.i", "lp:gram.wa.topic"]
+                        }]
+                    },
+                    {
+                        "id": "s1",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r1",
+                            "accepted_surfaces": ["おちゃを", "お茶を"],
+                            "canonical_display": "おちゃを",
+                            "probed_lps": ["lp:lex.ocha.tea", "lp:gram.wo"]
+                        }]
+                    },
+                    {
+                        "id": "s2",
+                        "display_order": 2,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r2",
+                            "accepted_surfaces": ["のむ", "飲む"],
+                            "canonical_display": "のむ",
+                            "register": "casual",
+                            "probed_lps": ["lp:lex.nomu.drink"]
+                        }]
+                    }
+                ],
+                "ordering": [
+                    { "before": "s0", "after": "s1" },
+                    { "before": "s1", "after": "s2" }
+                ],
+                "lp_bindings": []
+            },
+            "sentence_alternatives": [{
+                "id": "salt_ocha_wo_nomu",
+                "accepted_surfaces": ["おちゃをのむ", "お茶を飲む"],
+                "slot_readings": ["おちゃを", "のむ"],
+                "canonical_display": "おちゃをのむ",
+                "register": "casual",
+                "is_alternate_only": true,
+                "probed_lps": [],
+                "exposed_lps": ["lp:lex.ocha.tea", "lp:gram.wo", "lp:lex.nomu.drink"]
+            }]
+        },
+        {
+            "id": "st:vw4.lex.watashi-tachi.we/probe",
+            "target_lp": "lp:lex.watashi-tachi.we",
+            "domain": "vocab",
+            "band": JlptBand::N5,
+            "role": "probe",
+            "explanation": "Use 私たち for we.",
+            "example": "私たちは同じ町に住んでいます。 (わたしたちはおなじまちにすんでいます。) \"We live in the same town.\"",
+            "prompt": "Politely say that we live in the same town.",
+            "support": [],
+            "hint": "Start with 私たちは.",
+            "answer": "私たちは同じ町に住んでいます。",
+            "lattice": {
+                "lattice_id": "sym:d37_watashitachi",
+                "is_symbolic_fixture": false,
+                "register_policy": {
+                    "kind": "required",
+                    "required": "polite",
+                    "required_target_lps": ["lp:lex.watashi-tachi.we"]
+                },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": ["わたしたちは", "私たちは"],
+                            "canonical_display": "わたしたちは",
+                            "probed_lps": ["lp:lex.watashi-tachi.we", "lp:gram.wa.topic"]
+                        }]
+                    },
+                    {
+                        "id": "s1",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r1",
+                            "accepted_surfaces": ["おなじ", "同じ"],
+                            "canonical_display": "おなじ",
+                            "probed_lps": ["lp:lex.onaji.same"]
+                        }]
+                    },
+                    {
+                        "id": "s2",
+                        "display_order": 2,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r2",
+                            "accepted_surfaces": ["まちに", "町に"],
+                            "canonical_display": "まちに",
+                            "probed_lps": ["lp:lex.machi.town"]
+                        }]
+                    },
+                    {
+                        "id": "s3",
+                        "display_order": 3,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r3",
+                            "accepted_surfaces": ["すんでいます", "住んでいます"],
+                            "canonical_display": "すんでいます",
+                            "register": "polite",
+                            "probed_lps": ["lp:lex.sumu.live"]
+                        }]
+                    }
+                ],
+                "ordering": [
+                    { "before": "s0", "after": "s1" },
+                    { "before": "s1", "after": "s2" },
+                    { "before": "s2", "after": "s3" }
+                ],
+                "lp_bindings": []
+            },
+            "sentence_alternatives": [{
+                "id": "salt_onaji_machi",
+                "accepted_surfaces": ["おなじまちにすんでいます", "同じ町に住んでいます"],
+                "slot_readings": ["おなじ", "まちに", "すんでいます"],
+                "canonical_display": "おなじまちにすんでいます",
+                "register": "polite",
+                "is_alternate_only": true,
+                "probed_lps": [],
+                "exposed_lps": ["lp:lex.onaji.same", "lp:lex.machi.town", "lp:lex.sumu.live"]
+            }]
+        }
+    ]);
+
+    for (idx, (alt_input, canon_input, target_lp)) in [
+        ("お茶を飲む", "私はお茶を飲む", "lp:lex.watashi.i"),
+        (
+            "同じ町に住んでいます",
+            "私たちは同じ町に住んでいます",
+            "lp:lex.watashi-tachi.we",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pack_bytes = serde_json::to_vec(&json!({
+            "schema": PREVIEW_PACK_SCHEMA,
+            "edition_id": "unratified",
+            "rubric_eligible": false,
+            "author": "symbolic_fixture",
+            "rubric_points": 0,
+            "labels": labels_json(),
+            "items": [items[idx].clone()],
+            "vocab_items": []
+        }))
+        .unwrap();
+        let (_tmp, d, auth, mut rev) = start_review_turn_for_canon(
+            &pack_bytes,
+            &format!("d37-{idx}"),
+            1_700_000_000_000,
+            canon_input,
+        );
+
+        let off = rpc(
+            &d,
+            &auth,
+            3,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": alt_input
+            }),
+        );
+        rev = off["session_rev"].as_u64().unwrap();
+        assert_eq!(off["accepted"], true, "{target_lp}");
+        assert_eq!(off["completed"], false, "{target_lp}");
+        assert_eq!(off["feedback_code"], "ACCEPTED_OFF_TARGET", "{target_lp}");
+        assert_eq!(
+            off["off_target"]["answers"],
+            json!([alt_input]),
+            "{target_lp}"
+        );
+        assert_no_pre_close_leaks(&off, target_lp);
+
+        let done = rpc(
+            &d,
+            &auth,
+            4,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s1",
+                "input": canon_input
+            }),
+        );
+        assert_eq!(done["completed"], true, "{target_lp}");
+        assert_eq!(done["credit_tier"], "full_one_shot", "{target_lp}");
+        assert_eq!(done["credit_bps"], 10_000, "{target_lp}");
+        assert_eq!(target_evidence_kind(&done, target_lp), "unaided_correct");
     }
 }

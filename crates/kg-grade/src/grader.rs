@@ -1159,10 +1159,13 @@ impl GradeSession {
 
         let mut first_ordering_err: Option<(SlotId, SlotId)> = None;
         let mut first_policy_err: Option<PolicyOrBranchRejection> = None;
+        let mut non_completing_fallback: Option<Vec<(SlotId, Realization)>> = None;
         let mut partial_fallback: Option<Vec<MultiStep>> = None;
 
         // 1. Prefer a 0-partial-host fillable segmentation (covering >= 1 new fill) that
         //    satisfies DAG ordering, RegisterPolicy, and branch/filled consistency.
+        //    Complete canonical fills commit immediately; non-completing fills defer to
+        //    explicit `is_alternate_only` SentenceAlternatives (D37) before committing as partial.
         for seq in results {
             if !self.seq_has_new_work(&seq) {
                 continue;
@@ -1183,7 +1186,11 @@ impl GradeSession {
                             .into_iter()
                             .filter(|(sid, _)| !self.filled_slots.contains_key(sid))
                             .collect();
-                        return Some(self.commit_fills(new_fills));
+                        if self.would_complete_all_required(&new_fills) {
+                            return Some(self.commit_fills(new_fills));
+                        } else if non_completing_fallback.is_none() {
+                            non_completing_fallback = Some(new_fills);
+                        }
                     } else if partial_fallback.is_none() {
                         partial_fallback = Some(seq);
                     }
@@ -1194,6 +1201,13 @@ impl GradeSession {
                     }
                 }
             }
+        }
+
+        if let Some(new_fills) = non_completing_fallback {
+            if let Some(res) = self.try_sentence_alternative(normalized, true) {
+                return Some(res);
+            }
+            return Some(self.commit_fills(new_fills));
         }
 
         if let Some(rej) = first_policy_err {
@@ -1306,6 +1320,17 @@ impl GradeSession {
             ));
         }
         None
+    }
+
+    fn would_complete_all_required(&self, new_fills: &[(SlotId, Realization)]) -> bool {
+        let all_required_covered = self.lattice.slots.iter().filter(|s| !s.optional).all(|s| {
+            self.filled_slots.contains_key(&s.id) || new_fills.iter().any(|(sid, _)| sid == &s.id)
+        });
+        let all_partials_cleared = self
+            .partial_hosts
+            .keys()
+            .all(|sid| new_fills.iter().any(|(fill_sid, _)| fill_sid == sid));
+        all_required_covered && all_partials_cleared
     }
 
     fn commit_fills(&mut self, fills: Vec<(SlotId, Realization)>) -> TurnResult {

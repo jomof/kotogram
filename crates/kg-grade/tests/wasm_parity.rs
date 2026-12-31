@@ -775,6 +775,170 @@ mod host_parity {
         assert_eq!(g_lone_aux["accepted"], json!(false));
         assert_eq!(g_lone_aux["feedback_code"], json!("REJECT_LONE_FRAGMENT"));
 
+        // 2g. grade_card: D37 strict-slot-subset `is_alternate_only` SentenceAlternative
+        //     (`お茶を飲む` on `私はお茶を飲む。` completes without target credit instead of `SLOT_FILLED`).
+        let d37_lattice = json!({
+            "lattice_id": "lat:d37_ocha_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": {
+                "kind": "required",
+                "required": "casual",
+                "required_target_lps": ["lp:lex.watashi.i"]
+            },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_watashi",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_watashi_ha",
+                            "accepted_surfaces": ["わたしは", "私は"],
+                            "canonical_display": "わたしは",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex.watashi.i", "lp:gram.wa.topic"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                },
+                {
+                    "id": "s1_ocha",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_ocha_wo",
+                            "accepted_surfaces": ["おちゃを", "お茶を"],
+                            "canonical_display": "おちゃを",
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex.ocha", "lp:gram.wo"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                },
+                {
+                    "id": "s2_nomu",
+                    "display_order": 2,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [
+                        {
+                            "id": "r_nomu",
+                            "accepted_surfaces": ["のむ", "飲む"],
+                            "canonical_display": "のむ",
+                            "register": "casual",
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex.nomu"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }
+                    ]
+                }
+            ],
+            "ordering": [
+                { "before": "s0_watashi", "after": "s1_ocha" },
+                { "before": "s1_ocha", "after": "s2_nomu" }
+            ],
+            "lp_bindings": []
+        });
+        let d37_alts = json!([
+            {
+                "id": "salt_ocha_wo_nomu",
+                "accepted_surfaces": ["おちゃをのむ", "お茶を飲む"],
+                "slot_readings": ["おちゃを", "のむ"],
+                "canonical_display": "おちゃをのむ",
+                "register": "casual",
+                "is_alternate_only": true,
+                "probed_lps": [],
+                "exposed_lps": ["lp:lex.ocha", "lp:gram.wo", "lp:lex.nomu"]
+            }
+        ]);
+
+        let g_d37_alt = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d37_lattice,
+                "sentence_alternatives": d37_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "お茶を飲む" }
+            }),
+        );
+        assert_eq!(g_d37_alt["accepted"], json!(true));
+        assert_eq!(g_d37_alt["completed"], json!(true));
+        assert_eq!(g_d37_alt["feedback_code"], json!("ATTEMPT_COMPLETED"));
+        assert_eq!(
+            g_d37_alt["damped_evidence"]["lp:lex.watashi.i"],
+            json!("unobserved")
+        );
+
+        let g_d37_part = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d37_lattice,
+                "sentence_alternatives": d37_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "お茶を" }
+            }),
+        );
+        assert_eq!(g_d37_part["accepted"], json!(true));
+        assert_eq!(g_d37_part["completed"], json!(false));
+        assert_eq!(g_d37_part["feedback_code"], json!("SLOT_FILLED"));
+        assert_eq!(g_d37_part["collapsed_partial"], json!("___おちゃを___"));
+
+        let g_d37_canon = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d37_lattice,
+                "sentence_alternatives": d37_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "私はお茶を飲む" }
+            }),
+        );
+        assert_eq!(g_d37_canon["accepted"], json!(true));
+        assert_eq!(g_d37_canon["completed"], json!(true));
+        assert_eq!(g_d37_canon["credit_bps"], json!(10000));
+        assert_eq!(
+            g_d37_canon["damped_evidence"]["lp:lex.watashi.i"],
+            json!("unaided_correct")
+        );
+
         // 3. grade_vocab
         let vocab_spec = json!({
             "quiz_kind": "meaning_to_surface",
