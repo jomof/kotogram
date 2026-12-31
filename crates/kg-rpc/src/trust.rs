@@ -21,6 +21,12 @@ impl AuthContext {
 /// virtual-clock self-play inject deterministic timestamps.
 pub trait Clock: Send + Sync {
     fn now_ms(&self) -> i64;
+
+    /// Advance a virtual clock monotonically to `target_ms`.
+    /// Default fails closed so production `SystemClock` and non-virtual clocks reject advances.
+    fn advance_virtual_ms(&self, _target_ms: i64) -> Result<i64, &'static str> {
+        Err("virtual clock is disabled")
+    }
 }
 
 /// Real wall-clock implementation.
@@ -61,6 +67,25 @@ impl FixedClock {
 impl Clock for FixedClock {
     fn now_ms(&self) -> i64 {
         self.now_ms.load(Ordering::SeqCst)
+    }
+
+    fn advance_virtual_ms(&self, target_ms: i64) -> Result<i64, &'static str> {
+        if target_ms < 0 {
+            return Err("virtual clock must be non-negative");
+        }
+        loop {
+            let current = self.now_ms.load(Ordering::SeqCst);
+            if target_ms < current {
+                return Err("virtual clock cannot move backwards");
+            }
+            if self
+                .now_ms
+                .compare_exchange(current, target_ms, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+            {
+                return Ok(target_ms);
+            }
+        }
     }
 }
 

@@ -4,7 +4,11 @@ use std::fs;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use kg_rpc::ERR_IDEMPOTENCY_PAYLOAD_MISMATCH;
+use kg_rpc::{
+    ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INVALID_PARAMS, ERR_UNAUTHORIZED,
+    METHOD_ADMIN_CLOCK_ADVANCE, SUPPORTED_METHODS,
+};
+use kg_store::{EventStore, RedbEventStore};
 use serde_json::{json, Value};
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -629,4 +633,124 @@ fn kg_rpc_refuses_state_db_inside_git_repo_corrupt_file_and_blank_profile() {
         .expect("run kg rpc with invalid engine");
     assert!(!out_bad_engine.status.success());
     assert!(!bad_engine_db.exists());
+}
+
+#[test]
+fn kg_rpc_virtual_clock_stamps_events_advances_days_and_rejects_default_or_serve() {
+    assert!(!SUPPORTED_METHODS.contains(&METHOD_ADMIN_CLOCK_ADVANCE));
+
+    let tmp = TempDir::new().unwrap();
+
+    // Without --virtual-clock-ms, admin.clock_advance fails closed with ERR_UNAUTHORIZED.
+    let default_db = tmp.path().join("default-clock.redb");
+    let default_resp = send_ndjson(
+        &["--state-db", default_db.to_str().unwrap(), "--profile", "p-def"],
+        &[],
+        &[json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": METHOD_ADMIN_CLOCK_ADVANCE,
+            "params": { "target_unix_ms": 1_700_000_000_000_i64 }
+        })],
+    );
+    assert_eq!(default_resp[0]["error"]["code"], ERR_UNAUTHORIZED);
+
+    // `kg serve` must not accept `--virtual-clock-ms`.
+    let serve_help = Command::new(kg_bin())
+        .args(["serve", "--help"])
+        .output()
+        .expect("kg serve --help");
+    assert!(serve_help.status.success());
+    assert!(
+        !String::from_utf8_lossy(&serve_help.stdout).contains("virtual-clock-ms"),
+        "kg serve must not expose --virtual-clock-ms"
+    );
+
+    // Negative --virtual-clock-ms fails cleanly.
+    let neg_db = tmp.path().join("neg-clock.redb");
+    let out_neg = Command::new(kg_bin())
+        .args([
+            "rpc",
+            "--state-db",
+            neg_db.to_str().unwrap(),
+            "--virtual-clock-ms",
+            "-5",
+        ])
+        .stdin(Stdio::null())
+        .output()
+        .expect("run kg rpc negative virtual clock");
+    assert!(!out_neg.status.success());
+    assert!(!neg_db.exists());
+    assert_eq!(
+        String::from_utf8_lossy(&out_neg.stderr),
+        "virtual clock must be non-negative\n"
+    );
+
+    // With --virtual-clock-ms, StoredEvent::server_timestamp_ms uses virtual time and advances across UTC days.
+    let day0_ms: i64 = 1_700_000_000_000; // 2023-11-14T22:13:20Z
+    let day1_ms: i64 = day0_ms + 86_400_000; // +24h (next UTC day)
+    let vdb = tmp.path().join("virtual-clock.redb");
+    let resp = send_ndjson(
+        &[
+            "--state-db",
+            vdb.to_str().unwrap(),
+            "--profile",
+            "p-virt",
+            "--engine",
+            "symbolic",
+            "--virtual-clock-ms",
+            &day0_ms.to_string(),
+        ],
+        &[],
+        &[
+            json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 0,
+                    "session_id": "s-vc"
+                }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": METHOD_ADMIN_CLOCK_ADVANCE,
+                "params": { "target_unix_ms": day1_ms }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": METHOD_ADMIN_CLOCK_ADVANCE,
+                "params": { "target_unix_ms": day0_ms }
+            }),
+            json!({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "attempt.submit",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": 1,
+                    "session_id": "s-vc",
+                    "input": "tok_a tok_b"
+                }
+            }),
+        ],
+    );
+    assert!(resp[0]["result"].is_object());
+    assert_eq!(resp[1]["result"]["now_ms"], day1_ms);
+    assert_eq!(resp[2]["error"]["code"], ERR_INVALID_PARAMS);
+    assert_eq!(resp[3]["result"]["completed"], true);
+
+    let store = RedbEventStore::open(&vdb).unwrap();
+    let events = store.read_events("p-virt", 0).unwrap();
+    assert_eq!(events.len(), 3);
+    assert_eq!(events[0].server_timestamp_ms, day0_ms);
+    assert_eq!(events[1].server_timestamp_ms, day0_ms);
+    assert_eq!(events[2].server_timestamp_ms, day1_ms);
+    assert_ne!(
+        events[0].server_timestamp_ms.div_euclid(86_400_000),
+        events[2].server_timestamp_ms.div_euclid(86_400_000)
+    );
 }

@@ -13,12 +13,13 @@ use kg_rpc::{
     ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE,
     ERR_SESSION_REV_CONFLICT, ERR_UNAUTHORIZED, FixedClock, HttpRpcConfig, HttpRpcServer,
     HttpServerError, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse, MAX_STDIO_LINE_BYTES,
-    METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
-    METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
-    METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
-    METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, RpcDispatcher,
-    SUPPORTED_METHODS, SymbolicFixtureEngine, serve_stdio,
+    METHOD_ADMIN_CLOCK_ADVANCE, METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY,
+    METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER,
+    METHOD_PLACEMENT_EXIT, METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_GIVE_UP,
+    METHOD_SESSION_HINT, METHOD_SESSION_NEXT, METHOD_SESSION_PREFETCH_BATCH,
+    METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE, RpcDispatcher, SUPPORTED_METHODS,
+    SymbolicFixtureEngine, SystemClock, serve_stdio,
 };
 use kg_store::{
     Checkpoint, CommitInput, CommitOutcome, EventStore, ProfileExport, ProfileProjection,
@@ -1804,4 +1805,80 @@ fn admin_srs_inspector_is_fail_closed_and_excluded_from_supported_methods() {
         .error
         .expect("admin.srs_inspector must fail when disabled");
     assert_eq!(err.code, ERR_UNAUTHORIZED);
+}
+
+#[test]
+fn admin_clock_advance_is_fail_closed_monotonic_and_excluded_from_supported_methods() {
+    assert!(!SUPPORTED_METHODS.contains(&METHOD_ADMIN_CLOCK_ADVANCE));
+
+    let auth = AuthContext::new("clock-test");
+
+    // Disabled by default even on FixedClock.
+    let d_default = new_mem_dispatcher(1_700_000_000_000);
+    assert!(!d_default.virtual_clock_enabled());
+    let err_default = call_mem(
+        &d_default,
+        &auth,
+        1,
+        METHOD_ADMIN_CLOCK_ADVANCE,
+        json!({ "target_unix_ms": 1_700_000_001_000_i64 }),
+    )
+    .error
+    .expect("admin.clock_advance must fail closed by default");
+    assert_eq!(err_default.code, ERR_UNAUTHORIZED);
+
+    // SystemClock fails closed even if virtual_clock_enabled were toggled.
+    let d_sys = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        SymbolicFixtureEngine,
+        SystemClock,
+    )
+    .with_virtual_clock(true);
+    let err_sys = d_sys
+        .handle_request(
+            &auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(2)),
+                method: METHOD_ADMIN_CLOCK_ADVANCE.to_owned(),
+                params: Some(json!({ "target_unix_ms": 1_800_000_000_000_i64 })),
+            },
+        )
+        .error
+        .expect("SystemClock must reject virtual clock advance");
+    assert_eq!(err_sys.code, ERR_INVALID_PARAMS);
+
+    // Enabled FixedClock advances monotonically and rejects backwards/negative jumps.
+    let d_virtual = new_mem_dispatcher(1_700_000_000_000).with_virtual_clock(true);
+    assert!(d_virtual.virtual_clock_enabled());
+    let ok = call_mem(
+        &d_virtual,
+        &auth,
+        3,
+        METHOD_ADMIN_CLOCK_ADVANCE,
+        json!({ "target_unix_ms": 1_700_086_400_000_i64 }),
+    );
+    assert_eq!(ok.result.unwrap()["now_ms"], 1_700_086_400_000_i64);
+
+    let err_back = call_mem(
+        &d_virtual,
+        &auth,
+        4,
+        METHOD_ADMIN_CLOCK_ADVANCE,
+        json!({ "target_unix_ms": 1_700_000_000_000_i64 }),
+    )
+    .error
+    .expect("backwards clock jump must fail");
+    assert_eq!(err_back.code, ERR_INVALID_PARAMS);
+
+    let err_neg = call_mem(
+        &d_virtual,
+        &auth,
+        5,
+        METHOD_ADMIN_CLOCK_ADVANCE,
+        json!({ "target_unix_ms": -1 }),
+    )
+    .error
+    .expect("negative timestamp must fail");
+    assert_eq!(err_neg.code, ERR_INVALID_PARAMS);
 }

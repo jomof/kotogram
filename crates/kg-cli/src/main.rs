@@ -13,8 +13,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 use kg_cli::{preview, serve};
-use kg_rpc::{serve_stdio, AuthContext, PackLoadError, RpcDispatcher, SystemClock};
-use kg_store::RedbEventStore;
+use kg_rpc::PackLoadError;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -52,27 +51,12 @@ enum Commands {
 }
 
 fn run_rpc_with_pack(args: rpc_cmd::RpcArgs, pack_path: &Path) -> Result<(), &'static str> {
-    let profile_id = match args.profile {
-        Some(profile) => profile,
-        None => std::env::var("KOTOGRAM_PROFILE_ID").unwrap_or_else(|_| "local".to_owned()),
-    };
-    if profile_id.trim().is_empty() {
-        return Err("profile id must not be empty");
-    }
+    let _ = rpc_cmd::validate_common(&args)?;
     if args.engine != serve::EngineKind::Core {
         return Err("--pack requires --engine core");
     }
-    let admin_inspector = rpc_cmd::admin_inspector_opt_in(args.enable_admin_inspector);
     let engine = serve::load_pack_engine(pack_path).map_err(PackLoadError::static_message)?;
-    let store = RedbEventStore::open(&args.state_db).map_err(|_| "failed to open state store")?;
-    let auth = AuthContext::new(profile_id);
-    let stdin = io::stdin();
-    let stdout = io::stdout();
-    let dispatcher = RpcDispatcher::new(store, engine, SystemClock)
-        .with_admin_inspector(admin_inspector)
-        .with_strict_server(args.strict_server);
-    serve_stdio(&dispatcher, &auth, stdin.lock(), stdout.lock())
-        .map_err(|_| "stdio transport I/O error")
+    rpc_cmd::serve_with_engine(args, engine)
 }
 
 fn main() -> ExitCode {

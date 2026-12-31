@@ -40,6 +40,9 @@ pub const METHOD_SESSION_FLUSH_BATCH: &str = "session.flush_batch";
 /// Internal admin-only method; intentionally excluded from [`SUPPORTED_METHODS`]
 /// and sidecar `ALLOWED_RPC_METHODS` so `/api/rpc` never exposes it.
 pub const METHOD_ADMIN_SRS_INSPECTOR: &str = "admin.srs_inspector";
+/// Internal playtest-only monotonic virtual clock advance; excluded from [`SUPPORTED_METHODS`]
+/// and sidecar `ALLOWED_RPC_METHODS`, and fail-closed unless `kg rpc --virtual-clock-ms` is set.
+pub const METHOD_ADMIN_CLOCK_ADVANCE: &str = "admin.clock_advance";
 
 pub const PLACEMENT_METHODS: &[&str] = &[
     METHOD_PLACEMENT_START,
@@ -365,6 +368,12 @@ pub struct ProfileBoostDailyNewParams {
 pub struct AdminSrsInspectorParams {
     #[serde(default)]
     pub session_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdminClockAdvanceParams {
+    pub target_unix_ms: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -11,11 +11,12 @@ use uuid::Uuid;
 
 use crate::engine::{EngineCommand, EngineError, SessionEngine};
 use crate::protocol::{
-    AdminSrsInspectorParams, AttemptApplyParams, AttemptSubmitParams,
+    AdminClockAdvanceParams, AdminSrsInspectorParams, AttemptApplyParams, AttemptSubmitParams,
     ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,
     ERR_METHOD_NOT_FOUND, ERR_NO_ACTIVE_PROMPT, ERR_PARSE, ERR_SESSION_REV_CONFLICT, ERR_STORE,
     ERR_UNAUTHORIZED, FeedbackSubmitParams, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse,
-    METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
+    METHOD_ADMIN_CLOCK_ADVANCE, METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY,
+    METHOD_ATTEMPT_SUBMIT,
     METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_DISMISS_OFFER, METHOD_PLACEMENT_EXIT,
     METHOD_PLACEMENT_START, METHOD_PROFILE_BOOST_DAILY_NEW, METHOD_PROFILE_SUMMARY,
     METHOD_SESSION_FLUSH_BATCH, METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
@@ -111,6 +112,7 @@ pub struct RpcDispatcher<S, E, C> {
     engine: E,
     clock: C,
     admin_inspector_enabled: bool,
+    virtual_clock_enabled: bool,
     strict_server: bool,
     event_cache: Mutex<ProfileEventCache>,
 }
@@ -122,6 +124,7 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
             engine,
             clock,
             admin_inspector_enabled: false,
+            virtual_clock_enabled: false,
             strict_server: false,
             event_cache: Mutex::new(ProfileEventCache::default()),
         }
@@ -133,6 +136,12 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
         self
     }
 
+    /// Enable the internal `admin.clock_advance` RPC method (fail-closed by default).
+    pub fn with_virtual_clock(mut self, enabled: bool) -> Self {
+        self.virtual_clock_enabled = enabled;
+        self
+    }
+
     /// Force `strict_server` mode and reject `session.prefetch_batch` / `session.flush_batch`.
     pub fn with_strict_server(mut self, strict: bool) -> Self {
         self.strict_server = strict;
@@ -141,6 +150,10 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
 
     pub fn admin_inspector_enabled(&self) -> bool {
         self.admin_inspector_enabled
+    }
+
+    pub fn virtual_clock_enabled(&self) -> bool {
+        self.virtual_clock_enabled
     }
 
     pub fn strict_server(&self) -> bool {
@@ -656,6 +669,25 @@ impl<S: EventStore, E: SessionEngine, C: Clock> RpcDispatcher<S, E, C> {
                         }
                     }
                     Err(err) => map_store_error(id, err),
+                }
+            }
+
+            METHOD_ADMIN_CLOCK_ADVANCE => {
+                if !self.virtual_clock_enabled {
+                    return JsonRpcResponse::err(
+                        id,
+                        ERR_UNAUTHORIZED,
+                        "Virtual clock is disabled",
+                        None,
+                    );
+                }
+                let p: AdminClockAdvanceParams = match parse_params(&raw_params) {
+                    Ok(v) => v,
+                    Err(e) => return e.into_response(id),
+                };
+                match self.clock.advance_virtual_ms(p.target_unix_ms) {
+                    Ok(now_ms) => JsonRpcResponse::ok(id, json!({ "now_ms": now_ms })),
+                    Err(msg) => JsonRpcResponse::err(id, ERR_INVALID_PARAMS, msg, None),
                 }
             }
 
