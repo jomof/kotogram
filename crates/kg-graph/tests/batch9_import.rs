@@ -64,7 +64,7 @@ const P1_LIVE_GRAPH_SHA256: &str =
 const P1_CONTENT_REF: &str = "data/staged/p1/content.json";
 const P1_CONTENT_SHA256: &str = "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5";
 const P1_LIVE_CONTENT_SHA256: &str =
-    "1110cda0546cdba4bc361400687f2da913cc9f881e597d7225b7b35f6e0d2a71";
+    "50b6201cef98e52762666ace7192344b9023dbcf549cd644c17d7f62552fdf9f";
 const P1_TO_QUOT_CANONICAL_SHA256: &str =
     "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c";
 const P1_LIVE_TO_QUOT_CANONICAL_SHA256: &str =
@@ -579,12 +579,7 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
 
     let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     let top = raw_val.as_object_mut().expect("top-level object");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         top.get("edition_digest"),
         Some(&Value::String(expected_digest.to_owned())),
@@ -649,11 +644,7 @@ fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPol
                 }
                 existing.allow_as_temp_scaffold |= was_scaffold || node.allow_as_temp_scaffold;
             } else {
-                let mut cloned = node.clone();
-                if pack_name == "bridge-b" {
-                    cloned.edition = merged.edition_id.clone();
-                }
-                merged.nodes.insert(lp_id.clone(), cloned);
+                merged.nodes.insert(lp_id.clone(), node.clone());
             }
         }
 

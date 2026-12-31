@@ -257,12 +257,7 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
         Some(expected_digest),
@@ -330,11 +325,7 @@ fn merge_staged_packs(staged_dir: &Path, pack_names: &[String]) -> LpGraph {
                     }
                 }
             } else {
-                let mut cloned = node.clone();
-                if pack == "bridge-b" {
-                    cloned.edition = merged.edition_id.clone();
-                }
-                merged.nodes.insert(lp_id.clone(), cloned);
+                merged.nodes.insert(lp_id.clone(), node.clone());
             }
         }
 

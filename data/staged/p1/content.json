@@ -2063,6 +2063,108 @@
                 "lp:morph.polite-nonpast.godan": "unaided_correct"
               },
               "note": "一緒に spells out \"together\"."
+            },
+            {
+              "id": "st:lex.kaeru.go-home/delayed_1#alt2",
+              "japanese": "私は友達と帰ります。",
+              "reading": "わたしはともだちとかえります",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "帰り",
+                  "reading": "かえり",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.kaeru.go-home",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.kaeru.go-home": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct"
+              },
+              "note": "私は sets your plans apart from your colleague's."
             }
           ],
           "revision": {
@@ -2841,6 +2943,95 @@
                 "lp:morph.polite-past.mashita": "unaided_error"
               },
               "note": "Right verb and right time, but the prompt asks for polite."
+            },
+            {
+              "id": "st:lex.iku.go/delayed_1#alt2",
+              "japanese": "私は昨日行きました。",
+              "reading": "わたしはきのういきました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TIME",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "行き",
+                  "reading": "いき",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "私は speaks only for you. The others may not have been yet."
             }
           ],
           "revision": {
@@ -3414,6 +3605,95 @@
                 "lp:morph.polite-past.mashita": "unaided_error"
               },
               "note": "Right verb and right time, but too casual for your host."
+            },
+            {
+              "id": "st:lex.taberu.eat/probe#alt3",
+              "japanese": "私は昨日食べました。",
+              "reading": "わたしはきのうたべました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TIME",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "食べ",
+                  "reading": "たべ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:lex.taberu.eat": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "You can say who, but it's already clear."
             }
           ],
           "revision": {
@@ -5805,6 +6085,109 @@
                 "lp:morph.polite-past.mashita": "unaided_correct"
               },
               "note": "お水 is a gentler way to say water."
+            },
+            {
+              "id": "st:lex.morau.receive/delayed_2#alt2",
+              "japanese": "私は水をもらいました。",
+              "reading": "わたしはみずをもらいました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.P",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "もらい",
+                  "reading": "もらい",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.morau.receive"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wo.direct-object": "unaided_correct",
+                "lp:lex.morau.receive": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "You can say who, but it's already clear."
             }
           ],
           "revision": {
@@ -6647,6 +7030,94 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "A humble verb for looking at something. Very formal between colleagues."
+            },
+            {
+              "id": "st:morph.polite-nonpast.ichidan/delayed_2#alt2",
+              "japanese": "私は明日見ます。",
+              "reading": "わたしはあしたみます",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TIME",
+                  "text": "明日",
+                  "reading": "あした",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.ashita.tomorrow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.ashita.tomorrow": "unaided_correct",
+                "lp:lex.miru.watch": "unaided_correct",
+                "lp:morph.polite-nonpast.ichidan": "unaided_correct"
+              },
+              "note": "私は fits if the others have already watched it."
             }
           ],
           "revision": {

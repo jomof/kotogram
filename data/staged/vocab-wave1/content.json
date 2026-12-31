@@ -1552,6 +1552,119 @@
                 "lp:morph.renyou-stem.godan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "私は隣の店で買った。",
+              "reading": "わたしはとなりのみせでかった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "私は fits if your friend got theirs somewhere else.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "隣",
+                  "reading": "となり",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.tonari.next-to"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "MISE",
+                  "text": "店",
+                  "reading": "みせ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mise.shop"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "買った",
+                  "reading": "かった",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -4476,6 +4589,118 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "私は大きい部屋が欲しいです。",
+              "reading": "わたしはおおきいへやがほしいです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "大きい",
+                  "reading": "おおきい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.ookii.big"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HEYA",
+                  "text": "部屋",
+                  "reading": "へや",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.heya.room"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.stative-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "欲しい",
+                  "reading": "ほしい",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hoshii.want"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -8826,6 +9051,119 @@
                 "lp:lex.suru.do"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "私は今日、母に電話します。",
+              "reading": "わたしはきょうははにでんわします",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KYOU",
+                  "text": "今日",
+                  "reading": "きょう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kyou.today"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "電話し",
+                  "reading": "でんわし",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.denwa-suru.phone-someone",
+                    "lp:morph.irreg-suru.renyou"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -9269,7 +9607,7 @@
         {
           "id": "st:vw1.lex.watashi.i/intro",
           "role": "intro",
-          "prompt_en": "You meet a new neighbour in your building. Politely say that you are Tanaka from the second floor.",
+          "prompt_en": "A new neighbour is meeting everyone in your building, and now it's your turn. Politely say that, as for you, you're Tanaka from the second floor.",
           "register": {
             "politeness": "polite",
             "formality": "neutral",
@@ -10228,7 +10566,7 @@
         {
           "id": "st:vw1.lex.watashi.i/delayed_2",
           "role": "delayed_2",
-          "prompt_en": "Everyone else is having coffee. Casually say that you'll have tea.",
+          "prompt_en": "Everyone else is having coffee. Casually say that, as for you, you'll have tea.",
           "register": {
             "politeness": "plain",
             "formality": "casual",
@@ -10477,6 +10815,124 @@
                   "span": [
                     5,
                     7
+                  ],
+                  "lps": [
+                    "lp:gram.ni-suru.decide-on",
+                    "lp:morph.irreg-suru.core"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni-suru.decide-on",
+                "lp:morph.irreg-suru.core"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お茶を飲む。",
+              "reading": "おちゃをのむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Natural, but it leaves out 私, so it doesn't show that you know the word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お茶にする。",
+              "reading": "おちゃにする",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "\"I'll go with tea.\" Natural, but it leaves out 私, so it doesn't show that you know the word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ni-suru.decide-on"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "する",
+                  "reading": "する",
+                  "span": [
+                    3,
+                    5
                   ],
                   "lps": [
                     "lp:gram.ni-suru.decide-on",
@@ -10915,6 +11371,107 @@
               ],
               "extra_support_lps": [
                 "lp:morph.contraction.i-nuki-teru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "私は駅で待っている。",
+              "reading": "わたしはえきでまっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "私は fits if the others are somewhere else.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "EKI",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "待って",
+                  "reading": "まって",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.matsu.wait",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
               ],
               "form_only_lps": []
             }
@@ -12429,6 +12986,105 @@
                 "lp:gram.ni.time"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "私は朝、水を飲む。",
+              "reading": "わたしはあさみずをのむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ASA",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -12680,6 +13336,105 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "私は朝が苦手です。",
+              "reading": "わたしはあさがにがてです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は marks you, and が marks what you're not good with.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ASA",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ga.stative-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "苦手",
+                  "reading": "にがて",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nigate.not-good-with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },

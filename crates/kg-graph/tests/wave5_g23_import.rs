@@ -188,12 +188,7 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
         Some(expected_digest),
@@ -238,7 +233,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 81);
+    assert_eq!(graph_cache.len(), 85);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -564,11 +559,11 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     // Verify p2b Wave 2..6 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "0f0312e015c542f485bd3eea730b57d4c814e6903dbe75d34131ebe4a4d0cf7c"
+        "ba00346c7c8fbc205b4bb2d4f66518c4a54f89e29fe89a4f2d30254f3ac2157b"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "3afb9ab348752e1069e087a7708163010552273c494c24cb370acff5423363a2"
+        "3157ee6aa4d7ebeb2192bac3dae9b5a6a39c37e2993c942ab1995a88d353c947"
     );
 
     // Verify zero CROSSWALK_5 old LP IDs across all 39 packs and presence of all 5 new IDs.
@@ -642,9 +637,9 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             "merged graph missing CROSSWALK_5 target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2448);
-    assert_eq!(unique_lps.len(), 2430);
-    assert_eq!(prompt_owners.len(), 9_750);
+    assert_eq!(raw_lps, 2601);
+    assert_eq!(unique_lps.len(), 2583);
+    assert_eq!(prompt_owners.len(), 10_362);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

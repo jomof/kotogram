@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "e5ab27e91772c85d9eb5659b7046361ff6473d90c1f43fb72f785a048283c14a";
+    "41fea07a69d43a4cdcbb01ac7af719775404cceed7c498233559d7e74ad87a9f";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -75,15 +75,15 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:lex.kaeru.go-home",
-        "00d1fa51f53342317941c7066479ff6997c3d081c6239afbbd52463ac4cd660b",
+        "57026a5143f3b61d4f1278846cd207f221857723861da1e49a82385313ed8649",
     ),
     (
         "lp:lex.iku.go",
-        "ffa93a48110eb3c1128c94307509b9ee1fd3d6c154a532c384b8d206615d2ae9",
+        "c3dff4328580357adf5ddef3b968cae60aaee73c89553a64db1d5de8d6d558ce",
     ),
     (
         "lp:lex.taberu.eat",
-        "a956be9c27a7316a6e95733a7c1f7f43fd79e261a51abc1fe08527fbbce00ef2",
+        "6e38e3dfdb00f2d4b1e5e324fcc1e0e100c639820f59e4df699a4728a8760e62",
     ),
     (
         "lp:lex.yobu.call",
@@ -91,11 +91,11 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:lex.morau.receive",
-        "2ccf5a16e28579d8a3ff941c203066f51091d0618b83680cf850530e4e4dedbc",
+        "7cc9ded2c91380060d0d7b58841dddbf4f766046823fbc8fd631d953ac3fcce3",
     ),
     (
         "lp:morph.polite-nonpast.ichidan",
-        "d789a4023b74851d530dc98a871c88db26866a5d164c24388c9ad2a4b95ad338",
+        "2d9f1f4e81eb83670ab314726fcf452adbf3927a7fcef0881574a2d71b2bb1c6",
     ),
     (
         "lp:morph.plain-past.godan-ku",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6243);
-    assert_eq!(char_count, 88185);
+    assert_eq!(str_count, 6428);
+    assert_eq!(char_count, 90251);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

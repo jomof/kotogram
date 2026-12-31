@@ -610,12 +610,7 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
 
     let mut raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
     let top = raw_val.as_object_mut().expect("top-level object");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         top.get("edition_digest"),
         Some(&Value::String(expected_digest.to_owned())),
@@ -680,11 +675,7 @@ fn build_merged_staged_graph(packs: &BTreeMap<&str, LpGraph>, policy: OverlapPol
                 }
                 existing.allow_as_temp_scaffold |= was_scaffold || node.allow_as_temp_scaffold;
             } else {
-                let mut cloned = node.clone();
-                if pack_name == "bridge-b" {
-                    cloned.edition = merged.edition_id.clone();
-                }
-                merged.nodes.insert(lp_id.clone(), cloned);
+                merged.nodes.insert(lp_id.clone(), node.clone());
             }
         }
 

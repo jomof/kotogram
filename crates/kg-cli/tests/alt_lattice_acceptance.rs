@@ -123,11 +123,11 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     )
     .expect("compile_staged_dir");
 
-    assert_eq!(artifact.summary.pack_count, 81);
-    assert_eq!(artifact.summary.item_count, 9750);
-    assert_eq!(artifact.summary.verified_canonical_count, 9750);
+    assert_eq!(artifact.summary.pack_count, 85);
+    assert_eq!(artifact.summary.item_count, 10362);
+    assert_eq!(artifact.summary.verified_canonical_count, 10362);
     assert_eq!(artifact.summary.false_nm_completions, 0);
-    assert_eq!(artifact.summary.alt_compiled_count, 19799);
+    assert_eq!(artifact.summary.alt_compiled_count, 21254);
     assert_eq!(artifact.summary.alt_dropped_count, 139);
 
     let staged_alts = collect_staged_alts();
@@ -228,14 +228,14 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     println!(
         "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed}; tco_reg_rejected={tco_reg_rejected_after}"
     );
-    assert_eq!(fc_total, 12998);
+    assert_eq!(fc_total, 14280);
     assert!(
-        fc_before_accepted < 6000,
-        "expected ~5530 BEFORE accepted, got {fc_before_accepted}"
+        fc_before_accepted < 7000,
+        "expected ~6000 BEFORE accepted, got {fc_before_accepted}"
     );
-    assert_eq!(fc_after_accepted, 12998);
-    assert_eq!(fc_reading_after_accepted, 12998);
-    assert_eq!(mok_total, 6556);
+    assert_eq!(fc_after_accepted, 14280);
+    assert_eq!(fc_reading_after_accepted, 14280);
+    assert_eq!(mok_total, 6729);
     assert!(mok_after_completed > mok_before_completed);
     assert!(tco_reg_rejected_after > 200);
 
@@ -566,4 +566,248 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
         .find(|e| e["lp_id"] == "lp:lex.watashi.i")
         .expect("lp:lex.watashi.i in closure_evidence");
     assert_eq!(watashi_ev["kind"], "unaided_correct");
+}
+
+#[test]
+fn gate33_d37_d38_d39_staged_items_grade_end_to_end() {
+    let staged_dir = repo_root().join("data/staged");
+    let artifact = compile_staged_dir(
+        &staged_dir,
+        &BuildPackOptions {
+            allow_unratified: false,
+            edition_id: Some("v1.1.0".to_owned()),
+            prose_ruby_path: None,
+        },
+    )
+    .expect("compile uniform v1.1.0 85-pack data/staged");
+    assert_eq!(artifact.summary.pack_count, 85);
+    assert_eq!(artifact.summary.item_count, 10362);
+
+    let full_doc: Value =
+        serde_json::from_str(&artifact.encoded_json).expect("parse compiled preview pack");
+
+    let build_single_item_dispatcher = |item_id: &str, label: &str, db_dir: &TempDir| {
+        let mut doc = full_doc.clone();
+        let mut picked: Vec<Value> = doc["items"]
+            .as_array()
+            .expect("items array")
+            .iter()
+            .filter(|it| it["id"] == item_id)
+            .cloned()
+            .collect();
+        assert_eq!(picked.len(), 1, "expected {item_id}");
+        if let Some(obj) = picked[0].as_object_mut() {
+            obj.insert("support_lps".to_owned(), json!([]));
+            obj.insert("prereq_lps".to_owned(), json!([]));
+            obj.insert("prereq_any_of".to_owned(), json!([]));
+        }
+        doc["items"] = Value::Array(picked);
+        doc["vocab_items"] = Value::Array(Vec::new());
+        let pack_bytes = serde_json::to_vec(&doc).expect("serialize 1-item pack");
+        let engine =
+            CoreSessionEngine::from_preview_pack_bytes(&pack_bytes).expect("load 1-item pack");
+        let db_path = db_dir.path().join(format!("{label}.redb"));
+        let store = RedbEventStore::open(&db_path).expect("open redb");
+        RpcDispatcher::new(store, engine, FixedClock::new(1_700_000_000_000))
+    };
+
+    let call_rpc = |d: &RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock>,
+                    auth: &AuthContext,
+                    id: u64,
+                    method: &str,
+                    params: Value|
+     -> Value {
+        let resp = d.handle_request(
+            auth,
+            JsonRpcRequest {
+                jsonrpc: JSONRPC_VERSION.to_owned(),
+                id: Some(json!(id)),
+                method: method.to_owned(),
+                params: Some(params),
+            },
+        );
+        assert!(resp.error.is_none(), "{method} failed: {:?}", resp.error);
+        resp.result.expect("rpc result")
+    };
+
+    let start_review = |d: &RpcDispatcher<RedbEventStore, CoreSessionEngine, FixedClock>,
+                        auth: &AuthContext,
+                        session_id: &str|
+     -> u64 {
+        let next = call_rpc(
+            d,
+            auth,
+            1,
+            METHOD_SESSION_NEXT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": 0,
+                "session_id": session_id
+            }),
+        );
+        let mut rev = next["session_rev"].as_u64().expect("session_rev");
+        if next["deal_mode"] == "teach" {
+            let begin = call_rpc(
+                d,
+                auth,
+                2,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": session_id
+                }),
+            );
+            rev = begin["session_rev"].as_u64().expect("session_rev");
+        }
+        rev
+    };
+
+    // 1. `st:vw1.lex.watashi.i/delayed_2`: `お茶を飲む` & `お茶にする` -> `ACCEPTED_OFF_TARGET`,
+    //    then `私はお茶を飲む` -> `ATTEMPT_COMPLETED`.
+    {
+        let tmp = TempDir::new().expect("tempdir");
+        let d = build_single_item_dispatcher("st:vw1.lex.watashi.i/delayed_2", "watashi_d2", &tmp);
+        let auth = AuthContext::new("g33-watashi-d2");
+        let mut rev = start_review(&d, &auth, "s_nomu");
+        for off_input in ["お茶を飲む", "お茶にする"] {
+            let off = call_rpc(
+                &d,
+                &auth,
+                10,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s_nomu",
+                    "input": off_input
+                }),
+            );
+            rev = off["session_rev"].as_u64().expect("session_rev");
+            assert_eq!(off["accepted"], true, "{off_input}: {off:?}");
+            assert_eq!(off["completed"], false, "{off_input}: {off:?}");
+            assert_eq!(
+                off["feedback_code"], "ACCEPTED_OFF_TARGET",
+                "{off_input}: {off:?}"
+            );
+        }
+        let done = call_rpc(
+            &d,
+            &auth,
+            11,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s_nomu",
+                "input": "私はお茶を飲む"
+            }),
+        );
+        assert_eq!(done["completed"], true, "{done:?}");
+        assert_eq!(done["feedback_code"], "ATTEMPT_COMPLETED", "{done:?}");
+    }
+
+    // 2. `st:vw4.lex.watashi-tachi.we/probe`: `同じ町に住んでいます` -> `ACCEPTED_OFF_TARGET`,
+    //    then `私たちは同じ町に住んでいます` -> `ATTEMPT_COMPLETED`.
+    {
+        let tmp = TempDir::new().expect("tempdir");
+        let d = build_single_item_dispatcher(
+            "st:vw4.lex.watashi-tachi.we/probe",
+            "watashi_tachi_probe",
+            &tmp,
+        );
+        let auth = AuthContext::new("g33-watashi-tachi");
+        let mut rev = start_review(&d, &auth, "s_we");
+        let off = call_rpc(
+            &d,
+            &auth,
+            20,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s_we",
+                "input": "同じ町に住んでいます"
+            }),
+        );
+        rev = off["session_rev"].as_u64().expect("session_rev");
+        assert_eq!(off["accepted"], true, "{off:?}");
+        assert_eq!(off["completed"], false, "{off:?}");
+        assert_eq!(off["feedback_code"], "ACCEPTED_OFF_TARGET", "{off:?}");
+        let done = call_rpc(
+            &d,
+            &auth,
+            21,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s_we",
+                "input": "私たちは同じ町に住んでいます"
+            }),
+        );
+        assert_eq!(done["completed"], true, "{done:?}");
+        assert_eq!(done["feedback_code"], "ATTEMPT_COMPLETED", "{done:?}");
+    }
+
+    // 3. `st:gram.ni.static-existence/probe`:
+    //    `ある` -> `___ある` (since D39 `#alt4` `家に薬がある。` omits `よ`), then `家に薬がある` -> `ATTEMPT_COMPLETED`;
+    //    fresh attempt `薬は家にある` -> `ATTEMPT_COMPLETED`.
+    {
+        let tmp = TempDir::new().expect("tempdir");
+        let d = build_single_item_dispatcher("st:gram.ni.static-existence/probe", "ni_probe", &tmp);
+        let auth = AuthContext::new("g33-ni-probe");
+        let mut rev = start_review(&d, &auth, "s_aru_ie");
+        let partial = call_rpc(
+            &d,
+            &auth,
+            30,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s_aru_ie",
+                "input": "ある"
+            }),
+        );
+        rev = partial["session_rev"].as_u64().expect("session_rev");
+        assert_eq!(partial["accepted"], true, "{partial:?}");
+        assert_eq!(partial["completed"], false, "{partial:?}");
+        assert_eq!(partial["feedback_code"], "SLOT_FILLED", "{partial:?}");
+        assert_eq!(partial["collapsed_partial"], "___ある", "{partial:?}");
+        let done_ie = call_rpc(
+            &d,
+            &auth,
+            31,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev,
+                "session_id": "s_aru_ie",
+                "input": "家に薬がある"
+            }),
+        );
+        assert_eq!(done_ie["completed"], true, "{done_ie:?}");
+        assert_eq!(done_ie["feedback_code"], "ATTEMPT_COMPLETED", "{done_ie:?}");
+
+        let tmp2 = TempDir::new().expect("tempdir");
+        let d2 =
+            build_single_item_dispatcher("st:gram.ni.static-existence/probe", "ni_probe_wa", &tmp2);
+        let auth2 = AuthContext::new("g33-ni-probe-wa");
+        let rev2 = start_review(&d2, &auth2, "s_kusuri_wa");
+        let done_wa = call_rpc(
+            &d2,
+            &auth2,
+            32,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({
+                "request_id": Uuid::new_v4(),
+                "session_rev": rev2,
+                "session_id": "s_kusuri_wa",
+                "input": "薬は家にある"
+            }),
+        );
+        assert_eq!(done_wa["completed"], true, "{done_wa:?}");
+        assert_eq!(done_wa["feedback_code"], "ATTEMPT_COMPLETED", "{done_wa:?}");
+    }
 }

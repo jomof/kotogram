@@ -2,7 +2,7 @@
  "schema": "kotogram-staged-content/v1",
  "source_schema": "kotogram-curator-support-pack/v1",
  "batch": "bridge-b",
- "edition": "v1.0.0",
+ "edition": "v1.1.0",
  "rubric_eligible": true,
  "staging_status": "ratified",
  "graph_ref": "data/staged/bridge-b/lp-graph.json",
@@ -93,44 +93,45 @@
   "review_verdicts_sha256": "7d0330675e8b238377c7fed0224a63e48cad4a3f7b355b410eafeecdd84a4567",
   "review_report_sha256": "e2b1149db1e61088da2606e9815e9574707a882df50bd7a49702597aca165d56",
   "author_ids": [
-   "curator-bridge-b"
+   "curator-bridge-b",
+   "curator-d39-bridge-b"
   ],
   "reviewer_id": "review-witness-bridge-b",
   "reviewer_worker_role": "review-bridge-b",
   "review_lease": "lse_96",
   "review_fence": 96,
   "reviewed_at": "2026-12-27T08:34:11Z",
-  "verbatim_filter_only": true,
+  "verbatim_filter_only": false,
   "prose_characters_edited": 0,
   "legacy_prose_copied": false,
   "learning_points_count": 11,
   "sentences_count": 44,
-  "learning_points_canonical_sha256": "8edd4225ae7899c1949b62751df63929f0db4cbd6312ce5d560472dc1942b75c",
+  "learning_points_canonical_sha256": "45b7125bb7bffbeb57fae53cce011922e50bc25792b5333a6f8437621e16f7d4",
   "rules_canonical_sha256": "c2ff473b6b551508a3b4d961d456fe6e1fbf95580b0ee653106b353d282dc99a",
   "per_lp_canonical_sha256": {
-   "lp:lex.nani.what": "58f6fa0d5929ee442510c51a929fe60558a6f2d35b18669eb0f09eb6e6a19afd",
-   "lp:lex.aru.exist": "6e363374d508f002eec5949f5104312ae1c8ed580bcfaffa58ddad3ba7cf9e52",
-   "lp:gram.mo.also": "c3ed9c1777c496e87d4f6355253cc19a0473e2eda0171df1d83670ae3b25fdde",
-   "lp:gram.dake.only": "5c5fbe47c07201b145e3da187d33e4155fded19c1c7ce9dcfb89270bddd487cf",
-   "lp:lex.suru.do": "0a27559e2e6736a9516639de0b81b1a9f3383920aafe9eb1963f9cbcf11aa8dc",
-   "lp:gram.ni.static-existence": "003af08aaff391c1bafb0d48b4a83ed4f94123a8881279ce19b593e804d4a021",
-   "lp:gram.nakereba.if-not": "ac0f4fb9ece217f10e3f62fbc41baf303c9f51ebd64332eb3799b48418c0b376",
-   "lp:gram.ka.embedded-question": "79e90e660963db2dae8a96c53f837028040fed0a922ca0568abe434dee1f50dc",
-   "lp:gram.no.question": "e01f82280012157da602532e64f14036fe656113aa28838e2163e87d570a7f14",
-   "lp:gram.to-iu.called": "5c9a510109be7714e3a7e66db4fca362523f8184e465df6c12ef7ae30b596063",
+   "lp:lex.nani.what": "38cbcc9482843123677b6787b085814f9785d9437690227fbd5b218707cf9280",
+   "lp:lex.aru.exist": "bd7924c1ed8c99a97ef2536e2af92def2cef3616c5c8c02ba09c653ee5cdc1b1",
+   "lp:gram.mo.also": "382b479edc98d5f82a296f32879570661e2e2e2a02c44bf8bfe07669ab05f18d",
+   "lp:gram.dake.only": "7a7f04c576eb6874afbc89cad85885ef7845f4e5c88f32d3c6754f182dc58adc",
+   "lp:lex.suru.do": "c8f1f7e5285a51283d84a4fa495924b4fbe45b2502277b91b5ae5cf7ae7f0924",
+   "lp:gram.ni.static-existence": "4b529516fbe021ad5b3abd9439f985d011076a7bc439d6d59a197d7e0227d4a7",
+   "lp:gram.nakereba.if-not": "936e4299dbf74636f9a3a223b510dbb0478a14f4c7c60cb8baf0a6acac070f73",
+   "lp:gram.ka.embedded-question": "dbe01483852c439eb787629389708dc71467ad6462758299bf64c7853374a193",
+   "lp:gram.no.question": "c824252bbc6699f54e4968e4b4a7f2da9962d8e0d1be200e291f6498cabd93e5",
+   "lp:gram.to-iu.called": "d4dea63fb5bcd421c72428a666161dedac6fcade9471d06416dba5ce1e1f2d37",
    "lp:gram.te-kureru.favour": "e9da43493b6107e984e060be9b43aae9af2bcf39b9e0c11cfa004500e489fcc0"
   },
   "per_lp_string_counts": {
-   "lp:lex.nani.what": 563,
-   "lp:lex.aru.exist": 558,
-   "lp:gram.mo.also": 532,
-   "lp:gram.dake.only": 629,
-   "lp:lex.suru.do": 684,
-   "lp:gram.ni.static-existence": 771,
-   "lp:gram.nakereba.if-not": 764,
-   "lp:gram.ka.embedded-question": 817,
-   "lp:gram.no.question": 594,
-   "lp:gram.to-iu.called": 752,
+   "lp:lex.nani.what": 575,
+   "lp:lex.aru.exist": 582,
+   "lp:gram.mo.also": 600,
+   "lp:gram.dake.only": 663,
+   "lp:lex.suru.do": 705,
+   "lp:gram.ni.static-existence": 854,
+   "lp:gram.nakereba.if-not": 956,
+   "lp:gram.ka.embedded-question": 973,
+   "lp:gram.no.question": 612,
+   "lp:gram.to-iu.called": 812,
    "lp:gram.te-kureru.favour": 681
   },
   "authorization_scope": "accept_for_dev_preview_staged_repo_import_only_not_mit_release_not_production_not_holdout_0_pts",
@@ -140,7 +141,100 @@
    "new_support_debt",
    "unresolved_confusables"
   ],
-  "upstream_pin_note": "source_provenance.completes pins P2-B v1 (4cf63fa8...) and Morph-A v1 (ace6c2f0...) verbatim as authored; preserved untouched for zero-edit parity alongside staged Starter v2 (090ac375...), P1 v2 (bb03a638...), P2-A v2 (80f397df...), P2-B v2 (4f443458...), and P3 (da0d803e...). review-witness-bridge-b independently verified identical ID set, prereqs, and kg audit --graph reach against P2-B v2. Morph-A is not yet staged under data/staged/ (Morph-A v2 54d84aec... is pending independent review), so upstream Morph-A LP references map to ext:lp:... scaffolds here."
+  "upstream_pin_note": "source_provenance.completes pins P2-B v1 (4cf63fa8...) and Morph-A v1 (ace6c2f0...) verbatim as authored; preserved untouched for zero-edit parity alongside staged Starter v2 (090ac375...), P1 v2 (bb03a638...), P2-A v2 (80f397df...), P2-B v2 (4f443458...), and P3 (da0d803e...). review-witness-bridge-b independently verified identical ID set, prereqs, and kg audit --graph reach against P2-B v2. Morph-A is not yet staged under data/staged/ (Morph-A v2 54d84aec... is pending independent review), so upstream Morph-A LP references map to ext:lp:... scaffolds here.",
+  "d39_unfreeze": {
+   "applied_by": "curator-d39-bridge-b",
+   "author_model": "opus-5.6-medium",
+   "board_seq": 1883,
+   "ruling_id": "D39",
+   "ruling_date": "2026-12-31",
+   "reviewer_id": "review-d39-bridge-b",
+   "pre_patch_content_sha256": "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b",
+   "pre_patch_lp_graph_sha256": "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5",
+   "pre_patch_learning_points_canonical_sha256": "8edd4225ae7899c1949b62751df63929f0db4cbd6312ce5d560472dc1942b75c",
+   "added_alternative_ids": [
+    "st:gram.ni.static-existence/probe#alt4",
+    "st:gram.ni.static-existence/probe#alt5",
+    "st:gram.mo.also/intro#alt4",
+    "st:gram.mo.also/probe#alt4",
+    "st:gram.dake.only/probe#alt4",
+    "st:gram.nakereba.if-not/intro#alt4",
+    "st:gram.nakereba.if-not/probe#alt5",
+    "st:gram.nakereba.if-not/delayed_1#alt4",
+    "st:gram.nakereba.if-not/delayed_2#alt4",
+    "st:gram.ka.embedded-question/intro#alt4",
+    "st:gram.ka.embedded-question/probe#alt4",
+    "st:gram.ka.embedded-question/delayed_2#alt4",
+    "st:gram.to-iu.called/delayed_1#alt4"
+   ],
+   "added_near_misses": [
+    {
+     "applies_to": "st:gram.ni.static-existence/intro",
+     "japanese": "本が家にある。"
+    },
+    {
+     "applies_to": "st:gram.ni.static-existence/intro",
+     "japanese": "本に家にある。"
+    },
+    {
+     "applies_to": "st:lex.aru.exist/delayed_1",
+     "japanese": "冷たいお茶はあります。"
+    },
+    {
+     "applies_to": "st:lex.nani.what/probe",
+     "japanese": "何が見る？"
+    },
+    {
+     "applies_to": "st:lex.nani.what/probe",
+     "japanese": "何は見る？"
+    },
+    {
+     "applies_to": "st:gram.no.question/probe",
+     "japanese": "何読むの？"
+    },
+    {
+     "applies_to": "st:gram.no.question/delayed_1",
+     "japanese": "先生も行く？"
+    },
+    {
+     "applies_to": "st:gram.no.question/delayed_2",
+     "japanese": "昨日、何が買ったの？"
+    },
+    {
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "japanese": "本、ありますか？"
+    },
+    {
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "japanese": "本、ある？"
+    },
+    {
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "japanese": "本があった？"
+    },
+    {
+     "applies_to": "st:lex.suru.do/probe",
+     "japanese": "弟は何しますか？"
+    },
+    {
+     "applies_to": "st:lex.suru.do/probe",
+     "japanese": "弟は何する？"
+    },
+    {
+     "applies_to": "st:lex.suru.do/probe",
+     "japanese": "弟は何かしてる？"
+    }
+   ],
+   "d31_retagged_ids": [
+    "st:lex.suru.do/probe",
+    "st:lex.suru.do/delayed_1",
+    "st:gram.nakereba.if-not/delayed_1",
+    "st:lex.suru.do/intro#alt3",
+    "st:lex.suru.do/delayed_2#alt3"
+   ],
+   "existing_prose_characters_edited": 0,
+   "scope_note": "The top-level reviewer_id, review_lease and review_fence record the review of the v1.0.0 content. They do not cover the changes listed here."
+  }
  },
  "rules": {
   "span": "Half-open Unicode code-point offsets into the `japanese` string of the same object.",
@@ -1570,6 +1664,26 @@
       "lp:lex.nani.what"
      ],
      "why": "何か means \"something\". To ask what it is, use 何."
+    },
+    {
+     "japanese": "何が見る？",
+     "reading": "なにがみる",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.nani.what/probe",
+     "fails_lps": [
+      "lp:gram.wo.direct-object"
+     ],
+     "why": "This asks what is going to do the watching. That's your flatmate's job."
+    },
+    {
+     "japanese": "何は見る？",
+     "reading": "なにはみる",
+     "role": "negative_invalid",
+     "applies_to": "st:lex.nani.what/probe",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "A question word can't be set up as the topic. It's the part you don't know yet."
     }
    ],
    "adjudication_notes": [
@@ -2932,6 +3046,46 @@
       "lp:lex.aru.exist"
      ],
      "why": "It asks whether the book was missing."
+    },
+    {
+     "japanese": "冷たいお茶はあります。",
+     "reading": "つめたいおちゃはあります",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.aru.exist/delayed_1",
+     "fails_lps": [
+      "lp:gram.ga.subject"
+     ],
+     "why": "Hints that something else is missing. You're only telling them what there is."
+    },
+    {
+     "japanese": "本、ありますか？",
+     "reading": "ほんありますか",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Asks if the book is there now, and it's stiff for a friend. The search is over, so ask how it went."
+    },
+    {
+     "japanese": "本、ある？",
+     "reading": "ほんある",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "fails_lps": [
+      "lp:morph.plain-past.godan-u-tsu-ru"
+     ],
+     "why": "Asks if the book is there now. The search is over, so ask how it went."
+    },
+    {
+     "japanese": "本があった？",
+     "reading": "ほんがあった",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.aru.exist/delayed_2",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "Asks if there was a book at all. You both know which one you mean."
     }
    ],
    "adjudication_notes": [
@@ -3278,6 +3432,93 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "も is right, but it's too polite for a friend."
+      },
+      {
+       "id": "st:gram.mo.also/intro#alt4",
+       "japanese": "私はお茶も飲む。",
+       "reading": "わたしはおちゃものむ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "も",
+         "reading": "も",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.mo.also"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.mo.also": "unaided_correct",
+        "lp:lex.nomu.drink": "unaided_correct"
+       },
+       "note": "You can say who, but it's already clear."
       }
      ]
     },
@@ -3567,6 +3808,93 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "も is right, but it's too polite for a flatmate."
+      },
+      {
+       "id": "st:gram.mo.also/probe#alt4",
+       "japanese": "私は明日も行く。",
+       "reading": "わたしはあしたもいく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TIME.N",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TIME.P",
+         "text": "も",
+         "reading": "も",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.mo.also"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:gram.mo.also": "unaided_correct",
+        "lp:lex.iku.go": "unaided_correct"
+       },
+       "note": "You can say who, but it's already clear."
       }
      ]
     },
@@ -4960,6 +5288,93 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "だけ is right, but it's too polite for a flatmate."
+      },
+      {
+       "id": "st:gram.dake.only/probe#alt4",
+       "japanese": "私はお茶だけ飲む。",
+       "reading": "わたしはおちゃだけのむ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ONLY",
+         "text": "だけ",
+         "reading": "だけ",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:gram.dake.only"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.dake.only": "unaided_correct",
+        "lp:lex.nomu.drink": "unaided_correct"
+       },
+       "note": "私は fits if your flatmate's still having dinner."
       }
      ]
     },
@@ -6199,7 +6614,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.renyou"
          ],
          "form_lps": []
         },
@@ -6212,7 +6627,7 @@
           7
          ],
          "lps": [
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.renyou"
          ],
          "form_lps": []
         },
@@ -6235,7 +6650,8 @@
         "lp:gram.to.with": "unaided_correct",
         "lp:lex.nani.what": "unaided_correct",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unobserved",
+        "lp:morph.irreg-suru.renyou": "unobserved",
         "lp:gram.ka.question": "unobserved"
        },
        "note": "Right verb, but too polite for a flatmate."
@@ -6284,8 +6700,8 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:morph.irreg-suru.core",
-       "source": "morph_bridge",
+       "lp": "lp:morph.irreg-suru.te-form",
+       "source": "d31-morph-split",
        "use": "evidence",
        "gloss_needed": false
       },
@@ -6346,7 +6762,7 @@
        ],
        "lps": [
         "lp:lex.suru.do",
-        "lp:morph.irreg-suru.core"
+        "lp:morph.irreg-suru.te-form"
        ],
        "form_lps": []
       },
@@ -6439,7 +6855,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.te-form"
          ],
          "form_lps": []
         },
@@ -6463,7 +6879,7 @@
         "lp:lex.nani.what": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.te-form": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct"
        },
        "note": "The full version. を often drops out in casual speech."
@@ -6542,7 +6958,7 @@
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:lex.nani.what": "unobserved",
         "lp:lex.suru.do": "unobserved",
-        "lp:morph.irreg-suru.core": "unobserved"
+        "lp:morph.irreg-suru.te-form": "unobserved"
        },
        "note": "\"Is my brother asleep?\" A likely question, but a narrower one."
       },
@@ -6607,7 +7023,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.te-form"
          ],
          "form_lps": []
         },
@@ -6657,7 +7073,7 @@
         "lp:gram.wa.topic": "unaided_correct",
         "lp:lex.nani.what": "unaided_correct",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.te-form": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:morph.polite-nonpast.ichidan": "unobserved",
         "lp:gram.ka.question": "unobserved"
@@ -6714,8 +7130,8 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:morph.irreg-suru.core",
-       "source": "morph_bridge",
+       "lp": "lp:morph.irreg-suru.te-form",
+       "source": "d31-morph-split",
        "use": "evidence",
        "gloss_needed": false
       },
@@ -6795,7 +7211,7 @@
        ],
        "lps": [
         "lp:lex.suru.do",
-        "lp:morph.irreg-suru.core"
+        "lp:morph.irreg-suru.te-form"
        ],
        "form_lps": []
       },
@@ -6876,7 +7292,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.te-form"
          ],
          "form_lps": []
         },
@@ -6912,7 +7328,7 @@
         "lp:lex.itsumo.always": "unaided_correct",
         "lp:lex.nanika.something": "unaided_correct",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.te-form": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:morph.polite-nonpast.ichidan": "unaided_correct",
         "lp:lex.otouto.my-little-brother": "unobserved",
@@ -7005,7 +7421,7 @@
         "lp:lex.isogashii.busy": "unobserved",
         "lp:lex.nanika.something": "unobserved",
         "lp:lex.suru.do": "unobserved",
-        "lp:morph.irreg-suru.core": "unobserved",
+        "lp:morph.irreg-suru.te-form": "unobserved",
         "lp:gram.te-iru.progressive": "unobserved",
         "lp:morph.polite-nonpast.ichidan": "unobserved"
        },
@@ -7085,7 +7501,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.te-form"
          ],
          "form_lps": []
         },
@@ -7122,7 +7538,7 @@
         "lp:lex.itsumo.always": "unaided_correct",
         "lp:lex.nanika.something": "unaided_correct",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.te-form": "unaided_correct",
         "lp:gram.te-iru.progressive": "unaided_correct",
         "lp:disc.yo.informing": "unobserved",
         "lp:morph.polite-nonpast.ichidan": "unaided_error"
@@ -7431,7 +7847,7 @@
          ],
          "lps": [
           "lp:lex.suru.do",
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.renyou"
          ],
          "form_lps": []
         },
@@ -7444,7 +7860,7 @@
           8
          ],
          "lps": [
-          "lp:morph.irreg-suru.core"
+          "lp:morph.irreg-suru.renyou"
          ],
          "form_lps": []
         },
@@ -7468,7 +7884,8 @@
         "lp:lex.nani.what": "unaided_correct",
         "lp:gram.wo.direct-object": "unobserved",
         "lp:lex.suru.do": "unaided_correct",
-        "lp:morph.irreg-suru.core": "unaided_correct",
+        "lp:morph.irreg-suru.core": "unobserved",
+        "lp:morph.irreg-suru.renyou": "unobserved",
         "lp:gram.ka.question": "unobserved"
        },
        "note": "Right verb, but too polite for a friend."
@@ -7506,10 +7923,41 @@
       "lp:lex.suru.do"
      ],
      "why": "It asks what your friend will watch."
+    },
+    {
+     "japanese": "弟は何しますか？",
+     "reading": "おとうとはなにしますか",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.suru.do/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Asks what he's going to do, and it's stiff for a flatmate. You want to know what he's up to now."
+    },
+    {
+     "japanese": "弟は何する？",
+     "reading": "おとうとはなにする",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.suru.do/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Asks what he's going to do. You want to know what he's up to now."
+    },
+    {
+     "japanese": "弟は何かしてる？",
+     "reading": "おとうとはなにかしてる",
+     "role": "contrast_near_miss",
+     "applies_to": "st:lex.suru.do/probe",
+     "fails_lps": [
+      "lp:lex.nani.what"
+     ],
+     "why": "Asks if he's doing anything at all. You want to know what it is."
     }
    ],
    "adjudication_notes": [
-    "する is tagged with this entry and morph.irreg-suru.core together, as Batches 0 and 3 do. The morphology bridge pack tags it with morph.irreg-suru.core only."
+    "する is tagged with this entry and morph.irreg-suru.core together, as Batches 0 and 3 do. The morphology bridge pack tags it with morph.irreg-suru.core only.",
+    "From v1.1.0, して is tagged with morph.irreg-suru.te-form, and し before ます with morph.irreg-suru.renyou. Only する itself keeps morph.irreg-suru.core."
    ]
   },
   {
@@ -8402,6 +8850,183 @@
         "lp:disc.yo.informing": "unobserved"
        },
        "note": "に is right, but it's too polite for a friend."
+      },
+      {
+       "id": "st:gram.ni.static-existence/probe#alt4",
+       "japanese": "家に薬がある。",
+       "reading": "いえにくすりがある",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "LOC.N",
+         "text": "家",
+         "reading": "いえ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ie.house"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LOC.P",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.N",
+         "text": "薬",
+         "reading": "くすり",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.kusuri.medicine"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "ある",
+         "reading": "ある",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.aru.exist"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ie.house": "unaided_correct",
+        "lp:gram.ni.static-existence": "unaided_correct",
+        "lp:lex.kusuri.medicine": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:lex.aru.exist": "unaided_correct",
+        "lp:disc.yo.informing": "unobserved"
+       },
+       "note": "Fine without よ, though よ sounds warmer when you're helping someone."
+      },
+      {
+       "id": "st:gram.ni.static-existence/probe#alt5",
+       "japanese": "薬は家にある。",
+       "reading": "くすりはいえにある",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "薬",
+         "reading": "くすり",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.kusuri.medicine"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LOC.N",
+         "text": "家",
+         "reading": "いえ",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:lex.ie.house"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "LOC.P",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:gram.ni.static-existence"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "ある",
+         "reading": "ある",
+         "span": [
+          4,
+          6
+         ],
+         "lps": [
+          "lp:lex.aru.exist"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kusuri.medicine": "unaided_correct",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.ie.house": "unaided_correct",
+        "lp:gram.ni.static-existence": "unaided_correct",
+        "lp:lex.aru.exist": "unaided_correct",
+        "lp:gram.ga.subject": "unobserved",
+        "lp:disc.yo.informing": "unobserved"
+       },
+       "note": "Natural if you've already been talking about medicine. よ is optional here."
       }
      ]
     },
@@ -9472,6 +10097,26 @@
       "lp:gram.ni.static-existence"
      ],
      "why": "を marks what an action is done to. The place needs に."
+    },
+    {
+     "japanese": "本が家にある。",
+     "reading": "ほんがいえにある",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.ni.static-existence/intro",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "This brings the book up as if it were news. Your friend is already asking for it."
+    },
+    {
+     "japanese": "本に家にある。",
+     "reading": "ほんにいえにある",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.ni.static-existence/intro",
+     "fails_lps": [
+      "lp:gram.wa.topic"
+     ],
+     "why": "This makes the book a place. It's the thing your friend is asking about."
     }
    ],
    "adjudication_notes": [
@@ -9996,6 +10641,137 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "The condition is right, but it's too polite for a flatmate."
+      },
+      {
+       "id": "st:gram.nakereba.if-not/intro#alt4",
+       "japanese": "お茶がなければ、私は水を飲む。",
+       "reading": "おちゃがなければわたしはみずをのむ",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "COND.SUBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND.SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND",
+         "text": "なければ",
+         "reading": "なければ",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:gram.nakereba.if-not",
+          "lp:exc.aru.negative"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "水",
+         "reading": "みず",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:lex.mizu.water"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:gram.nakereba.if-not": "unaided_correct",
+        "lp:exc.aru.negative": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.mizu.water": "unaided_correct",
+        "lp:gram.wo.direct-object": "unaided_correct",
+        "lp:lex.nomu.drink": "unaided_correct"
+       },
+       "note": "私は speaks only for you. Your flatmate may want something else."
       }
      ]
     },
@@ -10431,6 +11207,107 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "The condition is right, but it's too polite for a friend."
+      },
+      {
+       "id": "st:gram.nakereba.if-not/probe#alt5",
+       "japanese": "雨じゃなければ、私は行く。",
+       "reading": "あめじゃなければわたしはいく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "COND.N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND.COP",
+         "text": "じゃ",
+         "reading": "じゃ",
+         "span": [
+          1,
+          3
+         ],
+         "lps": [
+          "lp:gram.de-wa-nai.copula-negative"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND",
+         "text": "なければ",
+         "reading": "なければ",
+         "span": [
+          3,
+          7
+         ],
+         "lps": [
+          "lp:gram.nakereba.if-not"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "行く",
+         "reading": "いく",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.iku.go"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:gram.de-wa-nai.copula-negative": "unaided_correct",
+        "lp:gram.nakereba.if-not": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.iku.go": "unaided_correct"
+       },
+       "note": "私は fits if you're only speaking for yourself."
       }
      ]
     },
@@ -10472,8 +11349,8 @@
        "gloss_needed": false
       },
       {
-       "lp": "lp:morph.irreg-kuru.core",
-       "source": "morph_bridge",
+       "lp": "lp:morph.irreg-kuru.plain-neg",
+       "source": "d31-morph-split",
        "use": "evidence",
        "gloss_needed": false
       },
@@ -10520,7 +11397,7 @@
         4
        ],
        "lps": [
-        "lp:morph.irreg-kuru.core"
+        "lp:morph.irreg-kuru.plain-neg"
        ],
        "form_lps": []
       },
@@ -10599,7 +11476,7 @@
           4
          ],
          "lps": [
-          "lp:morph.irreg-kuru.core"
+          "lp:morph.irreg-kuru.plain-neg"
          ],
          "form_lps": []
         },
@@ -10646,7 +11523,7 @@
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
-        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:morph.irreg-kuru.plain-neg": "unaided_correct",
         "lp:gram.nakereba.if-not": "unaided_correct",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:disc.yo.informing": "unobserved"
@@ -10700,7 +11577,7 @@
           4
          ],
          "lps": [
-          "lp:morph.irreg-kuru.core"
+          "lp:morph.irreg-kuru.plain-neg"
          ],
          "form_lps": []
         },
@@ -10732,7 +11609,7 @@
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
-        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:morph.irreg-kuru.plain-neg": "unaided_correct",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:gram.nakereba.if-not": "unobserved"
        },
@@ -10785,7 +11662,7 @@
           4
          ],
          "lps": [
-          "lp:morph.irreg-kuru.core"
+          "lp:morph.irreg-kuru.plain-neg"
          ],
          "form_lps": []
         },
@@ -10833,12 +11710,127 @@
        "evidence": {
         "lp:lex.tomodachi.friend": "unaided_correct",
         "lp:gram.ga.subject": "unaided_correct",
-        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:morph.irreg-kuru.plain-neg": "unaided_correct",
         "lp:gram.nakereba.if-not": "unaided_correct",
         "lp:lex.kaeru.go-home": "unaided_correct",
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "The condition is right, but it's too polite for a flatmate."
+      },
+      {
+       "id": "st:gram.nakereba.if-not/delayed_1#alt4",
+       "japanese": "友達が来なければ、私は帰る。",
+       "reading": "ともだちがこなければわたしはかえる",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "COND.SUBJ.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND.SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND.STEM",
+         "text": "来",
+         "reading": "こ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.plain-neg"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND",
+         "text": "なければ",
+         "reading": "なければ",
+         "span": [
+          4,
+          8
+         ],
+         "lps": [
+          "lp:gram.nakereba.if-not"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "帰る",
+         "reading": "かえる",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.kaeru.go-home"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:morph.irreg-kuru.plain-neg": "unaided_correct",
+        "lp:gram.nakereba.if-not": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.kaeru.go-home": "unaided_correct"
+       },
+       "note": "私は makes it plain that you're the one going home."
       }
      ]
     },
@@ -11371,6 +12363,152 @@
         "lp:morph.polite-nonpast.godan": "unaided_error"
        },
        "note": "The condition is right, but the prompt asks for polite."
+      },
+      {
+       "id": "st:gram.nakereba.if-not/delayed_2#alt4",
+       "japanese": "薬がなければ、私は父に頼みます。",
+       "reading": "くすりがなければわたしはちちにたのみます",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "COND.SUBJ.N",
+         "text": "薬",
+         "reading": "くすり",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.kusuri.medicine"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND.SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "COND",
+         "text": "なければ",
+         "reading": "なければ",
+         "span": [
+          2,
+          6
+         ],
+         "lps": [
+          "lp:gram.nakereba.if-not",
+          "lp:exc.aru.negative"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADDR.N",
+         "text": "父",
+         "reading": "ちち",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:lex.chichi.my-father"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADDR.P",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ni.recipient"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "頼み",
+         "reading": "たのみ",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.tanomu.ask-favour",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.kusuri.medicine": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:gram.nakereba.if-not": "unaided_correct",
+        "lp:exc.aru.negative": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.chichi.my-father": "unaided_correct",
+        "lp:gram.ni.recipient": "unaided_correct",
+        "lp:lex.tanomu.ask-favour": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unaided_correct"
+       },
+       "note": "You can say who, but it's already clear."
       }
      ]
     }
@@ -11409,7 +12547,8 @@
    ],
    "adjudication_notes": [
     "なければ after が is ない itself, so that slot also counts for exc.aru.negative. After じゃ, 来 and 降ら it's the ending, so it counts here only.",
-    "Batch 2 alternatives use it the same way, after が and after 来."
+    "Batch 2 alternatives use it the same way, after が and after 来.",
+    "From v1.1.0, 来 before なければ or なかったら is tagged with morph.irreg-kuru.plain-neg."
    ]
   },
   {
@@ -11942,6 +13081,149 @@
         "lp:morph.polite-nonpast.godan": "unobserved"
        },
        "note": "The question is right, but it's too polite for a flatmate."
+      },
+      {
+       "id": "st:gram.ka.embedded-question/intro#alt4",
+       "japanese": "私が友達に何を飲むか聞く。",
+       "reading": "わたしがともだちになにをのむかきく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "SUBJ.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADDR.N",
+         "text": "友達",
+         "reading": "ともだち",
+         "span": [
+          2,
+          4
+         ],
+         "lps": [
+          "lp:lex.tomodachi.friend"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ADDR.P",
+         "text": "に",
+         "reading": "に",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.ni.recipient"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.OBJ.N",
+         "text": "何",
+         "reading": "なに",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.nani.what"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          6,
+          7
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.PRED",
+         "text": "飲む",
+         "reading": "のむ",
+         "span": [
+          7,
+          9
+         ],
+         "lps": [
+          "lp:lex.nomu.drink"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:gram.ka.embedded-question"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "聞く",
+         "reading": "きく",
+         "span": [
+          10,
+          12
+         ],
+         "lps": [
+          "lp:lex.kiku.ask"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.ga.subject": "unobserved",
+        "lp:lex.tomodachi.friend": "unaided_correct",
+        "lp:gram.ni.recipient": "unaided_correct",
+        "lp:lex.nani.what": "unaided_correct",
+        "lp:gram.wo.direct-object": "unaided_correct",
+        "lp:lex.nomu.drink": "unaided_correct",
+        "lp:gram.ka.embedded-question": "unaided_correct",
+        "lp:lex.kiku.ask": "unaided_correct"
+       },
+       "note": "が offers to be the one who asks."
       }
      ]
     },
@@ -12436,6 +13718,149 @@
         "lp:morph.polite-nonpast.godan": "unaided_error"
        },
        "note": "The question is right, but the prompt asks for polite."
+      },
+      {
+       "id": "st:gram.ka.embedded-question/probe#alt4",
+       "japanese": "先生が明日来るか、私が聞きます。",
+       "reading": "せんせいがあしたくるかわたしがききます",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ASK.SUBJ.N",
+         "text": "先生",
+         "reading": "せんせい",
+         "span": [
+          0,
+          2
+         ],
+         "lps": [
+          "lp:lex.sensei"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          2,
+          3
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.TIME",
+         "text": "明日",
+         "reading": "あした",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.ashita.tomorrow"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.PRED",
+         "text": "来る",
+         "reading": "くる",
+         "span": [
+          5,
+          7
+         ],
+         "lps": [
+          "lp:morph.irreg-kuru.core"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          7,
+          8
+         ],
+         "lps": [
+          "lp:gram.ka.embedded-question"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          9,
+          10
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "聞き",
+         "reading": "きき",
+         "span": [
+          11,
+          13
+         ],
+         "lps": [
+          "lp:lex.kiku.ask",
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ます",
+         "reading": "ます",
+         "span": [
+          13,
+          15
+         ],
+         "lps": [
+          "lp:morph.polite-nonpast.godan"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.sensei": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:lex.ashita.tomorrow": "unaided_correct",
+        "lp:morph.irreg-kuru.core": "unaided_correct",
+        "lp:gram.ka.embedded-question": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:lex.kiku.ask": "unaided_correct",
+        "lp:morph.polite-nonpast.godan": "unaided_correct"
+       },
+       "note": "が offers to be the one who asks."
       }
      ]
     },
@@ -13442,6 +14867,134 @@
         "lp:lex.kiku.ask": "unobserved"
        },
        "note": "\"I'll order cold tea.\" It skips the asking."
+      },
+      {
+       "id": "st:gram.ka.embedded-question/delayed_2#alt4",
+       "japanese": "冷たいお茶があるか、私が聞く。",
+       "reading": "つめたいおちゃがあるかわたしがきく",
+       "register": {
+        "politeness": "plain",
+        "formality": "casual",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "ASK.MOD",
+         "text": "冷たい",
+         "reading": "つめたい",
+         "span": [
+          0,
+          3
+         ],
+         "lps": [
+          "lp:lex.tsumetai.cold-touch"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.SUBJ.N",
+         "text": "お茶",
+         "reading": "おちゃ",
+         "span": [
+          3,
+          5
+         ],
+         "lps": [
+          "lp:lex.ocha.tea"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.PRED",
+         "text": "ある",
+         "reading": "ある",
+         "span": [
+          6,
+          8
+         ],
+         "lps": [
+          "lp:lex.aru.exist"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "ASK.Q",
+         "text": "か",
+         "reading": "か",
+         "span": [
+          8,
+          9
+         ],
+         "lps": [
+          "lp:gram.ka.embedded-question"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "SUBJ.P",
+         "text": "が",
+         "reading": "が",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.ga.subject"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED",
+         "text": "聞く",
+         "reading": "きく",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.kiku.ask"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.tsumetai.cold-touch": "unaided_correct",
+        "lp:lex.ocha.tea": "unaided_correct",
+        "lp:gram.ga.subject": "unaided_correct",
+        "lp:lex.aru.exist": "unaided_correct",
+        "lp:gram.ka.embedded-question": "unaided_correct",
+        "lp:lex.watashi.i": "unobserved",
+        "lp:lex.kiku.ask": "unaided_correct"
+       },
+       "note": "が offers to be the one who asks."
       }
      ]
     }
@@ -14960,6 +16513,36 @@
       "lp:gram.no.question"
      ],
      "why": "な only goes before の after a noun. A verb takes の directly."
+    },
+    {
+     "japanese": "何読むの？",
+     "reading": "なによむの",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.no.question/probe",
+     "fails_lps": [
+      "lp:gram.te-iru.progressive"
+     ],
+     "why": "Asks what they're going to read. They already have the book open."
+    },
+    {
+     "japanese": "先生も行く？",
+     "reading": "せんせいもいく",
+     "role": "contrast_near_miss",
+     "applies_to": "st:gram.no.question/delayed_1",
+     "fails_lps": [
+      "lp:morph.irreg-kuru.core"
+     ],
+     "why": "Asks if the teacher is going. You'll be at the picnic yourself, so ask about coming."
+    },
+    {
+     "japanese": "昨日、何が買ったの？",
+     "reading": "きのうなにがかったの",
+     "role": "negative_invalid",
+     "applies_to": "st:gram.no.question/delayed_2",
+     "fails_lps": [
+      "lp:gram.wo.direct-object"
+     ],
+     "why": "This asks what did the buying. Your flatmate did that."
     }
    ],
    "adjudication_notes": [
@@ -16355,6 +17938,165 @@
         "lp:morph.polite-past.mashita": "unaided_error"
        },
        "note": "という is right, but the prompt asks for polite."
+      },
+      {
+       "id": "st:gram.to-iu.called/delayed_1#alt4",
+       "japanese": "私は「雨の日」という本を読みました。",
+       "reading": "わたしはあめのひというほんをよみました",
+       "register": {
+        "politeness": "polite_desu_masu",
+        "formality": "neutral",
+        "channel": "spoken",
+        "honorific": "none"
+       },
+       "verdict": "full_credit",
+       "slots": [
+        {
+         "slot": "TOPIC.N",
+         "text": "私",
+         "reading": "わたし",
+         "span": [
+          0,
+          1
+         ],
+         "lps": [
+          "lp:lex.watashi.i"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "TOPIC.P",
+         "text": "は",
+         "reading": "は",
+         "span": [
+          1,
+          2
+         ],
+         "lps": [
+          "lp:gram.wa.topic"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "NAME.OWNER.N",
+         "text": "雨",
+         "reading": "あめ",
+         "span": [
+          3,
+          4
+         ],
+         "lps": [
+          "lp:lex.ame.rain"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "NAME.OWNER.P",
+         "text": "の",
+         "reading": "の",
+         "span": [
+          4,
+          5
+         ],
+         "lps": [
+          "lp:gram.no.noun-link"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "NAME",
+         "text": "日",
+         "reading": "ひ",
+         "span": [
+          5,
+          6
+         ],
+         "lps": [
+          "lp:lex.hi.day"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "CALLED",
+         "text": "という",
+         "reading": "という",
+         "span": [
+          7,
+          10
+         ],
+         "lps": [
+          "lp:gram.to-iu.called"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.N",
+         "text": "本",
+         "reading": "ほん",
+         "span": [
+          10,
+          11
+         ],
+         "lps": [
+          "lp:lex.hon.book"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "OBJ.P",
+         "text": "を",
+         "reading": "を",
+         "span": [
+          11,
+          12
+         ],
+         "lps": [
+          "lp:gram.wo.direct-object"
+         ],
+         "form_lps": []
+        },
+        {
+         "slot": "PRED.STEM",
+         "text": "読み",
+         "reading": "よみ",
+         "span": [
+          12,
+          14
+         ],
+         "lps": [
+          "lp:lex.yomu.read"
+         ],
+         "form_lps": [
+          "lp:morph.polite-nonpast.godan"
+         ]
+        },
+        {
+         "slot": "PRED.POL",
+         "text": "ました",
+         "reading": "ました",
+         "span": [
+          14,
+          17
+         ],
+         "lps": [
+          "lp:morph.polite-past.mashita"
+         ],
+         "form_lps": []
+        }
+       ],
+       "evidence": {
+        "lp:lex.watashi.i": "unobserved",
+        "lp:gram.wa.topic": "unobserved",
+        "lp:lex.ame.rain": "unaided_correct",
+        "lp:gram.no.noun-link": "unaided_correct",
+        "lp:lex.hi.day": "unaided_correct",
+        "lp:gram.to-iu.called": "unaided_correct",
+        "lp:lex.hon.book": "unaided_correct",
+        "lp:gram.wo.direct-object": "unaided_correct",
+        "lp:lex.yomu.read": "unaided_correct",
+        "lp:morph.polite-past.mashita": "unaided_correct"
+       },
+       "note": "You can say who, but it's already clear."
       }
      ]
     },

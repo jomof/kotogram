@@ -145,15 +145,15 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "p1",
-        "1110cda0546cdba4bc361400687f2da913cc9f881e597d7225b7b35f6e0d2a71",
+        "50b6201cef98e52762666ace7192344b9023dbcf549cd644c17d7f62552fdf9f",
     ),
     (
         "vocab-wave3",
-        "ccff70a810df3603f588fe9da9c304781254929668764f9a3d56cb15c2d69f7f",
+        "dcbfe7abca0cbebd4cb682e90ebae7f787cba72e56b9169e98504fa00182d15b",
     ),
     (
         "vocab-wave4",
-        "7b58aba64088759571fa00127e2019bc8e70c01236c950f1415b9f9d26108051",
+        "5c71ad2037b8a9d0554dc0c4805c9691413659ccf99cc78a13f2461385418ec6",
     ),
     (
         "vocab-wave5",
@@ -228,12 +228,7 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
     let graph: LpGraph =
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
         Some(expected_digest),
@@ -278,19 +273,19 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 81);
+    assert_eq!(graph_cache.len(), 85);
 
     assert_eq!(
         content_sha_cache["bridge-b"],
-        "d41cb3e7cd266a5a70363d6d5515c28375bfddabb5637097d338864b2f94827b"
+        "bcfb46394304a45c93186657449bd8e970d1db85a968df6862497b25f72fab37"
     );
     assert_eq!(
         graph_cache["bridge-b"].0,
-        "df515a76962d9280f14d6faaf269c7af91f11f27bde30faff9ab8057f1ab1ca5"
+        "8cbd8ac7f232231cd32077e9676f86769efaf254e5d0cdfd8b0dc2ba901e8ad9"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "3afb9ab348752e1069e087a7708163010552273c494c24cb370acff5423363a2"
+        "3157ee6aa4d7ebeb2192bac3dae9b5a6a39c37e2993c942ab1995a88d353c947"
     );
 
     for (pack, expected_sha) in WAVE9_PACK_SHAS {
@@ -535,11 +530,7 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
                     }
                 }
             } else {
-                let mut cloned = node.clone();
-                if pack == "bridge-b" {
-                    cloned.edition = merged.edition_id.clone();
-                }
-                merged.nodes.insert(lid.clone(), cloned);
+                merged.nodes.insert(lid.clone(), node.clone());
             }
         }
         for (pid, prompt) in &g.prompts {
@@ -548,9 +539,9 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2448);
-    assert_eq!(unique_lps.len(), 2430);
-    assert_eq!(prompt_owners.len(), 9750);
+    assert_eq!(raw_lps, 2601);
+    assert_eq!(unique_lps.len(), 2583);
+    assert_eq!(prompt_owners.len(), 10362);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

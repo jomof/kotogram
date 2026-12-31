@@ -1,7 +1,7 @@
 {
   "schema_version": "kotogram-lp/v1",
-  "edition_id": "v1.0.0",
-  "edition_digest": "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf",
+  "edition_id": "v1.1.0",
+  "edition_digest": "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334",
   "fixture_origin": "edition_content",
   "external_scaffolds": [
     "ext:lp:disc.yo.informing",
@@ -55,7 +55,9 @@
     "ext:lp:lex.tsumetai.cold-touch",
     "ext:lp:lex.yomu.read",
     "ext:lp:morph.irreg-kuru.core",
+    "ext:lp:morph.irreg-kuru.plain-neg",
     "ext:lp:morph.irreg-suru.core",
+    "ext:lp:morph.irreg-suru.te-form",
     "ext:lp:morph.plain-past.godan-ku",
     "ext:lp:morph.plain-past.godan-u-tsu-ru",
     "ext:lp:morph.plain-past.ichidan",
@@ -71,7 +73,7 @@
     "lp:gram.dake.only": {
       "id": "lp:gram.dake.only",
       "slug": "gram.dake.only",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -168,7 +170,7 @@
     "lp:gram.ka.embedded-question": {
       "id": "lp:gram.ka.embedded-question",
       "slug": "gram.ka.embedded-question",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -272,7 +274,7 @@
     "lp:gram.mo.also": {
       "id": "lp:gram.mo.also",
       "slug": "gram.mo.also",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -376,7 +378,7 @@
     "lp:gram.nakereba.if-not": {
       "id": "lp:gram.nakereba.if-not",
       "slug": "gram.nakereba.if-not",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -474,7 +476,7 @@
     "lp:gram.ni.static-existence": {
       "id": "lp:gram.ni.static-existence",
       "slug": "gram.ni.static-existence",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -581,7 +583,7 @@
     "lp:gram.no.question": {
       "id": "lp:gram.no.question",
       "slug": "gram.no.question",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n5",
@@ -685,7 +687,7 @@
     "lp:gram.te-kureru.favour": {
       "id": "lp:gram.te-kureru.favour",
       "slug": "gram.te-kureru.favour",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -800,7 +802,7 @@
     "lp:gram.to-iu.called": {
       "id": "lp:gram.to-iu.called",
       "slug": "gram.to-iu.called",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "grammar",
       "kind": "grammar",
       "band": "n4",
@@ -904,7 +906,7 @@
     "lp:lex.aru.exist": {
       "id": "lp:lex.aru.exist",
       "slug": "lex.aru.exist",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1001,7 +1003,7 @@
     "lp:lex.nani.what": {
       "id": "lp:lex.nani.what",
       "slug": "lex.nani.what",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1090,7 +1092,7 @@
     "lp:lex.suru.do": {
       "id": "lp:lex.suru.do",
       "slug": "lex.suru.do",
-      "edition": "v1.0.0",
+      "edition": "v1.1.0",
       "domain": "vocab",
       "kind": "lexeme_sense",
       "band": "n5",
@@ -1396,7 +1398,7 @@
         "ext:lp:gram.ga.subject",
         "ext:lp:lex.kaeru.go-home",
         "ext:lp:lex.tomodachi.friend",
-        "ext:lp:morph.irreg-kuru.core"
+        "ext:lp:morph.irreg-kuru.plain-neg"
       ],
       "scaffolds_target": false
     },
@@ -1864,7 +1866,7 @@
         "ext:lp:lex.itsumo.always",
         "ext:lp:lex.nanika.something",
         "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:morph.irreg-suru.core",
+        "ext:lp:morph.irreg-suru.te-form",
         "ext:lp:morph.polite-nonpast.ichidan"
       ],
       "scaffolds_target": false
@@ -1917,7 +1919,7 @@
         "ext:lp:gram.te-iru.progressive",
         "ext:lp:gram.wa.topic",
         "ext:lp:lex.otouto.my-little-brother",
-        "ext:lp:morph.irreg-suru.core"
+        "ext:lp:morph.irreg-suru.te-form"
       ],
       "scaffolds_target": false
     }

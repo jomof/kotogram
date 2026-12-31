@@ -4022,6 +4022,145 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "私は来月から高校で音楽を教える。",
+              "reading": "わたしはらいげつからこうこうでおんがくをおしえる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "来月",
+                  "reading": "らいげつ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.raigetsu.next-month"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "高校",
+                  "reading": "こうこう",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.koukou.high-school"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "音楽",
+                  "reading": "おんがく",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.ongaku.music"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OSHIERU",
+                  "text": "教える",
+                  "reading": "おしえる",
+                  "span": [
+                    12,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.oshieru.teach",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -7324,6 +7463,132 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "私は今夜、友達と歌を練習する。",
+              "reading": "わたしはこんやともだちとうたをれんしゅうする",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "今夜",
+                  "reading": "こんや",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.konya.tonight"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "歌",
+                  "reading": "うた",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.uta.song"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "RENSHUU-SURU",
+                  "text": "練習する",
+                  "reading": "れんしゅうする",
+                  "span": [
+                    10,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.renshuu-suru.practise",
+                    "lp:morph.irreg-suru.core"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.watashi.i"
               ],
               "form_only_lps": []
             }
@@ -30505,7 +30770,7 @@
         {
           "id": "st:vw4.lex.watashi-tachi.we/probe",
           "role": "probe",
-          "prompt_en": "Politely say that we live in the same town.",
+          "prompt_en": "Someone asks how you and your friend know each other. Speaking for you both, politely say that we live in the same town.",
           "register": {
             "politeness": "polite",
             "formality": "neutral",
@@ -30958,6 +31223,104 @@
               "extra_support_lps": [
                 "lp:disc.yo.informing"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "同じ町に住んでいます。",
+              "reading": "おなじまちにすんでいます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Natural, but it leaves out 私たち, so it doesn't show that you know the word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "同じ",
+                  "reading": "おなじ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.onaji.same"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "町",
+                  "reading": "まち",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.machi.town"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "住んで",
+                  "reading": "すんで",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.sumu.reside",
+                    "lp:morph.te-form.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]

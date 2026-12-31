@@ -313,11 +313,7 @@ fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapP
                     }
                 }
             } else {
-                let mut cloned = node.clone();
-                if pack_name == "bridge-b" {
-                    cloned.edition = merged.edition_id.clone();
-                }
-                merged.nodes.insert(lp_id.clone(), cloned);
+                merged.nodes.insert(lp_id.clone(), node.clone());
             }
         }
 
@@ -838,7 +834,7 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
             "staged pack `{pack}` has draft structural cycles: {cycles:?}"
         );
 
-        let expected_edition = if pack == "bridge-b" { "v1.0.0" } else { "v1.1.0" };
+        let expected_edition = "v1.1.0";
         let report_default = audit_graph_file(&path, &AuditConfig::default())
             .unwrap_or_else(|e| panic!("audit_graph_file({pack}) failed: {e}"));
         assert!(report_default.draft_structural_cycles.is_empty());

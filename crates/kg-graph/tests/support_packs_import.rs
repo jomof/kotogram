@@ -90,9 +90,9 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:lex.mizu.water",
-        sha256: "d6f34298df74c91fc0c9e90892cff51ac5a1c6059a193802a874a084f130281b",
-        strings: 312,
-        chars: 3452,
+        sha256: "c7f0c6ec13101ecea4cd4f714cdb91b1f0e900b377efe3b063151e8c456245a4",
+        strings: 357,
+        chars: 3933,
     },
     LpPin {
         id: "lp:lex.nomu.drink",
@@ -108,21 +108,21 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:morph.polite-nonpast.godan",
-        sha256: "cfb2a30f00b458a26a03ba339d393ade2fa29b2f26115111254ca6ac3f09aa15",
-        strings: 307,
-        chars: 4583,
+        sha256: "28da002b0d61c94f6b2b662af797af209eab5bbf1296ccb3935bf745adda4e8b",
+        strings: 382,
+        chars: 5441,
     },
     LpPin {
         id: "lp:morph.polite-past.mashita",
-        sha256: "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
-        strings: 466,
-        chars: 6728,
+        sha256: "2ff7c7d50d5186f87a99f85b4d71c91b36d58b7bb5419fc18f3225abd9deb7a6",
+        strings: 511,
+        chars: 7241,
     },
     LpPin {
         id: "lp:morph.plain-past.godan-nu-bu-mu",
-        sha256: "0a36a77004724ebcab5bbc7e413021b3cebfba6976b1807e77cce83649598e52",
-        strings: 351,
-        chars: 5247,
+        sha256: "f2ea13baa142b89952642d09be6d15fe6ceb0f12e3c7fb45a6ee0d11b7fc21ee",
+        strings: 392,
+        chars: 5684,
     },
     LpPin {
         id: "lp:lex.kinou.yesterday",
@@ -132,15 +132,15 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:gram.wo.direct-object",
-        sha256: "532f87059dd3b45ed561652b15bb81213120304f9644b9a0f5b19b7bef498597",
-        strings: 361,
-        chars: 5052,
+        sha256: "ff496864ca2e6564f0a92d88e4d599ca27a8f74bb5e8ad629ffba1177a690ee3",
+        strings: 526,
+        chars: 6865,
     },
     LpPin {
         id: "lp:morph.plain-past.ichidan",
-        sha256: "b8af80a87b339ec0ea62cf4c2c3073221ee753e048ae57ab27ff0593430551ac",
-        strings: 288,
-        chars: 4139,
+        sha256: "66d447bfdbb78bb1fcf0f256c1c2c3faa9e2d327090008c5ca1aaffb56f965b1",
+        strings: 365,
+        chars: 4961,
     },
     LpPin {
         id: "lp:morph.plain-past.godan-u-tsu-ru",
@@ -201,15 +201,15 @@ const P2A_PINS: [LpPin; 19] = [
     },
     LpPin {
         id: "lp:lex.kiku.ask",
-        sha256: "b415872c9513a1060a6149b41b5a54e73f2c29c54d4a54e5990502c7d9142866",
-        strings: 511,
-        chars: 7026,
+        sha256: "73d759e1e69cac375391a01e73a68a326a7272b9520c663b9bca51d023059af7",
+        strings: 546,
+        chars: 7394,
     },
     LpPin {
         id: "lp:lex.sensei.teacher",
-        sha256: "8e86c46e66258d3c64b9a27d57771a52a2409c994e2a8968142b7d220aa13a28",
-        strings: 428,
-        chars: 5654,
+        sha256: "62027068764ca10c895099740c3ecee90a2709cf8d42fa1d008c44eac30703c8",
+        strings: 464,
+        chars: 6023,
     },
     LpPin {
         id: "lp:lex.ame.rain",
@@ -225,21 +225,21 @@ const P2A_PINS: [LpPin; 19] = [
     },
     LpPin {
         id: "lp:lex.hon.book",
-        sha256: "ab8be4c655172a8b1b850f00b30ba774851815ed3994286b4c9b95197ac4d242",
-        strings: 382,
-        chars: 4882,
+        sha256: "a29f5c2d60b0f9d9cbc8ed9569913e9e86d684194f9869f19f8c8a633e72d385",
+        strings: 422,
+        chars: 5312,
     },
     LpPin {
         id: "lp:gram.no.noun-link",
-        sha256: "01e17429e7e1685624d5f768f5c8c6431705fe82d840e0e11999fb343dc50452",
-        strings: 517,
-        chars: 6748,
+        sha256: "7405b39fdae81d1db84e6f3bb536173c534912a52f6d453cac190ff35190c532",
+        strings: 567,
+        chars: 7289,
     },
     LpPin {
         id: "lp:gram.to.with",
-        sha256: "214918e87939b5239fdfbaf7b37a251ac51681669cff979892a48760ccb4ee5c",
-        strings: 528,
-        chars: 6600,
+        sha256: "fccb52696d5fdbad4599664589ea5f1c581d482d51c080e532f9a50d18b4f75e",
+        strings: 659,
+        chars: 7961,
     },
     LpPin {
         id: "lp:lex.yomu.read",
@@ -330,15 +330,15 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:gram.ni.destination",
-        sha256: "e5ec1df5b41c0e571cdd345054142c3d414465c086c64732aaa3986d7afdf756",
-        strings: 640,
-        chars: 8587,
+        sha256: "85df45189c33a44e11dffe55623c8897ce2fb7ef0d12f69814f1af69a659b3ee",
+        strings: 731,
+        chars: 9538,
     },
     LpPin {
         id: "lp:gram.ni.time",
-        sha256: "7eb432de2633e987557e547894f54f9ca4973db9ba4360817a8064692ffa6b18",
-        strings: 646,
-        chars: 8037,
+        sha256: "3be18dd1c04d0a04d7ce97a8e03ecb27ff362cf1a36fff453ba3dce371f7ccec",
+        strings: 686,
+        chars: 8461,
     },
     LpPin {
         id: "lp:gram.de.action-place",
@@ -354,9 +354,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.itsumo.always",
-        sha256: "99683f58976d310a982a5b09c233247f8131fa705a54c635be0a823a2a2fce2c",
-        strings: 726,
-        chars: 9755,
+        sha256: "e996aba4b551797c7bb4bd7ae8e7ae992820134e5230b5f6f1c03725188ad96f",
+        strings: 761,
+        chars: 10114,
     },
     LpPin {
         id: "lp:lex.nanika.something",
@@ -595,12 +595,7 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
         Some(expected_digest),
@@ -695,9 +690,69 @@ fn original_provenance_pin(pack: &str, lid: &str) -> Option<(&'static str, usize
         ),
         (
             "starter",
+            "lp:lex.mizu.water",
+            "d6f34298df74c91fc0c9e90892cff51ac5a1c6059a193802a874a084f130281b",
+            312,
+        ),
+        (
+            "starter",
+            "lp:morph.polite-nonpast.godan",
+            "cfb2a30f00b458a26a03ba339d393ade2fa29b2f26115111254ca6ac3f09aa15",
+            307,
+        ),
+        (
+            "starter",
+            "lp:morph.polite-past.mashita",
+            "ef075103560e9ef132511f44e13aed59e10cdfa8745ff7cf5f7ea23983e24bfe",
+            466,
+        ),
+        (
+            "starter",
             "lp:morph.plain-past.godan-nu-bu-mu",
             "220c4e2f44bcae33607f0d56aea9868fbda5a13fd21556878ee06a0b0be4428d",
             339,
+        ),
+        (
+            "starter",
+            "lp:gram.wo.direct-object",
+            "532f87059dd3b45ed561652b15bb81213120304f9644b9a0f5b19b7bef498597",
+            361,
+        ),
+        (
+            "starter",
+            "lp:morph.plain-past.ichidan",
+            "b8af80a87b339ec0ea62cf4c2c3073221ee753e048ae57ab27ff0593430551ac",
+            288,
+        ),
+        (
+            "p2a",
+            "lp:lex.kiku.ask",
+            "b415872c9513a1060a6149b41b5a54e73f2c29c54d4a54e5990502c7d9142866",
+            511,
+        ),
+        (
+            "p2a",
+            "lp:lex.sensei.teacher",
+            "8e86c46e66258d3c64b9a27d57771a52a2409c994e2a8968142b7d220aa13a28",
+            428,
+        ),
+        (
+            "p2a",
+            "lp:lex.hon.book",
+            "ab8be4c655172a8b1b850f00b30ba774851815ed3994286b4c9b95197ac4d242",
+            382,
+        ),
+        (
+            "p2a",
+            "lp:gram.to.with",
+            "214918e87939b5239fdfbaf7b37a251ac51681669cff979892a48760ccb4ee5c",
+            528,
+        ),
+        (
+            "p2b",
+            "lp:gram.ni.time",
+            "7eb432de2633e987557e547894f54f9ca4973db9ba4360817a8064692ffa6b18",
+            646,
         ),
     ];
     OVERRIDES
@@ -1044,9 +1099,9 @@ fn starter_staged_graph_and_content_are_valid_and_verbatim() {
             "lp:gram.passive.adversative-indirect",
         ],
         expected_rules_sha256: "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
-        expected_lps_sha256: "68f15d30901f46225c85141e9abfa73967aed940e959d041daab3d55ca3375f2",
-        expected_total_strings: 6767,
-        expected_total_chars: 99538,
+        expected_lps_sha256: "5d6948126e0a102f74babf9891f8a4a5e1e2d791086a0b8e3e794e3054756126",
+        expected_total_strings: 7215,
+        expected_total_chars: 104462,
         check_no_held_id_in_staged_body: true,
         pins: &STARTER_PINS,
     };
@@ -1102,9 +1157,9 @@ fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["撮ります。"],
         expected_batch0_overlaps: &["lp:gram.no.noun-link"],
         expected_rules_sha256: "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
-        expected_lps_sha256: "aecf171aea7e67ef410bfac7b925195168bf8f8195a77d18537ffb4832f65b5c",
-        expected_total_strings: 8639,
-        expected_total_chars: 114875,
+        expected_lps_sha256: "46088822151405a01268d41c866eb4f39790a4b7deb9e557cf0006eaabd59bc4",
+        expected_total_strings: 8931,
+        expected_total_chars: 117944,
         check_no_held_id_in_staged_body: false,
         pins: &P2A_PINS,
     };
@@ -1135,9 +1190,9 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
-        expected_lps_sha256: "1ccdaeb609d19200d683460820352a530ba1e9a9612251d8aa37a97de25fffe0",
-        expected_total_strings: 12861,
-        expected_total_chars: 176904,
+        expected_lps_sha256: "16b7c269c888e9259e3e7b0f9041622787b95b78126aee7c3d15a94f2203bddf",
+        expected_total_strings: 13027,
+        expected_total_chars: 178638,
         check_no_held_id_in_staged_body: false,
         pins: &P2B_PINS,
     };

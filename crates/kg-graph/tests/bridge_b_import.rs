@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "c2ff473b6b551508a3b4d961d456fe6e1fbf95580b0ee653106b353d282dc99a";
 const EXPECTED_LPS_SHA256: &str =
-    "8edd4225ae7899c1949b62751df63929f0db4cbd6312ce5d560472dc1942b75c";
+    "45b7125bb7bffbeb57fae53cce011922e50bc25792b5333a6f8437621e16f7d4";
 
 const EXPECTED_UPSTREAM_COMPLETES_SHA256: [&str; 6] = [
     "090ac3751cb6b3dddfdda2e9e58f48c40da449c3bc896b057c39026d1926abde",
@@ -97,63 +97,63 @@ const HELD_LP_SIBLING_SENTENCE_TEXTS: [&str; 12] = [
 const BRIDGE_B_PINS: [LpPin; 11] = [
     LpPin {
         id: "lp:lex.nani.what",
-        sha256: "58f6fa0d5929ee442510c51a929fe60558a6f2d35b18669eb0f09eb6e6a19afd",
-        strings: 563,
-        chars: 6673,
+        sha256: "38cbcc9482843123677b6787b085814f9785d9437690227fbd5b218707cf9280",
+        strings: 575,
+        chars: 6959,
     },
     LpPin {
         id: "lp:lex.aru.exist",
-        sha256: "6e363374d508f002eec5949f5104312ae1c8ed580bcfaffa58ddad3ba7cf9e52",
-        strings: 558,
-        chars: 6932,
+        sha256: "bd7924c1ed8c99a97ef2536e2af92def2cef3616c5c8c02ba09c653ee5cdc1b1",
+        strings: 582,
+        chars: 7581,
     },
     LpPin {
         id: "lp:gram.mo.also",
-        sha256: "c3ed9c1777c496e87d4f6355253cc19a0473e2eda0171df1d83670ae3b25fdde",
-        strings: 532,
-        chars: 6456,
+        sha256: "382b479edc98d5f82a296f32879570661e2e2e2a02c44bf8bfe07669ab05f18d",
+        strings: 600,
+        chars: 7071,
     },
     LpPin {
         id: "lp:gram.dake.only",
-        sha256: "5c5fbe47c07201b145e3da187d33e4155fded19c1c7ce9dcfb89270bddd487cf",
-        strings: 629,
-        chars: 7633,
+        sha256: "7a7f04c576eb6874afbc89cad85885ef7845f4e5c88f32d3c6754f182dc58adc",
+        strings: 663,
+        chars: 7950,
     },
     LpPin {
         id: "lp:lex.suru.do",
-        sha256: "0a27559e2e6736a9516639de0b81b1a9f3383920aafe9eb1963f9cbcf11aa8dc",
-        strings: 684,
-        chars: 8469,
+        sha256: "c8f1f7e5285a51283d84a4fa495924b4fbe45b2502277b91b5ae5cf7ae7f0924",
+        strings: 705,
+        chars: 9123,
     },
     LpPin {
         id: "lp:gram.ni.static-existence",
-        sha256: "003af08aaff391c1bafb0d48b4a83ed4f94123a8881279ce19b593e804d4a021",
-        strings: 771,
-        chars: 9336,
+        sha256: "4b529516fbe021ad5b3abd9439f985d011076a7bc439d6d59a197d7e0227d4a7",
+        strings: 854,
+        chars: 10417,
     },
     LpPin {
         id: "lp:gram.nakereba.if-not",
-        sha256: "ac0f4fb9ece217f10e3f62fbc41baf303c9f51ebd64332eb3799b48418c0b376",
-        strings: 764,
-        chars: 9884,
+        sha256: "936e4299dbf74636f9a3a223b510dbb0478a14f4c7c60cb8baf0a6acac070f73",
+        strings: 956,
+        chars: 12031,
     },
     LpPin {
         id: "lp:gram.ka.embedded-question",
-        sha256: "79e90e660963db2dae8a96c53f837028040fed0a922ca0568abe434dee1f50dc",
-        strings: 817,
-        chars: 10350,
+        sha256: "dbe01483852c439eb787629389708dc71467ad6462758299bf64c7853374a193",
+        strings: 973,
+        chars: 11930,
     },
     LpPin {
         id: "lp:gram.no.question",
-        sha256: "e01f82280012157da602532e64f14036fe656113aa28838e2163e87d570a7f14",
-        strings: 594,
-        chars: 7312,
+        sha256: "c824252bbc6699f54e4968e4b4a7f2da9962d8e0d1be200e291f6498cabd93e5",
+        strings: 612,
+        chars: 7767,
     },
     LpPin {
         id: "lp:gram.to-iu.called",
-        sha256: "5c9a510109be7714e3a7e66db4fca362523f8184e465df6c12ef7ae30b596063",
-        strings: 752,
-        chars: 9011,
+        sha256: "d4dea63fb5bcd421c72428a666161dedac6fcade9471d06416dba5ce1e1f2d37",
+        strings: 812,
+        chars: 9628,
     },
     LpPin {
         id: "lp:gram.te-kureru.favour",
@@ -251,12 +251,7 @@ fn load_and_roundtrip_graph(path: &Path) -> (String, LpGraph) {
         serde_json::from_str(&raw).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
 
     let raw_val: Value = serde_json::from_str(&raw).expect("parse raw JSON");
-    let is_bridge_b = path.components().any(|c| c.as_os_str() == "bridge-b");
-    let expected_digest = if is_bridge_b {
-        "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf"
-    } else {
-        "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334"
-    };
+    let expected_digest = "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
     assert_eq!(
         raw_val.get("edition_digest").and_then(Value::as_str),
         Some(expected_digest),
@@ -280,15 +275,15 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     let (graph_raw, graph) = load_and_roundtrip_graph(&graph_path);
 
     assert_eq!(graph.schema_version, SCHEMA_VERSION);
-    assert_eq!(graph.edition_id.as_str(), "v1.0.0");
+    assert_eq!(graph.edition_id.as_str(), "v1.1.0");
     assert_eq!(
         graph.edition_digest.as_deref(),
-        Some("sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf")
+        Some("sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334")
     );
     assert_eq!(graph.fixture_origin, FixtureOrigin::EditionContent);
     assert_eq!(graph.nodes.len(), 11);
     assert_eq!(graph.prompts.len(), 44);
-    assert_eq!(graph.external_scaffolds.len(), 62);
+    assert_eq!(graph.external_scaffolds.len(), 64);
     assert_no_held_sentences(&graph_raw, "bridge-b lp-graph.json");
 
     for held in EXPECTED_HELD_IDS {
@@ -319,7 +314,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     let mut actual_morph_refs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (lid, node) in &graph.nodes {
         assert_eq!(&node.id, lid);
-        assert_eq!(node.edition.as_str(), "v1.0.0");
+        assert_eq!(node.edition.as_str(), "v1.1.0");
         assert!(node.root.is_none(), "unexpected root on {lid}");
         assert!(node.utility.is_valid(), "{lid}");
         assert_eq!(node.intro_spec.status, IntroStatus::Approved, "{lid}");
@@ -415,7 +410,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(doc["schema"], "kotogram-staged-content/v1");
     assert_eq!(doc["source_schema"], "kotogram-curator-support-pack/v1");
     assert_eq!(doc["batch"], "bridge-b");
-    assert_eq!(doc["edition"], "v1.0.0");
+    assert_eq!(doc["edition"], "v1.1.0");
     assert_eq!(doc["rubric_eligible"], true);
     assert_eq!(doc["staging_status"], "ratified");
     assert_eq!(doc["graph_ref"], "data/staged/bridge-b/lp-graph.json");
@@ -446,12 +441,19 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(prov["source_content_sha256"], SOURCE_CONTENT_SHA256);
     assert_eq!(prov["review_verdicts_sha256"], REVIEW_VERDICTS_SHA256);
     assert_eq!(prov["review_report_sha256"], REVIEW_REPORT_SHA256);
-    assert_eq!(prov["author_ids"], json!(["curator-bridge-b"]));
+    assert_eq!(
+        prov["author_ids"],
+        json!(["curator-bridge-b", "curator-d39-bridge-b"])
+    );
     assert_eq!(prov["reviewer_id"], "review-witness-bridge-b");
     assert_eq!(prov["reviewer_worker_role"], "review-bridge-b");
     assert_eq!(prov["review_lease"], "lse_96");
     assert_eq!(prov["review_fence"], 96);
-    assert_eq!(prov["verbatim_filter_only"], true);
+    assert_eq!(prov["verbatim_filter_only"], false);
+    assert_eq!(
+        prov["d39_unfreeze"]["reviewer_id"],
+        "review-d39-bridge-b"
+    );
     assert_eq!(prov["prose_characters_edited"], 0);
     assert_eq!(prov["legacy_prose_copied"], false);
     assert_eq!(prov["learning_points_count"], 11);
@@ -509,7 +511,7 @@ fn bridge_b_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), BRIDGE_B_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (7345, 92110)
+        (8013, 100511)
     );
 
     let mut content_lp_ids = BTreeSet::new();
