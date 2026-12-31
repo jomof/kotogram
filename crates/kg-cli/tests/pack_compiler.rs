@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use kg_contracts::sha256_hex;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -2604,11 +2604,9 @@ fn build_pack_exports_support_and_prereq_lps_and_gates_day1_session() {
     );
 
     // Specific regression assertions on compiled 19-pack items.
-    assert!(
-        item_by_id["st:disc.konnichiwa/intro"]
-            .get("support_lps")
-            .is_none()
-    );
+    assert!(item_by_id["st:disc.konnichiwa/intro"]
+        .get("support_lps")
+        .is_none());
     assert_eq!(
         item_by_id["st:disc.konnichiwa/probe"]["support_lps"],
         json!(["lp:lex.sensei.teacher"])
@@ -3290,12 +3288,10 @@ fn teach_headline_expands_bound_stems_and_te_prefixes() {
     assert_ne!(intro["target_surface"], "い");
     assert_eq!(intro["example_ja"], "友達が呼んでいます。");
     assert_eq!(intro["target_ruby"], json!([{ "text": "でいます" }]));
-    assert!(
-        intro["example_ja"]
-            .as_str()
-            .unwrap()
-            .contains(intro["target_surface"].as_str().unwrap())
-    );
+    assert!(intro["example_ja"]
+        .as_str()
+        .unwrap()
+        .contains(intro["target_surface"].as_str().unwrap()));
 
     let probe = items
         .iter()
@@ -3304,12 +3300,10 @@ fn teach_headline_expands_bound_stems_and_te_prefixes() {
     assert_eq!(probe["target_surface"], "ています");
     assert_eq!(probe["example_ja"], "食べています。");
     assert_eq!(probe["target_ruby"], json!([{ "text": "ています" }]));
-    assert!(
-        probe["example_ja"]
-            .as_str()
-            .unwrap()
-            .contains(probe["target_surface"].as_str().unwrap())
-    );
+    assert!(probe["example_ja"]
+        .as_str()
+        .unwrap()
+        .contains(probe["target_surface"].as_str().unwrap()));
 
     // Renyou stem LPs deliberately isolate the verb stem rather than swallowing ます.
     let renyou_probe = items
@@ -3490,7 +3484,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "b84ccdd24f5017bc644e12c50e885e85bf98db0a8502f1618fc6a555f501dacc"
+        "fc3222e93b775f0757210c5abeca30ae5065437c14bc2406a2b1a5461c143686"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3539,7 +3533,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "b00185ece1503d69e227ec564f1527a892a9171c5b5580ea97b823b0f765ae9c"
+        "e170b570f1e2d1632144212d85053eea95b73824767e723b732a0c3b8d68c570"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4088,8 +4082,8 @@ fn build_pack_with_prose_ruby_fails_closed_on_missing_malformed_or_stale_entries
 }
 
 #[test]
-fn build_pack_with_prose_ruby_fails_closed_on_unconsumed_or_explanation_scoped_contextual_overrides()
- {
+fn build_pack_with_prose_ruby_fails_closed_on_unconsumed_or_explanation_scoped_contextual_overrides(
+) {
     let tmp = TempDir::new().expect("tempdir");
     let staged_dir = tmp.path().join("staged");
 
@@ -6012,9 +6006,207 @@ fn d32_lp_utilities_and_v1_1_0_first_20_sanity_and_tmp_degradation() {
     let iso_bytes_b = fs::read(&out_iso_b).unwrap();
     assert_eq!(iso_bytes_a, iso_bytes_b);
     let iso_doc: Value = serde_json::from_slice(&iso_bytes_a).unwrap();
-    assert!(
-        iso_doc["lp_utilities"]["lp:lex.synth.alpha"]
-            .as_f64()
-            .is_some_and(|u| u.is_finite() && u > 0.0)
+    assert!(iso_doc["lp_utilities"]["lp:lex.synth.alpha"]
+        .as_f64()
+        .is_some_and(|u| u.is_finite() && u > 0.0));
+}
+
+#[test]
+fn d38_predicate_sfp_partials_e2e_on_compiled_pack() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("d38-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--edition-id",
+            "v1.1.0",
+            "--out",
+            pack_path.to_str().unwrap(),
+        ],
+        &[("NO_COLOR", "1")],
     );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let pack_doc: Value =
+        serde_json::from_slice(&fs::read(&pack_path).expect("read pack")).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+
+    // 1. Clipped predicate fragments must NEVER be emitted in `slot_host_partials`.
+    let forbidden_hosts = [
+        "る",
+        "てる",
+        "てた",
+        "でる",
+        "でた",
+        "ろ",
+        "くなかった",
+        "くない",
+        "ましょう",
+        "たい",
+        "たくない",
+        "ちゃう",
+        "ちゃった",
+        "っこない",
+        "ったらない",
+        "かねない",
+        "にくい",
+        "っぽい",
+        "えない",
+        "まくった",
+        "させた",
+        "させられた",
+        "すぎる",
+        "すぎないで",
+        "とく",
+        "といた",
+        "どいた",
+        "ませんでした",
+    ];
+    for it in items {
+        let id = it["id"].as_str().unwrap();
+        if let Some(partials) = it.get("slot_host_partials").and_then(Value::as_array) {
+            for p in partials {
+                let disp = p["host_display"].as_str().unwrap();
+                assert!(
+                    !forbidden_hosts.contains(&disp),
+                    "{id}: forbidden clipped host_display {disp:?}"
+                );
+            }
+        }
+    }
+
+    // 2. Items whose host stem is already an accepted alt or near-miss must NOT emit colliding partials.
+    for no_collide_id in [
+        "st:disc.yo.informing/probe",
+        "st:gram.no.question/probe",
+        "st:b1.morph.i-adj.past-negative/delayed_2",
+        "st:b12.gram.ni-iwasereba.if-you-ask/probe",
+    ] {
+        let item = items
+            .iter()
+            .find(|it| it["id"] == no_collide_id)
+            .unwrap_or_else(|| panic!("missing {no_collide_id}"));
+        let empty = vec![];
+        let partials = item
+            .get("slot_host_partials")
+            .and_then(Value::as_array)
+            .unwrap_or(&empty);
+        assert!(
+            partials.iter().all(|p| {
+                let hd = p["host_display"].as_str().unwrap();
+                !matches!(hd, "とります" | "よんでる" | "よ" | "すぎる")
+            }),
+            "{no_collide_id} unexpectedly emitted colliding partial: {partials:?}"
+        );
+    }
+
+    let run_turns = |item_id: &str, inputs: &[&str], label: &str| -> Vec<Value> {
+        let mut mini = items
+            .iter()
+            .find(|it| it["id"] == item_id)
+            .unwrap_or_else(|| panic!("missing item {item_id}"))
+            .clone();
+        if let Some(obj) = mini.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        let mini_pack = json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": [mini],
+        });
+        let p = tmp.path().join(format!("{label}.json"));
+        let db = tmp.path().join(format!("{label}.redb"));
+        fs::write(&p, serde_json::to_vec(&mini_pack).unwrap()).unwrap();
+        let mut reqs = vec![json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "session.next",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+        })];
+        for (idx, inp) in inputs.iter().enumerate() {
+            reqs.push(json!({
+                "jsonrpc": "2.0",
+                "id": (idx + 2) as u64,
+                "method": "attempt.submit",
+                "params": {
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": (idx + 1) as u64,
+                    "session_id": "s1",
+                    "input": inp
+                }
+            }));
+        }
+        let out = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                p.to_str().unwrap(),
+            ],
+            &reqs,
+        );
+        out.into_iter()
+            .skip(1)
+            .map(|row| row["result"].clone())
+            .collect()
+    };
+
+    // 3. `st:gram.ni.static-existence/probe` (`家に薬があるよ。`): `ある` -> `___ある___` -> `よ` -> complete.
+    let aru_yo = run_turns(
+        "st:gram.ni.static-existence/probe",
+        &["ある", "よ", "家に", "薬が"],
+        "aru_yo",
+    );
+    assert_eq!(aru_yo[0]["accepted"], true, "{aru_yo:?}");
+    assert_eq!(aru_yo[0]["feedback_code"], "SLOT_FILLED");
+    assert_eq!(aru_yo[0]["collapsed_partial"], "___ある___");
+    assert_eq!(aru_yo[1]["accepted"], true, "{aru_yo:?}");
+    assert_eq!(aru_yo[1]["collapsed_partial"], "___あるよ");
+    assert_eq!(aru_yo[3]["completed"], true, "{aru_yo:?}");
+
+    // 4. Multi-slot batch pred+SFP `st:b14.gram.nara.given-that/probe` (`寒いなら、窓を閉めますよ。`):
+    //    `閉めます` -> `___しめます___` -> `よ` -> complete.
+    let shime_yo = run_turns(
+        "st:b14.gram.nara.given-that/probe",
+        &["閉めます", "よ", "寒いなら", "窓を"],
+        "shime_yo",
+    );
+    assert_eq!(shime_yo[0]["accepted"], true, "{shime_yo:?}");
+    assert_eq!(shime_yo[0]["feedback_code"], "SLOT_FILLED");
+    assert_eq!(shime_yo[0]["collapsed_partial"], "___しめます___");
+    assert_eq!(shime_yo[1]["accepted"], true, "{shime_yo:?}");
+    assert_eq!(shime_yo[3]["completed"], true, "{shime_yo:?}");
+
+    // 5. Copula+SFP `st:b0.lex.doko.where/intro`: `です` -> `___です___` -> `か`.
+    let doko_desu = run_turns("st:b0.lex.doko.where/intro", &["です", "か"], "doko_desu");
+    assert_eq!(doko_desu[0]["accepted"], true, "{doko_desu:?}");
+    assert_eq!(doko_desu[0]["feedback_code"], "SLOT_FILLED");
+    assert_eq!(doko_desu[0]["collapsed_partial"], "___です___");
+    assert_eq!(doko_desu[1]["accepted"], true, "{doko_desu:?}");
+
+    // 6. Near-miss protection: `飲みます` on `st:vw2.lex.maiasa.every-morning/delayed_1` (`毎朝この薬を飲みますか？`)
+    //    must reject as `REJECT_CONTRAST_NEAR_MISS` and NEVER be swallowed by HostStemPartial!
+    let nm_nomimasu = run_turns(
+        "st:vw2.lex.maiasa.every-morning/delayed_1",
+        &["飲みます"],
+        "nm_nomimasu",
+    );
+    assert_eq!(nm_nomimasu[0]["accepted"], false, "{nm_nomimasu:?}");
+    assert_eq!(nm_nomimasu[0]["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
 }

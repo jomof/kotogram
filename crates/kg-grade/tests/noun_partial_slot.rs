@@ -751,3 +751,223 @@ fn standalone_copula_partials_before_noun_and_register_mismatch() {
         }
     ));
 }
+
+#[test]
+fn d38_predicate_sfp_partials_and_te_iru_and_guards() {
+    let mut reg_nm = make_realization(
+        "s2_pred_casual_nm",
+        &["あるよ"],
+        "あるよ",
+        Some(Register::Casual),
+        &[],
+    );
+    reg_nm.is_alternate_only = true;
+
+    let lattice = RealizationLattice {
+        lattice_id: "sym:d38:pred_sfp".to_owned(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Required {
+            required: Register::Casual,
+            required_target_lps: vec![LpId::new("lp:gram.ni.static-existence")],
+        },
+        terminal_punctuation: "。".to_owned(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("s0_loc"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s0_loc_canon",
+                    &["いえに", "家に"],
+                    "いえに",
+                    None,
+                    &["lp:gram.ni.static-existence"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s1_subj"),
+                display_order: 1,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "s1_subj_canon",
+                    &["くすりが", "薬が"],
+                    "くすりが",
+                    None,
+                    &["lp:lex.kusuri.medicine"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s2_pred_sfp"),
+                display_order: 2,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![
+                    make_realization(
+                        "s2_pred_canon",
+                        &["あるよ"],
+                        "あるよ",
+                        Some(Register::Casual),
+                        &["lp:lex.aru.exist"],
+                    ),
+                    reg_nm,
+                ],
+            },
+        ],
+        ordering: vec![
+            OrderingConstraint {
+                before: SlotId::new("s0_loc"),
+                after: SlotId::new("s1_subj"),
+            },
+            OrderingConstraint {
+                before: SlotId::new("s1_subj"),
+                after: SlotId::new("s2_pred_sfp"),
+            },
+        ],
+        lp_bindings: Vec::new(),
+    };
+    let partials = vec![
+        HostStemPartial {
+            slot_id: SlotId::new("s0_loc"),
+            host_surfaces: vec!["いえ".to_owned(), "家".to_owned()],
+            host_display: "いえ".to_owned(),
+        },
+        HostStemPartial {
+            slot_id: SlotId::new("s1_subj"),
+            host_surfaces: vec!["くすり".to_owned(), "薬".to_owned()],
+            host_display: "くすり".to_owned(),
+        },
+        HostStemPartial {
+            slot_id: SlotId::new("s2_pred_sfp"),
+            host_surfaces: vec!["ある".to_owned()],
+            host_display: "ある".to_owned(),
+        },
+    ];
+
+    // Bare SFP `よ` before host placement is rejected as RejectedLoneFragment.
+    let mut s = GradeSession::with_host_partials(lattice.clone(), partials.clone()).unwrap();
+    assert_eq!(
+        s.submit("よ").outcome,
+        TurnOutcome::RejectedLoneFragment {
+            fragment: "よ".to_owned(),
+        }
+    );
+
+    // Typing `ある` places `___ある___`.
+    let r1 = s.submit("ある");
+    assert_eq!(r1.status, SessionStatus::InProgress);
+    assert_eq!(r1.learner_view.collapsed_partial, "___ある___");
+    assert!(s.partial_hosts().contains_key(&SlotId::new("s2_pred_sfp")));
+
+    // Repeat Enter on placed predicate host is a non-crediting no-op.
+    assert_eq!(
+        s.submit("ある").outcome,
+        TurnOutcome::AlreadyFilledNoOp {
+            slot_id: SlotId::new("s2_pred_sfp"),
+        }
+    );
+
+    // Typing `よ` completes the `s2_pred_sfp` slot cleanly.
+    let r2 = s.submit("よ");
+    assert_eq!(r2.status, SessionStatus::InProgress);
+    assert_eq!(r2.learner_view.collapsed_partial, "___あるよ");
+    assert!(s.partial_hosts().is_empty());
+
+    // Remaining slots complete sentence with iterative partial credit.
+    let r3 = s.submit("家に薬が");
+    assert_eq!(r3.status, SessionStatus::Completed);
+    assert_eq!(r3.metrics.credit_tier, CreditTier::IterativePartial);
+
+    // Multi-slot predicate + SFP (`閉めます` -> `閉めます___` -> `よ`) and te-iru uncontracted (`寝ている` -> `寝てるね`).
+    let te_lattice = RealizationLattice {
+        lattice_id: "sym:d38:multislot_te_iru".to_owned(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Any,
+        terminal_punctuation: "。".to_owned(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("s0_v"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "r_shime",
+                    &["しめますよ", "閉めますよ"],
+                    "しめますよ",
+                    Some(Register::Polite),
+                    &["lp:lex.shimeru"],
+                )],
+            },
+            SlotSpec {
+                id: SlotId::new("s1_te"),
+                display_order: 1,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![make_realization(
+                    "r_neteru",
+                    &["ねてるね", "寝てるね", "ねているね", "寝ているね"],
+                    "ねてるね",
+                    Some(Register::Casual),
+                    &["lp:gram.te-iru"],
+                )],
+            },
+        ],
+        ordering: vec![OrderingConstraint {
+            before: SlotId::new("s0_v"),
+            after: SlotId::new("s1_te"),
+        }],
+        lp_bindings: Vec::new(),
+    };
+    let te_partials = vec![
+        HostStemPartial {
+            slot_id: SlotId::new("s0_v"),
+            host_surfaces: vec!["しめます".to_owned(), "閉めます".to_owned()],
+            host_display: "しめます".to_owned(),
+        },
+        HostStemPartial {
+            slot_id: SlotId::new("s1_te"),
+            host_surfaces: vec![
+                "ねてる".to_owned(),
+                "寝てる".to_owned(),
+                "ねている".to_owned(),
+                "寝ている".to_owned(),
+            ],
+            host_display: "ねてる".to_owned(),
+        },
+    ];
+    let mut s_multi =
+        GradeSession::with_host_partials(te_lattice.clone(), te_partials.clone()).unwrap();
+    let p1 = s_multi.submit("閉めます");
+    assert_eq!(p1.learner_view.collapsed_partial, "しめます___");
+    let p2 = s_multi.submit("よ");
+    assert_eq!(p2.learner_view.collapsed_partial, "しめますよ___");
+
+    let mut casual_te_lattice = te_lattice.clone();
+    casual_te_lattice.slots[0].realizations[0].register = None;
+    let mut s_te = GradeSession::with_host_partials(casual_te_lattice, te_partials).unwrap();
+    let t1 = s_te.submit("寝ている");
+    assert_eq!(t1.learner_view.collapsed_partial, "___ねてる___");
+    let t2 = s_te.submit("ね");
+    assert_eq!(t2.learner_view.collapsed_partial, "___ねてるね");
+    let t3 = s_te.submit("閉めますよ");
+    assert_eq!(t3.status, SessionStatus::Completed);
+    assert_eq!(t3.learner_view.collapsed_partial, "しめますよねてるね。");
+
+    // Validation guard: clipped/bare fragments cannot be registered as HostStemPartial.
+    assert_eq!(
+        te_lattice.validate_host_partials(&[HostStemPartial {
+            slot_id: SlotId::new("s0_v"),
+            host_surfaces: vec!["ます".to_owned()],
+            host_display: "ます".to_owned(),
+        }]),
+        Err(LatticeValidationError::InvalidHostPartial {
+            slot_id: SlotId::new("s0_v"),
+        })
+    );
+}

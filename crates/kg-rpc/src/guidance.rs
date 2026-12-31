@@ -214,6 +214,37 @@ fn is_host_part(host: &HostStemPartial, part: &AnswerGlossPart) -> bool {
     host.host_surfaces.iter().any(|s| bare(s) == part_bare)
 }
 
+/// Returns how many leading `parts` concatenate (by surface or reading) to one of `host.host_surfaces`.
+fn host_covered_part_count(host: &HostStemPartial, parts: &[&AnswerGlossPart]) -> usize {
+    let targets: BTreeSet<String> = host
+        .host_surfaces
+        .iter()
+        .map(|s| bare(s))
+        .filter(|s| !s.is_empty())
+        .collect();
+    if targets.is_empty() {
+        return 0;
+    }
+    let mut texts = BTreeSet::new();
+    texts.insert(String::new());
+    for (idx, part) in parts.iter().enumerate() {
+        let surf_bare = bare(&part.surface);
+        let read_bare = part.reading.as_deref().map(bare).filter(|r| !r.is_empty());
+        let mut next_texts = BTreeSet::new();
+        for prefix in &texts {
+            next_texts.insert(format!("{prefix}{surf_bare}"));
+            if let Some(ref rb) = read_bare {
+                next_texts.insert(format!("{prefix}{rb}"));
+            }
+        }
+        texts = next_texts;
+        if !surf_bare.is_empty() && texts.iter().any(|t| targets.contains(t)) {
+            return idx + 1;
+        }
+    }
+    usize::from(parts.first().is_some_and(|p| is_host_part(host, p)))
+}
+
 fn part_ruby_with_prefix(
     slot_ruby: &BTreeMap<String, Vec<RubySegment>>,
     reading_key: &str,
@@ -305,11 +336,18 @@ pub fn build_guidance(
         && let Some(host) = canon_host(only_target)
         && let Some(parts) = aligned_map.get(&targets[0])
     {
-        let covered: Vec<&&AnswerGlossPart> = parts
+        let covered_count = host_covered_part_count(host, parts);
+        let covered_indices: Vec<(usize, &&AnswerGlossPart)> = parts
             .iter()
-            .filter(|p| p.gloss.as_deref().is_some_and(|g| hint.contains(g)))
+            .enumerate()
+            .filter(|(_, p)| p.gloss.as_deref().is_some_and(|g| hint.contains(g)))
             .collect();
-        if !covered.is_empty() && covered.iter().all(|p| is_host_part(host, p)) {
+        let all_in_host = if covered_count > 0 {
+            covered_indices.iter().all(|&(idx, _)| idx < covered_count)
+        } else {
+            covered_indices.iter().all(|(_, p)| is_host_part(host, p))
+        };
+        if !covered_indices.is_empty() && all_in_host {
             lesson_unless_placed = Some(
                 hosts_of(only_target)
                     .into_iter()
@@ -352,11 +390,16 @@ pub fn build_guidance(
                 });
             }
             if let Some(h) = host {
-                let rest_parts: Vec<&AnswerGlossPart> = parts
-                    .iter()
-                    .copied()
-                    .filter(|p| !is_host_part(h, p))
-                    .collect();
+                let covered_count = host_covered_part_count(h, parts);
+                let rest_parts: Vec<&AnswerGlossPart> = if covered_count > 0 {
+                    parts[covered_count..].to_vec()
+                } else {
+                    parts
+                        .iter()
+                        .copied()
+                        .filter(|p| !is_host_part(h, p))
+                        .collect()
+                };
                 if let Some(rest_text) = describe_parts(&rest_parts, is_target, hint, real) {
                     cues.push(Cue {
                         kind: CueKind::Gloss,

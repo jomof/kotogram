@@ -1665,3 +1665,201 @@ fn fresh_teach_part_reveal_and_meaning_kana_only_stay_assisted() {
     assert_eq!(sum["lp_evidence"]["lp:d36.target"]["unaided_error"], 0);
     assert_eq!(sum["lp_evidence"]["lp:d36.target"]["assisted_or_hint"], 2);
 }
+
+#[test]
+fn d38_multipart_batch_host_strips_full_prefix_from_only_if_placed_gloss() {
+    let pack = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d38-guidance-test",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [{
+            "id": "st:d38.multipart.host/probe",
+            "target_lp": "lp:d38.target",
+            "explanation": "Close politely with yo.",
+            "example": "窓を閉めますよ。",
+            "prompt": "Tell them you'll close the window.",
+            "support": [],
+            "hint": "Use よ to tell someone something.",
+            "answer": "窓を閉めますよ。",
+            "answer_glosses": [
+                { "surface": "窓", "reading": "まど", "gloss": "window" },
+                { "surface": "を", "gloss": "object" },
+                { "surface": "閉め", "reading": "しめ", "gloss": "close" },
+                { "surface": "ます", "gloss": "polite" },
+                { "surface": "よ", "gloss": "telling" }
+            ],
+            "slot_host_partials": [{
+                "slot_id": "s1",
+                "host_surfaces": ["しめます", "閉めます"],
+                "host_display": "しめます"
+            }],
+            "lattice": {
+                "lattice_id": "lat:d38_multipart_guidance",
+                "is_symbolic_fixture": false,
+                "register_policy": {
+                    "kind": "required",
+                    "required": "polite",
+                    "required_target_lps": ["lp:d38.target"]
+                },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_mado",
+                            "accepted_surfaces": ["まどを", "窓を"],
+                            "canonical_display": "まどを",
+                            "probed_lps": []
+                        }]
+                    },
+                    {
+                        "id": "s1",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r_shime",
+                            "accepted_surfaces": ["しめますよ", "閉めますよ"],
+                            "canonical_display": "しめますよ",
+                            "register": "polite",
+                            "probed_lps": ["lp:d38.target"]
+                        }]
+                    }
+                ],
+                "ordering": [{ "before": "s0", "after": "s1" }],
+                "lp_bindings": []
+            }
+        }],
+        "vocab_items": []
+    }))
+    .unwrap();
+
+    let tmp = TempDir::new().unwrap();
+    let clock = SharedClock::new(1_700_000_000_000);
+    let d = RpcDispatcher::new(
+        RedbEventStore::open(tmp.path().join("d38_g.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&pack).unwrap(),
+        clock.clone(),
+    );
+    let auth = AuthContext::new("d38-g-user");
+
+    let n1 = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let mut rev = n1["session_rev"].as_u64().unwrap();
+
+    // Fill s0 first so guidance focuses on s1 (`閉めますよ`), then place multi-part host `閉めます`.
+    let f0 = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": "窓を" }),
+    )
+    .result
+    .unwrap();
+    rev = f0["session_rev"].as_u64().unwrap();
+
+    let h_before = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rev = h_before["session_rev"].as_u64().unwrap();
+    assert_eq!(h_before["hint_text"], "Use よ to tell someone something.");
+
+    let h_gloss_before = rpc(
+        &d,
+        &auth,
+        4,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    rev = h_gloss_before["session_rev"].as_u64().unwrap();
+    assert_eq!(
+        h_gloss_before["hint_text"],
+        "Next part: close + polite + telling."
+    );
+
+    let f_host = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": "閉めます" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(f_host["collapsed_partial"], "まどをしめます___");
+    // Live Gloss cue refreshes in place to strip multi-part host (`閉め` + `ます`), leaving ONLY `telling`!
+    assert_eq!(
+        f_host["hint_cues"],
+        json!(["Use よ to tell someone something.", "Next part: telling."])
+    );
+
+    // Also verify fresh session where host `閉めます` is placed BEFORE requesting Gloss hint.
+    let tmp2 = TempDir::new().unwrap();
+    let d2 = RpcDispatcher::new(
+        RedbEventStore::open(tmp2.path().join("d38_g2.redb")).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&pack).unwrap(),
+        clock,
+    );
+    let n2 = rpc(
+        &d2,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s2" }),
+    )
+    .result
+    .unwrap();
+    let mut rev2 = n2["session_rev"].as_u64().unwrap();
+    let f2 = rpc(
+        &d2,
+        &auth,
+        2,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev2, "session_id": "s2", "input": "窓を閉めます" }),
+    )
+    .result
+    .unwrap();
+    rev2 = f2["session_rev"].as_u64().unwrap();
+    let h_lesson = rpc(
+        &d2,
+        &auth,
+        3,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev2, "session_id": "s2" }),
+    )
+    .result
+    .unwrap();
+    rev2 = h_lesson["session_rev"].as_u64().unwrap();
+    let h_gloss_after = rpc(
+        &d2,
+        &auth,
+        4,
+        METHOD_SESSION_HINT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev2, "session_id": "s2" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(h_gloss_after["hint_text"], "Next part: telling.");
+}

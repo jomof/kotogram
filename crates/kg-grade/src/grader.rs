@@ -1171,6 +1171,9 @@ impl GradeSession {
                 continue;
             }
             let new_partial_count = self.seq_new_partial_count(&seq);
+            let seq_uses_partial = seq
+                .iter()
+                .any(|step| matches!(step, MultiStep::PartialHost(..)));
             let step_slots = step_slot_ids(&seq);
             if let Err((before, after)) = self.check_linear_ordering(&step_slots) {
                 if first_ordering_err.is_none() {
@@ -1181,7 +1184,7 @@ impl GradeSession {
             let full_seq = full_steps(&seq);
             match self.check_sequence_policy_and_branches(&full_seq) {
                 Ok(()) => {
-                    if new_partial_count == 0 {
+                    if new_partial_count == 0 && !seq_uses_partial {
                         let new_fills: Vec<(SlotId, Realization)> = full_seq
                             .into_iter()
                             .filter(|(sid, _)| !self.filled_slots.contains_key(sid))
@@ -1196,7 +1199,7 @@ impl GradeSession {
                     }
                 }
                 Err(rej) => {
-                    if new_partial_count == 0 && first_policy_err.is_none() {
+                    if new_partial_count == 0 && !seq_uses_partial && first_policy_err.is_none() {
                         first_policy_err = Some(rej);
                     }
                 }
@@ -1979,10 +1982,10 @@ impl GradeSession {
     }
 
     fn alt_matches_session(&self, alt: &SentenceAlternative, compact_input: &str) -> bool {
-        if compact_input.is_empty() || !self.partial_hosts.is_empty() {
+        if compact_input.is_empty() {
             return false;
         }
-        if self.filled_slots.is_empty() {
+        if self.filled_slots.is_empty() && self.partial_hosts.is_empty() {
             return alt_matches_compact(alt, compact_input);
         }
         if !alt.is_alternate_only && self.filled_slots.values().any(|f| f.is_alternate_meaning) {
@@ -1995,23 +1998,48 @@ impl GradeSession {
         if alt_matches_compact(alt, compact_input) {
             let mut cursor = 0usize;
             let all_present_in_order = ordered.iter().all(|slot| {
-                let Some(filled) = self.filled_slots.get(&slot.id) else {
-                    return true;
-                };
-                let frag = compact_for_match(&filled.canonical_display);
-                if frag.is_empty() {
-                    return false;
-                }
-                if let Some(pos) = alt_canon_compact[cursor..].find(&frag) {
-                    cursor += pos + frag.len();
-                    true
+                if let Some(filled) = self.filled_slots.get(&slot.id) {
+                    let frag = compact_for_match(&filled.canonical_display);
+                    if frag.is_empty() {
+                        return false;
+                    }
+                    if let Some(pos) = alt_canon_compact[cursor..].find(&frag) {
+                        cursor += pos + frag.len();
+                        true
+                    } else {
+                        false
+                    }
+                } else if let Some(partial) = self.partial_hosts.get(&slot.id) {
+                    let best_match = std::iter::once(&partial.host_display)
+                        .chain(partial.host_surfaces.iter())
+                        .filter_map(|surf| {
+                            let frag = compact_for_match(surf);
+                            (!frag.is_empty())
+                                .then(|| {
+                                    alt_canon_compact[cursor..]
+                                        .find(&frag)
+                                        .map(|pos| (pos, frag.len()))
+                                })
+                                .flatten()
+                        })
+                        .min_by_key(|(pos, _)| *pos);
+                    if let Some((pos, len)) = best_match {
+                        cursor += pos + len;
+                        true
+                    } else {
+                        false
+                    }
                 } else {
-                    false
+                    true
                 }
             });
             if all_present_in_order {
                 return true;
             }
+        }
+
+        if !self.partial_hosts.is_empty() {
+            return false;
         }
 
         let mut prefix_slot_surfs: Vec<Vec<String>> = Vec::new();
@@ -2100,6 +2128,7 @@ impl GradeSession {
     }
 
     fn commit_sentence_alternative(&mut self, alt: SentenceAlternative) -> TurnResult {
+        self.partial_hosts.clear();
         let mut filled_ids = Vec::new();
         let mut turn_evidence = BTreeMap::new();
         let mut feedback = Vec::new();

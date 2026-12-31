@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use kg_grade::wasm::WasmGradeSession;
 use kg_grade::{
     diff_attempt_against_lattice_with_alts, CreditTier, EvidenceKind, FeedbackCode, GradeSession,
-    LatticeValidationError, LpId, OrderingConstraint, Realization, RealizationId,
+    HostStemPartial, LatticeValidationError, LpId, OrderingConstraint, Realization, RealizationId,
     RealizationLattice, Register, RegisterPolicy, SentenceAlternative, SessionStatus, SlotId,
     SlotSpec, TurnOutcome,
 };
@@ -532,4 +532,168 @@ fn single_slot_verb_first_partial_fill_still_preserved_over_one_slot_alt() {
         t2.cumulative_evidence.get(&LpId::new("lp:lex.watashi.i")),
         Some(&EvidenceKind::UnaidedCorrect)
     );
+}
+
+#[test]
+fn d38_plus_d37_partial_host_allows_sentence_alternative_completion() {
+    let lattice = RealizationLattice {
+        lattice_id: "symbolic_fixture:d38_d37_interaction".to_owned(),
+        is_symbolic_fixture: true,
+        register_policy: RegisterPolicy::Required {
+            required: Register::Casual,
+            required_target_lps: vec![LpId::new("lp:gram.ni.static-existence")],
+        },
+        terminal_punctuation: "。".to_owned(),
+        slots: vec![
+            SlotSpec {
+                id: SlotId::new("s0_loc"),
+                display_order: 0,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r0"),
+                    accepted_surfaces: vec!["いえに".to_owned(), "家に".to_owned()],
+                    canonical_display: "いえに".to_owned(),
+                    register: None,
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![LpId::new("lp:gram.ni.static-existence")],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            },
+            SlotSpec {
+                id: SlotId::new("s1_subj"),
+                display_order: 1,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r1"),
+                    accepted_surfaces: vec!["くすりが".to_owned(), "薬が".to_owned()],
+                    canonical_display: "くすりが".to_owned(),
+                    register: None,
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![LpId::new("lp:lex.kusuri.medicine")],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            },
+            SlotSpec {
+                id: SlotId::new("s2_pred_sfp"),
+                display_order: 2,
+                optional: false,
+                placeholder: String::new(),
+                requires_bound_host: true,
+                realizations: vec![Realization {
+                    id: RealizationId::new("r2"),
+                    accepted_surfaces: vec!["あるよ".to_owned()],
+                    canonical_display: "あるよ".to_owned(),
+                    register: Some(Register::Casual),
+                    branch_constraints: BTreeMap::new(),
+                    is_alternate_only: false,
+                    probed_lps: vec![LpId::new("lp:lex.aru.exist")],
+                    exposed_lps: vec![],
+                    is_contrast_near_miss: false,
+                    contrast_failed_lps: vec![],
+                    contrast_code: None,
+                }],
+            },
+        ],
+        ordering: vec![
+            OrderingConstraint {
+                before: SlotId::new("s0_loc"),
+                after: SlotId::new("s1_subj"),
+            },
+            OrderingConstraint {
+                before: SlotId::new("s1_subj"),
+                after: SlotId::new("s2_pred_sfp"),
+            },
+        ],
+        lp_bindings: vec![],
+    };
+    let partials = vec![HostStemPartial {
+        slot_id: SlotId::new("s2_pred_sfp"),
+        host_surfaces: vec!["ある".to_owned()],
+        host_display: "ある".to_owned(),
+    }];
+    let alts = vec![
+        SentenceAlternative {
+            id: RealizationId::new("salt_ie_ni_kusuri_ga_aru"),
+            accepted_surfaces: vec!["いえにくすりがある".to_owned(), "家に薬がある".to_owned()],
+            slot_readings: vec![
+                "いえに".to_owned(),
+                "くすりが".to_owned(),
+                "ある".to_owned(),
+            ],
+            canonical_display: "いえにくすりがある".to_owned(),
+            register: Some(Register::Casual),
+            is_alternate_only: true,
+            probed_lps: vec![],
+            exposed_lps: vec![
+                LpId::new("lp:gram.ni.static-existence"),
+                LpId::new("lp:lex.kusuri.medicine"),
+                LpId::new("lp:lex.aru.exist"),
+            ],
+        },
+        SentenceAlternative {
+            id: RealizationId::new("salt_kusuri_wa_ie_ni_nai"),
+            accepted_surfaces: vec!["くすりはいえにない".to_owned(), "薬は家にない".to_owned()],
+            slot_readings: vec![
+                "くすりは".to_owned(),
+                "いえに".to_owned(),
+                "ない".to_owned(),
+            ],
+            canonical_display: "くすりはいえにない".to_owned(),
+            register: Some(Register::Casual),
+            is_alternate_only: true,
+            probed_lps: vec![],
+            exposed_lps: vec![],
+        },
+    ];
+
+    // 1. Place `ある` -> `___ある___`, then type full SentenceAlternative `家に薬がある` -> completes cleanly!
+    let mut s =
+        GradeSession::with_side_tables(lattice.clone(), partials.clone(), alts.clone()).unwrap();
+    let t1 = s.submit("ある");
+    assert_eq!(t1.status, SessionStatus::InProgress);
+    assert_eq!(t1.learner_view.collapsed_partial, "___ある___");
+    assert!(!s.partial_hosts().is_empty());
+
+    let t2 = s.submit("家に薬がある");
+    assert_eq!(t2.status, SessionStatus::Completed);
+    assert!(s.partial_hosts().is_empty());
+    assert_eq!(t2.learner_view.collapsed_partial, "いえにくすりがある。");
+    assert!(matches!(
+        t2.outcome,
+        TurnOutcome::Filled {
+            is_alternate_meaning: true,
+            completed_sentence: true,
+            ..
+        }
+    ));
+
+    // 2. Place `家に薬が`, then `ある` -> stays `いえにくすりがある___` (waiting for `よ`), NOT prematurely closed!
+    let mut s_wait =
+        GradeSession::with_side_tables(lattice.clone(), partials.clone(), alts.clone()).unwrap();
+    assert_eq!(s_wait.submit("家に薬が").status, SessionStatus::InProgress);
+    let w2 = s_wait.submit("ある");
+    assert_eq!(w2.status, SessionStatus::InProgress);
+    assert_eq!(w2.learner_view.collapsed_partial, "いえにくすりがある___");
+    let w3 = s_wait.submit("よ");
+    assert_eq!(w3.status, SessionStatus::Completed);
+    assert_eq!(w3.learner_view.collapsed_partial, "いえにくすりがあるよ。");
+
+    // 3. Incompatible SentenceAlternative (omits already-placed `ある`) does NOT ignore placed partial host.
+    let mut s_mismatch = GradeSession::with_side_tables(lattice, partials, alts).unwrap();
+    assert_eq!(s_mismatch.submit("ある").status, SessionStatus::InProgress);
+    let bad = s_mismatch.submit("薬は家にない");
+    assert_eq!(bad.status, SessionStatus::InProgress);
+    assert!(matches!(bad.outcome, TurnOutcome::Unrecognized { .. }));
 }

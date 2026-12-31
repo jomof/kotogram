@@ -15,26 +15,26 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{anyhow, bail, Context, Result};
 use kg_contracts::{
-    EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId, VocabQuizKind,
-    sha256_hex,
+    sha256_hex, EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId,
+    VocabQuizKind,
 };
 use kg_core::{
-    VocabConfusable, VocabGradeOutcome, VocabItemSpec, grade_vocab_input, normalize_vocab_surface,
+    grade_vocab_input, normalize_vocab_surface, VocabConfusable, VocabGradeOutcome, VocabItemSpec,
 };
-use kg_corpus::obligations::{VocabTier, is_unratified_edition_id, load_vocab_obligations_file};
+use kg_corpus::obligations::{is_unratified_edition_id, load_vocab_obligations_file, VocabTier};
 use kg_grade::{
-    EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding, OrderingConstraint,
-    Realization, RealizationId, RealizationLattice, Register, RegisterPolicy, SentenceAlternative,
-    SessionStatus, SlotId, SlotSpec, TurnOutcome, is_bare_particle,
+    is_bare_particle, EvidenceKind, GradeSession, HostStemPartial, LpId, LpSpanBinding,
+    OrderingConstraint, Realization, RealizationId, RealizationLattice, Register, RegisterPolicy,
+    SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
 };
 use kg_rpc::{
-    AnswerGlossPart, RubySegment, SelfTeachExample, TeachExampleParts, contains_raw_lp_id,
-    is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments, near_miss_hint_leaks_answer,
-    split_ruby_segments,
+    contains_raw_lp_id, is_kana_for_ruby_reading, is_kanji_for_ruby, merge_ruby_segments,
+    near_miss_hint_leaks_answer, split_ruby_segments, AnswerGlossPart, RubySegment,
+    SelfTeachExample, TeachExampleParts,
 };
-use kg_schedule::{DependentBundle, ProbedLpInput, RankingConfig, compute_unlock_bonus};
+use kg_schedule::{compute_unlock_bonus, DependentBundle, ProbedLpInput, RankingConfig};
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
@@ -1261,6 +1261,14 @@ pub fn compile_staged_dir(
             .map_err(|err| {
                 anyhow!(
                     "compiled sentence_alternatives invalid for {}: {err:?}",
+                    item.id
+                )
+            })?;
+        item.lattice
+            .validate_host_partials(&item.slot_host_partials)
+            .map_err(|err| {
+                anyhow!(
+                    "compiled slot_host_partials invalid for {}: {err:?}",
                     item.id
                 )
             })?;
@@ -3820,6 +3828,222 @@ fn is_noun_particle_host_group(group: &[&StagedSlot]) -> bool {
     })
 }
 
+const SFP_SLOT_TEXTS: &[&str] = &[
+    "よ",
+    "ね",
+    "か",
+    "の",
+    "な",
+    "なあ",
+    "さ",
+    "ぞ",
+    "ぜ",
+    "わ",
+    "よね",
+    "かな",
+    "かね",
+    "っけ",
+    "かしら",
+];
+
+const SFP_LP_PREFIXES: &[&str] = &[
+    "lp:disc.yo",
+    "lp:disc.ne",
+    "lp:disc.na",
+    "lp:disc.sa",
+    "lp:disc.zo",
+    "lp:disc.ze",
+    "lp:disc.wa",
+    "lp:disc.kana",
+    "lp:disc.kane",
+    "lp:disc.yone",
+    "lp:disc.no-kai",
+    "lp:disc.kke",
+    "lp:disc.kashira",
+    "lp:disc.mon",
+    "lp:gram.ka.question",
+    "lp:gram.ka.embedded-question",
+    "lp:gram.ka.embedded-after-noun-adj",
+    "lp:gram.ka.rhetorical",
+    "lp:gram.masen-ka.",
+    "lp:gram.volitional-ka.",
+    "lp:gram.no.question",
+    "lp:gram.no-ka.",
+    "lp:gram.no-darou.",
+    "lp:gram.no-de-wa-nai-darou-ka.",
+    "lp:gram.mono-darou-ka.",
+    "lp:gram.te-itadakemasen-ka.",
+    "lp:gram.te-ne.",
+    "lp:gram.te-yo.",
+];
+
+const CLIPPED_HOST_TEXTS: &[&str] = &[
+    "る",
+    "てる",
+    "てた",
+    "でる",
+    "でた",
+    "な",
+    "ろ",
+    "くなかった",
+    "くない",
+    "ましょう",
+    "たい",
+    "たくない",
+    "ちゃう",
+    "ちゃった",
+    "っこない",
+    "ったらない",
+    "かねない",
+    "やすい",
+    "にくい",
+    "っぽい",
+    "えない",
+    "まくった",
+    "させた",
+    "させられた",
+    "すぎる",
+    "すぎないで",
+    "とく",
+    "といた",
+    "どいた",
+    "ませんでした",
+];
+
+const CLIPPED_STEM_SUFFIX_LP_PREFIXES: &[&str] = &[
+    "lp:morph.contraction.i-nuki-teru",
+    "lp:morph.contraction.teku-toku",
+    "lp:morph.na-adj.attributive",
+    "lp:gram.na.prohibition",
+    "lp:morph.chain.",
+    "lp:morph.polite-vol.mashou",
+    "lp:morph.te-shimau.chau-jau",
+    "lp:morph.imperative.",
+    "lp:morph.polite-neg-past.masendeshita",
+    "lp:gram.kkonai.",
+    "lp:gram.to-ittara-nai.",
+    "lp:gram.kanenai.",
+    "lp:gram.yasui.",
+    "lp:gram.nikui.",
+    "lp:gram.ppoi.",
+    "lp:gram.makuru.",
+];
+
+const STANDALONE_MORPH_PRED_OR_COPULAS: &[&str] = &[
+    "だ",
+    "です",
+    "だった",
+    "でした",
+    "だろう",
+    "でしょう",
+    "じゃない",
+    "じゃなかった",
+    "来る",
+    "くる",
+    "来ない",
+    "こない",
+    "する",
+    "します",
+    "しよう",
+    "できない",
+];
+
+fn is_sfp_suffix_slot(sl: &StagedSlot) -> bool {
+    let mut all_lps = sl.lps.iter().chain(sl.form_lps.iter()).chain(
+        sl.parts
+            .iter()
+            .flat_map(|p| p.lps.iter().chain(p.form_lps.iter())),
+    );
+    if matches!(sl.slot.as_str(), "SFP" | "Q" | "ASK.Q") {
+        return !all_lps.any(|lp| {
+            lp == "lp:gram.ka.or"
+                || lp == "lp:gram.no.noun-link"
+                || lp.starts_with("lp:gram.ka.or.")
+                || lp.starts_with("lp:gram.no.noun-link.")
+        });
+    }
+    SFP_SLOT_TEXTS.contains(&sl.text.as_str())
+        && all_lps.any(|lp| SFP_LP_PREFIXES.iter().any(|pref| lp.starts_with(pref)))
+}
+
+fn predicate_sfp_host_prefix<'a>(
+    group: &[&'a StagedSlot],
+    opt_raw_roles: &BTreeSet<String>,
+) -> Option<Vec<&'a StagedSlot>> {
+    if group.len() < 2 || is_noun_particle_host_group(group) {
+        return None;
+    }
+    let mut split = group.len();
+    while split > 0 && is_sfp_suffix_slot(group[split - 1]) {
+        split -= 1;
+    }
+    if split == 0 || split == group.len() {
+        return None;
+    }
+    let host_slots: Vec<&'a StagedSlot> = group[..split]
+        .iter()
+        .copied()
+        .filter(|sl| !opt_raw_roles.contains(&sl.slot))
+        .collect();
+    if host_slots.is_empty() {
+        return None;
+    }
+    let host_read_owned = concat_readings(&host_slots);
+    let host_read = host_read_owned.trim();
+    let host_text_owned = concat_texts(&host_slots);
+    let host_text = host_text_owned.trim();
+    if host_read.is_empty()
+        || host_text.is_empty()
+        || is_bare_particle(host_read)
+        || is_bare_particle(host_text)
+    {
+        return None;
+    }
+    if CLIPPED_HOST_TEXTS.contains(&host_text) || CLIPPED_HOST_TEXTS.contains(&host_read) {
+        return None;
+    }
+    let host_lps = group_lps(&host_slots);
+    if host_slots.len() == 1
+        && host_lps.iter().any(|lp| lp.contains("renyou-stem"))
+        && !host_lps.iter().any(|lp| lp.contains("polite"))
+    {
+        return None;
+    }
+    let host_has_lex = host_slots.iter().copied().any(slot_has_lex_lp);
+    if !host_has_lex {
+        if host_lps.iter().any(|lp| {
+            CLIPPED_STEM_SUFFIX_LP_PREFIXES
+                .iter()
+                .any(|pref| lp.starts_with(pref))
+        }) {
+            return None;
+        }
+        if !host_lps.is_empty()
+            && host_lps.iter().all(|lp| lp.starts_with("lp:morph."))
+            && !STANDALONE_MORPH_PRED_OR_COPULAS.contains(&host_text)
+            && !STANDALONE_MORPH_PRED_OR_COPULAS.contains(&host_read)
+        {
+            return None;
+        }
+    }
+    Some(host_slots)
+}
+
+fn realization_allowed_by_policy(real: &Realization, policy: &RegisterPolicy) -> bool {
+    let Some(actual) = real.register else {
+        return true;
+    };
+    match policy {
+        RegisterPolicy::Any => true,
+        RegisterPolicy::PreferredAllowAlternate {
+            preferred,
+            allowed_alternates,
+            ..
+        } => actual == *preferred || allowed_alternates.contains(&actual),
+        RegisterPolicy::Required { required, .. } => actual == *required,
+    }
+}
+
 const TARGET_LP_I_NUKI_TERU: &str = "lp:morph.contraction.i-nuki-teru";
 
 const CONTRACTED_TE_IRU_PAIRS: &[(&str, &str)] = &[
@@ -4262,10 +4486,15 @@ fn build_lattice(
         })
         .collect();
 
-    let mut host_partial_candidates: Vec<(usize, &StagedSlot)> = Vec::new();
+    let mut host_partial_candidates: Vec<(usize, Vec<&StagedSlot>)> = Vec::new();
     for (idx, g) in groups.iter().enumerate() {
-        if !group_is_optional[idx] && is_noun_particle_host_group(g) {
-            host_partial_candidates.push((idx, g[0]));
+        if group_is_optional[idx] {
+            continue;
+        }
+        if is_noun_particle_host_group(g) {
+            host_partial_candidates.push((idx, vec![g[0]]));
+        } else if let Some(host_slots) = predicate_sfp_host_prefix(g, &opt_raw_roles) {
+            host_partial_candidates.push((idx, host_slots));
         }
     }
 
@@ -4418,8 +4647,18 @@ fn build_lattice(
                         slots_out[k].realizations.push(alt_real);
                         seen_slot_surfaces[k].extend(cand_surfs.iter().cloned());
                         all_valid_surfaces.extend(cand_surfs);
-                        if !group_is_optional[k] && is_noun_particle_host_group(&agroups[k]) {
-                            host_partial_candidates.push((k, agroups[k][0]));
+                        let alt_reg_allowed = verdict != "target_credit_register_missed"
+                            && !(policy_kind == "required"
+                                && alt_reg != canon_reg
+                                && !(is_min_politeness && verdict == "full_credit"));
+                        if !group_is_optional[k] && alt_reg_allowed {
+                            if is_noun_particle_host_group(&agroups[k]) {
+                                host_partial_candidates.push((k, vec![agroups[k][0]]));
+                            } else if let Some(host_slots) =
+                                predicate_sfp_host_prefix(&agroups[k], &opt_raw_roles)
+                            {
+                                host_partial_candidates.push((k, host_slots));
+                            }
                         }
                         handled_single_slot = true;
                     }
@@ -4722,9 +4961,11 @@ fn build_lattice(
     let mut slot_host_partials: Vec<HostStemPartial> = Vec::new();
     let mut seen_host_keys: BTreeSet<(usize, String)> = BTreeSet::new();
     let mut seen_host_surfaces: BTreeSet<String> = BTreeSet::new();
-    for (slot_idx, host_sl) in host_partial_candidates {
-        let host_read = host_sl.reading.trim();
-        let host_text = host_sl.text.trim();
+    for (slot_idx, host_slots) in host_partial_candidates {
+        let host_read_owned = concat_readings(&host_slots);
+        let host_read = host_read_owned.trim();
+        let host_text_owned = concat_texts(&host_slots);
+        let host_text = host_text_owned.trim();
         if host_read.is_empty()
             || host_text.is_empty()
             || is_bare_particle(host_read)
@@ -4732,6 +4973,22 @@ fn build_lattice(
         {
             continue;
         }
+        let pre_r: String = canon_reads[..slot_idx].concat();
+        let suf_r: String = canon_reads[slot_idx + 1..].concat();
+        let pre_t: String = canon_texts[..slot_idx].concat();
+        let suf_t: String = canon_texts[slot_idx + 1..].concat();
+        let is_nm_blocked = |s: &str| -> bool {
+            let full_r = format!("{pre_r}{s}{suf_r}");
+            let full_t = format!("{pre_t}{s}{suf_t}");
+            nm_slot_blocked
+                .get(slot_idx)
+                .is_some_and(|set| set.contains(s))
+                || nm_full_blocked.contains(&full_r)
+                || nm_full_blocked.contains(&full_t)
+                || nm_full_blocked.contains(&compact_surface_key(&full_r))
+                || nm_full_blocked.contains(&compact_surface_key(&full_t))
+        };
+
         let mut host_surfaces = Vec::new();
         for s in [host_read, host_text] {
             if !host_surfaces.iter().any(|existing| existing == s) {
@@ -4743,11 +5000,44 @@ fn build_lattice(
                 || seen_nm_surfaces.contains(s)
                 || seen_opp_surfaces.contains(s)
                 || seen_host_surfaces.contains(s)
+                || is_nm_blocked(s)
         }) {
             continue;
         }
+
+        let has_compatible_prefix = |candidate: &str| -> bool {
+            slots_out[slot_idx].realizations.iter().any(|real| {
+                !real.is_contrast_near_miss
+                    && realization_allowed_by_policy(real, &register_policy)
+                    && real
+                        .accepted_surfaces
+                        .iter()
+                        .any(|rs| rs.len() > candidate.len() && rs.starts_with(candidate))
+            })
+        };
+
+        if allow_te_iru_expansion && is_te_iru_slot_group(&host_slots) {
+            let base_len = host_surfaces.len();
+            for i in 0..base_len {
+                if let Some(cand) = uncontracted_te_iru_counterpart(&host_surfaces[i], false) {
+                    if !cand.is_empty()
+                        && !host_surfaces.contains(&cand)
+                        && !all_valid_surfaces.contains(&cand)
+                        && !seen_nm_surfaces.contains(&cand)
+                        && !seen_opp_surfaces.contains(&cand)
+                        && !seen_host_surfaces.contains(&cand)
+                        && !is_nm_blocked(&cand)
+                        && has_compatible_prefix(&cand)
+                    {
+                        host_surfaces.push(cand);
+                    }
+                }
+            }
+        }
+
         let has_compatible_real = slots_out[slot_idx].realizations.iter().any(|real| {
             !real.is_contrast_near_miss
+                && realization_allowed_by_policy(real, &register_policy)
                 && real.accepted_surfaces.iter().any(|rs| {
                     host_surfaces
                         .iter()
@@ -4763,7 +5053,7 @@ fn build_lattice(
         insert_slot_ruby(
             &mut slot_ruby,
             host_read,
-            group_ruby_segments(&[host_sl]),
+            group_ruby_segments(&host_slots),
             &sent.id,
             true,
         )?;
@@ -5569,7 +5859,11 @@ fn offline_band_tier_u_freq_prior(band: &str, is_tail: bool) -> f64 {
         "N1" => 0.22,
         _ => 0.35,
     };
-    if is_tail { base.min(0.22) } else { base }
+    if is_tail {
+        base.min(0.22)
+    } else {
+        base
+    }
 }
 
 fn record_req_edges<'a>(
@@ -6874,20 +7168,16 @@ mod frozen_compat_tests {
         assert_eq!(artifact_default.pack.edition_id, "v1.1.0");
         assert!(artifact_default.pack.rubric_eligible);
         assert_eq!(artifact_default.summary.pack_count, 2);
-        assert!(
-            artifact_default
-                .pack
-                .items
-                .iter()
-                .any(|it| it.target_lp == "lp:gram.dake.only")
-        );
-        assert!(
-            artifact_default
-                .pack
-                .items
-                .iter()
-                .any(|it| it.target_lp == "lp:gram.synth.v110")
-        );
+        assert!(artifact_default
+            .pack
+            .items
+            .iter()
+            .any(|it| it.target_lp == "lp:gram.dake.only"));
+        assert!(artifact_default
+            .pack
+            .items
+            .iter()
+            .any(|it| it.target_lp == "lp:gram.synth.v110"));
 
         let artifact_explicit = compile_staged_dir(
             tmp.path(),
@@ -7178,7 +7468,7 @@ mod frozen_compat_tests {
         assert_eq!(artifact.summary.pack_count, 81);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "b00185ece1503d69e227ec564f1527a892a9171c5b5580ea97b823b0f765ae9c"
+            "e170b570f1e2d1632144212d85053eea95b73824767e723b732a0c3b8d68c570"
         );
     }
 }

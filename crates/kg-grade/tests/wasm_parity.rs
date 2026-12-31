@@ -939,6 +939,166 @@ mod host_parity {
             json!("unaided_correct")
         );
 
+        // 2h. grade_card: D38 predicate + SFP HostStemPartial + D37 interaction (`ある` -> `ある___`,
+        //     then `よ` -> `___あるよ`; and `ある` -> `家に薬がある` -> SentenceAlternative completes).
+        let d38_lattice = json!({
+            "lattice_id": "lat:d38_aru_yo_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": {
+                "kind": "required",
+                "required": "casual",
+                "required_target_lps": ["lp:gram.ni.static-existence"]
+            },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0_loc",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_loc",
+                        "accepted_surfaces": ["いえに", "家に"],
+                        "canonical_display": "いえに",
+                        "register": null,
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:gram.ni.static-existence"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                },
+                {
+                    "id": "s1_subj",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_subj",
+                        "accepted_surfaces": ["くすりが", "薬が"],
+                        "canonical_display": "くすりが",
+                        "register": null,
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.kusuri.medicine"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                },
+                {
+                    "id": "s2_pred_sfp",
+                    "display_order": 2,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_pred",
+                        "accepted_surfaces": ["あるよ"],
+                        "canonical_display": "あるよ",
+                        "register": "casual",
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.aru.exist"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                }
+            ],
+            "ordering": [
+                { "before": "s0_loc", "after": "s1_subj" },
+                { "before": "s1_subj", "after": "s2_pred_sfp" }
+            ],
+            "lp_bindings": []
+        });
+        let d38_partials = json!([{
+            "slot_id": "s2_pred_sfp",
+            "host_surfaces": ["ある"],
+            "host_display": "ある"
+        }]);
+        let d38_alts = json!([{
+            "id": "salt_ie_ni_kusuri_ga_aru",
+            "accepted_surfaces": ["いえにくすりがある", "家に薬がある"],
+            "slot_readings": ["いえに", "くすりが", "ある"],
+            "canonical_display": "いえにくすりがある",
+            "register": "casual",
+            "is_alternate_only": true,
+            "probed_lps": [],
+            "exposed_lps": ["lp:gram.ni.static-existence", "lp:lex.kusuri.medicine", "lp:lex.aru.exist"]
+        }]);
+
+        let g_d38_partial = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d38_lattice,
+                "slot_host_partials": d38_partials,
+                "sentence_alternatives": d38_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "aru" }
+            }),
+        );
+        assert_eq!(g_d38_partial["accepted"], json!(true));
+        assert_eq!(g_d38_partial["completed"], json!(false));
+        assert_eq!(g_d38_partial["feedback_code"], json!("SLOT_FILLED"));
+        assert_eq!(g_d38_partial["collapsed_partial"], json!("___ある___"));
+
+        let g_d38_sfp = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d38_lattice,
+                "slot_host_partials": d38_partials,
+                "sentence_alternatives": d38_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [{ "kind": "submit", "input": "aru" }],
+                "action": { "kind": "submit", "input": "yo" }
+            }),
+        );
+        assert_eq!(g_d38_sfp["accepted"], json!(true));
+        assert_eq!(g_d38_sfp["completed"], json!(false));
+        assert_eq!(g_d38_sfp["collapsed_partial"], json!("___あるよ"));
+
+        let g_d38_d37_alt = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": d38_lattice,
+                "slot_host_partials": d38_partials,
+                "sentence_alternatives": d38_alts,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [{ "kind": "submit", "input": "aru" }],
+                "action": { "kind": "submit", "input": "家に薬がある" }
+            }),
+        );
+        assert_eq!(g_d38_d37_alt["accepted"], json!(true));
+        assert_eq!(g_d38_d37_alt["completed"], json!(true));
+        assert_eq!(g_d38_d37_alt["feedback_code"], json!("ATTEMPT_COMPLETED"));
+        assert_eq!(
+            g_d38_d37_alt["collapsed_partial"],
+            json!("いえにくすりがある。")
+        );
+
         // 3. grade_vocab
         let vocab_spec = json!({
             "quiz_kind": "meaning_to_surface",
