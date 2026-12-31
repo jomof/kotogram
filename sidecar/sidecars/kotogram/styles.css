@@ -196,3 +196,62 @@ kg-play[data-can-check] + .check-entry {
   text-align: start;
   vertical-align: top;
 }
+
+.inspector-empty,
+.inspector-muted {
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+}
+
+.last-question-head {
+  display: grid;
+  gap: 0.35em;
+  margin-bottom: 0.5em;
+}
+
+.last-question-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.insp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.15em 0.5em;
+  border: 1px solid color-mix(in oklab, var(--kg-fg) 35%, var(--kg-bg));
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.insp-badge-srs {
+  border-color: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 55%, var(--kg-bg));
+}
+
+.insp-badge-muted {
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+}
+
+.insp-dir {
+  display: inline-block;
+  min-width: 0.9em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.insp-dir-up {
+  color: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 75%, var(--kg-fg));
+}
+
+.insp-dir-down {
+  color: color-mix(in oklab, light-dark(#b3261e, #ff9d8f) 80%, var(--kg-fg));
+}
+
+.insp-dir-flat {
+  color: color-mix(in oklab, var(--kg-fg) 78%, var(--kg-bg));
+}
+
+.inspector-side-effects {
+  margin: 0.4em 0 0;
+  padding-inline-start: 1.25em;
+}

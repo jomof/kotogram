@@ -1558,6 +1558,8 @@ rl.on('close', () => {
       assert.ok(insp.active_lp_fsrs && insp.active_lp_fsrs.track === 'vocab');
       assert.ok(typeof insp.active_lp_fsrs.stability === 'number');
       assert.ok(insp.recent_deals.length >= 10);
+      assert.ok(insp.last_question && insp.last_question.activity_channel === 'vocab_standalone');
+      assert.equal(insp.last_question.affected_lps.length, 1);
 
       // Give up on active EarlyConsolidation turn and boost daily new cap over /api/rpc.
       const gu = await sidecar.rpc('session.give_up', {
@@ -4287,6 +4289,364 @@ rl.on('line', (line) => {
       } finally {
         kg.disconnectedCallback?.();
       }
+    }
+  });
+
+  test('D33: inspector API returns null/populated last_question, /api/rpc rejects admin.srs_inspector, and index.html renders diff + sync wait', async () => {
+    const scratch = makeScratchDir('kg-d33-ui-');
+    const dataDir = join(scratch, 'data');
+    const token = `d33-${randomUUID()}`;
+    const sidecar = await spawnSidecar({
+      token,
+      dataDir,
+      profileId: 'd33-ui-user',
+      adminReset: true,
+    });
+
+    try {
+      // 1. /api/rpc must reject admin.srs_inspector even when admin is enabled.
+      const rpcBlocked = await sidecar.rpc('admin.srs_inspector', { session_id: 'local-main' }, { id: 701 });
+      assert.equal(rpcBlocked.status, 400);
+      assert.equal(rpcBlocked.json.error.code, -32601);
+
+      // 2. Before any settled turn, /api/admin/inspector returns last_question: null.
+      const initInspRes = await fetch(`${sidecar.baseUrl}/api/admin/inspector`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ session_id: 'local-main' }),
+      });
+      assert.equal(initInspRes.status, 200);
+      const initInsp = await initInspRes.json();
+      assert.equal(initInsp.ok, true);
+      assert.equal(initInsp.last_question, null);
+
+      // 3. Complete a vocab turn and confirm /api/admin/inspector populates last_question.
+      const modeRes = await sidecar.rpc('session.set_mode', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+        activity_mode: 'vocab_standalone',
+      });
+      assert.equal(modeRes.status, 200);
+      let rev = modeRes.json.result.session_rev;
+
+      const nextRes = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+      });
+      assert.equal(nextRes.status, 200);
+      rev = nextRes.json.result.session_rev;
+      const cue = nextRes.json.result.prompt.cue_code;
+      const ans =
+        cue === '[SYM:VOCAB:N5:001]'
+          ? 'sym_word_a'
+          : cue === '[SYM:VOCAB:N5:002]'
+            ? 'sym_reading_b'
+            : 'sym_word_c';
+
+      const subRes = await sidecar.rpc('attempt.submit', {
+        request_id: randomUUID(),
+        session_rev: rev,
+        session_id: 'local-main',
+        input: ans,
+      });
+      assert.equal(subRes.status, 200);
+      assert.equal(subRes.json.result.completed, true);
+
+      const postInspRes = await fetch(`${sidecar.baseUrl}/api/admin/inspector`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ session_id: 'local-main' }),
+      });
+      assert.equal(postInspRes.status, 200);
+      const postInsp = await postInspRes.json();
+      assert.equal(postInsp.ok, true);
+      assert.ok(postInsp.last_question, 'last_question must be populated after settled turn');
+      assert.equal(postInsp.last_question.activity_channel, 'vocab_standalone');
+      assert.equal(postInsp.last_question.outcome, 'clean_one_shot');
+      assert.equal(postInsp.last_question.affected_lps.length, 1);
+      assert.equal(postInsp.last_question.affected_lps[0].direction, 'up');
+
+      // 4. Exercise sidecar/sidecars/kotogram/index.html inspector rendering + outbox sync wait.
+      const html = readFileSync(SIDECAR_INDEX_HTML, 'utf8');
+      const scriptMatch = html.match(/<script type="module">\n([\s\S]*?)<\/script>\s*<\/body>/);
+      assert.ok(scriptMatch, 'index.html inline module script must be present');
+
+      class DomNode {
+        constructor(tag, id = '') {
+          this.tagName = String(tag).toUpperCase();
+          this.id = id;
+          this.children = [];
+          this.attrs = new Map();
+          this.listeners = new Map();
+          this.dataset = {};
+          this.hidden = false;
+          this.open = false;
+          this.disabled = false;
+          this.className = '';
+          this._text = '';
+          this.shadowRoot = null;
+        }
+        get textContent() {
+          return this.children.length > 0
+            ? this.children.map((c) => c.textContent ?? '').join('')
+            : this._text;
+        }
+        set textContent(v) {
+          this._text = String(v ?? '');
+          this.children = [];
+        }
+        setAttribute(k, v) {
+          this.attrs.set(k, String(v));
+        }
+        getAttribute(k) {
+          return this.attrs.has(k) ? this.attrs.get(k) : null;
+        }
+        addEventListener(type, fn) {
+          if (!this.listeners.has(type)) this.listeners.set(type, []);
+          this.listeners.get(type).push(fn);
+        }
+        append(...kids) {
+          for (const k of kids) {
+            this.children.push(typeof k === 'string' ? { textContent: k } : k);
+          }
+        }
+        replaceChildren(...kids) {
+          this._text = '';
+          this.children = [];
+          this.append(...kids);
+        }
+      }
+
+      const nodesById = new Map([
+        ['kotogram-play', new DomNode('kg-play', 'kotogram-play')],
+        ['check-entry-btn', new DomNode('button', 'check-entry-btn')],
+        ['admin-bar', new DomNode('footer', 'admin-bar')],
+        ['admin-rev', new DomNode('span', 'admin-rev')],
+        ['admin-reset-btn', new DomNode('button', 'admin-reset-btn')],
+        ['admin-confirm-btn', new DomNode('button', 'admin-confirm-btn')],
+        ['admin-cancel-btn', new DomNode('button', 'admin-cancel-btn')],
+        ['admin-status', new DomNode('span', 'admin-status')],
+        ['admin-inspector', new DomNode('details', 'admin-inspector')],
+        ['inspector-body', new DomNode('div', 'inspector-body')],
+        ['inspector-status', new DomNode('span', 'inspector-status')],
+        ['inspector-refresh-btn', new DomNode('button', 'inspector-refresh-btn')],
+      ]);
+      const kgNode = nodesById.get('kotogram-play');
+      const syncStatusNode = new DomNode('span');
+      syncStatusNode.className = 'sync-status';
+      kgNode.shadowRoot = {
+        querySelector: (sel) => (sel === '.sync-status' ? syncStatusNode : null),
+      };
+
+      const collectByTag = (root, tag, out = []) => {
+        for (const ch of root.children || []) {
+          if (ch.tagName === tag.toUpperCase()) out.push(ch);
+          collectByTag(ch, tag, out);
+        }
+        return out;
+      };
+      const collectByClass = (root, cls, out = []) => {
+        for (const ch of root.children || []) {
+          if (typeof ch.className === 'string' && ch.className.split(/\s+/).includes(cls)) {
+            out.push(ch);
+          }
+          collectByClass(ch, cls, out);
+        }
+        return out;
+      };
+
+      let currentPayload = initInsp;
+      let inspectorFetches = 0;
+      const docEl = new DomNode('html');
+      const ctx = {
+        document: {
+          documentElement: docEl,
+          getElementById: (id) => nodesById.get(id) ?? null,
+          createElement: (tag) => new DomNode(tag),
+        },
+        window: {
+          sidecar: {
+            fetch: async (path) => {
+              if (path === '/api/admin/capabilities') {
+                return {
+                  ok: true,
+                  json: async () => ({
+                    adminResetEnabled: true,
+                    adminInspectorEnabled: true,
+                    buildRev: 'test-rev',
+                  }),
+                };
+              }
+              if (path === '/api/admin/inspector') {
+                inspectorFetches += 1;
+                return { ok: true, json: async () => currentPayload };
+              }
+              if (path === '/api/rpc') {
+                return { ok: true, text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }) };
+              }
+              throw new Error(`unexpected sidecar fetch ${path}`);
+            },
+          },
+        },
+        MutationObserver: class {
+          observe() {}
+          takeRecords() {
+            return [];
+          }
+        },
+        customElements: { whenDefined: async () => {} },
+        getComputedStyle: () => ({ getPropertyValue: () => '' }),
+        fetch: async () => ({ ok: false }),
+        WebAssembly: {},
+        origin: 'http://127.0.0.1',
+        setTimeout,
+        clearTimeout,
+        AbortController,
+        structuredClone,
+        TextEncoder,
+        TextDecoder,
+        Date,
+        Number,
+        Array,
+        Set,
+        Object,
+        String,
+        Boolean,
+        Math,
+        JSON,
+        Error,
+        TypeError,
+      };
+      await vm.runInNewContext(`(async () => {\n${scriptMatch[1]}\n})()`, ctx);
+
+      const inspectorEl = nodesById.get('admin-inspector');
+      const inspectorBody = nodesById.get('inspector-body');
+      const inspectorStatus = nodesById.get('inspector-status');
+      const refreshBtn = nodesById.get('inspector-refresh-btn');
+      assert.equal(inspectorEl.hidden, false);
+
+      // Open inspector with null last_question -> renders "No settled question yet." inside 5 sections.
+      inspectorEl.open = true;
+      for (const fn of inspectorEl.listeners.get('toggle') || []) fn();
+      await new Promise((r) => setTimeout(r, 90));
+      assert.equal(inspectorFetches, 1);
+      assert.equal(
+        inspectorBody.children.filter((n) => n.tagName === 'SECTION').length,
+        5,
+        'inspector must preserve 5 top-level sections'
+      );
+      assert.ok(inspectorBody.textContent.includes('No settled question yet.'));
+
+      // Populate multi-LP + direction up/down/flat payload and refresh.
+      currentPayload = {
+        ...postInsp,
+        last_question: {
+          prompt_id: 'st:d33.ui/1',
+          prompt_en: 'Test UI diff prompt',
+          activity_channel: 'sentence_production',
+          outcome: 'assisted',
+          score_delta: 5,
+          credit_bps: 5000,
+          srs_update_eligible: true,
+          settled_at_ms: Date.now(),
+          level_before: { level: 1, level_progress_bps: 200 },
+          level_after: { level: 1, level_progress_bps: 450 },
+          affected_lps: [
+            {
+              lp_id: 'lp:d33.a',
+              label: 'あがる',
+              role: 'target',
+              track: 'production',
+              evidence: 'unaided_correct',
+              mastery_before: 'unseen',
+              mastery_after: 'learning',
+              stability_days_before: null,
+              stability_days_after: 2.3,
+              stability_delta_days: null,
+              difficulty_before: null,
+              difficulty_after: 5.1,
+              due_at_ms_before: null,
+              due_at_ms_after: Date.now() + 86_400_000,
+              direction: 'up',
+            },
+            {
+              lp_id: 'lp:d33.b',
+              label: 'さがる',
+              role: 'support',
+              track: 'production',
+              evidence: 'unaided_error',
+              mastery_before: 'learning',
+              mastery_after: 'learning',
+              stability_days_before: 6.0,
+              stability_days_after: 1.5,
+              stability_delta_days: -4.5,
+              difficulty_before: 5.0,
+              difficulty_after: 6.2,
+              due_at_ms_before: Date.now() - 3_600_000,
+              due_at_ms_after: Date.now() + 600_000,
+              direction: 'down',
+            },
+            {
+              lp_id: 'lp:d33.c',
+              label: 'そのまま',
+              role: 'support',
+              track: 'production',
+              evidence: 'exposed_only',
+              mastery_before: 'introduced',
+              mastery_after: 'introduced',
+              stability_days_before: null,
+              stability_days_after: null,
+              stability_delta_days: null,
+              difficulty_before: null,
+              difficulty_after: null,
+              due_at_ms_before: null,
+              due_at_ms_after: null,
+              direction: 'flat',
+            },
+          ],
+          side_effects: ['Daily new goal 8/15 -> 9/15'],
+        },
+      };
+
+      // Simulate pending outbox sync while user clicks Refresh: must show sync wait message
+      // without issuing a stale fetch, then auto-refresh once outbox drains.
+      await kgNode.outboxStore.save('kotogram:outbox:v1:local-main', {
+        outbox: [{ action_request_id: 'a1', batch_id: 'b1', card_idx: 0, prompt_id: 'p1', method: 'attempt.submit', input: 'x' }],
+        lastKnownSessionRev: 1,
+      });
+      const fetchesBeforePendingRefresh = inspectorFetches;
+      for (const fn of refreshBtn.listeners.get('click') || []) fn();
+      await new Promise((r) => setTimeout(r, 80));
+      assert.equal(inspectorFetches, fetchesBeforePendingRefresh, 'must not fetch stale inspector while outbox pending');
+      assert.equal(inspectorStatus.textContent, 'Waiting for last answer to sync…');
+
+      // Drain outbox -> auto-refresh kicks in, renders diff table & clears sync status!
+      await kgNode.outboxStore.save('kotogram:outbox:v1:local-main', {
+        outbox: [],
+        lastKnownSessionRev: 2,
+      });
+      await new Promise((r) => setTimeout(r, 100));
+      assert.equal(inspectorFetches, fetchesBeforePendingRefresh + 1);
+      assert.equal(inspectorStatus.textContent, '');
+
+      const bodyTxt = inspectorBody.textContent;
+      assert.ok(bodyTxt.includes('Test UI diff prompt'));
+      assert.ok(bodyTxt.includes('+5 pts'));
+      assert.ok(bodyTxt.includes('Updates schedule'));
+      assert.ok(bodyTxt.includes('Daily new goal 8/15 -> 9/15'));
+      assert.equal(collectByClass(inspectorBody, 'insp-dir-up').length >= 1, true);
+      assert.equal(collectByClass(inspectorBody, 'insp-dir-down').length, 1);
+      assert.equal(collectByClass(inspectorBody, 'insp-dir-flat').length, 1);
+      const regions = collectByTag(inspectorBody, 'div').filter(
+        (d) => d.getAttribute('aria-label') === 'Last question LP diff'
+      );
+      assert.equal(regions.length, 1);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(sidecar.kgChildPids(), []);
     }
   });
 });

@@ -102,7 +102,9 @@ pub struct DecodedVocabDeal {
 
 #[derive(Debug, Clone)]
 pub struct DecodedVocabGraded {
+    pub turn_id: String,
     pub lp_id: String,
+    pub evidence: VocabEvidenceKind,
     pub completed: bool,
     pub given_up: bool,
     pub abstained: bool,
@@ -157,7 +159,9 @@ pub fn decode_vocab_graded(raw: &str) -> Option<DecodedVocabGraded> {
         rec.score_delta,
     );
     Some(DecodedVocabGraded {
+        turn_id: rec.turn_id,
         lp_id: rec.lp_id,
+        evidence: rec.evidence,
         completed: rec.completed,
         given_up: rec.given_up,
         abstained: rec.abstained,

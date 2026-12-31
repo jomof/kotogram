@@ -309,13 +309,15 @@ impl ParityHarness {
         live_resp
     }
 
-    fn assert_inspection_parity(&mut self, session_id: &str) {
+    fn assert_inspection_parity(&mut self, session_id: &str) -> Value {
         self.call_and_assert_parity(METHOD_SESSION_RESUME, json!({ "session_id": session_id }));
         self.call_and_assert_parity(METHOD_PROFILE_SUMMARY, json!({}));
         self.call_and_assert_parity(
             METHOD_ADMIN_SRS_INSPECTOR,
             json!({ "session_id": session_id }),
-        );
+        )
+        .result
+        .unwrap()
     }
 
     fn commit_out_of_band(&self, session_id: &str, events: Vec<LearnerEventPayload>, reason: &str) {
@@ -366,6 +368,8 @@ fn cached_vs_cold_parity_across_teach_off_target_move_on_vocab_reject_batch_and_
         }),
     );
     assert_eq!(err_no_prompt.error.unwrap().code, ERR_NO_ACTIVE_PROMPT);
+    let insp_init = h.assert_inspection_parity(sid);
+    assert_eq!(insp_init["last_question"], Value::Null);
 
     let mut rev = 0u64;
     let mut saw_off_target_move_on = false;
@@ -662,7 +666,9 @@ fn cached_vs_cold_parity_across_teach_off_target_move_on_vocab_reject_batch_and_
         .result
         .unwrap();
     rev = flush_res["session_rev"].as_u64().unwrap();
-    h.assert_inspection_parity(sid);
+    let insp_flush = h.assert_inspection_parity(sid);
+    assert_eq!(insp_flush["last_question"]["prompt_id"], json!(card0_pid));
+    assert!(insp_flush["last_question"]["affected_lps"].is_array());
 
     let after_flush_next = h
         .call_and_assert_parity(
@@ -766,7 +772,8 @@ fn cached_vs_cold_parity_across_placement_and_profile_reset() {
         }],
         "profile.reset",
     );
-    h.assert_inspection_parity(sid);
+    let insp_after_reset = h.assert_inspection_parity(sid);
+    assert_eq!(insp_after_reset["last_question"], Value::Null);
 
     let rev_after_reset = h.live.store().session_rev(&h.auth.profile_id, sid).unwrap();
     let deal_after_reset = h

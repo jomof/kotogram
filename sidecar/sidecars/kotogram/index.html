@@ -92,6 +92,35 @@
       const relative = minutes < 1 ? 'now' : ms > Date.now() ? `in ${span}` : `${span} ago`;
       return `${relative} (${new Date(ms).toISOString()})`;
     };
+    const bpsPct = (bps) => (Number.isFinite(bps) ? `${(bps / 100).toFixed(1)}%` : '—');
+    const shortWhen = (ms) => {
+      if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return '—';
+      const minutes = Math.round(Math.abs(ms - Date.now()) / 60000);
+      const span =
+        minutes < 60
+          ? `${minutes}m`
+          : minutes < 48 * 60
+            ? `${Math.round(minutes / 60)}h`
+            : `${Math.round(minutes / 1440)}d`;
+      return minutes < 1 ? 'now' : ms > Date.now() ? `in ${span}` : `${span} ago`;
+    };
+    const OUTCOME_LABELS = {
+      clean_one_shot: 'Clean one-shot',
+      partial: 'Partial',
+      assisted: 'Assisted',
+      given_up: 'Given up',
+      moved_on: 'Moved on',
+      off_target: 'Off target',
+      abstained: 'Abstained',
+    };
+    const dirNode = (dir) => {
+      const kind = dir === 'up' || dir === 'down' ? dir : 'flat';
+      const glyph = kind === 'up' ? '↑' : kind === 'down' ? '↓' : '·';
+      const label = kind === 'up' ? 'Improved' : kind === 'down' ? 'Lapsed' : 'Unchanged';
+      const span = make('span', { className: `insp-dir insp-dir-${kind}`, title: label, textContent: glyph });
+      span.setAttribute('aria-label', label);
+      return span;
+    };
     const section = (title, ...kids) =>
       make('section', {}, make('h3', { textContent: title }), ...kids);
     const facts = (rows) =>
@@ -103,6 +132,111 @@
           make('dd', { textContent: show(value) }),
         ])
       );
+
+    function lastQuestionSection(lq) {
+      const heading = make('h4', { textContent: 'Last question' });
+      if (!lq) {
+        return [
+          heading,
+          make('p', { className: 'inspector-empty', textContent: 'No settled question yet.' }),
+        ];
+      }
+      const promptLine = make(
+        'p',
+        { className: 'last-question-prompt' },
+        make('strong', { textContent: show(lq.prompt_en || lq.prompt_id) }),
+        make('span', {
+          className: 'inspector-muted',
+          textContent: ` (${show(lq.prompt_id)} · ${show(lq.activity_channel)})`,
+        })
+      );
+      const lb = lq.level_before ?? {};
+      const la = lq.level_after ?? {};
+      const levelDir =
+        la.level > lb.level || (la.level === lb.level && la.level_progress_bps > lb.level_progress_bps)
+          ? 'up'
+          : la.level < lb.level || (la.level === lb.level && la.level_progress_bps < lb.level_progress_bps)
+            ? 'down'
+            : 'flat';
+      const scoreText = Number.isFinite(lq.score_delta) ? `+${lq.score_delta} pts` : '+0 pts';
+      const schedBadge = make('span', {
+        className: `insp-badge ${lq.srs_update_eligible ? 'insp-badge-srs' : 'insp-badge-muted'}`,
+        textContent: lq.srs_update_eligible ? 'Updates schedule' : 'Exposure only',
+      });
+      const levelBadge = make(
+        'span',
+        { className: 'insp-badge' },
+        dirNode(levelDir),
+        ` Lv ${show(lb.level)} (${bpsPct(lb.level_progress_bps)}) → Lv ${show(la.level)} (${bpsPct(la.level_progress_bps)})`
+      );
+      const badges = make(
+        'div',
+        { className: 'last-question-badges' },
+        make('span', {
+          className: 'insp-badge',
+          textContent: OUTCOME_LABELS[lq.outcome] ?? show(lq.outcome),
+        }),
+        make('span', { className: 'insp-badge', textContent: scoreText }),
+        schedBadge,
+        levelBadge
+      );
+      const nodes = [heading, make('div', { className: 'last-question-head' }, promptLine, badges)];
+      const lps = Array.isArray(lq.affected_lps) ? lq.affected_lps : [];
+      if (lps.length > 0) {
+        const headings = ['LP / role / track', 'Evidence', 'Stage', 'Stability', 'Difficulty', 'Next review'];
+        const headRow = make(
+          'tr',
+          {},
+          ...headings.map((h) => make('th', { scope: 'col', textContent: h }))
+        );
+        const fmtDays = (v) => (Number.isFinite(v) ? `${v.toFixed(2)}d` : '—');
+        const bodyRows = lps.map((lp) => {
+          const lpCell = make(
+            'td',
+            {},
+            dirNode(lp.direction),
+            ' ',
+            make('strong', { textContent: show(lp.label) }),
+            make('br'),
+            make('span', {
+              className: 'inspector-muted',
+              textContent: `${show(lp.lp_id)} · ${show(lp.role)} · ${show(lp.track)}`,
+            })
+          );
+          const stabDelta = Number.isFinite(lp.stability_delta_days)
+            ? ` (${lp.stability_delta_days >= 0 ? '+' : ''}${lp.stability_delta_days.toFixed(2)}d)`
+            : '';
+          const stabText = `${fmtDays(lp.stability_days_before)} → ${fmtDays(lp.stability_days_after)}${stabDelta}`;
+          const diffText = `${show(lp.difficulty_before)} → ${show(lp.difficulty_after)}`;
+          const dueText = `${shortWhen(lp.due_at_ms_before)} → ${shortWhen(lp.due_at_ms_after)}`;
+          return make(
+            'tr',
+            {},
+            lpCell,
+            make('td', { textContent: show(lp.evidence) }),
+            make('td', { textContent: `${show(lp.mastery_before)} → ${show(lp.mastery_after)}` }),
+            make('td', { textContent: stabText }),
+            make('td', { textContent: diffText }),
+            make('td', { textContent: dueText })
+          );
+        });
+        const table = make('table', {}, make('thead', {}, headRow), make('tbody', {}, ...bodyRows));
+        const wrap = make('div', { className: 'inspector-table', tabIndex: 0 }, table);
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', 'Last question LP diff');
+        nodes.push(wrap);
+      }
+      if (Array.isArray(lq.side_effects) && lq.side_effects.length > 0) {
+        nodes.push(
+          make(
+            'ul',
+            { className: 'inspector-side-effects' },
+            ...lq.side_effects.map((s) => make('li', { textContent: s }))
+          )
+        );
+      }
+      return nodes;
+    }
 
     function dealsTable(deals) {
       if (deals.length === 0) return make('p', { textContent: 'No deals yet' });
@@ -170,6 +304,8 @@
           ]
         : [];
       const placement = data.placement;
+      // An h4 inside the first section: keep exactly five top-level sections.
+      const lastQuestionNodes = lastQuestionSection(data.last_question ?? null);
       // An h4 inside the last section: the inspector has exactly five top-level sections.
       const placementFacts = placement
         ? [
@@ -207,7 +343,7 @@
           ]
         : [];
       inspectorBody.replaceChildren(
-        section('Selection', facts(selection)),
+        section('Selection', facts(selection), ...lastQuestionNodes),
         section(
           'Daily budget',
           facts([
@@ -269,9 +405,22 @@
     let inspectorTimer = null;
     let inspectorController = null;
     let rpcInFlight = 0;
+    let pendingOutboxCount = 0;
+    function isSyncPending() {
+      const syncAttr = kg?.shadowRoot?.querySelector?.('.sync-status')?.dataset?.sync;
+      return (
+        rpcInFlight > 0 ||
+        pendingOutboxCount > 0 ||
+        syncAttr === 'saving' ||
+        syncAttr === 'offline'
+      );
+    }
     async function loadInspector() {
       if (!inspector || inspector.hidden || !inspector.open) return;
-      if (rpcInFlight > 0) return;
+      if (isSyncPending()) {
+        inspectorStatus.textContent = 'Waiting for last answer to sync…';
+        return;
+      }
       inspectorController?.abort();
       const controller = new AbortController();
       inspectorController = controller;
@@ -299,7 +448,7 @@
         }
       }
       if (seq === inspectorSeq && !controller.signal.aborted) {
-        inspectorStatus.textContent = failure;
+        inspectorStatus.textContent = isSyncPending() ? 'Waiting for last answer to sync…' : failure;
       }
     }
     // One turn can cause several triggers at once, so they share a single request.
@@ -307,7 +456,10 @@
       if (!inspector?.open) return;
       clearTimeout(inspectorTimer);
       inspectorTimer = null;
-      if (rpcInFlight > 0) return;
+      if (isSyncPending()) {
+        inspectorStatus.textContent = 'Waiting for last answer to sync…';
+        return;
+      }
       inspectorTimer = setTimeout(() => {
         inspectorTimer = null;
         void loadInspector();
@@ -583,12 +735,16 @@
           if (!state || typeof state !== 'object' || Array.isArray(state)) throw new TypeError('state must be object');
           const bad = findForbiddenOutboxField(state);
           if (bad !== null) throw new Error(`Forbidden outbox field rejected: ${bad}`);
+          pendingOutboxCount = Array.isArray(state.outbox) ? state.outbox.length : 0;
+          if (pendingOutboxCount === 0) queueInspector();
           const idb = getIdb();
           if (!idb) return null;
           return withStore(idb, 'readwrite', (s) => s.put(structuredClone(state), scopeKey));
         },
         async clear(scopeKey) {
           if (typeof scopeKey !== 'string' || !scopeKey) return null;
+          pendingOutboxCount = 0;
+          queueInspector();
           const idb = getIdb();
           return idb ? withStore(idb, 'readwrite', (s) => s.delete(scopeKey)) : null;
         },
@@ -675,6 +831,7 @@
           const body = await res.json();
           if (res.ok && body?.ok === true) {
             setConfirming(false);
+            pendingOutboxCount = 0;
             if (adminStatus) adminStatus.textContent = 'Reset to start.';
             kg.transport = null;
             kg.transport = transportFn;

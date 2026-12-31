@@ -8,14 +8,14 @@ use std::sync::{Arc, Mutex};
 use kg_contracts::{
     ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
     EvidenceChannel, FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId,
-    Seed, SessionRev, StudyActivityMode, VocabItemId, VocabQuizKind,
+    Seed, SessionRev, StudyActivityMode, VocabEvidenceKind, VocabItemId, VocabQuizKind,
 };
 use kg_core::{
     CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, VocabGradeOutcome,
     VocabItemSpec, grade_vocab_input, symbolic_smoke_catalog, symbolic_vocab_catalog,
 };
 use kg_grade::{
-    ASSISTED_PARTIAL_CREDIT_BPS, AttemptDiff, EvidenceKind as GradeEvidenceKind,
+    ASSISTED_PARTIAL_CREDIT_BPS, AttemptDiff, CreditTier, EvidenceKind as GradeEvidenceKind,
     FULL_ONE_SHOT_CREDIT_BPS, GradeSession, HostStemPartial, ITERATIVE_PARTIAL_CREDIT_BPS,
     LpId as GradeLpId, LpSpanBinding, Realization, RealizationId, RealizationLattice, Register,
     RegisterPolicy, SentenceAlternative, SessionStatus, SlotId, SlotSpec, TurnOutcome,
@@ -25,16 +25,16 @@ use kg_grade::{
 use kg_schedule::{
     ActiveLp, CandidateNewLp, ClockTick as ScheduleClockTick, ConfusableSiblingState,
     ConfusableStatus, ConsolidationReason, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
-    DEFAULT_DESIRED_RETENTION, DEFAULT_T_MIN_SAME_DAY_SECS, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS,
-    DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent, EvidenceIngestor,
-    EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome, InterleaveConfig,
-    InterleaveVocabInput, LevelBreakdown, LevelLpInput, LevelProgress, LpMacroKind, MasteryConfig,
-    MasteryObservation, MasteryState, NeighborRecheckCandidate,
-    PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind, Rating, ScheduledAction,
-    Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor, VocabCadenceMeta,
-    VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record, compute_level_breakdown,
-    is_blocked_by_confusable_spacing, project_7d_debt_minutes_iter, select_action,
-    select_interleaved_vocab_action_with_tail_cursor, select_neighbor_rechecks,
+    DEFAULT_DESIRED_RETENTION, DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD, DEFAULT_T_MIN_SAME_DAY_SECS,
+    DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent,
+    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
+    InterleaveConfig, InterleaveVocabInput, LevelBreakdown, LevelLpInput, LevelProgress,
+    LpMacroKind, LpRecord, MasteryConfig, MasteryObservation, MasteryState, MasteryStatus,
+    NeighborRecheckCandidate, PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind,
+    Rating, ScheduledAction, Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor,
+    VocabCadenceMeta, VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record,
+    compute_level_breakdown, is_blocked_by_confusable_spacing, project_7d_debt_minutes_iter,
+    select_action, select_interleaved_vocab_action_with_tail_cursor, select_neighbor_rechecks,
     select_vocab_action_with_tail_cursor,
 };
 use kg_store::{
@@ -73,12 +73,12 @@ use crate::protocol::{
     SessionMode,
 };
 use crate::vocab_rpc::{
-    ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, VocabReplayAccumulator, VocabSessionState,
-    build_pre_close_vocab_prompt_json, canonical_vocab_reading, current_vocab_credit_bps,
-    decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode, handle_vocab_feedback,
-    handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next_empty,
-    handle_vocab_next_spec_for_served_count, replay_vocab_into_dual_ingestor_with_meta,
-    vocab_answer_glosses, vocab_answer_ruby, vocab_cues,
+    ACTION_VOCAB_DEAL, ACTION_VOCAB_GRADED, VOCAB_ASSISTED_SCORE_DELTA, VocabReplayAccumulator,
+    VocabSessionState, build_pre_close_vocab_prompt_json, canonical_vocab_reading,
+    current_vocab_credit_bps, decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode,
+    handle_vocab_feedback, handle_vocab_give_up, handle_vocab_hint, handle_vocab_input,
+    handle_vocab_next_empty, handle_vocab_next_spec_for_served_count,
+    replay_vocab_into_dual_ingestor_with_meta, vocab_answer_glosses, vocab_answer_ruby, vocab_cues,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
@@ -861,6 +861,9 @@ struct CachedReplaySnapshot {
     cached_level_stale: bool,
     first_intro_ms_by_edition_lp: Vec<i64>,
     new_introduced_by_day: BTreeMap<i64, u32>,
+    vocab_introduced_lps: BTreeSet<String>,
+    active_question_baseline_by_session: BTreeMap<String, ActiveQuestionBaseline>,
+    last_question_by_session: BTreeMap<String, LastQuestionRecord>,
 }
 
 impl Default for CachedReplaySnapshot {
@@ -910,7 +913,114 @@ impl Default for CachedReplaySnapshot {
             cached_level_stale: true,
             first_intro_ms_by_edition_lp: Vec::new(),
             new_introduced_by_day: BTreeMap::new(),
+            vocab_introduced_lps: BTreeSet::new(),
+            active_question_baseline_by_session: BTreeMap::new(),
+            last_question_by_session: BTreeMap::new(),
         }
+    }
+}
+
+#[derive(Clone)]
+struct LpBaselineSnapshot {
+    record: Option<LpRecord>,
+    mastery_status: MasteryStatus,
+    introduced: bool,
+    pending_reteach: bool,
+    placement_demoted: bool,
+    suppressed_vocab: bool,
+    consecutive_vocab_lapses: u32,
+}
+
+#[derive(Clone)]
+struct ActiveQuestionBaseline {
+    prompt_id: String,
+    srs_update_eligible: bool,
+    level_before: LevelProgress,
+    new_introduced_today_before: u32,
+    rechecked_neighbors_before: u64,
+    had_input: bool,
+    lp_befores: BTreeMap<(String, u8), LpBaselineSnapshot>,
+}
+
+#[derive(Clone)]
+struct AffectedLpDiff {
+    lp_id: String,
+    label: String,
+    role: &'static str,
+    track: &'static str,
+    evidence: Value,
+    mastery_before: &'static str,
+    mastery_after: &'static str,
+    stability_days_before: Option<f64>,
+    stability_days_after: Option<f64>,
+    stability_delta_days: Option<f64>,
+    difficulty_before: Option<f64>,
+    difficulty_after: Option<f64>,
+    due_at_ms_before: Option<i64>,
+    due_at_ms_after: Option<i64>,
+    direction: &'static str,
+}
+
+impl AffectedLpDiff {
+    fn to_json(&self) -> Value {
+        json!({
+            "lp_id": self.lp_id,
+            "label": self.label,
+            "role": self.role,
+            "track": self.track,
+            "evidence": self.evidence,
+            "mastery_before": self.mastery_before,
+            "mastery_after": self.mastery_after,
+            "stability_days_before": self.stability_days_before,
+            "stability_days_after": self.stability_days_after,
+            "stability_delta_days": self.stability_delta_days,
+            "difficulty_before": self.difficulty_before,
+            "difficulty_after": self.difficulty_after,
+            "due_at_ms_before": self.due_at_ms_before,
+            "due_at_ms_after": self.due_at_ms_after,
+            "direction": self.direction,
+        })
+    }
+}
+
+#[derive(Clone)]
+struct LastQuestionRecord {
+    prompt_id: String,
+    prompt_en: String,
+    activity_channel: EvidenceChannel,
+    outcome: &'static str,
+    score_delta: u32,
+    credit_bps: u16,
+    srs_update_eligible: bool,
+    settled_at_ms: i64,
+    level_before: LevelProgress,
+    level_after: LevelProgress,
+    affected_lps: Vec<AffectedLpDiff>,
+    side_effects: Vec<String>,
+}
+
+impl LastQuestionRecord {
+    fn to_json(&self) -> Value {
+        json!({
+            "prompt_id": self.prompt_id,
+            "prompt_en": self.prompt_en,
+            "activity_channel": self.activity_channel,
+            "outcome": self.outcome,
+            "score_delta": self.score_delta,
+            "credit_bps": self.credit_bps,
+            "srs_update_eligible": self.srs_update_eligible,
+            "settled_at_ms": self.settled_at_ms,
+            "level_before": {
+                "level": self.level_before.level,
+                "level_progress_bps": self.level_before.level_progress_bps,
+            },
+            "level_after": {
+                "level": self.level_after.level,
+                "level_progress_bps": self.level_after.level_progress_bps,
+            },
+            "affected_lps": self.affected_lps.iter().map(AffectedLpDiff::to_json).collect::<Vec<_>>(),
+            "side_effects": self.side_effects,
+        })
     }
 }
 
@@ -2024,7 +2134,11 @@ impl CoreSessionEngine {
             let sid = ev.session_id.as_str();
             let tick = ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms);
             match &ev.payload {
-                LearnerEventPayload::PromptAssigned { prompt_id, .. } => {
+                LearnerEventPayload::PromptAssigned {
+                    prompt_id,
+                    target_lp_ids,
+                    ..
+                } => {
                     snap.novelty_turn_seq = snap.novelty_turn_seq.saturating_add(1);
                     let turn_seq = snap.novelty_turn_seq;
                     snap.novelty_exposures
@@ -2040,6 +2154,24 @@ impl CoreSessionEngine {
                         .level;
                     snap.turn_start_level_by_session
                         .insert(ev.session_id.clone(), turn_start_level);
+                    let mut baseline_lps = target_lp_ids.clone();
+                    if let Some(meta) = self.pack_meta.get(prompt_id) {
+                        baseline_lps.push(meta.target_lp.clone());
+                        baseline_lps.extend(meta.support_lps.iter().cloned());
+                    }
+                    if let Some((lat, _)) = self.lattices.get(prompt_id) {
+                        baseline_lps.extend(lat.all_target_lps().into_iter().map(|lp| lp.0));
+                    }
+                    self.begin_question_baseline(
+                        snap,
+                        sid,
+                        prompt_id,
+                        false,
+                        true,
+                        baseline_lps,
+                        tick,
+                        ev.server_timestamp_ms,
+                    );
                     snap.placement
                         .last_organic_turn_start_ms_by_session
                         .insert(ev.session_id.clone(), ev.server_timestamp_ms);
@@ -2180,6 +2312,11 @@ impl CoreSessionEngine {
                                 turn.srs_update_eligible = meta.srs_update_eligible;
                                 turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
                             }
+                            if let Some(baseline) =
+                                snap.active_question_baseline_by_session.get_mut(sid)
+                            {
+                                baseline.srs_update_eligible = meta.srs_update_eligible;
+                            }
                             if let Some(turn) = snap.score_turns_by_session.get_mut(sid) {
                                 turn.reteach = meta.reteach && turn.origin_mode == DealMode::Teach;
                                 turn.teach_example_id = meta.teach_example_id.clone();
@@ -2269,6 +2406,20 @@ impl CoreSessionEngine {
                                 .unwrap_or(true);
                             let vocab_stop_cue = reason == SelectionReason::EarlyConsolidation
                                 || rec.optional_practice;
+                            self.begin_question_baseline(
+                                snap,
+                                sid,
+                                &rec.vocab_item_id,
+                                true,
+                                vocab_srs_eligible,
+                                if resolved_lp.is_empty() {
+                                    Vec::new()
+                                } else {
+                                    vec![resolved_lp.clone()]
+                                },
+                                tick,
+                                ev.server_timestamp_ms,
+                            );
                             let deal_seq = snap.next_deal_seq;
                             snap.next_deal_seq = snap.next_deal_seq.saturating_add(1);
                             snap.active_deal_by_session.insert(
@@ -2302,7 +2453,15 @@ impl CoreSessionEngine {
                         }
                     }
                     ACTION_VOCAB_GRADED => {
-                        if let Some(rec) = argument.as_deref().and_then(decode_vocab_graded) {
+                        let decoded_graded = argument.as_deref().and_then(decode_vocab_graded);
+                        if let Some(ref rec) = decoded_graded {
+                            self.ensure_question_lp_baselines(
+                                snap,
+                                sid,
+                                EvidenceChannel::VocabStandalone,
+                                std::iter::once(rec.lp_id.as_str()),
+                                tick,
+                            );
                             snap.total_score =
                                 snap.total_score.saturating_add(u64::from(rec.score_delta));
                             if rec.completed {
@@ -2332,11 +2491,24 @@ impl CoreSessionEngine {
                             &mut snap.replayed_dual.vocab_first_seen_ms,
                             &mut snap.replayed_dual.delayed_recalls_by_lp,
                         );
-                        if let Some(rec) = argument.as_deref().and_then(decode_vocab_graded)
-                            && let Some(&ts) =
+                        if let Some(ref rec) = decoded_graded {
+                            if let Some(&ts) =
                                 snap.replayed_dual.vocab_first_seen_ms.get(&rec.lp_id)
-                        {
-                            self.record_in_scope_intro_ts(snap, &rec.lp_id, ts);
+                            {
+                                self.record_in_scope_intro_ts(snap, &rec.lp_id, ts);
+                            }
+                            if rec.completed {
+                                if !rec.abstained {
+                                    snap.vocab_introduced_lps.insert(rec.lp_id.clone());
+                                }
+                                self.finalize_vocab_question_diff(
+                                    snap,
+                                    sid,
+                                    rec,
+                                    ev.server_timestamp_ms,
+                                    tick,
+                                );
+                            }
                         }
                     }
                     PLACEMENT_ACTION_STARTED => {
@@ -2348,6 +2520,7 @@ impl CoreSessionEngine {
                             snap.score_turns_by_session.remove(sid);
                             snap.placement_sentence_turns_by_session.remove(sid);
                             snap.issued_batches_by_session.remove(sid);
+                            snap.active_question_baseline_by_session.remove(sid);
                             if let Some(prev_deal) = snap.active_deal_by_session.remove(sid) {
                                 snap.update_recent_deal(prev_deal.deal_seq, |entry| {
                                     if entry.outcome == "in_progress" {
@@ -2372,6 +2545,16 @@ impl CoreSessionEngine {
                             .as_deref()
                             .and_then(|s| serde_json::from_str::<PlacementDealPayload>(s).ok())
                         {
+                            self.begin_question_baseline(
+                                snap,
+                                sid,
+                                &deal.prompt_or_vocab_id,
+                                deal.is_vocab_standalone,
+                                false,
+                                vec![deal.lp_id.clone()],
+                                tick,
+                                ev.server_timestamp_ms,
+                            );
                             if let Some(run) = snap.placement.active_run_by_session.get_mut(sid) {
                                 run.apply_deal(&deal, ev.server_timestamp_ms);
                             }
@@ -2397,6 +2580,11 @@ impl CoreSessionEngine {
                             .as_deref()
                             .and_then(|s| serde_json::from_str::<PlacementInputPayload>(s).ok())
                         {
+                            if let Some(baseline) =
+                                snap.active_question_baseline_by_session.get_mut(sid)
+                            {
+                                baseline.had_input = true;
+                            }
                             if let Some(run) = snap.placement.active_run_by_session.get_mut(sid)
                                 && let Some(ref mut deal) = run.active_deal
                                 && deal.turn_id == inp.turn_id
@@ -2420,6 +2608,13 @@ impl CoreSessionEngine {
                             if let Some(run) = snap.placement.active_run_by_session.get_mut(sid) {
                                 run.apply_turn_outcome(&self.placement_curriculum, &rec);
                             }
+                            self.finalize_placement_question_diff(
+                                snap,
+                                sid,
+                                &rec,
+                                ev.server_timestamp_ms,
+                                tick,
+                            );
                         }
                     }
                     PLACEMENT_ACTION_COMPLETED => {
@@ -2572,6 +2767,18 @@ impl CoreSessionEngine {
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
                     let decoded = CoreJournalEntry::decode(display_mask);
+                    if matches!(
+                        decoded,
+                        Some(
+                            CoreJournalEntry::Input { .. }
+                                | CoreJournalEntry::OffTarget { .. }
+                                | CoreJournalEntry::TriedOnly { .. }
+                        )
+                    ) && let Some(baseline) =
+                        snap.active_question_baseline_by_session.get_mut(sid)
+                    {
+                        baseline.had_input = true;
+                    }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid)
                         && matches!(
                             decoded,
@@ -2593,6 +2800,13 @@ impl CoreSessionEngine {
                             kind: CueKind::Part,
                             ..
                         })
+                    );
+                    self.ensure_question_lp_baselines(
+                        snap,
+                        sid,
+                        EvidenceChannel::SentenceProduction,
+                        evidence.iter().map(|r| r.lp_id.as_str()),
+                        tick,
                     );
                     self.ingest_production_evidence(
                         snap,
@@ -2648,6 +2862,18 @@ impl CoreSessionEngine {
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
                     let decoded = CoreJournalEntry::decode(display_mask);
+                    if matches!(
+                        decoded,
+                        Some(
+                            CoreJournalEntry::Input { .. }
+                                | CoreJournalEntry::OffTarget { .. }
+                                | CoreJournalEntry::TriedOnly { .. }
+                        )
+                    ) && let Some(baseline) =
+                        snap.active_question_baseline_by_session.get_mut(sid)
+                    {
+                        baseline.had_input = true;
+                    }
                     if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
                         if matches!(
                             decoded,
@@ -2668,6 +2894,13 @@ impl CoreSessionEngine {
                         is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
                             .then_some(meta.target_lp.as_str())
                     });
+                    self.ensure_question_lp_baselines(
+                        snap,
+                        sid,
+                        EvidenceChannel::SentenceProduction,
+                        evidence.iter().map(|r| r.lp_id.as_str()),
+                        tick,
+                    );
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2726,29 +2959,106 @@ impl CoreSessionEngine {
                             );
                             ped_introduced_changed = true;
                         }
-                        let (score_delta, one_shot_complete, hints_used, origin_mode, turn_err) =
-                            match completed_turn {
-                                Some(mut turn) => {
-                                    if let Some(ref entry) = decoded {
-                                        apply_journal_entry(&mut turn, entry);
-                                    }
-                                    let metrics = turn.session.metrics();
-                                    let had_err = ped_turn
-                                        .as_ref()
-                                        .is_some_and(|pt| !pt.error_lps.is_empty())
+                        let (
+                            score_delta,
+                            credit_bps,
+                            outcome,
+                            one_shot_complete,
+                            hints_used,
+                            origin_mode,
+                            turn_err,
+                            closure_records,
+                        ) = match completed_turn {
+                            Some(mut turn) => {
+                                if let Some(ref entry) = decoded {
+                                    apply_journal_entry(&mut turn, entry);
+                                }
+                                let metrics = turn.session.metrics();
+                                let had_err =
+                                    ped_turn.as_ref().is_some_and(|pt| !pt.error_lps.is_empty())
                                         || evidence
                                             .iter()
                                             .any(|e| e.kind == StoreEvidenceKind::UnaidedError);
-                                    (
-                                        metrics.effective_score,
-                                        metrics.one_shot_complete,
-                                        turn.hints_used,
+                                let completed_in_session =
+                                    turn.session.status() == SessionStatus::Completed;
+                                let outcome = if completed_in_session {
+                                    match metrics.credit_tier {
+                                        CreditTier::FullOneShot => "clean_one_shot",
+                                        CreditTier::IterativePartial => "partial",
+                                        CreditTier::AssistedPartial | CreditTier::None => {
+                                            "assisted"
+                                        }
+                                    }
+                                } else if had_err
+                                    || evidence
+                                        .iter()
+                                        .any(|e| e.kind == StoreEvidenceKind::AssistedOrHint)
+                                {
+                                    "assisted"
+                                } else {
+                                    "clean_one_shot"
+                                };
+                                let mut closure = if completed_in_session {
+                                    map_evidence_for_turn(
                                         turn.origin_mode,
-                                        had_err,
+                                        srs_eligible,
+                                        self.pack_meta.get(prompt_id).map(|m| m.target_lp.as_str()),
+                                        turn.cue_step,
+                                        evidence_map_to_records(
+                                            &turn.session.damped_srs_evidence(),
+                                        ),
                                     )
+                                } else {
+                                    evidence.to_vec()
+                                };
+                                if closure.is_empty() && !evidence.is_empty() {
+                                    closure = evidence.to_vec();
                                 }
-                                None => (0, false, 0, DealMode::Practice, false),
-                            };
+                                if srs_eligible && let Some(ref pt) = ped_turn {
+                                    for err_lp in &pt.error_lps {
+                                        upsert_lp_evidence(
+                                            &mut closure,
+                                            err_lp,
+                                            StoreEvidenceKind::UnaidedError,
+                                        );
+                                    }
+                                }
+                                (
+                                    metrics.effective_score,
+                                    metrics.credit_bps,
+                                    outcome,
+                                    metrics.one_shot_complete,
+                                    turn.hints_used,
+                                    turn.origin_mode,
+                                    had_err,
+                                    closure,
+                                )
+                            }
+                            None => {
+                                let had_err = evidence
+                                    .iter()
+                                    .any(|e| e.kind == StoreEvidenceKind::UnaidedError);
+                                let outcome = if had_err
+                                    || evidence
+                                        .iter()
+                                        .any(|e| e.kind == StoreEvidenceKind::AssistedOrHint)
+                                {
+                                    "assisted"
+                                } else {
+                                    "clean_one_shot"
+                                };
+                                (
+                                    0,
+                                    0,
+                                    outcome,
+                                    false,
+                                    0,
+                                    DealMode::Practice,
+                                    had_err,
+                                    evidence.to_vec(),
+                                )
+                            }
+                        };
                         if matches!(origin_mode, DealMode::Teach | DealMode::Practice) {
                             snap.placement.note_organic_turn_completed(
                                 sid,
@@ -2789,19 +3099,38 @@ impl CoreSessionEngine {
                                 entry.score_delta = score_delta;
                             });
                         }
-                    } else if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
-                        && let Some(ref entry) = decoded
-                    {
-                        record_journal_tried_attempt(turn, entry);
-                        apply_journal_entry(turn, entry);
-                        if !turn.in_teach_card
-                            && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                        if !evidence.is_empty() || ped_introduced_changed || snap.cached_level_stale
                         {
-                            deal.deal_mode = Some(turn.effective_deal_mode().as_str().to_owned());
+                            self.refresh_high_water_level(snap);
                         }
-                    }
-                    if !evidence.is_empty() || ped_introduced_changed {
-                        self.refresh_high_water_level(snap);
+                        self.finalize_sentence_question_diff(
+                            snap,
+                            sid,
+                            prompt_id,
+                            outcome,
+                            score_delta,
+                            credit_bps,
+                            srs_eligible,
+                            ev.server_timestamp_ms,
+                            tick,
+                            &closure_records,
+                        );
+                    } else {
+                        if let Some(turn) = snap.score_turns_by_session.get_mut(sid)
+                            && let Some(ref entry) = decoded
+                        {
+                            record_journal_tried_attempt(turn, entry);
+                            apply_journal_entry(turn, entry);
+                            if !turn.in_teach_card
+                                && let Some(deal) = snap.active_deal_by_session.get_mut(sid)
+                            {
+                                deal.deal_mode =
+                                    Some(turn.effective_deal_mode().as_str().to_owned());
+                            }
+                        }
+                        if !evidence.is_empty() || ped_introduced_changed {
+                            self.refresh_high_water_level(snap);
+                        }
                     }
                 }
                 LearnerEventPayload::HintIssued { hint_level, .. } => {
@@ -2847,6 +3176,13 @@ impl CoreSessionEngine {
                         is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
                             .then_some(meta.target_lp.as_str())
                     });
+                    self.ensure_question_lp_baselines(
+                        snap,
+                        sid,
+                        EvidenceChannel::SentenceProduction,
+                        effective_evidence.iter().map(|r| r.lp_id.as_str()),
+                        tick,
+                    );
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2861,8 +3197,12 @@ impl CoreSessionEngine {
                     snap.placement.note_organic_turn_interrupted(sid, true);
                     let mut was_moved_on = false;
                     let mut ped_introduced_changed = false;
+                    let mut ped_error_lps: Vec<String> = Vec::new();
                     if let Some(turn) = snap.pedagogy_active_by_session.remove(sid) {
                         was_moved_on = turn.moved_on;
+                        if srs_eligible {
+                            ped_error_lps.extend(turn.error_lps.iter().cloned());
+                        }
                         if turn.srs_update_eligible {
                             if turn.moved_on {
                                 snap.pedagogy.record_moved_on(
@@ -2885,8 +3225,34 @@ impl CoreSessionEngine {
                             ped_introduced_changed = !turn.in_teach_card;
                         }
                     }
-                    if let Some(turn) = snap.score_turns_by_session.remove(sid) {
+                    let mut closure_records = effective_evidence.to_vec();
+                    if let Some(mut turn) = snap.score_turns_by_session.remove(sid) {
                         was_moved_on |= turn.moved_on;
+                        let target_lp = self.pack_meta.get(prompt_id).map(|m| m.target_lp.as_str());
+                        let _ = turn.session.give_up();
+                        closure_records = map_evidence_for_turn(
+                            turn.origin_mode,
+                            srs_eligible,
+                            target_lp,
+                            turn.cue_step,
+                            evidence_map_to_records(&turn.session.damped_srs_evidence()),
+                        );
+                        if allow_assisted_to_error && let Some(tp) = target_lp {
+                            upsert_lp_evidence(
+                                &mut closure_records,
+                                tp,
+                                StoreEvidenceKind::UnaidedError,
+                            );
+                        }
+                    }
+                    if srs_eligible {
+                        for err_lp in &ped_error_lps {
+                            upsert_lp_evidence(
+                                &mut closure_records,
+                                err_lp,
+                                StoreEvidenceKind::UnaidedError,
+                            );
+                        }
                     }
                     if let Some(deal) = snap.active_deal_by_session.remove(sid) {
                         snap.update_recent_deal(deal.deal_seq, |entry| {
@@ -2894,9 +3260,25 @@ impl CoreSessionEngine {
                             entry.score_delta = 0;
                         });
                     }
-                    if !effective_evidence.is_empty() || ped_introduced_changed {
+                    if !effective_evidence.is_empty()
+                        || ped_introduced_changed
+                        || snap.cached_level_stale
+                    {
                         self.refresh_high_water_level(snap);
                     }
+                    let outcome = if was_moved_on { "moved_on" } else { "given_up" };
+                    self.finalize_sentence_question_diff(
+                        snap,
+                        sid,
+                        prompt_id,
+                        outcome,
+                        0,
+                        0,
+                        srs_eligible,
+                        ev.server_timestamp_ms,
+                        tick,
+                        &closure_records,
+                    );
                 }
                 LearnerEventPayload::FeedbackSubmitted {
                     prompt_id,
@@ -2909,6 +3291,13 @@ impl CoreSessionEngine {
                         .active_deal_by_session
                         .get(sid)
                         .is_none_or(|d| d.srs_update_eligible);
+                    self.ensure_question_lp_baselines(
+                        snap,
+                        sid,
+                        EvidenceChannel::SentenceProduction,
+                        evidence.iter().map(|r| r.lp_id.as_str()),
+                        tick,
+                    );
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2919,6 +3308,7 @@ impl CoreSessionEngine {
                         false,
                         None,
                     );
+                    let mut closed_abstain: Option<Vec<LpEvidenceRecord>> = None;
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() {
                         snap.turn_start_level_by_session.remove(sid);
                         if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
@@ -2937,7 +3327,12 @@ impl CoreSessionEngine {
                             .get(sid)
                             .is_some_and(|turn| ticket_matches_turn(ticket_id, &turn.turn_id))
                         {
-                            snap.score_turns_by_session.remove(sid);
+                            if let Some(mut turn) = snap.score_turns_by_session.remove(sid) {
+                                let _ = turn.session.challenge_unseen_alt(None);
+                                closed_abstain = Some(evidence_map_to_records(
+                                    &turn.session.damped_srs_evidence(),
+                                ));
+                            }
                             if let Some(deal) = snap.active_deal_by_session.remove(sid) {
                                 snap.update_recent_deal(deal.deal_seq, |entry| {
                                     entry.outcome = "abstained";
@@ -2946,8 +3341,22 @@ impl CoreSessionEngine {
                             }
                         }
                     }
-                    if !evidence.is_empty() {
+                    if !evidence.is_empty() || snap.cached_level_stale {
                         self.refresh_high_water_level(snap);
+                    }
+                    if let Some(closure_records) = closed_abstain {
+                        self.finalize_sentence_question_diff(
+                            snap,
+                            sid,
+                            prompt_id,
+                            "abstained",
+                            0,
+                            0,
+                            srs_eligible,
+                            ev.server_timestamp_ms,
+                            tick,
+                            &closure_records,
+                        );
                     }
                 }
                 LearnerEventPayload::SessionStarted { .. }
@@ -11551,6 +11960,665 @@ impl CoreSessionEngine {
         view
     }
 
+    fn track_channel_key(track: EvidenceChannel) -> u8 {
+        match track {
+            EvidenceChannel::SentenceProduction => 0,
+            EvidenceChannel::VocabStandalone => 1,
+        }
+    }
+
+    fn mastery_stage_str(
+        mastery_status: MasteryStatus,
+        record: Option<&LpRecord>,
+        introduced: bool,
+        track: EvidenceChannel,
+    ) -> &'static str {
+        if track == EvidenceChannel::VocabStandalone {
+            return if record.is_some() {
+                "learning"
+            } else if introduced {
+                "introduced"
+            } else {
+                "unseen"
+            };
+        }
+        match mastery_status {
+            MasteryStatus::Durable => "durable",
+            MasteryStatus::Rusty => "rusty",
+            MasteryStatus::Learning => {
+                if record.is_some() {
+                    "learning"
+                } else if introduced {
+                    "introduced"
+                } else {
+                    "unseen"
+                }
+            }
+        }
+    }
+
+    fn lp_human_label(&self, lp_id: &str, prompt_meta: Option<&PackItemMeta>) -> String {
+        prompt_meta
+            .filter(|meta| meta.target_lp == lp_id)
+            .and_then(|meta| meta.example_parts.target_surface.clone())
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| self.lp_labels.get(lp_id).cloned())
+            .unwrap_or_else(|| lp_id.to_owned())
+    }
+
+    fn prompt_en_label(&self, prompt_id: &str, is_vocab: bool) -> String {
+        if is_vocab {
+            return VocabItemId::new(prompt_id)
+                .ok()
+                .and_then(|id| self.vocab_catalog.find(&id))
+                .and_then(|spec| {
+                    if !spec.prompt_token.trim().is_empty() {
+                        Some(spec.prompt_token.clone())
+                    } else if !spec.canonical_display.trim().is_empty() {
+                        Some(spec.canonical_display.clone())
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_else(|| prompt_id.to_owned());
+        }
+        self.pack_meta
+            .get(prompt_id)
+            .map(|m| m.prompt.as_str())
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| {
+                self.prompt_spec(prompt_id)
+                    .map(|s| s.prompt_token.as_str())
+                    .filter(|s| !s.trim().is_empty())
+            })
+            .unwrap_or(prompt_id)
+            .to_owned()
+    }
+
+    fn has_vocab_item_for_lp(&self, lp_id: &str) -> bool {
+        self.vocab_catalog
+            .eligible_items()
+            .into_iter()
+            .any(|v| v.lp_id.as_str() == lp_id)
+    }
+
+    fn capture_lp_baseline(
+        &self,
+        snap: &CachedReplaySnapshot,
+        lp_id: &str,
+        track: EvidenceChannel,
+        tick: ScheduleClockTick,
+    ) -> LpBaselineSnapshot {
+        let dual = &snap.replayed_dual.dual;
+        let record = if track == EvidenceChannel::VocabStandalone {
+            dual.standalone_record(lp_id).cloned()
+        } else {
+            dual.production_record(lp_id).cloned()
+        };
+        let mastery_status = snap
+            .mastery_by_lp
+            .get(lp_id)
+            .map_or(MasteryStatus::Learning, |m| m.status);
+        let introduced = if track == EvidenceChannel::VocabStandalone {
+            snap.vocab_introduced_lps.contains(lp_id)
+        } else {
+            snap.pedagogy.introduced_lps.contains(lp_id)
+        };
+        LpBaselineSnapshot {
+            record,
+            mastery_status,
+            introduced,
+            pending_reteach: snap.pedagogy.is_pending_reteach(lp_id),
+            placement_demoted: snap
+                .placement
+                .placed_items
+                .get(lp_id)
+                .is_some_and(|p| p.demoted),
+            suppressed_vocab: dual.is_suppressed_by_recent_production(lp_id, tick),
+            consecutive_vocab_lapses: dual.dual_state(lp_id).consecutive_vocab_lapses,
+        }
+    }
+
+    fn ensure_question_lp_baselines<'a>(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        track: EvidenceChannel,
+        lp_ids: impl IntoIterator<Item = &'a str>,
+        tick: ScheduleClockTick,
+    ) {
+        if !snap.active_question_baseline_by_session.contains_key(sid) {
+            return;
+        }
+        let tkey = Self::track_channel_key(track);
+        let missing: Vec<String> = {
+            let baseline = &snap.active_question_baseline_by_session[sid];
+            lp_ids
+                .into_iter()
+                .filter(|lp| {
+                    !lp.is_empty() && !baseline.lp_befores.contains_key(&((*lp).to_owned(), tkey))
+                })
+                .map(ToOwned::to_owned)
+                .collect()
+        };
+        for lp_id in missing {
+            let captured = self.capture_lp_baseline(snap, &lp_id, track, tick);
+            if let Some(baseline) = snap.active_question_baseline_by_session.get_mut(sid) {
+                baseline.lp_befores.insert((lp_id, tkey), captured);
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn begin_question_baseline(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        prompt_id: &str,
+        is_vocab: bool,
+        srs_update_eligible: bool,
+        initial_lps: Vec<String>,
+        tick: ScheduleClockTick,
+        ts_ms: i64,
+    ) {
+        let track = if is_vocab {
+            EvidenceChannel::VocabStandalone
+        } else {
+            EvidenceChannel::SentenceProduction
+        };
+        let tkey = Self::track_channel_key(track);
+        let level_before = self.compute_level_breakdown_for_snapshot(snap).progress;
+        let today = ts_ms.div_euclid(MS_PER_DAY);
+        let new_introduced_today_before = self.combined_new_introduced_today(snap, today);
+        let rechecked_neighbors_before = snap.placement.rechecked_neighbors_count;
+        let mut lp_befores = BTreeMap::new();
+        for lp_id in initial_lps {
+            if lp_id.is_empty() || lp_befores.contains_key(&(lp_id.clone(), tkey)) {
+                continue;
+            }
+            let captured = self.capture_lp_baseline(snap, &lp_id, track, tick);
+            lp_befores.insert((lp_id, tkey), captured);
+        }
+        snap.active_question_baseline_by_session.insert(
+            sid.to_owned(),
+            ActiveQuestionBaseline {
+                prompt_id: prompt_id.to_owned(),
+                srs_update_eligible,
+                level_before,
+                new_introduced_today_before,
+                rechecked_neighbors_before,
+                had_input: false,
+                lp_befores,
+            },
+        );
+    }
+
+    fn compute_lp_direction(
+        before: Option<&LpRecord>,
+        after: Option<&LpRecord>,
+        evidence_updates_srs: bool,
+        is_error_evidence: bool,
+        srs_update_eligible: bool,
+    ) -> &'static str {
+        if !srs_update_eligible || !evidence_updates_srs {
+            return "flat";
+        }
+        match (before, after) {
+            (None, Some(_)) => {
+                if is_error_evidence {
+                    "down"
+                } else {
+                    "up"
+                }
+            }
+            (Some(b), Some(a)) => {
+                if a.review_count == b.review_count && a.raw_due_at == b.raw_due_at {
+                    return "flat";
+                }
+                let sb = b.state.as_fsrs().ok().map(|d| f64::from(d.raw_stability()));
+                let sa = a.state.as_fsrs().ok().map(|d| f64::from(d.raw_stability()));
+                match (sb, sa) {
+                    (Some(s_before), Some(s_after)) => {
+                        if s_after > s_before + 1e-6 {
+                            "up"
+                        } else if s_after + 1e-6 < s_before
+                            || a.unaided_error_count > b.unaided_error_count
+                            || a.raw_due_at < b.raw_due_at
+                        {
+                            "down"
+                        } else if a.raw_due_at > b.raw_due_at {
+                            "up"
+                        } else {
+                            "flat"
+                        }
+                    }
+                    _ => "flat",
+                }
+            }
+            _ => "flat",
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_and_store_last_question(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        prompt_id: &str,
+        is_vocab: bool,
+        is_placement: bool,
+        primary_target_lp: Option<&str>,
+        outcome: &'static str,
+        score_delta: u32,
+        credit_bps: u16,
+        srs_update_eligible: bool,
+        settled_at_ms: i64,
+        tick: ScheduleClockTick,
+        entries: Vec<(String, &'static str, EvidenceChannel, Value, bool, bool)>,
+    ) {
+        if snap.cached_level_stale {
+            self.refresh_high_water_level(snap);
+        }
+        let level_after = self.compute_level_breakdown_for_snapshot(snap).progress;
+        let baseline = snap.active_question_baseline_by_session.remove(sid);
+        let level_before = baseline.as_ref().map_or(level_after, |b| b.level_before);
+        let today = settled_at_ms.div_euclid(MS_PER_DAY);
+        let new_after = self.combined_new_introduced_today(snap, today);
+        let new_before = baseline
+            .as_ref()
+            .map_or(new_after, |b| b.new_introduced_today_before);
+        let rechecks_before = baseline
+            .as_ref()
+            .map_or(snap.placement.rechecked_neighbors_count, |b| {
+                b.rechecked_neighbors_before
+            });
+        let prompt_meta = (!is_vocab).then(|| self.pack_meta.get(prompt_id)).flatten();
+
+        let mut side_effects = Vec::new();
+        if is_placement {
+            side_effects.push("Placement turn".to_owned());
+        }
+        if new_after > new_before {
+            let boost = snap.daily_new_boost_for_day(today);
+            let floor = snap.daily_new_boost_floor_for_day(today);
+            let budget = self.combined_debt_budget(
+                &snap.replayed_dual,
+                tick,
+                SessionMode::Practice,
+                boost,
+                floor,
+            );
+            let damping = self.selector_config.debt.evaluate(&budget);
+            let cap_before = self
+                .selector_config
+                .effective_daily_new_cap(&damping, new_before);
+            let cap_after = self
+                .selector_config
+                .effective_daily_new_cap(&damping, new_after);
+            side_effects.push(format!(
+                "Daily new goal {new_before}/{cap_before} -> {new_after}/{cap_after}"
+            ));
+        }
+        if !is_placement
+            && !srs_update_eligible
+            && !matches!(outcome, "given_up" | "moved_on" | "abstained")
+        {
+            side_effects.push("Exposure only (schedule unchanged)".to_owned());
+        }
+
+        let mut affected_lps = Vec::with_capacity(entries.len());
+        let mut reteach_triggered = false;
+
+        for (lp_id, role, track, evidence_val, updates_srs, is_error) in entries {
+            let tkey = Self::track_channel_key(track);
+            let after_snap = self.capture_lp_baseline(snap, &lp_id, track, tick);
+            let before_snap = baseline
+                .as_ref()
+                .and_then(|b| b.lp_befores.get(&(lp_id.clone(), tkey)))
+                .unwrap_or(&after_snap);
+
+            let label = self.lp_human_label(&lp_id, prompt_meta);
+            let mastery_before = Self::mastery_stage_str(
+                before_snap.mastery_status,
+                before_snap.record.as_ref(),
+                before_snap.introduced,
+                track,
+            );
+            let mastery_after = Self::mastery_stage_str(
+                after_snap.mastery_status,
+                after_snap.record.as_ref(),
+                after_snap.introduced,
+                track,
+            );
+
+            let extract_fsrs = |rec: Option<&LpRecord>| -> (Option<f64>, Option<f64>, Option<i64>) {
+                match rec {
+                    Some(r) => {
+                        let dto = r.state.as_fsrs().ok();
+                        (
+                            dto.as_ref().map(|d| f64::from(d.raw_stability())),
+                            dto.as_ref().map(|d| f64::from(d.difficulty())),
+                            Some(r.raw_due_at.as_millis_saturating()),
+                        )
+                    }
+                    None => (None, None, None),
+                }
+            };
+            let (stability_days_before, difficulty_before, due_at_ms_before) =
+                extract_fsrs(before_snap.record.as_ref());
+            let (stability_days_after, difficulty_after, due_at_ms_after) =
+                extract_fsrs(after_snap.record.as_ref());
+            let stability_delta_days = match (stability_days_before, stability_days_after) {
+                (Some(b), Some(a)) => Some(a - b),
+                _ => None,
+            };
+            let direction = Self::compute_lp_direction(
+                before_snap.record.as_ref(),
+                after_snap.record.as_ref(),
+                updates_srs,
+                is_error,
+                srs_update_eligible,
+            );
+
+            if track == EvidenceChannel::SentenceProduction {
+                if !before_snap.suppressed_vocab
+                    && after_snap.suppressed_vocab
+                    && self.has_vocab_item_for_lp(&lp_id)
+                {
+                    side_effects.push(format!("24h standalone drill suppressed for {label}"));
+                }
+                if !before_snap.placement_demoted && after_snap.placement_demoted {
+                    side_effects.push(format!("Placement credit demoted for {label}"));
+                }
+                if !before_snap.pending_reteach
+                    && after_snap.pending_reteach
+                    && primary_target_lp.is_none_or(|tp| tp == lp_id)
+                {
+                    reteach_triggered = true;
+                }
+            } else if before_snap.consecutive_vocab_lapses < DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD
+                && after_snap.consecutive_vocab_lapses >= DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD
+            {
+                side_effects.push("Contextual reinforcement bonus active".to_owned());
+            }
+
+            let track_str = if track == EvidenceChannel::VocabStandalone {
+                "standalone_vocab"
+            } else {
+                "production"
+            };
+            affected_lps.push(AffectedLpDiff {
+                lp_id,
+                label,
+                role,
+                track: track_str,
+                evidence: evidence_val,
+                mastery_before,
+                mastery_after,
+                stability_days_before,
+                stability_days_after,
+                stability_delta_days,
+                difficulty_before,
+                difficulty_after,
+                due_at_ms_before,
+                due_at_ms_after,
+                direction,
+            });
+        }
+
+        if outcome == "moved_on"
+            && let Some(tp) = primary_target_lp
+            && let Some(st) = snap.pedagogy.lapse_state.get(tp)
+            && st.consecutive_move_ons > 0
+        {
+            side_effects.push(format!(
+                "Move on streak {}/{}",
+                st.consecutive_move_ons, LEECH_RETEACH_THRESHOLD
+            ));
+        }
+        if reteach_triggered {
+            side_effects.push("Pending reteach triggered".to_owned());
+        }
+        let delta_rechecks = snap
+            .placement
+            .rechecked_neighbors_count
+            .saturating_sub(rechecks_before);
+        if delta_rechecks > 0 {
+            side_effects.push(format!(
+                "{delta_rechecks} placement neighbor(s) pulled due for recheck"
+            ));
+        }
+
+        let record = LastQuestionRecord {
+            prompt_id: prompt_id.to_owned(),
+            prompt_en: self.prompt_en_label(prompt_id, is_vocab),
+            activity_channel: if is_vocab {
+                EvidenceChannel::VocabStandalone
+            } else {
+                EvidenceChannel::SentenceProduction
+            },
+            outcome,
+            score_delta,
+            credit_bps,
+            srs_update_eligible,
+            settled_at_ms,
+            level_before,
+            level_after,
+            affected_lps,
+            side_effects,
+        };
+        snap.last_question_by_session.insert(sid.to_owned(), record);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn finalize_sentence_question_diff(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        prompt_id: &str,
+        outcome: &'static str,
+        score_delta: u32,
+        credit_bps: u16,
+        srs_update_eligible: bool,
+        settled_at_ms: i64,
+        tick: ScheduleClockTick,
+        closure_records: &[LpEvidenceRecord],
+    ) {
+        let primary_target = self
+            .pack_meta
+            .get(prompt_id)
+            .map(|m| m.target_lp.as_str())
+            .or_else(|| self.prompt_spec(prompt_id).map(|s| s.anchor_lp.as_str()));
+
+        let mut by_lp: BTreeMap<String, StoreEvidenceKind> = BTreeMap::new();
+        for rec in closure_records {
+            by_lp.insert(rec.lp_id.clone(), rec.kind);
+        }
+        let mut ordered: Vec<(String, &'static str, EvidenceChannel, Value, bool, bool)> =
+            Vec::with_capacity(by_lp.len());
+        if let Some(target_lp) = primary_target
+            && let Some(kind) = by_lp.remove(target_lp)
+        {
+            let sched_kind = store_to_schedule_evidence(kind);
+            ordered.push((
+                target_lp.to_owned(),
+                "target",
+                EvidenceChannel::SentenceProduction,
+                json!(kind),
+                sched_kind.updates_srs(),
+                kind == StoreEvidenceKind::UnaidedError,
+            ));
+        }
+        for (lp_id, kind) in by_lp {
+            let role = if primary_target.is_none_or(|tp| tp == lp_id) {
+                "target"
+            } else {
+                "support"
+            };
+            let sched_kind = store_to_schedule_evidence(kind);
+            ordered.push((
+                lp_id,
+                role,
+                EvidenceChannel::SentenceProduction,
+                json!(kind),
+                sched_kind.updates_srs(),
+                kind == StoreEvidenceKind::UnaidedError,
+            ));
+        }
+
+        self.build_and_store_last_question(
+            snap,
+            sid,
+            prompt_id,
+            false,
+            false,
+            primary_target,
+            outcome,
+            score_delta,
+            credit_bps,
+            srs_update_eligible,
+            settled_at_ms,
+            tick,
+            ordered,
+        );
+    }
+
+    fn finalize_vocab_question_diff(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        rec: &crate::vocab_rpc::DecodedVocabGraded,
+        settled_at_ms: i64,
+        tick: ScheduleClockTick,
+    ) {
+        let (prompt_id, srs_update_eligible) = snap
+            .active_question_baseline_by_session
+            .get(sid)
+            .map(|b| (b.prompt_id.clone(), b.srs_update_eligible))
+            .unwrap_or_else(|| (rec.lp_id.clone(), true));
+        let opp_id = format!("{sid}:{}", rec.turn_id);
+        let effective_evidence = snap
+            .replayed_dual
+            .dual
+            .seen_vocab_kind(&opp_id, &rec.lp_id)
+            .unwrap_or(rec.evidence);
+        let credit_bps = if rec.abstained || rec.given_up {
+            0
+        } else if rec.score_delta == VOCAB_ASSISTED_SCORE_DELTA
+            || rec.evidence == VocabEvidenceKind::VocabStandaloneAssisted
+            || effective_evidence == VocabEvidenceKind::VocabStandaloneError
+        {
+            ASSISTED_PARTIAL_CREDIT_BPS
+        } else {
+            FULL_ONE_SHOT_CREDIT_BPS
+        };
+        let outcome = if rec.abstained {
+            "abstained"
+        } else if rec.given_up {
+            "given_up"
+        } else if credit_bps == ASSISTED_PARTIAL_CREDIT_BPS {
+            "assisted"
+        } else {
+            "clean_one_shot"
+        };
+        let entries = vec![(
+            rec.lp_id.clone(),
+            "target",
+            EvidenceChannel::VocabStandalone,
+            json!(effective_evidence),
+            effective_evidence.updates_srs(),
+            effective_evidence == VocabEvidenceKind::VocabStandaloneError,
+        )];
+        self.build_and_store_last_question(
+            snap,
+            sid,
+            &prompt_id,
+            true,
+            false,
+            Some(rec.lp_id.as_str()),
+            outcome,
+            rec.score_delta,
+            credit_bps,
+            srs_update_eligible,
+            settled_at_ms,
+            tick,
+            entries,
+        );
+    }
+
+    fn finalize_placement_question_diff(
+        &self,
+        snap: &mut CachedReplaySnapshot,
+        sid: &str,
+        rec: &PlacementTurnRecordedPayload,
+        settled_at_ms: i64,
+        tick: ScheduleClockTick,
+    ) {
+        let had_input = snap
+            .active_question_baseline_by_session
+            .get(sid)
+            .is_some_and(|b| b.had_input);
+        let outcome = match rec.outcome {
+            PlacementEvidenceKind::PlacementDirectPass
+            | PlacementEvidenceKind::PlacementVocabPass => "clean_one_shot",
+            PlacementEvidenceKind::PlacementAbstain => {
+                if had_input {
+                    "off_target"
+                } else {
+                    "abstained"
+                }
+            }
+            PlacementEvidenceKind::PlacementDirectMiss => "given_up",
+            _ => "assisted",
+        };
+        let (track, evidence_val) = if rec.is_vocab_standalone {
+            let ev = match rec.outcome {
+                PlacementEvidenceKind::PlacementVocabPass => {
+                    VocabEvidenceKind::VocabStandaloneRecall
+                }
+                PlacementEvidenceKind::PlacementAbstain => {
+                    VocabEvidenceKind::VocabStandaloneAbstain
+                }
+                PlacementEvidenceKind::PlacementDirectMiss => {
+                    VocabEvidenceKind::VocabStandaloneError
+                }
+                _ => VocabEvidenceKind::VocabStandaloneExposed,
+            };
+            (EvidenceChannel::VocabStandalone, json!(ev))
+        } else {
+            let ev = match rec.outcome {
+                PlacementEvidenceKind::PlacementDirectPass => StoreEvidenceKind::UnaidedCorrect,
+                PlacementEvidenceKind::PlacementAbstain => StoreEvidenceKind::AbstainUnseenAlt,
+                PlacementEvidenceKind::PlacementDirectMiss => StoreEvidenceKind::UnaidedError,
+                _ => StoreEvidenceKind::Unobserved,
+            };
+            (EvidenceChannel::SentenceProduction, json!(ev))
+        };
+        let entries = vec![(
+            rec.lp_id.clone(),
+            "target",
+            track,
+            evidence_val,
+            false,
+            false,
+        )];
+        self.build_and_store_last_question(
+            snap,
+            sid,
+            &rec.prompt_or_vocab_id,
+            rec.is_vocab_standalone,
+            true,
+            Some(rec.lp_id.as_str()),
+            outcome,
+            0,
+            0,
+            false,
+            settled_at_ms,
+            tick,
+            entries,
+        );
+    }
+
     fn build_admin_srs_inspector_inner(
         &self,
         snap: &CachedReplaySnapshot,
@@ -11753,9 +12821,14 @@ impl CoreSessionEngine {
         let now_sec = now.as_secs();
         let organic_active_lps = self.organic_active_lps_count(snap);
         let level_info = self.compute_level_breakdown_for_snapshot(snap);
+        let last_question = snap
+            .last_question_by_session
+            .get(session_id)
+            .map(LastQuestionRecord::to_json);
 
         json!({
             "selection": selection,
+            "last_question": last_question,
             "daily_budget": {
                 "new_introduced_today": new_introduced_today,
                 "new_cap": effective_new_cap,
