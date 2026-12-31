@@ -943,13 +943,15 @@ fn core_engine_branch_lock_across_restart_discontinuous_lp_and_empty_catalog() {
         let done_summary = rpc(&d, &auth, 9, METHOD_PROFILE_SUMMARY, json!({}))
             .result
             .unwrap();
+        // D44: clean iterative partial emits `unaided_correct` (graded as Hard(2) in FSRS,
+        // without one-shot Durable credit) rather than Turn-2+ `assisted_or_hint` damping.
         assert_eq!(
-            done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]["assisted_or_hint"],
+            done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]["unaided_correct"],
             1
         );
         assert_eq!(
             done_summary["lp_evidence"]["sym.lp.n1.discont_clause_01"]
-                .get("unaided_correct")
+                .get("assisted_or_hint")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(0),
             0

@@ -27,6 +27,8 @@ const DAY_SECS: i64 = 86_400;
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct MasteryConfig {
     pub min_unaided_correct: u32,
+    pub min_clean_one_shot_for_durable: u32,
+    pub min_delayed_clean_one_shot_for_durable: u32,
     pub min_distinct_contexts: usize,
     pub min_span_secs: i64,
     pub min_delayed_correct_secs: i64,
@@ -41,6 +43,8 @@ impl Default for MasteryConfig {
     fn default() -> Self {
         Self {
             min_unaided_correct: 3,
+            min_clean_one_shot_for_durable: 2,
+            min_delayed_clean_one_shot_for_durable: 1,
             min_distinct_contexts: 2,
             min_span_secs: 14 * DAY_SECS,
             min_delayed_correct_secs: 7 * DAY_SECS,
@@ -56,6 +60,8 @@ impl Default for MasteryConfig {
 impl MasteryConfig {
     pub fn validate(&self) -> Result<(), ScheduleError> {
         let valid = self.min_unaided_correct >= 1
+            && self.min_clean_one_shot_for_durable >= 1
+            && self.min_delayed_clean_one_shot_for_durable <= self.min_clean_one_shot_for_durable
             && self.min_distinct_contexts >= 1
             && self.min_span_secs >= 0
             && self.min_delayed_correct_secs >= 0
@@ -136,6 +142,10 @@ pub struct MasteryState {
     pub unaided_correct_count: u32,
     #[serde(default)]
     pub dedicated_unaided_correct_count: u32,
+    #[serde(default)]
+    pub clean_one_shot_count: u32,
+    #[serde(default)]
+    pub delayed_clean_one_shot_count: u32,
     pub distinct_non_intro_contexts: BTreeSet<String>,
     pub delayed_non_intro_contexts: BTreeSet<String>,
     pub first_unaided_correct_at: Option<ClockTick>,
@@ -193,7 +203,7 @@ impl MasteryState {
         obs: &MasteryObservation,
         snapshot: StabilitySnapshot,
     ) -> Result<MasteryStatus, ScheduleError> {
-        self.record_with_implicit_flag(config, obs, snapshot, false)
+        self.record_with_policy_flags(config, obs, snapshot, false, true)
     }
 
     /// Record one observation, distinguishing dedicated target reviews (`is_implicit = false`)
@@ -209,6 +219,23 @@ impl MasteryState {
         snapshot: StabilitySnapshot,
         is_implicit: bool,
     ) -> Result<MasteryStatus, ScheduleError> {
+        self.record_with_policy_flags(config, obs, snapshot, is_implicit, !is_implicit)
+    }
+
+    /// Record one observation with explicit D43 (`is_implicit`) and D44 (`is_one_shot`)
+    /// policy flags.
+    ///
+    /// Clean iterative partial completions (`is_one_shot = false`) advance `Learning`
+    /// stability/counts via `Hard(2)`, but cannot increment clean one-shot counters and
+    /// cannot promote `Learning -> Durable` or restore `Rusty -> Durable`.
+    pub fn record_with_policy_flags(
+        &mut self,
+        config: &MasteryConfig,
+        obs: &MasteryObservation,
+        snapshot: StabilitySnapshot,
+        is_implicit: bool,
+        is_one_shot: bool,
+    ) -> Result<MasteryStatus, ScheduleError> {
         config.validate()?;
         if !self.seen_opportunities.insert(obs.opportunity_id.clone()) {
             return Ok(self.status);
@@ -223,6 +250,13 @@ impl MasteryState {
                 if !is_implicit {
                     self.dedicated_unaided_correct_count =
                         self.dedicated_unaided_correct_count.saturating_add(1);
+                    if is_one_shot {
+                        self.clean_one_shot_count = self.clean_one_shot_count.saturating_add(1);
+                        if dt >= config.min_delayed_gap_secs {
+                            self.delayed_clean_one_shot_count =
+                                self.delayed_clean_one_shot_count.saturating_add(1);
+                        }
+                    }
                 }
                 if self.first_unaided_correct_at.is_none()
                     || self.first_unaided_correct_at.is_some_and(|t| obs.tick < t)
@@ -256,13 +290,19 @@ impl MasteryState {
 
                 match self.status {
                     MasteryStatus::Learning => {
-                        if !is_implicit && self.qualifies_for_durable(config, snapshot) {
+                        if !is_implicit
+                            && is_one_shot
+                            && self.qualifies_for_durable(config, snapshot)
+                        {
                             self.status = MasteryStatus::Durable;
                             self.ever_achieved_durable = true;
                         }
                     }
                     MasteryStatus::Rusty => {
-                        if !is_implicit && dt >= config.restore_delayed_correct_secs {
+                        if !is_implicit
+                            && is_one_shot
+                            && dt >= config.restore_delayed_correct_secs
+                        {
                             self.status = MasteryStatus::Durable;
                             self.consecutive_delayed_lapses = 0;
                         }
@@ -302,7 +342,7 @@ impl MasteryState {
         }
     }
 
-    /// Whether all four durable-mastery promotion criteria hold for `snapshot`.
+    /// Whether all durable-mastery promotion criteria hold for `snapshot`.
     pub fn qualifies_for_durable(
         &self,
         config: &MasteryConfig,
@@ -310,6 +350,8 @@ impl MasteryState {
     ) -> bool {
         self.unaided_correct_count >= config.min_unaided_correct
             && self.dedicated_unaided_correct_count >= 1
+            && self.clean_one_shot_count >= config.min_clean_one_shot_for_durable
+            && self.delayed_clean_one_shot_count >= config.min_delayed_clean_one_shot_for_durable
             && self.distinct_non_intro_contexts.len() >= config.min_distinct_contexts
             && !self.delayed_non_intro_contexts.is_empty()
             && self.unaided_correct_span_secs() >= config.min_span_secs

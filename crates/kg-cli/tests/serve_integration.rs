@@ -1131,11 +1131,11 @@ fn kg_serve_defaults_to_core_engine_with_restart_and_zero_leaks() {
 
     let summary = rpc_call(addr3, tok, 9, "profile.summary", json!({}));
     assert_eq!(summary["result"]["scheduler"]["arm"], "fsrs7");
-    // D9 SRS damping: Turn-1 `copula_01` + `polite_past_01` error enter FSRS-7 (2 tracked LPs);
-    // Turn-2 post-partial `topic_01` damps to `assisted_or_hint`.
-    assert_eq!(summary["result"]["scheduler"]["tracked_lp_count"], 2);
+    // D44: clean iterative partial enters both `copula_01` and `topic_01` into FSRS-7 (`Hard(2)`)
+    // alongside `polite_past_01` (`unaided_error` -> `Again(1)`), yielding 3 tracked LPs.
+    assert_eq!(summary["result"]["scheduler"]["tracked_lp_count"], 3);
     assert_eq!(
-        summary["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["assisted_or_hint"],
+        summary["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["unaided_correct"],
         1
     );
     assert_eq!(summary["result"]["total_prompts_completed"], 1);

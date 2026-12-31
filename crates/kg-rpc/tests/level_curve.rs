@@ -563,7 +563,7 @@ fn partial_rejected_attempt_submit_never_fires_premature_level_up_and_replay_pre
     assert_eq!(partial["completed"], false);
     assert_eq!(partial["leveled_up"], false);
     assert_eq!(partial["previous_level"], partial["level"]);
-    assert!(partial["level"].as_u64().unwrap() > 1);
+    assert_eq!(partial["level"], 1);
 
     // Completing slot 2 -> completed: true, leveled_up: true, previous_level: 1!
     let complete_req = Uuid::new_v4();

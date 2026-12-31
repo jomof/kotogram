@@ -824,7 +824,7 @@ fn section5_credit_score_evidence_and_schedule_table() {
         assert_eq!(done["completed"], true);
         assert_eq!(done["credit_bps"], 7_000);
         assert_eq!(done["effective_score"], 14);
-        assert_eq!(target_evidence_kind(&done, target), "assisted_or_hint");
+        assert_eq!(target_evidence_kind(&done, target), "unaided_correct");
     }
 
     // Row 7b: Off-target part (`この日`) is flagged with `…`, stays open, and does not block `この日に行く？`.

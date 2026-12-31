@@ -542,7 +542,8 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
     dual: &mut DualTrackIngestor,
     vocab_first_seen_ms: &mut BTreeMap<String, i64>,
     delayed_recalls_by_lp: &mut BTreeMap<String, u32>,
-) {
+) -> Option<Rating> {
+    let mut last_rating = None;
     for ev in events_since_last_reset(events) {
         if let LearnerEventPayload::PreviewCommand {
             action, argument, ..
@@ -564,6 +565,7 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
                 ..
             }) = dual.ingest_vocab(scheduler, &sched_ev)
             {
+                last_rating = Some(rating);
                 vocab_first_seen_ms
                     .entry(rec.lp_id.clone())
                     .or_insert(ev.server_timestamp_ms);
@@ -574,6 +576,7 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
             }
         }
     }
+    last_rating
 }
 
 pub fn should_deal_vocab(

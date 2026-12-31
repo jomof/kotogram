@@ -302,12 +302,13 @@ fn kg_rpc_defaults_to_core_engine_with_restart_and_zero_leaks() {
     assert_eq!(resp2[1]["result"]["one_shot_complete"], false);
     assert_eq!(resp2[1]["result"]["iterative_partial_credit"], true);
     assert_eq!(resp2[1]["result"]["credit_bps"], 7_000);
-    // D9: Turn-1 unaided slot keeps `unaided_correct`; Turn-2 post-partial slot damps to `assisted_or_hint`.
+    // D44: clean iterative partial preserves `unaided_correct` symmetrically on both Turn-1 and Turn-2+ slots
+    // (graded as Hard(2) in FSRS without one-shot Durable credit).
     assert_eq!(
         resp2[1]["result"]["closure_evidence"],
         json!([
             { "lp_id": "sym.lp.n5.copula_01", "kind": "unaided_correct" },
-            { "lp_id": "sym.lp.n5.topic_01", "kind": "assisted_or_hint" },
+            { "lp_id": "sym.lp.n5.topic_01", "kind": "unaided_correct" },
         ])
     );
 
@@ -378,11 +379,11 @@ fn kg_rpc_defaults_to_core_engine_with_restart_and_zero_leaks() {
     assert_eq!(resp3[1]["result"]["profile_id"], "cli-core-user");
     assert_eq!(resp3[1]["result"]["total_prompts_completed"], 1);
     assert_eq!(resp3[1]["result"]["scheduler"]["arm"], "fsrs7");
-    // D9 SRS damping: Turn-1 `copula_01` (`unaided_correct`) + `polite_past_01` (`unaided_error`)
-    // enter FSRS-7 (2 tracked LPs), while Turn-2 post-partial `topic_01` damps to `assisted_or_hint`.
-    assert_eq!(resp3[1]["result"]["scheduler"]["tracked_lp_count"], 2);
+    // D44: clean iterative partial enters both `copula_01` and `topic_01` into FSRS-7 (`Hard(2)`)
+    // alongside `polite_past_01` (`unaided_error` -> `Again(1)`), yielding 3 tracked LPs.
+    assert_eq!(resp3[1]["result"]["scheduler"]["tracked_lp_count"], 3);
     assert_eq!(
-        resp3[1]["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["assisted_or_hint"],
+        resp3[1]["result"]["lp_evidence"]["sym.lp.n5.topic_01"]["unaided_correct"],
         1
     );
     assert_eq!(
