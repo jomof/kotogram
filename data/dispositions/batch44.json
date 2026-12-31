@@ -1,0 +1,1399 @@
+{
+  "schema": "kotogram-legacy-dispositions/v1",
+  "source_schema": "kotogram-batch44-dispositions/v1",
+  "batch": "batch44",
+  "edition": "v1.1.0",
+  "staged_content_rubric_eligible": true,
+  "provenance": {
+    "author": "curator-b44",
+    "status": "approved",
+    "rubric_points": 0,
+    "legacy_prose_copied": false,
+    "work_order": "curate-b44, item #615, lse_611",
+    "board_seq": 1690,
+    "author_ids": [
+      "curator-b44"
+    ],
+    "author_models": [
+      "opus-5.6-medium"
+    ],
+    "reviewer_id": "review-b44",
+    "reviewer_model": "hydrogen-l-tf-high",
+    "review_lease": "lse_614",
+    "review_fence": 614,
+    "review_report_sha256": "9db00d4f78c031842052d5aecc8e8b1b49aaa00f42bf42a77d3333213b890b60",
+    "review_verdicts_sha256": "9db00d4f78c031842052d5aecc8e8b1b49aaa00f42bf42a77d3333213b890b60",
+    "source_dispositions_sha256": "acb70a2e1b45a1a95eb2ee42ca3a4b7dd5bdc017e33adf0c62cb70af53b2cd8e"
+  },
+  "summary": {
+    "denominator": 1374,
+    "batch_files_total": 25,
+    "audited_dispositions": 25,
+    "quarantined": 0,
+    "excluded_approved": 0,
+    "required_import_total": 1374,
+    "strict_imported_complete": 25,
+    "split_sources_total": 6,
+    "split_sources_complete": 6,
+    "counts_by_disposition": {
+      "imported": 19,
+      "split_imported": 6
+    },
+    "counts_by_disposition_accepted": {
+      "imported": 19,
+      "split_imported": 6
+    },
+    "strict_import_note": "batch44 LPs ratified at edition_id=v1.1.0 (strict_imported_complete=25, split_sources_complete=6/6)."
+  },
+  "exclusions": [],
+  "total": 25,
+  "counts": {
+    "imported": 19,
+    "split_imported": 6
+  },
+  "files": [
+    {
+      "file": "でも〜でも (whether x or y).yaml",
+      "rel_path": "prior/data/grammar/でも〜でも (whether x or y).yaml",
+      "sha256": "af576ca80f90ebcf4e42728b469fcf14f9d99a0d42ae74208ee737fd49a31150",
+      "jlpt": "N4",
+      "legacy_band": "N4",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.demo-demo.either-way"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. The only table row is practised four times: with nouns three times, and with な-adjectives once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "Ten staged slots use the id already, two in each of five answers: 犬でも猫でも, 便利でも不便でも twice, 休日でも平日でも and 得意でも苦手でも. The two でも are two roles here, as Batch 48 did with にしても.",
+        "Batch 18 links to it as register_mismatch, and there's a link back. Batch 48 asks for a link to lp:gram.ni-shite-mo-pair.whether-or as near_synonym, and it's here.",
+        "Four legacy examples, numbers 0, 4, 6 and 7 counting from 0, offer suggestions, as in \"coffee or tea or something\". That's でも as \"or something\", which is another LP, and there's a link to it as false_friend."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "と〜と・どちらが (between A and B).yaml",
+      "rel_path": "prior/data/grammar/と〜と・どちらが (between A and B).yaml",
+      "sha256": "4554e8c6f70b23d618ba2d8c0a87a39c859e3173891039f4728b8f3bd98ff792",
+      "jlpt": "N4",
+      "legacy_band": "N4",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.to-to-dochira.which-of-two"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One question pattern. All five table rows are practised: どちらが, どっちが, a verb with の, どちらのほうが, and どっちのほうが as an accepted answer.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. Batch 40 asks for the whole question to stay here with a link to lp:lex.dochira.which-of-two, and the link is here.",
+        "Every table row has a second と, but four legacy examples, numbers 3, 5, 6 and 7 counting from 0, leave it out, and so do most people. The second と is an optional role, and an answer without it gets full credit."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "先 (ahead・first).yaml",
+      "rel_path": "prior/data/grammar/先 (ahead・first).yaml",
+      "sha256": "4ed2ae79febb5ddb162f2d8eabfab664523d8e8dc8f4a6a40ec6ceb51d51f157",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.saki.ahead",
+        "lp:lex.saki-ni.first-in-time"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in two, as the brief asks. lp:lex.saki.ahead is the place further on, and lp:lex.saki-ni.first-in-time is the order. The other three table rows are practised: a verb before 先, 先に, and 先だ.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "vocab-v1.json gives both ids sense 0. The staged slots say otherwise, and the brief is right about that: sense 3 for 先, and sense 1 for 先に. It also marks 先に as tail, but the file is N3.",
+        "The brief says that all the staged 先に slots are sense 1. Most are. A few, such as 先に調べる and 先に聞きました, lean towards sense 2, \"in advance\". Both are \"before something else\", so one LP is right.",
+        "One staged answer in Batch 11, 時代の先を行く, is a set phrase with sense 1 or 2. It counts towards the payoff, but nothing here teaches it.",
+        "Batches 1, 3 and 35 link to 先に as near_synonym, Batch 35 twice, and all four have a link back. まず needs 先に first, so nothing here depends on まず."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": [],
+      "not_practised": [
+        {
+          "part": "Noun の 先, for the tip of a thing or for a destination",
+          "owner": "nobody yet. JMdict has the tip as sense 0 and the destination as sense 6, and 旅行先 and 取引先 are words of their own",
+          "in_legacy_table": true
+        }
+      ],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "review-b44",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus",
+        "reviewer_concurrence": "review-b44 (#1701, #616) approves the D13 §2.2 waiver (1 row, 3 of 10 legacy examples; separate JMdict senses, and the form of the row is practised)",
+        "legacy_attestation": "3 of 10 examples have it: number 1, the tip of a pen, and numbers 5 and 6, a travel destination and a client, counting from 0.",
+        "precedent": "data/dispositions/batch47.json, Rhetorical Question (emphasizing a point).yaml, for the shape of the request. The reason here is another one",
+        "rows": [
+          "Noun の 先, for the tip of a thing or for a destination"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "The form of the row, a noun with の before 先, is practised with 橋のすぐ先. Its meaning in the table is two other senses of the word. One LP can hold one JMdict sense, and the staged slots need \"ahead\". The intro names both of the others, so that nobody is surprised by them.",
+        "follow_up": "A later vocabulary wave could add the tip, 1387210 sense 0, and 取引先, which staged packs owe already as lp:lex.torihikisaki.client."
+      }
+    },
+    {
+      "file": "全て (all・every).yaml",
+      "rel_path": "prior/data/grammar/全て (all・every).yaml",
+      "sha256": "1143343d724151704ff2e467b83132a44a123a4420a6ebaecad5d7fe37411956",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.subete.all",
+        "lp:lex.subete.everything"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in two, as the brief asks: すべて before a verb, and すべて as a noun. JMdict has them as two senses, and staged packs owe both ids. All three table rows are practised: the verb row in the first, and a noun with の and the noun alone in the second.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "vocab-v1.json calls both an adverb. JMdict has noun first for sense 0, and all the staged slots of lp:lex.subete.everything stand for things, so vocab_spec says noun there.",
+        "JMdict marks both as usually in kana, so the sentences have すべて. 全て is an accepted answer.",
+        "Batches 2 and 41 link to the first LP as near_synonym, and both have a link back."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "再び (again・second time).yaml",
+      "rel_path": "prior/data/grammar/再び (again・second time).yaml",
+      "sha256": "a70d45d86696b68e770fcfb60119d34b877b242a83ff8176b6234885b905967c",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.futatabi.once-again"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One adverb. The only table row, before a verb, is practised four times, all in writing.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "Batch 53 asks for a link to lp:lex.mata.again as register_mismatch, and it's here. Batch 53 isn't staged yet."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "割と (comparatively・rather・unexpectedly).yaml",
+      "rel_path": "prior/data/grammar/割と (comparatively・rather・unexpectedly).yaml",
+      "sha256": "cb180b9fde26ea6afc0221e2234377a4b3011a1b107e7bba963aef87cc9bd679",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.warito.relatively"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One adverb. All four table rows are practised, one in each sentence: an い-adjective, a な-adjective, an adverb and a verb.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "JMdict doesn't mark it as usually in kana, but the one staged slot has わりと, so the sentences do too. 割と is an accepted answer.",
+        "The brief says that example 8 has the same text twice. That's its Japanese field, which lists the sentence and then its variants. Nothing is taken from it."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "割に (unexpectedly).yaml",
+      "rel_path": "prior/data/grammar/割に (unexpectedly).yaml",
+      "sha256": "b97ba5d9b1b6190e52289eeb437251e74b314a0561384161bb28c8292d1f9f6b",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.wari-ni.for-the-price"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. All four table rows are practised, one in each sentence: a noun with の, a verb, an い-adjective, and a な-adjective with な. Each has 割には as an accepted answer, because the table puts は in brackets.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "JMdict 1606930 has it as sense 1, an expression, \"considering\". It's grammar here, with no vocab_spec. Sense 0 is the adverb, and that's lp:lex.warito.relatively in this batch.",
+        "Batch 51 asks for a link to lp:gram.ni-shite-wa.considering as near_synonym, and it's here."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "加えて (in addition・adding to that).yaml",
+      "rel_path": "prior/data/grammar/加えて (in addition・adding to that).yaml",
+      "sha256": "a6e815d3e8fe839df25ff62130809fa320b3f23ba1f53e8ef31d23170b073c1f",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.ni-kuwaete.on-top-of",
+        "lp:disc.kuwaete.in-addition"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in two. lp:gram.ni-kuwaete.on-top-of follows a noun with に, and lp:disc.kuwaete.in-addition opens a new point. All three table rows are practised: the noun row in the first, and the て-form row and the sentence row in the second.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id, and the split needs the reviewer's agreement. Three of the ten legacy examples, numbers 0, 3 and 6 counting from 0, follow a noun, and the other seven link clauses. JMdict 2527270 is only the conjunction.",
+        "Batch 24 asks for a link to lp:lex.kuwaeru.add as morphological_syncretism. The first LP has it, because it keeps the verb's に.",
+        "Batch 53 asks for it to stay apart from lp:lex.sara-ni.even-more. There's a link as near_synonym."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "単なる (mere・simple).yaml",
+      "rel_path": "prior/data/grammar/単なる (mere・simple).yaml",
+      "sha256": "f7332fac4a8ecc2ca47ee49d82b3ed027e4cc4bc87742f7acc7b16f4156932dd",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.tannaru.mere"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One word before a noun. The only table row is practised four times: twice as \"just a\", once inside a thought, and once in a negative.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. JMdict 1417020 is an adnominal with one sense, so pos is lexical_other, as Batch 53 did for そういう.",
+        "Batch 36 asks for a link to lp:lex.tada.merely as register_mismatch, and Batch 53 for one to lp:lex.tan-ni.simply as morphological_syncretism. Both are here. Batch 29 asks for it to stay its own LP, and it does."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "周り・辺り・周辺 (surroundings).yaml",
+      "rel_path": "prior/data/grammar/周り・辺り・周辺 (surroundings).yaml",
+      "sha256": "8ed44bcab15063694d4d539983cad85dcbf5a05f947203a8c98bdf0c5249b56e",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.mawari.surroundings",
+        "lp:lex.atari.vicinity",
+        "lp:lex.shuuhen.surrounding-area"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in three, one LP for each word. Each has a JMdict entry of its own. The three table rows, a noun with の, に and を, are practised for every one of the three words.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief names one id and asks for the other two words to be worked out. The legacy examples have 周り three times, 辺り four times and 周辺 four times, so one LP would leave most of them out.",
+        "The brief says that all the staged 周り slots are JMdict sense 1, \"surroundings\". They aren't. There are eight now, and five of them are sense 2, the people around somebody: three in Batch 12, 周りの会話, and two in Batch 38, 周りに笑われる. One in Batch 45 is the rim of a pair of glasses. Sense 1 still fits the id and the legacy file best, and the intro names the people sense.",
+        "辺り can also be read ほとり. Every use here is あたり, and the verifier checks it."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "型 (type model).yaml",
+      "rel_path": "prior/data/grammar/型 (type model).yaml",
+      "sha256": "65365093ab39e3397cc0253f0db60f3f8a3d983abda9799daf24278023a81055",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.kata.type",
+        "lp:lex.kata.mould"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in two. lp:lex.kata.type is the model or type, and also がた after another word. lp:lex.kata.mould is the tool that gives something its shape. The other two table rows are practised: 朝型 and 参加型, and ケーキの型.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id, and the split needs the reviewer's agreement. JMdict has the type as sense 0 and the mould as sense 1, and the second table row is about the mould. Examples 5 and 10, counting from 0, are moulds.",
+        "Staged packs owe 髪型, 夜型 and 大型 as words of their own. Nothing here pays for them.",
+        "Batch 53 asks for it to stay apart from 形. Both LPs link to lp:lex.katachi.shape as false_friend.",
+        "The word 参加型 is a normal one, but its English, \"of the taking-part type\", isn't. The prompt needs it to say what 型 adds."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": [],
+      "not_practised": [
+        {
+          "part": "Compound Noun (音読み: ケイ)",
+          "owner": "nobody yet. 典型, 体型 and the like are words of their own",
+          "in_legacy_table": true
+        }
+      ],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "review-b44",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus",
+        "reviewer_concurrence": "review-b44 (#1701, #616) approves the D13 §2.2 waiver (1 row, 2 of 11 legacy examples; the compounds are independent words, as in batch53 #1339)",
+        "legacy_attestation": "2 of 11 examples have a compound read けい, numbers 4 and 7 counting from 0.",
+        "precedent": "curator-b53/batch53-dispositions.json, 形 (physical shape).yaml, the same row for 形. Batch 53 is accepted but not signed",
+        "rows": [
+          "Compound Noun (音読み: ケイ)"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "けい isn't a pattern. A learner can't build 典型 from かた, so each compound is a separate word with its own JMdict entry. The intro names one, so that nobody reads it as かた.",
+        "follow_up": "典型 and 体型 could go into a later vocabulary wave."
+      }
+    },
+    {
+      "file": "多くても (at most).yaml",
+      "rel_path": "prior/data/grammar/多くても (at most).yaml",
+      "sha256": "cdf394aa9b498d872b35c3138730ab7dfff1dd53b797ab069b7c03abe618a95c",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.ookute-mo.at-most"
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.kute-mo.even-if",
+          "pack": "batch41",
+          "graph_ref": "data/staged/batch41/lp-graph.json",
+          "graph_sha256": "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
+          "content_ref": "data/staged/batch41/content.json",
+          "content_sha256": "9352454022bd0074c617706a05e9c67899c224c104df9cc6b77a4e822bf85e77",
+          "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+        }
+      ],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:gram.kute-mo.even-if",
+          "covers": "The second row, an adjective in its て form with も, \"even if\". Batch 41 has it with four い-adjectives.",
+          "staged_target_ref": {
+            "lp_id": "lp:gram.kute-mo.even-if",
+            "pack": "batch41",
+            "graph_ref": "data/staged/batch41/lp-graph.json",
+            "graph_sha256": "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
+            "content_ref": "data/staged/batch41/content.json",
+            "content_sha256": "9352454022bd0074c617706a05e9c67899c224c104df9cc6b77a4e822bf85e77",
+            "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+          },
+          "sentences": [
+            "st:b41.gram.kute-mo.even-if/delayed_1",
+            "st:b41.gram.kute-mo.even-if/delayed_2",
+            "st:b41.gram.kute-mo.even-if/intro",
+            "st:b41.gram.kute-mo.even-if/probe"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "curator-b41/review-b41.md",
+            "sha256": "982e469eff819933a4fd3515f2ab7e59b6fc8b036ce6af0280b878bb11151356"
+          }
+        }
+      ],
+      "covered_in_this_batch": [],
+      "rationale": "One set phrase. The first table row, with an amount, is practised four times: people twice, times once and money once. The second row is the general ても, and Batch 41 has it.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. JMdict has no entry for 多くても, so it's grammar with no vocab_spec.",
+        "The table has the amount before 多くても. All ten legacy examples have it after, and so do the sentences here.",
+        "Batch 37 asks for a link to lp:lex.seizei.at-most as near_synonym, and it's here."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "夢中になる (to be absorbed in).yaml",
+      "rel_path": "prior/data/grammar/夢中になる (to be absorbed in).yaml",
+      "sha256": "462d8f720294f98f683b352beadcf481df6b569f32a2b44aaede355d89f971d6",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.muchuu.absorbed"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One な-adjective, 夢中. Both table rows are practised twice: a noun with に, and a verb with のに.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The table has 夢中になる. The staged slot and JMdict have 夢中, so the LP is the adjective, and two of the four sentences have になる.",
+        "vocab_spec says na_adjective, as in vocab-v1.json. JMdict lists the な-adjective first."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "奥,手前 (depth・foreground spatial).yaml",
+      "rel_path": "prior/data/grammar/奥,手前 (depth・foreground spatial).yaml",
+      "sha256": "0f8bb62efbd047fa99fe05e8361b4934448ff0f0c9954cbc7f6bf4bbf3270cee",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.oku.far-end"
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:lex.temae.near-side",
+          "pack": "batch41",
+          "graph_ref": "data/staged/batch41/lp-graph.json",
+          "graph_sha256": "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
+          "content_ref": "data/staged/batch41/content.json",
+          "content_sha256": "9352454022bd0074c617706a05e9c67899c224c104df9cc6b77a4e822bf85e77",
+          "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+        }
+      ],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:lex.temae.near-side",
+          "covers": "Both 手前 rows, a noun with の and 手前に or 手前で.",
+          "staged_target_ref": {
+            "lp_id": "lp:lex.temae.near-side",
+            "pack": "batch41",
+            "graph_ref": "data/staged/batch41/lp-graph.json",
+            "graph_sha256": "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
+            "content_ref": "data/staged/batch41/content.json",
+            "content_sha256": "9352454022bd0074c617706a05e9c67899c224c104df9cc6b77a4e822bf85e77",
+            "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+          },
+          "sentences": [
+            "st:b41.lex.temae.near-side/delayed_1",
+            "st:b41.lex.temae.near-side/delayed_2",
+            "st:b41.lex.temae.near-side/intro",
+            "st:b41.lex.temae.near-side/probe"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "curator-b41/review-b41.md",
+            "sha256": "982e469eff819933a4fd3515f2ab7e59b6fc8b036ce6af0280b878bb11151356"
+          }
+        }
+      ],
+      "covered_in_this_batch": [],
+      "rationale": "One word here, 奥. Batch 41 already has 手前 as a place, so it's pinned and not written again. The 奥 rows are practised: a noun with の three times, 奥に once and 奥で once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "Five of the ten legacy examples, numbers 1, 3, 5, 7 and 9 counting from 0, are 手前. Nothing for them is written here.",
+        "Two examples, numbers 4 and 6, have 奥が深い, \"profound\". It isn't in the table, and it isn't taught."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "姿 (figure・appearance).yaml",
+      "rel_path": "prior/data/grammar/姿 (figure・appearance).yaml",
+      "sha256": "08a5db32db3bade9339857ef2cdedd442ab4d1ff4614c02ee86d0bec64bee2c3",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.sugata.figure"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One noun. All three table rows are practised: a noun with の once, a verb once, and an adjective twice, one な-adjective and one い-adjective.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "JMdict's sense 0 is \"figure; form; shape\", and sense 4 is a suffix, \"dressed in\", as in 花嫁姿. The table mentions the suffix in passing, and one legacy example has it. It isn't taught.",
+        "\"The figure of my father\" is stiff English. The prompt needs it, because a plain \"I saw my father\" has no 姿."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "影響を与える (to influence・to affect).yaml",
+      "rel_path": "prior/data/grammar/影響を与える (to influence・to affect).yaml",
+      "sha256": "1eead1c80afa92a11c81f7a9f5e0d0a15d6b8b86d2444a4152c9b01165136941",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "split_imported",
+      "candidate_disposition": "split_imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.eikyou.influence",
+        "lp:gram.eikyou-wo-ataeru.influence"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "Split in two. lp:lex.eikyou.influence is the noun, which staged packs owe 15 slots, and lp:gram.eikyou-wo-ataeru.influence is the whole phrase with に. All three table rows are practised in the second: a noun as the cause twice, a verb with の once, and a verb with こと once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief leaves the choice between the two ids open. Both are needed: 11 of the 15 staged 影響 slots have another verb or no verb, and the table is only about 影響を与える. JMdict has no entry for the phrase, so it's grammar with no vocab_spec.",
+        "The rows have が after the cause, and the sentences here have は, because they're general statements. The intro doesn't make a rule of it.",
+        "Batch 24 links to the noun as near_synonym, and there's a link back. The phrase links to it as well, as that batch asks. Batch 12 says that the phrase goes the other way from 影響を受ける, and there's a link as false_friend.",
+        "Batch 12's lp:lex.eikyou-suru.influence has the same JMdict entry and sense, because JMdict lists the noun and the する verb together."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "後を継ぐ (to succeed or take over).yaml",
+      "rel_path": "prior/data/grammar/後を継ぐ (to succeed or take over).yaml",
+      "sha256": "bec45fd1345c4b8d1d2a70ce641718c947566ec93b8163dbd18bb6ff62c3d36d",
+      "jlpt": "N3",
+      "legacy_band": "N3",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:lex.ato-wo-tsugu.succeed"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One set phrase. Both table rows are practised: a shop or temple with の twice, and a person who takes over from somebody twice.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. JMdict 2755630 is an expression with one sense, so it's a word with a vocab_spec, as Batch 12 did for 影響を受ける.",
+        "Several legacy examples put 後を継ぐ after things that it doesn't go with, such as a wish or a talent. Nothing is taken from them.",
+        "Two staged slots and one more owe lp:lex.tsugu.take-over for 継ぐ. That id stays owed.",
+        "Batch 36 asks for it to stay its own phrase, and it does."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "[Verb-て]こそ (only if or by).yaml",
+      "rel_path": "prior/data/grammar/[Verb-て]こそ (only if or by).yaml",
+      "sha256": "fdeacc33d83eae9991e921a67dd1d067049a1ed42bba50ad73c12dc041f4d019",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.te-koso.only-by-doing"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. The only table row, a て form with こそ, is practised four times.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "Batches 9 and 16 link to it as near_synonym, and both have a link back."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "[Verb-ない]ことには〜ない (unless one does).yaml",
+      "rel_path": "prior/data/grammar/[Verb-ない]ことには〜ない (unless one does).yaml",
+      "sha256": "3ff915329b61fe0ccac0bc94fbccdf7553467a2db4d9d4a6446419f30201e7a1",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.nai-koto-ni-wa.unless"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. All four table rows are practised, one in each sentence: a verb, a noun with がない, an い-adjective, and a noun with でない.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. Batch 19 asks for it to stay apart from ことにはならない, and there's a link as morphological_syncretism."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "[Verb-よう]に〜ない (cannot despite desire).yaml",
+      "rel_path": "prior/data/grammar/[Verb-よう]に〜ない (cannot despite desire).yaml",
+      "sha256": "f928a40803841c0003a0751ae986c4a097461de3c55f17aaec8125dfb7b4bd86",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.you-nimo.wanted-to-but"
+      ],
+      "staged_target_refs": [
+        {
+          "lp_id": "lp:gram.you-nimo-nai.cannot-even-if-wanting",
+          "pack": "batch7",
+          "graph_ref": "data/staged/batch7/lp-graph.json",
+          "graph_sha256": "492ffc16492c76299b611f1ee2d620f72c1c32b4043aa3adc7fd37a2e3269dd2",
+          "content_ref": "data/staged/batch7/content.json",
+          "content_sha256": "438f49c0de8867189dc8120f7854f679593b744aef67102c003a3665287b0311",
+          "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+        }
+      ],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [
+        {
+          "lp": "lp:gram.you-nimo-nai.cannot-even-if-wanting",
+          "covers": "The first row, a volitional and then the potential of the same verb in the negative.",
+          "staged_target_ref": {
+            "lp_id": "lp:gram.you-nimo-nai.cannot-even-if-wanting",
+            "pack": "batch7",
+            "graph_ref": "data/staged/batch7/lp-graph.json",
+            "graph_sha256": "492ffc16492c76299b611f1ee2d620f72c1c32b4043aa3adc7fd37a2e3269dd2",
+            "content_ref": "data/staged/batch7/content.json",
+            "content_sha256": "438f49c0de8867189dc8120f7854f679593b744aef67102c003a3665287b0311",
+            "git_head": "118c191e5dc2085898a792514b6dfa2966064682"
+          },
+          "sentences": [
+            "st:b7.gram.you-nimo-nai.cannot-even-if-wanting/delayed_1",
+            "st:b7.gram.you-nimo-nai.cannot-even-if-wanting/delayed_2",
+            "st:b7.gram.you-nimo-nai.cannot-even-if-wanting/intro",
+            "st:b7.gram.you-nimo-nai.cannot-even-if-wanting/probe"
+          ],
+          "review": {
+            "verdict": "accept",
+            "report": "review-b7-fixes/review-report.md",
+            "sha256": "56a5f6da24b378eec66e9a5a0e8065a5dcf4aecbc36027e3d003746b19a960b5"
+          }
+        }
+      ],
+      "covered_in_this_batch": [],
+      "rationale": "Batch 7 already has the first table row, with the same verb twice. lp:gram.you-nimo.wanted-to-but has the second, a volitional and then a different negative that names what's in the way. It's practised four times: something unknown, missing, not found, and not enough.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "This file was a merge with a waiver at first. review-b44 rejected that (MF-1, board #1701), because 6 of the 12 legacy examples, numbers 1, 2, 4, 5, 8 and 10 counting from 0, have a different predicate and Batch 7 tells learners to use the same verb twice.",
+        "The title and the table leave out も, but all 12 legacy examples have にも, and so do the sentences here.",
+        "Batch 7's LP is N1 and tail. This one is N2 like its file, and isn't tail. The link to Batch 7's LP is unidirectional, because that pack is staged and can't be edited here.",
+        "Batch 20 merged its own file into Batch 7's LP, and that stands."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "〜ても〜ても (repeated effort or state).yaml",
+      "rel_path": "prior/data/grammar/〜ても〜ても (repeated effort or state).yaml",
+      "sha256": "409fe734c058fda07f6bc8a465049fe08e58243e263afd02b95cdefa9bc3d67d",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.te-mo-te-mo.no-matter-how-often"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. Both table rows are practised: a verb three times and an い-adjective once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. The two も are two roles, and each て form is a slot of its own.",
+        "Doubling an adjective, 寒くても寒くても, is grammatical but less common than どんなに寒くても. It's there for its table row, and the intro says so."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "〜によるものだ (is due to).yaml",
+      "rel_path": "prior/data/grammar/〜によるものだ (is due to).yaml",
+      "sha256": "c663c32c790e39fc3edbf7599f638451d57925711ad0ee3a33dfc956329c402f",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.ni-yoru-mono-da.is-due-to"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern. The other two table rows are practised: a noun three times, and a verb with こと once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id, and it doesn't mention the two adjective rows.",
+        "The table has the dictionary form before こと. The sentence here has 捨てた, because the cause had already happened. One of the two legacy examples with こと has a past form too.",
+        "Batch 19 asks for it to stay apart from lp:gram.koto-ni-yoru.due-to, and there's a link as morphological_syncretism."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": [],
+      "not_practised": [
+        {
+          "part": "い-Adjective + の + によるものだ",
+          "owner": "nobody. It isn't natural Japanese",
+          "in_legacy_table": true
+        },
+        {
+          "part": "な-Adjective + な + の + によるものだ",
+          "owner": "nobody. It isn't natural Japanese",
+          "in_legacy_table": true
+        }
+      ],
+      "waiver": {
+        "in_legacy_table": true,
+        "covers_whole_table": false,
+        "owed_lp_required": false,
+        "signed_by": "review-b44",
+        "decision": "approved_d13_consensus",
+        "basis": "docs/spec/legacy-triage-governance.md §2.2",
+        "state": "approved_d13_consensus",
+        "reviewer_concurrence": "review-b44 (#1701, #616) approves the D13 §2.2 waiver (2 rows, 0 of 10 legacy examples; the rows are ungrammatical)",
+        "legacy_attestation": "0 of 10 examples have either row. Where an adjective is the cause, the examples make it a noun with さ.",
+        "precedent": "data/dispositions/batch47.json, Rhetorical Question (emphasizing a point).yaml, for the shape of the request. The reason here is another one",
+        "rows": [
+          "い-Adjective + の + によるものだ",
+          "な-Adjective + な + の + によるものだ"
+        ],
+        "new_owed_lp_ids": [],
+        "why": "寒いのによるものだ isn't what people say. The cause is a noun, 寒さによるものだ, or a clause with こと. Teaching the rows as they stand would teach a mistake. The intro shows the form with さ.",
+        "follow_up": "None. If the reviewer finds the rows natural, they can go in as accepted answers."
+      }
+    },
+    {
+      "file": "〜まみれ (covered in).yaml",
+      "rel_path": "prior/data/grammar/〜まみれ (covered in).yaml",
+      "sha256": "e5282a99cf42e806c6133024301460eded4bc7e5a177a1f352731d0ddf6fef0a",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.mamire.covered-in"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One suffix. The only table row, a noun with まみれ, is practised four times: with です, だ, で and の.",
+      "source_rights_notes": {
+        "legacy_cites": "none",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. JMdict 2017470 is a suffix, so it's grammar with no vocab_spec.",
+        "Batch 47 asks for a link to lp:gram.darake.covered-in as near_synonym, and it's here. All four sentences take だらけ as a meaning answer.",
+        "One legacy example has まみれ with a scandal. That's a figure of speech, and it isn't taught."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "および (and・as well as).yaml",
+      "rel_path": "prior/data/grammar/および (and・as well as).yaml",
+      "sha256": "2253ae6b406227134e327f954e6dbe8dd83b704480ba41f4c2702e488c35e817",
+      "jlpt": "N2",
+      "legacy_band": "N2",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.oyobi.and-formal"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One conjunction, and the owner of the word for this file and for #1372 及び. Both table rows are practised: two nouns three times, and two clauses with とき once.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "This file has a binding lock on #1372 in Batch 54, as the brief asks. The two files are the same word, so a second LP would be a duplicate.",
+        "JMdict 1228140 is a conjunction. It's grammar here with no vocab_spec, like Batch 50's 並びに and Batch 52's かつ.",
+        "The table says that joining clauses is less common and can be stiff. The sentence for that row is a rule with two cases, which is where it's natural.",
+        "Batch 50 asks for a link to lp:gram.narabi-ni.and-formal as near_synonym, and it's here."
+      ],
+      "related_files_outside_batch": [
+        {
+          "file": "及び (and・formal).yaml",
+          "proposal": "Duplicate topic: the same word in kanji, which this LP accepts as an answer. merged_into:lp:gram.oyobi.and-formal once audited.",
+          "merge_lock": {
+            "batch": 54,
+            "sha256": "806b5609c2aabe7fc67c1c32db1ee507d4e785c306668cf84e26c0bd75455e61",
+            "rule": "When that batch is curated, this file must take the disposition proposed here, or both files go back to review."
+          }
+        }
+      ],
+      "merge_locks": [],
+      "honours_locks": []
+    },
+    {
+      "file": "始末だ (unfortunate culmination).yaml",
+      "rel_path": "prior/data/grammar/始末だ (unfortunate culmination).yaml",
+      "sha256": "7ec57fa23a30e572979809514917606405ce1c88a4c84c4b3d4de7052600fca2",
+      "jlpt": "N1",
+      "legacy_band": "N1",
+      "disposition": "imported",
+      "candidate_disposition": "imported",
+      "status": "accepted",
+      "review_state": "approved",
+      "disposition_verdict": "accept",
+      "quarantine_reason": null,
+      "exclusion_approval": null,
+      "rubric_points": 0,
+      "author_ids": [
+        "curator-b44"
+      ],
+      "reviewer_id": "review-b44",
+      "merged_into_lp_id": null,
+      "descendant_lp_ids": [
+        "lp:gram.shimatsu-da.unfortunate-end"
+      ],
+      "staged_target_refs": [],
+      "owed_descendant_lp_ids": [],
+      "merge_target_pack": null,
+      "merge": null,
+      "unpractised_after_merge": [],
+      "covered_by_files": [],
+      "other_lps_covering_part": [],
+      "covered_in_this_batch": [],
+      "rationale": "One pattern, and the only N1 file, so is_tail is true. The only table row, a dictionary form with 始末だ, is practised four times.",
+      "source_rights_notes": {
+        "legacy_cites": "bunpro.jp",
+        "read_by_author": "the whole file: file name, meaning, learn_before, formation table, and the first Japanese and English line of each example. The examples were read to count which table rows they attest, and nothing was copied from them",
+        "text_copied": "none",
+        "clearance": "not needed for this original text; any use of the cited source itself is uncleared"
+      },
+      "legacy_risks_resolved": [
+        "The brief gives no id. JMdict 1307620 has it as the noun 始末, sense 2, \"end result\", with nothing about the pattern. It's grammar here."
+      ],
+      "related_files_outside_batch": [],
+      "merge_locks": [],
+      "honours_locks": []
+    }
+  ]
+}

@@ -3520,6 +3520,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "日曜日は何をですか。",
+          "reading": "にちようびはなにをですか",
+          "role": "negative_invalid",
+          "applies_to": "st:d31.morph.irreg-suru.renyou/delayed_2",
+          "fails_lps": [
+            "lp:lex.suru.do"
+          ],
+          "why": "You're asking what someone does, so you need the verb for \"do\" here."
         }
       ],
       "split": {

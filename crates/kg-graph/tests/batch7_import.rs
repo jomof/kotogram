@@ -53,7 +53,7 @@ const B8_GRAPH_SHA256: &str = "b96b74db465e36fa07b129ad03c19d4f124acf46771fac060
 const B8_CONTENT_REF: &str = "data/staged/batch8/content.json";
 const B8_V1_CONTENT_SHA256: &str =
     "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
-const B8_CONTENT_SHA256: &str = "bccc1ffe1f68d4e4f3fb3a3c3a7c3a0171787d9da5aa4baf1a9d057e750bcf36";
+const B8_CONTENT_SHA256: &str = "4e3c0e6353fb16c7a955d9db9623e539b84ee9a15b23a7120aa43f4315d7d8b9";
 const B8_REVIEW_VERDICTS_SHA256: &str =
     "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
 const B8_REVIEW_REPORT_SHA256: &str =

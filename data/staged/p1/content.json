@@ -4897,6 +4897,16 @@
             "lp:morph.plain-past.godan-nu-bu-mu"
           ],
           "why": "Asks if they're going to call the teacher. You want to know if somebody already has."
+        },
+        {
+          "japanese": "昨日、友達を行きました。",
+          "reading": "きのうともだちをいきました",
+          "role": "negative_invalid",
+          "applies_to": "st:lex.yobu.call/delayed_1",
+          "fails_lps": [
+            "lp:lex.yobu.call"
+          ],
+          "why": "That verb means to go. You need the one for inviting someone over."
         }
       ],
       "adjudication_notes": [
@@ -9547,6 +9557,76 @@
                 "lp:gram.ga.subject": "unobserved"
               },
               "note": "\"Cold!\" Natural, but it doesn't say what is."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt3",
+              "japanese": "水が冷たいよ。",
+              "reading": "みずがつめたいよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SFP",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct"
+              },
+              "note": "よ warns your friend before they step in."
             }
           ],
           "revision": {
@@ -9577,6 +9657,26 @@
             "lp:gram.ga.subject"
           ],
           "why": "を marks what something is done to. The one who went takes が."
+        },
+        {
+          "japanese": "水は冷たい。",
+          "reading": "みずはつめたい",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ga.subject/delayed_2",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds like a comparison, as if something else isn't cold. For what you've just noticed, use が."
+        },
+        {
+          "japanese": "友達が行きます。",
+          "reading": "ともだちがいきます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ga.subject/probe",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "Says your friend is going to go. The parcel's already here, so use the past."
         }
       ],
       "adjudication_notes": [

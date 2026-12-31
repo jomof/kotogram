@@ -47,7 +47,7 @@ const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
 const B8_GRAPH_SHA256: &str = "b96b74db465e36fa07b129ad03c19d4f124acf46771fac0606066a86c77d713d";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_CURRENT_CONTENT_SHA256: &str =
-    "bccc1ffe1f68d4e4f3fb3a3c3a7c3a0171787d9da5aa4baf1a9d057e750bcf36";
+    "4e3c0e6353fb16c7a955d9db9623e539b84ee9a15b23a7120aa43f4315d7d8b9";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
 const B8_REVIEW_VERDICTS_SHA256: &str =
@@ -700,7 +700,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 );
                                 assert_eq!(
                                     tref.content_sha256,
-                                    "6ac912499b0799678144c4aa3d113235afa9e711e9078f82f1a80175cc6243b3"
+                                    "d306051ef603677e5be290b82076aa0fda82c40ce73a560d36b4e38d39790f7e"
                                 );
                                 assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
                                 assert_eq!(tref.review_verdict, "accept");

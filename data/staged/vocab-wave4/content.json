@@ -18691,6 +18691,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "皆さんの手紙を読んでいます。",
+          "reading": "みなさんのてがみをよんでいます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw4.lex.minasan.everyone-polite/probe",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "Says you're still reading them. You've finished, so use the past."
         }
       ],
       "vocab_spec": {
@@ -25586,6 +25596,120 @@
               ],
               "extra_support_lps": [
                 "lp:morph.contraction.i-nuki-teru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "男が駅で歌っています。",
+              "reading": "おとこがえきでうたっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": "unobserved",
+              "note": "The polite version. Fine, though the prompt only needs casual speech.",
+              "slots": [
+                {
+                  "slot": "OTOKO",
+                  "text": "男",
+                  "reading": "おとこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otoko.man"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.polite-nonpast.ichidan",
+                "lp:morph.renyou-stem.ichidan"
               ],
               "form_only_lps": []
             }
@@ -61393,6 +61517,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "この台所は狭いです。",
+          "reading": "このだいどころはせまいです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw4.lex.semai.cramped/probe",
+          "fails_lps": [
+            "lp:lex.uchi.my-home"
+          ],
+          "why": "That's \"this kitchen\". To say it's yours, start with the word for your home."
         }
       ],
       "vocab_spec": {

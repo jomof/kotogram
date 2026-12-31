@@ -1359,6 +1359,243 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "みんなは毎朝ニュースを見ますか？",
+              "reading": "みんなはまいあさにゅーすをみますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "みんな is fine for people you know. みなさん shows more respect.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "みんな",
+                  "reading": "みんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.minna.everyone"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "毎朝",
+                  "reading": "まいあさ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.maiasa.every-morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NYUUSU",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.minna.everyone"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "みんな毎朝ニュースを見ますか？",
+              "reading": "みんなまいあさにゅーすをみますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は can drop after みんな. みなさん shows more respect.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "みんな",
+                  "reading": "みんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.minna.everyone"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "毎朝",
+                  "reading": "まいあさ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.maiasa.every-morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NYUUSU",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.minna.everyone"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -2083,6 +2320,137 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "昨日はこの町のニュースを見た。",
+              "reading": "きのうはこのまちのにゅーすをみた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は makes yesterday the topic.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "町",
+                  "reading": "まち",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.machi.town"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NYUUSU",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    7,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -2151,6 +2519,64 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "明日この町のニュースを見た。",
+          "reading": "あしたこのまちのにゅーすをみた",
+          "role": "negative_invalid",
+          "applies_to": "st:vw5.lex.nyuusu.news/delayed_2",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "That means tomorrow. You've already seen this news."
+        },
+        {
+          "japanese": "昨日がこの町のニュースを見た。",
+          "reading": "きのうがこのまちのにゅーすをみた",
+          "role": "negative_invalid",
+          "applies_to": "st:vw5.lex.nyuusu.news/delayed_2",
+          "fails_lps": [],
+          "why": "が would make yesterday the one watching. Leave the day as it is, with no が."
+        },
+        {
+          "japanese": "父はニュースを見た。",
+          "reading": "ちちはにゅーすをみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.nyuusu.news/intro",
+          "fails_lps": [
+            "lp:gram.to.with"
+          ],
+          "why": "Says your father watched it. To say you watched it with him, use と."
+        },
+        {
+          "japanese": "父とニュースが見た。",
+          "reading": "ちちとにゅーすがみた",
+          "role": "negative_invalid",
+          "applies_to": "st:vw5.lex.nyuusu.news/intro",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "が would make the news the one watching. What you watch takes を."
+        },
+        {
+          "japanese": "父とニュースを見る。",
+          "reading": "ちちとにゅーすをみる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.nyuusu.news/intro",
+          "fails_lps": [
+            "lp:morph.plain-past.ichidan"
+          ],
+          "why": "Says you watch it, or you're going to. You already have, so use the past."
+        },
+        {
+          "japanese": "皆さんは毎朝ニュースを見ます。",
+          "reading": "みなさんはまいあさにゅーすをみます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.nyuusu.news/probe",
+          "fails_lps": [
+            "lp:gram.ka.question"
+          ],
+          "why": "Without か, this comes out as a statement. Add it at the end to make a question."
         }
       ],
       "vocab_spec": {
@@ -3479,6 +3905,44 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "兄はいつも忙しいです。",
+          "reading": "あにはいつもいそがしいです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.hima.free/delayed_1",
+          "fails_lps": [
+            "lp:lex.hima.free"
+          ],
+          "why": "That means busy, the opposite of free."
+        },
+        {
+          "japanese": "弟はいつも暇です。",
+          "reading": "おとうとはいつもひまです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.hima.free/delayed_1",
+          "fails_lps": [
+            "lp:lex.ani.my-older-brother"
+          ],
+          "why": "That's a younger brother. You're talking about your older one."
+        },
+        {
+          "japanese": "弟がいつも暇です。",
+          "reading": "おとうとがいつもひまです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.hima.free/delayed_1",
+          "fails_lps": [
+            "lp:lex.ani.my-older-brother"
+          ],
+          "why": "That's a younger brother. You're talking about your older one."
+        },
+        {
+          "japanese": "明日は暇ですか？",
+          "reading": "あしたはひまですか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw5.lex.hima.free/probe",
+          "fails_lps": [],
+          "why": "With か, you're asking if someone else is free. You're talking about yourself, so leave it off."
         }
       ],
       "vocab_spec": {

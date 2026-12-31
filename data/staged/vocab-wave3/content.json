@@ -72120,6 +72120,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "駅で学生は歌っています。",
+          "reading": "えきでがくせいはうたっています",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw3.lex.gakusei.student/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds as if you'd already been talking about the student. Mark someone new with が."
         }
       ],
       "vocab_spec": {

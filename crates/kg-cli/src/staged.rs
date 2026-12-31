@@ -1965,6 +1965,6 @@ mod frozen_compat_tests {
         assert_eq!(report.edition_id, "v1.1.0");
         assert!(report.passed);
         assert!(report.rubric_eligible);
-        assert_eq!(report.pack_count, 71);
+        assert_eq!(report.pack_count, 77);
     }
 }

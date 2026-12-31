@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "2f9ccb80d26d067e777eb4cf7fdf7df1c5a21590cc242becb6a38ddd321c55ea";
+    "e5ab27e91772c85d9eb5659b7046361ff6473d90c1f43fb72f785a048283c14a";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -87,7 +87,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:lex.yobu.call",
-        "c5f19da9c56dfcc651594a8b0870752306a6276b2a9bf39b9b162275270ab211",
+        "f088a5f14dde4c337be4c200f58568aab7d4dc2df06f247eec134b7ef55462b5",
     ),
     (
         "lp:lex.morau.receive",
@@ -107,7 +107,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.ga.subject",
-        "43670788ac82e23e42124049ea0daa3c5cb8cf10e76521da942d602bd2921c37",
+        "d837189e226a47433d52e6fbf16b54495f7ca70c6d9b79d8f907a42aa03c15da",
     ),
     (
         "lp:gram.da.plain-copula",
@@ -132,7 +132,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
-    "ef4dbc03198962d6a3762b14152d5148e7753ab7a2051d2c38fb74f1f7e82633";
+    "600bddfd2273b215577bb1833d1d3be531d5b6185a280a86ee899bcd4684be40";
 const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
     "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0";
 const EXPECTED_B1_RULES_SHA256: &str =
@@ -145,7 +145,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:morph.dict.ichidan",
-        "e3d226e911f5b34bb81a9e1a4b1e7ed1a31aa2999e61105888da50dc1bca950f",
+        "3492e25f3f53d5c8763efeef4a0fad7d9fda5489e2c58b2e538975ac49511477",
     ),
     (
         "lp:gram.i-adj.predicate",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6198);
-    assert_eq!(char_count, 87440);
+    assert_eq!(str_count, 6243);
+    assert_eq!(char_count, 88185);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
@@ -1291,8 +1291,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 18479);
-    assert_eq!(char_count, 238760);
+    assert_eq!(str_count, 18555);
+    assert_eq!(char_count, 239524);
 
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());
