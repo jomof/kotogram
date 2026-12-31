@@ -620,12 +620,50 @@ pub fn current_vocab_credit_bps(active: &ActiveRpcVocabTurn) -> u16 {
     }
 }
 
+pub fn vocab_cues(spec: &VocabItemSpec) -> Vec<String> {
+    let mut cues = spec.hint_cues.clone();
+    if spec.fixture_kind == FixtureKind::SymbolicFixture {
+        return cues;
+    }
+    let Some(reading) = canonical_vocab_reading(spec) else {
+        return cues;
+    };
+    let mut chars = reading.chars();
+    let Some(first) = chars.next() else {
+        return cues;
+    };
+    let len = 1 + chars.count();
+    let same_len = spec.accepted_readings.is_empty()
+        || spec
+            .accepted_readings
+            .iter()
+            .all(|r| r.trim().chars().count() == len);
+    let generated = if len >= 3 {
+        if same_len {
+            Some(format!("Starts with {first}___, {len} kana in all."))
+        } else {
+            Some(format!("Starts with {first}___."))
+        }
+    } else if same_len {
+        Some(format!("It's {len} kana long."))
+    } else {
+        None
+    };
+    if let Some(cue) = generated
+        && !cues.contains(&cue)
+    {
+        cues.push(cue);
+    }
+    cues
+}
+
 pub fn build_pre_close_vocab_prompt_json(
     turn_id: &str,
     spec: &VocabItemSpec,
     hints_used: u32,
     hint_cues: &[String],
 ) -> Value {
+    let all_cues = vocab_cues(spec);
     let mut obj = json!({
         "turn_id": turn_id,
         "cue_code": spec.prompt_token,
@@ -637,7 +675,7 @@ pub fn build_pre_close_vocab_prompt_json(
         "more_needed": true,
         "ready_to_submit": false,
         "hints_used": hints_used,
-        "hints_exhausted": (hints_used as usize) >= spec.hint_cues.len(),
+        "hints_exhausted": (hints_used as usize) >= all_cues.len(),
         "band": spec.band,
         "fixture_kind": spec.fixture_kind,
         "rubric_points_eligible": false,
@@ -1223,10 +1261,8 @@ pub fn handle_vocab_hint(
 ) -> Result<EngineOutput, EngineError> {
     let spec = lookup_item(catalog, &active.vocab_item_id)?;
     let is_symbolic = spec.fixture_kind == FixtureKind::SymbolicFixture;
-    let next_cue = spec
-        .hint_cues
-        .iter()
-        .find(|c| !active.hint_cues.contains(c));
+    let all_cues = vocab_cues(spec);
+    let next_cue = all_cues.iter().find(|c| !active.hint_cues.contains(c));
     let (applied, hint_level, cue_code, mut cues) = match next_cue {
         Some(cue) => (
             true,
@@ -1266,7 +1302,7 @@ pub fn handle_vocab_hint(
         "hint_applied": applied,
         "cue_code": cue_code,
         "hint_cues": cues,
-        "hints_exhausted": (hint_level as usize) >= spec.hint_cues.len(),
+        "hints_exhausted": (hint_level as usize) >= all_cues.len(),
         "status": "in_progress",
         "collapsed_partial": "___",
         "more_needed": true,

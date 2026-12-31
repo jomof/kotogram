@@ -280,6 +280,7 @@ h2 .target-reading {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.hints li [lang="ja"] { color: var(--kg-fg); }
 .fb { min-height: 1.5em; overflow-wrap: anywhere; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
 .fb[data-tone="also"] { color: var(--kg-also); }
@@ -502,7 +503,7 @@ const FEEDBACK = Object.freeze({
   fragment: ['', 'Type this together with the word it attaches to.'],
   unfinished: ['', 'Some letters have not turned into kana yet. Nothing was checked.'],
   challenged: ['', 'Set aside for review. It does not count for or against you.'],
-  no_more_hints: ['', 'No more hints.'],
+  no_more_hints: ['', "That's every hint for now. Show answer is still there."],
   no_content: ['', 'This installation has no approved lessons yet.'],
   no_approved_content: ['', 'This installation has no approved lessons yet.'],
   complete: ['placed', 'Complete.'],
@@ -527,10 +528,14 @@ const FEEDBACK = Object.freeze({
     'The meaning fits, but this scene asks for a different tone.',
   ],
   REJECT_REGISTER_MIX: ['differs', 'That tone does not match what you already placed.'],
+  REJECT_ORDERING_VIOLATION: [
+    'differs',
+    'Those parts are right, but not in that order. Your text is still here to edit.',
+  ],
   REJECT_LONE_FRAGMENT: ['', 'Type this together with the word it attaches to.'],
   NOOP_EMPTY_INPUT: ['', ''],
   NOOP_ALREADY_COMPLETED: ['', 'That part is already in your sentence.'],
-  NOOP_NO_MORE_HINTS: ['', 'No more hints.'],
+  NOOP_NO_MORE_HINTS: ['', "That's every hint for now. Show answer is still there."],
   BEGIN_PRACTICE: ['', ''],
   ATTEMPT_COMPLETED: ['placed', 'Complete.'],
   ATTEMPT_GIVEN_UP: ['', 'Shown.'],
@@ -650,6 +655,50 @@ const CREDIT_MISS_CODES = new Set([
   'VOCAB_RECALL_ERROR',
   'VOCAB_CONFUSABLE_NEAR_MISS',
 ]);
+const EXPLAINED_REJECT_CODES = new Set([
+  'REJECT_CONTRAST_NEAR_MISS',
+  'VOCAB_CONFUSABLE_NEAR_MISS',
+  'register_differs',
+  'REJECT_REGISTER_MISMATCH',
+  'register_mix',
+  'REJECT_REGISTER_MIX',
+  'REJECT_ORDERING_VIOLATION',
+]);
+const JP_RUN_RE = /([\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f々]+(?:ー[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f々]*)*)/g;
+
+function walkGuidance(guidance, open, placed, shown) {
+  const placedList = Array.isArray(placed) ? placed : [];
+  const fits = (c) =>
+    !(c.unless_placed ?? []).some((h) => placedList.includes(h)) &&
+    !(c.only_if_placed && !placedList.includes(c.only_if_placed));
+  const live = [];
+  let next = null;
+  if (
+    Array.isArray(guidance.lesson?.slots) &&
+    guidance.lesson.slots.some((id) => open.has(id)) &&
+    fits(guidance.lesson)
+  ) {
+    if (shown.has('lesson')) live.push({ key: 'lesson', kind: 'lesson', slot_id: null });
+    else next = { key: 'lesson', kind: 'lesson', slot_id: null };
+  }
+  const focus = Array.isArray(guidance.slots)
+    ? guidance.slots.find((s) => open.has(s.slot_id))
+    : null;
+  if (focus && Array.isArray(focus.cues)) {
+    const partShown = shown.has(`${focus.slot_id}:part`);
+    for (const c of focus.cues) {
+      const key = `${focus.slot_id}:${c.kind}`;
+      if (shown.has(key)) {
+        if (fits(c) && (!partShown || c.kind === 'part')) {
+          live.push({ ...c, key, slot_id: focus.slot_id });
+        }
+      } else if (!next && !partShown && fits(c)) {
+        next = { ...c, key, slot_id: focus.slot_id };
+      }
+    }
+  }
+  return { live, next };
+}
 
 function backoffDelayMs(attemptIndex) {
   if (!Number.isFinite(attemptIndex) || attemptIndex <= 0) {
@@ -2085,6 +2134,8 @@ export class KgPlay extends HTMLElement {
   #focus = '';
   #hintsConfirmed = false;
   #hintsExhausted = false;
+  #hintNext = '';
+  #shownCues = new Set();
   #lastRejectedInput = '';
   #canChallenge = false;
   #inFlight = false;
@@ -2528,8 +2579,8 @@ export class KgPlay extends HTMLElement {
       n.support,
       n.cue,
       n.sofar,
-      n.hintLive,
       n.also,
+      n.hintLive,
       n.fb,
       n.draft,
       n.results,
@@ -2931,6 +2982,8 @@ export class KgPlay extends HTMLElement {
     this.#newlyPlacedText = '';
     this.#hints = [];
     this.#hintRubies = [];
+    this.#hintNext = '';
+    this.#shownCues.clear();
     this.#results = [];
     this.#sofarWords = null;
     this.#setFeedback('disconnected');
@@ -3589,6 +3642,7 @@ export class KgPlay extends HTMLElement {
     this.#cardTriedAttempts = [];
     this.#cardVocabHadError = false;
     this.#cardVocabHintsUsed = 0;
+    this.#shownCues.clear();
 
     const typedAhead = keepTyped && (this.#composing || this.#n.input.value !== '');
     if (!typedAhead) {
@@ -3598,6 +3652,7 @@ export class KgPlay extends HTMLElement {
 
     const isTeach = card.deal_mode === 'teach';
     const isVocab = card.activity_channel === 'vocab_standalone';
+    const initialWalk = !isVocab && card.deal_mode !== 'placement' ? this.#lookAhead() : null;
     const synthResult = {
       activity_channel: card.activity_channel,
       vocab_quiz_kind: card.vocab_quiz_kind,
@@ -3620,7 +3675,7 @@ export class KgPlay extends HTMLElement {
           placed_fragments: [],
           collapsed_partial: '___',
           hint_cues: [],
-          hints_exhausted: false,
+          hints_exhausted: !Array.isArray(card.hints) || card.hints.length === 0,
         }
       : {
           prompt_id: card.prompt_id,
@@ -3637,7 +3692,8 @@ export class KgPlay extends HTMLElement {
           placed_fragments: [],
           collapsed_partial: '___',
           hint_cues: [],
-          hints_exhausted: false,
+          hints_exhausted: initialWalk ? initialWalk.next === null : false,
+          hint_next: initialWalk?.next?.kind === 'part' ? 'part' : '',
         };
     this.#applyNewPrompt(synthResult, promptObj, 'none');
     if (typedAhead && !this.#composing) this.#syncTypedFromEngine();
@@ -3864,6 +3920,7 @@ export class KgPlay extends HTMLElement {
     this.#resetOffTarget(this.#checkTurn ? null : prompt.off_target);
     this.#creditBps = this.#initialCredit(prompt, isTeaching || feedbackCode === 'none');
     this.#hintsExhausted = prompt.hints_exhausted === true;
+    this.#hintNext = !this.#checkTurn && prompt.hint_next === 'part' ? 'part' : '';
     this.#lastRejectedInput = '';
     this.#canChallenge = false;
     this.#results = [];
@@ -4639,9 +4696,10 @@ export class KgPlay extends HTMLElement {
   #offTargetText() {
     if (this.#cueStep <= 1) return this.#teaching ? 'That works too. Now try the one in this lesson.' : '';
     if (this.#cueStep === 2) return `That works too. ${focusSentence(this.#focus)}`;
+    const hintLabel = this.#hintNext === 'part' ? 'Show next part' : 'Hint';
     return this.#hintsExhausted
       ? 'That works too. Show answer can help, or you can move on.'
-      : 'That works too. Hint and Show answer can help, or you can move on.';
+      : `That works too. ${hintLabel} and Show answer can help, or you can move on.`;
   }
 
   /** Closes a question that has a correct answer without the target. The answer is not revealed. */
@@ -4795,12 +4853,33 @@ export class KgPlay extends HTMLElement {
       code === 'not_matched' ||
       code === 'REJECT_UNMATCHED_TOKEN' ||
       code === 'REJECT_CONTRAST_NEAR_MISS' ||
+      code === 'REJECT_ORDERING_VIOLATION' ||
       code === 'VOCAB_RECALL_ERROR' ||
       code === 'VOCAB_CONFUSABLE_NEAR_MISS' ||
       code === 'register_differs' ||
       code === 'REJECT_REGISTER_MISMATCH' ||
       code === 'register_mix' ||
       code === 'REJECT_REGISTER_MIX';
+
+    const closing =
+      result.completed === true ||
+      result.given_up === true ||
+      result.phase === 'complete' ||
+      result.closed === true;
+    if (!closing && !this.#checkTurn) {
+      if (Array.isArray(result.hint_cues)) {
+        const extracted = extractHintCuesAndRubies(result.hint_cues, result.hint_cues_ruby);
+        this.#hints = extracted.hints;
+        this.#hintRubies = extracted.rubies;
+        this.#hintsExhausted = result.hints_exhausted === true;
+        this.#hintNext = result.hint_next === 'part' ? 'part' : '';
+      } else if (
+        this.#outboxCtrl.mode === 'wasm_batch' &&
+        isPlainObject(this.#activeBatchCard?.guidance)
+      ) {
+        this.#applyGuidanceView(this.#lookAhead());
+      }
+    }
 
     if (isPlainObject(result.off_target)) this.#resetOffTarget(result.off_target);
     else if ((isReject || code === 'REJECT_LONE_FRAGMENT' || code === 'fragment') && this.#offTarget.length > 0) {
@@ -4834,8 +4913,11 @@ export class KgPlay extends HTMLElement {
             ? hintRuby
             : null;
       } else if (this.#missCount >= 3 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
-        this.#feedbackTextOverride =
-          'Not placed. Your text is still here to edit. A hint is available, or you can move on.';
+        this.#feedbackTextOverride = this.#hintsExhausted
+          ? 'Not placed. Your text is still here to edit. Show answer is there if you want it.'
+          : this.#hintNext === 'part'
+            ? 'Not placed. Your text is still here to edit. Show next part can help.'
+            : 'Not placed. Your text is still here to edit. Hint can help with the next part.';
         this.#feedbackRubyOverride = null;
       } else if (this.#offTarget.length > 0 && (code === 'not_matched' || code === 'REJECT_UNMATCHED_TOKEN')) {
         this.#feedbackTextOverride = `Not placed. Your text is still here to edit. ${focusSentence(this.#focus)}`;
@@ -5016,6 +5098,64 @@ export class KgPlay extends HTMLElement {
     }
   }
 
+  #lookAhead() {
+    const card = this.#activeBatchCard;
+    if (!card || !isPlainObject(card.guidance) || !this.#hasValidWasmBridge()) return null;
+    const res = this.#wasmBridge.gradeCard({
+      lattice: card.lattice,
+      slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+      sentence_alternatives: Array.isArray(card.sentence_alternatives)
+        ? card.sentence_alternatives
+        : [],
+      near_miss_hints: {},
+      deal_mode: card.deal_mode || 'practice',
+      srs_update_eligible: card.srs_update_eligible !== false,
+      in_teach_card: false,
+      convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+      history: this.#cardHistory,
+      action: { kind: 'challenge_unseen_alt' },
+    });
+    const open = new Set(res.adjudication_ticket?.open_slots ?? []);
+    return walkGuidance(card.guidance, open, res.placed_fragments, this.#shownCues);
+  }
+
+  #applyGuidanceView(walk) {
+    if (!walk) return;
+    const card = this.#activeBatchCard;
+    const hintObjs = Array.isArray(card?.hints) ? card.hints : [];
+    const lessonHint = hintObjs[0];
+    const rawCues = [];
+    const rawRubies = [];
+    for (const item of walk.live) {
+      if (item.kind === 'lesson') {
+        rawCues.push(isPlainObject(lessonHint) ? lessonHint.text : lessonHint);
+        rawRubies.push(isPlainObject(lessonHint) ? lessonHint.ruby : null);
+      } else {
+        rawCues.push(item.text);
+        rawRubies.push(item.ruby ?? null);
+      }
+    }
+    const extracted = extractHintCuesAndRubies(rawCues, rawRubies);
+    this.#hints = extracted.hints;
+    this.#hintRubies = extracted.rubies;
+    this.#hintsExhausted = walk.next === null;
+    this.#hintNext = walk.next?.kind === 'part' ? 'part' : '';
+  }
+
+  #hintLabel() {
+    return this.#hintNext === 'part' || this.#hints.some((c) => c.startsWith('Type this next: '))
+      ? 'Show next part'
+      : 'Hint';
+  }
+
+  #keepRejectedExplanation() {
+    return (
+      EXPLAINED_REJECT_CODES.has(this.#feedbackCode) &&
+      Boolean(this.#lastRejectedInput) &&
+      this.#n.input.value.trim() === this.#lastRejectedInput
+    );
+  }
+
   async #handleHintRequest() {
     if (this.#inFlight || !this.#transport || !this.#canAnswer() || this.#hintsExhausted) {
       return;
@@ -5064,12 +5204,25 @@ export class KgPlay extends HTMLElement {
             this.#hintRubies = [...this.#hintRubies, null];
           }
           this.#hintsExhausted = this.#cardVocabHintsUsed >= cues.length;
-          this.#setFeedback('none');
+          if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
         } else {
           this.#hintsExhausted = true;
           this.#setFeedback('no_more_hints');
+          this.#render();
+          this.#n.input.focus();
+          return;
         }
-      } else {
+      } else if (isPlainObject(card.guidance)) {
+        const walkBefore = this.#lookAhead();
+        if (!walkBefore?.next) {
+          this.#hintsExhausted = true;
+          this.#hintNext = '';
+          this.#setFeedback('no_more_hints');
+          this.#render();
+          this.#n.input.focus();
+          return;
+        }
+        const slotIds = walkBefore.next.slot_id ? [walkBefore.next.slot_id] : [];
         const res = this.#wasmBridge.gradeCard({
           lattice: card.lattice,
           slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
@@ -5082,22 +5235,50 @@ export class KgPlay extends HTMLElement {
           in_teach_card: false,
           convert_romaji: card.fixture_kind !== 'symbolic_fixture',
           history: this.#cardHistory,
-          action: { kind: 'hint', slot_ids: [] },
+          action: { kind: 'hint', slot_ids: slotIds },
         });
-        this.#cardHistory.push({ kind: 'hint', slot_ids: [] });
+        this.#cardHistory.push({ kind: 'hint', slot_ids: slotIds });
+        this.#shownCues.add(walkBefore.next.key);
         if (res.accepted) this.#lowerCredit(ASSISTED_CREDIT_BPS);
+        this.#applyGuidanceView(this.#lookAhead());
+        if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
+      } else {
         const hintObjs = Array.isArray(card.hints) ? card.hints : [];
-        if (res.accepted && hintObjs.length > 0 && this.#hints.length === 0) {
-          const rawCues = hintObjs.map((h) => (isPlainObject(h) ? h.text : h));
-          const rawRubies = hintObjs.map((h) => (isPlainObject(h) ? h.ruby : null));
-          const extracted = extractHintCuesAndRubies(rawCues, rawRubies);
-          this.#hints = extracted.hints;
-          this.#hintRubies = extracted.rubies;
-          this.#hintsExhausted = true;
-          this.#setFeedback('none');
+        if (hintObjs.length > 0 && this.#hints.length === 0) {
+          const res = this.#wasmBridge.gradeCard({
+            lattice: card.lattice,
+            slot_host_partials: Array.isArray(card.slot_host_partials) ? card.slot_host_partials : [],
+            sentence_alternatives: Array.isArray(card.sentence_alternatives)
+              ? card.sentence_alternatives
+              : [],
+            near_miss_hints: isPlainObject(card.near_miss_hints) ? card.near_miss_hints : {},
+            deal_mode: card.deal_mode || 'practice',
+            srs_update_eligible: card.srs_update_eligible !== false,
+            in_teach_card: false,
+            convert_romaji: card.fixture_kind !== 'symbolic_fixture',
+            history: this.#cardHistory,
+            action: { kind: 'hint', slot_ids: [] },
+          });
+          this.#cardHistory.push({ kind: 'hint', slot_ids: [] });
+          if (res.accepted) this.#lowerCredit(ASSISTED_CREDIT_BPS);
+          if (res.accepted) {
+            const rawCues = hintObjs.map((h) => (isPlainObject(h) ? h.text : h));
+            const rawRubies = hintObjs.map((h) => (isPlainObject(h) ? h.ruby : null));
+            const extracted = extractHintCuesAndRubies(rawCues, rawRubies);
+            this.#hints = extracted.hints;
+            this.#hintRubies = extracted.rubies;
+            this.#hintsExhausted = true;
+            if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
+          } else {
+            this.#hintsExhausted = true;
+            this.#setFeedback('no_more_hints');
+          }
         } else {
           this.#hintsExhausted = true;
           this.#setFeedback('no_more_hints');
+          this.#render();
+          this.#n.input.focus();
+          return;
         }
       }
       this.#invalidateTail('hint');
@@ -5159,6 +5340,7 @@ export class KgPlay extends HTMLElement {
         : Array.isArray(result.active_prompt?.hint_cues_ruby)
           ? result.active_prompt.hint_cues_ruby
           : null;
+      this.#hintNext = result.hint_next === 'part' ? 'part' : '';
       if (noMoreHints) {
         if (cues) {
           const extracted = extractHintCuesAndRubies(cues, cueRubies);
@@ -5172,7 +5354,7 @@ export class KgPlay extends HTMLElement {
         this.#hints = extracted.hints;
         this.#hintRubies = extracted.rubies;
         this.#hintsExhausted = result.hints_exhausted === true;
-        this.#setFeedback('none');
+        if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
       } else if (typeof result.hint_text === 'string' && result.hint_text.trim()) {
         const hintText = result.hint_text.trim();
         const hintRuby = normalizeRuby(result.hint_ruby);
@@ -5182,12 +5364,12 @@ export class KgPlay extends HTMLElement {
           hintRuby && rubyText(hintRuby).trim() === hintText ? hintRuby : null,
         ];
         this.#hintsExhausted = result.hints_exhausted === true;
-        this.#setFeedback('none');
+        if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
       } else if (Number.isFinite(result.hint_level)) {
         const label = `Hint ${Number(result.hint_level)}`;
         this.#hints = [...this.#hints, label];
         this.#hintRubies = [...this.#hintRubies, null];
-        this.#setFeedback('none');
+        if (!this.#keepRejectedExplanation()) this.#setFeedback('none');
       }
       this.#render();
       this.#n.input.focus();
@@ -5561,6 +5743,8 @@ export class KgPlay extends HTMLElement {
     this.#support = [];
     this.#hints = [];
     this.#hintRubies = [];
+    this.#hintNext = '';
+    this.#shownCues.clear();
     this.#scoreDelta = 0;
     this.#placed = [];
     this.#placedRuby = [];
@@ -6020,7 +6204,11 @@ export class KgPlay extends HTMLElement {
       const canHint = this.#canAnswer() && !this.#hintsExhausted;
       const canShow = this.#canAnswer();
       const canChallenge = this.#canChallenge && Boolean(this.#lastRejectedInput) && Boolean(this.#promptRef);
-      const bHint = el('button', { type: 'button', textContent: 'Hint', disabled: !canHint });
+      const bHint = el('button', {
+        type: 'button',
+        textContent: this.#hintLabel(),
+        disabled: !canHint,
+      });
       const bShow = el('button', { type: 'button', textContent: 'Show answer', disabled: !canShow });
       const bValid = el('button', {
         type: 'button',
@@ -6071,7 +6259,11 @@ export class KgPlay extends HTMLElement {
             ? 'Using it marks the missing part as "with help". This question stays at 50% credit.'
             : 'Using it marks the missing part as "with help". This question will then count for 50% credit.',
       });
-      const bConfirm = el('button', { type: 'button', className: 'main', textContent: 'Show hint 1' });
+      const bConfirm = el('button', {
+        type: 'button',
+        className: 'main',
+        textContent: this.#hintNext === 'part' ? 'Show next part' : 'Show hint',
+      });
       const bBack = el('button', { type: 'button', textContent: 'Go back' });
       bConfirm.addEventListener('click', () => {
         this.#hintsConfirmed = true;
@@ -6210,6 +6402,87 @@ export class KgPlay extends HTMLElement {
       el('span', { lang: 'ja', 'aria-hidden': 'true' }, ...marked),
       el('span', { className: 'sr' }, ...spoken)
     );
+  }
+
+  #cueNodes(cue, ruby) {
+    const el = this.#el.bind(this);
+    const wrapRuns = (text) => {
+      if (!JP_TEXT_RE.test(text)) return [text];
+      const out = [];
+      let last = 0;
+      for (const m of text.matchAll(JP_RUN_RE)) {
+        if (m.index > last) out.push(text.slice(last, m.index));
+        out.push(el('span', { lang: 'ja', textContent: m[0] }));
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) out.push(text.slice(last));
+      return out.length > 0 ? out : [text];
+    };
+    if (!ruby) return wrapRuns(cue);
+    const nodes = this.#rubyNodes(ruby);
+    const out = [];
+    let jpBuf = [];
+    const flushJp = () => {
+      if (jpBuf.length > 0) {
+        out.push(el('span', { lang: 'ja' }, ...jpBuf));
+        jpBuf = [];
+      }
+    };
+    for (const node of nodes) {
+      if (typeof node === 'string') {
+        let last = 0;
+        for (const m of node.matchAll(JP_RUN_RE)) {
+          if (m.index > last) {
+            flushJp();
+            out.push(node.slice(last, m.index));
+          }
+          jpBuf.push(m[0]);
+          last = m.index + m[0].length;
+        }
+        if (last < node.length) {
+          flushJp();
+          out.push(node.slice(last));
+        }
+      } else {
+        jpBuf.push(node);
+      }
+    }
+    flushJp();
+    return out;
+  }
+
+  #syncHintList(hints, hintRubies) {
+    const list = this.#n.hints;
+    const counts = new Map();
+    const entries = hints.map((cue, idx) => {
+      const ruby = hintRubies[idx] ?? null;
+      const baseKey = JSON.stringify([cue, ruby]);
+      const occ = (counts.get(baseKey) ?? 0) + 1;
+      counts.set(baseKey, occ);
+      return { key: `${occ}:${baseKey}`, cue, ruby };
+    });
+    const wanted = new Set(entries.map((e) => e.key));
+    const byKey = new Map();
+    for (const child of Array.from(list.children)) {
+      const k = child.dataset?.hintKey;
+      if (k && wanted.has(k)) {
+        byKey.set(k, child);
+      } else {
+        child.remove();
+      }
+    }
+    for (let i = 0; i < entries.length; i += 1) {
+      const { key, cue, ruby } = entries[i];
+      const ref = list.children[i] ?? null;
+      const existing = byKey.get(key);
+      if (existing) {
+        if (existing !== ref) list.insertBefore(existing, ref);
+      } else {
+        const li = this.#el('li', {}, ...this.#cueNodes(cue, ruby));
+        li.dataset.hintKey = key;
+        list.insertBefore(li, ref);
+      }
+    }
   }
 
   /** Fills an aria-live node only when its content changed, so re-renders are not re-announced. */
@@ -6434,12 +6707,7 @@ export class KgPlay extends HTMLElement {
     n.hints.hidden = disconnected || paused || gated || this.#hints.length === 0;
     const hints = n.hints.hidden ? [] : this.#hints;
     const hintRubies = n.hints.hidden ? [] : this.#hintRubies;
-    this.#renderLive(n.hints, JSON.stringify([hints, hintRubies]), () =>
-      hints.map((cue, idx) => {
-        const ruby = hintRubies[idx];
-        return ruby ? el('li', {}, ...this.#rubyNodes(ruby)) : el('li', { textContent: cue });
-      })
-    );
+    this.#syncHintList(hints, hintRubies);
 
     // Once the answer is shown, these move into the results.
     n.also.hidden = !showItem || this.#offTarget.length === 0;
@@ -6501,6 +6769,7 @@ export class KgPlay extends HTMLElement {
       n.resume.removeAttribute('aria-describedby');
     }
     n.hint.hidden = !showItem || check;
+    n.hint.textContent = this.#hintLabel();
     n.show.hidden = !showItem;
     n.show.textContent = check ? "I don't know this" : 'Show answer';
     n.moveOn.hidden = !showItem || check || this.#offTarget.length === 0;

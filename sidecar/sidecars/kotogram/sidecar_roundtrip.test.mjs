@@ -2320,12 +2320,39 @@ rl.on('line', (line) => {
           if (typeof k === 'string') {
             this.children.push({ textContent: k });
           } else if (k) {
+            if (k.parentNode && k.parentNode !== this) k.remove?.();
+            k.parentNode = this;
             this.children.push(k);
           }
         }
       }
+      insertBefore(node, ref) {
+        if (node.parentNode) {
+          const prev = node.parentNode.children;
+          const oldIdx = prev.indexOf(node);
+          if (oldIdx !== -1) prev.splice(oldIdx, 1);
+        }
+        node.parentNode = this;
+        if (!ref) {
+          this.children.push(node);
+          return node;
+        }
+        const idx = this.children.indexOf(ref);
+        if (idx === -1) this.children.push(node);
+        else this.children.splice(idx, 0, node);
+        return node;
+      }
+      remove() {
+        if (!this.parentNode) return;
+        const idx = this.parentNode.children.indexOf(this);
+        if (idx !== -1) this.parentNode.children.splice(idx, 1);
+        this.parentNode = null;
+      }
       replaceChildren(...kids) {
         this._text = '';
+        for (const c of this.children) {
+          if (c && typeof c === 'object') c.parentNode = null;
+        }
         this.children = [];
         this.append(...kids);
       }
@@ -3830,6 +3857,436 @@ rl.on('line', (line) => {
       );
     } finally {
       kg.disconnectedCallback?.();
+    }
+  });
+
+  test('D36 unified contextual guidance: 4-step ladder, button labels, refused-press credit, statusNodeCount === 1, unchanged list nodes, and ordering feedback in both modes', async () => {
+    const { KgPlay, waitTicks, submitText } = createMockKgPlayHarness();
+
+    const guidance = {
+      lesson: { slots: ['s0'], unless_placed: null },
+      slots: [
+        {
+          slot_id: 's0',
+          cues: [
+            { kind: 'gloss', text: 'Next part: The day before today + Topic.' },
+            { kind: 'kana', text: 'Next part starts with き___.' },
+            {
+              kind: 'part',
+              text: 'Type this next: 昨日は',
+              ruby: [
+                { text: 'Type this next: ' },
+                { text: '昨日', reading: 'きのう' },
+                { text: 'は' },
+              ],
+            },
+          ],
+        },
+        {
+          slot_id: 's1',
+          cues: [
+            { kind: 'gloss', text: 'Next part: Day off + And.' },
+            { kind: 'kana', text: 'Next part starts with や___.' },
+            {
+              kind: 'part',
+              text: 'Type this next: 休みで',
+              ruby: [
+                { text: 'Type this next: ' },
+                { text: '休', reading: 'やす' },
+                { text: 'みで' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const runMode = async (mode) => {
+      const kg = new KgPlay();
+      kg.isConnected = true;
+      const state = {
+        filled: new Set(),
+        shownLesson: false,
+        shownCues: new Set(),
+        hadHint: false,
+        hadError: false,
+      };
+      const computeWalk = () => {
+        const open = new Set(['s0', 's1'].filter((id) => !state.filled.has(id)));
+        const live = [];
+        let next = null;
+        if (open.has('s0')) {
+          if (state.shownLesson) live.push({ key: 'lesson', kind: 'lesson', text: 'Lesson hint.', ruby: null });
+          else next = { key: 'lesson', kind: 'lesson', slot_id: null, text: 'Lesson hint.', ruby: null };
+        }
+        const focus = guidance.slots.find((s) => open.has(s.slot_id));
+        if (focus) {
+          const partShown = state.shownCues.has(`${focus.slot_id}:part`);
+          for (const c of focus.cues) {
+            const k = `${focus.slot_id}:${c.kind}`;
+            if (state.shownCues.has(k)) {
+              if (!partShown || c.kind === 'part') live.push({ ...c, key: k, slot_id: focus.slot_id });
+            } else if (!next && !partShown) {
+              next = { ...c, key: k, slot_id: focus.slot_id };
+            }
+          }
+        }
+        return { live, next };
+      };
+      const guidanceFields = () => {
+        const w = computeWalk();
+        const out = {
+          hint_cues: w.live.map((c) => c.text),
+          hints_exhausted: w.next === null,
+        };
+        if (w.live.some((c) => c.ruby)) {
+          out.hint_cues_ruby = w.live.map((c) => c.ruby ?? null);
+        }
+        if (w.next?.kind === 'part') out.hint_next = 'part';
+        return out;
+      };
+      const gradeAction = (action) => {
+        const open = ['s0', 's1'].filter((id) => !state.filled.has(id));
+        if (action.kind === 'challenge_unseen_alt') {
+          return {
+            ok: true,
+            placed_fragments: Array.from(state.filled).map((id) => (id === 's0' ? 'きのうは' : 'やすみで')),
+            adjudication_ticket: { open_slots: open },
+          };
+        }
+        if (action.kind === 'hint') {
+          state.hadHint = true;
+          return { ok: true, accepted: true, completed: false };
+        }
+        const inp = (action.input || '').trim();
+        if (inp === 'やすみできのうは') {
+          state.hadError = true;
+          return {
+            ok: true,
+            accepted: false,
+            completed: false,
+            feedback_code: 'REJECT_ORDERING_VIOLATION',
+            placed_fragments: [],
+            collapsed_partial: '___',
+            more_needed: true,
+          };
+        }
+        if (inp === 'やすみなで') {
+          state.hadError = true;
+          return {
+            ok: true,
+            accepted: false,
+            completed: false,
+            feedback_code: 'REJECT_CONTRAST_NEAR_MISS',
+            near_miss_hint: 'Nothing comes between the noun and で: 休みで.',
+            placed_fragments: [],
+            collapsed_partial: '___',
+            more_needed: true,
+          };
+        }
+        if (inp === 'きのうは' || inp === '昨日は') state.filled.add('s0');
+        else if (inp === 'やすみで' || inp === '休みで') state.filled.add('s1');
+        const completed = state.filled.size === 2;
+        return {
+          ok: true,
+          accepted: true,
+          completed,
+          feedback_code: completed ? 'ATTEMPT_COMPLETED' : 'SLOT_FILLED',
+          placed_fragments: Array.from(state.filled).map((id) => (id === 's0' ? 'きのうは' : 'やすみで')),
+          collapsed_partial: completed ? 'きのうはやすみで。' : state.filled.has('s0') ? 'きのうは___' : '___やすみで',
+          more_needed: !completed,
+          ready_to_submit: false,
+          score_delta: completed ? 10 : 0,
+        };
+      };
+
+      let rev = 1;
+      if (mode === 'wasm_batch') {
+        kg.wasmBridge = {
+          abi: 'v1',
+          inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+          gradeCard: ({ action }) => gradeAction(action),
+          gradeVocab: () => ({ ok: true }),
+          diffAttempts: () => ({ ok: true, diffs: [] }),
+        };
+      }
+      kg.transport = async (req) => {
+        rev += 1;
+        const ok = (result) => ({ jsonrpc: '2.0', id: req.id, result: { session_rev: rev, ...result } });
+        if (req.method === 'session.resume') {
+          return ok({
+            score: 0,
+            active_prompt: null,
+            recent_action_request_ids: [],
+            ...(mode === 'wasm_batch'
+              ? { client_grading: 'wasm_batch', wasm_abi: 'v1', batch_capable: true }
+              : { client_grading: 'strict_server' }),
+          });
+        }
+        if (req.method === 'session.prefetch_batch') {
+          return ok({
+            batch_id: 'b_d36',
+            cards: [
+              {
+                card_idx: 0,
+                prompt_id: 'st:d36/0',
+                activity_channel: 'sentence_production',
+                deal_mode: 'review',
+                srs_update_eligible: true,
+                prompt: 'Yesterday was a day off.',
+                support: [],
+                hints: [{ text: 'Lesson hint.', ruby: null }],
+                guidance,
+                lattice: { lattice_id: 'lat:d36', slots: [], lp_bindings: [] },
+                slot_host_partials: [],
+                sentence_alternatives: [],
+                slot_ruby: {},
+                near_miss_hints: {},
+                accepted_answer: '昨日は休みで。',
+                answer_ruby: [{ text: '昨日は休みで。' }],
+                answer_glosses: [],
+              },
+            ],
+          });
+        }
+        if (req.method === 'session.flush_batch') {
+          return ok({
+            score: 0,
+            action_results: req.params.actions.map((a) => ({
+              action_request_id: a.action_request_id,
+              skipped_duplicate: false,
+              accepted: true,
+              completed: false,
+            })),
+          });
+        }
+        if (req.method === 'session.next') {
+          return ok({
+            score: 0,
+            deal_mode: 'review',
+            prompt: {
+              turn_id: 't_d36',
+              prompt: 'Yesterday was a day off.',
+              activity_channel: 'sentence_production',
+              status: 'in_progress',
+              stage: 'practice',
+              deal_mode: 'review',
+              placed_fragments: [],
+              collapsed_partial: '___',
+              hints_used: 0,
+              ...guidanceFields(),
+            },
+          });
+        }
+        if (req.method === 'session.hint') {
+          const w = computeWalk();
+          if (!w.next) {
+            return ok({
+              hint_applied: false,
+              cue_code: 'NO_MORE_HINTS',
+              ...guidanceFields(),
+            });
+          }
+          state.hadHint = true;
+          if (w.next.kind === 'lesson') state.shownLesson = true;
+          else state.shownCues.add(w.next.key);
+          return ok({
+            hint_applied: true,
+            cue_code: 'HINT_LEVEL_1',
+            hint_text: w.next.text,
+            hint_ruby: w.next.ruby ?? undefined,
+            ...guidanceFields(),
+          });
+        }
+        if (req.method === 'attempt.submit') {
+          const res = gradeAction({ kind: 'submit', input: req.params.input });
+          return ok({ ...res, ...(res.completed ? {} : guidanceFields()) });
+        }
+        throw new Error(`unexpected ${req.method}`);
+      };
+
+      try {
+        await waitTicks(40);
+        // Check WEB-11 single role="status" and n.also before n.hintLive.
+        const statusNodes = kg.shadowRoot.querySelectorAll('[role="status"]').length > 0
+          ? kg.shadowRoot.querySelectorAll('[role="status"]')
+          : (() => {
+              const out = [];
+              const walkNodes = (node) => {
+                if (node.attrs?.get('role') === 'status') out.push(node);
+                for (const c of node.children || []) walkNodes(c);
+              };
+              walkNodes(kg.shadowRoot);
+              return out;
+            })();
+        assert.equal(statusNodes.length, 1, `${mode}: statusNodeCount === 1`);
+        const rootChildren = kg.shadowRoot.querySelector('.root').children;
+        const alsoIdx = rootChildren.findIndex((c) => c.className === 'also');
+        const hintLiveIdx = rootChildren.findIndex((c) => c.className === 'hint-live');
+        assert.ok(alsoIdx !== -1 && hintLiveIdx !== -1 && alsoIdx < hintLiveIdx, `${mode}: n.also precedes n.hintLive`);
+
+        const hintBtn = () =>
+          kg.shadowRoot.querySelector('.actions').querySelectorAll('button').find((b) =>
+            b.textContent === 'Hint' || b.textContent === 'Show next part'
+          );
+        const clickHint = async () => {
+          const btn = hintBtn();
+          for (const fn of btn.listeners.get('click') || []) fn();
+          await waitTicks(20);
+          const panel = kg.shadowRoot.querySelector('.panel');
+          if (panel && !panel.hidden) {
+            const confirmBtn = panel.querySelector('.main');
+            assert.equal(confirmBtn.textContent, 'Show hint');
+            for (const fn of confirmBtn.listeners.get('click') || []) fn();
+            await waitTicks(20);
+          }
+        };
+
+        // 0. Unrelated ordering miss + near-miss explanation preserved on Hint when input unchanged.
+        await submitText(kg, 'やすみできのうは');
+        const fbOrder = kg.shadowRoot.querySelector('.fb');
+        assert.equal(fbOrder.dataset.tone, 'differs');
+        assert.ok(fbOrder.textContent.includes('not in that order'));
+        assert.equal(kg.shadowRoot.querySelector('input').value, 'やすみできのうは');
+
+        // Refused press on a fresh-ish state? First test keeping near-miss explanation across Hint press:
+        await submitText(kg, 'やすみなで');
+        assert.ok(kg.shadowRoot.querySelector('.fb').textContent.includes('Nothing comes between'));
+        await clickHint(); // Step 1: Lesson
+        assert.ok(kg.shadowRoot.querySelector('.fb').textContent.includes('Nothing comes between'), `${mode}: near-miss explanation stays when input unchanged`);
+
+        const hintsUl = kg.shadowRoot.querySelector('.hints');
+        assert.equal(hintsUl.children.length, 1);
+        const lessonLi = hintsUl.children[0];
+        assert.equal(lessonLi.textContent, 'Lesson hint.');
+
+        // Step 2: Meaning for s0 -> lessonLi DOM node must stay identical.
+        await clickHint();
+        assert.equal(hintsUl.children.length, 2);
+        assert.equal(hintsUl.children[0], lessonLi, `${mode}: lesson <li> unchanged after append`);
+        const glossLi = hintsUl.children[1];
+
+        // Unrelated fill of s1 -> both lessonLi and glossLi DOM nodes must stay identical!
+        await submitText(kg, 'やすみで');
+        assert.equal(hintsUl.children.length, 2);
+        assert.equal(hintsUl.children[0], lessonLi, `${mode}: lesson <li> unchanged after unrelated fill`);
+        assert.equal(hintsUl.children[1], glossLi, `${mode}: gloss <li> unchanged after unrelated fill`);
+
+        // Step 3: Kana for s0 -> button switches to `Show next part`, and `き` is in <span lang="ja">.
+        await clickHint();
+        assert.equal(hintsUl.children.length, 3);
+        assert.equal(hintsUl.children[0], lessonLi);
+        assert.equal(hintsUl.children[1], glossLi);
+        const kanaLi = hintsUl.children[2];
+        const kanaJa = kanaLi.children.find((c) => c.attrs?.get('lang') === 'ja');
+        assert.equal(kanaJa?.textContent, 'き');
+        assert.equal(hintBtn().textContent, 'Show next part');
+        assert.equal(hintBtn().disabled, false);
+
+        // Step 4: Part for s0 -> replaces s0 gloss & kana, keeps lessonLi, disables button.
+        await clickHint();
+        assert.equal(hintBtn().textContent, 'Show next part');
+        assert.equal(hintBtn().disabled, true);
+        assert.equal(hintsUl.children.length, 2);
+        assert.equal(hintsUl.children[0], lessonLi);
+        assert.ok(hintsUl.children[1].textContent.includes('Type this next:'));
+
+        // Refused press on already-exhausted card must not alter credit.
+        const creditBefore = kg.shadowRoot.querySelector('.credit').textContent;
+        assert.equal(creditBefore, '50% credit');
+        for (const fn of hintBtn().listeners.get('click') || []) fn();
+        await waitTicks(20);
+        assert.equal(kg.shadowRoot.querySelector('.credit').textContent, '50% credit');
+      } finally {
+        kg.disconnectedCallback?.();
+      }
+    };
+
+    await runMode('wasm_batch');
+    await runMode('strict_server');
+
+    // Refused hint on exhausted item starting at 100% credit must keep 100% credit (pill hidden).
+    for (const mode of ['wasm_batch', 'strict_server']) {
+      const kg = new KgPlay();
+      kg.isConnected = true;
+      let rev = 1;
+      if (mode === 'wasm_batch') {
+        kg.wasmBridge = {
+          abi: 'v1',
+          inputApply: ({ raw }) => ({ ok: true, typed: raw }),
+          gradeCard: () => ({ ok: true, accepted: true, completed: false }),
+          gradeVocab: () => ({ ok: true, accepted: true, completed: false }),
+          diffAttempts: () => ({ ok: true, diffs: [] }),
+        };
+      }
+      kg.transport = async (req) => {
+        rev += 1;
+        const ok = (result) => ({ jsonrpc: '2.0', id: req.id, result: { session_rev: rev, ...result } });
+        if (req.method === 'session.resume') {
+          return ok({
+            score: 0,
+            active_prompt: null,
+            recent_action_request_ids: [],
+            ...(mode === 'wasm_batch'
+              ? { client_grading: 'wasm_batch', wasm_abi: 'v1', batch_capable: true }
+              : { client_grading: 'strict_server' }),
+          });
+        }
+        if (req.method === 'session.prefetch_batch') {
+          return ok({
+            batch_id: 'b_refuse',
+            cards: [
+              {
+                card_idx: 0,
+                prompt_id: 'v_refuse',
+                activity_channel: 'vocab_standalone',
+                vocab_quiz_kind: 'meaning_to_surface',
+                deal_mode: 'practice',
+                srs_update_eligible: true,
+                prompt_token: 'item',
+                hints: [],
+                vocab_spec: { quiz_kind: 'meaning_to_surface', accepted_surfaces: ['あ'], accepted_readings: ['あ'], confusables: [] },
+                accepted_answer: 'あ',
+                answer_ruby: [{ text: 'あ' }],
+                answer_glosses: [],
+              },
+            ],
+          });
+        }
+        if (req.method === 'session.next') {
+          return ok({
+            score: 0,
+            deal_mode: 'practice',
+            prompt: {
+              turn_id: 't_refuse',
+              cue_code: 'item',
+              activity_channel: 'vocab_standalone',
+              vocab_quiz_kind: 'meaning_to_surface',
+              status: 'in_progress',
+              placed_fragments: [],
+              collapsed_partial: '___',
+              hints_used: 0,
+              hints_exhausted: true,
+            },
+          });
+        }
+        if (req.method === 'session.hint') {
+          return ok({ hint_applied: false, cue_code: 'NO_MORE_HINTS', hints_exhausted: true });
+        }
+        throw new Error(`unexpected ${req.method}`);
+      };
+      try {
+        await waitTicks(40);
+        const creditEl = kg.shadowRoot.querySelector('.credit');
+        assert.equal(creditEl.hidden, true, `${mode}: starts at full credit`);
+        const btn = kg.shadowRoot.querySelector('.actions').querySelectorAll('button').find((b) => b.textContent === 'Hint');
+        assert.equal(btn.disabled, true, `${mode}: exhausted vocab card disables Hint`);
+        for (const fn of btn.listeners.get('click') || []) fn();
+        await waitTicks(20);
+        assert.equal(creditEl.hidden, true, `${mode}: refused press must not drop credit`);
+      } finally {
+        kg.disconnectedCallback?.();
+      }
     }
   });
 });

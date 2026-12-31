@@ -50,6 +50,10 @@ use crate::engine::{
     decode_boost_daily_new_arg_with_floor, encode_boost_daily_new_arg_with_floor,
     events_since_last_reset, format_turn_id, ticket_matches_turn,
 };
+use crate::guidance::{
+    CueKind, Guidance, GuidanceView, WalkCue, WalkCueKind, build_guidance,
+    is_last_open_target_slot, walk_guidance,
+};
 use crate::pack::{
     AnswerGlossPart, LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment,
     SelfTeachExample, TeachExampleParts, load_preview_pack, parse_preview_pack_bytes,
@@ -74,7 +78,7 @@ use crate::vocab_rpc::{
     decode_vocab_deal, decode_vocab_graded, handle_set_activity_mode, handle_vocab_feedback,
     handle_vocab_give_up, handle_vocab_hint, handle_vocab_input, handle_vocab_next_empty,
     handle_vocab_next_spec_for_served_count, replay_vocab_into_dual_ingestor_with_meta,
-    vocab_answer_glosses, vocab_answer_ruby,
+    vocab_answer_glosses, vocab_answer_ruby, vocab_cues,
 };
 
 const CORE_JOURNAL_PREFIX: &str = "\x1ekg_core_v1:";
@@ -225,6 +229,10 @@ enum CoreJournalEntry {
         display: Option<String>,
     },
     MovedOn,
+    Nudge {
+        slot_id: String,
+        kind: CueKind,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -268,6 +276,7 @@ struct PackItemMeta {
     slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
+    guidance: Option<Guidance>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -567,6 +576,8 @@ struct ActiveTurn {
     ordered_slots: Vec<SlotId>,
     hinted_slots: BTreeSet<SlotId>,
     hints_used: u32,
+    lesson_shown: bool,
+    shown_cues: BTreeSet<(SlotId, CueKind)>,
     origin_mode: DealMode,
     in_teach_card: bool,
     reteach: bool,
@@ -616,8 +627,20 @@ impl ActiveTurn {
         }
         if any {
             self.hints_used = 1;
+            self.lesson_shown = true;
         }
         any
+    }
+
+    fn open_required_slots(&self) -> BTreeSet<String> {
+        let filled = self.session.filled_slots();
+        self.session
+            .lattice()
+            .slots
+            .iter()
+            .filter(|s| !s.optional && !filled.contains_key(&s.id))
+            .map(|s| s.id.0.clone())
+            .collect()
     }
 
     fn effective_deal_mode(&self) -> DealMode {
@@ -1414,6 +1437,14 @@ impl CoreSessionEngine {
             });
 
             core_lattices.insert(prompt_id, item.lattice.clone());
+            let guidance = build_guidance(
+                &item.target_lp,
+                &item.hint,
+                &item.answer_glosses,
+                &item.slot_ruby,
+                &item.lattice,
+                &item.slot_host_partials,
+            );
             if !item.slot_host_partials.is_empty() {
                 host_partials.insert(item.id.clone(), item.slot_host_partials);
             }
@@ -1448,6 +1479,7 @@ impl CoreSessionEngine {
                     slot_ruby: item.slot_ruby,
                     near_miss_hints: item.near_miss_hints,
                     near_miss_hints_ruby: item.near_miss_hints_ruby,
+                    guidance,
                 },
             );
             prompts.push(spec);
@@ -1742,6 +1774,8 @@ impl CoreSessionEngine {
             ordered_slots: ordered_slots.clone(),
             hinted_slots: BTreeSet::new(),
             hints_used: 0,
+            lesson_shown: false,
+            shown_cues: BTreeSet::new(),
             origin_mode: DealMode::Practice,
             in_teach_card: false,
             reteach: false,
@@ -2553,6 +2587,13 @@ impl CoreSessionEngine {
                         is_non_teach_pack_turn(turn.origin_mode, turn.in_teach_card, turn.reteach)
                             .then_some(meta.target_lp.as_str())
                     });
+                    let allow_assisted_to_error = matches!(
+                        decoded,
+                        Some(CoreJournalEntry::Nudge {
+                            kind: CueKind::Part,
+                            ..
+                        })
+                    );
                     self.ingest_production_evidence(
                         snap,
                         ev,
@@ -2560,13 +2601,17 @@ impl CoreSessionEngine {
                         evidence,
                         tick,
                         srs_eligible,
-                        false,
+                        allow_assisted_to_error,
                         non_teach_target_lp,
                     );
                     if !*accepted
                         && !matches!(
                             decoded,
-                            Some(CoreJournalEntry::NoOp | CoreJournalEntry::UnfinishedInput { .. })
+                            Some(
+                                CoreJournalEntry::NoOp
+                                    | CoreJournalEntry::UnfinishedInput { .. }
+                                    | CoreJournalEntry::Nudge { .. }
+                            )
                         )
                     {
                         snap.placement
@@ -3153,6 +3198,15 @@ impl CoreSessionEngine {
 
             let (evidence, allow_assisted_to_error) = if is_give_up {
                 self.project_pack_give_up_evidence(prompt_id, ped_turn.as_ref(), raw_evidence)
+            } else if let LearnerEventPayload::AttemptApplied { display_mask, .. } = payload {
+                let allow = matches!(
+                    CoreJournalEntry::decode(display_mask),
+                    Some(CoreJournalEntry::Nudge {
+                        kind: CueKind::Part,
+                        ..
+                    })
+                );
+                (Cow::Borrowed(raw_evidence), allow)
             } else {
                 (Cow::Borrowed(raw_evidence), false)
             };
@@ -3198,7 +3252,11 @@ impl CoreSessionEngine {
                         srs_eligible && non_teach_target_lp.is_some_and(|t| t == lp_id);
 
                     let Some(base_rating) = sched_kind.to_rating() else {
-                        if is_target_non_teach && sched_kind == ScheduleEvidenceKind::AssistedOrHint
+                        if is_target_non_teach
+                            && sched_kind == ScheduleEvidenceKind::AssistedOrHint
+                            && !ped_turn
+                                .as_ref()
+                                .is_some_and(|t| t.error_lps.contains(lp_id))
                         {
                             ensure_overlay(&mut overlay, snap, lp_id)
                                 .last_non_teach_struggle_tick = Some(tick);
@@ -3443,6 +3501,11 @@ impl CoreSessionEngine {
             return;
         }
         let sid = ev.session_id.as_str();
+        let turn_had_error_on_target = non_teach_target_lp.is_some_and(|t| {
+            snap.pedagogy_active_by_session
+                .get(sid)
+                .is_some_and(|turn| turn.error_lps.contains(t))
+        });
         let opp = snap
             .dual_session_opportunity
             .get(sid)
@@ -3504,7 +3567,7 @@ impl CoreSessionEngine {
                     Ok(IngestionOutcome::IgnoredNonEvidence {
                         kind: ScheduleEvidenceKind::AssistedOrHint,
                     }) => {
-                        if is_target_non_teach {
+                        if is_target_non_teach && !turn_had_error_on_target {
                             out.last_non_teach_struggle_tick_by_lp
                                 .insert(rec.lp_id.clone(), tick);
                         }
@@ -7651,15 +7714,43 @@ impl CoreSessionEngine {
                 let example_meta = teach_example_id
                     .as_deref()
                     .and_then(|id| self.pack_meta.get(id));
-                let pack_ctx = pack_meta.map(|meta| PackPromptContext {
-                    meta,
-                    example_meta,
-                    teach_heading: self.teach_heading(),
-                    effective_deal_mode: deal_mode,
-                    in_teach_card,
-                    reteach,
-                    scaffolded: deal_mode == DealMode::Teach,
-                    include_teaching: in_teach_card,
+                let pack_ctx = pack_meta.map(|meta| {
+                    let guidance_view =
+                        (!in_teach_card && deal_mode != DealMode::Placement).then(|| {
+                            meta.guidance.as_ref().map(|g| {
+                                let open_slots: BTreeSet<String> = self
+                                    .lattices
+                                    .get(&prompt_id)
+                                    .map(|(lat, _)| {
+                                        lat.slots
+                                            .iter()
+                                            .filter(|s| !s.optional)
+                                            .map(|s| s.id.0.clone())
+                                            .collect()
+                                    })
+                                    .unwrap_or_default();
+                                walk_guidance(
+                                    g,
+                                    &meta.hint,
+                                    meta.hint_ruby.as_ref(),
+                                    &open_slots,
+                                    &[],
+                                    false,
+                                    &BTreeSet::new(),
+                                )
+                            })
+                        });
+                    PackPromptContext {
+                        meta,
+                        example_meta,
+                        teach_heading: self.teach_heading(),
+                        effective_deal_mode: deal_mode,
+                        in_teach_card,
+                        reteach,
+                        scaffolded: deal_mode == DealMode::Teach,
+                        include_teaching: in_teach_card,
+                        guidance_view: guidance_view.flatten(),
+                    }
                 });
                 let prompt_obj = build_pre_close_prompt_json(
                     &turn_id,
@@ -8049,6 +8140,13 @@ impl CoreSessionEngine {
                             map.insert("near_miss_hint_ruby".to_owned(), json!(ruby));
                         }
                     }
+                    if active.origin_mode != DealMode::Placement
+                        && !active.in_teach_card
+                        && let Some(guidance) = meta.guidance.as_ref()
+                    {
+                        let gv = walk_guidance_for_active(active, meta, guidance);
+                        attach_guidance_fields(map, &gv, None);
+                    }
                 }
 
                 Ok(EngineOutput {
@@ -8159,15 +8257,25 @@ impl CoreSessionEngine {
                     }];
                     let lv = active.session.learner_view();
                     let ready = active.ready_to_submit();
-                    let pack_ctx = pack_meta.map(|meta| PackPromptContext {
-                        meta,
-                        example_meta: None,
-                        teach_heading: self.teach_heading(),
-                        effective_deal_mode: active.effective_deal_mode(),
-                        in_teach_card: false,
-                        reteach: active.reteach,
-                        scaffolded: active.is_scaffolded(),
-                        include_teaching: false,
+                    let pack_ctx = pack_meta.map(|meta| {
+                        let guidance_view = (active.origin_mode != DealMode::Placement)
+                            .then(|| {
+                                meta.guidance
+                                    .as_ref()
+                                    .map(|g| walk_guidance_for_active(active, meta, g))
+                            })
+                            .flatten();
+                        PackPromptContext {
+                            meta,
+                            example_meta: None,
+                            teach_heading: self.teach_heading(),
+                            effective_deal_mode: active.effective_deal_mode(),
+                            in_teach_card: false,
+                            reteach: active.reteach,
+                            scaffolded: active.is_scaffolded(),
+                            include_teaching: false,
+                            guidance_view,
+                        }
                     });
                     let mut prompt_obj = build_pre_close_prompt_json(
                         &active.turn_id,
@@ -8474,13 +8582,25 @@ impl CoreSessionEngine {
                 let after_level =
                     self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                 let mut view = if completed {
-                    let raw_closure = map_evidence_for_turn(
+                    let mut raw_closure = map_evidence_for_turn(
                         active.origin_mode,
                         active.srs_update_eligible,
                         pack_meta.map(|m| m.target_lp.as_str()),
                         active.cue_step,
                         evidence_map_to_records(&active.session.damped_srs_evidence()),
                     );
+                    if let Some(meta) = pack_meta
+                        && snap
+                            .pedagogy_active_by_session
+                            .get(session_id)
+                            .is_some_and(|t| t.error_lps.contains(&meta.target_lp))
+                    {
+                        upsert_lp_evidence(
+                            &mut raw_closure,
+                            &meta.target_lp,
+                            StoreEvidenceKind::UnaidedError,
+                        );
+                    }
                     let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
                     let new_score = snap
                         .total_score
@@ -8595,6 +8715,13 @@ impl CoreSessionEngine {
                                 build_off_target_json(active, &meta.target_lp),
                             );
                         }
+                        if active.origin_mode != DealMode::Placement
+                            && !active.in_teach_card
+                            && let Some(guidance) = meta.guidance.as_ref()
+                        {
+                            let gv = walk_guidance_for_active(active, meta, guidance);
+                            attach_guidance_fields(map, &gv, None);
+                        }
                     }
                     v
                 };
@@ -8661,6 +8788,146 @@ impl CoreSessionEngine {
                 let is_symbolic = self
                     .prompt_spec(&active.prompt_id)
                     .is_some_and(|s| s.fixture_kind == FixtureKind::SymbolicFixture);
+
+                if let Some(meta) = pack_meta
+                    && let Some(guidance) = meta.guidance.as_ref()
+                {
+                    let before = walk_guidance_for_active(active, meta, guidance);
+                    let mut out_events = Vec::new();
+                    let mut applied = false;
+                    let mut applied_cue: Option<WalkCue> = None;
+
+                    if let Some(next_cue) = before.next {
+                        match next_cue.kind {
+                            WalkCueKind::Lesson => {
+                                applied = active.apply_pack_hint();
+                                if applied {
+                                    out_events.push(LearnerEventPayload::HintIssued {
+                                        session_id: session_id.clone(),
+                                        prompt_id: active.prompt_id.clone(),
+                                        hint_level: active.hints_used,
+                                    });
+                                    applied_cue = Some(next_cue);
+                                }
+                            }
+                            WalkCueKind::Slot(slot_kind) => {
+                                let slot_id = next_cue
+                                    .slot_id
+                                    .clone()
+                                    .expect("slot cue must carry slot_id");
+                                let open_slots = active.open_required_slots();
+                                let is_last_target = slot_kind == CueKind::Part
+                                    && is_last_open_target_slot(guidance, &open_slots, &slot_id);
+                                let target_after = active
+                                    .session
+                                    .damped_srs_evidence()
+                                    .get(&GradeLpId::new(meta.target_lp.clone()))
+                                    .copied();
+                                let already_error_in_turn = snap
+                                    .pedagogy_active_by_session
+                                    .get(session_id)
+                                    .is_some_and(|t| t.error_lps.contains(&meta.target_lp));
+                                let reveal_is_miss = is_last_target
+                                    && is_non_teach_pack_turn(
+                                        active.origin_mode,
+                                        active.in_teach_card,
+                                        active.reteach,
+                                    )
+                                    && active.session.status() != SessionStatus::Abstained
+                                    && active.srs_update_eligible
+                                    && !already_error_in_turn
+                                    && !matches!(
+                                        target_after,
+                                        Some(
+                                            GradeEvidenceKind::UnaidedCorrect
+                                                | GradeEvidenceKind::UnaidedError
+                                        )
+                                    );
+                                let sid = SlotId(slot_id.clone());
+                                let _ = active.session.apply_hint(&sid);
+                                active.hinted_slots.insert(sid.clone());
+                                active.shown_cues.insert((sid, slot_kind));
+                                active.hints_used += 1;
+                                applied = true;
+
+                                let evidence = if reveal_is_miss {
+                                    vec![LpEvidenceRecord {
+                                        lp_id: meta.target_lp.clone(),
+                                        kind: StoreEvidenceKind::UnaidedError,
+                                    }]
+                                } else {
+                                    Vec::new()
+                                };
+                                out_events.push(LearnerEventPayload::AttemptApplied {
+                                    session_id: session_id.clone(),
+                                    prompt_id: active.prompt_id.clone(),
+                                    slot_id: None,
+                                    accepted: false,
+                                    display_mask: CoreJournalEntry::Nudge {
+                                        slot_id,
+                                        kind: slot_kind,
+                                    }
+                                    .encode(),
+                                    evidence,
+                                });
+                                out_events.push(LearnerEventPayload::HintIssued {
+                                    session_id: session_id.clone(),
+                                    prompt_id: active.prompt_id.clone(),
+                                    hint_level: active.hints_used,
+                                });
+                                applied_cue = Some(next_cue);
+                            }
+                        }
+                    }
+
+                    if !applied {
+                        out_events.push(LearnerEventPayload::AttemptApplied {
+                            session_id: session_id.clone(),
+                            prompt_id: active.prompt_id.clone(),
+                            slot_id: None,
+                            accepted: false,
+                            display_mask: CoreJournalEntry::NoOp.encode(),
+                            evidence: Vec::new(),
+                        });
+                    }
+
+                    let hint_level = active.hints_used;
+                    let cue_code = if applied {
+                        format!("HINT_LEVEL_{hint_level}")
+                    } else {
+                        "NO_MORE_HINTS".to_owned()
+                    };
+                    let ready = active.ready_to_submit();
+                    let after = walk_guidance_for_active(active, meta, guidance);
+                    let mut view = json!({
+                        "session_id": session_id,
+                        "session_rev": next_session_rev,
+                        "turn_id": active.turn_id,
+                        "hint_level": hint_level,
+                        "hint_applied": applied,
+                        "cue_code": cue_code,
+                        "status": if ready { "ready_to_submit" } else { "in_progress" },
+                        "collapsed_partial": active.session.render_collapsed_partial(),
+                        "more_needed": !ready,
+                        "symbolic_fixture": is_symbolic,
+                        "rubric_points": 0,
+                    });
+                    if let Some(map) = view.as_object_mut() {
+                        attach_guidance_fields(map, &after, applied_cue.as_ref());
+                        if !ready && !active.off_target.is_empty() {
+                            map.insert(
+                                "off_target".to_owned(),
+                                build_off_target_json(active, &meta.target_lp),
+                            );
+                        }
+                    }
+
+                    return Ok(EngineOutput {
+                        content_edition: edition_str,
+                        events: out_events,
+                        view,
+                    });
+                }
 
                 let applied = if pack_meta.is_some() {
                     active.apply_pack_hint()
@@ -8832,6 +9099,10 @@ impl CoreSessionEngine {
                 if let Some(meta) = pack_meta {
                     let target_grade_lp = GradeLpId::new(meta.target_lp.clone());
                     let target_after = after.get(&target_grade_lp).copied();
+                    let already_error_in_turn = snap
+                        .pedagogy_active_by_session
+                        .get(session_id)
+                        .is_some_and(|t| t.error_lps.contains(&meta.target_lp));
                     let lever1_applies = is_non_teach_pack_turn(
                         active.origin_mode,
                         active.in_teach_card,
@@ -8839,6 +9110,7 @@ impl CoreSessionEngine {
                     ) && !is_move_on
                         && active.session.status() != SessionStatus::Abstained
                         && active.srs_update_eligible
+                        && !already_error_in_turn
                         && !matches!(
                             target_after,
                             Some(
@@ -9271,7 +9543,7 @@ impl CoreSessionEngine {
             "fixture_kind": spec.fixture_kind,
             "prompt_token": spec.prompt_token,
             "vocab_quiz_kind": spec.quiz_kind,
-            "hints": spec.hint_cues,
+            "hints": vocab_cues(spec),
             "vocab_spec": vocab_spec,
             "accepted_answer": spec.canonical_display,
             "canonical_reading": canonical_vocab_reading(spec),
@@ -9334,6 +9606,9 @@ impl CoreSessionEngine {
         let accepted_answer = pack_meta.map(|m| m.answer.as_str());
         let answer_ruby = pack_meta.map(|m| &m.answer_ruby);
         let answer_glosses = pack_meta.map(|m| &m.answer_glosses);
+        let guidance = (deal_mode != DealMode::Placement)
+            .then(|| pack_meta.and_then(|m| m.guidance.as_ref()))
+            .flatten();
 
         json!({
             "card_idx": card_idx,
@@ -9351,6 +9626,7 @@ impl CoreSessionEngine {
             "teaching": teaching,
             "support": support,
             "hints": hints,
+            "guidance": guidance,
             "lattice": lattice,
             "target_lp": pack_meta.map(|m| m.target_lp.as_str()),
             "slot_host_partials": slot_host_partials,
@@ -11032,6 +11308,14 @@ impl CoreSessionEngine {
                                 active.kind_str(),
                                 active.reteach,
                             ));
+                            let guidance_view = (active.origin_mode != DealMode::Placement
+                                && !active.in_teach_card)
+                                .then(|| {
+                                    meta.guidance
+                                        .as_ref()
+                                        .map(|g| walk_guidance_for_active(active, meta, g))
+                                })
+                                .flatten();
                             PackPromptContext {
                                 meta,
                                 example_meta: active
@@ -11044,6 +11328,7 @@ impl CoreSessionEngine {
                                 reteach: active.reteach,
                                 scaffolded: active.is_scaffolded(),
                                 include_teaching: active.origin_mode == DealMode::Teach,
+                                guidance_view,
                             }
                         });
                         let mut obj = build_pre_close_prompt_json(
@@ -11700,6 +11985,61 @@ struct PackPromptContext<'a> {
     reteach: bool,
     scaffolded: bool,
     include_teaching: bool,
+    guidance_view: Option<GuidanceView>,
+}
+
+fn walk_guidance_for_active(
+    active: &ActiveTurn,
+    meta: &PackItemMeta,
+    guidance: &Guidance,
+) -> GuidanceView {
+    let open_slots = active.open_required_slots();
+    let placed = active.session.learner_view().placed_fragments;
+    walk_guidance(
+        guidance,
+        &meta.hint,
+        meta.hint_ruby.as_ref(),
+        &open_slots,
+        &placed,
+        active.lesson_shown,
+        &active.shown_cues,
+    )
+}
+
+fn attach_guidance_fields(
+    map: &mut serde_json::Map<String, Value>,
+    gv: &GuidanceView,
+    new_cue: Option<&WalkCue>,
+) {
+    let cues: Vec<&str> = gv.live.iter().map(|c| c.text.as_str()).collect();
+    map.insert("hint_cues".to_owned(), json!(cues));
+    if gv.live.iter().any(|c| c.ruby.is_some()) {
+        let rubies: Vec<Value> = gv
+            .live
+            .iter()
+            .map(|c| match &c.ruby {
+                Some(segs) => json!(segs),
+                None => Value::Null,
+            })
+            .collect();
+        map.insert("hint_cues_ruby".to_owned(), Value::Array(rubies));
+    }
+    map.insert("hints_exhausted".to_owned(), json!(gv.next.is_none()));
+    if gv
+        .next
+        .as_ref()
+        .is_some_and(|n| n.kind == WalkCueKind::Slot(CueKind::Part))
+    {
+        map.insert("hint_next".to_owned(), json!("part"));
+    }
+    if let Some(cue) = new_cue {
+        map.insert("hint_text".to_owned(), json!(cue.text));
+        if let Some(ruby) = &cue.ruby
+            && !ruby.is_empty()
+        {
+            map.insert("hint_ruby".to_owned(), json!(ruby));
+        }
+    }
 }
 
 fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemMeta>) -> Value {
@@ -11839,7 +12179,9 @@ fn build_pre_close_prompt_json(
             if ctx.scaffolded && !ctx.meta.support.is_empty() {
                 map.insert("support".to_owned(), json!(ctx.meta.support));
             }
-            if hints_used > 0 {
+            if let Some(ref gv) = ctx.guidance_view {
+                attach_guidance_fields(map, gv, None);
+            } else if hints_used > 0 {
                 map.insert("hint_cues".to_owned(), json!([ctx.meta.hint]));
                 if let Some(ruby) = &ctx.meta.hint_ruby
                     && !ruby.is_empty()
@@ -12000,7 +12342,8 @@ fn record_journal_tried_attempt(active: &mut ActiveTurn, entry: &CoreJournalEntr
         | CoreJournalEntry::NoOp
         | CoreJournalEntry::BeginPractice
         | CoreJournalEntry::OffTarget { .. }
-        | CoreJournalEntry::MovedOn => {}
+        | CoreJournalEntry::MovedOn
+        | CoreJournalEntry::Nudge { .. } => {}
     }
 }
 
@@ -12235,6 +12578,13 @@ fn apply_journal_entry(active: &mut ActiveTurn, entry: &CoreJournalEntry) {
         }
         CoreJournalEntry::MovedOn => {
             active.moved_on = true;
+        }
+        CoreJournalEntry::Nudge { slot_id, kind } => {
+            let sid = SlotId(slot_id.clone());
+            let _ = active.session.apply_hint(&sid);
+            active.hinted_slots.insert(sid.clone());
+            active.shown_cues.insert((sid, *kind));
+            active.hints_used += 1;
         }
         CoreJournalEntry::TriedOnly { .. }
         | CoreJournalEntry::NoOp

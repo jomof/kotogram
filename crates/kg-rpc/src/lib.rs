@@ -3,6 +3,7 @@
 pub mod core_engine;
 pub mod dispatcher;
 pub mod engine;
+pub(crate) mod guidance;
 pub mod http;
 pub mod pack;
 pub mod placement;

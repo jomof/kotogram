@@ -244,11 +244,14 @@ struct ParityHarness {
 
 impl ParityHarness {
     fn new(profile_id: &str, seed: u64, start_ms: i64) -> Self {
+        Self::with_pack(profile_id, seed, start_ms, &build_parity_pack())
+    }
+
+    fn with_pack(profile_id: &str, seed: u64, start_ms: i64, pack_bytes: &[u8]) -> Self {
         let dir = TempDir::new().unwrap();
         let live_db = dir.path().join("live.redb");
         let cold_db_path = dir.path().join("cold.redb");
-        let pack_bytes = build_parity_pack();
-        let loaded = parse_preview_pack_bytes(&pack_bytes).unwrap();
+        let loaded = parse_preview_pack_bytes(pack_bytes).unwrap();
         let clock = TestClock::new(start_ms);
 
         let live_engine =
@@ -1080,4 +1083,208 @@ fn d35_cached_vs_cold_parity_including_legacy_give_up_and_lever2_hard() {
         assert_eq!(gu4["given_up"], true);
         h.assert_inspection_parity(sid);
     }
+}
+
+#[test]
+fn d36_cached_vs_cold_parity_across_guidance_ladder_nudge_part_and_completion() {
+    let pack = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d36-parity",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview",
+            "teach": "New",
+            "example": "Example",
+            "practice": "Practice",
+            "so_far": "So far",
+            "more_needed": "More needed",
+            "placed": "Placed",
+            "not_placed": "Not placed",
+            "duplicate": "Duplicate",
+            "bind": "Bind",
+            "register_mismatch": "Register mismatch",
+            "order": "Order",
+            "complete": "Complete",
+            "hint": "Hint",
+            "answer": "Answer",
+            "challenge": "Challenge",
+            "actions": "Actions",
+            "continue": "Continue",
+            "stop": "Stop",
+            "again": "Again",
+            "saved": "Saved",
+            "review": "Review"
+        },
+        "items": [
+            {
+                "id": "st:d36p.item/intro",
+                "target_lp": "lp:d36p.target",
+                "role": "intro",
+                "band": "N5",
+                "explanation": "Explanation",
+                "example": "昨日は休みで。",
+                "prompt": "Yesterday was a day off",
+                "support": ["昨日 (きのう)", "休み (やすみ)"],
+                "hint": "Use で after a noun.",
+                "answer": "昨日は休みで。",
+                "answer_ruby": [
+                    { "text": "昨日", "reading": "きのう" },
+                    { "text": "は" },
+                    { "text": "休", "reading": "やす" },
+                    { "text": "みで。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "昨日", "reading": "きのう", "gloss": "The day before today" },
+                    { "surface": "は", "gloss": "Topic marker" },
+                    { "surface": "休み", "reading": "やすみ", "gloss": "Day off" },
+                    { "surface": "で", "gloss": "And" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "きのうは": [{ "text": "昨日", "reading": "きのう" }, { "text": "は" }],
+                    "やすみで": [{ "text": "休", "reading": "やす" }, { "text": "みで" }]
+                },
+                "lattice": {
+                    "lattice_id": "preview:st:d36p.item/intro",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "r0",
+                                "accepted_surfaces": ["きのうは", "昨日は"],
+                                "canonical_display": "きのうは",
+                                "probed_lps": ["lp:d36p.sup"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "r1",
+                                "accepted_surfaces": ["やすみで", "休みで"],
+                                "canonical_display": "やすみで",
+                                "probed_lps": ["lp:d36p.target"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            }
+        ],
+        "vocab_items": []
+    }))
+    .unwrap();
+
+    let mut h = ParityHarness::with_pack("d36-parity-user", 36, 1_700_000_000_000, &pack);
+    let sid = "d36-parity-s1";
+
+    // 1. Complete Teach cleanly so next turn is Practice/Review (non-Teach).
+    let d1 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": sid }),
+        )
+        .result
+        .unwrap();
+    let mut rev = d1["session_rev"].as_u64().unwrap();
+    let c1 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid, "input": "昨日は休みで" }),
+        )
+        .result
+        .unwrap();
+    rev = c1["session_rev"].as_u64().unwrap();
+    h.assert_inspection_parity(sid);
+
+    // 2. Non-Teach turn: climb all 4 steps on s0, fill s0, then climb all steps on s1 (target Part -> UnaidedError).
+    h.clock.advance_ms(130_000);
+    let d2 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+        )
+        .result
+        .unwrap();
+    rev = d2["session_rev"].as_u64().unwrap();
+    assert_ne!(d2["deal_mode"], "teach");
+
+    for _ in 0..4 {
+        let h_res = h
+            .call_and_assert_parity(
+                METHOD_SESSION_HINT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+            )
+            .result
+            .unwrap();
+        rev = h_res["session_rev"].as_u64().unwrap();
+        h.assert_inspection_parity(sid);
+    }
+
+    let fill0 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid, "input": "きのうは" }),
+        )
+        .result
+        .unwrap();
+    rev = fill0["session_rev"].as_u64().unwrap();
+    assert_eq!(fill0["hint_cues"], json!(["Use で after a noun."]));
+    h.assert_inspection_parity(sid);
+
+    // s1: gloss -> kana -> part (triggers §7 UnaidedError on target_lp).
+    for _ in 0..3 {
+        let h_res = h
+            .call_and_assert_parity(
+                METHOD_SESSION_HINT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+            )
+            .result
+            .unwrap();
+        rev = h_res["session_rev"].as_u64().unwrap();
+        h.assert_inspection_parity(sid);
+    }
+
+    // Complete s1 and verify Guard 2 + cold parity.
+    let fill1 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid, "input": "やすみで" }),
+        )
+        .result
+        .unwrap();
+    rev = fill1["session_rev"].as_u64().unwrap();
+    assert_eq!(fill1["completed"], true);
+    h.assert_inspection_parity(sid);
+
+    // 3. Subsequent clean pass 1h later: must match cold replay.
+    h.clock.advance_ms(3_600_000);
+    let d3 = h
+        .call_and_assert_parity(
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+        )
+        .result
+        .unwrap();
+    rev = d3["session_rev"].as_u64().unwrap();
+    let sub3 = h
+        .call_and_assert_parity(
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid, "input": "昨日は休みで" }),
+        )
+        .result
+        .unwrap();
+    assert_eq!(sub3["completed"], true);
+    h.assert_inspection_parity(sid);
 }
