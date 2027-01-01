@@ -8,7 +8,7 @@ use kg_contracts::{LpId, VocabQuizKind};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-use crate::{is_bare_particle, normalize_surface};
+use crate::{is_bare_particle, matches_vocab_surfaces, normalize_surface};
 
 /// Linked confusable sibling reference for standalone vocabulary contrast checks.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,22 +65,28 @@ pub fn grade_vocab_input(spec: &VocabMatchSpec, raw_input: &str) -> VocabGradeOu
         return VocabGradeOutcome::LoneFragment;
     }
     let normalized_case = normalize_surface(trimmed);
-    let norm = normalized_case.to_ascii_lowercase();
+    let allow_ortho = spec.quiz_kind != VocabQuizKind::SurfaceToReading;
     let targets = match spec.quiz_kind {
         VocabQuizKind::SurfaceToReading => &spec.accepted_readings,
         VocabQuizKind::MeaningToSurface | VocabQuizKind::ConfusableDisambiguation => {
             &spec.accepted_surfaces
         }
     };
-    if targets.iter().any(|t| normalize_vocab_surface(t) == norm) {
+    if matches_vocab_surfaces(
+        targets,
+        &spec.accepted_readings,
+        allow_ortho,
+        &normalized_case,
+    ) {
         return VocabGradeOutcome::Matched;
     }
     for conf in &spec.confusables {
-        if conf
-            .accepted_surfaces
-            .iter()
-            .any(|s| normalize_vocab_surface(s) == norm)
-        {
+        if matches_vocab_surfaces(
+            &conf.accepted_surfaces,
+            &[],
+            allow_ortho,
+            &normalized_case,
+        ) {
             return VocabGradeOutcome::ConfusableNearMiss {
                 sibling_lp_id: conf.sibling_lp_id.clone(),
             };

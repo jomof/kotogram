@@ -162,22 +162,28 @@ pub fn grade_vocab_input(spec: &VocabItemSpec, raw_input: &str) -> VocabGradeOut
         return VocabGradeOutcome::LoneFragment;
     }
     let normalized_case = kg_grade::normalize_surface(trimmed);
-    let norm = normalized_case.to_ascii_lowercase();
+    let allow_ortho = spec.quiz_kind != VocabQuizKind::SurfaceToReading;
     let targets = match spec.quiz_kind {
         VocabQuizKind::SurfaceToReading => &spec.accepted_readings,
         VocabQuizKind::MeaningToSurface | VocabQuizKind::ConfusableDisambiguation => {
             &spec.accepted_surfaces
         }
     };
-    if targets.iter().any(|t| normalize_vocab_surface(t) == norm) {
+    if kg_grade::matches_vocab_surfaces(
+        targets,
+        &spec.accepted_readings,
+        allow_ortho,
+        &normalized_case,
+    ) {
         return VocabGradeOutcome::Matched;
     }
     for conf in &spec.confusables {
-        if conf
-            .accepted_surfaces
-            .iter()
-            .any(|s| normalize_vocab_surface(s) == norm)
-        {
+        if kg_grade::matches_vocab_surfaces(
+            &conf.accepted_surfaces,
+            &[],
+            allow_ortho,
+            &normalized_case,
+        ) {
             return VocabGradeOutcome::ConfusableNearMiss {
                 sibling_lp_id: conf.sibling_lp_id.clone(),
             };

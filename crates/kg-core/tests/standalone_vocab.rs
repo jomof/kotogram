@@ -656,3 +656,60 @@ fn vocab_leak_detector_and_no_back_to_back_vocab_after_mode_switch() {
         EvidenceChannel::SentenceProduction
     );
 }
+
+#[test]
+fn vocab_orthography_variants_match_in_core_with_reading_guard() {
+    use kg_core::{grade_vocab_input, VocabGradeOutcome};
+
+    let kodomo = VocabItemSpec {
+        vocab_item_id: VocabItemId::new("vocab:lex.kodomo.child").unwrap(),
+        lp_id: LpId::new("lp:lex.kodomo.child").unwrap(),
+        lp_kind: LpKind::LexemeSense,
+        fixture_kind: FixtureKind::Production,
+        rubric_points_eligible: false,
+        band: JlptBand::N5,
+        quiz_kind: VocabQuizKind::MeaningToSurface,
+        prompt_token: "A child".to_string(),
+        required_register: None,
+        accepted_surfaces: vec!["子供".to_string(), "こども".to_string()],
+        canonical_display: "子供".to_string(),
+        canonical_reading: Some("こども".to_string()),
+        accepted_readings: vec!["こども".to_string()],
+        hint_cues: Vec::new(),
+        confusables: Vec::new(),
+        is_holdout: false,
+        is_root: true,
+        is_tail: false,
+    };
+    assert_eq!(grade_vocab_input(&kodomo, "子ども"), VocabGradeOutcome::Matched);
+    assert_eq!(grade_vocab_input(&kodomo, "小供"), VocabGradeOutcome::Unmatched);
+
+    let iriguchi_reading = VocabItemSpec {
+        vocab_item_id: VocabItemId::new("vocab:lex.iriguchi.reading").unwrap(),
+        lp_id: LpId::new("lp:lex.iriguchi.entrance").unwrap(),
+        lp_kind: LpKind::Orthography,
+        fixture_kind: FixtureKind::Production,
+        rubric_points_eligible: false,
+        band: JlptBand::N5,
+        quiz_kind: VocabQuizKind::SurfaceToReading,
+        prompt_token: "入口".to_string(),
+        required_register: None,
+        accepted_surfaces: vec!["入口".to_string()],
+        canonical_display: "いりぐち".to_string(),
+        canonical_reading: Some("いりぐち".to_string()),
+        accepted_readings: vec!["いりぐち".to_string()],
+        hint_cues: Vec::new(),
+        confusables: Vec::new(),
+        is_holdout: false,
+        is_root: true,
+        is_tail: false,
+    };
+    assert_eq!(
+        grade_vocab_input(&iriguchi_reading, "入り口"),
+        VocabGradeOutcome::Unmatched
+    );
+    assert_eq!(
+        grade_vocab_input(&iriguchi_reading, "いりぐち"),
+        VocabGradeOutcome::Matched
+    );
+}

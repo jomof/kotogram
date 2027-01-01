@@ -1191,6 +1191,197 @@ mod host_parity {
         );
         assert_eq!(d_vocab["attempt_diffs"][0]["aligned_target"], json!("みず"));
         assert_eq!(d_vocab["attempt_diffs"][0]["edit_distance"], json!(1));
+
+        // 5. Kanji/okurigana orthography normalization parity across grade_card, grade_vocab, and diff_attempts.
+        let ortho_lattice = json!({
+            "lattice_id": "lat:ortho_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": false,
+                    "realizations": [{
+                        "id": "r0",
+                        "accepted_surfaces": ["こどもたちに", "子どもたちに"],
+                        "canonical_display": "こどもたちに",
+                        "register": null,
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.kodomotachi"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                },
+                {
+                    "id": "s1",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": false,
+                    "realizations": [{
+                        "id": "r1",
+                        "accepted_surfaces": ["わらわれた", "笑われた"],
+                        "canonical_display": "わらわれた",
+                        "register": "casual",
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.warau"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                }
+            ],
+            "ordering": [{ "before": "s0", "after": "s1" }],
+            "lp_bindings": []
+        });
+        let g_ortho = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": ortho_lattice,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "子供たちに笑われた" }
+            }),
+        );
+        assert_eq!(g_ortho["accepted"], json!(true));
+        assert_eq!(g_ortho["completed"], json!(true));
+        assert_eq!(g_ortho["one_shot_complete"], json!(true));
+
+        let d_ortho = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "diff_attempts",
+                "lattice": ortho_lattice,
+                "attempts": [{ "raw_input": "子供たちに笑われた" }]
+            }),
+        );
+        assert_eq!(
+            d_ortho["attempt_diffs"][0]["normalized_hiragana"],
+            json!("こどもたちにわらわれた")
+        );
+        assert_eq!(d_ortho["attempt_diffs"][0]["edit_distance"], json!(0));
+
+        let iri_zen_lattice = json!({
+            "lattice_id": "lat:iri_zen_parity",
+            "is_symbolic_fixture": false,
+            "register_policy": { "kind": "any" },
+            "terminal_punctuation": "。",
+            "slots": [
+                {
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": false,
+                    "realizations": [{
+                        "id": "r0",
+                        "accepted_surfaces": ["いりぐちは", "入口は"],
+                        "canonical_display": "いりぐちは",
+                        "register": null,
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.iriguchi"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                },
+                {
+                    "id": "s1",
+                    "display_order": 1,
+                    "optional": false,
+                    "placeholder": "＿＿",
+                    "requires_bound_host": false,
+                    "realizations": [{
+                        "id": "r1",
+                        "accepted_surfaces": ["ぜんぜん"],
+                        "canonical_display": "ぜんぜん",
+                        "register": null,
+                        "branch_constraints": {},
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.zenzen"],
+                        "exposed_lps": [],
+                        "is_contrast_near_miss": false,
+                        "contrast_failed_lps": [],
+                        "contrast_code": null
+                    }]
+                }
+            ],
+            "ordering": [{ "before": "s0", "after": "s1" }],
+            "lp_bindings": []
+        });
+        let g_iri_zen = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_card",
+                "lattice": iri_zen_lattice,
+                "deal_mode": "practice",
+                "srs_update_eligible": true,
+                "history": [],
+                "action": { "kind": "submit", "input": "入り口は全然" }
+            }),
+        );
+        assert_eq!(g_iri_zen["accepted"], json!(true));
+        assert_eq!(g_iri_zen["completed"], json!(true));
+
+        let v_kodomo = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "grade_vocab",
+                "vocab_spec": {
+                    "quiz_kind": "meaning_to_surface",
+                    "accepted_surfaces": ["子供", "こども"],
+                    "accepted_readings": ["こども"],
+                    "confusables": []
+                },
+                "raw_input": "子ども",
+                "had_error": false,
+                "hints_used": 0
+            }),
+        );
+        assert_eq!(v_kodomo["accepted"], json!(true));
+        assert_eq!(v_kodomo["feedback_code"], json!("VOCAB_RECALL_CORRECT"));
+
+        let d_vocab_kodomo = assert_bridge_parity(
+            &native_bin,
+            &wasmtime,
+            &wasm_bin,
+            &json!({
+                "wasm_abi": "v1",
+                "op": "diff_attempts",
+                "vocab_targets": ["こども"],
+                "attempts": [{ "raw_input": "子ども" }]
+            }),
+        );
+        assert_eq!(
+            d_vocab_kodomo["attempt_diffs"][0]["normalized_hiragana"],
+            json!("こども")
+        );
+        assert_eq!(d_vocab_kodomo["attempt_diffs"][0]["edit_distance"], json!(0));
     }
 }
 

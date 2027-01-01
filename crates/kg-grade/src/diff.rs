@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
+use crate::orthography::{canonicalize_orthography_chars, populate_orthography_readings};
 use crate::types::{
     HostStemPartial, RealizationLattice, Register, RegisterPolicy, SentenceAlternative,
 };
@@ -97,8 +98,9 @@ pub fn normalize_attempt_with_lattice(
 }
 
 /// Normalize a learner's attempt to compact NFC hiragana, substituting any known kanji
-/// surfaces from `lattice`, `host_partials`, `sentence_alts`, or `extra_readings` with
-/// their kana readings (longest surface match first).
+/// surfaces from `lattice`, `host_partials`, `sentence_alts`, or `extra_readings` (plus
+/// equivalent Japanese orthographic variants and safe kana->kanji readings) with their
+/// kana readings (longest surface match first).
 pub fn normalize_attempt_with_lattice_and_alts(
     input: &str,
     lattice: &RealizationLattice,
@@ -106,7 +108,7 @@ pub fn normalize_attempt_with_lattice_and_alts(
     sentence_alts: &[SentenceAlternative],
     extra_readings: &[(String, String)],
 ) -> String {
-    let compact = strip_punct_and_ws(input);
+    let compact = canonicalize_orthography_chars(input);
     if compact.is_empty() {
         return String::new();
     }
@@ -116,7 +118,7 @@ pub fn normalize_attempt_with_lattice_and_alts(
 
     let mut pairs: BTreeMap<String, String> = BTreeMap::new();
     let mut insert_pair = |surf: &str, reading: &str| {
-        let surf_c = strip_punct_and_ws(surf);
+        let surf_c = canonicalize_orthography_chars(surf);
         let read_h = to_hiragana(reading);
         if !surf_c.is_empty()
             && !read_h.is_empty()
@@ -150,23 +152,58 @@ pub fn normalize_attempt_with_lattice_and_alts(
             insert_pair(surf, &alt.canonical_display);
         }
     }
+    populate_orthography_readings(&mut pairs);
 
-    let mut sorted_pairs: Vec<(String, String)> = pairs.into_iter().collect();
+    normalize_compact_with_reading_map(&compact, &pairs)
+}
+
+/// Normalize arbitrary Japanese text (such as a standalone vocab attempt) to compact
+/// NFC hiragana using `extra_readings` plus safe orthographic kanji->kana mappings.
+pub fn normalize_text_with_orthography_readings(
+    input: &str,
+    extra_readings: &[(String, String)],
+) -> String {
+    let compact = canonicalize_orthography_chars(input);
+    if compact.is_empty() {
+        return String::new();
+    }
+    if !compact.chars().any(is_kanji_char) {
+        return to_hiragana(&compact);
+    }
+    let mut pairs: BTreeMap<String, String> = BTreeMap::new();
+    for (surf, read) in extra_readings {
+        let surf_c = canonicalize_orthography_chars(surf);
+        let read_h = to_hiragana(read);
+        if !surf_c.is_empty()
+            && !read_h.is_empty()
+            && surf_c.chars().any(is_kanji_char)
+            && !read_h.chars().any(is_kanji_char)
+        {
+            pairs.entry(surf_c).or_insert(read_h);
+        }
+    }
+    populate_orthography_readings(&mut pairs);
+    normalize_compact_with_reading_map(&compact, &pairs)
+}
+
+fn normalize_compact_with_reading_map(
+    compact: &str,
+    pairs: &BTreeMap<String, String>,
+) -> String {
+    let mut sorted_pairs: Vec<(&str, &str)> =
+        pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     sorted_pairs.sort_by(|a, b| {
         b.0.chars()
             .count()
             .cmp(&a.0.chars().count())
-            .then_with(|| a.0.cmp(&b.0))
+            .then_with(|| a.0.cmp(b.0))
     });
 
     let mut out = String::with_capacity(compact.len());
     let mut pos = 0usize;
     while pos < compact.len() {
         let rest = &compact[pos..];
-        if let Some((surf, read)) = sorted_pairs
-            .iter()
-            .find(|(s, _)| rest.starts_with(s.as_str()))
-        {
+        if let Some((surf, read)) = sorted_pairs.iter().find(|(s, _)| rest.starts_with(s)) {
             out.push_str(read);
             pos += surf.len();
         } else if let Some(ch) = rest.chars().next() {

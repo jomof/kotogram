@@ -21,6 +21,10 @@ use kg_contracts::{NoOpReason, RejectReason};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
+use crate::orthography::{
+    canonicalize_orthography_chars, expand_orthography_surfaces, match_surface_prefix_lengths,
+    matches_surface_exact,
+};
 use crate::types::{
     evidence_map_to_contract_records, is_bare_particle, ContractError, EvidenceKind,
     EvidenceRecord, HostStemPartial, LatticeValidationError, LpId, Realization, RealizationId,
@@ -332,6 +336,9 @@ pub struct GradeSession {
     lattice: RealizationLattice,
     host_partials: BTreeMap<SlotId, Vec<HostStemPartial>>,
     sentence_alts: Vec<SentenceAlternative>,
+    expanded_real_surfaces: BTreeMap<(SlotId, RealizationId), Vec<String>>,
+    expanded_host_surfaces: BTreeMap<Vec<String>, Vec<String>>,
+    expanded_alt_surfaces: BTreeMap<RealizationId, Vec<String>>,
     completed_alt: Option<SentenceAlternative>,
     status: SessionStatus,
     turn_count: u32,
@@ -385,6 +392,35 @@ impl GradeSession {
         lattice.validate()?;
         lattice.validate_host_partials(&host_partials)?;
         lattice.validate_sentence_alternatives(&sentence_alts)?;
+        let mut expanded_real_surfaces = BTreeMap::new();
+        for slot in &lattice.slots {
+            for real in &slot.realizations {
+                let exp = expand_orthography_surfaces(
+                    &real.accepted_surfaces,
+                    Some(real.canonical_display.as_str()),
+                );
+                expanded_real_surfaces.insert((slot.id.clone(), real.id.clone()), exp);
+            }
+        }
+        let mut expanded_host_surfaces = BTreeMap::new();
+        for partial in &host_partials {
+            expanded_host_surfaces
+                .entry(partial.host_surfaces.clone())
+                .or_insert_with(|| {
+                    expand_orthography_surfaces(
+                        &partial.host_surfaces,
+                        Some(partial.host_display.as_str()),
+                    )
+                });
+        }
+        let mut expanded_alt_surfaces = BTreeMap::new();
+        for alt in &sentence_alts {
+            let exp = expand_orthography_surfaces(
+                &alt.accepted_surfaces,
+                Some(alt.canonical_display.as_str()),
+            );
+            expanded_alt_surfaces.insert(alt.id.clone(), exp);
+        }
         let mut by_slot: BTreeMap<SlotId, Vec<HostStemPartial>> = BTreeMap::new();
         for partial in host_partials {
             by_slot
@@ -396,6 +432,9 @@ impl GradeSession {
             lattice,
             host_partials: by_slot,
             sentence_alts,
+            expanded_real_surfaces,
+            expanded_host_surfaces,
+            expanded_alt_surfaces,
             completed_alt: None,
             status: SessionStatus::InProgress,
             turn_count: 0,
@@ -1067,11 +1106,11 @@ impl GradeSession {
             let placed_partial = self.partial_hosts.get(&slot.id);
             for real in &slot.realizations {
                 if let Some(partial) = placed_partial {
-                    if !realization_compatible_with_partial(real, partial) {
+                    if !self.realization_compatible_with_partial(&slot.id, real, partial) {
                         continue;
                     }
                 }
-                if realization_matches_surface(real, normalized) {
+                if self.realization_matches_surface(&slot.id, real, normalized) {
                     matching_candidates.push((slot.id.clone(), real.clone()));
                 }
             }
@@ -1090,7 +1129,12 @@ impl GradeSession {
                 continue;
             };
             for real in &slot.realizations {
-                if realization_matches_partial_suffix(real, placed_partial, normalized) {
+                if self.realization_matches_partial_suffix(
+                    &slot.id,
+                    real,
+                    placed_partial,
+                    normalized,
+                ) {
                     suffix_candidates.push((slot.id.clone(), real.clone()));
                 }
             }
@@ -1101,7 +1145,7 @@ impl GradeSession {
 
         // Check host-stem partial placement on completely open slots.
         if !self.host_partials.is_empty() {
-            let compact_input = compact_for_match(normalized);
+            let compact_input = canonicalize_orthography_chars(normalized);
             if !compact_input.is_empty() {
                 for slot in &self.lattice.slots {
                     if self.filled_slots.contains_key(&slot.id)
@@ -1112,7 +1156,7 @@ impl GradeSession {
                     if let Some(partials) = self.host_partials.get(&slot.id) {
                         if let Some(partial) = partials
                             .iter()
-                            .find(|p| partial_matches_compact(p, &compact_input))
+                            .find(|p| self.partial_matches_compact(p, &compact_input))
                         {
                             return Some(self.commit_turn_steps(
                                 Vec::new(),
@@ -1164,7 +1208,7 @@ impl GradeSession {
         // Segment across all lattice slots (already-filled + partially-placed + open) so
         // retyping a full or partial sentence after an earlier fill succeeds cleanly when
         // already-settled slots remain consistent with their committed realizations/branches.
-        let compact = compact_for_match(normalized);
+        let compact = canonicalize_orthography_chars(normalized);
         if compact.is_empty() {
             return None;
         }
@@ -2010,7 +2054,7 @@ impl GradeSession {
             return false;
         }
         if self.filled_slots.is_empty() && self.partial_hosts.is_empty() {
-            return alt_matches_compact(alt, compact_input);
+            return self.alt_matches_compact(alt, compact_input);
         }
         if !alt.is_alternate_only && self.filled_slots.values().any(|f| f.is_alternate_meaning) {
             return false;
@@ -2018,8 +2062,8 @@ impl GradeSession {
         let mut ordered: Vec<&SlotSpec> = self.lattice.slots.iter().collect();
         ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
 
-        let alt_canon_compact = compact_for_match(&alt.canonical_display);
-        if alt_matches_compact(alt, compact_input) {
+        let alt_canon_compact = canonicalize_orthography_chars(&alt.canonical_display);
+        if self.alt_matches_compact(alt, compact_input) {
             let mut cursor = 0usize;
             let all_present_in_order = ordered.iter().all(|slot| {
                 if let Some(filled) = self.filled_slots.get(&slot.id) {
@@ -2079,14 +2123,13 @@ impl GradeSession {
                     .iter()
                     .find(|r| r.id == filled.realization_id)
                 {
-                    for s in &real.accepted_surfaces {
-                        let c = compact_for_match(s);
-                        if !c.is_empty() && !surfs.contains(&c) {
-                            surfs.push(c);
+                    for c in self.real_expanded_surfaces(&slot.id, real) {
+                        if !c.is_empty() && !surfs.contains(c) {
+                            surfs.push(c.clone());
                         }
                     }
                 }
-                let disp = compact_for_match(&filled.canonical_display);
+                let disp = canonicalize_orthography_chars(&filled.canonical_display);
                 if !disp.is_empty() && !surfs.contains(&disp) {
                     surfs.push(disp);
                 }
@@ -2099,9 +2142,8 @@ impl GradeSession {
             }
         }
         if !prefix_slot_surfs.is_empty() {
-            return alt.accepted_surfaces.iter().any(|surf| {
-                let compact_surf = compact_for_match(surf);
-                strip_filled_prefix(&compact_surf, &prefix_slot_surfs)
+            return self.alt_expanded_surfaces(alt).iter().any(|compact_surf| {
+                strip_filled_prefix(compact_surf, &prefix_slot_surfs)
                     .is_some_and(|tail| tail == compact_input)
             });
         }
@@ -2116,7 +2158,7 @@ impl GradeSession {
         if self.sentence_alts.is_empty() {
             return None;
         }
-        let compact = compact_for_match(normalized);
+        let compact = canonicalize_orthography_chars(normalized);
         if compact.is_empty() {
             return None;
         }
@@ -2346,7 +2388,7 @@ impl GradeSession {
         if self.filled_slots.is_empty() && self.partial_hosts.is_empty() {
             return None;
         }
-        let compact = compact_for_match(normalized);
+        let compact = canonicalize_orthography_chars(normalized);
         if compact.is_empty() {
             return None;
         }
@@ -2355,7 +2397,7 @@ impl GradeSession {
 
         for slot in &self.lattice.slots {
             if let Some(partial) = self.partial_hosts.get(&slot.id) {
-                if partial_matches_compact(partial, &compact) {
+                if self.partial_matches_compact(partial, &compact) {
                     let slot_id = slot.id.clone();
                     return Some(self.make_result(
                         TurnOutcome::AlreadyFilledNoOp {
@@ -2371,7 +2413,7 @@ impl GradeSession {
                 continue;
             };
             for real in &slot.realizations {
-                if !realization_matches_surface(real, normalized) {
+                if !self.realization_matches_surface(&slot.id, real, normalized) {
                     continue;
                 }
                 if real.is_contrast_near_miss {
@@ -2548,22 +2590,24 @@ impl GradeSession {
                     continue;
                 }
                 if let Some(partial) = placed_partial {
-                    if !realization_compatible_with_partial(real, partial) {
+                    if !self.realization_compatible_with_partial(&slot.id, real, partial) {
                         continue;
                     }
                 }
                 let mut seen_lengths: Vec<usize> = Vec::new();
-                for surf in &real.accepted_surfaces {
-                    let candidate = compact_for_match(surf);
-                    if !candidate.is_empty()
-                        && !seen_lengths.contains(&candidate.len())
-                        && remaining.starts_with(&candidate)
-                    {
-                        seen_lengths.push(candidate.len());
+                let real_exp = self.real_expanded_surfaces(&slot.id, real);
+                for len in match_surface_prefix_lengths(
+                    remaining,
+                    real_exp,
+                    &real.accepted_surfaces,
+                    Some(&real.canonical_display),
+                ) {
+                    if !seen_lengths.contains(&len) {
+                        seen_lengths.push(len);
                         used.insert(slot.id.clone());
                         current.push(MultiStep::Full(slot.id.clone(), real.clone()));
                         self.segment_multi_slot(
-                            &remaining[candidate.len()..],
+                            &remaining[len..],
                             slots,
                             include_contrast,
                             allow_new_partials,
@@ -2574,10 +2618,12 @@ impl GradeSession {
                         current.pop();
                         used.remove(&slot.id);
                     }
-                    if let Some(partial) = placed_partial {
-                        for host_surf in &partial.host_surfaces {
-                            let host_compact = compact_for_match(host_surf);
-                            if let Some(suffix) = candidate.strip_prefix(&host_compact) {
+                }
+                if let Some(partial) = placed_partial {
+                    let host_exp = self.host_expanded_surfaces(partial);
+                    for candidate in real_exp {
+                        for host_compact in host_exp {
+                            if let Some(suffix) = candidate.strip_prefix(host_compact.as_str()) {
                                 if !suffix.is_empty()
                                     && !seen_lengths.contains(&suffix.len())
                                     && remaining.starts_with(suffix)
@@ -2604,17 +2650,19 @@ impl GradeSession {
             }
             if let Some(partial) = placed_partial {
                 let mut seen_lengths: Vec<usize> = Vec::new();
-                for host_surf in &partial.host_surfaces {
-                    let candidate = compact_for_match(host_surf);
-                    if !candidate.is_empty()
-                        && !seen_lengths.contains(&candidate.len())
-                        && remaining.starts_with(&candidate)
-                    {
-                        seen_lengths.push(candidate.len());
+                let host_exp = self.host_expanded_surfaces(partial);
+                for len in match_surface_prefix_lengths(
+                    remaining,
+                    host_exp,
+                    &partial.host_surfaces,
+                    Some(&partial.host_display),
+                ) {
+                    if !seen_lengths.contains(&len) {
+                        seen_lengths.push(len);
                         used.insert(slot.id.clone());
                         current.push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
                         self.segment_multi_slot(
-                            &remaining[candidate.len()..],
+                            &remaining[len..],
                             slots,
                             include_contrast,
                             allow_new_partials,
@@ -2633,18 +2681,20 @@ impl GradeSession {
                 if let Some(partials) = self.host_partials.get(&slot.id) {
                     let mut seen_lengths: Vec<usize> = Vec::new();
                     for partial in partials {
-                        for host_surf in &partial.host_surfaces {
-                            let candidate = compact_for_match(host_surf);
-                            if !candidate.is_empty()
-                                && !seen_lengths.contains(&candidate.len())
-                                && remaining.starts_with(&candidate)
-                            {
-                                seen_lengths.push(candidate.len());
+                        let host_exp = self.host_expanded_surfaces(partial);
+                        for len in match_surface_prefix_lengths(
+                            remaining,
+                            host_exp,
+                            &partial.host_surfaces,
+                            Some(&partial.host_display),
+                        ) {
+                            if !seen_lengths.contains(&len) {
+                                seen_lengths.push(len);
                                 used.insert(slot.id.clone());
                                 current
                                     .push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
                                 self.segment_multi_slot(
-                                    &remaining[candidate.len()..],
+                                    &remaining[len..],
                                     slots,
                                     include_contrast,
                                     allow_new_partials,
@@ -2683,17 +2733,19 @@ impl GradeSession {
             }
             if let Some(partial) = self.partial_hosts.get(&slot.id) {
                 let mut seen_lengths: Vec<usize> = Vec::new();
-                for host_surf in &partial.host_surfaces {
-                    let candidate = compact_for_match(host_surf);
-                    if !candidate.is_empty()
-                        && !seen_lengths.contains(&candidate.len())
-                        && remaining.starts_with(&candidate)
-                    {
-                        seen_lengths.push(candidate.len());
+                let host_exp = self.host_expanded_surfaces(partial);
+                for len in match_surface_prefix_lengths(
+                    remaining,
+                    host_exp,
+                    &partial.host_surfaces,
+                    Some(&partial.host_display),
+                ) {
+                    if !seen_lengths.contains(&len) {
+                        seen_lengths.push(len);
                         used.insert(slot.id.clone());
                         current.push(MultiStep::PartialHost(slot.id.clone(), partial.clone()));
                         self.segment_multi_slot_settled_only(
-                            &remaining[candidate.len()..],
+                            &remaining[len..],
                             slots,
                             include_contrast,
                             used,
@@ -2711,17 +2763,19 @@ impl GradeSession {
                     continue;
                 }
                 let mut seen_lengths: Vec<usize> = Vec::new();
-                for surf in &real.accepted_surfaces {
-                    let candidate = compact_for_match(surf);
-                    if !candidate.is_empty()
-                        && !seen_lengths.contains(&candidate.len())
-                        && remaining.starts_with(&candidate)
-                    {
-                        seen_lengths.push(candidate.len());
+                let real_exp = self.real_expanded_surfaces(&slot.id, real);
+                for len in match_surface_prefix_lengths(
+                    remaining,
+                    real_exp,
+                    &real.accepted_surfaces,
+                    Some(&real.canonical_display),
+                ) {
+                    if !seen_lengths.contains(&len) {
+                        seen_lengths.push(len);
                         used.insert(slot.id.clone());
                         current.push(MultiStep::Full(slot.id.clone(), real.clone()));
                         self.segment_multi_slot_settled_only(
-                            &remaining[candidate.len()..],
+                            &remaining[len..],
                             slots,
                             include_contrast,
                             used,
@@ -2742,6 +2796,97 @@ impl GradeSession {
     fn is_lone_fragment_token_class(&self, normalized: &str) -> bool {
         let compact = compact_for_match(normalized);
         !compact.is_empty() && is_bare_particle(&compact)
+    }
+
+    fn real_expanded_surfaces<'a>(&'a self, slot_id: &SlotId, real: &'a Realization) -> &'a [String] {
+        self.expanded_real_surfaces
+            .get(&(slot_id.clone(), real.id.clone()))
+            .map(Vec::as_slice)
+            .unwrap_or(&real.accepted_surfaces)
+    }
+
+    fn host_expanded_surfaces<'a>(&'a self, partial: &'a HostStemPartial) -> &'a [String] {
+        self.expanded_host_surfaces
+            .get(&partial.host_surfaces)
+            .map(Vec::as_slice)
+            .unwrap_or(&partial.host_surfaces)
+    }
+
+    fn alt_expanded_surfaces<'a>(&'a self, alt: &'a SentenceAlternative) -> &'a [String] {
+        self.expanded_alt_surfaces
+            .get(&alt.id)
+            .map(Vec::as_slice)
+            .unwrap_or(&alt.accepted_surfaces)
+    }
+
+    fn realization_matches_surface(
+        &self,
+        slot_id: &SlotId,
+        real: &Realization,
+        normalized_input: &str,
+    ) -> bool {
+        let compact_input = canonicalize_orthography_chars(normalized_input);
+        matches_surface_exact(
+            &compact_input,
+            self.real_expanded_surfaces(slot_id, real),
+            &real.accepted_surfaces,
+            Some(&real.canonical_display),
+        )
+    }
+
+    fn alt_matches_compact(&self, alt: &SentenceAlternative, compact_input: &str) -> bool {
+        matches_surface_exact(
+            compact_input,
+            self.alt_expanded_surfaces(alt),
+            &alt.accepted_surfaces,
+            Some(&alt.canonical_display),
+        )
+    }
+
+    fn partial_matches_compact(&self, partial: &HostStemPartial, compact_input: &str) -> bool {
+        matches_surface_exact(
+            compact_input,
+            self.host_expanded_surfaces(partial),
+            &partial.host_surfaces,
+            Some(&partial.host_display),
+        )
+    }
+
+    fn realization_compatible_with_partial(
+        &self,
+        slot_id: &SlotId,
+        real: &Realization,
+        partial: &HostStemPartial,
+    ) -> bool {
+        let real_exp = self.real_expanded_surfaces(slot_id, real);
+        let host_exp = self.host_expanded_surfaces(partial);
+        real_exp.iter().any(|compact_surf| {
+            host_exp
+                .iter()
+                .any(|compact_host| !compact_host.is_empty() && compact_surf.starts_with(compact_host))
+        })
+    }
+
+    fn realization_matches_partial_suffix(
+        &self,
+        slot_id: &SlotId,
+        real: &Realization,
+        partial: &HostStemPartial,
+        normalized_input: &str,
+    ) -> bool {
+        let compact_input = canonicalize_orthography_chars(normalized_input);
+        if compact_input.is_empty() {
+            return false;
+        }
+        let real_exp = self.real_expanded_surfaces(slot_id, real);
+        let host_exp = self.host_expanded_surfaces(partial);
+        real_exp.iter().any(|compact_surf| {
+            host_exp.iter().any(|compact_host| {
+                compact_surf
+                    .strip_prefix(compact_host.as_str())
+                    .is_some_and(|suffix| !suffix.is_empty() && suffix == compact_input)
+            })
+        })
     }
 
     fn make_result(
@@ -2821,17 +2966,6 @@ fn compact_for_match(s: &str) -> String {
         .collect()
 }
 
-fn realization_matches_surface(real: &Realization, normalized_input: &str) -> bool {
-    let compact_input = compact_for_match(normalized_input);
-    if compact_input.is_empty() {
-        return false;
-    }
-    real.accepted_surfaces.iter().any(|surf| {
-        let compact_surf = compact_for_match(surf);
-        !compact_surf.is_empty() && compact_surf == compact_input
-    })
-}
-
 fn strip_filled_prefix<'a>(surface: &'a str, prefix_slots: &[Vec<String>]) -> Option<&'a str> {
     if prefix_slots.is_empty() {
         return Some(surface);
@@ -2852,50 +2986,6 @@ fn alt_fragments(alt: &SentenceAlternative) -> Vec<String> {
     } else {
         alt.slot_readings.clone()
     }
-}
-
-fn alt_matches_compact(alt: &SentenceAlternative, compact_input: &str) -> bool {
-    alt.accepted_surfaces.iter().any(|surf| {
-        let compact_surf = compact_for_match(surf);
-        !compact_surf.is_empty() && compact_surf == compact_input
-    })
-}
-
-fn partial_matches_compact(partial: &HostStemPartial, compact_input: &str) -> bool {
-    partial.host_surfaces.iter().any(|surf| {
-        let compact_surf = compact_for_match(surf);
-        !compact_surf.is_empty() && compact_surf == compact_input
-    })
-}
-
-fn realization_compatible_with_partial(real: &Realization, partial: &HostStemPartial) -> bool {
-    real.accepted_surfaces.iter().any(|surf| {
-        let compact_surf = compact_for_match(surf);
-        partial.host_surfaces.iter().any(|host_surf| {
-            let compact_host = compact_for_match(host_surf);
-            !compact_host.is_empty() && compact_surf.starts_with(&compact_host)
-        })
-    })
-}
-
-fn realization_matches_partial_suffix(
-    real: &Realization,
-    partial: &HostStemPartial,
-    normalized_input: &str,
-) -> bool {
-    let compact_input = compact_for_match(normalized_input);
-    if compact_input.is_empty() {
-        return false;
-    }
-    real.accepted_surfaces.iter().any(|surf| {
-        let compact_surf = compact_for_match(surf);
-        partial.host_surfaces.iter().any(|host_surf| {
-            let compact_host = compact_for_match(host_surf);
-            compact_surf
-                .strip_prefix(&compact_host)
-                .is_some_and(|suffix| !suffix.is_empty() && suffix == compact_input)
-        })
-    })
 }
 
 #[derive(Clone)]

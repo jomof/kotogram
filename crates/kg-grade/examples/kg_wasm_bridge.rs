@@ -18,9 +18,10 @@ mod bridge {
     use kg_grade::wasm::WasmGradeSession;
     use kg_grade::{
         diff_attempt_against_lattice_with_alts, diff_attempt_against_paths, grade_vocab_input,
-        normalize_vocab_surface, to_hiragana, AdjudicationTicket, AttemptDiff, CreditTier,
-        EvidenceKind, FeedbackCode, HostStemPartial, LpId, RealizationLattice, RegisterPolicy,
-        SentenceAlternative, SessionStatus, SlotId, TurnOutcome, VocabGradeOutcome, VocabMatchSpec,
+        normalize_text_with_orthography_readings, normalize_vocab_surface, to_hiragana,
+        AdjudicationTicket, AttemptDiff, CreditTier, EvidenceKind, FeedbackCode, HostStemPartial,
+        LpId, RealizationLattice, RegisterPolicy, SentenceAlternative, SessionStatus, SlotId,
+        TurnOutcome, VocabGradeOutcome, VocabMatchSpec,
     };
     use kg_input::{InputConfig, InputEngine, InputEvent, InputSnapshot, ScriptMode};
     use serde::{Deserialize, Serialize};
@@ -837,7 +838,8 @@ mod bridge {
                         .normalized_input
                         .as_deref()
                         .unwrap_or(&attempt.raw_input);
-                    let norm_hira = to_hiragana(norm_src);
+                    let norm_hira =
+                        normalize_text_with_orthography_readings(norm_src, &req.extra_readings);
                     diff_attempt_against_paths(&attempt.raw_input, &norm_hira, &vocab_targets)
                 })
                 .collect()
