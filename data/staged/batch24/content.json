@@ -57136,6 +57136,242 @@
                 "lp:gram.kagiri-de.as-of-the-last"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "今夜を限りに、お酒をやめる。",
+              "reading": "こんやをかぎりにおさけをやめる",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お is usual in speech. In a diary, either is fine.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今夜",
+                  "reading": "こんや",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.konya.tonight"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WO",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo-kagiri-ni.as-of"
+                  ],
+                  "form_lps": [],
+                  "group": "LAST"
+                },
+                {
+                  "slot": "LAST.1",
+                  "text": "限り",
+                  "reading": "かぎり",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo-kagiri-ni.as-of"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "限",
+                      "かぎ"
+                    ]
+                  ],
+                  "group": "LAST"
+                },
+                {
+                  "slot": "NI",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo-kagiri-ni.as-of"
+                  ],
+                  "form_lps": [],
+                  "group": "LAST"
+                },
+                {
+                  "slot": "X1",
+                  "text": "お酒",
+                  "reading": "おさけ",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.osake.alcohol"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "酒",
+                      "さけ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "やめる",
+                  "reading": "やめる",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.yameru.stop-doing",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今夜限りで、お酒をやめる。",
+              "reading": "こんやかぎりでおさけをやめる",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "かぎりで makes tonight the last time. をかぎりに marks tonight as the turning point.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今夜",
+                  "reading": "こんや",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.konya.tonight"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "限り",
+                  "reading": "かぎり",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.kagiri-de.as-of-the-last"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "限",
+                      "かぎ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.kagiri-de.as-of-the-last"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "お酒",
+                  "reading": "おさけ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.osake.alcohol"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "酒",
+                      "さけ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "やめる",
+                  "reading": "やめる",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.yameru.stop-doing",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.kagiri-de.as-of-the-last"
+              ],
+              "form_only_lps": []
             }
           ]
         },

@@ -10128,6 +10128,230 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "荷物は重いでしょう？",
+              "reading": "にもつはおもいでしょう",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は is just as good as the pause.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "荷物",
+                  "reading": "にもつ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.nimotsu.luggage"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "重い",
+                  "reading": "おもい",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.omoi.heavy"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "重",
+                      "おも"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "CHECK",
+                  "text": "でしょう",
+                  "reading": "でしょう",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [
+                    "lp:disc.desho.right-casual"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お荷物は重いでしょう？",
+              "reading": "おにもつはおもいでしょう",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お suits a guest's luggage.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お荷物",
+                  "reading": "おにもつ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nimotsu.luggage",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "重い",
+                  "reading": "おもい",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.omoi.heavy"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "重",
+                      "おも"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "CHECK",
+                  "text": "でしょう",
+                  "reading": "でしょう",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:disc.desho.right-casual"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:reg.o-prefix.polite"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お荷物、重いでしょう？",
+              "reading": "おにもつおもいでしょう",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お suits a guest's luggage.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お荷物",
+                  "reading": "おにもつ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nimotsu.luggage",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "重い",
+                  "reading": "おもい",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.omoi.heavy"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "重",
+                      "おも"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "CHECK",
+                  "text": "でしょう",
+                  "reading": "でしょう",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:disc.desho.right-casual"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:reg.o-prefix.polite"
+              ],
+              "form_only_lps": []
             }
           ]
         },

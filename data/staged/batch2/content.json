@@ -5462,6 +5462,67 @@
                 "lp:lex.hako.box",
                 "lp:lex.sono.that"
               ]
+            },
+            {
+              "japanese": "それは重い？",
+              "reading": "それはおもい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too. Friends usually leave it out.",
+              "slots": [
+                {
+                  "slot": "THAT",
+                  "text": "それ",
+                  "reading": "それ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sore.that-thing"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "重い",
+                  "reading": "おもい",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.omoi.heavy"
+                  ],
+                  "furigana": [
+                    [
+                      "重",
+                      "おも"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ]
             }
           ]
         },

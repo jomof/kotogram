@@ -1859,6 +1859,126 @@
                 "lp:reg.o-prefix.polite": "unobserved"
               },
               "note": "Plain 水 is fine but a little blunt to a host."
+            },
+            {
+              "id": "st:disc.arigatou-gozaimasu/probe#alt2",
+              "japanese": "お水をありがとうございます。",
+              "reading": "おみずをありがとうございます",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC",
+                  "text": "お水",
+                  "reading": "おみず",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "THANK",
+                  "text": "ありがとうございます",
+                  "reading": "ありがとうございます",
+                  "span": [
+                    3,
+                    13
+                  ],
+                  "lps": [
+                    "lp:disc.arigatou-gozaimasu.polite-thanks"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:reg.o-prefix.polite": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct"
+              },
+              "note": "を can mark what you're thankful for. In speech, a pause does the same job."
+            },
+            {
+              "id": "st:disc.arigatou-gozaimasu/probe#alt3",
+              "japanese": "水をありがとうございます。",
+              "reading": "みずをありがとうございます",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "THANK",
+                  "text": "ありがとうございます",
+                  "reading": "ありがとうございます",
+                  "span": [
+                    2,
+                    12
+                  ],
+                  "lps": [
+                    "lp:disc.arigatou-gozaimasu.polite-thanks"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:disc.arigatou-gozaimasu.polite-thanks": "unaided_correct"
+              },
+              "note": "を can mark what you're thankful for. お on the word for water would sound more courteous."
             }
           ],
           "revision": {
@@ -11867,7 +11987,80 @@
               "form_lps": []
             }
           ],
-          "valid_alternatives": [],
+          "valid_alternatives": [
+            {
+              "id": "st:exc.iku.plain-past/delayed_1#alt1",
+              "japanese": "友達と行ったよ。",
+              "reading": "ともだちといったよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "行った",
+                  "reading": "いった",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:exc.iku.plain-past"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:exc.iku.plain-past": "unaided_correct"
+              },
+              "note": "よ lets the listener know. It makes the answer a little softer."
+            }
+          ],
           "revision": {
             "japanese_changed": false,
             "prompt_changed": false,

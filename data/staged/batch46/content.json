@@ -3976,6 +3976,150 @@
                 "lp:lex.subete.all"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "それぞれの部屋に、小さな冷蔵庫があります。",
+              "reading": "それぞれのへやにちいさなれいぞうこがあります",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちいさな only goes before a noun. Here it means the same as ちいさい.",
+              "slots": [
+                {
+                  "slot": "SOREZORE",
+                  "text": "それぞれ",
+                  "reading": "それぞれ",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.sorezore.each"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "部屋",
+                  "reading": "へや",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.heya.room"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "小さな",
+                  "reading": "ちいさな",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.chiisana.small"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "小",
+                      "ちい"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "冷蔵庫",
+                  "reading": "れいぞうこ",
+                  "span": [
+                    12,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.reizouko.fridge"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    16,
+                    18
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    18,
+                    20
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.chiisana.small"
+              ],
+              "form_only_lps": []
             }
           ]
         },

@@ -64,7 +64,7 @@ const P1_LIVE_GRAPH_SHA256: &str =
 const P1_CONTENT_REF: &str = "data/staged/p1/content.json";
 const P1_CONTENT_SHA256: &str = "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5";
 const P1_LIVE_CONTENT_SHA256: &str =
-    "f29e5a5be17e0368c1f3772f2ee8ca2a8190caf49cd5a3945c23f6c41670579b";
+    "1ffa86b76ea2144ba961551917e8458ecae02101d21d7ac7560c9a8e8657e716";
 const P1_TO_QUOT_CANONICAL_SHA256: &str =
     "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c";
 const P1_LIVE_TO_QUOT_CANONICAL_SHA256: &str =

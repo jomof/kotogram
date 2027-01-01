@@ -29289,6 +29289,228 @@
                 "lp:morph.plain-past.godan-u-tsu-ru"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "弁当は誰が作りましたか？",
+              "reading": "べんとうはだれがつくりましたか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お is usual on this word when you speak courteously, but it's fine without.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "弁当",
+                  "reading": "べんとう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.bentou.packed-lunch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "誰",
+                  "reading": "だれ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.dare.who"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "作り",
+                  "reading": "つくり",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "誰が弁当を作りましたか？",
+              "reading": "だれがべんとうをつくりましたか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お is usual on this word when you speak courteously, but it's fine without.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "誰",
+                  "reading": "だれ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.dare.who"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "弁当",
+                  "reading": "べんとう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.bentou.packed-lunch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "作り",
+                  "reading": "つくり",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object"
+              ],
+              "form_only_lps": []
             }
           ]
         },

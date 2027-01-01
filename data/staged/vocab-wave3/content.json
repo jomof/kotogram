@@ -10098,6 +10098,104 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "これは本当の理由です。",
+              "reading": "これはほんとうのりゆうです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は is correct. が points harder: this one, and not the others.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HONTOU",
+                  "text": "本当",
+                  "reading": "ほんとう",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.hontou.real"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "理由",
+                  "reading": "りゆう",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.riyuu.reason"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -44572,6 +44670,107 @@
               ],
               "extra_support_lps": [
                 "lp:disc.sumimasen.excuse-me-sorry"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "パンはまだありますか？",
+              "reading": "ぱんはまだありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Asks if there's still some. のこっています adds that it's what's left over.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "パン",
+                  "reading": "ぱん",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.pan.bread"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.aru.exist",
+                "lp:morph.polite-nonpast.godan",
+                "lp:morph.renyou-stem.godan"
               ],
               "form_only_lps": []
             }

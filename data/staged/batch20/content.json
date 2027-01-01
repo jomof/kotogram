@@ -17660,6 +17660,57 @@
                 "lp:morph.dict.ichidan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "まだ帰らない。",
+              "reading": "まだかえらない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine as a plain statement. よ makes it more of a heads-up.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG",
+                  "text": "帰らない",
+                  "reading": "かえらない",
+                  "span": [
+                    2,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kaeru.go-home",
+                    "lp:morph.plain-neg.godan-r"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "帰",
+                      "かえ"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },
@@ -19122,6 +19173,136 @@
                   "lps": [
                     "lp:lex.kau.buy",
                     "lp:morph.plain-neg.godan-w"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "それは買わないよ。",
+              "reading": "それはかわないよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は is the usual choice when you turn down one particular thing.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "それ",
+                  "reading": "それ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sore.that-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG",
+                  "text": "買わない",
+                  "reading": "かわない",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-neg.godan-w"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "買",
+                      "か"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.sore.that-thing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "買わないよ。",
+              "reading": "かわないよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can leave yourself out. It's already clear who isn't buying.",
+              "slots": [
+                {
+                  "slot": "NEG",
+                  "text": "買わない",
+                  "reading": "かわない",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-neg.godan-w"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "買",
+                      "か"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
                   ],
                   "form_lps": []
                 }

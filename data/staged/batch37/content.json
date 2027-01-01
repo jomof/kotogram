@@ -3884,6 +3884,450 @@
                 "lp:lex.kitanai.dirty"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "この川の水はきれいではない。",
+              "reading": "このかわのみずはきれいではない",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Just as good. The other way makes the river your topic.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "川",
+                  "reading": "かわ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kawa.river"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "きれい",
+                  "reading": "きれい",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kirei.clean"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ISNT",
+                  "text": "ではない",
+                  "reading": "ではない",
+                  "span": [
+                    9,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この川の水はきれいじゃない。",
+              "reading": "このかわのみずはきれいじゃない",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "じゃない sounds like speech. A written report usually has ではない.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "川",
+                  "reading": "かわ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kawa.river"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "きれい",
+                  "reading": "きれい",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kirei.clean"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "じゃない",
+                  "reading": "じゃない",
+                  "span": [
+                    9,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この川の水は綺麗ではない。",
+              "reading": "このかわのみずはきれいではない",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Same word in kanji, and the word order is just as good. Many people write きれい in kana.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "川",
+                  "reading": "かわ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kawa.river"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "綺麗",
+                  "reading": "きれい",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.kirei.clean"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ISNT",
+                  "text": "ではない",
+                  "reading": "ではない",
+                  "span": [
+                    8,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この川の水は綺麗じゃない。",
+              "reading": "このかわのみずはきれいじゃない",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "じゃない sounds like speech. A written report usually has ではない.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "川",
+                  "reading": "かわ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kawa.river"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "綺麗",
+                  "reading": "きれい",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.kirei.clean"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "じゃない",
+                  "reading": "じゃない",
+                  "span": [
+                    8,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link"
+              ],
+              "form_only_lps": []
             }
           ]
         },

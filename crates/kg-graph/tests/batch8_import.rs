@@ -105,7 +105,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B8_LEARNING_POINTS_SHA256: &str =
-    "9d5ae9dd8b0c0c204b0ab646003fe05c2b8609741ebbec83e2a3338a55c22389";
+    "964e3154871382b7ee6d2c0b45088eab98af174c3bb24e3794d27e37c7cb92e4";
 const EXPECTED_B8_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B8_ID_CROSSWALK_SHA256: &str =
@@ -121,9 +121,9 @@ struct LpPin {
 const EXPECTED_B8_LP_PINS: [LpPin; 24] = [
     LpPin {
         id: "lp:morph.na-adj.predicative",
-        sha256: "b22fc3d0116950c159d7db6598991f25d91d7f0c4d1b440f94d72affec9cd77c",
-        strings: 762,
-        chars: 9536,
+        sha256: "c71a82119dd17acc6473656c9d4e7b7afb74613fa2b10654ebebce7da35b72e7",
+        strings: 796,
+        chars: 9837,
     },
     LpPin {
         id: "lp:morph.na-adj.attributive",
@@ -1890,8 +1890,8 @@ fn batch8_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 20_964);
-    assert_eq!(char_count, 259_274);
+    assert_eq!(str_count, 20_998);
+    assert_eq!(char_count, 259_575);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B8_LP_PINS.len());

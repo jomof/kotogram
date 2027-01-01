@@ -38095,6 +38095,146 @@
                 "lp:morph.plain-past.ichidan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "猫があっという間に逃げた。",
+              "reading": "ねこがあっというまににげた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "あっというまに says how little time it took. ぱっと is the sudden burst.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "猫",
+                  "reading": "ねこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.neko.cat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "あっという間に",
+                  "reading": "あっというまに",
+                  "span": [
+                    2,
+                    9
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "逃げた",
+                  "reading": "にげた",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.plain-past.ichidan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "猫がさっと逃げた。",
+              "reading": "ねこがさっとにげた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "さっと is quick and smooth. ぱっと is the sudden burst.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "猫",
+                  "reading": "ねこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.neko.cat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "さっと",
+                  "reading": "さっと",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "逃げた",
+                  "reading": "にげた",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.plain-past.ichidan"
+              ],
+              "form_only_lps": []
             }
           ]
         },

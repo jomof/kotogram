@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "dba7a33bce847c903b68c0708aba812b16d954f8893ea925248a1da5c932f3f8";
+    "221a8369b4ce6d28037af6e5027130eb28d9d1159540d7a1e7336577c44986a4";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -74,7 +74,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.no.noun-link",
-        "faf6c6c87877da34a2c999474d591c4d2a95a738fac981febc3212887673d2c5",
+        "6aa483440ad3f4a16e2ae721512a770df9e90cda2f6f85d9ba1120cc8e6cc335",
     ),
     (
         "lp:gram.ni.passive-agent",

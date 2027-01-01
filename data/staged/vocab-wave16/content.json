@@ -14438,6 +14438,222 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "何にする？",
+              "reading": "なににする",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "The most natural thing to say at a café. It leaves \"you\" unsaid.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni-suru.decide-on"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "する",
+                  "reading": "する",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni-suru.decide-on",
+                    "lp:morph.irreg-suru.core"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni-suru.decide-on",
+                "lp:morph.irreg-suru.core"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "何を飲むの？",
+              "reading": "なにをのむの",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Very natural. It leaves \"you\" unsaid.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.question"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "君は何を飲む？",
+              "reading": "きみはなにをのむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "きみ is another word for \"you\". Use it only with close friends or people younger than you.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "君",
+                  "reading": "きみ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         }
@@ -25774,6 +25990,92 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "祖母はパンを揚げた。",
+              "reading": "そぼはぱんをあげた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は fits if you were already talking about your grandmother.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "祖母",
+                  "reading": "そぼ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sobo.my-grandmother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "パン",
+                  "reading": "ぱん",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.pan.bread"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "AGERU",
+                  "text": "揚げた",
+                  "reading": "あげた",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.ageru.deep-fry",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -36856,6 +37158,80 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "赤ちゃんが初めて話した。",
+              "reading": "あかちゃんがはじめてはなした",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "はなす works. しゃべる is more usual for a baby's first words.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "赤ちゃん",
+                  "reading": "あかちゃん",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.akachan.baby"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "話した",
+                  "reading": "はなした",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hanasu.speak",
+                    "lp:morph.plain-past.godan-su"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.hanasu.speak",
+                "lp:morph.plain-past.godan-su"
               ],
               "form_only_lps": []
             }

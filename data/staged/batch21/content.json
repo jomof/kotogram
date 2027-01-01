@@ -14733,6 +14733,539 @@
                 "lp:lex.shinpai.worried"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "祖母は、いつも私を心配している。",
+              "reading": "そぼはいつもわたしをしんぱいしている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Here しんぱいする is a single verb, and を marks who your grandmother worries about.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "祖母",
+                  "reading": "そぼ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sobo.my-grandmother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "心配して",
+                  "reading": "しんぱいして",
+                  "span": [
+                    9,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry",
+                    "lp:morph.irreg-suru.te-form"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "祖母は、いつも私のことを心配している。",
+              "reading": "そぼはいつもわたしのことをしんぱいしている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Adding のこと is very common when you worry about a person.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "祖母",
+                  "reading": "そぼ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sobo.my-grandmother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "こと",
+                  "reading": "こと",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.no-koto.about"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "心配して",
+                  "reading": "しんぱいして",
+                  "span": [
+                    12,
+                    16
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry",
+                    "lp:morph.irreg-suru.te-form"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    16,
+                    18
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no-koto.about"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "おばあちゃんは、いつも私のことを心配している。",
+              "reading": "おばあちゃんはいつもわたしのことをしんぱいしている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "おばあちゃん is a warm word for your grandmother. With people outside the family, use そぼ.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "こと",
+                  "reading": "こと",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.no-koto.about"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "心配して",
+                  "reading": "しんぱいして",
+                  "span": [
+                    16,
+                    20
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry",
+                    "lp:morph.irreg-suru.te-form"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    20,
+                    22
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no-koto.about",
+                "lp:lex.obaachan.grandma"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "おばあちゃんは、いつも私の心配をしている。",
+              "reading": "おばあちゃんはいつもわたしのしんぱいをしている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "おばあちゃん is a warm word for your grandmother. With people outside the family, use そぼ.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WORRY.1",
+                  "text": "心配",
+                  "reading": "しんぱい",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry"
+                  ],
+                  "form_lps": [],
+                  "group": "WORRY"
+                },
+                {
+                  "slot": "WORRY.2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry",
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": [],
+                  "group": "WORRY"
+                },
+                {
+                  "slot": "WORRY.3",
+                  "text": "して",
+                  "reading": "して",
+                  "span": [
+                    16,
+                    18
+                  ],
+                  "lps": [
+                    "lp:lex.shinpai-suru.worry",
+                    "lp:morph.irreg-suru.te-form"
+                  ],
+                  "form_lps": [],
+                  "group": "WORRY"
+                },
+                {
+                  "slot": "S9",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    18,
+                    20
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.obaachan.grandma"
+              ],
+              "form_only_lps": []
             }
           ]
         },

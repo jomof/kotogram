@@ -63,9 +63,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
             "be1a3e3968141ae88ca43788e2e4dca5569f75cb16013b3542e32279cab6d0ec",
         ),
         review_report_sha256: "e4e96cd66738580bb132b478910501d984ed46be7850fc063b738ffbb7b11ed9",
-        content_sha256: "558d73637a12d1210b70c7222e4e85c544d8831d377a3cda35de72eb624d5601",
+        content_sha256: "06e83b78db21300bfd3de701cb975c1e7424fc89b97967bcde5d2ed064fe292c",
         graph_sha256: "68e5d03740a2c6fc1dc774a9d798376a8d88ea4d64228aee9aee9eaafba6cf4e",
-        lps_sha256: "98494e63eb0480fe2b25e64906bbca6b54980ab5093ec1c3da2f2c00f38e783f",
+        lps_sha256: "dcd675778bb1ce140055b9171a09b8bfb3204e6f8075dee2b8458ffde45b432b",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "7e528f3a11303034ba94d40851d974f78fd44bdfa6917696f0aec4c23b334bc8",
         lp_count: 28,
@@ -133,9 +133,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
         source_graph_sha256: "96bdfda8f04910649c22023aead75ae30b596365d08bf6b4a51a6c29d2d4eeba",
         source_dispositions_sha256: None,
         review_report_sha256: "557fe56815aa0cdc7552e7fbe8f00b252a48c7f443b0ddbf6855ce129d5a65bd",
-        content_sha256: "e7cb21d60220915e41dbfb25b04d099c3f68234b7569092a7d90b1fea5fea988",
+        content_sha256: "903b9ef9dfe8acdc568969ecc1682d09975dae8f665ab16d1acf19209a1e818e",
         graph_sha256: "694b0fd9015831b7c0b00df67b372358173e4f566ddccaf605df7921a9a73fd0",
-        lps_sha256: "e0647323127771188e25fa46d609e806486cd0073a01c159a219da0706af99ef",
+        lps_sha256: "e895273507c42cd15825dc7f06400beff8f6ed066b66802d504c3c5fe0a27c8e",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -179,9 +179,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
         source_graph_sha256: "6b73dfd46a8523acb67f9759c9a4eb97e6881403158db80b9c8447c020ea8f66",
         source_dispositions_sha256: None,
         review_report_sha256: "f0e12c55c66656f2bcf371d777a98e50e8fe4fc20edadf538f83fc666cdaca1b",
-        content_sha256: "f3668bae7178d4289b87a43e22eb209e2ba7744b525270a370906a23520dfccc",
+        content_sha256: "6595c618652cd86d79ce7835a308305aeada3ad3157789df74a899483d6d47f9",
         graph_sha256: "863e829299fb69e89373cb08cabd43bc739d10aa4939c9917684837ecd4569cc",
-        lps_sha256: "8cc20c0cdace9bb403a06b13a24e69c20cf97f9fb14fe1fe69c25c5f23d02f84",
+        lps_sha256: "440c327dc0d018338f6b3f4c83403f45198ee9752d35d716d14dfd42a2b0efc5",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -667,15 +667,15 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Verify Mistake-Mining Wave 6 (7 ready non-frozen patches in p1, p2b, p3).
     assert_eq!(
         content_sha_cache["p1"],
-        "f29e5a5be17e0368c1f3772f2ee8ca2a8190caf49cd5a3945c23f6c41670579b"
+        "1ffa86b76ea2144ba961551917e8458ecae02101d21d7ac7560c9a8e8657e716"
     );
     assert_eq!(
         content_sha_cache["p2b"],
-        "58e7ae30481347d4d5a2858065c47b5f12d252f643ff3760a43898a91a69116f"
+        "ec8ae9547196212623627481191e30719ada6944c12a97038500df5db518aeb5"
     );
     assert_eq!(
         content_sha_cache["p3"],
-        "45aac351cf632fc2602992a594b57d1255377dd5df5ae32981f58c9a029b4371"
+        "2e5685de23b39659216bdb8d322c2a6a7229271b86f742c63c7d6207d4bee9e1"
     );
     let p1_doc: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p1/content.json")).expect("read p1"),

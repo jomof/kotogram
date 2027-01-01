@@ -25395,6 +25395,78 @@
                 "lp:morph.plain-past.godan-u-tsu-ru": "unaided_error"
               },
               "note": "Right words, but too polite for a classmate."
+            },
+            {
+              "id": "st:lex.tatsu.stand/delayed_1#alt4",
+              "japanese": "先生が立ったよ。",
+              "reading": "せんせいがたったよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "立った",
+                  "reading": "たった",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.tatsu.stand",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.sensei.teacher": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tatsu.stand": "unaided_correct",
+                "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+              },
+              "note": "よ is a good fit for a warning."
             }
           ]
         },
@@ -29247,6 +29319,79 @@
                 "lp:gram.de-wa-arimasen.polite-copula-negative": "unaided_error"
               },
               "note": "Says the same thing, but the prompt asks for polite, and politeness is what this entry is about."
+            },
+            {
+              "id": "st:gram.de-wa-arimasen.polite-copula-negative/probe#alt4",
+              "japanese": "私は先生じゃありません。",
+              "reading": "わたしはせんせいじゃありません",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "じゃありません",
+                  "reading": "じゃありません",
+                  "span": [
+                    4,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.de-wa-arimasen.polite-copula-negative"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.sensei.teacher": "unaided_correct",
+                "lp:gram.de-wa-arimasen.polite-copula-negative": "unaided_correct"
+              },
+              "note": "じゃ is the everyday spoken form of では."
             }
           ]
         },

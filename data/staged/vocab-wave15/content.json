@@ -13601,6 +13601,114 @@
                 "lp:gram.ga.subject"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "掃除の仕方は同じですか？",
+              "reading": "そうじのしかたはおなじですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "しかた means the same. It sounds a little more formal.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "掃除",
+                  "reading": "そうじ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.souji.cleaning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "仕方",
+                  "reading": "しかた",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "同じ",
+                  "reading": "おなじ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.onaji.same"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },
@@ -42051,6 +42159,321 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "先生たちは会議中だ。",
+              "reading": "せんせいたちはかいぎちゅうだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちゅう on the end says that it's going on right now.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TACHI",
+                  "text": "たち",
+                  "reading": "たち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tachi.plural-suffix"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "会議中",
+                  "reading": "かいぎちゅう",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "先生たちは会議をしている。",
+              "reading": "せんせいたちはかいぎをしている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Spells out that they're holding one right now.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TACHI",
+                  "text": "たち",
+                  "reading": "たち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tachi.plural-suffix"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "会議",
+                  "reading": "かいぎ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.kaigi.meeting"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "して",
+                  "reading": "して",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.suru.do",
+                    "lp:morph.irreg-suru.te-form"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.te-iru.progressive",
+                "lp:gram.wo.direct-object",
+                "lp:lex.suru.do",
+                "lp:morph.dict.ichidan",
+                "lp:morph.irreg-suru.te-form"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "先生たちは会議に出ている。",
+              "reading": "せんせいたちはかいぎにでている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "でる is the verb for attending. いる alone doesn't work well with a meeting.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TACHI",
+                  "text": "たち",
+                  "reading": "たち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tachi.plural-suffix"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "会議",
+                  "reading": "かいぎ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.kaigi.meeting"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "出て",
+                  "reading": "でて",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.deru.attend",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination",
+                "lp:gram.te-iru.progressive",
+                "lp:lex.deru.attend",
+                "lp:morph.dict.ichidan",
+                "lp:morph.te-form.ichidan"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -46595,6 +47018,120 @@
               "extra_support_lps": [
                 "lp:gram.no-da.explanatory",
                 "lp:morph.plain-past.ichidan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "眼鏡はどこに置きましたか？",
+              "reading": "めがねはどこにおきましたか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Asks where they put them. わすれる says that they left them behind without meaning to.",
+              "slots": [
+                {
+                  "slot": "S3",
+                  "text": "眼鏡",
+                  "reading": "めがね",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.megane.glasses"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "どこ",
+                  "reading": "どこ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.doko.where"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "置き",
+                  "reading": "おき",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.oku.put",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.oku.put",
+                "lp:morph.renyou-stem.godan"
               ],
               "form_only_lps": []
             }
@@ -53592,6 +54129,105 @@
               ],
               "extra_support_lps": [
                 "lp:gram.no-da.explanatory"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "私の犬は何でも食べる。",
+              "reading": "わたしのいぬはなんでもたべる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine. For a family pet, うちの is more usual.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NAN-DEMO",
+                  "text": "何でも",
+                  "reading": "なんでも",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nan-demo.anything"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "食べる",
+                  "reading": "たべる",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.watashi.i"
               ],
               "form_only_lps": []
             }

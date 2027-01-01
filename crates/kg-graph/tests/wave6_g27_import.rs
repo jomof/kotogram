@@ -64,9 +64,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
             "893e7b564d8c4e0db3b4732f840d518bcea7fe15415d8faee4651648b8a07d79",
         ),
         review_report_sha256: "516f036cca5e97206d51b6204ff20f56f816764641104e8d255d3c31164354e7",
-        content_sha256: "7e204eadad728baee554dd454e61358e7b1965a1b56b530c25bd3ee9dd0c4278",
+        content_sha256: "d7a3d6e4f5822dfb32c4c95378df0d59a86ce55184b30472efdf1903f62b1a9e",
         graph_sha256: "85fb688d3cacd7d5093656524430f6a318879f83289481aecf96d0c719039533",
-        lps_sha256: "8e9ac535594be7cdabad01c1b681773caa2c3fe4c99a5734defe4e3248ac7270",
+        lps_sha256: "cec83fac0fd8c1c9def941b3dd19b6dec764d3751e72bbf8fed91bfdfe279899",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "5c16b76d2f082b7c07f536f3eed32a0edf4b41abc1a21ba4f52fbd8ea57c6cdf",
         lp_count: 25,
@@ -132,9 +132,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
         source_graph_sha256: "96209603ec6a698998e7de5b14f80b12fae75a87cc3505fafea24ac0d47f967e",
         source_dispositions_sha256: None,
         review_report_sha256: "726321b1e032e62d7fde4a46df4053e838f1417390e1759f18e9b51a7916264e",
-        content_sha256: "ff0996330286911cbbf301584eae59f90c38b7ac846480dee266b8765ce691b6",
+        content_sha256: "a3b16ab1015d575528914ec7b17d884828660beddb6101d13c09010b4a6d49d3",
         graph_sha256: "f5f2413114c7358a8b087d06d93179a6f0cc379d6f604d9e35a647a84c725fd8",
-        lps_sha256: "28e6d27a044709cf745fb2f80ec857c5c23e618dc3afa6b743f4acc7d7f9be5c",
+        lps_sha256: "b0a1535058bbd4173936cc4c250659e8ce3e413f218da4f3c96cec450163efff",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -155,7 +155,7 @@ const G27_CROSSWALK_RENAMES: [(&str, &str); 2] = [
 const R5_PATCHED_FILES: [(&str, &str); 8] = [
     (
         "data/staged/batch0/content.json",
-        "32fc87d24732b0e8f978da4144b04fe01e7dc5969bebd1368d2b41dcb4a042fc",
+        "733a7563b97d46f839d5c0dd83189e06a8a579b175796a6d22dcc108dc3fbedc",
     ),
     (
         "data/staged/batch0/lp-graph.json",
@@ -171,7 +171,7 @@ const R5_PATCHED_FILES: [(&str, &str); 8] = [
     ),
     (
         "data/staged/batch18/content.json",
-        "99eac599c82b9afad012c2e64a079cdb21b95d650311f99b994da4edc9aa7f69",
+        "7918fef35ac6098ba5a5a6dfcd15d0519013824ab3b2545f69e3475dae24068b",
     ),
     (
         "data/staged/batch18/lp-graph.json",
@@ -179,7 +179,7 @@ const R5_PATCHED_FILES: [(&str, &str); 8] = [
     ),
     (
         "data/staged/batch33/content.json",
-        "716f0871b8def0b7c711621365515c7670b67267a7e468abb46e485f42bbd12f",
+        "84764cd8d7e78b91eb558105ca8b2732909ae43e9bb0ccd93213a1429fb07c43",
     ),
     (
         "data/staged/batch33/lp-graph.json",

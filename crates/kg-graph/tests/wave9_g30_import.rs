@@ -89,7 +89,7 @@ const GATE30_SPECS: [Gate30Spec; 5] = [
         reviewer_id: "review-b37",
         review_lease: "lse_587",
         expected_lineage_origin: LineageOrigin::DerivedLegacy,
-        content_sha256: "e91add3a1104897158e164d2cf6e7209d79e443fc2169a7980b68f9fbec85668",
+        content_sha256: "24222f3fbf10e5732d1fcf057d8fff1f12d0d1af7b35349ccc21d0fff400743d",
         graph_sha256: "d94b59b856c6689b0812cdb294fca4c766ce7108d7bc8207d0db1b9efe3cd05e",
         lp_count: 23,
         ext_scaffolds: 327,

@@ -10884,6 +10884,207 @@
                 "lp:lex.mou.already"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "生徒は公園に集まりました。",
+              "reading": "せいとはこうえんにあつまりました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ました reports that it happened. ています says they're there now.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "生徒",
+                  "reading": "せいと",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.seito.pupil"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "公園",
+                  "reading": "こうえん",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kouen.park"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "集まり",
+                  "reading": "あつまり",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.atsumaru.gather",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:morph.polite-past.mashita",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "生徒たちが公園に集まりました。",
+              "reading": "せいとたちがこうえんにあつまりました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ました reports that it happened. ています says they're there now.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "生徒たち",
+                  "reading": "せいとたち",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.seito.pupil"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "公園",
+                  "reading": "こうえん",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.kouen.park"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "集まり",
+                  "reading": "あつまり",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.atsumaru.gather",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    11,
+                    14
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.polite-past.mashita",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -66763,6 +66964,118 @@
                 "lp:lex.watashi.i"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "毎朝ラジオでニュースを聞きます。",
+              "reading": "まいあさらじおでにゅーすをききます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "で says how you listen. の says which news it is.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "毎朝",
+                  "reading": "まいあさ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.maiasa.every-morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "RAJIO",
+                  "text": "ラジオ",
+                  "reading": "らじお",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.rajio.radio"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.means-instrument"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "聞き",
+                  "reading": "きき",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.kiku.listen",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.de.means-instrument"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -67533,6 +67846,91 @@
               "extra_support_lps": [
                 "lp:gram.wa.topic",
                 "lp:lex.kono.this"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "ラジオの音は小さい。",
+              "reading": "らじおのおとはちいさい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は can sound like a comparison with something louder. が just reports it.",
+              "slots": [
+                {
+                  "slot": "RAJIO",
+                  "text": "ラジオ",
+                  "reading": "らじお",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.rajio.radio"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "音",
+                  "reading": "おと",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.oto.sound"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "小さい",
+                  "reading": "ちいさい",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.chiisai.small"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
               ],
               "form_only_lps": []
             }

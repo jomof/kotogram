@@ -5862,6 +5862,376 @@
                 "lp:lex.watashi-tachi.we"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "こちらの準備は、もう終わっています。",
+              "reading": "こちらのじゅんびはもうおわっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Says that the work is finished. できました says that everything is ready.",
+              "slots": [
+                {
+                  "slot": "US",
+                  "text": "こちら",
+                  "reading": "こちら",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kochira.our-side"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "準備",
+                  "reading": "じゅんび",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.junbi.preparation"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "もう",
+                  "reading": "もう",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.mou.already"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "終わって",
+                  "reading": "おわって",
+                  "span": [
+                    10,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.owaru.end",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    15,
+                    17
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.te-iru.resultative",
+                "lp:lex.owaru.end",
+                "lp:morph.polite-nonpast.ichidan",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "こちらの準備は、もう終わりました。",
+              "reading": "こちらのじゅんびはもうおわりました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Says that the work is finished. できました says that everything is ready.",
+              "slots": [
+                {
+                  "slot": "US",
+                  "text": "こちら",
+                  "reading": "こちら",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kochira.our-side"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "準備",
+                  "reading": "じゅんび",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.junbi.preparation"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "もう",
+                  "reading": "もう",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.mou.already"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "終わり",
+                  "reading": "おわり",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.owaru.end",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    13,
+                    16
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.owaru.end",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "こちらの準備は、もうできています。",
+              "reading": "こちらのじゅんびはもうできています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ています says that everything is ready and waiting.",
+              "slots": [
+                {
+                  "slot": "US",
+                  "text": "こちら",
+                  "reading": "こちら",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kochira.our-side"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "準備",
+                  "reading": "じゅんび",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.junbi.preparation"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "もう",
+                  "reading": "もう",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.mou.already"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "できて",
+                  "reading": "できて",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.dekiru.be-completed",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.te-iru.resultative",
+                "lp:morph.polite-nonpast.ichidan",
+                "lp:morph.te-form.ichidan"
+              ],
+              "form_only_lps": []
             }
           ]
         },

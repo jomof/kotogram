@@ -1689,6 +1689,103 @@
                 "lp:gram.desu.polite-copula"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "明日の朝は暇だ。",
+              "reading": "あしたのあさはひまだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine as a plain statement. よ makes it sound more like an offer.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "明日",
+                  "reading": "あした",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ashita.tomorrow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ADJ",
+                  "text": "暇",
+                  "reading": "ひま",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hima.free"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

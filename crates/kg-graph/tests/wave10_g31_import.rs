@@ -137,23 +137,23 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "batch8",
-        "4e3c0e6353fb16c7a955d9db9623e539b84ee9a15b23a7120aa43f4315d7d8b9",
+        "3ed5a73b442f6f22e97c1ddd31880b9c35c66ba3e9595d7aadbb341c04e04034",
     ),
     (
         "d31-morph-split",
-        "0c972b1076a506f84dc2628d1d478cb7f1fb2c53108c4d40d1f6679a5951f99c",
+        "b2f0467c78f9dd7b15cc90deba135ddaea80d05bec5bf9404bbff638292e4eed",
     ),
     (
         "p1",
-        "f29e5a5be17e0368c1f3772f2ee8ca2a8190caf49cd5a3945c23f6c41670579b",
+        "1ffa86b76ea2144ba961551917e8458ecae02101d21d7ac7560c9a8e8657e716",
     ),
     (
         "vocab-wave3",
-        "e7cb21d60220915e41dbfb25b04d099c3f68234b7569092a7d90b1fea5fea988",
+        "903b9ef9dfe8acdc568969ecc1682d09975dae8f665ab16d1acf19209a1e818e",
     ),
     (
         "vocab-wave4",
-        "f3668bae7178d4289b87a43e22eb209e2ba7744b525270a370906a23520dfccc",
+        "6595c618652cd86d79ce7835a308305aeada3ad3157789df74a899483d6d47f9",
     ),
     (
         "vocab-wave5",

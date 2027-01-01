@@ -7229,6 +7229,337 @@
               "extra_support_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "これは私の学校の写真だよ。",
+              "reading": "これはわたしのがっこうのしゃしんだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say whose, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ]
+                },
+                {
+                  "slot": "N1",
+                  "text": "学校",
+                  "reading": "がっこう",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.gakkou.school"
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ]
+                },
+                {
+                  "slot": "N2",
+                  "text": "写真",
+                  "reading": "しゃしん",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.shashin.photo"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.watashi.i"
+              ]
+            },
+            {
+              "japanese": "これは私の学校の写真だ。",
+              "reading": "これはわたしのがっこうのしゃしんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say whose, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ]
+                },
+                {
+                  "slot": "N1",
+                  "text": "学校",
+                  "reading": "がっこう",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.gakkou.school"
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ]
+                },
+                {
+                  "slot": "N2",
+                  "text": "写真",
+                  "reading": "しゃしん",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.shashin.photo"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.watashi.i"
+              ]
+            },
+            {
+              "japanese": "これは学校の写真だ。",
+              "reading": "これはがっこうのしゃしんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine as a plain statement. よ makes it sound more like you're showing a friend.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "N1",
+                  "text": "学校",
+                  "reading": "がっこう",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.gakkou.school"
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ]
+                },
+                {
+                  "slot": "N2",
+                  "text": "写真",
+                  "reading": "しゃしん",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.shashin.photo"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": []
             }
           ]
         },

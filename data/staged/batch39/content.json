@@ -6801,6 +6801,148 @@
                 "lp:morph.renyou-stem.godan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "子供の本はあの棚にあります。",
+              "reading": "こどものほんはあのたなにあります",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Clear, but あの is for everyday talk. Staff would say あちらの to a visitor.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "子供",
+                  "reading": "こども",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kodomo.child"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "あの",
+                  "reading": "あの",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.ano.that-over-there"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "棚",
+                  "reading": "たな",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.tana.shelf"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.static-existence",
+                "lp:lex.ano.that-over-there",
+                "lp:lex.aru.exist",
+                "lp:morph.polite-nonpast.godan",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         }

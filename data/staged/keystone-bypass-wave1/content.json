@@ -6964,6 +6964,166 @@
                 "lp:disc.ne.agreement"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "ちょっとこれを見て。",
+              "reading": "ちょっとこれをみて",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちょっと makes a request lighter, a bit like \"hey\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "ちょっと",
+                  "reading": "ちょっと",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.chotto.a-bit"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "V",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TE",
+                  "text": "て",
+                  "reading": "て",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.te.casual-request"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object",
+                "lp:lex.chotto.a-bit"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "ちょっとこれ見て。",
+              "reading": "ちょっとこれみて",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちょっと makes a request lighter, a bit like \"hey\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "ちょっと",
+                  "reading": "ちょっと",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.chotto.a-bit"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "V",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TE",
+                  "text": "て",
+                  "reading": "て",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.te.casual-request"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.chotto.a-bit"
+              ],
+              "form_only_lps": []
             }
           ],
           "is_holdout": false

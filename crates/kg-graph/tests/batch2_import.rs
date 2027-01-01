@@ -47,7 +47,7 @@ const B8_PRE_HYGIENE_GRAPH_SHA256: &str =
 const B8_GRAPH_SHA256: &str = "b96b74db465e36fa07b129ad03c19d4f124acf46771fac0606066a86c77d713d";
 const B8_CONTENT_SHA256: &str = "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
 const B8_CURRENT_CONTENT_SHA256: &str =
-    "4e3c0e6353fb16c7a955d9db9623e539b84ee9a15b23a7120aa43f4315d7d8b9";
+    "3ed5a73b442f6f22e97c1ddd31880b9c35c66ba3e9595d7aadbb341c04e04034";
 const B8_SOURCE_CONTENT_SHA256: &str =
     "35498c447aa4011195ca8d8b3627f1daf78c3fce39096e47e080f506043ee51e";
 const B8_REVIEW_VERDICTS_SHA256: &str =
@@ -78,7 +78,7 @@ const B2_PROMOTED_BAKARI_FILE: &str = "ばかり (only・just, often with nuance
 const QUARANTINED_FILE_LP_IDS: [&str; 0] = [];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "34dda2361bc9d59ece09da590ccec46b23d5a5de2684835919dc6c32cb4a7057";
+    "a14023a930435bdb93aa79b69c5a5347467467a05c3b2267b9628c2fc6f0713e";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -101,7 +101,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 33] = [
     ),
     (
         "lp:lex.sore.that-thing",
-        "4bee05b947e430830e9a3153987a24521b99853e6541e9089dd9f67f31939bcf",
+        "88675b703c1fcd78348af1e1e8c15821f80a72d8f449bdcf89f812e969bed28b",
     ),
     (
         "lp:lex.sore.that-just-said",
@@ -700,7 +700,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 );
                                 assert_eq!(
                                     tref.content_sha256,
-                                    "0c972b1076a506f84dc2628d1d478cb7f1fb2c53108c4d40d1f6679a5951f99c"
+                                    "b2f0467c78f9dd7b15cc90deba135ddaea80d05bec5bf9404bbff638292e4eed"
                                 );
                                 assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
                                 assert_eq!(tref.review_verdict, "accept");
@@ -1387,8 +1387,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 24_051);
-    assert_eq!(char_count, 299_197);
+    assert_eq!(str_count, 24_075);
+    assert_eq!(char_count, 299_391);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B2_PER_LP_SHA256.len());

@@ -5112,6 +5112,118 @@
                 "lp:lex.yobu.call": "unobserved"
               },
               "note": "\"A friend came yesterday.\" True, but it uses a different verb."
+            },
+            {
+              "id": "st:lex.yobu.call/delayed_1#alt3",
+              "japanese": "昨日、友達がうちに来ました。",
+              "reading": "きのうともだちがうちにきました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "TIME",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "うち",
+                  "reading": "うち",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.uchi.my-home"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "来",
+                  "reading": "き",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unobserved",
+                "lp:lex.uchi.my-home": "unobserved",
+                "lp:gram.ni.destination": "unobserved",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "Says that your friend came over. よびました adds that you invited them."
             }
           ],
           "revision": {

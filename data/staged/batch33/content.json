@@ -59436,6 +59436,115 @@
                 "lp:gram.nante.of-all-things"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "ケーキを一人で全部食べるとは！",
+              "reading": "けーきをひとりでぜんぶたべるとは",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Either order works. Putting the cake first draws a little more attention to it.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "一人で",
+                  "reading": "ひとりで",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.hitori-de.alone"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "一人",
+                      "ひとり"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "全部",
+                  "reading": "ぜんぶ",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.zenbu.all"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "食べる",
+                  "reading": "たべる",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "食",
+                      "た"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "THINK",
+                  "text": "とは",
+                  "reading": "とは",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.to-wa.indignant-topic"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

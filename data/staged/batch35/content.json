@@ -5852,6 +5852,124 @@
                 "lp:gram.ni.source-giver"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "兄からその話を聞きました。",
+              "reading": "あにからそのはなしをききました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Plain order, with the story as the object. は makes the story your topic instead.",
+              "slots": [
+                {
+                  "slot": "S4",
+                  "text": "兄",
+                  "reading": "あに",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.ani.my-older-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FROM",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    1,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.kara.source"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "その",
+                  "reading": "その",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.sono.that"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "話",
+                  "reading": "はなし",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hanashi.story"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "聞き",
+                  "reading": "きき",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kiku.hear",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "聞",
+                      "き"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -11083,6 +11201,287 @@
                 "lp:lex.saki-ni.first-in-time",
                 "lp:lex.suru.do",
                 "lp:morph.irreg-suru.plain-past"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "掃除は、窓から始まった。",
+              "reading": "そうじはまどからはじまった",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "はじまった says that it began. はじめた says that someone began it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "掃除",
+                  "reading": "そうじ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.souji.cleaning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "窓",
+                  "reading": "まど",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mado.window"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FIRST",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "始まった",
+                  "reading": "はじまった",
+                  "span": [
+                    7,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimaru.start",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "始",
+                      "はじ"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.hajimaru.start",
+                "lp:morph.plain-past.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "掃除が窓から始まった。",
+              "reading": "そうじがまどからはじまった",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "はじまった says that it began. はじめた says that someone began it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "掃除",
+                  "reading": "そうじ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.souji.cleaning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "窓",
+                  "reading": "まど",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.mado.window"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FIRST",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "始まった",
+                  "reading": "はじまった",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.hajimaru.start",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "始",
+                      "はじ"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject",
+                "lp:lex.hajimaru.start",
+                "lp:morph.plain-past.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "窓から掃除が始まった。",
+              "reading": "まどからそうじがはじまった",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "はじまった says that it began. はじめた says that someone began it.",
+              "slots": [
+                {
+                  "slot": "S3",
+                  "text": "窓",
+                  "reading": "まど",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mado.window"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FIRST",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    1,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "掃除",
+                  "reading": "そうじ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.souji.cleaning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "始まった",
+                  "reading": "はじまった",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.hajimaru.start",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "始",
+                      "はじ"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject",
+                "lp:lex.hajimaru.start",
+                "lp:morph.plain-past.godan-u-tsu-ru"
               ],
               "form_only_lps": []
             }

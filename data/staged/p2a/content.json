@@ -3109,6 +3109,16 @@
             "lp:lex.ashita.tomorrow"
           ],
           "why": "That's \"yesterday\". You're going to ask once the office opens in the morning."
+        },
+        {
+          "japanese": "友達は聞いています。",
+          "reading": "ともだちはきいています",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds like a comparison with somebody else. Your friend is the news here, so use が."
         }
       ],
       "adjudication_notes": [
@@ -13202,6 +13212,16 @@
             "lp:lex.neru.sleep"
           ],
           "why": "Asks if the baby has woken up."
+        },
+        {
+          "japanese": "友達は寝ました。",
+          "reading": "ともだちはねました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.neru.sleep/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds like a comparison, as if somebody else is still up. You've only just noticed this, so use が."
         }
       ],
       "adjudication_notes": [
@@ -17102,6 +17122,67 @@
                 "lp:gram.kudasai.request": "unobserved"
               },
               "note": "\"I'd like some medicine...\" Softer, and it trails off on purpose."
+            },
+            {
+              "id": "st:gram.kudasai.request/delayed_1#alt3",
+              "japanese": "お薬をください。",
+              "reading": "おくすりをください",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お薬",
+                  "reading": "おくすり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.P",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "ください",
+                  "reading": "ください",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.kudasai.request"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:reg.o-prefix.polite": "unobserved",
+                "lp:gram.wo.direct-object": "unaided_correct",
+                "lp:gram.kudasai.request": "unaided_correct"
+              },
+              "note": "お is very common on the word for medicine, above all at a pharmacy or a clinic."
             }
           ],
           "revision": {

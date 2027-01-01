@@ -19065,6 +19065,22 @@
             "lp:morph.polite-past.mashita"
           ],
           "why": "Says you're still reading them. You've finished, so use the past."
+        },
+        {
+          "japanese": "みんな、駅の前で待ってください。",
+          "reading": "みんなえきのまえでまってください",
+          "role": "contrast_near_miss",
+          "error_class": "wrong_lp",
+          "against": "st:vw4.lex.minasan.everyone-polite/delayed_1",
+          "confused_with": "lp:lex.minna.everyone",
+          "blame_lp_id": "lp:lex.minasan.everyone-polite",
+          "fails_lps": [
+            "lp:lex.minasan.everyone-polite"
+          ],
+          "why": "みんな is for friends or your own family. To call a group you're looking after, use the form with さん.",
+          "expected_target_evidence": "unaided_error",
+          "expected_blamed_evidence": "unaided_error",
+          "expected_view": "not_placed"
         }
       ],
       "vocab_spec": {
@@ -26201,6 +26217,264 @@
               "extra_support_lps": [
                 "lp:gram.no.noun-link",
                 "lp:lex.hito.person"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "男の人が駅で歌ってる。",
+              "reading": "おとこのひとがえきでうたってる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "In speech, ている often shrinks to てる.",
+              "slots": [
+                {
+                  "slot": "OTOKO",
+                  "text": "男",
+                  "reading": "おとこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otoko.man"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.contraction.i-nuki-teru",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link",
+                "lp:lex.hito.person",
+                "lp:morph.contraction.i-nuki-teru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "駅で男の人が歌ってる。",
+              "reading": "えきでおとこのひとがうたってる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "In speech, ている often shrinks to てる.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OTOKO",
+                  "text": "男",
+                  "reading": "おとこ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.otoko.man"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.contraction.i-nuki-teru",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link",
+                "lp:lex.hito.person",
+                "lp:morph.contraction.i-nuki-teru"
               ],
               "form_only_lps": []
             }
@@ -37834,6 +38108,230 @@
                 }
               ],
               "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "それは全て私の失敗でした。",
+              "reading": "それはすべてわたしのしっぱいでした",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "すべて is a more formal word for all of it.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "それ",
+                  "reading": "それ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sore.that-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "全て",
+                  "reading": "すべて",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.subete.all"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SHIPPAI",
+                  "text": "失敗",
+                  "reading": "しっぱい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.shippai.failure"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "でした",
+                  "reading": "でした",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.copula-desu.past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.sore.that-thing",
+                "lp:lex.subete.all",
+                "lp:morph.copula-desu.past"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "それは全部私の失敗です。",
+              "reading": "それはぜんぶわたしのしっぱいです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "それ points back to what was just said. あれ is for something you both remember.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "それ",
+                  "reading": "それ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sore.that-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "全部",
+                  "reading": "ぜんぶ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.zenbu.all"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SHIPPAI",
+                  "text": "失敗",
+                  "reading": "しっぱい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.shippai.failure"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.sore.that-thing"
+              ],
               "form_only_lps": []
             }
           ]
