@@ -44,7 +44,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
         reviewer_id: "review-vocab-wave11",
         review_ticket: "review-vocab-wave11:lse_600",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "dda7905ac8ea691acd44ad1f10ea1123b6fe97d85750965b6677638f3261cb9a",
+        content_sha256: "5852e198d27d89051e749fc7772df580291806c14f91683d75cd4c0cc6d02333",
         graph_sha256: "aaeac8da2e4e5993ad745a25cf5da2edf72becb258644d903d609c14364bb6a4",
         lp_count: 50,
         ext_scaffolds: 319,
@@ -141,15 +141,15 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "d31-morph-split",
-        "17a3a87eb30cba18c85a737ec8eba8593a6620411a57555d3c82554b53b3a35a",
+        "0c972b1076a506f84dc2628d1d478cb7f1fb2c53108c4d40d1f6679a5951f99c",
     ),
     (
         "p1",
-        "6414dcff1ec543934441231c9324e8d3a7358191a61bcd0b7bd2d2664c3e2c6f",
+        "f29e5a5be17e0368c1f3772f2ee8ca2a8190caf49cd5a3945c23f6c41670579b",
     ),
     (
         "vocab-wave3",
-        "03e481d8fd2c24b1f7a71d459c646af72dc0ff3d31540f4561ed89529867ec02",
+        "e7cb21d60220915e41dbfb25b04d099c3f68234b7569092a7d90b1fea5fea988",
     ),
     (
         "vocab-wave4",

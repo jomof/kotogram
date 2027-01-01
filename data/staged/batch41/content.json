@@ -57388,6 +57388,84 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "ここは危ないってば。",
+              "reading": "ここはあぶないってば",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は is fine. Dropping it sounds more urgent.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "ここ",
+                  "reading": "ここ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.koko.here"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "危ない",
+                  "reading": "あぶない",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.abunai.dangerous"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "危",
+                      "あぶ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "ってば",
+                  "reading": "ってば",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:disc.tteba.insisting"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -58974,6 +59052,99 @@
               ],
               "extra_support_lps": [
                 "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "弟ったら、まだ寝てる。",
+              "reading": "おとうとったらまだねてる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ねてる is the usual short form of ねている in speech.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HONESTLY",
+                  "text": "ったら",
+                  "reading": "ったら",
+                  "span": [
+                    1,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ttara.exasperated-topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "寝",
+                      "ね"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.contraction.i-nuki-teru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.contraction.i-nuki-teru"
               ],
               "form_only_lps": []
             }

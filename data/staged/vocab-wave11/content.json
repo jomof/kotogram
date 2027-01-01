@@ -42923,6 +42923,131 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "クラスのみんなが同じ本を読んだ。",
+              "reading": "くらすのみんながおなじほんをよんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "みんな is the friendlier word. ぜんいん stresses that nobody was left out.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "クラス",
+                  "reading": "くらす",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kurasu.class"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "みんな",
+                  "reading": "みんな",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.minna.everyone"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "同じ",
+                  "reading": "おなじ",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.onaji.same"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "読んだ",
+                  "reading": "よんだ",
+                  "span": [
+                    12,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.yomu.read",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.minna.everyone"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -77380,6 +77505,101 @@
                 "lp:gram.no-da.explanatory",
                 "lp:morph.plain-past.ichidan"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "新しいクラスに慣れましたか？",
+              "reading": "あたらしいくらすになれましたか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に marks what you get used to. は makes the class the topic instead.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "新しい",
+                  "reading": "あたらしい",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.atarashii.new"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "クラス",
+                  "reading": "くらす",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kurasu.class"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NARERU",
+                  "text": "慣れ",
+                  "reading": "なれ",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.nareru.get-used-to",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]

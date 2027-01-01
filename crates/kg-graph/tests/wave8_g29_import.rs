@@ -41,7 +41,7 @@ const GATE29_SPECS: [Gate29Spec; 4] = [
         reviewer_id: "review-vocab-wave8",
         review_lease: "lse_557",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "a0ac97834efe5896485530ad7a0cfa7e4d8e21fa6befe15a610228d8650b7e11",
+        content_sha256: "a940fde380ad79c93e16ac8506e68024c6c67773cd499ce59f3914d66f6f4433",
         graph_sha256: "a42bee75891f5d38fbcae7b891d96d513d3ffcbca9b930417591e6f02596fb58",
         lp_count: 50,
         ext_scaffolds: 254,

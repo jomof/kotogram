@@ -37862,6 +37862,239 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "猫がぱっと逃げた。",
+              "reading": "ねこがぱっとにげた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "にげた says that the cat was getting away from something.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "猫",
+                  "reading": "ねこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.neko.cat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PA",
+                  "text": "ぱっと",
+                  "reading": "ぱっと",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.pa.in-a-flash"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "逃げた",
+                  "reading": "にげた",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.plain-past.ichidan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "猫がぱっと逃げていった。",
+              "reading": "ねこがぱっとにげていった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "いった adds that the cat went off, away from you.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "猫",
+                  "reading": "ねこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.neko.cat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PA",
+                  "text": "ぱっと",
+                  "reading": "ぱっと",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.pa.in-a-flash"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "逃げて",
+                  "reading": "にげて",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "いった",
+                  "reading": "いった",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.te-kuru-iku.directional",
+                    "lp:exc.iku.plain-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:exc.iku.plain-past",
+                "lp:gram.te-kuru-iku.directional",
+                "lp:morph.te-form.ichidan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "猫はぱっと逃げた。",
+              "reading": "ねこはぱっとにげた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は fits if you were already talking about the cat.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "猫",
+                  "reading": "ねこ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.neko.cat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PA",
+                  "text": "ぱっと",
+                  "reading": "ぱっと",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.pa.in-a-flash"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "逃げた",
+                  "reading": "にげた",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:morph.plain-past.ichidan"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -56324,6 +56557,217 @@
                 "lp:gram.da.plain-copula",
                 "lp:gram.wa.topic",
                 "lp:lex.hitsuyou.necessary",
+                "lp:morph.na-adj.predicative"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "少なくとも三つ必要だ。",
+              "reading": "すくなくともみっつひつようだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ひつようだ is a slightly firmer way to say that you need something.",
+              "slots": [
+                {
+                  "slot": "SUKUNAKUTOMO",
+                  "text": "少なくとも",
+                  "reading": "すくなくとも",
+                  "span": [
+                    0,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.sukunakutomo.at-least"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "三つ",
+                  "reading": "みっつ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.mittsu.three-things"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "必要",
+                  "reading": "ひつよう",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.hitsuyou.necessary"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.da.plain-copula",
+                "lp:lex.hitsuyou.necessary",
+                "lp:morph.na-adj.predicative"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "三つ以上要る。",
+              "reading": "みっついじょういる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "いじょう means \"or more\". It's the same amount, said another way.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "三つ",
+                  "reading": "みっつ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mittsu.three-things"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "以上",
+                  "reading": "いじょう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.ijou.or-more"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "要る",
+                  "reading": "いる",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.iru-need.need",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.ijou.or-more"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "三つ以上必要だ。",
+              "reading": "みっついじょうひつようだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "いじょう means \"or more\". It's the same amount, said another way.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "三つ",
+                  "reading": "みっつ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mittsu.three-things"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "以上",
+                  "reading": "いじょう",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.ijou.or-more"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "必要",
+                  "reading": "ひつよう",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hitsuyou.necessary"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.da.plain-copula",
+                "lp:lex.hitsuyou.necessary",
+                "lp:lex.ijou.or-more",
                 "lp:morph.na-adj.predicative"
               ],
               "form_only_lps": []

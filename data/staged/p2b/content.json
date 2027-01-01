@@ -1352,6 +1352,16 @@
             "lp:gram.wa.topic"
           ],
           "why": "Answers \"what's cold?\". Your guest asked about the tea, so make the tea the topic."
+        },
+        {
+          "japanese": "雨は冷たいです。",
+          "reading": "あめはつめたいです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.tsumetai.cold-touch/delayed_2",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds like a comparison, as if something else isn't cold. You're naming what made you shiver, so use が."
         }
       ],
       "adjudication_notes": [
@@ -22436,6 +22446,167 @@
                 "lp:gram.te-iru.progressive": "unobserved"
               },
               "note": "\"Are you studying anything?\" Close, but 勉強する is study in general, with or without a teacher."
+            },
+            {
+              "id": "st:lex.narau.learn-from/delayed_1#alt4",
+              "japanese": "最近、何か習ってる？",
+              "reading": "さいきんなにかならってる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "最近",
+                  "reading": "さいきん",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.saikin.lately"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "何か",
+                  "reading": "なにか",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nanika.something"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "習って",
+                  "reading": "ならって",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.narau.learn-from"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ]
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.saikin.lately": "unobserved",
+                "lp:lex.nanika.something": "unaided_correct",
+                "lp:lex.narau.learn-from": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "さいきん spells out \"these days\"."
+            },
+            {
+              "id": "st:lex.narau.learn-from/delayed_1#alt5",
+              "japanese": "最近、何か習っているの？",
+              "reading": "さいきんなにかならっているの",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "最近",
+                  "reading": "さいきん",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.saikin.lately"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "何か",
+                  "reading": "なにか",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nanika.something"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "習って",
+                  "reading": "ならって",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.narau.learn-from"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.saikin.lately": "unobserved",
+                "lp:lex.nanika.something": "unaided_correct",
+                "lp:lex.narau.learn-from": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "さいきん spells out \"these days\", and の makes it sound curious."
             }
           ]
         },
@@ -29319,6 +29490,76 @@
                 "lp:gram.de-wa-arimasen.polite-copula-negative": "unobserved"
               },
               "note": "\"It's a different book.\" It clears things up without a negative."
+            },
+            {
+              "id": "st:gram.de-wa-arimasen.polite-copula-negative/delayed_1#alt4",
+              "japanese": "この本じゃないです。",
+              "reading": "このほんじゃないです",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "DET",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "じゃない",
+                  "reading": "じゃない",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.de-wa-nai.copula-negative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unaided_correct",
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:gram.de-wa-nai.copula-negative": "unobserved"
+              },
+              "note": "Also polite, and common in speech. ありません sounds a bit more formal."
             }
           ]
         },
@@ -29952,6 +30193,90 @@
                 "lp:gram.da.plain-copula": "unobserved"
               },
               "note": "A bare だ sounds a little blunter than だよ."
+            },
+            {
+              "id": "st:lex.otouto.my-little-brother/intro#alt5",
+              "japanese": "私の弟だよ。",
+              "reading": "わたしのおとうとだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.no.noun-link": "unobserved",
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.da.plain-copula": "unobserved"
+              },
+              "note": "You can say whose, but おとうと on its own already means your own little brother."
             }
           ]
         },

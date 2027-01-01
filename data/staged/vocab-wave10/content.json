@@ -35066,6 +35066,179 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "祖父は遅く寝る。",
+              "reading": "そふはおそくねる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "With a verb, おそい turns into おそく.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "祖父",
+                  "reading": "そふ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sofu.my-grandfather"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "遅く",
+                  "reading": "おそく",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.osoi.late",
+                    "lp:morph.i-adj.adv-ku"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "寝る",
+                  "reading": "ねる",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.i-adj.adv-ku"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "祖父は寝るのが遅い。",
+              "reading": "そふはねるのがおそい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "の turns ねる into \"going to bed\", so it can take が.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "祖父",
+                  "reading": "そふ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sofu.my-grandfather"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "寝る",
+                  "reading": "ねる",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OSOI",
+                  "text": "遅い",
+                  "reading": "おそい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.osoi.late"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.nominalizer"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -35812,6 +35985,232 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "日曜日に母は遅く起きます。",
+              "reading": "にちようびにはははおそくおきます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に marks the day. Leaving it out is just as natural.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OSOI",
+                  "text": "遅く",
+                  "reading": "おそく",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.osoi.late",
+                    "lp:morph.i-adj.adv-ku"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "起き",
+                  "reading": "おき",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.okiru.get-up",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母は日曜日に遅く起きます。",
+              "reading": "はははにちようびにおそくおきます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に marks the day. Leaving it out is just as natural.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OSOI",
+                  "text": "遅く",
+                  "reading": "おそく",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.osoi.late",
+                    "lp:morph.i-adj.adv-ku"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "起き",
+                  "reading": "おき",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.okiru.get-up",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
               ],
               "form_only_lps": []
             }

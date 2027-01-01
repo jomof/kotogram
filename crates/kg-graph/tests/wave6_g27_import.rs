@@ -132,9 +132,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
         source_graph_sha256: "96209603ec6a698998e7de5b14f80b12fae75a87cc3505fafea24ac0d47f967e",
         source_dispositions_sha256: None,
         review_report_sha256: "726321b1e032e62d7fde4a46df4053e838f1417390e1759f18e9b51a7916264e",
-        content_sha256: "9893e1c535ee028f251096b6ef60a567f561f243aaf4fd0cd3dc52360e450b92",
+        content_sha256: "ff0996330286911cbbf301584eae59f90c38b7ac846480dee266b8765ce691b6",
         graph_sha256: "f5f2413114c7358a8b087d06d93179a6f0cc379d6f604d9e35a647a84c725fd8",
-        lps_sha256: "aac1baf26dcc69bb9d9969bf247108d0756e96b2c632273e61fd5517e02466ee",
+        lps_sha256: "28e6d27a044709cf745fb2f80ec857c5c23e618dc3afa6b743f4acc7d7f9be5c",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -155,7 +155,7 @@ const G27_CROSSWALK_RENAMES: [(&str, &str); 2] = [
 const R5_PATCHED_FILES: [(&str, &str); 8] = [
     (
         "data/staged/batch0/content.json",
-        "120831b97951c030e0151c0be17bc2af26a0c5884ba419dec6a6f63097d768fe",
+        "32fc87d24732b0e8f978da4144b04fe01e7dc5969bebd1368d2b41dcb4a042fc",
     ),
     (
         "data/staged/batch0/lp-graph.json",
@@ -179,7 +179,7 @@ const R5_PATCHED_FILES: [(&str, &str); 8] = [
     ),
     (
         "data/staged/batch33/content.json",
-        "4d7029c387b9842fbc4b2fac3ddff3770525a22e974741ede09713b4dfc8dd35",
+        "716f0871b8def0b7c711621365515c7670b67267a7e468abb46e485f42bbd12f",
     ),
     (
         "data/staged/batch33/lp-graph.json",

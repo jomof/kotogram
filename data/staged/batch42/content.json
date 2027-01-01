@@ -33949,6 +33949,147 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "銀行は、駅のすぐ前にあります。",
+              "reading": "ぎんこうはえきのすぐまえにあります",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "あります is just as natural for saying where a place is.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "銀行",
+                  "reading": "ぎんこう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ginkou.bank"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "CLOSE",
+                  "text": "すぐ",
+                  "reading": "すぐ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.sugu.immediately-next"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "前",
+                  "reading": "まえ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.mae.front"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.static-existence",
+                "lp:lex.aru.exist",
+                "lp:morph.polite-nonpast.godan",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         },

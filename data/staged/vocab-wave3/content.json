@@ -4850,6 +4850,256 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "これは別の人の傘です。",
+              "reading": "これはべつのひとのかさです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "べつの spells out \"a different person\". ひと can mean that by itself.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "別",
+                  "reading": "べつ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.betsu.separate"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "傘",
+                  "reading": "かさ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.kasa.umbrella"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.betsu.separate",
+                "lp:lex.hito.person"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "これは他の人の傘です。",
+              "reading": "これはほかのひとのかさです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "ほかの says \"other\" out loud. ひと can mean somebody else all by itself.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "他",
+                  "reading": "ほか",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hoka-ni.besides"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "傘",
+                  "reading": "かさ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.kasa.umbrella"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.hito.person",
+                "lp:lex.hoka-ni.besides"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -43746,6 +43996,169 @@
                 "lp:disc.ne.agreement"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "食べ物がたくさん残りました。",
+              "reading": "たべものがたくさんのこりました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たべもの is any food. りょうり is food that somebody has cooked.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "食べ物",
+                  "reading": "たべもの",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "たくさん",
+                  "reading": "たくさん",
+                  "span": [
+                    4,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.takusan.many"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残り",
+                  "reading": "のこり",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "食べ物がたくさん余りました。",
+              "reading": "たべものがたくさんあまりました",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "あまる means that there was more than anyone needed. のこる only says that some is still there.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "食べ物",
+                  "reading": "たべもの",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "たくさん",
+                  "reading": "たくさん",
+                  "span": [
+                    4,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.takusan.many"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "余り",
+                  "reading": "あまり",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },
@@ -44617,6 +45030,705 @@
               ],
               "extra_support_lps": [
                 "lp:lex.mada.still"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "庭に昨夜の雪が残っている。",
+              "reading": "にわにゆうべのゆきがのこっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ゆうべ is \"last night\", so it matches the English closely.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "庭",
+                  "reading": "にわ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.niwa.garden"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "昨夜",
+                  "reading": "ゆうべ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残って",
+                  "reading": "のこって",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "庭にまだ昨夜の雪が残っている。",
+              "reading": "にわにまだゆうべのゆきがのこっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ゆうべ is \"last night\", and まだ spells out \"still\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "庭",
+                  "reading": "にわ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.niwa.garden"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "昨夜",
+                  "reading": "ゆうべ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残って",
+                  "reading": "のこって",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.mada.still"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "庭に昨夜の雪がまだ残っている。",
+              "reading": "にわにゆうべのゆきがまだのこっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ゆうべ is \"last night\", and まだ spells out \"still\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "庭",
+                  "reading": "にわ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.niwa.garden"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "昨夜",
+                  "reading": "ゆうべ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残って",
+                  "reading": "のこって",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.mada.still"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "昨夜の雪がまだ庭に残っている。",
+              "reading": "ゆうべのゆきがまだにわにのこっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "The snow can come first. ゆうべ is \"last night\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "昨夜",
+                  "reading": "ゆうべ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "庭",
+                  "reading": "にわ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.niwa.garden"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残って",
+                  "reading": "のこって",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.mada.still"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "昨日の夜の雪が庭にまだ残っている。",
+              "reading": "きのうのよるのゆきがにわにまだのこっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "きのうのよる spells out the night. ゆうべ says the same in one word.",
+              "slots": [
+                {
+                  "slot": "S3",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "夜",
+                  "reading": "よる",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.yoru.night"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "庭",
+                  "reading": "にわ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.niwa.garden"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOKORU",
+                  "text": "残って",
+                  "reading": "のこって",
+                  "span": [
+                    11,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.nokoru.be-left",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.mada.still",
+                "lp:lex.yoru.night"
               ],
               "form_only_lps": []
             }
@@ -80319,6 +81431,223 @@
               ],
               "extra_support_lps": [
                 "lp:gram.ga.subject"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "一日は本当に短い。",
+              "reading": "いちにちはほんとうにみじかい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ほんとうに is \"really\" in the sense of \"truly\". It fits well here.",
+              "slots": [
+                {
+                  "slot": "ICHINICHI",
+                  "text": "一日",
+                  "reading": "いちにち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ichinichi.one-day"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "本当に",
+                  "reading": "ほんとうに",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hontou-ni.truly"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "短い",
+                  "reading": "みじかい",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.mijikai.short"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.hontou-ni.truly"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "一日はほんとに短い。",
+              "reading": "いちにちはほんとにみじかい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ほんとに is a shorter, everyday form of ほんとうに.",
+              "slots": [
+                {
+                  "slot": "ICHINICHI",
+                  "text": "一日",
+                  "reading": "いちにち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ichinichi.one-day"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "ほんとに",
+                  "reading": "ほんとに",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.hontou-ni.truly"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "短い",
+                  "reading": "みじかい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.mijikai.short"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.hontou-ni.truly"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "一日って本当に短い。",
+              "reading": "いちにちってほんとうにみじかい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "って brings up the topic in a chatty way, as if you've just noticed it.",
+              "slots": [
+                {
+                  "slot": "ICHINICHI",
+                  "text": "一日",
+                  "reading": "いちにち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ichinichi.one-day"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "って",
+                  "reading": "って",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.tte.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "本当に",
+                  "reading": "ほんとうに",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.hontou-ni.truly"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "短い",
+                  "reading": "みじかい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.mijikai.short"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.tte.topic",
+                "lp:lex.hontou-ni.truly"
               ],
               "form_only_lps": []
             }

@@ -7991,6 +7991,267 @@
                 "lp:lex.koko.here"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "こっちは、朝から雨が降っている。",
+              "reading": "こっちはあさからあめがふっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Spells out that it's falling. On the phone, people usually shorten it to ふってる.",
+              "slots": [
+                {
+                  "slot": "HERE",
+                  "text": "こっち",
+                  "reading": "こっち",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kocchi.over-here"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.contrastive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雨",
+                  "reading": "あめ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.ame.rain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "降って",
+                  "reading": "ふって",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.furu.fall-rain",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject",
+                "lp:gram.te-iru.progressive",
+                "lp:lex.furu.fall-rain",
+                "lp:morph.dict.ichidan",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "ここは、朝から雨が降っている。",
+              "reading": "ここはあさからあめがふっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "ここ is just this spot. こっち sets your side against your friend's.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "ここ",
+                  "reading": "ここ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.koko.here"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.contrastive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.kara.starting-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "雨",
+                  "reading": "あめ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.ame.rain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "降って",
+                  "reading": "ふって",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.furu.fall-rain",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject",
+                "lp:gram.te-iru.progressive",
+                "lp:lex.furu.fall-rain",
+                "lp:lex.koko.here",
+                "lp:morph.dict.ichidan",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
             }
           ]
         },

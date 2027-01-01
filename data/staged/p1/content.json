@@ -1111,6 +1111,92 @@
                 "lp:gram.te-iru.progressive": "unobserved"
               },
               "note": "\"That's my friend's.\" Saves the glass, but doesn't say anyone is drinking."
+            },
+            {
+              "id": "st:lex.tomodachi.friend/delayed_1#alt3",
+              "japanese": "友達が飲んでるよ。",
+              "reading": "ともだちがのんでるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "飲んで",
+                  "reading": "のんで",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ]
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "よ works as a heads-up: the glass isn't finished with."
             }
           ],
           "revision": {
@@ -1914,6 +2000,73 @@
                 "lp:lex.kaeru.go-home": "unobserved"
               },
               "note": "戻る is turning back. It doesn't say you'd go home."
+            },
+            {
+              "id": "st:lex.kaeru.go-home/probe#alt5",
+              "japanese": "行くの？帰るの？",
+              "reading": "いくのかえるの",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "FIRST.PRED",
+                  "text": "行く",
+                  "reading": "いく",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SECOND.PRED",
+                  "text": "帰る",
+                  "reading": "かえる",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kaeru.go-home"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:lex.kaeru.go-home": "unaided_correct"
+              },
+              "note": "の asks for an explanation, so it can sound as if you're pressing for an answer."
             }
           ],
           "revision": {
@@ -7389,6 +7542,50 @@
                 "lp:morph.plain-past.godan-ku": "unaided_error"
               },
               "note": "Right verb and right time, but polite for a friend."
+            },
+            {
+              "id": "st:morph.plain-past.godan-ku/intro#alt3",
+              "japanese": "聞いたよ。",
+              "reading": "きいたよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED",
+                  "text": "聞いた",
+                  "reading": "きいた",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kiku.ask",
+                    "lp:morph.plain-past.godan-ku"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kiku.ask": "unaided_correct",
+                "lp:morph.plain-past.godan-ku": "unaided_correct"
+              },
+              "note": "よ lets your friend know that it's already done."
             }
           ],
           "revision": {
@@ -7929,6 +8126,56 @@
             "lp:morph.plain-past.godan-ku"
           ],
           "why": "き belongs before ます. Before た, it loses its k sound."
+        },
+        {
+          "japanese": "言った。",
+          "reading": "いった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-ku/intro",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "いった is \"said\" or \"went\". You need the verb for asking."
+        },
+        {
+          "japanese": "昨日言った。",
+          "reading": "きのういった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-ku/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "いった is \"said\" or \"went\". You need the verb for asking."
+        },
+        {
+          "japanese": "昨日呼びました。",
+          "reading": "きのうよびました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-ku/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "よびました is \"called\". You need the verb for asking."
+        },
+        {
+          "japanese": "昨日呼んだ。",
+          "reading": "きのうよんだ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-ku/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "よんだ is \"called\" or \"read\". You need the verb for asking."
+        },
+        {
+          "japanese": "明日聞いた。",
+          "reading": "あしたきいた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.plain-past.godan-ku/delayed_1",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "あした is tomorrow. You've already asked."
         }
       ],
       "adjudication_notes": [
@@ -13604,6 +13851,16 @@
             "lp:gram.te-iru.progressive"
           ],
           "why": "Says your friend called you, and that it's over. The shouting is still going on."
+        },
+        {
+          "japanese": "友達が読みました。",
+          "reading": "ともだちがよみました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.te-iru.progressive/probe",
+          "fails_lps": [
+            "lp:lex.yobu.call"
+          ],
+          "why": "よみました is \"read\", as with a book. You want the verb for calling, and your friend is still at it."
         }
       ],
       "adjudication_notes": [

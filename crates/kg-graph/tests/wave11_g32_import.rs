@@ -61,7 +61,7 @@ const GATE32_SPECS: [Gate32Spec; 4] = [
         pack: "vocab-wave14",
         reviewer_id: "review-vocab-wave14",
         review_ticket: "review-vocab-wave14:#1813",
-        content_sha256: "a505ff8336c8619b035248e567caf86fa027a6582dc5775631836e2fcfd9d021",
+        content_sha256: "84a147494c4e7f52e5618932b50822d45c6625a15fdeda5659d99bacdf35c30e",
         graph_sha256: "9cda33f4eb1f0ec1f9cc93aa85b557d747da5ad7ab1380f57700b977033355bc",
         lp_count: 50,
         ext_scaffolds: 333,

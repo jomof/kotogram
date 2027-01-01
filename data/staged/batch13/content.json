@@ -45737,6 +45737,538 @@
                 "lp:morph.renyou-stem.godan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "駅前の新しいカフェが気になっています。",
+              "reading": "えきまえのあたらしいかふぇがきになっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "カフェ is the usual word for a modern place.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "駅前",
+                  "reading": "えきまえ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ekimae.station-front"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "新しい",
+                  "reading": "あたらしい",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.atarashii.new"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "新",
+                      "あたら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "カフェ",
+                  "reading": "かふぇ",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kafe.cafe"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GA",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KI",
+                  "text": "気",
+                  "reading": "き",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "NI",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "NARU",
+                  "text": "なって",
+                  "reading": "なって",
+                  "span": [
+                    12,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "BE",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    16,
+                    18
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.kafe.cafe"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "駅のそばの新しいカフェが気になります。",
+              "reading": "えきのそばのあたらしいかふぇがきになります",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "なります works too. なっています says that it has been on your mind for a while.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "そば",
+                  "reading": "そば",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.soba.nearby"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "新しい",
+                  "reading": "あたらしい",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.atarashii.new"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "新",
+                      "あたら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X4",
+                  "text": "カフェ",
+                  "reading": "かふぇ",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.kafe.cafe"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GA",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KI",
+                  "text": "気",
+                  "reading": "き",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "NI",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "X5",
+                  "text": "なり",
+                  "reading": "なり",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    16,
+                    18
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.eki.station",
+                "lp:lex.kafe.cafe",
+                "lp:lex.soba.nearby",
+                "lp:morph.polite-nonpast.godan",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "駅の近くの新しいカフェが気になっています。",
+              "reading": "えきのちかくのあたらしいかふぇがきになっています",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちかく covers the whole area around the station, not just the front.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "近く",
+                  "reading": "ちかく",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.chikaku.nearby"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "近",
+                      "ちか"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "新しい",
+                  "reading": "あたらしい",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.atarashii.new"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "新",
+                      "あたら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X4",
+                  "text": "カフェ",
+                  "reading": "かふぇ",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.kafe.cafe"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GA",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KI",
+                  "text": "気",
+                  "reading": "き",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "NI",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "NARU",
+                  "text": "なって",
+                  "reading": "なって",
+                  "span": [
+                    14,
+                    17
+                  ],
+                  "lps": [
+                    "lp:lex.ki-ni-naru.on-ones-mind",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "group": "MIND"
+                },
+                {
+                  "slot": "BE",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    17,
+                    18
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.resultative",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    18,
+                    20
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.chikaku.nearby",
+                "lp:lex.eki.station",
+                "lp:lex.kafe.cafe"
+              ],
+              "form_only_lps": []
             }
           ]
         },

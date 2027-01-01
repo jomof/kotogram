@@ -6641,6 +6641,166 @@
                 "lp:lex.acchi.over-there"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "子どもの本は、あちらの棚にあります。",
+              "reading": "こどものほんはあちらのたなにあります",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "あります is just as natural for saying where something is.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "子ども",
+                  "reading": "こども",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kodomo.child"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "子",
+                      "こ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "N1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ACHIRA",
+                  "text": "あちら",
+                  "reading": "あちら",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.achira.over-there-polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "棚",
+                  "reading": "たな",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.tana.shelf"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    15,
+                    17
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.static-existence",
+                "lp:lex.aru.exist",
+                "lp:morph.polite-nonpast.godan",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         }

@@ -64,18 +64,18 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "e96a95c418082c5886e4fb8a77081ff03be62b910529a7483e98fb74004d2433";
+    "2c3d96e2a81b0af03c59d37884dce181763a813296195d3f1b60ffe93ebd74a5";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
 const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     (
         "lp:lex.tomodachi.friend",
-        "7b0746e4916b89c5291b6a53e824a173fc51fd393774ffc7b8794c3a2315838e",
+        "7c6aa5021aef3a5a65ad460fa1e1eadd72b90d16f1728b9ff942d1e34139e112",
     ),
     (
         "lp:lex.kaeru.go-home",
-        "57026a5143f3b61d4f1278846cd207f221857723861da1e49a82385313ed8649",
+        "021f46da601b4ad4e61654e2b2d95748d8893f89b4bcdfdf4cf44817f0881601",
     ),
     (
         "lp:lex.iku.go",
@@ -99,7 +99,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:morph.plain-past.godan-ku",
-        "4264a2dcdf4a995ee6718f68b98b7f90904050351b27d8d627516c11d0647528",
+        "5f39ecc3ece2909091425595f11b63f2cc1511d0e78b335a21939a266fd53989",
     ),
     (
         "lp:gram.wa.topic",
@@ -119,7 +119,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.te-iru.progressive",
-        "a96f61bfd94598250b472db023a0143b459dc45afc5f63013a0a61ce3149b613",
+        "e3b203fce7d1347d5bcf863c76240f24fdba26777f645cf7016cbc0144e6d470",
     ),
     (
         "lp:gram.te-mo.even-if",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6505);
-    assert_eq!(char_count, 91068);
+    assert_eq!(str_count, 6618);
+    assert_eq!(char_count, 92754);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();

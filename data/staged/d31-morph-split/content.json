@@ -3452,6 +3452,118 @@
                 "lp:morph.renyou-stem.ichidan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "日曜日に何をしますか。",
+              "reading": "にちようびになにをしますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に can also sound like one particular Sunday. は suits a habit better.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "し",
+                  "reading": "し",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.renyou",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -4911,6 +5023,137 @@
                 "lp:lex.suru.do": "unaided_correct"
               },
               "note": "は is fine too. It picks up the \"yesterday\" in your flatmate's question."
+            },
+            {
+              "japanese": "昨日、友達とお茶を飲みに行った。",
+              "reading": "きのうともだちとおちゃをのみにいった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Says it with \"went to drink\". おちゃする covers the whole outing in one verb.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ni.purpose"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "行った",
+                  "reading": "いった",
+                  "span": [
+                    12,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:exc.iku.plain-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:exc.iku.plain-past",
+                "lp:gram.ni.purpose",
+                "lp:gram.wo.direct-object",
+                "lp:lex.iku.go",
+                "lp:lex.nomu.drink",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -5267,6 +5510,79 @@
                 "lp:gram.ni.time"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "日曜日は何した？",
+              "reading": "にちようびはなにした",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too, as in \"What about Sunday?\" を often drops out in chat.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "した",
+                  "reading": "した",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.plain-past",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         }
@@ -5365,6 +5681,22 @@
             "lp:lex.kinou.yesterday"
           ],
           "why": "Dates and clock times take that particle. Words like \"yesterday\" and \"tomorrow\" go without it."
+        },
+        {
+          "japanese": "日曜日、なんした？",
+          "reading": "にちようびなんした",
+          "role": "contrast_near_miss",
+          "error_class": "wrong_lp",
+          "against": "st:d31.morph.irreg-suru.plain-past/delayed_2",
+          "confused_with": "lp:exc.nani.nan-reading",
+          "blame_lp_id": "lp:lex.nani.what",
+          "fails_lps": [
+            "lp:lex.nani.what"
+          ],
+          "why": "Before した, it's なに. なん comes before sounds like the ones in です and の.",
+          "expected_target_evidence": "unaided_error",
+          "expected_blamed_evidence": "unaided_error",
+          "expected_view": "not_placed"
         }
       ],
       "split": {
@@ -8719,6 +9051,101 @@
               "extra_support_lps": [
                 "lp:morph.irreg-suru.plain-neg"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "一緒に台所の掃除をしよう。",
+              "reading": "いっしょにだいどころのそうじをしよう",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can spell out \"together\". しよう already includes both of you.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "一緒に",
+                  "reading": "いっしょに",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "台所",
+                  "reading": "だいどころ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.daidokoro.kitchen"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "掃除",
+                  "reading": "そうじ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.souji.cleaning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "しよう",
+                  "reading": "しよう",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.volitional",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]

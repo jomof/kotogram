@@ -335,7 +335,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["slot_count"], 47476);
     assert_eq!(summary["verified_canonical_count"], 10401);
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["alt_compiled_count"], 21416);
+    assert_eq!(summary["alt_compiled_count"], 21504);
     assert_eq!(summary["alt_dropped_count"], 139);
     assert_eq!(summary["rubric_eligible"], true);
 
@@ -641,7 +641,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
         }
     }
     assert_eq!(kanji_vocab_count, 1024);
-    assert_eq!(multi_reading_kanji_vocab_count, 301);
+    assert_eq!(multi_reading_kanji_vocab_count, 302);
 
     let spot_checks = [
         (
@@ -3494,7 +3494,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "349f9cc4123b3cafe5a2f01e932df1d5f0800ba79ad19c39ec4189aceafd315b"
+        "b0355dcdc6f46274efe19715bd77d0bd48c823cbae12799bd9f4654231f3c2d6"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3543,7 +3543,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "35d7c99b124803cc0700f7a3d8932be6c212528d70a306dddedf35027a48dd09"
+        "8f1dde5107b57c07668492cb201387f5bffd2d62473dace62e736c790e9f76c2"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4721,7 +4721,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 9606);
+    assert_eq!(summary["near_miss_hints_clean"], 9617);
     assert_eq!(summary["near_miss_hints_skipped"], 4);
 
     let pack_doc: Value =
@@ -5339,7 +5339,7 @@ fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["near_miss_hints_clean"], 9606);
+    assert_eq!(summary["near_miss_hints_clean"], 9617);
     assert_eq!(summary["verified_canonical_count"], 10401);
 
     let pack_doc: Value =

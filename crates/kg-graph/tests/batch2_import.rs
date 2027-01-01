@@ -700,7 +700,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 );
                                 assert_eq!(
                                     tref.content_sha256,
-                                    "17a3a87eb30cba18c85a737ec8eba8593a6620411a57555d3c82554b53b3a35a"
+                                    "0c972b1076a506f84dc2628d1d478cb7f1fb2c53108c4d40d1f6679a5951f99c"
                                 );
                                 assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
                                 assert_eq!(tref.review_verdict, "accept");

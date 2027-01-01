@@ -7212,7 +7212,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 10401);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "35d7c99b124803cc0700f7a3d8932be6c212528d70a306dddedf35027a48dd09"
+            "8f1dde5107b57c07668492cb201387f5bffd2d62473dace62e736c790e9f76c2"
         );
     }
 }

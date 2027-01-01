@@ -23659,6 +23659,560 @@
               "extra_support_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "冬に早く起きるのは辛い。",
+              "reading": "ふゆにはやくおきるのはつらい",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Same word in kanji. That spelling can also be read からい, so many people write つらい in kana.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "冬",
+                  "reading": "ふゆ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.fuyu.winter"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "早く",
+                  "reading": "はやく",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hayaku.early"
+                  ],
+                  "furigana": [
+                    [
+                      "早",
+                      "はや"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "起きる",
+                  "reading": "おきる",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.okiru.get-up"
+                  ],
+                  "furigana": [
+                    [
+                      "起",
+                      "お"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ]
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "辛い",
+                  "reading": "つらい",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.tsurai.tough"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": []
+            },
+            {
+              "japanese": "冬に早く起きるのはきつい。",
+              "reading": "ふゆにはやくおきるのはきつい",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "きつい is about strain on your body. It fits early mornings too.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "冬",
+                  "reading": "ふゆ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.fuyu.winter"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "早く",
+                  "reading": "はやく",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hayaku.early"
+                  ],
+                  "furigana": [
+                    [
+                      "早",
+                      "はや"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "起きる",
+                  "reading": "おきる",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.okiru.get-up"
+                  ],
+                  "furigana": [
+                    [
+                      "起",
+                      "お"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ]
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "きつい",
+                  "reading": "きつい",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": []
+            },
+            {
+              "japanese": "冬に早く起きるのは大変だ。",
+              "reading": "ふゆにはやくおきるのはたいへんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たいへん is about how much effort it takes. つらい is about how it feels.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "冬",
+                  "reading": "ふゆ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.fuyu.winter"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "早く",
+                  "reading": "はやく",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hayaku.early"
+                  ],
+                  "furigana": [
+                    [
+                      "早",
+                      "はや"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "起きる",
+                  "reading": "おきる",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.okiru.get-up"
+                  ],
+                  "furigana": [
+                    [
+                      "起",
+                      "お"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ]
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "大変",
+                  "reading": "たいへん",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.taihen.tough"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.da.plain-copula",
+                "lp:lex.taihen.tough",
+                "lp:morph.na-adj.predicative"
+              ]
+            },
+            {
+              "japanese": "冬に早起きするのはつらい。",
+              "reading": "ふゆにはやおきするのはつらい",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "はやおき is a noun for getting up early. Add する to use it as a verb.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "冬",
+                  "reading": "ふゆ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.fuyu.winter"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "早起き",
+                  "reading": "はやおき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "早起",
+                      "はやお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "する",
+                  "reading": "する",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.suru.do",
+                    "lp:morph.irreg-suru.core"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NO",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ]
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "つらい",
+                  "reading": "つらい",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.tsurai.tough"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.suru.do",
+                "lp:morph.irreg-suru.core"
+              ]
+            },
+            {
+              "japanese": "冬の早起きはつらい。",
+              "reading": "ふゆのはやおきはつらい",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "A noun does the whole job here, so there's no verb to turn into one.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "冬",
+                  "reading": "ふゆ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.fuyu.winter"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "早起き",
+                  "reading": "はやおき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "早起",
+                      "はやお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "つらい",
+                  "reading": "つらい",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.tsurai.tough"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link"
+              ]
             }
           ]
         }

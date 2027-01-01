@@ -4761,6 +4761,80 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "st:morph.polite-nonpast.godan/intro#alt2",
+              "japanese": "私は飲みます。",
+              "reading": "わたしはのみます",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.watashi.i": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct"
+              },
+              "note": "You can say who, but it's already clear."
             }
           ],
           "revision": {
@@ -5263,6 +5337,66 @@
                 "lp:morph.polite-nonpast.godan": "unaided_correct"
               },
               "note": "私は fits if other people are going on other days."
+            },
+            {
+              "id": "st:morph.polite-nonpast.godan/delayed_1#alt3",
+              "japanese": "あす行きます。",
+              "reading": "あすいきます",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "あす",
+                  "reading": "あす",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ashita.tomorrow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "行き",
+                  "reading": "いき",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ashita.tomorrow": "unaided_correct",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct"
+              },
+              "note": "あす is a more formal word for tomorrow. あした is the everyday one."
             }
           ],
           "revision": {
@@ -9954,6 +10088,50 @@
                 "lp:morph.plain-past.ichidan": "unaided_correct"
               },
               "note": "もう adds \"already\"."
+            },
+            {
+              "id": "st:morph.plain-past.ichidan/intro#alt2",
+              "japanese": "食べたよ。",
+              "reading": "たべたよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED",
+                  "text": "食べた",
+                  "reading": "たべた",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.taberu.eat": "unaided_correct",
+                "lp:morph.plain-past.ichidan": "unaided_correct"
+              },
+              "note": "よ lets your friend know. It makes the answer a little softer."
             }
           ],
           "revision": {

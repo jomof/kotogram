@@ -1714,6 +1714,26 @@
             "lp:lex.iu.say"
           ],
           "why": "Asks if your friend heard something, not if they spoke."
+        },
+        {
+          "japanese": "先生が聞いた？",
+          "reading": "せんせいがきいた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.iu.say/probe",
+          "fails_lps": [
+            "lp:lex.iu.say"
+          ],
+          "why": "きいた is \"heard\" or \"asked\". You want to know who said it."
+        },
+        {
+          "japanese": "何が言った？",
+          "reading": "なにがいった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.iu.say/delayed_2",
+          "fails_lps": [
+            "lp:lex.nanika.something"
+          ],
+          "why": "なにが asks \"what?\". For \"something\", the ending is か."
         }
       ],
       "adjudication_notes": [
@@ -5930,6 +5950,79 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "st:lex.kono.this/probe#alt3",
+              "japanese": "この水は飲む？",
+              "reading": "このみずはのむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "DET",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unaided_correct",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.nomu.drink": "unaided_correct"
+              },
+              "note": "は can sound as if you're comparing it with another drink. A pause or を is more usual."
             }
           ],
           "revision": {
@@ -12319,6 +12412,48 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "Right verb, but polite for a friend."
+            },
+            {
+              "id": "st:lex.neru.sleep/intro#alt4",
+              "japanese": "寝るよ。",
+              "reading": "ねるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED",
+                  "text": "寝る",
+                  "reading": "ねる",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.neru.sleep": "unaided_correct"
+              },
+              "note": "よ lets your friend know. It makes the answer a little softer."
             }
           ],
           "revision": {
@@ -21795,6 +21930,16 @@
             "lp:lex.ashita.tomorrow"
           ],
           "why": "That means yesterday. The match is tomorrow."
+        },
+        {
+          "japanese": "忙しいだ。",
+          "reading": "いそがしいだ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.isogashii.busy/intro",
+          "fails_lps": [
+            "lp:lex.isogashii.busy"
+          ],
+          "why": "だ goes after nouns. A word like this one, ending in い, finishes the sentence by itself."
         }
       ],
       "adjudication_notes": [

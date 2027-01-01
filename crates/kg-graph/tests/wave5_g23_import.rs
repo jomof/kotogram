@@ -57,9 +57,9 @@ const GATE23_SPECS: [Gate23Spec; 3] = [
         source_dispositions_sha256: "c8ab1a6f8fe2ef48c84466aa7c9963a872153ad36757d4f33b61f00e3c7c6d99",
         review_verdicts_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
         review_report_sha256: "da71dade89505db03ebfd9c99fb05343536a84dfb68fb87749f91377a507f9d2",
-        content_sha256: "4d7029c387b9842fbc4b2fac3ddff3770525a22e974741ede09713b4dfc8dd35",
+        content_sha256: "716f0871b8def0b7c711621365515c7670b67267a7e468abb46e485f42bbd12f",
         graph_sha256: "72d43475aea8119d0ad98f222067ca386bb1111d262ff8c386767845c8268b16",
-        lps_sha256: "29946af435ceb2b992fe094c1e55907e1744464f91bc469b3549c3bdac6a1848",
+        lps_sha256: "69a960f1a63cdaba523f65a0d23b4f32e67744e31f2ea4090adcd366307124bb",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "277db6183a701070ea843136c2d2f21b955c88a1e9deed3111b0a2872c30582b",
         lp_count: 31,
@@ -559,7 +559,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     // Verify p2b Wave 2..6 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "7a40f0f985bfbdd19e3d38d9ed1a8b458a4102c08295eeb74344b646130de11b"
+        "58e7ae30481347d4d5a2858065c47b5f12d252f643ff3760a43898a91a69116f"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),

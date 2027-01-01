@@ -4549,8 +4549,8 @@
         "The probe borrows ところを from the starter entry it helps to open. It isn't one of that entry's own sentences."
       ],
       "vocab_spec": {
-        "canonical_lemma": "お休みの",
-        "canonical_reading": "おやすみの",
+        "canonical_lemma": "お休み",
+        "canonical_reading": "おやすみ",
         "pos": "noun",
         "standalone_eligible": true
       }
@@ -16311,6 +16311,65 @@
                 "lp:gram.desu.polite-copula": "unaided_error"
               },
               "note": "Right words, but the prompt asks for polite."
+            },
+            {
+              "id": "st:lex.machi.town/intro#alt4",
+              "japanese": "この街です。",
+              "reading": "このまちです",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "DET",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "街",
+                  "reading": "まち",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.machi.town"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unaided_correct",
+                "lp:lex.machi.town": "unaided_correct",
+                "lp:gram.desu.polite-copula": "unaided_correct"
+              },
+              "note": "Same word, different character. This spelling suggests streets and shops."
             }
           ]
         },

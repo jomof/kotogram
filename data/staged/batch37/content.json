@@ -3326,6 +3326,189 @@
                 "lp:morph.na-adj.predicative"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "この駅は便利じゃない。",
+              "reading": "このえきはべんりじゃない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine as a plain statement. よ makes it sound more like a warning.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "便利",
+                  "reading": "べんり",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.benri.convenient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ISNT",
+                  "text": "じゃない",
+                  "reading": "じゃない",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この駅は便利じゃないよ。",
+              "reading": "このえきはべんりじゃないよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は is just as good as the pause.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "便利",
+                  "reading": "べんり",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.benri.convenient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "ISNT",
+                  "text": "じゃない",
+                  "reading": "じゃない",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.plain-neg"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         },

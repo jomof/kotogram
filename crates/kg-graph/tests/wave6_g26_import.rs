@@ -111,9 +111,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
             "f848d69e103e7c96b59ba7c9b455d2d025e72e27ec39f468f30b59076785d330",
         ),
         review_report_sha256: "982e469eff819933a4fd3515f2ab7e59b6fc8b036ce6af0280b878bb11151356",
-        content_sha256: "9352454022bd0074c617706a05e9c67899c224c104df9cc6b77a4e822bf85e77",
+        content_sha256: "95eaa3e7c04737291a9a13b57c4fd22a6b32a6370e16c8c5f6994273a8e1d1e8",
         graph_sha256: "fc355a79a9fe66fc56165d62d1719a1588454764628739823abe89a511830d5f",
-        lps_sha256: "2e0d34b1304e019b63fd8acdd0c5410b9de9d8f99da946ac2fff45292d925988",
+        lps_sha256: "92a15619e5ec246c461576f377618b552c42ab43ecec597c1225b3472627836d",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "6a6802c706844ea56a6317360ba92da7067ec420d532b358ad02ca47620a333c",
         lp_count: 32,
@@ -133,9 +133,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
         source_graph_sha256: "96bdfda8f04910649c22023aead75ae30b596365d08bf6b4a51a6c29d2d4eeba",
         source_dispositions_sha256: None,
         review_report_sha256: "557fe56815aa0cdc7552e7fbe8f00b252a48c7f443b0ddbf6855ce129d5a65bd",
-        content_sha256: "03e481d8fd2c24b1f7a71d459c646af72dc0ff3d31540f4561ed89529867ec02",
+        content_sha256: "e7cb21d60220915e41dbfb25b04d099c3f68234b7569092a7d90b1fea5fea988",
         graph_sha256: "694b0fd9015831b7c0b00df67b372358173e4f566ddccaf605df7921a9a73fd0",
-        lps_sha256: "38e0d748e28712f5048147f3e676cd61fb68dd107cde1f5c4d5cc769a561e7ff",
+        lps_sha256: "e0647323127771188e25fa46d609e806486cd0073a01c159a219da0706af99ef",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -667,15 +667,15 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Verify Mistake-Mining Wave 6 (7 ready non-frozen patches in p1, p2b, p3).
     assert_eq!(
         content_sha_cache["p1"],
-        "6414dcff1ec543934441231c9324e8d3a7358191a61bcd0b7bd2d2664c3e2c6f"
+        "f29e5a5be17e0368c1f3772f2ee8ca2a8190caf49cd5a3945c23f6c41670579b"
     );
     assert_eq!(
         content_sha_cache["p2b"],
-        "7a40f0f985bfbdd19e3d38d9ed1a8b458a4102c08295eeb74344b646130de11b"
+        "58e7ae30481347d4d5a2858065c47b5f12d252f643ff3760a43898a91a69116f"
     );
     assert_eq!(
         content_sha_cache["p3"],
-        "e65f4a1ced470b3f5715e7a1414c0253132d103266cd4f783fe50e6db9490bda"
+        "45aac351cf632fc2602992a594b57d1255377dd5df5ae32981f58c9a029b4371"
     );
     let p1_doc: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p1/content.json")).expect("read p1"),

@@ -4093,6 +4093,217 @@
                 "lp:lex.doko.where"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "これは何の鍵ですか？",
+              "reading": "これはなんのかぎですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Natural if you're holding the key or pointing at it.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NAN",
+                  "text": "何",
+                  "reading": "なん",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:exc.nani.nan-reading",
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KEY",
+                  "text": "鍵",
+                  "reading": "かぎ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kagi.key"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.kore.this-thing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "これ、何の鍵ですか？",
+              "reading": "これなんのかぎですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "A pause can stand in for は when you're pointing at something.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "これ",
+                  "reading": "これ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kore.this-thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NAN",
+                  "text": "何",
+                  "reading": "なん",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:exc.nani.nan-reading",
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KEY",
+                  "text": "鍵",
+                  "reading": "かぎ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kagi.key"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.kore.this-thing"
+              ],
+              "form_only_lps": []
             }
           ]
         },

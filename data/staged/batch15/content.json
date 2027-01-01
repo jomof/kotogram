@@ -66670,6 +66670,124 @@
                 "lp:gram.de-wa-nai.copula-negative"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "あの人は、友達でも何でもない。",
+              "reading": "あのひとはともだちでもなんでもない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine without よ. It just sounds a little more blunt.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "あの",
+                  "reading": "あの",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ano.that-over-there"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NOTATALL.1",
+                  "text": "でも",
+                  "reading": "でも",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.demo-nandemo-nai.not-at-all"
+                  ],
+                  "form_lps": [],
+                  "group": "NOTATALL"
+                },
+                {
+                  "slot": "NOTATALL.2",
+                  "text": "何でも",
+                  "reading": "なんでも",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.demo-nandemo-nai.not-at-all"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "何",
+                      "なん"
+                    ]
+                  ],
+                  "group": "NOTATALL"
+                },
+                {
+                  "slot": "NOTATALL.3",
+                  "text": "ない",
+                  "reading": "ない",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.demo-nandemo-nai.not-at-all"
+                  ],
+                  "form_lps": [],
+                  "group": "NOTATALL"
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

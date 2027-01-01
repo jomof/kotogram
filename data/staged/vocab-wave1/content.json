@@ -19111,6 +19111,65 @@
                 "lp:gram.wa.topic"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "明日、仕事だ。",
+              "reading": "あしたしごとだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Very common in speech: tomorrow is a work day.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "明日",
+                  "reading": "あした",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ashita.tomorrow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SHIGOTO",
+                  "text": "仕事",
+                  "reading": "しごと",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.shigoto.job"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.da.plain-copula"
+              ],
+              "form_only_lps": []
             }
           ]
         },

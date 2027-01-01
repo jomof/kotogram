@@ -3670,6 +3670,110 @@
                 "lp:lex.dochira.which-of-two"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "どっちの道が短いの？",
+              "reading": "どっちのみちがみじかいの",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "みじかい is about length on the map. For a quicker way there, ちかい is more usual.",
+              "slots": [
+                {
+                  "slot": "WHICH",
+                  "text": "どっち",
+                  "reading": "どっち",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.docchi.which-of-two"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "道",
+                  "reading": "みち",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.michi.way"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "短い",
+                  "reading": "みじかい",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.mijikai.short"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "短",
+                      "みじか"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.no.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.mijikai.short"
+              ],
+              "form_only_lps": []
             }
           ]
         },

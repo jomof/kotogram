@@ -22,7 +22,7 @@ use serde_json::Value;
 const EDITION_DIGEST: &str =
     "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
 const KEYSTONE_CONTENT_SHA256: &str =
-    "f92ed56f1b15b382d607b79c8b1ed73c488e6e888424fced6fafaf5cdb4ae931";
+    "5349e1e8a64a87b8db8741633f705881d41b3ca39ea19d5ff12e4729df62587a";
 const KEYSTONE_GRAPH_SHA256: &str =
     "7ffc87988fbc6d45ab1e33d49c4d9e1858add8b6ebc39255123a2b373f0db936";
 const SOURCE_CONTENT_SHA256: &str =

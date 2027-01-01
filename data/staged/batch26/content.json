@@ -5819,6 +5819,129 @@
                 "lp:lex.achira.over-there-polite"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "子どもたちはあっちで遊んでいます。",
+              "reading": "こどもたちはあっちであそんでいます",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Fine without よ. よ makes it sound like friendly news for your neighbour.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "子どもたち",
+                  "reading": "こどもたち",
+                  "span": [
+                    0,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kodomotachi.children"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "子",
+                      "こ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "THERE",
+                  "text": "あっち",
+                  "reading": "あっち",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.acchi.over-there"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "遊んで",
+                  "reading": "あそんで",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.asobu.hang-out",
+                    "lp:morph.te-form.godan-nu-bu-mu"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "遊",
+                      "あそ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "い",
+                  "reading": "い",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },
