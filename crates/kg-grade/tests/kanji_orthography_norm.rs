@@ -804,4 +804,85 @@ fn suru_verbs_and_grammatical_suffixes_never_over_match_base_nouns() {
             "{bad:?} must NOT match {targets:?}"
         );
     }
+
+    // 2-slot kun'yomi verb-stem + auxiliary lattices must reject okurigana-stripped stems.
+    let two_slot_verb_stem_cases = [
+        ("かたづけ", "片付け", "ます", "片付ます"),
+        ("かたづけ", "片付け", "ません", "片付ません"),
+        ("とりつけ", "取り付け", "ます", "取付ます"),
+        ("みなおし", "見直し", "ます", "見直ます"),
+        ("しめきり", "締め切り", "ます", "締切ます"),
+        ("うりきれ", "売り切れ", "ました", "売切ました"),
+        ("ひっこし", "引っ越し", "ます", "引越ます"),
+        ("とりくみ", "取り組み", "ます", "取組ます"),
+        ("もうしこみ", "申し込み", "ます", "申込ます"),
+        ("うけいれ", "受け入れ", "がたい", "受入がたい"),
+    ];
+    for (stem_read, stem_kanji, aux, bad_attempt) in two_slot_verb_stem_cases {
+        let lat = simple_lattice(
+            "test:two_slot_verb_stem_guard",
+            vec![
+                mk_slot(
+                    "s0",
+                    0,
+                    vec![mk_real(
+                        "r0",
+                        &[stem_read, stem_kanji],
+                        stem_read,
+                        None,
+                        &["lp:lex.x"],
+                    )],
+                ),
+                mk_slot(
+                    "s1",
+                    1,
+                    vec![mk_real("r1", &[aux], aux, Some(Register::Polite), &["lp:morph.x"])],
+                ),
+            ],
+        );
+        let mut sess = GradeSession::new(lat).unwrap();
+        let res = sess.submit(bad_attempt);
+        assert_eq!(
+            res.status,
+            SessionStatus::InProgress,
+            "2-slot {stem_kanji} + {aux} must NOT accept {bad_attempt:?}"
+        );
+    }
+
+    // Nominal 2-slot `[compound] + [particle/suffix]` keeps working cleanly.
+    let nominal_two_slot_cases = [
+        ("ひっこし", "引っ越し", "は", "引越は"),
+        ("しめきり", "締め切り", "に", "締切に"),
+        ("もうしこみ", "申し込み", "を", "申込を"),
+        ("こども", "子ども", "たち", "子供たち"),
+    ];
+    for (noun_read, noun_kanji, suf, ok_attempt) in nominal_two_slot_cases {
+        let lat = simple_lattice(
+            "test:two_slot_nominal_ok",
+            vec![
+                mk_slot(
+                    "s0",
+                    0,
+                    vec![mk_real(
+                        "r0",
+                        &[noun_read, noun_kanji],
+                        noun_read,
+                        None,
+                        &["lp:lex.x"],
+                    )],
+                ),
+                mk_slot(
+                    "s1",
+                    1,
+                    vec![mk_real("r1", &[suf], suf, None, &["lp:gram.x"])],
+                ),
+            ],
+        );
+        let mut sess = GradeSession::new(lat).unwrap();
+        assert_eq!(
+            sess.submit(ok_attempt).status,
+            SessionStatus::Completed,
+            "2-slot nominal {noun_kanji} + {suf} should accept {ok_attempt:?}"
+        );
+    }
 }

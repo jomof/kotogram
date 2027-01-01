@@ -1382,6 +1382,91 @@ mod host_parity {
             json!("こども")
         );
         assert_eq!(d_vocab_kodomo["attempt_diffs"][0]["edit_distance"], json!(0));
+
+        // 6. 2-slot kun'yomi verb-stem + auxiliary lattices reject okurigana-stripped stems identically across native and wasm.
+        let two_slot_neg_cases = [
+            ("かたづけ", "片付け", "ます", "片付ます"),
+            ("かたづけ", "片付け", "ません", "片付ません"),
+            ("とりつけ", "取り付け", "ます", "取付ます"),
+            ("みなおし", "見直し", "ます", "見直ます"),
+            ("しめきり", "締め切り", "ます", "締切ます"),
+            ("うりきれ", "売り切れ", "ました", "売切ました"),
+            ("ひっこし", "引っ越し", "ます", "引越ます"),
+            ("とりくみ", "取り組み", "ます", "取組ます"),
+            ("もうしこみ", "申し込み", "ます", "申込ます"),
+        ];
+        for (stem_read, stem_kanji, aux, bad_attempt) in two_slot_neg_cases {
+            let two_slot_lat = json!({
+                "lattice_id": "lat:two_slot_stem_guard",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [
+                    {
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "＿＿",
+                        "requires_bound_host": false,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": [stem_read, stem_kanji],
+                            "canonical_display": stem_read,
+                            "register": null,
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:lex.x"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }]
+                    },
+                    {
+                        "id": "s1",
+                        "display_order": 1,
+                        "optional": false,
+                        "placeholder": "＿＿",
+                        "requires_bound_host": false,
+                        "realizations": [{
+                            "id": "r1",
+                            "accepted_surfaces": [aux],
+                            "canonical_display": aux,
+                            "register": "polite",
+                            "branch_constraints": {},
+                            "is_alternate_only": false,
+                            "probed_lps": ["lp:morph.x"],
+                            "exposed_lps": [],
+                            "is_contrast_near_miss": false,
+                            "contrast_failed_lps": [],
+                            "contrast_code": null
+                        }]
+                    }
+                ],
+                "ordering": [{ "before": "s0", "after": "s1" }],
+                "lp_bindings": []
+            });
+            let g_neg = assert_bridge_parity(
+                &native_bin,
+                &wasmtime,
+                &wasm_bin,
+                &json!({
+                    "wasm_abi": "v1",
+                    "op": "grade_card",
+                    "lattice": two_slot_lat,
+                    "deal_mode": "practice",
+                    "srs_update_eligible": true,
+                    "history": [],
+                    "action": { "kind": "submit", "input": bad_attempt }
+                }),
+            );
+            assert_eq!(
+                g_neg["accepted"],
+                json!(false),
+                "{bad_attempt:?} must be rejected against {stem_kanji} + {aux}"
+            );
+            assert_eq!(g_neg["completed"], json!(false));
+        }
     }
 }
 

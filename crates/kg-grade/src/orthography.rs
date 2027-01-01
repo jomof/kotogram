@@ -1056,6 +1056,94 @@ fn reading_aligns_with_gaps(
     }
 }
 
+/// Returns `true` when `rest` (the remainder of an attempt after a slot whose trailing
+/// okurigana was omitted) is at a noun-safe boundary rather than a verb auxiliary or
+/// inflection such as `ます`, `ません`, `ました`, `て`, `た`, `ない`, `たい`, or `よう`.
+fn is_noun_safe_continuation(rest: &str) -> bool {
+    let Some(first) = rest.chars().next() else {
+        return true;
+    };
+    if !is_hiragana_char(first) {
+        return true;
+    }
+    if rest.starts_with("がたい")
+        || rest.starts_with("といた")
+        || rest.starts_with("とく")
+        || rest.starts_with("よう")
+    {
+        return false;
+    }
+    const NOUN_SAFE_HIRA_PREFIXES: &[&str] = &[
+        "は",
+        "が",
+        "を",
+        "に",
+        "へ",
+        "と",
+        "で",
+        "も",
+        "の",
+        "や",
+        "か",
+        "よ",
+        "ね",
+        "だ",
+        "です",
+        "でした",
+        "でしょう",
+        "じゃない",
+        "じゃありません",
+        "から",
+        "まで",
+        "より",
+        "など",
+        "なら",
+        "なんて",
+        "って",
+        "だけ",
+        "しか",
+        "ばかり",
+        "ほど",
+        "くらい",
+        "ぐらい",
+        "こそ",
+        "さえ",
+        "すら",
+        "ずつ",
+        "たち",
+        "ため",
+        "ら",
+        "ごと",
+        "ぶり",
+        "っぽい",
+        "らしい",
+        "みたい",
+    ];
+    NOUN_SAFE_HIRA_PREFIXES
+        .iter()
+        .any(|p| rest.starts_with(p))
+}
+
+fn cand_omitted_trailing_okurigana(cand: &str, raw_targets: &[String]) -> bool {
+    let Some(last) = cand.chars().last() else {
+        return false;
+    };
+    if !is_kanji_char(last) {
+        return false;
+    }
+    let mut has_longer_kanji_kana_target = false;
+    for raw in raw_targets {
+        let canon = canonicalize_orthography_chars(raw);
+        if canon == cand {
+            return false;
+        }
+        if canon.chars().any(is_kanji_char) && canon.chars().last().is_some_and(is_hiragana_char) {
+            has_longer_kanji_kana_target = true;
+        }
+    }
+    has_longer_kanji_kana_target
+}
+
 fn is_noun_boundary_tail(tail: &str) -> bool {
     matches!(
         tail,
@@ -1197,6 +1285,8 @@ fn match_okurigana_prefix_one(
             if let Some(after_ok) = t_tail.strip_prefix(ok) {
                 if is_noun_boundary_tail(after_ok)
                     && rest_tail.starts_with(after_ok)
+                    && (!after_ok.is_empty()
+                        || is_noun_safe_continuation(&rest_tail[after_ok.len()..]))
                     && trailing_nominal_okurigana_reading_matches(
                         reading_canon,
                         after_ok,
@@ -1249,6 +1339,11 @@ pub fn match_surface_prefix(
 ) -> Option<usize> {
     for cand in expanded_surfaces {
         if !cand.is_empty() && haystack_canon.starts_with(cand.as_str()) {
+            if cand_omitted_trailing_okurigana(cand, raw_targets)
+                && !is_noun_safe_continuation(&haystack_canon[cand.len()..])
+            {
+                continue;
+            }
             return Some(cand.len());
         }
     }
@@ -1290,6 +1385,11 @@ pub fn match_surface_prefix_lengths(
             && haystack_canon.starts_with(cand.as_str())
             && !lengths.contains(&cand.len())
         {
+            if cand_omitted_trailing_okurigana(cand, raw_targets)
+                && !is_noun_safe_continuation(&haystack_canon[cand.len()..])
+            {
+                continue;
+            }
             lengths.push(cand.len());
         }
     }
