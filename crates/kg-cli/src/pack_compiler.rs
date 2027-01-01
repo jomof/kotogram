@@ -1098,6 +1098,15 @@ pub fn compile_staged_dir(
         }
     }
 
+    let mut defined_lps: BTreeSet<String> = items.iter().map(|it| it.target_lp.clone()).collect();
+    for spec in &vocab_items {
+        defined_lps.insert(spec.lp_id.as_str().to_owned());
+    }
+    let crosswalk_aliases = build_legacy_crosswalk_aliases(&defined_lps);
+    if !crosswalk_aliases.is_empty() {
+        normalize_compiled_items_crosswalk(&mut items, &crosswalk_aliases);
+    }
+
     if let Some(table) = &prose_ruby_table {
         table.verify_all_contextual_consumed()?;
     }
@@ -1867,6 +1876,135 @@ fn extract_prereq_any_of(
         return Ok(Vec::new());
     }
     Ok(branches.into_iter().collect())
+}
+
+/// Legacy `id_crosswalk` pre-rename LP IDs mapped to their canonical defined LP IDs.
+///
+/// Activated during compilation only when the old ID is absent from the edition's defined LPs
+/// (`target_lps ∪ vocab_lps`) and the canonical target ID is defined.
+const LEGACY_ID_CROSSWALK_ALIASES: &[(&str, &str)] = &[
+    ("lp:lex.sensei", "lp:lex.sensei.teacher"),
+    (
+        "lp:lex.shiranai-hito.stranger",
+        "lp:colloc.shiranai-hito.stranger",
+    ),
+    (
+        "lp:gram.ja-nai.copula-negative",
+        "lp:gram.de-wa-nai.copula-negative",
+    ),
+    (
+        "lp:gram.to-iu-no-wa.as-for-what-is-called",
+        "lp:gram.to-iu-no-wa.definition",
+    ),
+    ("lp:lex.ageru.give", "lp:gram.juju.ageru-yaru"),
+    ("lp:lex.renraku.message", "lp:lex.renraku.contact"),
+    ("lp:disc.sumimasen", "lp:disc.sumimasen.excuse-me-sorry"),
+    ("lp:lex.hoka.other", "lp:lex.hoka-ni.besides"),
+    ("lp:lex.hoka.others", "lp:lex.hoka-ni.besides"),
+    ("lp:lex.matawa.or", "lp:gram.matawa.or-formal"),
+    ("lp:lex.riyou.making-use", "lp:lex.riyou-suru.make-use-of"),
+];
+
+fn build_legacy_crosswalk_aliases(defined_lps: &BTreeSet<String>) -> BTreeMap<String, String> {
+    let mut aliases = BTreeMap::new();
+    for &(legacy, canonical) in LEGACY_ID_CROSSWALK_ALIASES {
+        if !defined_lps.contains(legacy) && defined_lps.contains(canonical) {
+            aliases.insert(legacy.to_owned(), canonical.to_owned());
+        }
+    }
+    aliases
+}
+
+fn normalize_sorted_string_vec(
+    lps: &mut Vec<String>,
+    exclude_lp: Option<&str>,
+    aliases: &BTreeMap<String, String>,
+) {
+    let mut unique = BTreeSet::new();
+    for lp in std::mem::take(lps) {
+        let mapped = aliases.get(&lp).cloned().unwrap_or(lp);
+        if exclude_lp != Some(mapped.as_str()) {
+            unique.insert(mapped);
+        }
+    }
+    *lps = unique.into_iter().collect();
+}
+
+fn normalize_prereq_any_of(
+    branches: &mut Vec<Vec<String>>,
+    target_lp: &str,
+    aliases: &BTreeMap<String, String>,
+) {
+    if branches.is_empty() {
+        return;
+    }
+    let mut unique_branches = BTreeSet::new();
+    for mut branch in std::mem::take(branches) {
+        normalize_sorted_string_vec(&mut branch, Some(target_lp), aliases);
+        if branch.is_empty() {
+            // An empty disjunctive branch is already satisfied with zero prerequisites.
+            return;
+        }
+        unique_branches.insert(branch);
+    }
+    *branches = unique_branches.into_iter().collect();
+}
+
+fn normalize_sorted_grade_lps(
+    lps: &mut Vec<LpId>,
+    exclude_lp: Option<&str>,
+    aliases: &BTreeMap<String, String>,
+) {
+    let mut unique = BTreeSet::new();
+    for lp in std::mem::take(lps) {
+        let mapped = aliases.get(&lp.0).cloned().unwrap_or(lp.0);
+        if exclude_lp != Some(mapped.as_str()) {
+            unique.insert(mapped);
+        }
+    }
+    *lps = unique.into_iter().map(LpId).collect();
+}
+
+fn normalize_ordered_grade_lps(lps: &mut Vec<LpId>, aliases: &BTreeMap<String, String>) {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::with_capacity(lps.len());
+    for lp in std::mem::take(lps) {
+        let mapped = aliases.get(&lp.0).cloned().unwrap_or(lp.0);
+        if seen.insert(mapped.clone()) {
+            out.push(LpId(mapped));
+        }
+    }
+    *lps = out;
+}
+
+fn normalize_compiled_items_crosswalk(
+    items: &mut [CompiledPackItem],
+    aliases: &BTreeMap<String, String>,
+) {
+    if aliases.is_empty() {
+        return;
+    }
+    for item in items {
+        normalize_sorted_string_vec(&mut item.support_lps, Some(&item.target_lp), aliases);
+        normalize_sorted_string_vec(&mut item.prereq_lps, Some(&item.target_lp), aliases);
+        normalize_prereq_any_of(&mut item.prereq_any_of, &item.target_lp, aliases);
+        for slot in &mut item.lattice.slots {
+            for real in &mut slot.realizations {
+                normalize_ordered_grade_lps(&mut real.probed_lps, aliases);
+                normalize_sorted_grade_lps(&mut real.exposed_lps, Some(&item.target_lp), aliases);
+                normalize_ordered_grade_lps(&mut real.contrast_failed_lps, aliases);
+            }
+        }
+        for binding in &mut item.lattice.lp_bindings {
+            if let Some(canonical) = aliases.get(&binding.lp_id.0) {
+                binding.lp_id = LpId::from(canonical.as_str());
+            }
+        }
+        for alt in &mut item.sentence_alternatives {
+            normalize_ordered_grade_lps(&mut alt.probed_lps, aliases);
+            normalize_sorted_grade_lps(&mut alt.exposed_lps, Some(&item.target_lp), aliases);
+        }
+    }
 }
 
 /// Collect `text (reading)` glosses for non-target CJK slots and subparts.
@@ -5305,12 +5443,30 @@ fn single_slot_intro_gloss(rec: &MergedLpRecord) -> Option<String> {
     Some(cleaned.to_owned())
 }
 
+fn split_first_sentence_boundary(text: &str) -> Option<(&str, &str)> {
+    let bytes = text.as_bytes();
+    for i in 0..bytes.len().saturating_sub(1) {
+        // Ellipses ("..." followed by space) are not sentence terminators.
+        if bytes[i] == b'.' && bytes[i + 1] == b' ' && (i == 0 || bytes[i - 1] != b'.') {
+            return Some((&text[..i], &text[i + 2..]));
+        }
+    }
+    None
+}
+
+fn strip_trailing_sentence_period(text: &str) -> &str {
+    if text.ends_with('.') && !text.ends_with("..") {
+        &text[..text.len() - 1]
+    } else {
+        text
+    }
+}
+
 fn extract_contrast_head_raw(raw_pc: &str) -> Option<String> {
     if raw_pc.is_empty() || raw_pc != raw_pc.trim() {
         return None;
     }
-    let mut head = raw_pc
-        .split_once(". ")
+    let mut head = split_first_sentence_boundary(raw_pc)
         .map_or(raw_pc, |(first, _)| first)
         .trim_end();
     for sep in [
@@ -5323,12 +5479,12 @@ fn extract_contrast_head_raw(raw_pc: &str) -> Option<String> {
             head = prefix.trim_end();
         }
     }
-    let head = head.strip_suffix('.').unwrap_or(head).trim_end();
+    let head = strip_trailing_sentence_period(head).trim_end();
     (!head.is_empty()).then(|| head.to_owned())
 }
 
 fn is_explanatory_contrast_summary(pc: &str) -> bool {
-    pc.contains(". ")
+    split_first_sentence_boundary(pc).is_some()
         || pc.contains(": ")
         || pc.contains(", as opposed to ")
         || pc.contains(" as opposed to ")
@@ -5370,7 +5526,7 @@ fn select_vocab_prompt_and_hints(
         }
         let hint_cues = if !raw_pc.is_empty()
             && passes_vocab_text_guards(raw_pc, rec_slug, rec)
-            && cue != raw_pc.trim_end_matches('.')
+            && cue != strip_trailing_sentence_period(raw_pc)
         {
             vec![raw_pc.to_owned()]
         } else {
@@ -5398,7 +5554,7 @@ fn select_vocab_prompt_and_hints(
         return None;
     }
 
-    let hint_cues = if concise_gloss != raw_pc.trim_end_matches('.')
+    let hint_cues = if concise_gloss != strip_trailing_sentence_period(raw_pc)
         && passes_vocab_text_guards(raw_pc, rec_slug, rec)
     {
         vec![raw_pc.to_owned()]
@@ -7056,7 +7212,208 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 10401);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "386c7987de6e742feba1e05513177a0f4de035e931c57489f36ed7b54282359d"
+            "35d7c99b124803cc0700f7a3d8932be6c212528d70a306dddedf35027a48dd09"
         );
+    }
+}
+
+#[cfg(test)]
+mod ellipsis_and_crosswalk_tests {
+    use super::*;
+
+    #[test]
+    fn extract_contrast_head_raw_preserves_mid_and_trailing_ellipses() {
+        assert_eq!(
+            extract_contrast_head_raw(r#""A ... like that", before a noun: あんな人になりたい."#),
+            Some(r#""A ... like that", before a noun"#.to_owned())
+        );
+        assert_eq!(
+            extract_contrast_head_raw(r#""On the level of" or "as ... as usual": 真夏並みの暑さ."#),
+            Some(r#""On the level of" or "as ... as usual""#.to_owned())
+        );
+        assert_eq!(
+            extract_contrast_head_raw(r#""There's something... about it": 心に響くものがある."#),
+            Some(r#""There's something... about it""#.to_owned())
+        );
+        assert_eq!(
+            extract_contrast_head_raw("It's not as if..., so...: 王様じゃあるまいし."),
+            Some("It's not as if..., so...".to_owned())
+        );
+        assert_eq!(
+            extract_contrast_head_raw(r#""A ... like that" before a noun. Second sentence."#),
+            Some(r#""A ... like that" before a noun"#.to_owned())
+        );
+        assert_eq!(
+            extract_contrast_head_raw("Plain gloss."),
+            Some("Plain gloss".to_owned())
+        );
+        assert!(!is_explanatory_contrast_summary(r#""A ... like that""#));
+        assert!(is_explanatory_contrast_summary(
+            r#""A ... like that". Second sentence."#
+        ));
+        assert!(is_explanatory_contrast_summary(
+            r#""A ... like that", before a noun: あんな人になりたい."#
+        ));
+    }
+
+    #[test]
+    fn legacy_crosswalk_normalizes_and_deduplicates_deterministically() {
+        let defined: BTreeSet<String> = [
+            "lp:lex.sensei.teacher",
+            "lp:lex.hoka-ni.besides",
+            "lp:gram.de-wa-nai.copula-negative",
+            "lp:gram.mo.also",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        let aliases = build_legacy_crosswalk_aliases(&defined);
+        assert_eq!(
+            aliases.get("lp:lex.sensei").map(String::as_str),
+            Some("lp:lex.sensei.teacher")
+        );
+        assert_eq!(
+            aliases.get("lp:lex.hoka.other").map(String::as_str),
+            Some("lp:lex.hoka-ni.besides")
+        );
+        assert_eq!(
+            aliases.get("lp:lex.hoka.others").map(String::as_str),
+            Some("lp:lex.hoka-ni.besides")
+        );
+        // Canonical target not in `defined` stays unmapped.
+        assert!(!aliases.contains_key("lp:lex.renraku.message"));
+
+        // If the old ID itself is defined, it must NOT be aliased.
+        let mut with_old_defined = defined.clone();
+        with_old_defined.insert("lp:lex.sensei".to_owned());
+        let aliases_with_old = build_legacy_crosswalk_aliases(&with_old_defined);
+        assert!(!aliases_with_old.contains_key("lp:lex.sensei"));
+
+        let mut item = CompiledPackItem {
+            id: "st:test/probe".to_owned(),
+            target_lp: "lp:gram.mo.also".to_owned(),
+            explanation: "exp".to_owned(),
+            explanation_ruby: None,
+            example: "ex".to_owned(),
+            example_parts: TeachExampleParts::default(),
+            self_teach_example: None,
+            prompt: "prompt".to_owned(),
+            support: vec![],
+            support_lps: vec![
+                "lp:lex.sensei".to_owned(),
+                "lp:lex.sensei.teacher".to_owned(),
+                "lp:lex.hoka.other".to_owned(),
+                "lp:lex.hoka.others".to_owned(),
+            ],
+            prereq_lps: vec![
+                "lp:gram.ja-nai.copula-negative".to_owned(),
+                "lp:gram.de-wa-nai.copula-negative".to_owned(),
+            ],
+            prereq_any_of: vec![
+                vec![
+                    "lp:lex.sensei".to_owned(),
+                    "lp:lex.hoka.other".to_owned(),
+                ],
+                vec![
+                    "lp:lex.sensei.teacher".to_owned(),
+                    "lp:lex.hoka.others".to_owned(),
+                ],
+            ],
+            hint: String::new(),
+            hint_ruby: None,
+            answer: "先生も".to_owned(),
+            answer_ruby: vec![],
+            answer_glosses: vec![],
+            slot_ruby: BTreeMap::new(),
+            slot_host_partials: vec![],
+            sentence_alternatives: vec![SentenceAlternative {
+                id: RealizationId::new("st:test/probe_salt_0"),
+                accepted_surfaces: vec!["先生も".to_owned()],
+                slot_readings: vec!["せんせいも".to_owned()],
+                canonical_display: "せんせいも".to_owned(),
+                register: None,
+                is_alternate_only: false,
+                probed_lps: vec![LpId::from("lp:lex.sensei"), LpId::from("lp:lex.sensei.teacher")],
+                exposed_lps: vec![
+                    LpId::from("lp:lex.hoka.other"),
+                    LpId::from("lp:lex.hoka.others"),
+                    LpId::from("lp:lex.hoka-ni.besides"),
+                ],
+            }],
+            near_miss_hints: BTreeMap::new(),
+            near_miss_hints_ruby: BTreeMap::new(),
+            band: Some(JlptBand::N5),
+            is_tail: Some(false),
+            lattice: RealizationLattice {
+                lattice_id: "lat:test".to_owned(),
+                is_symbolic_fixture: true,
+                register_policy: RegisterPolicy::Any,
+                terminal_punctuation: "。".to_owned(),
+                slots: vec![SlotSpec {
+                    id: SlotId::new("s0"),
+                    display_order: 0,
+                    optional: false,
+                    placeholder: "＿".to_owned(),
+                    requires_bound_host: false,
+                    realizations: vec![Realization {
+                        id: RealizationId::new("s0_canon"),
+                        accepted_surfaces: vec!["先生".to_owned()],
+                        canonical_display: "せんせい".to_owned(),
+                        register: None,
+                        branch_constraints: BTreeMap::new(),
+                        is_alternate_only: false,
+                        probed_lps: vec![LpId::from("lp:lex.sensei")],
+                        exposed_lps: vec![
+                            LpId::from("lp:lex.hoka.other"),
+                            LpId::from("lp:lex.hoka-ni.besides"),
+                        ],
+                        is_contrast_near_miss: false,
+                        contrast_failed_lps: vec![
+                            LpId::from("lp:gram.ja-nai.copula-negative"),
+                            LpId::from("lp:gram.de-wa-nai.copula-negative"),
+                        ],
+                        contrast_code: None,
+                    }],
+                }],
+                ordering: vec![],
+                lp_bindings: vec![LpSpanBinding {
+                    lp_id: LpId::from("lp:lex.sensei"),
+                    required_slots: vec![SlotId::new("s0")],
+                    required_branch: BTreeMap::new(),
+                }],
+            },
+        };
+
+        normalize_compiled_items_crosswalk(std::slice::from_mut(&mut item), &aliases);
+
+        assert_eq!(
+            item.support_lps,
+            vec!["lp:lex.hoka-ni.besides", "lp:lex.sensei.teacher"]
+        );
+        assert_eq!(
+            item.prereq_lps,
+            vec!["lp:gram.de-wa-nai.copula-negative"]
+        );
+        assert_eq!(
+            item.prereq_any_of,
+            vec![vec![
+                "lp:lex.hoka-ni.besides".to_owned(),
+                "lp:lex.sensei.teacher".to_owned()
+            ]]
+        );
+        let real = &item.lattice.slots[0].realizations[0];
+        assert_eq!(real.probed_lps, vec![LpId::from("lp:lex.sensei.teacher")]);
+        assert_eq!(real.exposed_lps, vec![LpId::from("lp:lex.hoka-ni.besides")]);
+        assert_eq!(
+            real.contrast_failed_lps,
+            vec![LpId::from("lp:gram.de-wa-nai.copula-negative")]
+        );
+        assert_eq!(
+            item.lattice.lp_bindings[0].lp_id,
+            LpId::from("lp:lex.sensei.teacher")
+        );
+        let alt = &item.sentence_alternatives[0];
+        assert_eq!(alt.probed_lps, vec![LpId::from("lp:lex.sensei.teacher")]);
+        assert_eq!(alt.exposed_lps, vec![LpId::from("lp:lex.hoka-ni.besides")]);
     }
 }

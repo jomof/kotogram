@@ -57,10 +57,10 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "9a0fadda5db37420d7af1e3c14cc475ff9618a93bcda46371259a58dfaab3e3f";
 const EXPECTED_LPS_SHA256: &str =
-    "9178350b8b50b6f304ac6fbd3dc63580bdb2c0bd392a5552518f53b161f6de3b";
+    "dc07dbcbc6fe82c4707eb722d737d59e22f63e2941d1878247333d1df4d6bffa";
 
 const EXPECTED_TOTAL_STRINGS: usize = 1468;
-const EXPECTED_TOTAL_CHARS: usize = 23073;
+const EXPECTED_TOTAL_CHARS: usize = 23070;
 
 const HELD_LP_ID: &str = "lp:lex.sensei.teacher";
 const HELD_SENTENCE_ID: &str = "st:lex.sensei/probe_atomic";
@@ -130,8 +130,8 @@ const ROOT_PINS: [RootPin; 14] = [
         id: "lp:lex.ame.rain",
         base_pack: "p2a",
         sentence_id: "st:lex.ame.rain/probe_atomic",
-        lp_sha256: "24c396e85ba295baee7236a17ebc84d16d16ca1540931adf690d5e3c2d16cd3e",
-        sentence_sha256: "81a25e5959e07c3ebc0482edf607d9a5f5730d93abae94019397a92c8b06514a",
+        lp_sha256: "c679db0b336e9652f7298d7409c1684fdfa1d0aa22139d46635c1d7083469296",
+        sentence_sha256: "5289e188533a813f119e8b08e707267e810fb13b3d5b6c6f426d0d7097cd787f",
         near_misses_sha256: "97671b58bef36d4c1ff5767d69112d86b899a62f6bfb538f34820f65943b70eb",
         valid_alternatives: 3,
         near_misses: 1,
