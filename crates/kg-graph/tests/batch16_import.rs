@@ -146,7 +146,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 89);
+    assert_eq!(graph_cache.len(), 90);
 
     let b = "batch16";
     let g_path = root.join("data/staged/batch16/lp-graph.json");
@@ -444,9 +444,9 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2790);
-    assert_eq!(unique_lps.len(), 2733);
-    assert_eq!(prompt_owners.len(), 11_001);
+    assert_eq!(raw_lps, 2840);
+    assert_eq!(unique_lps.len(), 2783);
+    assert_eq!(prompt_owners.len(), 11_201);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

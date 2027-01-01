@@ -274,7 +274,7 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 89);
+    assert_eq!(graph_cache.len(), 90);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -586,9 +586,9 @@ fn wave2_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2790);
-    assert_eq!(unique_lps.len(), 2733);
-    assert_eq!(prompt_owners.len(), 11_001);
+    assert_eq!(raw_lps, 2840);
+    assert_eq!(unique_lps.len(), 2783);
+    assert_eq!(prompt_owners.len(), 11_201);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

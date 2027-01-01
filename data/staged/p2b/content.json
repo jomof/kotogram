@@ -3559,6 +3559,409 @@
                 "lp:gram.datta.plain-copula-past": "unaided_error"
               },
               "note": "The polite version. With a friend, だった is the form to use."
+            },
+            {
+              "id": "st:gram.datta.plain-copula-past/delayed_1#alt4",
+              "japanese": "この本は、弟の本だった。",
+              "reading": "このほんはおとうとのほんだった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "この本",
+                  "reading": "このほん",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this",
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "だった",
+                  "reading": "だった",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.datta.plain-copula-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unobserved",
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:gram.datta.plain-copula-past": "unaided_correct"
+              },
+              "note": "You can name the book, but your friend has just asked about it."
+            },
+            {
+              "id": "st:gram.datta.plain-copula-past/delayed_1#alt5",
+              "japanese": "この本、弟の本だった。",
+              "reading": "このほんおとうとのほんだった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "この本",
+                  "reading": "このほん",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this",
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "だった",
+                  "reading": "だった",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.datta.plain-copula-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unobserved",
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:gram.datta.plain-copula-past": "unaided_correct"
+              },
+              "note": "You can name the book, but your friend has just asked about it."
+            },
+            {
+              "id": "st:gram.datta.plain-copula-past/delayed_1#alt6",
+              "japanese": "この本は、弟の本だよ。",
+              "reading": "このほんはおとうとのほんだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "この本",
+                  "reading": "このほん",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this",
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unobserved",
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:gram.da.plain-copula": "unobserved"
+              },
+              "note": "\"This is my little brother's book.\" Natural, but it doesn't show だった."
+            },
+            {
+              "id": "st:gram.datta.plain-copula-past/delayed_1#alt7",
+              "japanese": "本は、弟の本だった。",
+              "reading": "ほんはおとうとのほんだった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "だった",
+                  "reading": "だった",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.datta.plain-copula-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.hon.book": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:gram.datta.plain-copula-past": "unaided_correct"
+              },
+              "note": "You can name the book, but your friend has just asked about it."
             }
           ]
         },
@@ -4117,6 +4520,36 @@
             "lp:gram.datta.plain-copula-past"
           ],
           "why": "Says who it is now. The doorbell rang a while ago, so put it in the past."
+        },
+        {
+          "japanese": "弟だよ。",
+          "reading": "おとうとだよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.datta.plain-copula-past/probe",
+          "fails_lps": [
+            "lp:gram.datta.plain-copula-past"
+          ],
+          "why": "Says who it is now. The doorbell rang a while ago, so put it in the past."
+        },
+        {
+          "japanese": "弟がだった。",
+          "reading": "おとうとがだった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.datta.plain-copula-past/probe",
+          "fails_lps": [
+            "lp:gram.datta.plain-copula-past"
+          ],
+          "why": "だった goes straight after the noun, with no が."
+        },
+        {
+          "japanese": "友達だった。",
+          "reading": "ともだちだった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.datta.plain-copula-past/probe",
+          "fails_lps": [
+            "lp:lex.otouto.my-little-brother"
+          ],
+          "why": "ともだち is \"friend\". It was your little brother at the door."
         }
       ],
       "adjudication_notes": [
@@ -7614,6 +8047,67 @@
                 "lp:lex.iku.go": "unobserved"
               },
               "note": "\"How about this day?\" A natural way to suggest it, without に."
+            },
+            {
+              "id": "st:gram.ni.time/delayed_2#alt4",
+              "japanese": "この日は行く？",
+              "reading": "このひはいく",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "TIME.N",
+                  "text": "この日",
+                  "reading": "このひ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this",
+                    "lp:lex.hi.day"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "行く",
+                  "reading": "いく",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unaided_correct",
+                "lp:lex.hi.day": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.iku.go": "unaided_correct"
+              },
+              "note": "\"How about this day, will you go?\" Natural, and は sets this day apart from others. It just doesn't show に."
             }
           ]
         }
@@ -7648,6 +8142,16 @@
             "lp:gram.passive.direct"
           ],
           "why": "Turns it round: now you're the one asking for the favour."
+        },
+        {
+          "japanese": "この日が行く？",
+          "reading": "このひがいく",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ni.time/delayed_2",
+          "fails_lps": [
+            "lp:gram.ni.time"
+          ],
+          "why": "が makes the day the one that's going. It's when your friend would go, so use に."
         }
       ],
       "adjudication_notes": [

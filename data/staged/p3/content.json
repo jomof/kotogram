@@ -18020,6 +18020,123 @@
                 "lp:morph.plain-past.ichidan": "unaided_correct"
               },
               "note": "よ fits well here: your classmate doesn't know this yet."
+            },
+            {
+              "id": "st:lex.machi.town/delayed_2#alt5",
+              "japanese": "昨日は、町で先生を見た。",
+              "reading": "きのうはまちでせんせいをみた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TIME",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PLACE.N",
+                  "text": "町",
+                  "reading": "まち",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.machi.town"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PLACE.P",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.P",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.machi.town": "unaided_correct",
+                "lp:gram.de.action-place": "unaided_correct",
+                "lp:lex.sensei.teacher": "unaided_correct",
+                "lp:gram.wo.direct-object": "unaided_correct",
+                "lp:lex.miru.watch": "unaided_correct",
+                "lp:morph.plain-past.ichidan": "unaided_correct"
+              },
+              "note": "は sets yesterday apart from other days. It's fine, but you don't need it."
             }
           ]
         }
@@ -18054,6 +18171,46 @@
             "lp:lex.machi.town"
           ],
           "why": "道 is a road. みち and まち are one sound apart."
+        },
+        {
+          "japanese": "昨日が、町で先生を見た。",
+          "reading": "きのうがまちでせんせいをみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.machi.town/delayed_2",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "が makes yesterday the one who saw the teacher. It only says when, so leave が out."
+        },
+        {
+          "japanese": "昨日に、町で先生を見た。",
+          "reading": "きのうにまちでせんせいをみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.machi.town/delayed_2",
+          "fails_lps": [
+            "lp:lex.kinou.yesterday"
+          ],
+          "why": "Dates and clock times take に. Words like きのう go without it."
+        },
+        {
+          "japanese": "昨日、町で先生が見た。",
+          "reading": "きのうまちでせんせいがみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.machi.town/delayed_2",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "が marks the one who did the seeing. That was you, so mark the teacher with を."
+        },
+        {
+          "japanese": "昨日、町で先生は見た。",
+          "reading": "きのうまちでせんせいはみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.machi.town/delayed_2",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "は sounds like the one who did the seeing. That was you, so mark the teacher with を."
         }
       ],
       "adjudication_notes": [

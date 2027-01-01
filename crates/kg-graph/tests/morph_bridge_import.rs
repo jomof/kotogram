@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "b5eb26f33bbb3e0f6faa424d870913e9a7653258dc3a2419072a354395eea871";
+    "55da011b2e2cc4812dec228046204fd24127c0530fe34295316c6df27eda47a0";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -82,9 +82,9 @@ const EXPECTED_MASEN_SUPPORT_PROMPTS: [&str; 6] = [
 const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     LpPin {
         id: "lp:morph.te-form.ichidan",
-        sha256: "c2c4647293ea77f47bbcf7931618910265d50ead39b9d188e636a825c38a885a",
-        strings: 1063,
-        chars: 13988,
+        sha256: "24c21f596b31d85cc9ca249d5c5fa9d59d9143a5d9a424284656e403e6c853c5",
+        strings: 1229,
+        chars: 16024,
     },
     LpPin {
         id: "lp:morph.te-form.godan-u-tsu-ru",
@@ -106,15 +106,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:lex.hanasu.speak",
-        sha256: "40b5d6094accbb20fd2db6823e9d90326525f467ae09ec31e4c3004d3e4afd74",
-        strings: 730,
-        chars: 9794,
+        sha256: "02b3ac1b9801331db6114f54731db2b4cff0153007a42491c2910b99f5ada221",
+        strings: 748,
+        chars: 10348,
     },
     LpPin {
         id: "lp:morph.te-form.godan-su",
-        sha256: "e7a1a8314a2af4c02e02b29c47327b8786c836bc40310fbfe3badc8dd26fc2b1",
-        strings: 965,
-        chars: 12646,
+        sha256: "a869c217ca7c35fcf0b058c43f118c18f549ed2a8c490d2cd2573821a386ec54",
+        strings: 971,
+        chars: 12822,
     },
     LpPin {
         id: "lp:morph.i-adj.te-form",
@@ -130,9 +130,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:disc.yo.informing",
-        sha256: "22afdc3bcbec1a6b20d8f117ee4489658d972f93bc363656c7a9527aa5987b7c",
-        strings: 800,
-        chars: 10526,
+        sha256: "4bed78c240e41935640db76f916da1756ab459cae1f877bf1a14cd7c6e703e22",
+        strings: 911,
+        chars: 12166,
     },
     LpPin {
         id: "lp:gram.ka.question",
@@ -630,7 +630,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (9340, 123936)
+        (9641, 128342)
     );
 
     let mut content_lp_ids = BTreeSet::new();
@@ -658,6 +658,10 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
             "lp:lex.hanasu.speak" => (
                 "353c45bcaa10cc8928422abf8d7c796ae822d44a84215906f63e698b37a32331",
                 700,
+            ),
+            "lp:morph.te-form.godan-su" => (
+                "e7a1a8314a2af4c02e02b29c47327b8786c836bc40310fbfe3badc8dd26fc2b1",
+                965,
             ),
             "lp:morph.i-adj.te-form" => (
                 "4d61aae052a33089e54381372af7d7b51828c6895745036a698762d4759319e8",

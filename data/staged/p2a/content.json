@@ -1734,6 +1734,16 @@
             "lp:lex.nanika.something"
           ],
           "why": "なにが asks \"what?\". For \"something\", the ending is か."
+        },
+        {
+          "japanese": "先生は言った？",
+          "reading": "せんせいはいった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.iu.say/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は asks what the teacher did. You want to know who said it, so use が."
         }
       ],
       "adjudication_notes": [
@@ -3119,6 +3129,76 @@
             "lp:gram.ga.subject"
           ],
           "why": "は sounds like a comparison with somebody else. Your friend is the news here, so use が."
+        },
+        {
+          "japanese": "友達が聞いた。",
+          "reading": "ともだちがきいた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says your friend has finished asking. They're still at the counter, so きく needs ている."
+        },
+        {
+          "japanese": "友達が聞いたよ。",
+          "reading": "ともだちがきいたよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says your friend has finished asking. They're still at the counter, so きく needs ている."
+        },
+        {
+          "japanese": "友達が来ています。",
+          "reading": "ともだちがきています",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "きて is from くる, \"come\". You want the て-form of きく."
+        },
+        {
+          "japanese": "友達が呼んでいます。",
+          "reading": "ともだちがよんでいます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "よんでいます is \"calling\" or \"reading\". You want \"asking\"."
+        },
+        {
+          "japanese": "切る？",
+          "reading": "きる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/probe",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "きる is \"cut\" or \"wear\". The verb for \"ask\" has a different last sound."
+        },
+        {
+          "japanese": "友達が言った。",
+          "reading": "ともだちがいった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:lex.kiku.ask"
+          ],
+          "why": "いった is \"said\" or \"went\". You want \"is asking\"."
+        },
+        {
+          "japanese": "友達が聞きます。",
+          "reading": "ともだちがききます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kiku.ask/delayed_1",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "ききます is \"will ask\". They're at the counter asking now, so きく needs ている."
         }
       ],
       "adjudication_notes": [
@@ -9511,6 +9591,16 @@
             "lp:morph.plain-past.godan-u-tsu-ru"
           ],
           "why": "Asks if they're going to buy it. You want to know if it's already done."
+        },
+        {
+          "japanese": "明日のお茶は聞いた？",
+          "reading": "あしたのおちゃはきいた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.no.noun-link/delayed_2",
+          "fails_lps": [
+            "lp:lex.kau.buy"
+          ],
+          "why": "きいた is \"asked\" or \"heard\". You want \"bought\"."
         }
       ],
       "adjudication_notes": [

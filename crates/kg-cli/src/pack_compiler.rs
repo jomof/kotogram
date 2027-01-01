@@ -7399,15 +7399,15 @@ mod uniform_edition_tests {
                 prose_ruby_path: None,
             },
         )
-        .expect("compile live uniform v1.1.0 89-pack data/staged");
+        .expect("compile live uniform v1.1.0 90-pack data/staged");
         assert_eq!(artifact.summary.edition_id, "v1.1.0");
         assert!(artifact.summary.rubric_eligible);
-        assert_eq!(artifact.summary.pack_count, 89);
-        assert_eq!(artifact.summary.unique_lp_count, 2733);
-        assert_eq!(artifact.summary.item_count, 11001);
+        assert_eq!(artifact.summary.pack_count, 90);
+        assert_eq!(artifact.summary.unique_lp_count, 2783);
+        assert_eq!(artifact.summary.item_count, 11201);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "ab0ce19da53e476bf997d6b64470a636fed26e20fc8c177de7bda85d41a185cd"
+            "a5e3119ae48aa3637786ca04129d3017405110effc6680ce0b43bf59ffa6ece8"
         );
     }
 }

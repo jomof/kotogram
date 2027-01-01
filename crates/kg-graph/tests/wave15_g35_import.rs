@@ -1,10 +1,10 @@
-//! Integration tests verifying Gate 35 staged pack (`vocab-wave19`),
-//! its `v1.1.0`/`approved` metadata and `review_ticket` lineage
-//! (`prose_characters_edited == 0`), merged `prose-ruby.json` (`c4e839bc...`),
-//! D39 `bridge-b` SHAs (`bcfb4639...` / `8cbd8ac7...`), `55/55` legacy
-//! dispositions (`1,374/1,374` audited, `0` quarantined), and cycle-free
-//! 89-pack composition (`2,790` raw / `2,733` unique LPs / `11,001` prompts,
-//! `0` `ScaffoldOnlyTrap`).
+//! Integration tests verifying Gate 35 staged packs (`vocab-wave19`,
+//! `vocab-wave20`), their `v1.1.0`/`approved` metadata and `review_ticket`
+//! lineage (`prose_characters_edited == 0`), merged `prose-ruby.json`
+//! (`faa69827...`), D39 `bridge-b` SHAs (`bcfb4639...` / `8cbd8ac7...`), `55/55`
+//! legacy dispositions (`1,374/1,374` audited, `0` quarantined), and
+//! cycle-free 90-pack composition (`2,840` raw / `2,783` unique LPs / `11,201`
+//! prompts, `0` `ScaffoldOnlyTrap`).
 
 #![forbid(unsafe_code)]
 
@@ -23,7 +23,7 @@ use serde_json::Value;
 const EDITION_DIGEST: &str =
     "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
 const PROSE_RUBY_SHA256: &str =
-    "c4e839bc680ce0dbfac18c2c9f887e62a99531ef7ce1d5021af0518e3ef09909";
+    "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367";
 
 struct Gate35Spec {
     pack: &'static str,
@@ -40,20 +40,36 @@ struct Gate35Spec {
     ext_scaffolds: usize,
 }
 
-const GATE35_SPECS: [Gate35Spec; 1] = [Gate35Spec {
-    pack: "vocab-wave19",
-    reviewer_id: "review-vocab-wave19",
-    review_work_order: "#2294",
-    review_board_seq: 2295,
-    review_ticket: "review-vocab-wave19:#2294",
-    review_report_sha256: "091819639e9526b1182129e1a574508aa1bdf4c454720e9205a60bca367757bf",
-    source_content_sha256: "a435fcad942858fbed938b5919490efa065d6946e5c5168f39e65d96fed5a837",
-    source_graph_sha256: "5752c60bc123282230fd948d76ee4c8f3850b505ca3ff61124a6f4f45b5d4827",
-    content_sha256: "e9e299088015d0d52fdf72385048e17ac1bbc2f1ada3195d111fa0bc8aa03fdb",
-    graph_sha256: "ec5158534bc42d715318df153f0204bb974f7f01e234c471203e3929ebc43e35",
-    lp_count: 50,
-    ext_scaffolds: 316,
-}];
+const GATE35_SPECS: [Gate35Spec; 2] = [
+    Gate35Spec {
+        pack: "vocab-wave19",
+        reviewer_id: "review-vocab-wave19",
+        review_work_order: "#2294",
+        review_board_seq: 2295,
+        review_ticket: "review-vocab-wave19:#2294",
+        review_report_sha256: "091819639e9526b1182129e1a574508aa1bdf4c454720e9205a60bca367757bf",
+        source_content_sha256: "a435fcad942858fbed938b5919490efa065d6946e5c5168f39e65d96fed5a837",
+        source_graph_sha256: "5752c60bc123282230fd948d76ee4c8f3850b505ca3ff61124a6f4f45b5d4827",
+        content_sha256: "e9e299088015d0d52fdf72385048e17ac1bbc2f1ada3195d111fa0bc8aa03fdb",
+        graph_sha256: "ec5158534bc42d715318df153f0204bb974f7f01e234c471203e3929ebc43e35",
+        lp_count: 50,
+        ext_scaffolds: 316,
+    },
+    Gate35Spec {
+        pack: "vocab-wave20",
+        reviewer_id: "review-vocab-wave20",
+        review_work_order: "#2319",
+        review_board_seq: 2320,
+        review_ticket: "review-vocab-wave20:#2319",
+        review_report_sha256: "987757512ccb88ca22e7bed912b13ee4ed6196d5d7a8431c40bf73b003a8eb44",
+        source_content_sha256: "b90eb7ad19045a4feefb9879a82c68424dd9226fbddd67e550155ebff41db4cb",
+        source_graph_sha256: "ff5aaa0c75ebd2dbf9f2604061514d8284b4b19cb7e90615b625ee936952c0f1",
+        content_sha256: "c80352570108c892b998839939105c852be5ef0b0755d026f336ad8b415c0b5e",
+        graph_sha256: "fa43c8a94e152aca3e6999d4524105882de7e990e7bb818de48f86b1270c0593",
+        lp_count: 50,
+        ext_scaffolds: 305,
+    },
+];
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -134,7 +150,7 @@ fn load_and_roundtrip_graph(path: &Path) -> LpGraph {
 }
 
 #[test]
-fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
+fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_90pack_graph_are_valid() {
     let root = repo_root();
     let strict_cfg = AuditConfig {
         solve_config: SolveConfig {
@@ -161,7 +177,7 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 89);
+    assert_eq!(graph_cache.len(), 90);
 
     // D39 bridge-b v1.1.0 SHA-256 pins + merged Gate 35 prose-ruby pin.
     assert_eq!(
@@ -313,7 +329,7 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
     assert_eq!(disp_quar, 0);
     assert_eq!(disp_strict, 1373);
 
-    // Verify 89-pack cycle-free composition and 0 ScaffoldOnlyTrap.
+    // Verify 90-pack cycle-free composition and 0 ScaffoldOnlyTrap.
     let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
     merged.edition_digest = Some(EDITION_DIGEST.to_owned());
     let mut raw_lps = 0_usize;
@@ -350,9 +366,9 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2790);
-    assert_eq!(unique_lps.len(), 2733);
-    assert_eq!(prompt_owners.len(), 11001);
+    assert_eq!(raw_lps, 2840);
+    assert_eq!(unique_lps.len(), 2783);
+    assert_eq!(prompt_owners.len(), 11201);
     assert!(detect_draft_cycles(&merged).is_empty());
 
     let merged_report = audit_graph(&merged, &strict_cfg);
@@ -382,7 +398,7 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
     }
     merged.external_scaffolds.clear();
     let isolated_report = audit_graph(&merged, &strict_cfg);
-    assert_no_structural_or_cycle_blockers(&isolated_report.report.blockers, "isolated89");
+    assert_no_structural_or_cycle_blockers(&isolated_report.report.blockers, "isolated90");
     let scaffold_traps: Vec<&LpId> = isolated_report
         .report
         .blockers
@@ -394,6 +410,6 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_89pack_graph_are_valid() {
         .collect();
     assert!(
         scaffold_traps.is_empty(),
-        "unexpected ScaffoldOnlyTrap in 89-pack graph: {scaffold_traps:?}"
+        "unexpected ScaffoldOnlyTrap in 90-pack graph: {scaffold_traps:?}"
     );
 }

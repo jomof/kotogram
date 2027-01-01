@@ -123,11 +123,11 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     )
     .expect("compile_staged_dir");
 
-    assert_eq!(artifact.summary.pack_count, 89);
-    assert_eq!(artifact.summary.item_count, 11001);
-    assert_eq!(artifact.summary.verified_canonical_count, 11001);
+    assert_eq!(artifact.summary.pack_count, 90);
+    assert_eq!(artifact.summary.item_count, 11201);
+    assert_eq!(artifact.summary.verified_canonical_count, 11201);
     assert_eq!(artifact.summary.false_nm_completions, 0);
-    assert_eq!(artifact.summary.alt_compiled_count, 22896);
+    assert_eq!(artifact.summary.alt_compiled_count, 23341);
     assert_eq!(artifact.summary.alt_dropped_count, 139);
 
     let staged_alts = collect_staged_alts();
@@ -228,14 +228,14 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     println!(
         "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed}; tco_reg_rejected={tco_reg_rejected_after}"
     );
-    assert_eq!(fc_total, 15797);
+    assert_eq!(fc_total, 16209);
     assert!(
         fc_before_accepted < 7000,
         "expected ~6000 BEFORE accepted, got {fc_before_accepted}"
     );
-    assert_eq!(fc_after_accepted, 15797);
-    assert_eq!(fc_reading_after_accepted, 15797);
-    assert_eq!(mok_total, 6854);
+    assert_eq!(fc_after_accepted, 16209);
+    assert_eq!(fc_reading_after_accepted, 16209);
+    assert_eq!(mok_total, 6881);
     assert!(mok_after_completed > mok_before_completed);
     assert!(tco_reg_rejected_after > 200);
 
@@ -579,9 +579,9 @@ fn gate33_d37_d38_d39_staged_items_grade_end_to_end() {
             prose_ruby_path: None,
         },
     )
-    .expect("compile uniform v1.1.0 89-pack data/staged");
-    assert_eq!(artifact.summary.pack_count, 89);
-    assert_eq!(artifact.summary.item_count, 11001);
+    .expect("compile uniform v1.1.0 90-pack data/staged");
+    assert_eq!(artifact.summary.pack_count, 90);
+    assert_eq!(artifact.summary.item_count, 11201);
 
     let full_doc: Value =
         serde_json::from_str(&artifact.encoded_json).expect("parse compiled preview pack");

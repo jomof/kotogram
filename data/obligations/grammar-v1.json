@@ -824,6 +824,14 @@
         "vocab_domain_nodes": 50
       },
       {
+        "pack_id": "vocab-wave20",
+        "lp_graph_ref": "data/staged/vocab-wave20/lp-graph.json",
+        "lp_graph_sha256": "fa43c8a94e152aca3e6999d4524105882de7e990e7bb818de48f86b1270c0593",
+        "total_nodes": 50,
+        "grammar_domain_nodes": 0,
+        "vocab_domain_nodes": 50
+      },
+      {
         "pack_id": "vocab-wave3",
         "lp_graph_ref": "data/staged/vocab-wave3/lp-graph.json",
         "lp_graph_sha256": "694b0fd9015831b7c0b00df67b372358173e4f566ddccaf605df7921a9a73fd0",
@@ -880,7 +888,7 @@
         "vocab_domain_nodes": 50
       }
     ],
-    "unique_total_nodes": 2733,
+    "unique_total_nodes": 2783,
     "cross_pack_overlap_nodes": 57,
     "grammar_domain_total": 1269,
     "grammar_by_kind": {
@@ -899,13 +907,13 @@
       "cross_extra": 0,
       "total_g": 1269
     },
-    "excluded_vocab_row3_total": 1464,
+    "excluded_vocab_row3_total": 1514,
     "overlap_with_morph_skeleton_lps": 142,
     "staged_nodes_with_morph_refs": 194,
     "staged_unique_morph_cells": 243,
     "staged_unique_legacy_sha256s": 942,
     "id_reconciliation_pending_count": 1,
-    "note": "Ratified v1.1.0 staging inventory across 89 approved packs (2733 unique LPs, 0 quarantined legacy files)."
+    "note": "Ratified v1.1.0 staging inventory across 90 approved packs (2783 unique LPs, 0 quarantined legacy files)."
   },
   "obligations": [
     {

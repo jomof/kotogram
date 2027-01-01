@@ -9108,6 +9108,182 @@
                 "lp:gram.wa.topic": "unobserved"
               },
               "note": "\"Only my friend is going.\" Clear and natural, without は."
+            },
+            {
+              "id": "st:gram.wa.topic/delayed_1#alt3",
+              "japanese": "友達が行きますよ。",
+              "reading": "ともだちがいきますよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "行き",
+                  "reading": "いき",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unobserved",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "Correct Japanese, but it answers \"who's going?\". は leaves room for \"but I'm not\"."
+            },
+            {
+              "id": "st:gram.wa.topic/delayed_1#alt4",
+              "japanese": "友達は行きますよ。",
+              "reading": "ともだちはいきますよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "行き",
+                  "reading": "いき",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ makes it friendlier."
             }
           ],
           "revision": {
@@ -9526,6 +9702,212 @@
                 "lp:morph.polite-past.mashita": "unaided_correct"
               },
               "note": "Correct, but it's news about your friend. は would pick up the water your colleague asked about."
+            },
+            {
+              "id": "st:gram.wa.topic/delayed_2#alt3",
+              "japanese": "友達が飲みましたよ。",
+              "reading": "ともだちがのみましたよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "Natural, since your colleague has just mentioned the water. It doesn't show は, though."
+            },
+            {
+              "id": "st:gram.wa.topic/delayed_2#alt4",
+              "japanese": "水は友達が飲みましたよ。",
+              "reading": "みずはともだちがのみましたよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ makes it friendlier."
             }
           ],
           "revision": {
@@ -10117,6 +10499,67 @@
                 "lp:morph.polite-past.mashita": "unobserved"
               },
               "note": "\"It was my friend.\" It doesn't show が."
+            },
+            {
+              "id": "st:gram.ga.subject/probe#alt3",
+              "japanese": "友達が行った。",
+              "reading": "ともだちがいった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "target_credit_only",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "行った",
+                  "reading": "いった",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:exc.iku.plain-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.iku.go": "unaided_correct",
+                "lp:exc.iku.plain-past": "unobserved"
+              },
+              "note": "が is right, but the prompt asks for polite."
             }
           ],
           "revision": {
@@ -10615,6 +11058,204 @@
                 "lp:lex.tsumetai.cold-touch": "unaided_correct"
               },
               "note": "よ warns your friend before they step in."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt4",
+              "japanese": "この水、冷たい。",
+              "reading": "このみずつめたい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "この水",
+                  "reading": "このみず",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this",
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unobserved",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct"
+              },
+              "note": "\"This water's cold.\" Natural in a yelp like this. It just doesn't show が."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt5",
+              "japanese": "水が冷たいです。",
+              "reading": "みずがつめたいです",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "target_credit_only",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct"
+              },
+              "note": "が is right, but it's too polite for a friend."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt6",
+              "japanese": "水が冷たいですよ。",
+              "reading": "みずがつめたいですよ",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "target_credit_only",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct"
+              },
+              "note": "が is right, but it's too polite for a friend."
             }
           ],
           "revision": {
@@ -10665,6 +11306,36 @@
             "lp:morph.polite-past.mashita"
           ],
           "why": "Says your friend is going to go. The parcel's already here, so use the past."
+        },
+        {
+          "japanese": "水が冷たいだよ。",
+          "reading": "みずがつめたいだよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ga.subject/delayed_2",
+          "fails_lps": [
+            "lp:gram.i-adj.predicate"
+          ],
+          "why": "つめたい is an い-adjective, so だ can't follow it. よ can go straight after it."
+        },
+        {
+          "japanese": "この水は冷たい。",
+          "reading": "このみずはつめたい",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ga.subject/delayed_2",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds like a comparison, as if other water isn't cold. For what you've just noticed, use が."
+        },
+        {
+          "japanese": "友達は行きました。",
+          "reading": "ともだちはいきました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ga.subject/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は tells them what your friend did. They asked who went, so use が."
         }
       ],
       "adjudication_notes": [

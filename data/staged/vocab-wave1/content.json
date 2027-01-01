@@ -15291,6 +15291,168 @@
                 "lp:lex.mou.already"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "子供は寝てる。",
+              "reading": "こどもはねてる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "target_credit_register_missed",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": "unobserved",
+              "note": "Plain style. The prompt asks for polite.",
+              "slots": [
+                {
+                  "slot": "KODOMO",
+                  "text": "子供",
+                  "reading": "こども",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kodomo.child"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.contraction.i-nuki-teru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.contraction.i-nuki-teru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "子供は寝てるよ。",
+              "reading": "こどもはねてるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "target_credit_register_missed",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": "unobserved",
+              "note": "Plain style. The prompt asks for polite.",
+              "slots": [
+                {
+                  "slot": "KODOMO",
+                  "text": "子供",
+                  "reading": "こども",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kodomo.child"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.contraction.i-nuki-teru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:disc.yo.informing",
+                "lp:morph.contraction.i-nuki-teru"
+              ],
+              "form_only_lps": []
             }
           ]
         },

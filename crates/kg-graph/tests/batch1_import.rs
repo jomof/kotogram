@@ -64,7 +64,7 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "46cd627b6efe88637942e2967e6fa65494a6edd055b8ac50f2e4d8e5ed606254";
+    "046cb9f880c8d521f041b020ffb8c9344aef69c5e5316a49e81db7e92c29a991";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
@@ -103,11 +103,11 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.wa.topic",
-        "b5b4a168b3c545fcc1354ba7786219b485737ed7b3be5ab4523abba382524a43",
+        "c554aa89e4b9988ecd75d5cf94c25bcb432a8a75278c25986064559a6d4ffc9e",
     ),
     (
         "lp:gram.ga.subject",
-        "d837189e226a47433d52e6fbf16b54495f7ca70c6d9b79d8f907a42aa03c15da",
+        "4260d851170b8596dc6b4e96c3bb1ca821123115ff9e0efb75732171158005c4",
     ),
     (
         "lp:gram.da.plain-copula",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6706);
-    assert_eq!(char_count, 93892);
+    assert_eq!(str_count, 6978);
+    assert_eq!(char_count, 97243);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
