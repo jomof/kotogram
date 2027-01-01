@@ -157,6 +157,21 @@ def allowlist_placement(raw: Any) -> dict[str, Any] | None:
     return out
 
 
+def compute_time_skip_recommended(
+    *,
+    is_placement: bool,
+    due_lp_count: int,
+    vocab_due_count: int,
+    daily_new_cap_reached: bool,
+) -> bool:
+    return (
+        not is_placement
+        and due_lp_count == 0
+        and vocab_due_count == 0
+        and daily_new_cap_reached
+    )
+
+
 def allowlist_prompt_card(
     prompt_obj: dict[str, Any],
     envelope: dict[str, Any],
@@ -164,6 +179,7 @@ def allowlist_prompt_card(
     start_ms: int,
     turn_counter: int,
     include_teaching_if_teach: bool = True,
+    summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     pacing = envelope.get("pacing") or {}
     next_due_in_ms = pacing.get("next_due_in_ms")
@@ -171,6 +187,21 @@ def allowlist_prompt_card(
     stage = prompt_obj.get("stage") or envelope.get("stage")
     status = prompt_obj.get("status")
     is_placement = deal_mode == "placement" or stage == "placement"
+    cap_reached = bool(pacing.get("daily_new_cap_reached", False))
+    if isinstance(summary, dict):
+        sched = summary.get("scheduler") or {}
+        sum_pacing = summary.get("pacing") or {}
+        due_lp_count = int(sched.get("due_lp_count", 0))
+        vocab_due_count = int(summary.get("vocab_due_count", sched.get("vocab_due_lp_count", 0)))
+        cap_reached = cap_reached or bool(sum_pacing.get("daily_new_cap_reached", False))
+        time_skip_recommended = compute_time_skip_recommended(
+            is_placement=bool(pacing.get("placement_active", is_placement)),
+            due_lp_count=due_lp_count,
+            vocab_due_count=vocab_due_count,
+            daily_new_cap_reached=cap_reached,
+        )
+    else:
+        time_skip_recommended = False
     out: dict[str, Any] = {
         "sim_day": sim_day_of(now_ms, start_ms),
         "turn_counter": turn_counter,
@@ -200,8 +231,8 @@ def allowlist_prompt_card(
         "placement_offer": bool(pacing.get("placement_offer", False)),
         "placement": allowlist_placement(envelope.get("placement")),
         "early_consolidation": bool(pacing.get("early_consolidation", False)),
-        "time_skip_recommended": bool(pacing.get("early_consolidation", False)),
-        "daily_new_cap_reached": bool(pacing.get("daily_new_cap_reached", False)),
+        "time_skip_recommended": time_skip_recommended,
+        "daily_new_cap_reached": cap_reached,
         "new_introduced_today": pacing.get("new_introduced_today"),
         "daily_new_cap": pacing.get("daily_new_cap"),
         "next_due_in_human": format_duration_human(next_due_in_ms),
@@ -255,6 +286,7 @@ class KgRpcDaemon:
             state_dir=self.state_dir,
             state_db=self.state_db,
             profile_id=self.profile_id,
+            pack_path=self.pack_path,
         )
         self._rpc_id = 0
         self.proc: subprocess.Popen[str] | None = None
@@ -467,6 +499,22 @@ class KgRpcDaemon:
         for k in ("level", "level_progress_bps", "score"):
             if card.get(k) is None and summary.get(k) is not None:
                 card[k] = summary[k]
+        sched = summary.get("scheduler") or {}
+        pacing = summary.get("pacing") or {}
+        due_lp_count = int(sched.get("due_lp_count", 0))
+        vocab_due_count = int(summary.get("vocab_due_count", sched.get("vocab_due_lp_count", 0)))
+        cap_reached = bool(
+            card.get("daily_new_cap_reached", pacing.get("daily_new_cap_reached", False))
+        )
+        is_placement = bool(card.get("placement_active", False)) or card.get("deal_mode") == "placement"
+        card["due_lp_count"] = due_lp_count
+        card["vocab_due_count"] = vocab_due_count
+        card["time_skip_recommended"] = compute_time_skip_recommended(
+            is_placement=is_placement,
+            due_lp_count=due_lp_count,
+            vocab_due_count=vocab_due_count,
+            daily_new_cap_reached=cap_reached,
+        )
 
     def _record_dealt_prompt(
         self,
@@ -685,17 +733,25 @@ class KgRpcDaemon:
                 return self._placement_completed_view(nxt, summary, now_ms, start_ms)
             self._save_session_state()
             nxt_pacing = nxt.get("pacing") or pacing
+            nxt_cap_reached = bool(nxt_pacing.get("daily_new_cap_reached", cap_reached))
             return {
                 "sim_day": sim_day_of(now_ms, start_ms),
                 "turn_counter": int(self.clock_state["turns"]),
                 "status": "idle_time_skip_ready",
                 "early_consolidation": True,
-                "time_skip_recommended": True,
-                "daily_new_cap_reached": bool(nxt_pacing.get("daily_new_cap_reached", cap_reached)),
+                "time_skip_recommended": compute_time_skip_recommended(
+                    is_placement=False,
+                    due_lp_count=due_lp_count,
+                    vocab_due_count=vocab_due_count,
+                    daily_new_cap_reached=nxt_cap_reached,
+                ),
+                "daily_new_cap_reached": nxt_cap_reached,
                 "new_introduced_today": nxt_pacing.get("new_introduced_today"),
                 "daily_new_cap": nxt_pacing.get("daily_new_cap"),
                 "next_due_in_human": format_duration_human(nxt_pacing.get("next_due_in_ms")),
                 "placement_offer": bool(nxt_pacing.get("placement_offer", False)),
+                "due_lp_count": due_lp_count,
+                "vocab_due_count": vocab_due_count,
                 "level": summary.get("level"),
                 "level_progress_bps": summary.get("level_progress_bps"),
                 "score": nxt.get("score", summary.get("score")),
@@ -747,14 +803,17 @@ class KgRpcDaemon:
         ap = resume.get("active_prompt")
         if isinstance(ap, dict):
             include_teach = ap.get("status") == "teaching"
-            out["active_card"] = allowlist_prompt_card(
+            card = allowlist_prompt_card(
                 ap,
                 resume,
                 now_ms,
                 start_ms,
                 int(self.clock_state["turns"]),
                 include_teaching_if_teach=include_teach,
+                summary=summary,
             )
+            self._enrich_summary_into_card(card, summary)
+            out["active_card"] = card
         else:
             out["active_card"] = None
         return {k: v for k, v in out.items() if v is not None or k == "active_card"}
@@ -1200,6 +1259,16 @@ class KgRpcDaemon:
         if isinstance(ap, dict) and not pacing_resume.get("early_consolidation", False):
             raise BlindHarnessError(
                 "cannot time-skip while a non-consolidation prompt is open; finish, reveal-answer, skip, move-on, or placement-exit first"
+            )
+        pre_summary = self.rpc("profile.summary", {})
+        pre_sched = pre_summary.get("scheduler") or {}
+        pre_due = int(pre_sched.get("due_lp_count", 0))
+        pre_vocab_due = int(
+            pre_summary.get("vocab_due_count", pre_sched.get("vocab_due_lp_count", 0))
+        )
+        if pre_due > 0 or pre_vocab_due > 0:
+            raise BlindHarnessError(
+                f"cannot time-skip while dealable due items remain (due_lp_count={pre_due}, vocab_due_count={pre_vocab_due})"
             )
 
         orig_now_ms = int(self.clock_state["now_ms"])

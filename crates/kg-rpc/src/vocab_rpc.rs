@@ -288,6 +288,16 @@ pub struct VocabReplayAccumulator {
 
 impl VocabReplayAccumulator {
     pub fn apply_event(&mut self, ev: &StoredEvent, catalog: Option<&VocabCatalog>) {
+        let empty = BTreeMap::new();
+        self.apply_event_with_aliases(ev, catalog, &empty);
+    }
+
+    pub fn apply_event_with_aliases(
+        &mut self,
+        ev: &StoredEvent,
+        catalog: Option<&VocabCatalog>,
+        aliases: &BTreeMap<String, String>,
+    ) {
         let sid = ev.session_id.as_str();
         match &ev.payload {
             LearnerEventPayload::PromptAssigned { .. } => {
@@ -317,14 +327,18 @@ impl VocabReplayAccumulator {
                         .as_deref()
                         .and_then(|s| serde_json::from_str::<DealRecord>(s).ok())
                     {
-                        let resolved_lp_id = rec.lp_id.clone().or_else(|| {
-                            catalog.and_then(|cat| {
-                                VocabItemId::new(&rec.vocab_item_id)
-                                    .ok()
-                                    .and_then(|id| cat.find(&id))
-                                    .map(|spec| spec.lp_id.as_str().to_owned())
+                        let resolved_lp_id = rec
+                            .lp_id
+                            .clone()
+                            .or_else(|| {
+                                catalog.and_then(|cat| {
+                                    VocabItemId::new(&rec.vocab_item_id)
+                                        .ok()
+                                        .and_then(|id| cat.find(&id))
+                                        .map(|spec| spec.lp_id.as_str().to_owned())
+                                })
                             })
-                        });
+                            .map(|lp| aliases.get(&lp).cloned().unwrap_or(lp));
                         self.last_vocab_dealt_ms_by_item
                             .entry(rec.vocab_item_id.clone())
                             .and_modify(|prev| {
@@ -543,6 +557,25 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
     vocab_first_seen_ms: &mut BTreeMap<String, i64>,
     delayed_recalls_by_lp: &mut BTreeMap<String, u32>,
 ) -> Option<Rating> {
+    let empty = BTreeMap::new();
+    replay_vocab_into_dual_ingestor_with_meta_and_aliases(
+        events,
+        scheduler,
+        dual,
+        vocab_first_seen_ms,
+        delayed_recalls_by_lp,
+        &empty,
+    )
+}
+
+pub fn replay_vocab_into_dual_ingestor_with_meta_and_aliases<S: Scheduler + ?Sized>(
+    events: &[StoredEvent],
+    scheduler: &S,
+    dual: &mut DualTrackIngestor,
+    vocab_first_seen_ms: &mut BTreeMap<String, i64>,
+    delayed_recalls_by_lp: &mut BTreeMap<String, u32>,
+    aliases: &BTreeMap<String, String>,
+) -> Option<Rating> {
     let mut last_rating = None;
     for ev in events_since_last_reset(events) {
         if let LearnerEventPayload::PreviewCommand {
@@ -553,9 +586,10 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
                 .as_deref()
                 .and_then(|s| serde_json::from_str::<GradedRecord>(s).ok())
         {
+            let lp_id = aliases.get(&rec.lp_id).cloned().unwrap_or(rec.lp_id);
             let sched_ev = VocabEvidenceEvent {
                 opportunity_id: format!("{}:{}", ev.session_id, rec.turn_id),
-                lp_id: rec.lp_id.clone(),
+                lp_id: lp_id.clone(),
                 kind: rec.evidence,
                 tick: ScheduleClockTick::from_millis_floor(ev.server_timestamp_ms),
             };
@@ -567,10 +601,10 @@ pub fn replay_vocab_into_dual_ingestor_with_meta<S: Scheduler + ?Sized>(
             {
                 last_rating = Some(rating);
                 vocab_first_seen_ms
-                    .entry(rec.lp_id.clone())
+                    .entry(lp_id.clone())
                     .or_insert(ev.server_timestamp_ms);
                 if rating == Rating::Good && elapsed_days >= 1.0 {
-                    let count = delayed_recalls_by_lp.entry(rec.lp_id).or_insert(0);
+                    let count = delayed_recalls_by_lp.entry(lp_id).or_insert(0);
                     *count = count.saturating_add(1);
                 }
             }

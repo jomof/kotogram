@@ -496,11 +496,14 @@ fn lever1_exempts_fresh_teach_move_on_abstained_and_ineligible_turns() {
         )
         .result
         .unwrap();
-        assert_eq!(evidence_kind(&gu_prac, "lp:d35.sup"), "unobserved");
+        // Since giving up on Teach card must not poison known_mask, st:d35.target/intro
+        // remains locked and n2 deals the next fresh Teach card (lp:d35.extra1).
+        assert_eq!(evidence_kind(&gu_prac, "lp:d35.extra1"), "unobserved");
         let sum = rpc(&d, &auth, 6, METHOD_PROFILE_SUMMARY, json!({}))
             .result
             .unwrap();
         assert_eq!(sum["lp_evidence"]["lp:d35.sup"]["unaided_error"], 0);
+        assert_eq!(sum["lp_evidence"]["lp:d35.extra1"]["unaided_error"], 0);
     }
 
     // 2. D27 move_on & Abstained stay free of unaided_error.

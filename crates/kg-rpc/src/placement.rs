@@ -75,6 +75,7 @@ pub(crate) struct PlacementPromptMeta {
     pub id: String,
     pub is_intro: bool,
     pub inpack_support_lps: Vec<String>,
+    pub has_unstaged_support: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -89,6 +90,7 @@ pub(crate) struct PlacementLpMeta {
     pub inpack_prereq_branches: Vec<Vec<String>>,
     pub prompts: Vec<PlacementPromptMeta>,
     pub has_standalone_vocab: bool,
+    pub has_promptable_sentence: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -253,6 +255,7 @@ impl PlacementCurriculum {
                     id: p.prompt_id.as_str().to_owned(),
                     is_intro: p.prompt_id.as_str().ends_with("/intro"),
                     inpack_support_lps: Vec::new(),
+                    has_unstaged_support: false,
                 });
             }
         }
@@ -312,10 +315,15 @@ impl PlacementCurriculum {
                         .collect::<BTreeSet<_>>()
                         .into_iter()
                         .collect();
+                    let has_unstaged_support = inp
+                        .support_lps
+                        .iter()
+                        .any(|s| s.as_str() != inp.target_lp && !in_pack_ids.contains(s));
                     entry.prompts.push(PlacementPromptMeta {
                         id: inp.prompt_id.clone(),
                         is_intro,
                         inpack_support_lps,
+                        has_unstaged_support,
                     });
                 }
             }
@@ -418,6 +426,7 @@ impl PlacementCurriculum {
         for (topo_idx, id) in topo_order.into_iter().enumerate() {
             let t = temps.remove(&id).expect("id from temps");
             let band_rank = resolved_band[&id];
+            let has_promptable_sentence = t.prompts.iter().any(|p| !p.has_unstaged_support);
             id_to_idx.insert(id.clone(), topo_idx);
             lps.push(PlacementLpMeta {
                 id,
@@ -430,6 +439,7 @@ impl PlacementCurriculum {
                 inpack_prereq_branches: t.inpack_prereq_branches,
                 prompts: t.prompts,
                 has_standalone_vocab: t.has_standalone_vocab,
+                has_promptable_sentence,
             });
         }
 
@@ -531,8 +541,22 @@ impl PlacementCurriculum {
         let mut candidates: Vec<&PlacementPromptMeta> = lp
             .prompts
             .iter()
-            .filter(|p| !p.is_intro && !excluded_prompts.contains(&p.id))
+            .filter(|p| !p.is_intro && !p.has_unstaged_support && !excluded_prompts.contains(&p.id))
             .collect();
+        if candidates.is_empty() {
+            candidates = lp
+                .prompts
+                .iter()
+                .filter(|p| !p.has_unstaged_support && !excluded_prompts.contains(&p.id))
+                .collect();
+        }
+        if candidates.is_empty() {
+            candidates = lp
+                .prompts
+                .iter()
+                .filter(|p| !p.is_intro && !excluded_prompts.contains(&p.id))
+                .collect();
+        }
         if candidates.is_empty() {
             candidates = lp
                 .prompts
@@ -1382,8 +1406,9 @@ impl PlacementRunState {
                 } else {
                     PlacementEvidenceKind::PlacementDirectPass
                 };
-                let track_p_ok = !*is_vocab_standalone
-                    || curriculum.prereq_satisfied_by(*lp_idx, &self.confirmed_grammar);
+                let track_p_ok = curriculum.lps[*lp_idx].has_promptable_sentence
+                    && (!*is_vocab_standalone
+                        || curriculum.prereq_satisfied_by(*lp_idx, &self.confirmed_grammar));
                 track_p_map.insert(lp_id.clone(), track_p_ok);
                 direct_and_vocab.push((lp_id, tier));
             }
@@ -1391,7 +1416,10 @@ impl PlacementRunState {
                 for dep_idx in curriculum.collect_dag_credit(*lp_idx, prompt_opt.as_deref()) {
                     let dep_id = curriculum.lps[dep_idx].id.clone();
                     if seen.insert(dep_id.clone()) {
-                        track_p_map.insert(dep_id.clone(), true);
+                        track_p_map.insert(
+                            dep_id.clone(),
+                            curriculum.lps[dep_idx].has_promptable_sentence,
+                        );
                         dag_lps.push(dep_id);
                     }
                 }
@@ -1404,7 +1432,10 @@ impl PlacementRunState {
             for &lp_idx in curriculum.grammar_order.iter().take(g_safe + 1) {
                 let lp_id = curriculum.lps[lp_idx].id.clone();
                 if seen.insert(lp_id.clone()) {
-                    track_p_map.insert(lp_id.clone(), true);
+                    track_p_map.insert(
+                        lp_id.clone(),
+                        curriculum.lps[lp_idx].has_promptable_sentence,
+                    );
                     stratum_lps.push(lp_id);
                 }
             }
@@ -1420,10 +1451,11 @@ impl PlacementRunState {
                     continue;
                 }
                 let prereq_ok = curriculum.prereq_satisfied_by(lp_idx, &self.confirmed_grammar);
+                let track_p_ok = curriculum.lps[lp_idx].has_promptable_sentence && prereq_ok;
                 if (prereq_ok || curriculum.lps[lp_idx].has_standalone_vocab)
                     && seen.insert(lp_id.clone())
                 {
-                    track_p_map.insert(lp_id.clone(), prereq_ok);
+                    track_p_map.insert(lp_id.clone(), track_p_ok);
                     stratum_lps.push(lp_id);
                 }
             }

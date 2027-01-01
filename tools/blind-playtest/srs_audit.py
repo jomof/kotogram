@@ -366,10 +366,31 @@ def detect_stability_direction_mismatch(
     return hits
 
 
+def _load_canonical_support_by_prompt(pack_path: str | None) -> dict[str, set[str]]:
+    if not pack_path or not os.path.isfile(pack_path):
+        return {}
+    try:
+        with open(pack_path, "r", encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except Exception:
+        return {}
+    out: dict[str, set[str]] = {}
+    for item in doc.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        pid = item.get("id")
+        if isinstance(pid, str) and pid:
+            out[pid] = {
+                str(lp) for lp in (item.get("support_lps") or []) if isinstance(lp, str) and lp
+            }
+    return out
+
+
 def detect_review_before_lesson(
     turn_ctx: dict[str, Any],
     last_question: dict[str, Any] | None,
     taught_or_placed_lps: set[str],
+    canonical_support_lps: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """5. #2004: Flag review sentence (target + supporting) or standalone vocab quiz for untaught LPs."""
     if turn_ctx.get("is_placement"):
@@ -387,6 +408,11 @@ def detect_review_before_lesson(
     is_review_sentence = origin_deal_mode == "review" and not is_vocab
     if not (is_vocab or is_review_sentence):
         return []
+
+    if canonical_support_lps is None:
+        raw_support = turn_ctx.get("canonical_support_lps")
+        if isinstance(raw_support, (set, list, tuple)):
+            canonical_support_lps = {str(lp) for lp in raw_support if isinstance(lp, str) and lp}
 
     hits: list[dict[str, Any]] = []
     if isinstance(last_question, dict) and (last_question.get("affected_lps") or []):
@@ -412,6 +438,13 @@ def detect_review_before_lesson(
                     }
                 )
             elif is_review_sentence and role == "support":
+                evidence = str(item.get("evidence") or "")
+                if (
+                    evidence == "exposed_only"
+                    and canonical_support_lps is not None
+                    and lp_id not in canonical_support_lps
+                ):
+                    continue
                 hits.append(
                     {
                         "detector": "review_before_lesson",
@@ -443,11 +476,19 @@ def detect_review_before_lesson(
 class HiddenSrsAudit:
     """Manages hidden `harness_audit_state.json`, `srs-deltas.jsonl`, and `anomalies.jsonl`."""
 
-    def __init__(self, rail: str, state_dir: str, state_db: str, profile_id: str) -> None:
+    def __init__(
+        self,
+        rail: str,
+        state_dir: str,
+        state_db: str,
+        profile_id: str,
+        pack_path: str | None = None,
+    ) -> None:
         self.rail = rail
         self.state_dir = os.path.realpath(state_dir)
         self.state_db = check_safe_state_db(state_db)
         self.profile_id = profile_id
+        self.canonical_support_by_prompt = _load_canonical_support_by_prompt(pack_path)
 
         os.makedirs(self.state_dir, exist_ok=True)
         self.audit_state_path = os.path.join(self.state_dir, "harness_audit_state.json")
@@ -665,7 +706,16 @@ class HiddenSrsAudit:
         anomalies.extend(detect_omitted_subject_or_alt_penalized_support(ctx, last_q))
         anomalies.extend(detect_exposed_only_mutated_srs(last_q))
         anomalies.extend(detect_stability_direction_mismatch(last_q))
-        rbl_hits = detect_review_before_lesson(ctx, last_q, self.taught_set())
+        prompt_id = (last_q or {}).get("prompt_id") or closed_prompt_id or ctx.get("prompt_id")
+        canonical_support_lps = (
+            self.canonical_support_by_prompt.get(str(prompt_id)) if prompt_id else None
+        )
+        rbl_hits = detect_review_before_lesson(
+            ctx,
+            last_q,
+            self.taught_set(),
+            canonical_support_lps=canonical_support_lps,
+        )
         flagged_deal_lp = ctx.get("flagged_on_deal_lp")
         for hit in rbl_hits:
             if (

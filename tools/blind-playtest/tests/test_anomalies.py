@@ -12,8 +12,10 @@ TOOLS_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
+from kg_blind_play import compute_time_skip_recommended  # noqa: E402
 from srs_audit import (  # noqa: E402
     STARTER_LPs,
+    HiddenSrsAudit,
     detect_clean_accept_unexpected_lapse,
     detect_exposed_only_mutated_srs,
     detect_omitted_subject_or_alt_penalized_support,
@@ -350,6 +352,130 @@ class TestMechanicalAnomalyDetectors(unittest.TestCase):
             self.assertNotIn("lp:merely.exposed", found)
             self.assertNotIn("lp:not.placed", found)
             self.assertNotIn("lp:abandoned.teach", found)
+
+    def test_5_review_before_lesson_2c_canonical_vs_volunteered_alt_exposed_only(self) -> None:
+        taught = set(STARTER_LPs) | {"lp:taught.target", "lp:gram.wa.topic"}
+
+        # True positive (Cause A): untaught LP IS in canonical support_lps -> MUST STILL BE FLAGGED
+        # even when evidence is exposed_only.
+        canonical_hit = detect_review_before_lesson(
+            {
+                "origin_deal_mode": "review",
+                "activity_channel": "sentence_production",
+                "is_placement": False,
+            },
+            {
+                "prompt_id": "st:vw4.lex.semai.cramped/probe",
+                "activity_channel": "sentence_production",
+                "affected_lps": [
+                    {"lp_id": "lp:taught.target", "role": "target", "evidence": "unaided_correct"},
+                    {"lp_id": "lp:lex.uchi.my-home", "role": "support", "evidence": "exposed_only"},
+                ],
+            },
+            taught,
+            canonical_support_lps={"lp:gram.wa.topic", "lp:lex.uchi.my-home"},
+        )
+        self.assertEqual(len(canonical_hit), 1)
+        self.assertEqual(canonical_hit[0]["subkind"], "untaught_review_support")
+        self.assertEqual(canonical_hit[0]["lp_id"], "lp:lex.uchi.my-home")
+
+        # True negative (Cause C): learner volunteered a sentence_alternative whose extra
+        # exposed_only LP is NOT in canonical support_lps -> MUST NOT BE FLAGGED.
+        alt_hits = detect_review_before_lesson(
+            {
+                "origin_deal_mode": "review",
+                "activity_channel": "sentence_production",
+                "is_placement": False,
+            },
+            {
+                "prompt_id": "st:vw1.lex.watashi.i/delayed_2",
+                "activity_channel": "sentence_production",
+                "affected_lps": [
+                    {"lp_id": "lp:taught.target", "role": "target", "evidence": "unaided_correct"},
+                    {"lp_id": "lp:gram.ni-suru.decide-on", "role": "support", "evidence": "exposed_only"},
+                ],
+            },
+            taught,
+            canonical_support_lps={"lp:gram.wa.topic"},
+        )
+        self.assertEqual(alt_hits, [])
+
+        # End-to-end HiddenSrsAudit with pack.json support_lps check
+        with tempfile.TemporaryDirectory(prefix="kg-srs-audit-2c-") as tmpdir:
+            pack_path = os.path.join(tmpdir, "pack.json")
+            with open(pack_path, "w", encoding="utf-8") as fh:
+                json.dump(
+                    {
+                        "items": [
+                            {
+                                "id": "st:vw1.lex.watashi.i/delayed_2",
+                                "support_lps": ["lp:gram.wa.topic"],
+                            },
+                            {
+                                "id": "st:vw4.lex.semai.cramped/probe",
+                                "support_lps": ["lp:gram.wa.topic", "lp:lex.uchi.my-home"],
+                            },
+                        ]
+                    },
+                    fh,
+                )
+            audit = HiddenSrsAudit(
+                "scout",
+                tmpdir,
+                os.path.join(tmpdir, "scout.redb"),
+                "local",
+                pack_path=pack_path,
+            )
+            self.assertEqual(
+                audit.canonical_support_by_prompt["st:vw1.lex.watashi.i/delayed_2"],
+                {"lp:gram.wa.topic"},
+            )
+            self.assertEqual(
+                audit.canonical_support_by_prompt["st:vw4.lex.semai.cramped/probe"],
+                {"lp:gram.wa.topic", "lp:lex.uchi.my-home"},
+            )
+
+    def test_6_time_skip_recommended_requires_zero_due_and_cap_reached(self) -> None:
+        self.assertFalse(
+            compute_time_skip_recommended(
+                is_placement=False,
+                due_lp_count=29,
+                vocab_due_count=22,
+                daily_new_cap_reached=True,
+            )
+        )
+        self.assertFalse(
+            compute_time_skip_recommended(
+                is_placement=False,
+                due_lp_count=0,
+                vocab_due_count=1,
+                daily_new_cap_reached=True,
+            )
+        )
+        self.assertFalse(
+            compute_time_skip_recommended(
+                is_placement=False,
+                due_lp_count=0,
+                vocab_due_count=0,
+                daily_new_cap_reached=False,
+            )
+        )
+        self.assertFalse(
+            compute_time_skip_recommended(
+                is_placement=True,
+                due_lp_count=0,
+                vocab_due_count=0,
+                daily_new_cap_reached=True,
+            )
+        )
+        self.assertTrue(
+            compute_time_skip_recommended(
+                is_placement=False,
+                due_lp_count=0,
+                vocab_due_count=0,
+                daily_new_cap_reached=True,
+            )
+        )
 
 
 if __name__ == "__main__":

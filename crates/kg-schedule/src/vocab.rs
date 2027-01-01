@@ -352,18 +352,29 @@ impl DualTrackIngestor {
             .count()
     }
 
-    /// Bounded contextual-to-standalone deduplication suppression (§4.3 #1).
-    ///
-    /// Returns `true` if `last_contextual_unaided_correct_at` is within
-    /// `max(24 h, 0.5 * standalone_vocab.last_interval_days)` of `now`.
-    /// Suppresses redundant standalone cards without fabricating a Track L rating.
-    pub fn is_suppressed_by_recent_production(&self, lp_id: &str, now: ClockTick) -> bool {
-        let Some(&last_prod) = self.last_contextual_unaided_correct_at.get(lp_id) else {
-            return false;
-        };
-        if now < last_prod {
-            return false;
-        }
+    /// Count Track L LPs that are currently dealable (due, past cooldown, and not suppressed
+    /// by a recent contextual production pass).
+    pub fn dealable_due_vocab_count(
+        &self,
+        now: ClockTick,
+        t_min_same_day_secs: i64,
+        suppress_recent_production: bool,
+    ) -> usize {
+        self.standalone_records
+            .iter()
+            .filter(|(lp_id, rec)| {
+                now >= rec.raw_due_at
+                    && now >= rec.next_eligible_at
+                    && now.elapsed_secs_since(rec.last_review_at) >= t_min_same_day_secs
+                    && (!suppress_recent_production
+                        || !self.is_suppressed_by_recent_production(lp_id, now))
+            })
+            .count()
+    }
+
+    /// Earliest tick when a recent-production suppression window expires for `lp_id`, if any.
+    pub fn recent_production_suppression_until(&self, lp_id: &str) -> Option<ClockTick> {
+        let last_prod = self.last_contextual_unaided_correct_at.get(lp_id).copied()?;
         let half_interval_secs = self
             .standalone_records
             .get(lp_id)
@@ -376,7 +387,23 @@ impl DualTrackIngestor {
             })
             .unwrap_or(0);
         let window_secs = DEFAULT_DEDUP_MIN_SUPPRESSION_SECS.max(half_interval_secs);
-        now.elapsed_secs_since(last_prod) < window_secs
+        Some(last_prod.add_secs(window_secs))
+    }
+
+    /// Bounded contextual-to-standalone deduplication suppression (§4.3 #1).
+    ///
+    /// Returns `true` if `last_contextual_unaided_correct_at` is within
+    /// `max(24 h, 0.5 * standalone_vocab.last_interval_days)` of `now`.
+    /// Suppresses redundant standalone cards without fabricating a Track L rating.
+    pub fn is_suppressed_by_recent_production(&self, lp_id: &str, now: ClockTick) -> bool {
+        let Some(&last_prod) = self.last_contextual_unaided_correct_at.get(lp_id) else {
+            return false;
+        };
+        if now < last_prod {
+            return false;
+        }
+        self.recent_production_suppression_until(lp_id)
+            .is_some_and(|until| now < until)
     }
 
     /// Bounded standalone-to-contextual reinforcement hint (§4.3 #2).
