@@ -367,7 +367,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 88);
+    assert_eq!(graph_cache.len(), 89);
 
     // Bridge-b must stay 100% byte-identical (zero Wave 6 held patches applied).
     assert_eq!(
@@ -382,7 +382,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "5984cce63bd79542d7798d9d516ebfb176bb73a91735e8d7ec36d93e8b965189"
+        "c4e839bc680ce0dbfac18c2c9f887e62a99531ef7ce1d5021af0518e3ef09909"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -667,7 +667,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Verify Mistake-Mining Wave 6 (7 ready non-frozen patches in p1, p2b, p3).
     assert_eq!(
         content_sha_cache["p1"],
-        "1ffa86b76ea2144ba961551917e8458ecae02101d21d7ac7560c9a8e8657e716"
+        "24ebf2799cc13f14eebbcd739686ded585b76c3a97a99d278d11787ddac86fe3"
     );
     assert_eq!(
         content_sha_cache["p2b"],
@@ -770,7 +770,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Verify #519 fix-morph-missing-support: 8 support_lps + form_lps + ext:lp:... in morph-bridge.
     assert_eq!(
         content_sha_cache["morph-bridge"],
-        "381f0322cbbe2e5802e6b87b8798329a46851105198d68e53c3aa8718a10a33b"
+        "980bc809c647ef512afa4f4b810a9dbb9e8f180b22b51458949fad5bddc678c6"
     );
     assert_eq!(
         graph_cache["morph-bridge"].0,
@@ -934,9 +934,9 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             "merged graph missing G26_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2740);
-    assert_eq!(unique_lps.len(), 2683);
-    assert_eq!(prompt_owners.len(), 10801);
+    assert_eq!(raw_lps, 2790);
+    assert_eq!(unique_lps.len(), 2733);
+    assert_eq!(prompt_owners.len(), 11001);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

@@ -9423,6 +9423,109 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "st:gram.wa.topic/delayed_2#alt2",
+              "japanese": "友達が水を飲みました。",
+              "reading": "ともだちがみずをのみました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "Correct, but it's news about your friend. は would pick up the water your colleague asked about."
             }
           ],
           "revision": {
@@ -9543,6 +9646,16 @@
             "lp:gram.ga.subject"
           ],
           "why": "Your colleague asked about the water, not your friend. Mark your friend with が."
+        },
+        {
+          "japanese": "水が友達が飲みました。",
+          "reading": "みずがともだちがのみました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.wa.topic/delayed_2",
+          "fails_lps": [
+            "lp:gram.wa.topic"
+          ],
+          "why": "が makes the water sound like the one drinking. It's what you're talking about, so mark it with は."
         }
       ],
       "adjudication_notes": [

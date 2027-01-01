@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "8cd4a8f1b3e09d16b172dc156c54926f781e825ba0d4308ce3832d58b636350d";
+    "b5eb26f33bbb3e0f6faa424d870913e9a7653258dc3a2419072a354395eea871";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -82,9 +82,9 @@ const EXPECTED_MASEN_SUPPORT_PROMPTS: [&str; 6] = [
 const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     LpPin {
         id: "lp:morph.te-form.ichidan",
-        sha256: "57efacb843c4d100c14c2b6aa7946be1fb6e825a3aa33004832d0845a367937f",
-        strings: 965,
-        chars: 12752,
+        sha256: "c2c4647293ea77f47bbcf7931618910265d50ead39b9d188e636a825c38a885a",
+        strings: 1063,
+        chars: 13988,
     },
     LpPin {
         id: "lp:morph.te-form.godan-u-tsu-ru",
@@ -130,15 +130,15 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:disc.yo.informing",
-        sha256: "a79b4c0bb5f944f40ae2b9d7e6e314ac9bcb0351fafd4c5951b7a43d3339e0a4",
-        strings: 721,
-        chars: 9459,
+        sha256: "22afdc3bcbec1a6b20d8f117ee4489658d972f93bc363656c7a9527aa5987b7c",
+        strings: 800,
+        chars: 10526,
     },
     LpPin {
         id: "lp:gram.ka.question",
-        sha256: "a8341bb848f201d142c936ae5bd1dcf80d1f6c4b8796e53600c270ba0ff9d98f",
-        strings: 736,
-        chars: 9789,
+        sha256: "9f0e0c9141a0feacbf3740cd219e1bed3d53a0f302f6b4de88d9279e3aeca2b2",
+        strings: 777,
+        chars: 10364,
     },
     LpPin {
         id: "lp:gram.ni.recipient",
@@ -630,7 +630,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (9122, 121058)
+        (9340, 123936)
     );
 
     let mut content_lp_ids = BTreeSet::new();
@@ -643,6 +643,10 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
         let actual_sha = sha256_hex(&serde_json::to_vec(restored_lp).expect("ser lp"));
         assert_eq!(actual_sha, pin.sha256, "canonical sha drift on {lid}");
         let (expected_prov_sha, expected_prov_strings) = match lid {
+            "lp:morph.te-form.ichidan" => (
+                "57efacb843c4d100c14c2b6aa7946be1fb6e825a3aa33004832d0845a367937f",
+                965,
+            ),
             "lp:morph.te-form.godan-u-tsu-ru" => (
                 "8c04a31ad2f17bc9307df778b9c980a7e75cfa95c29eee6a08343a5509efc2ec",
                 947,

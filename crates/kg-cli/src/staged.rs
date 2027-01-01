@@ -1720,27 +1720,27 @@ mod uniform_edition_tests {
             "8cbd8ac7f232231cd32077e9676f86769efaf254e5d0cdfd8b0dc2ba901e8ad9"
         );
         let (report, merged) = audit_and_merge_staged_dir(&root.join("data/staged"))
-            .expect("live uniform v1.1.0 88-pack data/staged audit");
+            .expect("live uniform v1.1.0 89-pack data/staged audit");
         assert_eq!(report.edition_id, "v1.1.0");
         assert!(report.passed);
         assert!(report.rubric_eligible);
-        assert_eq!(report.pack_count, 88);
-        assert_eq!(report.merged_external_scaffolds_count, 1850);
-        assert_eq!(merged.external_scaffolds.len(), 1850);
+        assert_eq!(report.pack_count, 89);
+        assert_eq!(report.merged_external_scaffolds_count, 1800);
+        assert_eq!(merged.external_scaffolds.len(), 1800);
         assert_eq!(report.simulated_approved_cycle_count, 0);
-        assert_eq!(report.merged_teachability.total_lps, 2683);
-        assert_eq!(report.merged_teachability.bootstrapped_lps, 2639);
-        assert_eq!(report.merged_teachability.unscaffolded_lps, 812);
-        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 812);
-        assert_eq!(report.merged_teachability.grammar_unscaffolded, 144);
-        assert_eq!(report.merged_teachability.vocab_unscaffolded, 668);
-        assert_eq!(report.merged_teachability.tail_unscaffolded, 7);
+        assert_eq!(report.merged_teachability.total_lps, 2733);
+        assert_eq!(report.merged_teachability.bootstrapped_lps, 2689);
+        assert_eq!(report.merged_teachability.unscaffolded_lps, 2163);
+        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 2163);
+        assert_eq!(report.merged_teachability.grammar_unscaffolded, 815);
+        assert_eq!(report.merged_teachability.vocab_unscaffolded, 1348);
+        assert_eq!(report.merged_teachability.tail_unscaffolded, 113);
         assert_eq!(report.merged_teachability.promoted_atomic_roots_count, 14);
         assert_eq!(
             report
                 .merged_teachability
                 .promoted_external_scaffold_refs_count,
-            68403
+            69759
         );
         assert_eq!(
             report

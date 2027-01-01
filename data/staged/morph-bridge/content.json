@@ -1751,6 +1751,240 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "Right form, but too polite for a flatmate."
+            },
+            {
+              "id": "st:morph.te-form.ichidan/delayed_1#alt5",
+              "japanese": "弟は友達と何かを食べてる。",
+              "reading": "おとうとはともだちとなにかをたべてる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "何か",
+                  "reading": "なにか",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nanika.something"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "食べて",
+                  "reading": "たべて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.nanika.something": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.taberu.eat": "unaided_correct",
+                "lp:morph.te-form.ichidan": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "を is fine too. In speech it usually drops out after なにか."
+            },
+            {
+              "id": "st:morph.te-form.ichidan/delayed_1#alt6",
+              "japanese": "友達と何かを食べてる。",
+              "reading": "ともだちとなにかをたべてる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "何か",
+                  "reading": "なにか",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nanika.something"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "食べて",
+                  "reading": "たべて",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.nanika.something": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.taberu.eat": "unaided_correct",
+                "lp:morph.te-form.ichidan": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "を is fine too. In speech it usually drops out after なにか."
             }
           ]
         },
@@ -2559,6 +2793,16 @@
             "lp:gram.te-iru.progressive"
           ],
           "why": "\"Ate something with a friend.\" It's over, so your brother should be back by now."
+        },
+        {
+          "japanese": "弟と友達と何か食べてる。",
+          "reading": "おとうととともだちとなにかたべてる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.te-form.ichidan/delayed_1",
+          "fails_lps": [
+            "lp:gram.wa.topic"
+          ],
+          "why": "Sounds like you're the one eating, with your brother and a friend. This is about your brother, so mark him with は."
         }
       ],
       "adjudication_notes": [
@@ -18593,6 +18837,170 @@
                 "lp:morph.plain-past.ichidan": "unaided_error"
               },
               "note": "よ is right, but it's too polite for a friend."
+            },
+            {
+              "id": "st:disc.yo.informing/delayed_1#alt5",
+              "japanese": "弟は寝てるよ。",
+              "reading": "おとうとはねてるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SFP",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.neru.sleep": "unaided_correct",
+                "lp:morph.te-form.ichidan": "unobserved",
+                "lp:gram.te-iru.progressive": "unobserved",
+                "lp:disc.yo.informing": "unaided_correct"
+              },
+              "note": "\"He's asleep.\" Just as natural on the phone."
+            },
+            {
+              "id": "st:disc.yo.informing/delayed_1#alt6",
+              "japanese": "弟は寝てる。",
+              "reading": "おとうとはねてる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.neru.sleep": "unaided_correct",
+                "lp:morph.te-form.ichidan": "unobserved",
+                "lp:gram.te-iru.progressive": "unobserved"
+              },
+              "note": "\"He's asleep.\" That's fine, but よ makes it clear you're letting your friend know."
             }
           ]
         },
@@ -19180,6 +19588,26 @@
             "lp:disc.yo.informing"
           ],
           "why": "ね checks what you both already know. Your friend had no idea."
+        },
+        {
+          "japanese": "弟は寝るよ。",
+          "reading": "おとうとはねるよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:disc.yo.informing/delayed_1",
+          "fails_lps": [
+            "lp:morph.plain-past.ichidan"
+          ],
+          "why": "Says he's going to sleep later. He's already asleep."
+        },
+        {
+          "japanese": "弟は寝る。",
+          "reading": "おとうとはねる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:disc.yo.informing/delayed_1",
+          "fails_lps": [
+            "lp:morph.plain-past.ichidan"
+          ],
+          "why": "Says he's going to sleep later. He's already asleep."
         }
       ],
       "adjudication_notes": [
@@ -20932,6 +21360,94 @@
                 "lp:gram.ka.question": "unobserved"
               },
               "note": "Right for a friend, but the prompt asks for polite."
+            },
+            {
+              "id": "st:gram.ka.question/delayed_2#alt5",
+              "japanese": "何かを食べますか。",
+              "reading": "なにかをたべますか",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "OBJ.N",
+                  "text": "何か",
+                  "reading": "なにか",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.nanika.something"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "食べ",
+                  "reading": "たべ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "Q",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.nanika.something": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.taberu.eat": "unaided_correct",
+                "lp:morph.polite-nonpast.ichidan": "unaided_correct",
+                "lp:gram.ka.question": "unaided_correct"
+              },
+              "note": "を is fine too. In speech it usually drops out after なにか."
             }
           ]
         }
@@ -20966,6 +21482,16 @@
             "lp:gram.ka.question"
           ],
           "why": "\"I'm going to eat something, you know.\" よ tells, and か asks."
+        },
+        {
+          "japanese": "お薬は飲みますか。",
+          "reading": "おくすりはのみますか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ka.question/delayed_1",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "Asks if they're going to take it. You want to know if it's already done."
         }
       ],
       "adjudication_notes": [

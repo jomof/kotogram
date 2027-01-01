@@ -1169,7 +1169,7 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
     assert!(stdout.contains("kotogram-staged-audit/v1"));
     assert!(stdout.contains("passed                         : true"));
     assert!(stdout.contains("rubric_eligible                : true"));
-    assert!(stdout.contains("merged strict unscaffolded     : 812/2683"));
+    assert!(stdout.contains("merged strict unscaffolded     : 2163/2733"));
 }
 
 #[test]

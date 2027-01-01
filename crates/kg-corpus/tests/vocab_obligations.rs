@@ -520,12 +520,12 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
 
     let live = collect_live_staged_vocab_counts(&repo_root);
-    assert_eq!(live.pack_ids.len(), 88);
+    assert_eq!(live.pack_ids.len(), 89);
     assert_eq!(snap.vocab_domain_total, 3774);
     assert_eq!(snap.vocab_domain_total, live.vocab_domain_total);
-    assert_eq!(snap.vocab_authored, 1414);
+    assert_eq!(snap.vocab_authored, 1464);
     assert_eq!(snap.vocab_authored, live.vocab_authored);
-    assert_eq!(snap.vocab_owed_canonical, 1809);
+    assert_eq!(snap.vocab_owed_canonical, 1759);
     assert_eq!(snap.vocab_owed_canonical, live.vocab_owed_canonical);
     assert_eq!(snap.vocab_owed_alt_confusable_only, 510);
     assert_eq!(
@@ -555,7 +555,7 @@ fn committed_vocab_v1_manifest_is_valid_canonical_and_honest() {
     );
     assert_eq!(snap.excluded_discourse_owed, 21);
     assert_eq!(snap.excluded_discourse_owed, live.excluded_discourse_owed);
-    assert_eq!(snap.repo_staged_vocab_count, 1414);
+    assert_eq!(snap.repo_staged_vocab_count, 1464);
     assert_eq!(snap.repo_staged_vocab_count, live.vocab_authored);
     assert_eq!(snap.repo_staged_discourse_count, 144);
 

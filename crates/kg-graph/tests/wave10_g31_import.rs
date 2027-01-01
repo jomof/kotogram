@@ -145,7 +145,7 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "p1",
-        "1ffa86b76ea2144ba961551917e8458ecae02101d21d7ac7560c9a8e8657e716",
+        "24ebf2799cc13f14eebbcd739686ded585b76c3a97a99d278d11787ddac86fe3",
     ),
     (
         "vocab-wave3",
@@ -273,7 +273,7 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 88);
+    assert_eq!(graph_cache.len(), 89);
 
     assert_eq!(
         content_sha_cache["bridge-b"],
@@ -285,7 +285,7 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "5984cce63bd79542d7798d9d516ebfb176bb73a91735e8d7ec36d93e8b965189"
+        "c4e839bc680ce0dbfac18c2c9f887e62a99531ef7ce1d5021af0518e3ef09909"
     );
 
     for (pack, expected_sha) in WAVE9_PACK_SHAS {
@@ -539,9 +539,9 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2740);
-    assert_eq!(unique_lps.len(), 2683);
-    assert_eq!(prompt_owners.len(), 10801);
+    assert_eq!(raw_lps, 2790);
+    assert_eq!(unique_lps.len(), 2733);
+    assert_eq!(prompt_owners.len(), 11001);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
