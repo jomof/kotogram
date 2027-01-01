@@ -99,6 +99,15 @@ const CSS = `
   font-size: .875em;
 }
 .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em 1em; }
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5em;
+  color: var(--kg-text-2);
+  font-size: .875em;
+}
 .sound-btn {
   min-height: max(44px, 2.75em);
   min-width: max(44px, 2.75em);
@@ -2704,7 +2713,8 @@ export class KgPlay extends HTMLElement {
     );
     n.tally = el('div', { className: 'tally', part: 'score' }, n.sync, n.delta, n.level, n.score, n.levelUp);
     n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
-    n.head = el('div', { className: 'head' }, n.meta, n.sound, n.tally);
+    n.head = el('div', { className: 'head' }, n.meta, n.tally);
+    n.foot = el('div', { className: 'foot' }, n.sound);
     n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
     // Focus stays in the input between items, so new prompts are announced from these nodes.
     n.prompt = el('h2', { id: 'prompt', part: 'prompt', 'aria-live': 'polite' });
@@ -2855,6 +2865,7 @@ export class KgPlay extends HTMLElement {
       n.check,
       n.offer,
       n.pacing,
+      n.foot,
       n.tip,
       n.fx
     );
@@ -7588,6 +7599,7 @@ export class KgPlay extends HTMLElement {
     n.delta.hidden = !(complete && this.#scoreDelta > 0);
     n.delta.textContent = n.delta.hidden ? '' : `+${this.#scoreDelta}`;
     n.head.hidden = disconnected || paused || (n.meta.hidden && n.tally.hidden);
+    n.foot.hidden = disconnected || paused;
     this.#renderLevel();
 
     const notice = this.#isOnline() ? this.#notice : '';
