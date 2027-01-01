@@ -1,10 +1,12 @@
 # Turn reward: what a finished card shows
 
-**Status:** design approved (`D47`, `D48`, `D49`). The UI is built after SRS tuning settles. The data contract in section 6 is for the blind play-tester (`D46`) now, and `D49` does not change it.
+**Status:** Approved for implementation (`D50`). `D47` and `D48` approved the design, `D49` chose the speed, flight and sound, and `D50` approved the richer rewards in version 6 of the mock and the build itself.
 
-**Checked against:** `main 60ff6ba` and its 2,583-item pack, by reading the code. The look, speed and sound were chosen by trying an interactive mock. Nothing is built in the player yet. Numbers marked `[prov]` are starting guesses.
+**The data contract has not changed.** Section 6 is what the blind play-tester (`D46`) already uses. It carries named tiers and ready-made text, never raw numbers, so later SRS tuning can change which tier an item gets without touching the UI.
 
-**In short:** when a card closes, each item that got stronger lifts out of the input as a small pill and curves into `Lv N` in 840 ms. One line of text says what changed. A whole answer in one go gets a richer reward than an answer in parts, and a long-term milestone gets the richest. Items that lapsed get a quiet `は · back soon`. Enter or typing skips the motion.
+**Checked against:** `main 60ff6ba` and its 2,583-item pack, by reading the code. The level-up and contract notes were checked again at `bb6d253`. The look, speed and sound were chosen by trying an interactive mock. Nothing is built in the player yet, and the server does not send `turn_reward` yet: only the play-test harness builds it. Numbers marked `[prov]` are starting guesses.
+
+**In short:** when a card closes, each item that got stronger lifts out of the input as a small pill and curves into `Lv N` in 840 ms. One line of text says what changed. A whole answer in one go gets a ring and sparks, an answer in parts gets a softer landing, and a long-term milestone gets a small firework. Items that lapsed get a quiet `は · back soon`. Enter or typing skips the motion.
 
 **What `D49` settled**
 
@@ -17,11 +19,20 @@
 | Reward size | Three steps: in parts, in one go, long term | 1.3 |
 | Sound | Tray clink, off by default | 1.4 |
 
+**What `D50` settled**
+
+| Topic | Decision | Section |
+| --- | --- | --- |
+| In one go | A bold ring and six sparks | 1.3 |
+| Long term | A firework: glow, two rings, 14 sparks, 5 twinkles | 1.3 |
+| Level-up on the same card | Both play together | 1.5 |
+| Chip labels | Labels that match the sentence ship with the UI | 9 |
+
 ## 0. Findings that change the brief
 
 | Assumption | What the code does | What this proposal does |
 | --- | --- | --- |
-| The answered word can lift out of the sentence | The engine's label for an item is one fixed example form. On `友達は昨日見ました。` the target's label is `食べます`, which the learner never typed | Every pill lifts from the typed text in the input. Labels must match the sentence before the UI is built (section 9, decision 3) |
+| The answered word can lift out of the sentence | The engine's label for an item is one fixed example form. On `友達は昨日見ました。` the target's label is `食べます`, which the learner never typed | Every pill lifts from the typed text in the input. Labels that match the sentence ship with the UI (section 9, decision 3) |
 | A label identifies an item | 178 labels are shared. `に` alone covers 14 items | Accept this for now. Never show the same label twice on one card |
 | The harness can output a list called `items` | `items` is in the harness's `FORBIDDEN_KEYS`, so it would raise an error | The list is called `changes` |
 | A hint is a lapse | A hint alone does not touch the schedule. `Show answer`, and `Show next part` on the last target part, do | A hint alone shows "No review change." |
@@ -61,10 +72,10 @@ Small objects, one short movement, one line of text. The feeling to aim for is c
 - **Every gain flies.** Each item in `changes[]` that is not `back_soon` gets a pill, up to three. They launch at 0, 90 and 180 ms on slightly different curves, so they fan out.
 - **Gold and silver:** the primary pill is gold. Supporting pills are smaller, quieter and silver, and pass under the gold one.
 - **Landings add up.** Each supporting landing adds a small pulse of its own. `Lv N` stays gold until the volley is over.
-- **Pauses do not grow.** The next card opens after 700 ms, or 1,800 ms for the two cases in section 2. Pills still in the air finish landing over the next card.
-- **Skip:** Enter, typing or `Next` removes every pill, cancels launches still to come and fades the sound.
+- **Pauses do not grow.** The next card opens after 700 ms, or 1,800 ms for a level-up and the two cases in section 2. Pills still in the air finish landing over the next card.
+- **Skip:** Enter, typing or `Next` removes every pill, ring and spark, cancels launches still to come and fades the sound.
 - **Lapses and no change:** nothing flies. `back_soon` chips stay still below the input.
-- **Level-up on the same card:** the existing level-up note and sparks play alone. Skip the volley, the ring and the milestone burst. The text line still names the milestone.
+- **Level-up on the same card:** both play. See section 1.5.
 - Use `transform` and `opacity` only. The chips and the text line stay in place, so nothing has to be read while it moves.
 - No counters, streaks, shaking or mascots.
 
@@ -88,8 +99,10 @@ Answering in one go earns more, so it should feel like more. The step follows th
 | Gold pill | Smaller and softer | Full size and richer, with two quick glints | Same as step 2 |
 | Mark beside the chips | `70% credit`, as today | `In one go`, in gold | `In one go` |
 | Badge pulse | Gentle, 1.06× | Full, 1.12× | Largest, 1.15× |
-| Ring | None | One, thin and faint | One, bold |
-| Sparks | None | None | Six |
+| Glow | None | None | A warm flash behind `Lv` |
+| Rings | None | One, bold | Two, the second 110 ms after the first |
+| Sparks | None | Six | 14, in waves of 8 and 6 |
+| Twinkles | None | None | Five, 120 to 180 ms after landing |
 | Landing sound | 3 bounces, softer | 6 bounces | 8 bounces |
 | Pause | 700 ms | 700 ms | 1,800 ms, can be skipped |
 
@@ -98,8 +111,24 @@ Answering in one go earns more, so it should feel like more. The step follows th
 - **`In one go`** is a fixed UI label shown whenever `card` is `one_shot`. It sits where `70% credit` sits today and clears with the chips.
 - **Step 2 celebrates how the card was answered. The chip says what it did for memory.** A whole answer repeated the same day still gets step 2, while its chip honestly says `a little stronger`.
 - **A card with a miss or help elsewhere** can still have a primary gain (`clean_slot`). It uses step 1 motion, its own text and its own credit mark.
-- **One ring per card.** If a supporting item is the one promoted, the ring and sparks play when that pill lands, and the primary lands without a ring.
-- **Only supporting items gained:** silver pills only, with no ring.
+- **One burst per card.** If a supporting item is the one promoted, the firework plays when that pill lands, and the primary lands without a burst.
+- **Only supporting items gained, none promoted:** silver pills only, with no burst.
+
+**Step 2 burst.** It starts as the pill lands and lasts 550 ms. The ring is 3 px thick, starts at half size and grows to 1.6× its 52 px width. The six gold sparks are evenly spaced and travel up to 42 px sideways and 30 px up or down.
+
+**Step 3 firework.** It also starts as the pill lands, and is over about 1 second later, inside the 1,800 ms pause.
+
+| Part | Starts | Lasts | Detail |
+| --- | --- | --- | --- |
+| Glow | 0 ms | 600 ms | 112 px wide and clear in the middle, so `Lv N` stays readable |
+| First ring | 0 ms | 650 ms | 3 px thick, grows to 1.9× |
+| Second ring | 110 ms | 650 ms | 2 px thick, same centre, grows to 1.5× |
+| First wave | 0 ms | 950 ms | 8 sparks, up to 68 px out, then drooping 20 px |
+| Second wave | 110 ms | 850 ms | 6 sparks, up to 44 px out, then drooping 14 px |
+| Twinkles | 120, 135, 150, 165 and 180 ms | 640 ms | Five small four-pointed stars, 38 to 56 px out |
+
+- Sparks come in three warm tints (gold, pale gold and amber) and five sizes from 4 to 8 px, with uneven reach, so the burst does not look like a perfect circle.
+- `Lv` sits just under the card's top edge. Sparks going up fly flatter, so they are not clipped and most of the show falls into the card. Sparks near a side edge are pulled in the same way.
 
 **Why this suits learning.** The useful signal is which Japanese item got stronger, so the word itself is the reward. Particles such as `は` and `に` are easy to use without noticing, and naming them gives them credit. The steps reward recalling the whole sentence, which is the harder and more useful skill. A running coin total would reward volume, and pull attention away from the language.
 
@@ -122,20 +151,41 @@ How each clink is made:
 
 **The control** is a bold pill with a speaker icon and `Sound On` or `Sound Off`. Turning it on plays one `ka-ching`, so the learner can check the volume. The choice is remembered. The header is tight at 320 px, so measure the control there before choosing its place.
 
+Tray clink is the only sound that ships. The mock's sound picker, speed buttons and other test controls stay in the mock.
+
+### 1.5 When the card also levels up
+
+The player already celebrates a level-up. That celebration stays as it is, and the turn reward plays with it.
+
+| Time after the response | Level-up, as today | Turn reward |
+| --- | --- | --- |
+| 0 ms | 20 sparks, a green highlight and pulse on `Lv`, and the note `Level N` | The first pill leaves the input |
+| 680 ms | The note and highlight are still up | The pill lands with its usual ring, sparks or firework |
+| 1,800 ms | The next card opens. The note stays | Finished, or the last sparks are fading |
+| 2,400 ms | The note and highlight clear | |
+
+- **Pause:** always 1,800 ms, whichever step the card earned. The player already does this.
+- **Colour:** the green highlight wins over the gold or silver tint while both apply.
+- **Skip:** Enter or typing drops the turn reward's motion and sound at once. The level-up keeps its own timer and finishes over the next card, as today.
+- **Sound:** the level-up has none of its own.
+- **More than one level:** the note keeps its present wording, `Level 14, up from 12`.
+- **Reduced motion:** the green highlight and the note show without moving, for the same 2,400 ms. There is no flight, pulse, ring or spark from either.
+- **Keep the two separate in code.** Clearing the turn reward must not clear the level-up's sparks, note or timer.
+
 ## 2. Flow and accessibility
 
 **Never in the way**
 
 - The input keeps focus and accepts typing throughout. Nothing waits for an animation to end.
 - Any keypress in the input removes the pills at once and does whatever it already does today. Enter and typing already skip the pause after a correct answer.
-- Two results need longer to read: a lapse from an earlier try, and the milestone. They use the existing 1,800 ms pause, which any typing or Enter also skips (section 9, decision 1).
+- Two results need longer to read: a lapse from an earlier try, and the milestone. They use the 1,800 ms pause that a level-up already has, which any typing or Enter also skips (section 9, decision 1).
 - **Hovering or focusing `Lv` holds the card**, as hovering a word does today. Leaving it restarts a 700 ms pause. Enter and typing still move on. A pointer already resting on `Lv` when the card closes does not hold it until the pointer moves, so nobody gets stuck.
 - Chips clear when the next card opens. A leftover `は · back soon` could hint at the next answer.
 - If the data arrives after the card has moved on, show nothing. Pills already in the air may still land.
 
 **Placement.** Chips go in one row below the input. `#fb`, above the input, always reserves two lines, so the longest lapse summary does not move the input. Check this at 320 px. The chip row wraps.
 
-**Reduced motion.** With `prefers-reduced-motion: reduce` there is no flight, glint, ring, spark or scaling. Chips appear at once, and the badge changes background for 400 ms. The text and `In one go` still tell the steps apart. Sound, if on, is one, two or three clinks for steps 1, 2 and 3.
+**Reduced motion.** With `prefers-reduced-motion: reduce` there is no flight, glint, glow, ring, spark, twinkle or scaling. Chips appear at once, and the badge changes background for 400 ms. The text and `In one go` still tell the steps apart. Sound, if on, is one, two or three clinks for steps 1, 2 and 3.
 
 **Screen readers**
 
@@ -145,10 +195,12 @@ How each clink is made:
 - `In one go` is not announced separately. `Complete.` and `Complete in parts.` already carry the difference.
 - Wrap Japanese labels in `lang="ja"` so they are read correctly.
 
-**Colour.** Everything comes from the host theme through the existing `--kg-*` variables, plus one new one:
+**Colour.** Everything comes from the host theme through the existing `--kg-*` variables, plus three new ones. `--kg-gold` has the same value as today's `--kg-differs`. The other two are the extra spark tints:
 
 ```css
 --kg-gold: color-mix(in oklab, light-dark(#7a4b00, #f2c063) 70%, var(--kg-fg));
+--kg-pale: color-mix(in oklab, var(--kg-gold) 60%, light-dark(var(--kg-bg), var(--kg-fg)));
+--kg-amber: color-mix(in oklab, var(--kg-gold) 86%, var(--kg-placed));
 ```
 
 | Element | Style |
@@ -494,13 +546,18 @@ There is no primary chip, because the target did not change. That is allowed.
    - **Ratified (`D47a`, `D48`):** **Yes** — reuse the existing 1.8 s pause for earlier-try lapses and durable milestones (Enter or typing still skips it immediately).
 2. **Are 1.25× and 7 days right?** Check them against replayed history before the UI ships. If one tier covers most cards, it has stopped meaning anything.
 3. **Should labels match the sentence?** Showing `食べます` on a `見ました` card will confuse people. I recommend a per-card label before the UI ships. The contract does not need to change.
-   - **Ratified (`D47a`, `D48`):** **Yes** — match chip labels to the actual sentence before the UI ships (pre-UI-implementation requirement; `D46` contract unchanged).
+   - **Ratified (`D47a`, `D48`), ships with `D50`:** **Yes**. Chip labels that match the actual sentence are part of this build, not a later step. The `D46` contract is unchanged.
 4. **Should `に` say which `に`?** A short meaning, such as `に (destination)`, would help. The pack has no short name per item, so this needs content work.
 
 **Settled by `D49`:** sound A (Tray clink), the 840 ms flight, the full volley, the silver pill for an accepted part, and the three steps. See section 1.
 
+**Settled by `D50`:** the bold ring and sparks for step 2, the firework for step 3, and playing the reward together with a level-up. The UI is approved to build now. It does not wait for SRS tuning.
+
+**Still needed for the UI to work:** the server has to send `turn_reward` on the response that closes the card (section 6.4), and the engine should add the two fields in section 6.5, so the fallbacks there are not needed. Neither exists at `bb6d253`. Decisions 2 and 4 are still open. Changing the numbers in decision 2 would change the tiers, not the UI.
+
 **Not in this proposal**
 
-- Any UI or animation work before SRS tuning settles.
+- A choice of sounds, or any test controls, in the real player.
+- SRS tuning. It can continue separately behind the section 6 contract.
 - Changes to grading, scoring, scheduling or the level formula.
 - Daily summaries, streaks, or a history of past rewards.
