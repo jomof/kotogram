@@ -75,6 +75,10 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
     let mut trace: Vec<CommandRecord> = Vec::new();
     let mut step = 0usize;
     let mut stalled_cycles = 0usize;
+    let mut consolidation_day: Option<u64> = None;
+    let mut last_stalled_day: Option<u64> = None;
+    let mut same_day_consolidation_steps = 0usize;
+    let max_same_day_consolidation_steps = cfg.max_stalled_cycles.saturating_mul(16).max(512);
 
     let initial_oracle = backend.oracle_snapshot();
     let effective_max_steps = if cfg.max_steps == DEFAULT_MIN_MAX_STEPS {
@@ -245,14 +249,35 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                     arg: None,
                     outcome: format!("idle:{reason}"),
                 });
-                let oracle = backend.oracle_snapshot();
-                let target = oracle
-                    .next_ready_secs
+                let target = backend
+                    .oracle_next_ready_secs()
                     .unwrap_or_else(|| clock.now_secs() + SECONDS_PER_DAY);
+                let day_before = clock.now_secs() / SECONDS_PER_DAY;
                 let next_secs = target.max(clock.now_secs() + 60);
                 clock.advance_to(next_secs);
                 let _ = backend.advance_clock(clock.now_secs());
-                stalled_cycles += 1;
+                let day_after = clock.now_secs() / SECONDS_PER_DAY;
+                if reason == "early_consolidation_caught_up" {
+                    if consolidation_day == Some(day_before) {
+                        same_day_consolidation_steps += 1;
+                    } else {
+                        consolidation_day = Some(day_before);
+                        same_day_consolidation_steps = 1;
+                        if last_stalled_day != Some(day_before) {
+                            stalled_cycles += 1;
+                            last_stalled_day = Some(day_before);
+                        }
+                    }
+                    if day_after > day_before {
+                        consolidation_day = None;
+                        same_day_consolidation_steps = 0;
+                    }
+                } else {
+                    consolidation_day = None;
+                    same_day_consolidation_steps = 0;
+                    stalled_cycles += 1;
+                    last_stalled_day = Some(day_before);
+                }
             }
             Ok((new_rev, SessionNextResult::Prompt(view))) => {
                 rev = new_rev;
@@ -267,7 +292,7 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                 });
 
                 // Submit optimal answers supplied strictly by the PrivilegedOracle.
-                let answers = backend.oracle_snapshot().active_optimal_inputs;
+                let answers = backend.oracle_active_optimal_inputs();
                 for ans in answers {
                     step += 1;
                     let sub_req = ids.next_id();
@@ -308,11 +333,11 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
 
                 // Advance virtual clock realistically to the next pending ticket or review window
                 // (never force-skipping into invalid future states).
-                let oracle = backend.oracle_snapshot();
+                let (introduced_count, durable_count) = backend.oracle_progress_counts();
                 let cur_progress = (
-                    oracle.introduced_lps.len(),
+                    introduced_count,
                     backend.bounded_review_progress(),
-                    oracle.durable_lps.len(),
+                    durable_count,
                 );
                 let made_progress = cur_progress.0 > prev_progress.0
                     || cur_progress.1 > prev_progress.1
@@ -324,10 +349,26 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                         prev_progress.2.max(cur_progress.2),
                     );
                     stalled_cycles = 0;
+                    consolidation_day = None;
+                    last_stalled_day = None;
+                    same_day_consolidation_steps = 0;
                     // Small realistic pause between items.
                     clock.advance(60);
                 } else {
-                    stalled_cycles += 1;
+                    let cur_day = clock.now_secs() / SECONDS_PER_DAY;
+                    if consolidation_day == Some(cur_day)
+                        && view
+                            .surface
+                            .as_ref()
+                            .is_some_and(|s| s.mode == PreviewDealMode::Review)
+                    {
+                        same_day_consolidation_steps += 1;
+                    } else {
+                        consolidation_day = None;
+                        same_day_consolidation_steps = 0;
+                        stalled_cycles += 1;
+                        last_stalled_day = Some(cur_day);
+                    }
                     let is_scheduled_preview = view
                         .surface
                         .as_ref()
@@ -338,7 +379,7 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                         // short pause and let `IdleNoContent` trigger jumps to `next_ready_secs`
                         // so unseen LPs are never starved across review windows.
                         clock.advance(60);
-                    } else if let Some(next_ready) = oracle.next_ready_secs {
+                    } else if let Some(next_ready) = backend.oracle_next_ready_secs() {
                         if next_ready > clock.now_secs() {
                             clock.advance_to(next_ready);
                         } else {
@@ -352,7 +393,9 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
             }
         }
 
-        if stalled_cycles >= cfg.max_stalled_cycles {
+        if stalled_cycles >= cfg.max_stalled_cycles
+            || same_day_consolidation_steps >= max_same_day_consolidation_steps
+        {
             let oracle = backend.oracle_snapshot();
             let diagnoses = backend.diagnose_blockers();
             let blocked: Vec<_> = oracle
@@ -361,10 +404,17 @@ pub fn run_privileged_coverage<B: SimBackend + PrivilegedOracle>(
                 .filter(|id| !oracle.durable_lps.contains(id))
                 .cloned()
                 .collect();
+            let stall_reason = if stalled_cycles >= cfg.max_stalled_cycles {
+                format!("stalled_no_progress_after_{stalled_cycles}_cycles")
+            } else {
+                format!(
+                    "stalled_no_progress_after_{same_day_consolidation_steps}_same_day_consolidation_cycles"
+                )
+            };
             let repro = build_minimal_repro(
                 cfg,
                 clock.now_secs(),
-                format!("stalled_no_progress_after_{stalled_cycles}_cycles"),
+                stall_reason,
                 &oracle.introduced_lps,
                 &blocked,
                 diagnoses,

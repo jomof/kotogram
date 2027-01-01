@@ -38,7 +38,7 @@ use kg_cli::kg_rpc::{
 use kg_grade::{Realization, Register, RegisterPolicy, SlotId};
 use kg_input::{InputEngine, InputEvent};
 use kg_store::{
-    EventStore, EvidenceKind as StoreEvidenceKind, LearnerEventPayload, RedbEventStore,
+    EventStore, EvidenceKind as StoreEvidenceKind, LearnerEventPayload, RedbEventStore, StoreConfig,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -216,6 +216,14 @@ struct TailTrackerState {
     step_counter: usize,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct CachedSrsTiming {
+    rev: SessionRev,
+    now_secs: u64,
+    next_due_secs: Option<u64>,
+    cap_reached: bool,
+}
+
 /// Deterministic `SimBackend + PrivilegedOracle` backed by `CoreSessionEngine` +
 /// `RpcDispatcher` + `RedbEventStore` + optional `CorpusService`.
 pub struct CoreRpcSimBackend {
@@ -264,20 +272,35 @@ pub struct CoreRpcSimBackend {
     cached_known_lp_strings: BTreeSet<String>,
     cached_known_epoch: u64,
     tail_tracker_checked_epoch: u64,
+    tail_tracker_vocab_unlocked: bool,
+    cached_engine_durable_count: usize,
+    cached_engine_level_bps: usize,
+    cached_srs_timing: Option<CachedSrsTiming>,
+    last_dealt_prompt_id: Option<String>,
+    last_dealt_lp_id: Option<String>,
+    last_dealt_reason: Option<String>,
 }
 
 impl CoreRpcSimBackend {
     /// Opens a `kotogram-dev-preview/v1` pack from disk using an in-memory `RedbEventStore`.
     pub fn from_pack_path(path: &Path, config: CoreRpcSimConfig) -> Result<Self> {
         let loaded = load_preview_pack(path).map_err(|e| anyhow!("{e:?}"))?;
-        let store = RedbEventStore::in_memory().context("failed to create in-memory redb store")?;
+        let store = RedbEventStore::in_memory_with_config(StoreConfig {
+            auto_checkpoint_every: 0,
+            ..StoreConfig::default()
+        })
+        .context("failed to create in-memory redb store")?;
         Self::from_loaded_pack(loaded, store, config)
     }
 
     /// Opens a `kotogram-dev-preview/v1` pack from raw JSON bytes using an in-memory store.
     pub fn from_pack_bytes(bytes: &[u8], config: CoreRpcSimConfig) -> Result<Self> {
         let loaded = parse_preview_pack_bytes(bytes).map_err(|e| anyhow!("{e:?}"))?;
-        let store = RedbEventStore::in_memory().context("failed to create in-memory redb store")?;
+        let store = RedbEventStore::in_memory_with_config(StoreConfig {
+            auto_checkpoint_every: 0,
+            ..StoreConfig::default()
+        })
+        .context("failed to create in-memory redb store")?;
         Self::from_loaded_pack(loaded, store, config)
     }
 
@@ -526,6 +549,13 @@ impl CoreRpcSimBackend {
             cached_known_lp_strings: BTreeSet::new(),
             cached_known_epoch: 0,
             tail_tracker_checked_epoch: u64::MAX,
+            tail_tracker_vocab_unlocked: false,
+            cached_engine_durable_count: 0,
+            cached_engine_level_bps: 0,
+            cached_srs_timing: None,
+            last_dealt_prompt_id: None,
+            last_dealt_lp_id: None,
+            last_dealt_reason: None,
         };
         backend.refresh_coverage_counts();
         Ok(backend)
@@ -685,6 +715,7 @@ impl CoreRpcSimBackend {
             }
             let anchor = LpId(ticket.need.anchor_lp.as_str().to_owned());
             let Some(pool) = self.staging_pool.get(&anchor) else {
+                self.scheduled_promotions.remove(&raw_tid);
                 continue;
             };
             let candidate_opt = pool
@@ -692,6 +723,9 @@ impl CoreRpcSimBackend {
                 .find(|it| !self.promoted_sentence_ids.contains(&it.id))
                 .cloned();
             let Some(item) = candidate_opt else {
+                if self.promoted_lps.contains(&anchor) {
+                    self.scheduled_promotions.remove(&raw_tid);
+                }
                 continue;
             };
             self.next_draft_seq += 1;
@@ -851,6 +885,52 @@ impl CoreRpcSimBackend {
         for ev in &events {
             self.last_synced_event_seq = self.last_synced_event_seq.max(ev.seq);
             self.cached_event_count += 1;
+            match &ev.payload {
+                LearnerEventPayload::PromptAssigned {
+                    prompt_id,
+                    target_lp_ids,
+                    ..
+                } => {
+                    self.last_dealt_prompt_id = Some(prompt_id.clone());
+                    self.last_dealt_lp_id = self
+                        .item_by_id
+                        .get(prompt_id)
+                        .map(|it| it.target_lp.clone())
+                        .or_else(|| target_lp_ids.first().cloned());
+                    self.last_dealt_reason = None;
+                }
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } if action == "core:selection_meta" => {
+                    if let Some(reason) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                        .and_then(|v| v.get("reason").and_then(Value::as_str).map(ToOwned::to_owned))
+                    {
+                        self.last_dealt_reason = Some(reason);
+                    }
+                }
+                LearnerEventPayload::PreviewCommand {
+                    action, argument, ..
+                } if action == "vocab:deal" => {
+                    if let Some(val) = argument
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                    {
+                        if let Some(vid) = val.get("vocab_item_id").and_then(Value::as_str) {
+                            self.last_dealt_prompt_id = Some(vid.to_owned());
+                        }
+                        if let Some(lp) = val.get("lp_id").and_then(Value::as_str) {
+                            self.last_dealt_lp_id = Some(lp.to_owned());
+                        }
+                        self.last_dealt_reason = val
+                            .get("selection_reason")
+                            .and_then(Value::as_str)
+                            .map(ToOwned::to_owned);
+                    }
+                }
+                _ => {}
+            }
             apply_event_to_lp_counters_tracked(
                 &ev.payload,
                 &mut self.cached_lp_counts,
@@ -1018,13 +1098,121 @@ impl CoreRpcSimBackend {
         out
     }
 
-    fn update_tail_tracker_on_deal(&mut self, dealt_lp: &str, selection_reason: Option<&str>) {
+    fn update_engine_level_cache(&mut self, view: &Value, include_level_bps: bool) {
+        if let Some(durable) = view.get("durable_count").and_then(Value::as_u64) {
+            self.cached_engine_durable_count = usize::try_from(durable).unwrap_or(usize::MAX);
+        }
+        if include_level_bps {
+            if let (Some(level), Some(bps)) = (
+                view.get("level").and_then(Value::as_u64),
+                view.get("level_progress_bps").and_then(Value::as_u64),
+            ) {
+                let combined = level
+                    .saturating_sub(1)
+                    .saturating_mul(10_000)
+                    .saturating_add(bps);
+                self.cached_engine_level_bps = usize::try_from(combined).unwrap_or(usize::MAX);
+            }
+        }
+    }
+
+    fn update_srs_timing_from_pacing(&mut self, pacing: &Value) {
+        let next_due_secs = pacing
+            .get("next_due_at_ms")
+            .and_then(Value::as_i64)
+            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
+            .map(|s| s.max(self.now_secs + 60));
+        let cap_reached = pacing
+            .get("daily_new_cap_reached")
+            .and_then(Value::as_bool)
+            .unwrap_or_else(|| {
+                pacing
+                    .get("new_introduced_today")
+                    .and_then(Value::as_u64)
+                    .zip(pacing.get("daily_new_cap").and_then(Value::as_u64))
+                    .is_some_and(|(used, cap)| used >= cap)
+            });
+        self.cached_srs_timing = Some(CachedSrsTiming {
+            rev: self.rev,
+            now_secs: self.now_secs,
+            next_due_secs,
+            cap_reached,
+        });
+    }
+
+    fn update_srs_timing_from_inspector(&mut self, srs_info: &Value) {
+        let next_due_secs = srs_info["counts"]["next_due_at_ms"]
+            .as_i64()
+            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
+            .map(|s| s.max(self.now_secs + 60));
+        let cap_reached = srs_info["daily_budget"]["new_introduced_today"]
+            .as_u64()
+            .zip(srs_info["daily_budget"]["new_cap"].as_u64())
+            .is_some_and(|(used, cap)| used >= cap);
+        self.cached_srs_timing = Some(CachedSrsTiming {
+            rev: self.rev,
+            now_secs: self.now_secs,
+            next_due_secs,
+            cap_reached,
+        });
+        if let Some(level_obj) = srs_info.get("level") {
+            let include_bps = self
+                .active
+                .as_ref()
+                .is_none_or(|a| a.deal_mode != PreviewDealMode::Optional);
+            self.update_engine_level_cache(level_obj, include_bps);
+        }
+    }
+
+    fn track_p_has_unintroduced_eligible_sentence(&self) -> bool {
+        self.items_by_lp.iter().any(|(lp, indices)| {
+            !self.cached_known_lp_strings.contains(lp)
+                && indices.iter().any(|&idx| {
+                    item_is_structurally_eligible(
+                        &self.loaded.pack.items[idx],
+                        &self.cached_known_lp_strings,
+                    )
+                })
+        })
+    }
+
+    fn update_tail_tracker_on_deal(
+        &mut self,
+        dealt_lp: &str,
+        selection_reason: Option<&str>,
+        srs_info: Option<&Value>,
+    ) {
         self.tail_tracker.step_counter += 1;
         let step = self.tail_tracker.step_counter;
 
         self.sync_event_counts();
-        if self.tail_tracker_checked_epoch != self.cached_known_epoch {
+
+        let vocab_new_unlocked =
+            if self.config.activity_mode == StudyActivityMode::MixedInterleaved {
+                let due_production = srs_info
+                    .and_then(|v| v["counts"]["due_production"].as_u64())
+                    .unwrap_or(0);
+                let intake_paused = srs_info
+                    .and_then(|v| {
+                        let new_cap = v["daily_budget"]["new_cap"].as_u64()?;
+                        let backlog = v["daily_budget"]["backlog_recovery"]
+                            .as_bool()
+                            .unwrap_or(false);
+                        Some(new_cap == 0 || backlog)
+                    })
+                    .unwrap_or(false);
+                !intake_paused
+                    && due_production == 0
+                    && !self.track_p_has_unintroduced_eligible_sentence()
+            } else {
+                false
+            };
+
+        if self.tail_tracker_checked_epoch != self.cached_known_epoch
+            || self.tail_tracker_vocab_unlocked != vocab_new_unlocked
+        {
             self.tail_tracker_checked_epoch = self.cached_known_epoch;
+            self.tail_tracker_vocab_unlocked = vocab_new_unlocked;
             for tlp in &self.tail_lps {
                 if self.tail_tracker.unlocked_at_step.contains_key(tlp) {
                     continue;
@@ -1037,8 +1225,7 @@ impl CoreRpcSimBackend {
                 }
                 let unlocked = match self.config.activity_mode {
                     StudyActivityMode::VocabStandalone => self.vocab_by_lp.contains_key(&tlp.0),
-                    StudyActivityMode::SentenceProduction
-                    | StudyActivityMode::MixedInterleaved => {
+                    StudyActivityMode::SentenceProduction => {
                         self.items_by_lp.get(&tlp.0).is_some_and(|indices| {
                             indices.iter().any(|&idx| {
                                 item_is_structurally_eligible(
@@ -1046,8 +1233,25 @@ impl CoreRpcSimBackend {
                                     &self.cached_known_lp_strings,
                                 )
                             })
-                        }) || (self.config.activity_mode == StudyActivityMode::MixedInterleaved
-                            && self.vocab_by_lp.contains_key(&tlp.0))
+                        })
+                    }
+                    StudyActivityMode::MixedInterleaved => {
+                        let sentence_unlocked =
+                            self.items_by_lp.get(&tlp.0).is_some_and(|indices| {
+                                indices.iter().any(|&idx| {
+                                    item_is_structurally_eligible(
+                                        &self.loaded.pack.items[idx],
+                                        &self.cached_known_lp_strings,
+                                    )
+                                })
+                            });
+                        // Match CoreSessionEngine::select_vocab_for_session_next_excluding:
+                        // while Track P has active work (or intake is paused), Track L cannot
+                        // introduce vocab LPs not already introduced by Track P.
+                        let vocab_unlocked = self.vocab_by_lp.contains_key(&tlp.0)
+                            && (self.cached_known_lp_strings.contains(&tlp.0)
+                                || vocab_new_unlocked);
+                        sentence_unlocked || vocab_unlocked
                     }
                 };
                 if unlocked {
@@ -1263,6 +1467,79 @@ impl CoreRpcSimBackend {
         self.activity_mode_sent = true;
         Ok(())
     }
+
+    fn current_active_optimal_inputs(&self) -> Vec<String> {
+        self.active
+            .as_ref()
+            .and_then(|active| {
+                if active.is_vocab {
+                    let spec = self.vocab_by_id.get(&active.prompt_id)?;
+                    let target = match spec.quiz_kind {
+                        kg_cli::kg_contracts::VocabQuizKind::SurfaceToReading => {
+                            spec.accepted_readings.first()
+                        }
+                        _ => spec
+                            .canonical_reading
+                            .as_ref()
+                            .or_else(|| spec.accepted_readings.first())
+                            .or_else(|| spec.accepted_surfaces.first()),
+                    }?;
+                    Some(vec![if spec.fixture_kind
+                        == kg_cli::kg_contracts::FixtureKind::SymbolicFixture
+                    {
+                        target.clone()
+                    } else {
+                        kana_to_romaji(target)
+                    }])
+                } else {
+                    let item = self.item_by_id.get(&active.prompt_id)?;
+                    solve_core_optimal_inputs(
+                        item,
+                        &active.filled_slots,
+                        &active.locked_branches,
+                        self.config.seed,
+                        self.config.vary_slot_order_by_seed,
+                    )
+                }
+            })
+            .unwrap_or_default()
+    }
+
+    fn current_next_ready_secs(&self, introduced_len: usize) -> Option<u64> {
+        let ticket_ready = self.scheduled_promotions.values().copied().min();
+        let (next_due_secs, cap_reached) = match self.cached_srs_timing {
+            Some(t) if t.rev == self.rev && t.now_secs == self.now_secs => {
+                (t.next_due_secs, t.cap_reached)
+            }
+            _ => {
+                let srs_info = self.inspect_srs();
+                let next_due = srs_info
+                    .as_ref()
+                    .and_then(|v| v["counts"]["next_due_at_ms"].as_i64())
+                    .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
+                    .map(|s| s.max(self.now_secs + 60));
+                let cap = srs_info
+                    .as_ref()
+                    .and_then(|v| {
+                        let used = v["daily_budget"]["new_introduced_today"].as_u64()?;
+                        let cap = v["daily_budget"]["new_cap"].as_u64()?;
+                        Some(used >= cap)
+                    })
+                    .unwrap_or(false);
+                (next_due, cap)
+            }
+        };
+        let next_day_secs =
+            (introduced_len < self.target_lps.len() && cap_reached).then(|| {
+                let cur_day = self.now_secs / SECONDS_PER_DAY;
+                (cur_day + 1) * SECONDS_PER_DAY
+            });
+
+        [ticket_ready, next_due_secs, next_day_secs]
+            .into_iter()
+            .flatten()
+            .min()
+    }
 }
 
 impl SimBackend for CoreRpcSimBackend {
@@ -1337,8 +1614,12 @@ impl SimBackend for CoreRpcSimBackend {
         if result.get("prompt").is_none_or(Value::is_null) {
             self.active = None;
             self.sync_event_counts();
+            self.update_engine_level_cache(&result, true);
             let unblocked = self.unblocked_unintroduced_lps(&self.cached_lp_counts);
             let srs_info = self.inspect_srs();
+            if let Some(ref info) = srs_info {
+                self.update_srs_timing_from_inspector(info);
+            }
             let due_count = srs_info
                 .as_ref()
                 .and_then(|v| {
@@ -1390,6 +1671,8 @@ impl SimBackend for CoreRpcSimBackend {
             if !self.config.serve_optional_when_caught_up {
                 self.active = None;
                 self.stages.good_stopping_cues += 1;
+                self.update_engine_level_cache(&result, true);
+                self.update_srs_timing_from_pacing(&result["pacing"]);
                 let res = SessionNextResult::IdleNoContent {
                     reason: "early_consolidation_caught_up".to_string(),
                     suggested_fallback: "advance_clock".to_string(),
@@ -1416,23 +1699,44 @@ impl SimBackend for CoreRpcSimBackend {
             .unwrap_or("turn_1")
             .to_owned();
 
-        let srs_info = self.inspect_srs();
-        let active_prompt_id = srs_info
-            .as_ref()
-            .and_then(|v| v["selection"]["active_prompt_id"].as_str())
-            .map(ToOwned::to_owned)
-            .unwrap_or_default();
-        let active_lp_id = srs_info
-            .as_ref()
-            .and_then(|v| v["selection"]["active_lp_id"].as_str())
-            .map(ToOwned::to_owned)
-            .unwrap_or_default();
-        let selection_reason = srs_info
-            .as_ref()
-            .and_then(|v| v["selection"]["reason"].as_str())
-            .map(ToOwned::to_owned);
+        self.sync_event_counts();
+        self.update_srs_timing_from_pacing(&result["pacing"]);
 
-        self.update_tail_tracker_on_deal(&active_lp_id, selection_reason.as_deref());
+        let needs_vocab_unlock_check = self.config.activity_mode
+            == StudyActivityMode::MixedInterleaved
+            && !self.track_p_has_unintroduced_eligible_sentence();
+        let needs_deal_meta = !replayed
+            && (self.last_dealt_prompt_id.is_none() || self.last_dealt_lp_id.is_none());
+        let srs_info = if needs_vocab_unlock_check || needs_deal_meta || replayed {
+            self.inspect_srs()
+        } else {
+            None
+        };
+        let (active_prompt_id, active_lp_id, selection_reason) = if let Some(ref info) = srs_info {
+            (
+                info["selection"]["active_prompt_id"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+                info["selection"]["active_lp_id"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+                info["selection"]["reason"].as_str().map(ToOwned::to_owned),
+            )
+        } else {
+            (
+                self.last_dealt_prompt_id.clone().unwrap_or_default(),
+                self.last_dealt_lp_id.clone().unwrap_or_default(),
+                self.last_dealt_reason.clone(),
+            )
+        };
+
+        self.update_tail_tracker_on_deal(
+            &active_lp_id,
+            selection_reason.as_deref(),
+            srs_info.as_ref(),
+        );
 
         let mut explanation = None;
         let mut example = None;
@@ -1567,6 +1871,13 @@ impl SimBackend for CoreRpcSimBackend {
         };
 
         self.refresh_coverage_counts();
+        self.update_engine_level_cache(&result, deal_mode != PreviewDealMode::Optional);
+        if let Some(ref mut t) = self.cached_srs_timing {
+            t.rev = self.rev;
+        }
+        if let Some(ref info) = srs_info {
+            self.update_srs_timing_from_inspector(info);
+        }
         let res = SessionNextResult::Prompt(blind);
         self.next_cache.insert(
             req_id.0.clone(),
@@ -1750,6 +2061,11 @@ impl SimBackend for CoreRpcSimBackend {
             }),
         };
         self.refresh_coverage_counts();
+        let include_bps = active_meta
+            .as_ref()
+            .is_none_or(|a| a.deal_mode != PreviewDealMode::Optional);
+        self.update_engine_level_cache(&result, include_bps);
+        self.cached_srs_timing = None;
         Ok((self.rev, fb))
     }
 
@@ -1880,6 +2196,11 @@ impl SimBackend for CoreRpcSimBackend {
             }),
         };
         self.refresh_coverage_counts();
+        let include_bps = active
+            .as_ref()
+            .is_none_or(|a| a.deal_mode != PreviewDealMode::Optional);
+        self.update_engine_level_cache(&result, include_bps);
+        self.cached_srs_timing = None;
         Ok((self.rev, fb))
     }
 
@@ -2031,6 +2352,11 @@ impl SimBackend for CoreRpcSimBackend {
             }),
         };
         self.refresh_coverage_counts();
+        let include_bps = active
+            .as_ref()
+            .is_none_or(|a| a.deal_mode != PreviewDealMode::Optional);
+        self.update_engine_level_cache(&result, include_bps);
+        self.cached_srs_timing = None;
         Ok((self.rev, fb))
     }
 
@@ -2075,6 +2401,7 @@ impl SimBackend for CoreRpcSimBackend {
             .unwrap_or(i64::MAX / 1_000)
             .saturating_mul(1_000);
         self.clock.set_ms(ms);
+        self.cached_srs_timing = None;
         self.promote_ready_tickets();
         Ok(())
     }
@@ -2095,69 +2422,9 @@ impl PrivilegedOracle for CoreRpcSimBackend {
             )
         };
 
-        let active_optimal_inputs = self
-            .active
-            .as_ref()
-            .and_then(|active| {
-                if active.is_vocab {
-                    let spec = self.vocab_by_id.get(&active.prompt_id)?;
-                    let target = match spec.quiz_kind {
-                        kg_cli::kg_contracts::VocabQuizKind::SurfaceToReading => {
-                            spec.accepted_readings.first()
-                        }
-                        _ => spec
-                            .canonical_reading
-                            .as_ref()
-                            .or_else(|| spec.accepted_readings.first())
-                            .or_else(|| spec.accepted_surfaces.first()),
-                    }?;
-                    Some(vec![if spec.fixture_kind
-                        == kg_cli::kg_contracts::FixtureKind::SymbolicFixture
-                    {
-                        target.clone()
-                    } else {
-                        kana_to_romaji(target)
-                    }])
-                } else {
-                    let item = self.item_by_id.get(&active.prompt_id)?;
-                    solve_core_optimal_inputs(
-                        item,
-                        &active.filled_slots,
-                        &active.locked_branches,
-                        self.config.seed,
-                        self.config.vary_slot_order_by_seed,
-                    )
-                }
-            })
-            .unwrap_or_default();
-
+        let active_optimal_inputs = self.current_active_optimal_inputs();
         let pending_ticket_count = self.scheduled_promotions.len();
-        let ticket_ready = self.scheduled_promotions.values().copied().min();
-        let srs_info = self.inspect_srs();
-        let next_due_secs = srs_info
-            .as_ref()
-            .and_then(|v| v["counts"]["next_due_at_ms"].as_i64())
-            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
-            .map(|s| s.max(self.now_secs + 60));
-
-        let cap_reached = srs_info
-            .as_ref()
-            .and_then(|v| {
-                let used = v["daily_budget"]["new_introduced_today"].as_u64()?;
-                let cap = v["daily_budget"]["new_cap"].as_u64()?;
-                Some(used >= cap)
-            })
-            .unwrap_or(false);
-        let next_day_secs =
-            (introduced_lps.len() < self.target_lps.len() && cap_reached).then(|| {
-                let cur_day = self.now_secs / SECONDS_PER_DAY;
-                (cur_day + 1) * SECONDS_PER_DAY
-            });
-
-        let next_ready_secs = [ticket_ready, next_due_secs, next_day_secs]
-            .into_iter()
-            .flatten()
-            .min();
+        let next_ready_secs = self.current_next_ready_secs(introduced_lps.len());
 
         let lp_kinds: Vec<(LpId, LpKind)> = self
             .target_lps
@@ -2283,19 +2550,51 @@ impl PrivilegedOracle for CoreRpcSimBackend {
     }
 
     fn bounded_review_progress(&self) -> usize {
+        let base = if !self.has_unsynced_events() {
+            self.cached_bounded_review_progress
+        } else {
+            let counts = self.lp_evidence_counts();
+            let req = self.config.required_unaided_correct_for_durable.max(1);
+            self.target_lps
+                .iter()
+                .map(|lp| {
+                    counts
+                        .get(&lp.0)
+                        .map_or(0, |c| self.lp_bounded_progress_counter(c, req))
+                })
+                .fold(0usize, usize::saturating_add)
+        };
+        base.saturating_add(self.cached_engine_durable_count)
+            .saturating_add(self.cached_engine_level_bps)
+    }
+
+    fn oracle_active_optimal_inputs(&self) -> Vec<String> {
+        self.current_active_optimal_inputs()
+    }
+
+    fn oracle_progress_counts(&self) -> (usize, usize) {
         if !self.has_unsynced_events() {
-            return self.cached_bounded_review_progress;
+            (
+                self.cached_introduced_lps.len(),
+                self.cached_durable_lps.len(),
+            )
+        } else {
+            let counts = self.lp_evidence_counts();
+            (
+                self.introduced_lps_from_counts(&counts).len(),
+                self.durable_lps_from_counts(&counts).len(),
+            )
         }
-        let counts = self.lp_evidence_counts();
-        let req = self.config.required_unaided_correct_for_durable.max(1);
-        self.target_lps
-            .iter()
-            .map(|lp| {
-                counts
-                    .get(&lp.0)
-                    .map_or(0, |c| self.lp_bounded_progress_counter(c, req))
-            })
-            .fold(0usize, usize::saturating_add)
+    }
+
+    fn oracle_next_ready_secs(&self) -> Option<u64> {
+        let introduced_len = if !self.has_unsynced_events() {
+            self.cached_introduced_lps.len()
+        } else {
+            let counts = self.lp_evidence_counts();
+            self.introduced_lps_from_counts(&counts).len()
+        };
+        self.current_next_ready_secs(introduced_len)
     }
 }
 
@@ -2448,7 +2747,10 @@ pub fn run_core_rpc_suite_loaded(
             // Privileged coverage run.
             let mut priv_cfg = CoreRpcSimConfig::privileged(seed, mode, activity_mode);
             priv_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
-            let priv_store = RedbEventStore::in_memory()?;
+            let priv_store = RedbEventStore::in_memory_with_config(StoreConfig {
+                auto_checkpoint_every: 0,
+                ..StoreConfig::default()
+            })?;
             let mut priv_backend =
                 CoreRpcSimBackend::from_loaded_pack(loaded.clone(), priv_store, priv_cfg)?;
             let total_lps = priv_backend.target_lps.len();
@@ -2490,7 +2792,10 @@ pub fn run_core_rpc_suite_loaded(
             let regime = regimes[idx % regimes.len()];
             let mut blind_cfg = CoreRpcSimConfig::blind(seed, mode, activity_mode);
             blind_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
-            let blind_store = RedbEventStore::in_memory()?;
+            let blind_store = RedbEventStore::in_memory_with_config(StoreConfig {
+                auto_checkpoint_every: 0,
+                ..StoreConfig::default()
+            })?;
             let mut blind_backend =
                 CoreRpcSimBackend::from_loaded_pack(loaded.clone(), blind_store, blind_cfg)?;
             let params = BlindLearnerParams {

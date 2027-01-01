@@ -439,6 +439,19 @@ pub trait PrivilegedOracle {
     fn bounded_review_progress(&self) -> usize {
         0
     }
+    /// Lightweight active-prompt optimal inputs without cloning full LP vectors.
+    fn oracle_active_optimal_inputs(&self) -> Vec<String> {
+        self.oracle_snapshot().active_optimal_inputs
+    }
+    /// Lightweight `(introduced_count, durable_count)` progress counts without cloning LP vectors.
+    fn oracle_progress_counts(&self) -> (usize, usize) {
+        let snap = self.oracle_snapshot();
+        (snap.introduced_lps.len(), snap.durable_lps.len())
+    }
+    /// Lightweight `next_ready_secs` query without cloning full LP vectors.
+    fn oracle_next_ready_secs(&self) -> Option<u64> {
+        self.oracle_snapshot().next_ready_secs
+    }
 }
 
 /// Exact structural diagnosis emitted on a forced deadlock.

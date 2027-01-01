@@ -17,9 +17,13 @@ use kg_sim::core_rpc_backend::{
     convert_with_input_engine, run_core_rpc_suite_loaded, run_stdio_roundtrip_check,
     CoreRpcSimBackend, CoreRpcSimConfig, CORE_RPC_EPISTEMIC_DISCLAIMER,
 };
-use kg_sim::privileged::{run_privileged_coverage, PrivilegedConfig};
+use kg_sim::clock::SECONDS_PER_DAY;
+use kg_sim::privileged::{run_privileged_coverage, PrivilegedConfig, DEFAULT_MAX_STALLED_CYCLES};
 use kg_sim::protocol::{
-    PrivilegedOracle, RequestIdGen, RpcError, SessionNextResult, SessionRev, SimBackend, SimMode,
+    BlindFeedbackView, BlindPromptView, BlockerDiagnosis, FeedbackKind, LpId, OracleSnapshot,
+    OracleStageSnapshot, PreviewDealMode, PreviewPromptSurface, PrivilegedOracle,
+    ProfileSummaryView, RequestId, RequestIdGen, RpcError, SessionNextResult, SessionRev,
+    SimBackend, SimMode,
 };
 use kg_store::RedbEventStore;
 use serde_json::{json, Value};
@@ -755,4 +759,572 @@ fn core_rpc_diagnose_blockers_reports_prereq_any_of_and_untaught_in_pack_support
         by_lp["lp:gram.row7_root_a"].reason,
         "target_lp_not_yet_durable"
     );
+}
+
+#[test]
+fn core_rpc_mixed_interleaved_tail_unlock_parity_gates_vocab_until_track_p_intro() {
+    let mut pack = synthetic_row7_pack();
+    // Gate `lp:lex.row7_tail_v` behind `lp:gram.row7_nonroot_c` (which itself requires
+    // `lp:gram.row7_root_a`) so Track P cannot unlock `row7_tail_v` on Step 1, even though
+    // `vocab:lex.row7_tail_v` exists in `vocab_items`.
+    let items = pack["items"].as_array_mut().unwrap();
+    for item in items.iter_mut() {
+        if item["target_lp"] == "lp:lex.row7_tail_v" {
+            item["prereq_lps"] = json!(["lp:gram.row7_nonroot_c"]);
+        }
+        // Keep only `lp:lex.row7_tail_v` as N1 tail so we isolate vocab-bearing tail behavior.
+        if item["target_lp"] == "lp:disc.row7_tail_n1" {
+            item["band"] = json!("N4");
+            item["is_tail"] = json!(false);
+        }
+    }
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).expect("parse mixed tail parity pack");
+
+    // 1. On Step 1 (while Track P has active work), `lp:lex.row7_tail_v` must NOT unlock via
+    //    `vocab_by_lp` before Track P introduces it.
+    let mut backend = CoreRpcSimBackend::from_loaded_pack(
+        loaded.clone(),
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let mut ids = RequestIdGen::new(42);
+    let (rev1, res1) = backend.session_next(&ids.next_id(), SessionRev(0)).unwrap();
+    assert!(matches!(res1, SessionNextResult::Prompt(_)));
+    let tail_step1 = backend.tail_metrics(false);
+    assert_eq!(
+        tail_step1.tail_lps_unlocked, 0,
+        "MixedInterleaved must not falsely unlock N1 vocab-bearing LP on Step 1 while Track P has active work"
+    );
+    // Complete Step 1 and run full coverage to verify it unlocks and completes once prereqs clear.
+    let ans = backend.oracle_active_optimal_inputs();
+    let _ = backend.attempt_submit(&ids.next_id(), rev1, &ans[0]).unwrap();
+    let mut cfg = PrivilegedConfig::new("mixed-tail-parity", SimMode::FrozenOffline, 1);
+    cfg.max_stalled_cycles = 64;
+    let mut full_backend = CoreRpcSimBackend::from_loaded_pack(
+        loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let tel = run_privileged_coverage(&mut full_backend, &cfg);
+    assert!(tel.completed, "full mixed tail run failed: {:?}", tel.deadlock);
+    let tail_full = full_backend.tail_metrics(true);
+    assert_eq!(tail_full.tail_lps_unlocked, 1);
+    assert_eq!(tail_full.tail_lps_admitted, 1);
+    assert_eq!(tail_full.tail_starved_past_lag_count, 0);
+    assert!(tail_full.tail_starvation_ok);
+
+    // 2. When a `vocab_only` N1 tail LP has no sentence item at all, it stays locked while Track P
+    //    has active work, then unlocks cleanly once Track P runs out of unintroduced sentences.
+    let mut vocab_only_pack = synthetic_row7_pack();
+    vocab_only_pack["items"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|it| it["target_lp"] != "lp:lex.row7_tail_v" && it["target_lp"] != "lp:disc.row7_tail_n1");
+    let vo_bytes = serde_json::to_vec(&vocab_only_pack).unwrap();
+    let vo_loaded = parse_preview_pack_bytes(&vo_bytes).expect("parse vocab-only tail pack");
+    let mut vo_backend = CoreRpcSimBackend::from_loaded_pack(
+        vo_loaded.clone(),
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let mut vo_ids = RequestIdGen::new(77);
+    let (_, vo_res1) = vo_backend
+        .session_next(&vo_ids.next_id(), SessionRev(0))
+        .unwrap();
+    assert!(matches!(vo_res1, SessionNextResult::Prompt(_)));
+    assert_eq!(
+        vo_backend.tail_metrics(false).tail_lps_unlocked,
+        0,
+        "vocab-only tail LP must remain gated while Track P has active sentence work"
+    );
+    let mut vo_full_backend = CoreRpcSimBackend::from_loaded_pack(
+        vo_loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let vo_tel = run_privileged_coverage(
+        &mut vo_full_backend,
+        &PrivilegedConfig::new("mixed-vocab-only-tail", SimMode::FrozenOffline, 1),
+    );
+    assert!(vo_tel.completed, "vocab-only tail failed: {:?}", vo_tel.deadlock);
+    let vo_tail = vo_full_backend.tail_metrics(true);
+    assert_eq!(vo_tail.tail_lps_unlocked, 1);
+    assert_eq!(vo_tail.tail_lps_admitted, 1);
+    assert!(vo_tail.tail_starvation_ok);
+}
+
+enum IntradayMockMode {
+    /// Emits `bounces_before_progress` intraday `(early_consolidation_caught_up + DueReview)`
+    /// pairs on Day 0, then completes on Day 1.
+    RecoverAfterMidnight { bounces_before_progress: usize },
+    /// Permanently stuck across calendar days emitting `early_consolidation_caught_up` and
+    /// intraday `DueReview`s with zero progress.
+    PermanentMultiDayDeadlock { bounces_per_day: usize },
+    /// Infinite same-day loop stuck at `now_secs + 60` without ever crossing midnight.
+    SameDayInfiniteLoop,
+}
+
+struct IntradayConsolidationMockBackend {
+    mode: IntradayMockMode,
+    rev: SessionRev,
+    now_secs: u64,
+    introduced: bool,
+    durable: bool,
+    bounces_done: usize,
+    bounces_today: usize,
+    last_day: u64,
+    pending_review_prompt: bool,
+    lp_id: LpId,
+}
+
+impl IntradayConsolidationMockBackend {
+    fn new(mode: IntradayMockMode) -> Self {
+        Self {
+            mode,
+            rev: SessionRev(0),
+            now_secs: 0,
+            introduced: false,
+            durable: false,
+            bounces_done: 0,
+            bounces_today: 0,
+            last_day: 0,
+            pending_review_prompt: false,
+            lp_id: LpId("lp:gram.intraday_mock".to_owned()),
+        }
+    }
+}
+
+impl SimBackend for IntradayConsolidationMockBackend {
+    fn session_next(
+        &mut self,
+        _req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, SessionNextResult), RpcError> {
+        if expected_rev != self.rev {
+            return Err(RpcError::StaleSessionRev {
+                expected: expected_rev,
+                actual: self.rev,
+            });
+        }
+        self.rev = SessionRev(self.rev.0 + 1);
+        let cur_day = self.now_secs / SECONDS_PER_DAY;
+        if cur_day != self.last_day {
+            self.last_day = cur_day;
+            self.bounces_today = 0;
+        }
+        if self.durable {
+            return Ok((
+                self.rev,
+                SessionNextResult::SessionComplete {
+                    reason: "mock_complete".to_owned(),
+                },
+            ));
+        }
+        match self.mode {
+            IntradayMockMode::RecoverAfterMidnight {
+                bounces_before_progress,
+            } => {
+                if cur_day >= 1 {
+                    return Ok((
+                        self.rev,
+                        SessionNextResult::Prompt(BlindPromptView {
+                            prompt_id: "day1-complete".to_owned(),
+                            context_signature: "ctx-day1".to_owned(),
+                            is_intro: true,
+                            intro_examples: Vec::new(),
+                            slots: Vec::new(),
+                            required_register: None,
+                            corpus_fallback_active: false,
+                            good_stopping_point: false,
+                            surface: Some(PreviewPromptSurface {
+                                mode: PreviewDealMode::Teach,
+                                prompt: "SYM".to_owned(),
+                                explanation: None,
+                                example: None,
+                                support: Vec::new(),
+                                placed_fragments: Vec::new(),
+                                more_needed: false,
+                                hint_shown: false,
+                                hint_text: None,
+                            }),
+                        }),
+                    ));
+                }
+                if !self.pending_review_prompt || self.bounces_done >= bounces_before_progress {
+                    self.pending_review_prompt = self.bounces_done < bounces_before_progress;
+                    return Ok((
+                        self.rev,
+                        SessionNextResult::IdleNoContent {
+                            reason: "early_consolidation_caught_up".to_owned(),
+                            suggested_fallback: "advance_clock".to_owned(),
+                        },
+                    ));
+                }
+                self.pending_review_prompt = false;
+                self.bounces_done += 1;
+                Ok((
+                    self.rev,
+                    SessionNextResult::Prompt(BlindPromptView {
+                        prompt_id: format!("rev-{}", self.bounces_done),
+                        context_signature: "ctx-rev".to_owned(),
+                        is_intro: false,
+                        intro_examples: Vec::new(),
+                        slots: Vec::new(),
+                        required_register: None,
+                        corpus_fallback_active: false,
+                        good_stopping_point: false,
+                        surface: Some(PreviewPromptSurface {
+                            mode: PreviewDealMode::Review,
+                            prompt: "SYM_REV".to_owned(),
+                            explanation: None,
+                            example: None,
+                            support: Vec::new(),
+                            placed_fragments: Vec::new(),
+                            more_needed: false,
+                            hint_shown: false,
+                            hint_text: None,
+                        }),
+                    }),
+                ))
+            }
+            IntradayMockMode::PermanentMultiDayDeadlock { bounces_per_day } => {
+                if self.bounces_today < bounces_per_day && self.pending_review_prompt {
+                    self.pending_review_prompt = false;
+                    self.bounces_today += 1;
+                    Ok((
+                        self.rev,
+                        SessionNextResult::Prompt(BlindPromptView {
+                            prompt_id: format!("dead-rev-{cur_day}-{}", self.bounces_today),
+                            context_signature: "ctx-rev".to_owned(),
+                            is_intro: false,
+                            intro_examples: Vec::new(),
+                            slots: Vec::new(),
+                            required_register: None,
+                            corpus_fallback_active: false,
+                            good_stopping_point: false,
+                            surface: Some(PreviewPromptSurface {
+                                mode: PreviewDealMode::Review,
+                                prompt: "SYM_REV".to_owned(),
+                                explanation: None,
+                                example: None,
+                                support: Vec::new(),
+                                placed_fragments: Vec::new(),
+                                more_needed: false,
+                                hint_shown: false,
+                                hint_text: None,
+                            }),
+                        }),
+                    ))
+                } else {
+                    self.pending_review_prompt = self.bounces_today < bounces_per_day;
+                    Ok((
+                        self.rev,
+                        SessionNextResult::IdleNoContent {
+                            reason: "early_consolidation_caught_up".to_owned(),
+                            suggested_fallback: "advance_clock".to_owned(),
+                        },
+                    ))
+                }
+            }
+            IntradayMockMode::SameDayInfiniteLoop => {
+                if self.pending_review_prompt {
+                    self.pending_review_prompt = false;
+                    Ok((
+                        self.rev,
+                        SessionNextResult::Prompt(BlindPromptView {
+                            prompt_id: "same-day-rev".to_owned(),
+                            context_signature: "ctx-rev".to_owned(),
+                            is_intro: false,
+                            intro_examples: Vec::new(),
+                            slots: Vec::new(),
+                            required_register: None,
+                            corpus_fallback_active: false,
+                            good_stopping_point: false,
+                            surface: Some(PreviewPromptSurface {
+                                mode: PreviewDealMode::Review,
+                                prompt: "SYM_REV".to_owned(),
+                                explanation: None,
+                                example: None,
+                                support: Vec::new(),
+                                placed_fragments: Vec::new(),
+                                more_needed: false,
+                                hint_shown: false,
+                                hint_text: None,
+                            }),
+                        }),
+                    ))
+                } else {
+                    self.pending_review_prompt = true;
+                    Ok((
+                        self.rev,
+                        SessionNextResult::IdleNoContent {
+                            reason: "early_consolidation_caught_up".to_owned(),
+                            suggested_fallback: "advance_clock".to_owned(),
+                        },
+                    ))
+                }
+            }
+        }
+    }
+
+    fn attempt_apply(
+        &mut self,
+        _req_id: &RequestId,
+        _expected_rev: SessionRev,
+        _input_romaji: &str,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        Err(RpcError::InvalidRequest("unused".to_owned()))
+    }
+
+    fn attempt_submit(
+        &mut self,
+        _req_id: &RequestId,
+        expected_rev: SessionRev,
+        _input_romaji: &str,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        if expected_rev != self.rev {
+            return Err(RpcError::StaleSessionRev {
+                expected: expected_rev,
+                actual: self.rev,
+            });
+        }
+        self.rev = SessionRev(self.rev.0 + 1);
+        if matches!(self.mode, IntradayMockMode::RecoverAfterMidnight { .. })
+            && self.now_secs >= SECONDS_PER_DAY
+        {
+            self.introduced = true;
+            self.durable = true;
+        }
+        Ok((
+            self.rev,
+            BlindFeedbackView {
+                prompt_id: "p".to_owned(),
+                filled_slots: Vec::new(),
+                completed: true,
+                accepted_this_turn: true,
+                duplicate_noop: false,
+                lone_fragment_rejected: false,
+                register_mismatch: false,
+                hint_reveal: None,
+                repair_reveal: Vec::new(),
+                evidence_recorded: Vec::new(),
+                corpus_fallback_active: false,
+                good_stopping_point: false,
+                surface: None,
+            },
+        ))
+    }
+
+    fn session_hint(
+        &mut self,
+        _req_id: &RequestId,
+        _expected_rev: SessionRev,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        Err(RpcError::InvalidRequest("unused".to_owned()))
+    }
+
+    fn session_give_up(
+        &mut self,
+        _req_id: &RequestId,
+        _expected_rev: SessionRev,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        Err(RpcError::InvalidRequest("unused".to_owned()))
+    }
+
+    fn session_resume(
+        &mut self,
+        req_id: &RequestId,
+        expected_rev: SessionRev,
+    ) -> Result<(SessionRev, SessionNextResult), RpcError> {
+        self.session_next(req_id, expected_rev)
+    }
+
+    fn feedback_submit(
+        &mut self,
+        _req_id: &RequestId,
+        _expected_rev: SessionRev,
+        _kind: FeedbackKind,
+    ) -> Result<(SessionRev, BlindFeedbackView), RpcError> {
+        Err(RpcError::InvalidRequest("unused".to_owned()))
+    }
+
+    fn profile_summary(&self) -> Result<ProfileSummaryView, RpcError> {
+        Ok(ProfileSummaryView {
+            completed_durable_count: usize::from(self.durable),
+            introduced_count: usize::from(self.introduced),
+            pending_reviews: 0,
+            projected_debt_minutes: 0.0,
+            active_seconds_total: self.now_secs,
+            new_intros_paused_for_debt: true,
+            level_display: 1,
+        })
+    }
+
+    fn advance_clock(&mut self, new_now_secs: u64) -> Result<(), RpcError> {
+        self.now_secs = new_now_secs;
+        Ok(())
+    }
+}
+
+impl PrivilegedOracle for IntradayConsolidationMockBackend {
+    fn oracle_snapshot(&self) -> OracleSnapshot {
+        let next_ready_secs = match self.mode {
+            IntradayMockMode::RecoverAfterMidnight {
+                bounces_before_progress,
+            } => {
+                if self.now_secs < SECONDS_PER_DAY && self.bounces_done < bounces_before_progress
+                {
+                    Some((self.now_secs + 600).min(SECONDS_PER_DAY - 60))
+                } else {
+                    Some(((self.now_secs / SECONDS_PER_DAY) + 1) * SECONDS_PER_DAY)
+                }
+            }
+            IntradayMockMode::PermanentMultiDayDeadlock { bounces_per_day } => {
+                let cur_day = self.now_secs / SECONDS_PER_DAY;
+                if self.bounces_today < bounces_per_day {
+                    Some((self.now_secs + 600).min((cur_day + 1) * SECONDS_PER_DAY - 60))
+                } else {
+                    Some((cur_day + 1) * SECONDS_PER_DAY)
+                }
+            }
+            IntradayMockMode::SameDayInfiniteLoop => Some(self.now_secs + 60),
+        };
+        OracleSnapshot {
+            total_lps: 1,
+            all_lp_ids: vec![self.lp_id.clone()],
+            lp_kinds: Vec::new(),
+            introduced_lps: if self.introduced {
+                vec![self.lp_id.clone()]
+            } else {
+                Vec::new()
+            },
+            durable_lps: if self.durable {
+                vec![self.lp_id.clone()]
+            } else {
+                Vec::new()
+            },
+            prereq_bundles: Vec::new(),
+            active_optimal_inputs: vec!["papi".to_owned()],
+            pending_ticket_count: 0,
+            next_ready_secs,
+            stage_snapshot: OracleStageSnapshot::default(),
+        }
+    }
+
+    fn diagnose_blockers(&self) -> Vec<BlockerDiagnosis> {
+        vec![BlockerDiagnosis {
+            lp_id: self.lp_id.clone(),
+            reason: "mock_blocker".to_owned(),
+            related_lps: Vec::new(),
+        }]
+    }
+
+    fn bounded_review_progress(&self) -> usize {
+        usize::from(self.introduced) + usize::from(self.durable)
+    }
+}
+
+#[test]
+fn privileged_intraday_early_consolidation_bounces_advance_past_midnight_without_false_stall() {
+    // 40 intraday `(early_consolidation_caught_up + DueReview)` bounces (80 cycles > 64)
+    // on Day 0 must NOT trip `stalled_no_progress_after_24_cycles` before midnight lets Day 1
+    // make progress and complete.
+    let mut backend = IntradayConsolidationMockBackend::new(IntradayMockMode::RecoverAfterMidnight {
+        bounces_before_progress: 40,
+    });
+    let mut cfg = PrivilegedConfig::new("intraday-consolidation-ok", SimMode::FrozenOffline, 1);
+    cfg.max_steps = 5_000;
+    let tel = run_privileged_coverage(&mut backend, &cfg);
+    assert!(
+        tel.completed,
+        "intraday consolidation bounces falsely stalled: {:?}",
+        tel.deadlock
+    );
+    assert!(tel.deadlock.is_none());
+    assert!(tel.final_clock_secs >= SECONDS_PER_DAY);
+}
+
+#[test]
+fn privileged_genuine_permanent_deadlock_still_fails_closed_even_with_consolidation() {
+    // 1. Multi-day permanent `early_consolidation_caught_up` + intraday review deadlock still
+    //    fails closed after `DEFAULT_MAX_STALLED_CYCLES` (24) calendar days.
+    let mut multi_day =
+        IntradayConsolidationMockBackend::new(IntradayMockMode::PermanentMultiDayDeadlock {
+            bounces_per_day: 4,
+        });
+    let mut cfg = PrivilegedConfig::new("multi-day-deadlock", SimMode::FrozenOffline, 1);
+    cfg.max_steps = 5_000;
+    let tel_multi = run_privileged_coverage(&mut multi_day, &cfg);
+    assert!(!tel_multi.completed);
+    let repro_multi = tel_multi
+        .deadlock
+        .expect("expected multi-day stall deadlock");
+    assert_eq!(
+        repro_multi.reason,
+        format!("stalled_no_progress_after_{DEFAULT_MAX_STALLED_CYCLES}_cycles")
+    );
+    assert!(tel_multi.final_clock_secs >= (DEFAULT_MAX_STALLED_CYCLES as u64 - 1) * SECONDS_PER_DAY);
+
+    // 2. Infinite same-day `early_consolidation_caught_up` + `DueReview` loop without crossing
+    //    midnight still fails closed via the bounded same-day loop guard.
+    let mut same_day =
+        IntradayConsolidationMockBackend::new(IntradayMockMode::SameDayInfiniteLoop);
+    let tel_same = run_privileged_coverage(&mut same_day, &cfg);
+    assert!(!tel_same.completed);
+    let repro_same = tel_same
+        .deadlock
+        .expect("expected same-day loop stall deadlock");
+    assert!(
+        repro_same.reason.contains("same_day_consolidation_cycles"),
+        "unexpected same-day stall reason: {}",
+        repro_same.reason
+    );
+    assert!(tel_same.steps_executed < 1_000);
+
+    // 3. Real `CoreRpcSimBackend` with a missing external `support_lps` dependency in
+    //    `MixedInterleaved` still fails closed cleanly with exact `missing_support_lp` diagnosis.
+    let mut pack = synthetic_row7_pack();
+    let items = pack["items"].as_array_mut().unwrap();
+    let base_lattice = items[0]["lattice"].clone();
+    items.push(json!({
+        "id": "st:row7.perm_blocked/intro",
+        "target_lp": "lp:gram.perm_blocked",
+        "band": "N5",
+        "role": "intro",
+        "is_tail": false,
+        "support_lps": ["lp:lex.missing_forever"],
+        "explanation": "SYM_EXP_PB",
+        "example": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "prompt": "SYM_PROMPT_PB",
+        "support": ["\u{4E00} (\u{3071}\u{3074})"],
+        "hint": "SYM_HINT_PB",
+        "answer": "\u{3071}\u{3074} \u{3077}\u{307A}\u{3002}",
+        "lattice": base_lattice
+    }));
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).unwrap();
+    let mut core_backend = CoreRpcSimBackend::from_loaded_pack(
+        loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let mut core_cfg = PrivilegedConfig::new("core-perm-deadlock", SimMode::FrozenOffline, 1);
+    core_cfg.max_stalled_cycles = 24;
+    let core_tel = run_privileged_coverage(&mut core_backend, &core_cfg);
+    assert!(!core_tel.completed);
+    let core_repro = core_tel.deadlock.expect("expected core deadlock");
+    assert_eq!(
+        core_repro.reason,
+        "stalled_no_progress_after_24_cycles"
+    );
+    assert!(core_repro
+        .diagnoses
+        .iter()
+        .any(|d| d.lp_id == LpId("lp:gram.perm_blocked".to_owned()) && d.reason == "missing_support_lp"));
 }
