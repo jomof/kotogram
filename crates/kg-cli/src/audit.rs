@@ -20,7 +20,7 @@ use kg_graph::{
 };
 use sha2::{Digest, Sha256};
 
-use crate::staged::{audit_staged_dir, StagedAuditReport};
+use crate::staged::{audit_and_merge_staged_dir, audit_staged_dir, StagedAuditReport};
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub enum OutputFormat {
@@ -93,6 +93,11 @@ pub struct AuditArgs {
     /// Optional output path for the canonical `kotogram-staged-audit/v1` JSON report.
     #[arg(long, value_name = "PATH", requires = "staged_dir")]
     pub staged_report_out: Option<PathBuf>,
+
+    /// Optional output path for the deterministic merged `kotogram-lp/v1` graph JSON
+    /// (with defined `ext:<lp>` scaffolds promoted into `required_support`).
+    #[arg(long, value_name = "PATH", requires = "staged_dir")]
+    pub merged_graph_out: Option<PathBuf>,
 
     /// Audit a `kotogram-holdout-manifest/v1` file (or empty 0-authored-holdout scaffold when
     /// passed without a path) against `--staged-dir`, `--holdouts-pack`, and obligations.
@@ -170,12 +175,16 @@ pub fn run(args: AuditArgs) -> Result<()> {
         None
     };
 
-    let staged_audit = if let Some(dir) = args
-        .staged_dir
-        .as_deref()
-        .filter(|_| args.holdouts.is_none() || args.staged_report_out.is_some())
-    {
-        let report = run_staged_audit(dir, args.staged_report_out.as_deref())?;
+    let staged_audit = if let Some(dir) = args.staged_dir.as_deref().filter(|_| {
+        args.holdouts.is_none()
+            || args.staged_report_out.is_some()
+            || args.merged_graph_out.is_some()
+    }) {
+        let report = run_staged_audit(
+            dir,
+            args.staged_report_out.as_deref(),
+            args.merged_graph_out.as_deref(),
+        )?;
         Some((dir, report))
     } else {
         None
@@ -438,8 +447,21 @@ fn run_dispositions_audit(
     Ok(report)
 }
 
-fn run_staged_audit(dir: &Path, report_out: Option<&Path>) -> Result<StagedAuditReport> {
-    let report = audit_staged_dir(dir)?;
+fn run_staged_audit(
+    dir: &Path,
+    report_out: Option<&Path>,
+    merged_graph_out: Option<&Path>,
+) -> Result<StagedAuditReport> {
+    let report = if let Some(out_path) = merged_graph_out {
+        let (report, merged_graph) = audit_and_merge_staged_dir(dir)?;
+        let mut json = serde_json::to_string_pretty(&merged_graph)
+            .context("failed to serialize merged staged LP graph")?;
+        json.push('\n');
+        write_report_file(out_path, &json, "merged LP graph")?;
+        report
+    } else {
+        audit_staged_dir(dir)?
+    };
     if let Some(out_path) = report_out {
         let json = report
             .to_json_pretty()
@@ -906,6 +928,19 @@ fn print_staged_text_report(dir: &Path, report: &StagedAuditReport) {
     println!(
         "  merged external scaffolds      : {}",
         report.merged_external_scaffolds_count
+    );
+    println!(
+        "  merged strict unscaffolded     : {}/{} (G={}/{}, V={}/{}, T={}/{}, promoted_ext={}, atomic_roots={})",
+        report.merged_teachability.strict_unscaffolded_lps,
+        report.merged_teachability.total_lps,
+        report.merged_teachability.grammar_unscaffolded,
+        report.merged_teachability.grammar_total,
+        report.merged_teachability.vocab_unscaffolded,
+        report.merged_teachability.vocab_total,
+        report.merged_teachability.tail_unscaffolded,
+        report.merged_teachability.tail_total,
+        report.merged_teachability.promoted_external_scaffold_refs_count,
+        report.merged_teachability.promoted_atomic_roots_count
     );
     println!(
         "  merged draft cycles            : {}",

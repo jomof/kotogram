@@ -102,7 +102,7 @@ fn compile_draft_graph(graph: &LpGraph, include_prompts: bool) -> (CompiledGraph
 
     let mut in_scaffold_pool = vec![false; n];
     let mut has_declared_prereqs = vec![false; n];
-    let is_atomic_root = vec![false; n];
+    let mut is_atomic_root = vec![false; n];
     let mut is_provided_scaffold = vec![false; n];
     let mut is_locally_viable = vec![false; n];
     let mut bundles = Vec::new();
@@ -114,6 +114,7 @@ fn compile_draft_graph(graph: &LpGraph, include_prompts: bool) -> (CompiledGraph
         let node = &graph.nodes[id];
         in_scaffold_pool[u] = node.is_in_scaffold_pool();
         has_declared_prereqs[u] = !node.prereqs.is_empty();
+        is_atomic_root[u] = node.root == Some(RootKind::AtomicUtterance);
         is_provided_scaffold[u] = node.root == Some(RootKind::ProvidedScaffold);
 
         for bundle in &node.prereqs {
@@ -193,7 +194,9 @@ fn compile_draft_graph(graph: &LpGraph, include_prompts: bool) -> (CompiledGraph
                 let anchored = !unscaff_req.is_empty()
                     || has_provided_scaffold_root
                     || !external_scaffolds.is_empty();
-                if !has_declared_prereqs[u] && !anchored {
+                let allow_atomic_zero_support =
+                    is_atomic_root[u] && all_req.is_empty() && prompt.is_unscaffolded();
+                if !has_declared_prereqs[u] && !anchored && !allow_atomic_zero_support {
                     continue;
                 }
 

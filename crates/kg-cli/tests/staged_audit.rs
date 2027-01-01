@@ -1169,4 +1169,205 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
     assert!(stdout.contains("kotogram-staged-audit/v1"));
     assert!(stdout.contains("passed                         : true"));
     assert!(stdout.contains("rubric_eligible                : true"));
+    assert!(stdout.contains("merged strict unscaffolded     : 812/2683"));
+}
+
+#[test]
+fn partial_corpus_mutual_bootstrap_blocked_by_missing_ext_passes_while_complete_cycle_fails() {
+    const DIGEST: &str = "sha256:b59a5766c0680313c490457faac7a69e6f0198c1dfcc8a81ae341240e352a0cf";
+    let tmp = TempDir::new().unwrap();
+
+    let mut pa = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pa.edition_digest = Some(DIGEST.to_owned());
+    let mut r0 = ratified_approved_node("lp:gram.rat.root0", LpDomain::Grammar, Band::N5, false);
+    r0.root = Some(RootKind::AtomicUtterance);
+    r0.allow_as_temp_scaffold = true;
+    pa.nodes.insert(r0.id.clone(), r0);
+    add_approved_prompt(
+        &mut pa,
+        "st:rat.root0/probe",
+        "lp:gram.rat.root0",
+        &[],
+        &[],
+        &[],
+    );
+
+    // ma and mb mutually require each other on their in-graph unscaffolded delayed prompts,
+    // while ma's immediate_probe is blocked only by an unstaged ext:lp:lex.future.escape.
+    let mut pb = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb.edition_digest = Some(DIGEST.to_owned());
+    let mut ma = ratified_approved_node("lp:lex.rat.ma", LpDomain::Vocab, Band::N5, false);
+    ma.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    let mut mb = ratified_approved_node("lp:lex.rat.mb", LpDomain::Vocab, Band::N5, false);
+    mb.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    pb.nodes.insert(ma.id.clone(), ma);
+    pb.nodes.insert(mb.id.clone(), mb);
+    add_approved_prompt(
+        &mut pb,
+        "st:rat.ma/probe",
+        "lp:lex.rat.ma",
+        &["lp:gram.rat.root0"],
+        &[],
+        &["ext:lp:lex.future.escape"],
+    );
+    add_approved_prompt(
+        &mut pb,
+        "st:rat.ma/delayed_1",
+        "lp:lex.rat.ma",
+        &["lp:lex.rat.mb"],
+        &[],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb,
+        "st:rat.mb/probe",
+        "lp:lex.rat.mb",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb,
+        "st:rat.mb/delayed_1",
+        "lp:lex.rat.mb",
+        &["lp:lex.rat.ma"],
+        &[],
+        &[],
+    );
+
+    let partial_dir = tmp.path().join("partial_mutual");
+    write_pack(&partial_dir, "pack_a", &pa);
+    write_pack(&partial_dir, "pack_b", &pb);
+    let merged_out = tmp.path().join("merged-partial.json");
+    let partial_res = run_audit(&[
+        "--staged-dir",
+        partial_dir.to_str().unwrap(),
+        "--merged-graph-out",
+        merged_out.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        partial_res.status.success(),
+        "partial-corpus mutual bootstrap with missing ext escape should pass: {}",
+        String::from_utf8_lossy(&partial_res.stderr)
+    );
+    let partial_doc: Value = serde_json::from_slice(&partial_res.stdout).unwrap();
+    assert_eq!(partial_doc["passed"], true);
+    assert_eq!(partial_doc["rubric_eligible"], true);
+    assert_eq!(
+        partial_doc["merged_teachability"]["non_partial_scaffold_only_trap_count"],
+        0
+    );
+
+    // Canonical --merged-graph-out feeds cleanly into `kg audit --graph --strict-acyclic`.
+    let graph_out = Command::new(kg_bin())
+        .args([
+            "audit",
+            "--graph",
+            merged_out.to_str().unwrap(),
+            "--strict-acyclic",
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run kg audit --graph on merged output");
+    assert!(graph_out.status.success());
+
+    // Passing --merged-graph-out without --staged-dir must fail closed.
+    let orphan_merged = run_audit(&[
+        "--merged-graph-out",
+        tmp.path().join("orphan-merged.json").to_str().unwrap(),
+    ]);
+    assert!(!orphan_merged.status.success());
+
+    // Regression guard (MF-1): a complete in-graph mutual-bootstrap cycle (muta <-> mutb)
+    // MUST still fail closed even when root0 (already graduated in U_strict) carries an
+    // unrelated external_scaffolds prompt AND muta has an extra prompt referencing root0.
+    let mut pa_ext_root = pa.clone();
+    pa_ext_root
+        .external_scaffolds
+        .insert(ScaffoldId::from("ext:lp:lex.unrelated.future"));
+    add_approved_prompt(
+        &mut pa_ext_root,
+        "st:rat.root0/delayed_ext",
+        "lp:gram.rat.root0",
+        &[],
+        &[],
+        &["ext:lp:lex.unrelated.future"],
+    );
+
+    let mut pb_cycle = LpGraph::new("v1.0.0", FixtureOrigin::EditionContent);
+    pb_cycle.edition_digest = Some(DIGEST.to_owned());
+    let mut cyc_a = ratified_approved_node("lp:lex.rat.muta", LpDomain::Vocab, Band::N5, false);
+    cyc_a.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    let mut cyc_b = ratified_approved_node("lp:lex.rat.mutb", LpDomain::Vocab, Band::N5, false);
+    cyc_b.prereqs.push(bundle("b0", &["lp:gram.rat.root0"]));
+    pb_cycle.nodes.insert(cyc_a.id.clone(), cyc_a);
+    pb_cycle.nodes.insert(cyc_b.id.clone(), cyc_b);
+    add_approved_prompt(
+        &mut pb_cycle,
+        "st:rat.muta/probe",
+        "lp:lex.rat.muta",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_cycle,
+        "st:rat.muta/delayed_1",
+        "lp:lex.rat.muta",
+        &["lp:lex.rat.mutb"],
+        &[],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_cycle,
+        "st:rat.muta/delayed_2",
+        "lp:lex.rat.muta",
+        &["lp:gram.rat.root0", "lp:lex.rat.mutb"],
+        &[],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_cycle,
+        "st:rat.mutb/probe",
+        "lp:lex.rat.mutb",
+        &["lp:gram.rat.root0"],
+        &["lp:gram.rat.root0"],
+        &[],
+    );
+    add_approved_prompt(
+        &mut pb_cycle,
+        "st:rat.mutb/delayed_1",
+        "lp:lex.rat.mutb",
+        &["lp:lex.rat.muta"],
+        &[],
+        &[],
+    );
+
+    let non_partial_dir = tmp.path().join("non_partial_mutual_with_ext_root");
+    write_pack(&non_partial_dir, "pack_a", &pa_ext_root);
+    write_pack(&non_partial_dir, "pack_b", &pb_cycle);
+    let non_partial_res = run_audit(&[
+        "--staged-dir",
+        non_partial_dir.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        !non_partial_res.status.success(),
+        "complete mutual-bootstrap cycle touching U_strict external_scaffolds must fail closed"
+    );
+    assert!(String::from_utf8_lossy(&non_partial_res.stderr)
+        .contains("RequiresMutualBootstrapUnderStrictMode"));
+    let non_partial_doc: Value = serde_json::from_slice(&non_partial_res.stdout).unwrap();
+    assert_eq!(non_partial_doc["passed"], false);
+    assert_eq!(non_partial_doc["rubric_eligible"], false);
+    assert!(
+        non_partial_doc["merged_teachability"]["non_partial_scaffold_only_trap_count"]
+            .as_u64()
+            .unwrap()
+            >= 2
+    );
 }

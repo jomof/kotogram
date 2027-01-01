@@ -1059,3 +1059,47 @@ fn planted_cross_pack_batch0_batch9_draft_cycle_is_caught() {
         );
     }
 }
+
+#[test]
+fn atomic_utterance_with_additional_support_prompt_has_no_false_cycle() {
+    let mut g = draft_graph_with_root();
+    let mut w1 = draft_node("lp:sym:w1");
+    w1.prereqs.push(bundle("need_r0", &["lp:sym:r0"]));
+    g.nodes.insert(w1.id.clone(), w1);
+    add_draft_prompt(
+        &mut g,
+        "p:w1",
+        "lp:sym:w1",
+        PromptRole::ImmediateProbe,
+        &["lp:sym:r0"],
+        &[],
+    );
+    // Secondary prompt on AtomicUtterance root r0 referencing w1 must not cause
+    // detect_draft_cycles to ignore p:r0 (zero-support) and report a false cycle.
+    add_draft_prompt(
+        &mut g,
+        "p:r0_extra",
+        "lp:sym:r0",
+        PromptRole::DelayedReview,
+        &["lp:sym:w1"],
+        &[],
+    );
+
+    assert!(detect_draft_cycles(&g).is_empty());
+    let strict_cfg = AuditConfig {
+        solve_config: SolveConfig {
+            graduation_mode: GraduationMode::StrictAcyclic,
+            ..SolveConfig::default()
+        },
+        ..AuditConfig::default()
+    };
+    let report = audit_graph(&g, &strict_cfg);
+    assert!(report.draft_structural_cycles.is_empty());
+    assert!(
+        !report
+            .report
+            .blockers
+            .iter()
+            .any(|b| matches!(b, Blocker::UnsatisfiableAndOrCycle { .. }))
+    );
+}

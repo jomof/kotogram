@@ -62,6 +62,25 @@ pub struct AsymmetricConfusable {
     pub target: LpId,
 }
 
+/// Deterministic Row 5 `StrictAcyclic` teachability summary over the merged staged graph.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StagedTeachabilitySummary {
+    pub total_lps: usize,
+    pub bootstrapped_lps: usize,
+    pub unscaffolded_lps: usize,
+    pub strict_unscaffolded_lps: usize,
+    pub grammar_total: usize,
+    pub grammar_unscaffolded: usize,
+    pub vocab_total: usize,
+    pub vocab_unscaffolded: usize,
+    pub tail_total: usize,
+    pub tail_unscaffolded: usize,
+    pub promoted_external_scaffold_refs_count: usize,
+    pub promoted_atomic_roots_count: usize,
+    pub raw_scaffold_only_trap_count: usize,
+    pub non_partial_scaffold_only_trap_count: usize,
+}
+
 /// Deterministic, non-self-certifying `kotogram-staged-audit/v1` report.
 ///
 /// Omits wall-clock timestamps and local filesystem paths so output bytes are identical
@@ -84,6 +103,7 @@ pub struct StagedAuditReport {
     pub domain_counts: BTreeMap<LpDomain, usize>,
     pub tail_lp_count: usize,
     pub merged_external_scaffolds_count: usize,
+    pub merged_teachability: StagedTeachabilitySummary,
     pub merged_draft_structural_cycles: Vec<DraftStructuralCycle>,
     pub simulated_approved_cycle_count: usize,
     pub simulated_approved_asymmetric_confusable_count: usize,
@@ -194,6 +214,12 @@ struct LoadedPack {
 /// `report.passed` and exit non-zero when `false` (prompt collisions, draft cycles,
 /// simulated-approved cycles, or asymmetric confusables).
 pub fn audit_staged_dir(dir: &Path) -> Result<StagedAuditReport> {
+    audit_and_merge_staged_dir(dir).map(|(report, _)| report)
+}
+
+/// Same as [`audit_staged_dir`], also returning the canonical merged [`LpGraph`] with
+/// defined `ext:<lp>` scaffolds promoted into `prompt.required_support`.
+pub fn audit_and_merge_staged_dir(dir: &Path) -> Result<(StagedAuditReport, LpGraph)> {
     let discovered = discover_staged_packs(dir)?;
     let mut loaded = Vec::with_capacity(discovered.len());
 
@@ -510,12 +536,16 @@ fn merge_overlapping_node(target: &mut LpNode, incoming: &LpNode, incoming_pack:
     }
 }
 
-fn scaffold_matches_defined_lp(scaffold: &ScaffoldId, defined_lps: &BTreeSet<LpId>) -> bool {
+/// Resolves a scaffold identifier (`<lp>` or `ext:<lp>`) to its defined LP if present.
+fn resolve_defined_scaffold_lp(scaffold: &ScaffoldId, defined_lps: &BTreeSet<LpId>) -> Option<LpId> {
     let raw = scaffold.as_str();
-    defined_lps.contains(&LpId::from(raw))
-        || raw
-            .strip_prefix("ext:")
-            .is_some_and(|stripped| defined_lps.contains(&LpId::from(stripped)))
+    let direct = LpId::from(raw);
+    if defined_lps.contains(&direct) {
+        return Some(direct);
+    }
+    raw.strip_prefix("ext:")
+        .map(LpId::from)
+        .filter(|candidate| defined_lps.contains(candidate))
 }
 
 struct MergedPacks {
@@ -524,6 +554,8 @@ struct MergedPacks {
     prompt_packs: BTreeMap<PromptId, Vec<String>>,
     raw_lp_count: usize,
     unresolved_external_scaffolds_count: usize,
+    promoted_external_scaffold_refs_count: usize,
+    promoted_atomic_roots_count: usize,
 }
 
 fn build_merged_graph(
@@ -609,16 +641,59 @@ fn build_merged_graph(
         }
     }
 
-    let unresolved_external_scaffolds_count = raw_scaffolds
-        .iter()
-        .filter(|s| !scaffold_matches_defined_lp(s, &defined_lps))
-        .count();
-    // Preserve declared per-pack external_scaffolds on the merged graph so prompts
-    // anchored solely by a scaffold that happens to be staged in another pack
-    // (e.g. a ProvidedScaffold starter noun) are never spuriously dropped as
-    // unanchored during cycle analysis. `unresolved_external_scaffolds_count`
-    // separately reports the exact remaining external scaffolds minus defined LPs.
-    merged.external_scaffolds = raw_scaffolds;
+    let mut promoted_external_scaffold_refs_count = 0usize;
+    for prompt in merged.prompts.values_mut() {
+        let mut remaining_external = BTreeSet::new();
+        for ext in std::mem::take(&mut prompt.external_scaffolds) {
+            if let Some(defined_lp) = resolve_defined_scaffold_lp(&ext, &defined_lps) {
+                promoted_external_scaffold_refs_count += 1;
+                // Avoid creating a TargetInRequiredSupport self-loop when an
+                // external_scaffolds entry resolves to the prompt's own target_lp.
+                if defined_lp != prompt.target_lp {
+                    prompt.required_support.insert(defined_lp);
+                }
+            } else {
+                remaining_external.insert(ext);
+            }
+        }
+        prompt.external_scaffolds = remaining_external;
+    }
+
+    // Retain only genuinely unresolved external scaffolds on the merged graph so
+    // `merged.external_scaffolds` stays aligned with `prompt.external_scaffolds`.
+    merged.external_scaffolds = raw_scaffolds
+        .into_iter()
+        .filter(|s| resolve_defined_scaffold_lp(s, &defined_lps).is_none())
+        .collect();
+    let unresolved_external_scaffolds_count = merged.external_scaffolds.len();
+
+    // Promote zero-prereq ProvidedScaffold roots to AtomicUtterance once an
+    // overlapping pack (e.g. `atomic-roots-v2`) contributes a zero-support
+    // unscaffolded production prompt; nodes without one (e.g. held-out
+    // `lp:lex.sensei.teacher`) remain ProvidedScaffold.
+    let atomic_ready_lps: BTreeSet<LpId> = merged
+        .prompts
+        .values()
+        .filter(|prompt| {
+            let role_eligible = if is_ratified {
+                prompt.is_production_eligible()
+            } else {
+                is_simulated_production_prompt(prompt)
+            };
+            role_eligible && prompt.required_support.is_empty() && prompt.is_unscaffolded()
+        })
+        .map(|prompt| prompt.target_lp.clone())
+        .collect();
+    let mut promoted_atomic_roots_count = 0usize;
+    for (lp_id, node) in &mut merged.nodes {
+        if node.root == Some(RootKind::ProvidedScaffold)
+            && node.prereqs.is_empty()
+            && atomic_ready_lps.contains(lp_id)
+        {
+            node.root = Some(RootKind::AtomicUtterance);
+            promoted_atomic_roots_count += 1;
+        }
+    }
 
     Ok(MergedPacks {
         graph: merged,
@@ -626,6 +701,8 @@ fn build_merged_graph(
         prompt_packs,
         raw_lp_count,
         unresolved_external_scaffolds_count,
+        promoted_external_scaffold_refs_count,
+        promoted_atomic_roots_count,
     })
 }
 
@@ -955,24 +1032,62 @@ fn has_partial_corpus_prompt_block(graph: &LpGraph, lp: &LpId) -> bool {
     })
 }
 
-fn reaches_partial_corpus_prompt_block(graph: &LpGraph, start: &LpId) -> bool {
+fn graduated_u_strict_lps(report: &kg_graph::GraphAuditReport) -> BTreeSet<LpId> {
+    let trapped: BTreeSet<&LpId> = report
+        .report
+        .blockers
+        .iter()
+        .filter_map(|blocker| match blocker {
+            Blocker::ScaffoldOnlyTrap { lp, .. } => Some(lp),
+            _ => None,
+        })
+        .collect();
+    report
+        .report
+        .unlock_rounds
+        .keys()
+        .filter(|lp| !trapped.contains(lp))
+        .cloned()
+        .collect()
+}
+
+fn reaches_partial_corpus_prompt_block(
+    graph: &LpGraph,
+    graduated_u_strict: &BTreeSet<LpId>,
+    start: &LpId,
+) -> bool {
+    if graduated_u_strict.contains(start) {
+        return false;
+    }
     let mut visited = BTreeSet::new();
     let mut queue = std::collections::VecDeque::new();
     if visited.insert(start.clone()) {
         queue.push_back(start.clone());
     }
     while let Some(cur) = queue.pop_front() {
+        if graduated_u_strict.contains(&cur) {
+            continue;
+        }
         if has_partial_corpus_prompt_block(graph, &cur) {
             return true;
         }
         if let Some(node) = graph.nodes.get(&cur) {
-            for bundle in &node.prereqs {
-                for req in &bundle.required {
-                    if !graph.nodes.contains_key(req) {
-                        return true;
-                    }
-                    if visited.insert(req.clone()) {
-                        queue.push_back(req.clone());
+            let prereq_satisfied_in_u_strict = node.prereqs.iter().any(|bundle| {
+                !bundle.required.is_empty()
+                    && bundle
+                        .required
+                        .iter()
+                        .all(|req| graduated_u_strict.contains(req))
+            });
+            if !prereq_satisfied_in_u_strict {
+                for bundle in &node.prereqs {
+                    for req in &bundle.required {
+                        if !graph.nodes.contains_key(req) {
+                            return true;
+                        }
+                        if !graduated_u_strict.contains(req) && visited.insert(req.clone()) {
+                            queue.push_back(req.clone());
+                        }
                     }
                 }
             }
@@ -986,7 +1101,7 @@ fn reaches_partial_corpus_prompt_block(graph: &LpGraph, start: &LpId) -> bool {
                     if !graph.nodes.contains_key(req) {
                         return true;
                     }
-                    if visited.insert(req.clone()) {
+                    if !graduated_u_strict.contains(req) && visited.insert(req.clone()) {
                         queue.push_back(req.clone());
                     }
                 }
@@ -998,28 +1113,38 @@ fn reaches_partial_corpus_prompt_block(graph: &LpGraph, start: &LpId) -> bool {
 
 fn is_partial_corpus_scaffold_trap(
     graph: &LpGraph,
+    graduated_u_strict: &BTreeSet<LpId>,
     lp: &LpId,
     reason: &ScaffoldTrapReason,
 ) -> bool {
     match reason {
-        ScaffoldTrapReason::RequiresMutualBootstrapUnderStrictMode => false,
-        ScaffoldTrapReason::NoUnscaffoldedPrompt => has_partial_corpus_prompt_block(graph, lp),
+        ScaffoldTrapReason::RequiresMutualBootstrapUnderStrictMode => {
+            reaches_partial_corpus_prompt_block(graph, graduated_u_strict, lp)
+        }
+        ScaffoldTrapReason::NoUnscaffoldedPrompt => {
+            !graduated_u_strict.contains(lp) && has_partial_corpus_prompt_block(graph, lp)
+        }
         ScaffoldTrapReason::UnscaffoldedPromptNeedsTrappedSupport { missing } => {
             !missing.is_empty()
                 && missing
                     .iter()
-                    .all(|dep| reaches_partial_corpus_prompt_block(graph, dep))
+                    .all(|dep| reaches_partial_corpus_prompt_block(graph, graduated_u_strict, dep))
         }
         ScaffoldTrapReason::PrereqTrappedInScaffold { trapped } => {
             !trapped.is_empty()
                 && trapped
                     .iter()
-                    .all(|dep| reaches_partial_corpus_prompt_block(graph, dep))
+                    .all(|dep| reaches_partial_corpus_prompt_block(graph, graduated_u_strict, dep))
         }
     }
 }
 
-fn collect_ratified_blockers(graph: &LpGraph, blockers: &[Blocker], out: &mut BTreeSet<String>) {
+fn collect_ratified_blockers(
+    graph: &LpGraph,
+    graduated_u_strict: &BTreeSet<LpId>,
+    blockers: &[Blocker],
+    out: &mut BTreeSet<String>,
+) {
     for blocker in blockers {
         match blocker {
             Blocker::DisallowedScaffold {
@@ -1144,7 +1269,7 @@ fn collect_ratified_blockers(graph: &LpGraph, blockers: &[Blocker], out: &mut BT
                 }
             }
             Blocker::ScaffoldOnlyTrap { lp, reason } => {
-                if !is_partial_corpus_scaffold_trap(graph, lp, reason) {
+                if !is_partial_corpus_scaffold_trap(graph, graduated_u_strict, lp, reason) {
                     out.insert(format!("ScaffoldOnlyTrap(lp={lp}, reason={reason:?})"));
                 }
             }
@@ -1155,7 +1280,7 @@ fn collect_ratified_blockers(graph: &LpGraph, blockers: &[Blocker], out: &mut BT
     }
 }
 
-fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
+fn build_report(loaded: &[LoadedPack]) -> Result<(StagedAuditReport, LpGraph)> {
     let (agreed_edition, agreed_digest) = resolve_agreed_edition(loaded)?;
     let is_ratified = agreed_edition.is_ratified();
 
@@ -1165,6 +1290,8 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         prompt_packs,
         raw_lp_count,
         unresolved_external_scaffolds_count,
+        promoted_external_scaffold_refs_count,
+        promoted_atomic_roots_count,
     } = build_merged_graph(loaded, &agreed_edition, agreed_digest.as_deref())?;
 
     let mut packs = Vec::with_capacity(loaded.len());
@@ -1238,6 +1365,25 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
     };
     let sim_report = audit_graph(&audit_target, &strict_cfg);
 
+    let sim_graduated_u_strict = graduated_u_strict_lps(&sim_report);
+    let raw_scaffold_only_trap_count = sim_report
+        .report
+        .blockers
+        .iter()
+        .filter(|b| matches!(b, Blocker::ScaffoldOnlyTrap { .. }))
+        .count();
+    let non_partial_scaffold_only_trap_count = sim_report
+        .report
+        .blockers
+        .iter()
+        .filter(|b| match b {
+            Blocker::ScaffoldOnlyTrap { lp, reason } => {
+                !is_partial_corpus_scaffold_trap(&audit_target, &sim_graduated_u_strict, lp, reason)
+            }
+            _ => false,
+        })
+        .count();
+
     let mut sim_cycles: BTreeSet<Blocker> = sim_report
         .report
         .blockers
@@ -1261,6 +1407,7 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
     if is_ratified {
         collect_ratified_blockers(
             &audit_target,
+            &sim_graduated_u_strict,
             &sim_report.report.blockers,
             &mut ratified_blocker_set,
         );
@@ -1293,8 +1440,10 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
                 }
             }
             if is_ratified {
+                let variant_graduated_u_strict = graduated_u_strict_lps(&variant_report);
                 collect_ratified_blockers(
                     &variant_target,
+                    &variant_graduated_u_strict,
                     &variant_report.report.blockers,
                     &mut ratified_blocker_set,
                 );
@@ -1330,7 +1479,25 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         (STAGED_UNRATIFIED_EDITION.to_owned(), false)
     };
 
-    Ok(StagedAuditReport {
+    let summary = &sim_report.report.summary;
+    let merged_teachability = StagedTeachabilitySummary {
+        total_lps: summary.total_lps,
+        bootstrapped_lps: summary.bootstrapped_lps,
+        unscaffolded_lps: summary.unscaffolded_lps,
+        strict_unscaffolded_lps: summary.strict_unscaffolded_lps,
+        grammar_total: summary.grammar_total,
+        grammar_unscaffolded: summary.grammar_unscaffolded,
+        vocab_total: summary.vocab_total,
+        vocab_unscaffolded: summary.vocab_unscaffolded,
+        tail_total: summary.tail_total,
+        tail_unscaffolded: summary.tail_unscaffolded,
+        promoted_external_scaffold_refs_count,
+        promoted_atomic_roots_count,
+        raw_scaffold_only_trap_count,
+        non_partial_scaffold_only_trap_count,
+    };
+
+    let report = StagedAuditReport {
         schema: STAGED_AUDIT_SCHEMA.to_owned(),
         edition_id,
         rubric_eligible,
@@ -1347,13 +1514,15 @@ fn build_report(loaded: &[LoadedPack]) -> Result<StagedAuditReport> {
         domain_counts,
         tail_lp_count,
         merged_external_scaffolds_count: unresolved_external_scaffolds_count,
+        merged_teachability,
         merged_draft_structural_cycles,
         simulated_approved_cycle_count,
         simulated_approved_asymmetric_confusable_count,
         simulated_approved_asymmetric_confusables,
         ratified_audit_blockers,
         combined_packs_sha256,
-    })
+    };
+    Ok((report, merged))
 }
 
 #[cfg(test)]
@@ -1550,11 +1719,278 @@ mod uniform_edition_tests {
             sha256_hex(&fs::read(root.join("data/staged/bridge-b/lp-graph.json")).unwrap()),
             "8cbd8ac7f232231cd32077e9676f86769efaf254e5d0cdfd8b0dc2ba901e8ad9"
         );
-        let report = audit_staged_dir(&root.join("data/staged"))
+        let (report, merged) = audit_and_merge_staged_dir(&root.join("data/staged"))
             .expect("live uniform v1.1.0 88-pack data/staged audit");
         assert_eq!(report.edition_id, "v1.1.0");
         assert!(report.passed);
         assert!(report.rubric_eligible);
         assert_eq!(report.pack_count, 88);
+        assert_eq!(report.merged_external_scaffolds_count, 1850);
+        assert_eq!(merged.external_scaffolds.len(), 1850);
+        assert_eq!(report.simulated_approved_cycle_count, 0);
+        assert_eq!(report.merged_teachability.total_lps, 2683);
+        assert_eq!(report.merged_teachability.bootstrapped_lps, 2639);
+        assert_eq!(report.merged_teachability.unscaffolded_lps, 812);
+        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 812);
+        assert_eq!(report.merged_teachability.grammar_unscaffolded, 144);
+        assert_eq!(report.merged_teachability.vocab_unscaffolded, 668);
+        assert_eq!(report.merged_teachability.tail_unscaffolded, 7);
+        assert_eq!(report.merged_teachability.promoted_atomic_roots_count, 14);
+        assert_eq!(
+            report
+                .merged_teachability
+                .promoted_external_scaffold_refs_count,
+            68403
+        );
+        assert_eq!(
+            report
+                .merged_teachability
+                .non_partial_scaffold_only_trap_count,
+            0
+        );
+        assert_eq!(
+            merged
+                .nodes
+                .get(&LpId::from("lp:lex.sensei.teacher"))
+                .expect("sensei node")
+                .root,
+            Some(RootKind::ProvidedScaffold)
+        );
+        assert_eq!(
+            merged
+                .nodes
+                .get(&LpId::from("lp:lex.mizu.water"))
+                .expect("mizu node")
+                .root,
+            Some(RootKind::AtomicUtterance)
+        );
+    }
+
+    fn make_ratified_prompt(
+        id: &str,
+        target_lp: &str,
+        required: &[&str],
+        external: &[&str],
+    ) -> PromptRecord {
+        PromptRecord {
+            id: PromptId::from(id),
+            target_lp: LpId::from(target_lp),
+            role: PromptRole::ImmediateProbe,
+            status: ApprovalStatus::Approved,
+            is_holdout: false,
+            required_support: required.iter().map(|s| LpId::from(*s)).collect(),
+            scaffolded_support: BTreeSet::new(),
+            external_scaffolds: external.iter().map(|s| ScaffoldId::from(*s)).collect(),
+            scaffolds_target: false,
+        }
+    }
+
+    #[test]
+    fn ext_promotion_handles_defined_undefined_self_loop_provided_root_and_cycles() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+
+        // Pack A: ProvidedScaffold root r0 (with zero-support probe_atomic + self-loop probe)
+        // plus ProvidedScaffold root r_held (no zero-support prompt -> stays ProvidedScaffold).
+        let mut pack_a =
+            make_approved_root_graph("v1.1.0", Some(V1_1_0_DIGEST), "lp:gram.synth.r0", "gram.synth.r0", "st:synth.r0/probe_atomic");
+        pack_a
+            .nodes
+            .get_mut(&LpId::from("lp:gram.synth.r0"))
+            .unwrap()
+            .root = Some(RootKind::ProvidedScaffold);
+        pack_a
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.r0"));
+        pack_a.prompts.insert(
+            PromptId::from("st:synth.r0/self_ext"),
+            make_ratified_prompt(
+                "st:synth.r0/self_ext",
+                "lp:gram.synth.r0",
+                &[],
+                &["ext:lp:gram.synth.r0"],
+            ),
+        );
+
+        let mut held_pack = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:lex.synth.held",
+            "lex.synth.held",
+            "st:synth.held/probe",
+        );
+        held_pack
+            .nodes
+            .get_mut(&LpId::from("lp:lex.synth.held"))
+            .unwrap()
+            .root = Some(RootKind::ProvidedScaffold);
+        held_pack
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.r0"));
+        held_pack
+            .prompts
+            .get_mut(&PromptId::from("st:synth.held/probe"))
+            .unwrap()
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.r0"));
+
+        // Pack B: word1 depends on ext:lp:gram.synth.r0 (defined in Pack A) and
+        // word2 depends on ext:lp:lex.synth.missing (undefined across all packs).
+        let mut pack_b = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:lex.synth.word1",
+            "lex.synth.word1",
+            "st:synth.word1/probe",
+        );
+        {
+            let w1 = pack_b.nodes.get_mut(&LpId::from("lp:lex.synth.word1")).unwrap();
+            w1.domain = LpDomain::Vocab;
+            w1.kind = LpKind::LexemeSense;
+            w1.root = None;
+            w1.prereqs.push(kg_graph::PrereqBundle {
+                bundle_id: "b_r0".to_owned(),
+                required: [LpId::from("lp:gram.synth.r0")].into_iter().collect(),
+                rationale_tag: None,
+            });
+        }
+        pack_b
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.r0"));
+        pack_b
+            .prompts
+            .get_mut(&PromptId::from("st:synth.word1/probe"))
+            .unwrap()
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.r0"));
+
+        let mut w2 = pack_b.nodes[&LpId::from("lp:lex.synth.word1")].clone();
+        w2.id = LpId::from("lp:lex.synth.word2");
+        w2.slug = "lex.synth.word2".to_owned();
+        pack_b.nodes.insert(w2.id.clone(), w2);
+        pack_b
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:lex.synth.missing"));
+        pack_b.prompts.insert(
+            PromptId::from("st:synth.word2/probe"),
+            make_ratified_prompt(
+                "st:synth.word2/probe",
+                "lp:lex.synth.word2",
+                &["lp:gram.synth.r0"],
+                &["ext:lp:gram.synth.r0", "ext:lp:lex.synth.missing"],
+            ),
+        );
+
+        let clean_dir = tmp.path().join("clean");
+        write_graph_pack(&clean_dir, "pack_a", &pack_a);
+        write_graph_pack(&clean_dir, "pack_b", &pack_b);
+        write_graph_pack(&clean_dir, "pack_c", &held_pack);
+
+        let (report, merged) = audit_and_merge_staged_dir(&clean_dir).expect("clean merged audit");
+        assert!(report.passed, "unexpected failure: {}", report.failure_summary());
+        assert!(report.rubric_eligible);
+        assert_eq!(report.simulated_approved_cycle_count, 0);
+        assert_eq!(report.merged_external_scaffolds_count, 1);
+        assert_eq!(
+            merged.external_scaffolds,
+            [ScaffoldId::from("ext:lp:lex.synth.missing")]
+                .into_iter()
+                .collect()
+        );
+        // Self-loop guard: ext:lp:gram.synth.r0 on st:synth.r0/self_ext is stripped without
+        // inserting lp:gram.synth.r0 into required_support.
+        let r0_self = &merged.prompts[&PromptId::from("st:synth.r0/self_ext")];
+        assert!(r0_self.required_support.is_empty());
+        assert!(r0_self.external_scaffolds.is_empty());
+        assert!(r0_self.is_unscaffolded());
+
+        // r0 promotes to AtomicUtterance; r_held (no zero-support prompt) stays ProvidedScaffold
+        // yet graduates via promoted required_support -> r0.
+        assert_eq!(
+            merged.nodes[&LpId::from("lp:gram.synth.r0")].root,
+            Some(RootKind::AtomicUtterance)
+        );
+        assert_eq!(
+            merged.nodes[&LpId::from("lp:lex.synth.held")].root,
+            Some(RootKind::ProvidedScaffold)
+        );
+
+        // Defined promotion: word1 has r0 in required_support and zero external_scaffolds -> unscaffolded.
+        let p1 = &merged.prompts[&PromptId::from("st:synth.word1/probe")];
+        assert!(p1.external_scaffolds.is_empty());
+        assert!(p1.required_support.contains(&LpId::from("lp:gram.synth.r0")));
+        assert!(p1.is_unscaffolded());
+
+        // Undefined retention: word2 keeps only ext:lp:lex.synth.missing while promoting r0.
+        let p2 = &merged.prompts[&PromptId::from("st:synth.word2/probe")];
+        assert_eq!(
+            p2.external_scaffolds,
+            [ScaffoldId::from("ext:lp:lex.synth.missing")]
+                .into_iter()
+                .collect()
+        );
+        assert!(p2.required_support.contains(&LpId::from("lp:gram.synth.r0")));
+        assert!(!p2.is_unscaffolded());
+
+        // r0, r_held, word1 all graduate under StrictAcyclic; word2 remains trapped on missing ext.
+        assert_eq!(report.merged_teachability.total_lps, 4);
+        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 3);
+        assert_eq!(report.merged_teachability.promoted_atomic_roots_count, 1);
+        assert_eq!(
+            report
+                .merged_teachability
+                .promoted_external_scaffold_refs_count,
+            4
+        );
+        assert_eq!(
+            report
+                .merged_teachability
+                .non_partial_scaffold_only_trap_count,
+            0
+        );
+
+        // Cross-pack cycle introduced via promoted ext:<defined_lp> must still fail closed.
+        let mut cyc_a = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:gram.synth.ca",
+            "gram.synth.ca",
+            "st:synth.ca/probe",
+        );
+        cyc_a.nodes.get_mut(&LpId::from("lp:gram.synth.ca")).unwrap().root = None;
+        cyc_a
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.cb"));
+        cyc_a
+            .prompts
+            .get_mut(&PromptId::from("st:synth.ca/probe"))
+            .unwrap()
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.cb"));
+
+        let mut cyc_b = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:gram.synth.cb",
+            "gram.synth.cb",
+            "st:synth.cb/probe",
+        );
+        cyc_b.nodes.get_mut(&LpId::from("lp:gram.synth.cb")).unwrap().root = None;
+        cyc_b
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.ca"));
+        cyc_b
+            .prompts
+            .get_mut(&PromptId::from("st:synth.cb/probe"))
+            .unwrap()
+            .external_scaffolds
+            .insert(ScaffoldId::from("ext:lp:gram.synth.ca"));
+
+        let cyc_dir = tmp.path().join("cycle_via_ext");
+        write_graph_pack(&cyc_dir, "pack_r", &pack_a);
+        write_graph_pack(&cyc_dir, "pack_ca", &cyc_a);
+        write_graph_pack(&cyc_dir, "pack_cb", &cyc_b);
+        let cyc_report = audit_staged_dir(&cyc_dir).expect("cycle report");
+        assert!(!cyc_report.passed);
+        assert!(cyc_report.simulated_approved_cycle_count >= 1);
     }
 }
