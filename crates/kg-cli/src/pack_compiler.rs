@@ -2157,16 +2157,16 @@ fn slot_gloss_and_forms(
         .copied()
         .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(*lp))
         .or_else(|| {
-            base_lps
+            form_lps
                 .iter()
                 .copied()
-                .find(|lp| lp_gloss_map.contains_key(*lp))
+                .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(*lp))
         });
 
     let gloss = primary_lp.and_then(|lp| lp_gloss_map.get(lp).cloned());
     let mut forms = Vec::new();
     let mut push_form = |lp: &str| {
-        if primary_lp == Some(lp) {
+        if primary_lp == Some(lp) || lp.starts_with("lp:morph.dict.") {
             return;
         }
         if let Some(fg) = lp_gloss_map.get(lp) {
@@ -2204,6 +2204,9 @@ fn append_slot_forms(
         }
     }
     for lp in all_lps {
+        if lp.starts_with("lp:morph.dict.") {
+            continue;
+        }
         if let Some(fg) = lp_gloss_map.get(lp) {
             if part.gloss.as_deref() != Some(fg.as_str())
                 && !part.form_glosses.iter().any(|existing| existing == fg)
@@ -5591,6 +5594,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
         let mut has_slug_reading = false;
         let mut surfaces = BTreeSet::new();
         let mut readings = BTreeSet::new();
+        let mut observed_target_surfaces: Vec<String> = Vec::new();
         let mut best_canonical: Option<(u8, u8, usize, String, Option<String>)> = None;
 
         for (idx, entry) in rec.sent_entries.iter().enumerate() {
@@ -5609,6 +5613,7 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
                 continue;
             }
             surfaces.insert(surf.to_owned());
+            observed_target_surfaces.push(surf.to_owned());
             let mut matches_slug = false;
             let clean_read = (!read.is_empty() && !read.contains('〜')).then(|| read.to_owned());
             if let Some(ref r) = clean_read {
@@ -5641,7 +5646,23 @@ fn compile_vocab_items(ordered: &[MergedLpRecord]) -> Result<Vec<VocabItemSpec>>
             surfaces.insert(reading.to_owned());
             readings.insert(reading.to_owned());
             has_slug_reading = true;
-            (lemma.to_owned(), Some(reading.to_owned()))
+            // When none of the LP's non-holdout staged sentences use the kanji form in
+            // `canonical_lemma`, display the kana reading while still accepting the kanji.
+            let lemma_kanji: Vec<char> = lemma
+                .chars()
+                .filter(|&ch| is_kanji_for_ruby(ch))
+                .collect();
+            let display = if !lemma_kanji.is_empty()
+                && !observed_target_surfaces.is_empty()
+                && !observed_target_surfaces
+                    .iter()
+                    .any(|s| lemma_kanji.iter().any(|k| s.contains(*k)))
+            {
+                reading.to_owned()
+            } else {
+                lemma.to_owned()
+            };
+            (display, Some(reading.to_owned()))
         } else {
             let Some((_, _, _, disp, read)) = best_canonical else {
                 continue;
@@ -7407,7 +7428,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 11201);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "a5e3119ae48aa3637786ca04129d3017405110effc6680ce0b43bf59ffa6ece8"
+            "519a90a36a6a4a6ffa418ea3a60ff25b2012851282b66c1e852defa970bc0dec"
         );
     }
 }

@@ -1215,3 +1215,855 @@ fn vocab_and_gloss_cues_with_ellipses_and_2kana_hints_and_hints_available_parity
     assert!(seen_anna && seen_kiku && seen_ya);
     h.assert_inspection_parity("sv");
 }
+
+#[test]
+fn b1_b2_b3_b4_b6_particle_gloss_disambiguation_splitting_and_completed_sentence() {
+    let pack_doc = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "test-b1-b6",
+        "rubric_points": 0,
+        "labels": {
+            "preview": "Preview",
+            "teach": "Teach",
+            "example": "Example",
+            "practice": "Practice",
+            "so_far": "So far",
+            "more_needed": "More needed",
+            "placed": "Placed",
+            "not_placed": "Not placed",
+            "duplicate": "Duplicate",
+            "bind": "Bind",
+            "register_mismatch": "Register mismatch",
+            "order": "Order",
+            "complete": "Complete",
+            "hint": "Hint",
+            "answer": "Answer",
+            "challenge": "Challenge",
+            "actions": "Actions",
+            "continue": "Continue",
+            "stop": "Stop",
+            "again": "Again",
+            "saved": "Saved",
+            "review": "Review"
+        },
+        "items": [
+            // Seed destination に and noun-link の FIRST so ambiguous-surface fallback would be wrong!
+            {
+                "id": "st:gram.ni.destination/intro",
+                "target_lp": "lp:gram.ni.destination",
+                "role": "intro",
+                "explanation": "に marks destination.",
+                "example": "駅に行く。 (えきにいく) \"Go to the station.\"",
+                "prompt": "Go to the station.",
+                "support": [],
+                "hint": "駅に行く",
+                "answer": "駅に行く。",
+                "answer_ruby": [
+                    { "text": "駅", "reading": "えき" },
+                    { "text": "に" },
+                    { "text": "行", "reading": "い" },
+                    { "text": "く。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "駅", "reading": "えき", "gloss": "Where trains stop" },
+                    { "surface": "に", "gloss": "Where you end up" },
+                    { "surface": "行く", "reading": "いく", "gloss": "Go" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "えきに": [{ "text": "駅", "reading": "えき" }, { "text": "に" }],
+                    "いく": [{ "text": "行", "reading": "い" }, { "text": "く" }]
+                },
+                "lattice": {
+                    "lattice_id": "lat:dest",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["えきに", "駅に"],
+                                "canonical_display": "えきに",
+                                "probed_lps": ["lp:gram.ni.destination"],
+                                "exposed_lps": ["lp:lex.eki.station"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["いく", "行く"],
+                                "canonical_display": "いく",
+                                "probed_lps": ["lp:lex.iku.go"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            // Seed noun-link の, subject が, time に, question の, water を, person 人
+            {
+                "id": "st:seed.lps/intro",
+                "target_lp": "lp:gram.no.noun-link",
+                "role": "intro",
+                "explanation": "Noun link.",
+                "example": "駅のそば。 (えきのそば) \"Near the station.\"",
+                "prompt": "Near the station.",
+                "support": [],
+                "hint": "駅のそば",
+                "answer": "駅のそば。",
+                "answer_ruby": [
+                    { "text": "駅", "reading": "えき" },
+                    { "text": "のそば。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "駅", "reading": "えき", "gloss": "Where trains stop" },
+                    { "surface": "の", "gloss": "Tying two nouns so the first narrows down the second" },
+                    { "surface": "そば", "gloss": "Beside, or close by" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "lat:seed_no",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["えきの", "駅の"],
+                                "canonical_display": "えきの",
+                                "probed_lps": ["lp:gram.no.noun-link"],
+                                "exposed_lps": ["lp:lex.eki.station"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["そば"],
+                                "canonical_display": "そば",
+                                "probed_lps": ["lp:lex.soba.nearby"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.ni_time/intro",
+                "target_lp": "lp:gram.ni.time",
+                "role": "intro",
+                "explanation": "Time に.",
+                "example": "日曜日に来る。 (にちようびにくる) \"Come on Sunday.\"",
+                "prompt": "Come on Sunday.",
+                "support": [],
+                "hint": "日曜日に来る",
+                "answer": "日曜日に来る。",
+                "answer_ruby": [
+                    { "text": "日曜日", "reading": "にちようび" },
+                    { "text": "に" },
+                    { "text": "来", "reading": "く" },
+                    { "text": "る。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "日曜日", "reading": "にちようび", "gloss": "Sunday" },
+                    { "surface": "に", "gloss": "The point in time when something happens" },
+                    { "surface": "来る", "reading": "くる", "gloss": "Come" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "lat:ni_time",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["にちようびに", "日曜日に"],
+                                "canonical_display": "にちようびに",
+                                "probed_lps": ["lp:gram.ni.time"],
+                                "exposed_lps": ["lp:lex.nichiyoubi.sunday"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["くる", "来る"],
+                                "canonical_display": "くる",
+                                "probed_lps": ["lp:lex.kuru.come"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.ga_wo_noq/intro",
+                "target_lp": "lp:gram.no.question",
+                "role": "intro",
+                "explanation": "Question の.",
+                "example": "行くの？ (いくの) \"Are you going?\"",
+                "prompt": "Are you going?",
+                "support": [],
+                "hint": "行くの",
+                "answer": "行くの？",
+                "answer_ruby": [
+                    { "text": "行", "reading": "い" },
+                    { "text": "くの？" }
+                ],
+                "answer_glosses": [
+                    { "surface": "行く", "reading": "いく", "gloss": "Go" },
+                    { "surface": "の", "gloss": "Asking or explaining in casual speech" },
+                    { "surface": "？" }
+                ],
+                "lattice": {
+                    "lattice_id": "lat:no_q",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "？",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["いくの", "行くの"],
+                                "canonical_display": "いくの",
+                                "probed_lps": ["lp:gram.no.question"],
+                                "exposed_lps": ["lp:lex.iku.go"]
+                            }]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            // B1: `行ったよ` -> `よ` must NOT get `lp:exc.iku.plain-past`'s gloss "Go"!
+            {
+                "id": "st:exc.iku.plain-past/intro",
+                "target_lp": "lp:exc.iku.plain-past",
+                "role": "probe",
+                "explanation": "行った is past of 行く.",
+                "example": "行った。 (いった) \"Went.\"",
+                "prompt": "Say you went.",
+                "support": [],
+                "hint": "行った",
+                "answer": "行った。",
+                "answer_ruby": [
+                    { "text": "行", "reading": "い" },
+                    { "text": "った。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "行った", "reading": "いった", "gloss": "Go" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "いった": [{ "text": "行", "reading": "い" }, { "text": "った" }],
+                    "いったよ": [{ "text": "行", "reading": "い" }, { "text": "ったよ" }]
+                },
+                "lattice": {
+                    "lattice_id": "lat:ittayo",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [
+                            {
+                                "id": "s0_c",
+                                "accepted_surfaces": ["いった", "行った"],
+                                "canonical_display": "いった",
+                                "probed_lps": ["lp:exc.iku.plain-past"]
+                            },
+                            {
+                                "id": "s0_yo",
+                                "accepted_surfaces": ["いったよ", "行ったよ"],
+                                "canonical_display": "いったよ",
+                                "probed_lps": ["lp:exc.iku.plain-past"]
+                            }
+                        ]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            // B1 + B2: `男の人が駅で歌っている。` -> `の` must NOT get `lp:gram.te-iru.progressive`; `人が` splits!
+            {
+                "id": "st:vw4.lex.otoko.man/intro",
+                "target_lp": "lp:lex.otoko.man",
+                "role": "probe",
+                "explanation": "男 means man.",
+                "example": "男が駅で歌っている。 (おとこがえきでうたっている) \"A man is singing at the station.\"",
+                "prompt": "A man is singing at the station.",
+                "support": [],
+                "hint": "男が",
+                "answer": "男が駅で歌っている。",
+                "answer_ruby": [
+                    { "text": "男", "reading": "おとこ" },
+                    { "text": "が" },
+                    { "text": "駅", "reading": "えき" },
+                    { "text": "で" },
+                    { "text": "歌", "reading": "うた" },
+                    { "text": "っている。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "男", "reading": "おとこ", "gloss": "A male person" },
+                    { "surface": "が", "gloss": "Picking out who or what" },
+                    { "surface": "駅", "reading": "えき", "gloss": "Where trains stop" },
+                    { "surface": "で", "gloss": "Where something happens" },
+                    { "surface": "歌って", "reading": "うたって", "gloss": "Sing" },
+                    { "surface": "いる", "gloss": "In the middle of doing something" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "おとこが": [{ "text": "男", "reading": "おとこ" }, { "text": "が" }],
+                    "おとこの": [{ "text": "男", "reading": "おとこ" }, { "text": "の" }],
+                    "ひとが": [{ "text": "人", "reading": "ひと" }, { "text": "が" }],
+                    "えきで": [{ "text": "駅", "reading": "えき" }, { "text": "で" }],
+                    "うたって": [{ "text": "歌", "reading": "うた" }, { "text": "って" }],
+                    "いる": [{ "text": "いる" }]
+                },
+                "sentence_alternatives": [{
+                    "id": "alt_otoko_no_hito",
+                    "accepted_surfaces": ["おとこのひとがえきでうたっている", "男の人が駅で歌っている"],
+                    "slot_readings": ["おとこの", "ひとが", "えきで", "うたって", "いる"],
+                    "canonical_display": "おとこのひとがえきでうたっている",
+                    "is_alternate_only": false,
+                    "probed_lps": ["lp:lex.otoko.man"],
+                    "exposed_lps": [
+                        "lp:gram.no.noun-link",
+                        "lp:lex.hito.person",
+                        "lp:gram.ga.subject",
+                        "lp:lex.eki.station",
+                        "lp:gram.de.action-place",
+                        "lp:lex.utau.sing",
+                        "lp:gram.te-iru.progressive"
+                    ]
+                }],
+                "lattice": {
+                    "lattice_id": "lat:otoko",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["おとこが", "男が"],
+                                "canonical_display": "おとこが",
+                                "probed_lps": ["lp:lex.otoko.man"],
+                                "exposed_lps": ["lp:gram.ga.subject"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["えきで", "駅で"],
+                                "canonical_display": "えきで",
+                                "probed_lps": [],
+                                "exposed_lps": ["lp:lex.eki.station", "lp:gram.de.action-place"]
+                            }]
+                        },
+                        {
+                            "id": "s2",
+                            "display_order": 2,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s2_c",
+                                "accepted_surfaces": ["うたって", "歌って"],
+                                "canonical_display": "うたって",
+                                "probed_lps": [],
+                                "exposed_lps": ["lp:lex.utau.sing"]
+                            }]
+                        },
+                        {
+                            "id": "s3",
+                            "display_order": 3,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s3_c",
+                                "accepted_surfaces": ["いる"],
+                                "canonical_display": "いる",
+                                "probed_lps": [],
+                                "exposed_lps": ["lp:gram.te-iru.progressive"]
+                            }]
+                        }
+                    ],
+                    "ordering": [
+                        { "before": "s0", "after": "s1" },
+                        { "before": "s1", "after": "s2" },
+                        { "before": "s2", "after": "s3" }
+                    ],
+                    "lp_bindings": []
+                }
+            },
+            // B3: `お水を` in `st:lex.mizu.water/probe` splits into `お水` + `を` instead of merged `お水を` = "Water"!
+            {
+                "id": "st:lex.mizu.water/probe",
+                "target_lp": "lp:lex.mizu.water",
+                "role": "probe",
+                "explanation": "水 means water.",
+                "example": "水、ください。 (みず、ください) \"Water, please.\"",
+                "prompt": "Water, please.",
+                "support": [],
+                "hint": "水",
+                "answer": "水、ください。",
+                "answer_ruby": [
+                    { "text": "水", "reading": "みず" },
+                    { "text": "、ください。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "水", "reading": "みず", "gloss": "Water" },
+                    { "surface": "、" },
+                    { "surface": "ください", "gloss": "Asking for a thing" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "みず": [{ "text": "水", "reading": "みず" }],
+                    "おみずを": [{ "text": "お" }, { "text": "水", "reading": "みず" }, { "text": "を" }],
+                    "ください": [{ "text": "ください" }]
+                },
+                "lattice": {
+                    "lattice_id": "lat:mizu",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s0_c",
+                                    "accepted_surfaces": ["みず", "水"],
+                                    "canonical_display": "みず",
+                                    "probed_lps": ["lp:lex.mizu.water"]
+                                },
+                                {
+                                    "id": "s0_omizuwo",
+                                    "accepted_surfaces": ["おみずを", "お水を"],
+                                    "canonical_display": "おみずを",
+                                    "probed_lps": ["lp:lex.mizu.water"]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["ください"],
+                                "canonical_display": "ください",
+                                "probed_lps": []
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            // B4: `日曜日に` in a variant uses `lp:gram.ni.time`, NOT `surface_gloss_map["に"]` ("Where you end up")!
+            {
+                "id": "st:b4.test/probe",
+                "target_lp": "lp:gram.ni.time",
+                "role": "probe",
+                "explanation": "Time marker.",
+                "example": "今日は休みです。 (きょうはやすみです) \"Today is off.\"",
+                "prompt": "Say you work on Sunday (or today).",
+                "support": [],
+                "hint": "今日",
+                "answer": "今日は仕事。",
+                "answer_ruby": [
+                    { "text": "今日", "reading": "きょう" },
+                    { "text": "は" },
+                    { "text": "仕事", "reading": "しごと" },
+                    { "text": "。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "今日", "reading": "きょう", "gloss": "Today" },
+                    { "surface": "は", "gloss": "Topic" },
+                    { "surface": "仕事", "reading": "しごと", "gloss": "Work" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "きょうは": [{ "text": "今日", "reading": "きょう" }, { "text": "は" }],
+                    "にちようびに": [{ "text": "日曜日", "reading": "にちようび" }, { "text": "に" }],
+                    "しごと": [{ "text": "仕事", "reading": "しごと" }]
+                },
+                "lattice": {
+                    "lattice_id": "lat:b4_time",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s0_c",
+                                    "accepted_surfaces": ["きょうは", "今日は"],
+                                    "canonical_display": "きょうは",
+                                    "probed_lps": []
+                                },
+                                {
+                                    "id": "s0_sun",
+                                    "accepted_surfaces": ["にちようびに", "日曜日に"],
+                                    "canonical_display": "にちようびに",
+                                    "probed_lps": ["lp:gram.ni.time"],
+                                    "exposed_lps": ["lp:lex.nichiyoubi.sunday"]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["しごと", "仕事"],
+                                "canonical_display": "しごと",
+                                "probed_lps": []
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            // B6: `ながくなかった。` + `いくの？かえるの？` (no stray space, preserves middle `？`)
+            {
+                "id": "st:b1.morph.i-adj.past-negative/delayed_1",
+                "target_lp": "lp:morph.i-adj.past-negative",
+                "role": "probe",
+                "explanation": "Past negative.",
+                "example": "長くなかった。 (ながくなかった) \"Was not long.\"",
+                "prompt": "Say it was not long.",
+                "support": [],
+                "hint": "長くなかった",
+                "answer": "長くなかった。",
+                "answer_ruby": [
+                    { "text": "長", "reading": "なが" },
+                    { "text": "くなかった。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "長", "reading": "なが", "gloss": "Long" },
+                    { "surface": "くなかった", "gloss": "Past negative" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "なが": [{ "text": "長", "reading": "なが" }],
+                    "くなかった": [{ "text": "くなかった" }]
+                },
+                "lattice": {
+                    "lattice_id": "lat:nagaku",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["なが", "長"],
+                                "canonical_display": "なが",
+                                "probed_lps": []
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["くなかった"],
+                                "canonical_display": "くなかった",
+                                "probed_lps": ["lp:morph.i-adj.past-negative"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:lex.kaeru.go-home/probe",
+                "target_lp": "lp:lex.kaeru.go-home",
+                "role": "probe",
+                "explanation": "Go or go home.",
+                "example": "行く？帰る？ (いくかえる) \"Going? Going home?\"",
+                "prompt": "Going or going home?",
+                "support": [],
+                "hint": "行く？帰る？",
+                "answer": "行く？帰る？",
+                "answer_ruby": [
+                    { "text": "行", "reading": "い" },
+                    { "text": "く？" },
+                    { "text": "帰", "reading": "かえ" },
+                    { "text": "る？" }
+                ],
+                "answer_glosses": [
+                    { "surface": "行く", "reading": "いく", "gloss": "Go" },
+                    { "surface": "？" },
+                    { "surface": "帰る", "reading": "かえる", "gloss": "Go home" },
+                    { "surface": "？" }
+                ],
+                "slot_ruby": {
+                    "いく": [{ "text": "行", "reading": "い" }, { "text": "く" }],
+                    "かえる": [{ "text": "帰", "reading": "かえ" }, { "text": "る" }],
+                    "いくの": [{ "text": "行", "reading": "い" }, { "text": "くの" }],
+                    "かえるの": [{ "text": "帰", "reading": "かえ" }, { "text": "るの" }],
+                    "いくのかえるの": [
+                        { "text": "行", "reading": "い" },
+                        { "text": "くの" },
+                        { "text": "帰", "reading": "かえ" },
+                        { "text": "るの" }
+                    ]
+                },
+                "sentence_alternatives": [{
+                    "id": "alt_ikunokaeruno",
+                    "accepted_surfaces": ["いくのかえるの", "行くの帰るの"],
+                    "slot_readings": ["いくの", "かえるの"],
+                    "canonical_display": "いくのかえるの",
+                    "is_alternate_only": false,
+                    "probed_lps": ["lp:lex.kaeru.go-home"],
+                    "exposed_lps": ["lp:lex.iku.go", "lp:gram.no.question"]
+                }],
+                "lattice": {
+                    "lattice_id": "lat:kaeru",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "？",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["いく", "行く"],
+                                "canonical_display": "いく",
+                                "probed_lps": []
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["かえる", "帰る"],
+                                "canonical_display": "かえる",
+                                "probed_lps": ["lp:lex.kaeru.go-home"]
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            }
+        ],
+        "vocab_items": [
+            {
+                "vocab_item_id": "vocab:lex.hito.person",
+                "lp_id": "lp:lex.hito.person",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "production",
+                "rubric_points_eligible": false,
+                "band": "N5",
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "A human being, or somebody",
+                "accepted_surfaces": ["ひと", "人"],
+                "canonical_display": "人",
+                "canonical_reading": "ひと",
+                "accepted_readings": ["ひと"],
+                "hint_cues": [],
+                "confusables": [],
+                "is_holdout": false,
+                "is_root": false
+            }
+        ]
+    });
+
+    let submit = |target_id: &str, input: &str| -> Value {
+        let mut doc = pack_doc.clone();
+        let items_arr = doc["items"].as_array_mut().unwrap();
+        let target_lp = items_arr
+            .iter()
+            .find(|it| it["id"] == target_id)
+            .unwrap()["target_lp"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        for it in items_arr.iter_mut() {
+            if it["id"] != target_id {
+                it.as_object_mut()
+                    .unwrap()
+                    .insert("prereq_lps".to_owned(), json!([target_lp]));
+            }
+        }
+        let pack = serde_json::to_vec(&doc).unwrap();
+        let mut h = ParityHarness::with_pack("b1b6", 0, 1_700_000_000_000, &pack);
+        let n = h
+            .call_and_assert_parity(
+                METHOD_SESSION_NEXT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+        let rev = n["session_rev"].as_u64().unwrap();
+        let res = h
+            .call_and_assert_parity(
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": input
+                }),
+            )
+            .result
+            .unwrap();
+        assert_eq!(res["completed"], true, "{target_id} with {input}: {res:?}");
+        res
+    };
+
+    // B1: `行ったよ` -> `よ` must have null gloss (never "Go").
+    let res_ittayo = submit("st:exc.iku.plain-past/intro", "行ったよ");
+    assert_eq!(res_ittayo["completed_sentence"], "行ったよ。");
+    let gloss_ittayo = res_ittayo["answer_glosses"].as_array().unwrap();
+    assert_eq!(gloss_ittayo[0]["surface"], "行った");
+    assert_eq!(gloss_ittayo[0]["gloss"], "Go");
+    assert_eq!(gloss_ittayo[1]["surface"], "よ");
+    assert!(gloss_ittayo[1].get("gloss").is_none(), "よ must not borrow Go gloss: {gloss_ittayo:?}");
+
+    // B1 + B2: `男の人が駅で歌っている。` -> `の` is noun-linking, `人が` splits into `人` + `が`.
+    let res_otoko = submit("st:vw4.lex.otoko.man/intro", "男の人が駅で歌っている");
+    assert_eq!(res_otoko["completed_sentence"], "男の人が駅で歌っている。");
+    let gloss_otoko = res_otoko["answer_glosses"].as_array().unwrap();
+    assert_eq!(gloss_otoko[0]["surface"], "男");
+    assert_eq!(gloss_otoko[1]["surface"], "の");
+    assert_eq!(
+        gloss_otoko[1]["gloss"],
+        "Tying two nouns so the first narrows down the second"
+    );
+    assert_eq!(gloss_otoko[2]["surface"], "人");
+    assert_eq!(gloss_otoko[2]["gloss"], "A human being, or somebody");
+    assert_eq!(gloss_otoko[3]["surface"], "が");
+    assert_eq!(gloss_otoko[3]["gloss"], "Picking out who or what");
+
+    // B3: `お水を` splits into `お水` ("Water") + `を` (not merged `お水を` = "Water").
+    let res_mizu = submit("st:lex.mizu.water/probe", "お水をください");
+    assert_eq!(res_mizu["completed_sentence"], "お水を、ください。");
+    let gloss_mizu = res_mizu["answer_glosses"].as_array().unwrap();
+    assert_eq!(gloss_mizu[0]["surface"], "お水");
+    assert_eq!(gloss_mizu[0]["gloss"], "Water");
+    assert_eq!(gloss_mizu[1]["surface"], "を");
+    assert_eq!(gloss_mizu[2]["surface"], "ください");
+
+    // B4: `日曜日に` uses time gloss from `lp:gram.ni.time`, NOT "Where you end up".
+    let res_nichiyoubi = submit("st:b4.test/probe", "日曜日に仕事");
+    let gloss_nichiyoubi = res_nichiyoubi["answer_glosses"].as_array().unwrap();
+    assert_eq!(gloss_nichiyoubi[0]["surface"], "日曜日");
+    assert_eq!(gloss_nichiyoubi[1]["surface"], "に");
+    assert_eq!(
+        gloss_nichiyoubi[1]["gloss"],
+        "The point in time when something happens"
+    );
+
+    // B6: `ながくなかった。` has no stray space; `いくの？かえるの？` keeps middle `？` and uses question `の`.
+    let res_nagaku = submit("st:b1.morph.i-adj.past-negative/delayed_1", "長くなかった");
+    assert_eq!(res_nagaku["completed_sentence"], "長くなかった。");
+
+    let res_kaeru = submit("st:lex.kaeru.go-home/probe", "行くの帰るの");
+    assert_eq!(res_kaeru["completed_sentence"], "行くの？帰るの？");
+    let gloss_kaeru = res_kaeru["answer_glosses"].as_array().unwrap();
+    assert_eq!(gloss_kaeru[0]["surface"], "行く");
+    assert_eq!(gloss_kaeru[1]["surface"], "の");
+    assert_eq!(
+        gloss_kaeru[1]["gloss"],
+        "Asking or explaining in casual speech"
+    );
+    assert_eq!(gloss_kaeru[2]["surface"], "帰る");
+    assert_eq!(gloss_kaeru[3]["surface"], "の");
+    assert_eq!(
+        gloss_kaeru[3]["gloss"],
+        "Asking or explaining in casual speech"
+    );
+}

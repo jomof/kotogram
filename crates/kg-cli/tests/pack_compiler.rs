@@ -653,8 +653,8 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
             );
         }
     }
-    assert_eq!(kanji_vocab_count, 1191);
-    assert_eq!(multi_reading_kanji_vocab_count, 341);
+    assert_eq!(kanji_vocab_count, 1166);
+    assert_eq!(multi_reading_kanji_vocab_count, 327);
 
     let spot_checks = [
         (
@@ -3511,7 +3511,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "702f9320cde970ab03151f710c5d1a9eacf2099fbf6a4c0fc4a468cdde59fed1"
+        "7516676b94a4960d7333c67701a9a2172ebb1c253002422abf06a28f876a6938"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3560,7 +3560,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "a5e3119ae48aa3637786ca04129d3017405110effc6680ce0b43bf59ffa6ece8"
+        "519a90a36a6a4a6ffa418ea3a60ff25b2012851282b66c1e852defa970bc0dec"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -6236,4 +6236,363 @@ fn d38_predicate_sfp_partials_e2e_on_compiled_pack() {
     );
     assert_eq!(nm_nomimasu[0]["accepted"], false, "{nm_nomimasu:?}");
     assert_eq!(nm_nomimasu[0]["feedback_code"], "REJECT_CONTRAST_NEAR_MISS");
+}
+
+#[test]
+fn gloss_and_display_b1_through_b8_regressions_on_compiled_pack() {
+    let tmp = TempDir::new().expect("tempdir");
+    let pack_path = tmp.path().join("compiled-pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--edition-id",
+            "v1.1.0",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let pack_bytes = fs::read(&pack_path).expect("read compiled pack");
+    let pack_doc: Value = serde_json::from_slice(&pack_bytes).expect("parse pack");
+    let items = pack_doc["items"].as_array().expect("items");
+    let vocab_items = pack_doc["vocab_items"].as_array().expect("vocab_items");
+
+    // B5: `逃げた` (`st:b27.gram.you-to-suru.be-about-to/probe`) must NEVER promote
+    // `る simply comes off` into top-level `gloss`; it stays strictly in `form_glosses`.
+    let nigeta_item = items
+        .iter()
+        .find(|it| it["id"] == "st:b27.gram.you-to-suru.be-about-to/probe")
+        .expect("nigeta item");
+    let nigeta_part = nigeta_item["answer_glosses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["surface"] == "逃げた")
+        .expect("逃げた part");
+    assert!(
+        nigeta_part.get("gloss").is_none(),
+        "B5: 逃げた must not have morph note in gloss: {nigeta_part:?}"
+    );
+    assert_eq!(
+        nigeta_part["form_glosses"],
+        json!(["る simply comes off"])
+    );
+
+    // B7 part 1: dictionary-form verbs (`ある`, `見る`, `いる`) must suppress `morph.dict.*` notes.
+    let otoko_item = items
+        .iter()
+        .find(|it| it["id"] == "st:vw4.lex.otoko.man/intro")
+        .expect("otoko item");
+    let iru_part = otoko_item["answer_glosses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["surface"] == "いる")
+        .expect("いる part");
+    assert!(
+        iru_part
+            .get("form_glosses")
+            .and_then(Value::as_array)
+            .is_none_or(|arr| arr.is_empty()),
+        "B7: いる must not carry morph.dict note: {iru_part:?}"
+    );
+    let dict_note_hits = items
+        .iter()
+        .flat_map(|it| it["answer_glosses"].as_array().unwrap())
+        .filter(|p| {
+            let has_dict_in_forms = p
+                .get("form_glosses")
+                .and_then(Value::as_array)
+                .is_some_and(|arr| {
+                    arr.iter().any(|g| {
+                        g == "Moving the last sound to the う row"
+                            || g == "Keeping the verb as it is and adding る"
+                    })
+                });
+            let has_dict_in_gloss = p.get("gloss").and_then(Value::as_str).is_some_and(|g| {
+                g == "Moving the last sound to the う row"
+                    || g == "Keeping the verb as it is and adding る"
+            });
+            has_dict_in_forms || has_dict_in_gloss
+        })
+        .count();
+    assert_eq!(dict_note_hits, 0, "B7: 0 morph.dict.* notes pack-wide");
+
+    // B7 part 2: polite `です` after i-adjective (`先生は忙しいです。`) gets top-level `gloss`.
+    let isogashii_item = items
+        .iter()
+        .find(|it| it["id"] == "st:lex.isogashii.busy/probe")
+        .expect("isogashii item");
+    let desu_part = isogashii_item["answer_glosses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["surface"] == "です")
+        .expect("です part");
+    assert_eq!(
+        desu_part["gloss"],
+        "Naming what something is, politely, with no word for \"it\""
+    );
+    assert!(
+        desu_part
+            .get("form_glosses")
+            .and_then(Value::as_array)
+            .is_none_or(|arr| arr.is_empty()),
+        "B7: です must not duplicate gloss in form_glosses: {desu_part:?}"
+    );
+
+    // B8: `vocab:lex.mada.still` (plus `沢山`, `色々`, `為さる`) displays kana while accepting both kanji and kana.
+    for (vid, expected_kana, expected_kanji) in [
+        ("vocab:lex.mada.still", "まだ", "未だ"),
+        ("vocab:lex.takusan.many", "たくさん", "沢山"),
+        ("vocab:lex.iroiro.various", "いろいろ", "色々"),
+        ("vocab:lex.nasaru.do-respectful", "なさる", "為さる"),
+    ] {
+        let v = vocab_items
+            .iter()
+            .find(|v| v["vocab_item_id"] == vid)
+            .unwrap_or_else(|| panic!("missing {vid}"));
+        assert_eq!(v["canonical_display"], expected_kana, "{vid}");
+        let accepted = v["accepted_surfaces"].as_array().unwrap();
+        assert!(accepted.iter().any(|s| s == expected_kana), "{vid} missing kana");
+        assert!(accepted.iter().any(|s| s == expected_kanji), "{vid} missing kanji");
+        let spec: kg_core::VocabItemSpec = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(
+            kg_core::grade_vocab_input(&spec, expected_kana),
+            kg_core::VocabGradeOutcome::Matched,
+            "{vid} kana grade"
+        );
+        assert_eq!(
+            kg_core::grade_vocab_input(&spec, expected_kanji),
+            kg_core::VocabGradeOutcome::Matched,
+            "{vid} kanji grade"
+        );
+    }
+
+    // End-to-end RPC checks on real compiled pack items for B1-B6 & B8:
+    let seed_ids = [
+        "st:gram.ni.time/intro",
+        "st:gram.no.question/intro",
+        "st:gram.wo.direct-object/intro",
+    ];
+    let clean_item = |pid: &str| -> Value {
+        let mut it = items
+            .iter()
+            .find(|it| it["id"] == pid)
+            .unwrap_or_else(|| panic!("missing {pid}"))
+            .clone();
+        if let Some(obj) = it.as_object_mut() {
+            obj.remove("support_lps");
+            obj.remove("prereq_lps");
+            obj.remove("prereq_any_of");
+        }
+        it
+    };
+    let hito_vocab = vocab_items
+        .iter()
+        .find(|v| v["vocab_item_id"] == "vocab:lex.hito.person")
+        .expect("vocab:lex.hito.person")
+        .clone();
+    let mada_vocab = vocab_items
+        .iter()
+        .find(|v| v["vocab_item_id"] == "vocab:lex.mada.still")
+        .expect("vocab:lex.mada.still")
+        .clone();
+
+    let complete_prompt = |pid: &str, input: &str, label: &str| -> Value {
+        let mut mini_items = vec![clean_item(pid)];
+        for sid in seed_ids {
+            if sid != pid {
+                mini_items.push(clean_item(sid));
+            }
+        }
+        let mini_pack = json!({
+            "schema": pack_doc["schema"],
+            "edition_id": pack_doc["edition_id"],
+            "rubric_eligible": false,
+            "author": pack_doc["author"],
+            "rubric_points": 0,
+            "labels": pack_doc["labels"],
+            "items": mini_items,
+            "vocab_items": [hito_vocab.clone(), mada_vocab.clone()],
+        });
+        let mini_path = tmp.path().join(format!("{label}-pack.json"));
+        fs::write(&mini_path, serde_json::to_vec(&mini_pack).unwrap()).unwrap();
+        let db = tmp.path().join(format!("{label}.redb"));
+        let n = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                mini_path.to_str().unwrap(),
+            ],
+            &[json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            })],
+        );
+        let res = &n[0]["result"];
+        assert_eq!(res["prompt"]["prompt"], mini_items[0]["prompt"], "{label}: {res:?}");
+        let mut rev = res["session_rev"].as_u64().unwrap();
+        let mut reqs = Vec::new();
+        if res["deal_mode"] == "teach" {
+            reqs.push(json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }
+            }));
+            rev += 1;
+        }
+        reqs.push(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "attempt.submit",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": input }
+        }));
+        let out = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                mini_path.to_str().unwrap(),
+            ],
+            &reqs,
+        );
+        let submit = out.last().unwrap()["result"].clone();
+        assert_eq!(submit["completed"], true, "{pid} with {input}: {submit:?}");
+        submit
+    };
+
+    // B1: `行ったよ`
+    let r_ittayo = complete_prompt("st:exc.iku.plain-past/intro", "行ったよ", "ittayo");
+    let g_ittayo = r_ittayo["answer_glosses"].as_array().unwrap();
+    assert_eq!(g_ittayo[1]["surface"], "よ");
+    assert_ne!(g_ittayo[1].get("gloss").and_then(Value::as_str), Some("Go"));
+
+    // B1 + B2: `男の人が駅で歌っている。`
+    let r_otoko = complete_prompt("st:vw4.lex.otoko.man/intro", "男の人が駅で歌っている", "otoko");
+    let g_otoko = r_otoko["answer_glosses"].as_array().unwrap();
+    assert_eq!(g_otoko[1]["surface"], "の");
+    assert_ne!(
+        g_otoko[1].get("gloss").and_then(Value::as_str),
+        Some("In the middle of doing something")
+    );
+    assert_eq!(g_otoko[2]["surface"], "人");
+    assert_eq!(g_otoko[3]["surface"], "が");
+
+    // B3: `お水を` in `st:lex.mizu.water/probe`
+    let r_mizu = complete_prompt("st:lex.mizu.water/probe", "お水をください", "mizu");
+    let g_mizu = r_mizu["answer_glosses"].as_array().unwrap();
+    assert_eq!(g_mizu[0]["surface"], "お水");
+    assert_eq!(g_mizu[0]["gloss"], "Water");
+    assert_eq!(g_mizu[1]["surface"], "を");
+
+    // B2: `お水を` in `st:lex.morau.receive/delayed_2`
+    let r_morau = complete_prompt("st:lex.morau.receive/delayed_2", "お水をもらいました", "morau");
+    let g_morau = r_morau["answer_glosses"].as_array().unwrap();
+    assert_eq!(g_morau[0]["surface"], "お水");
+    assert_eq!(g_morau[0]["gloss"], "Water");
+    assert_eq!(g_morau[1]["surface"], "を");
+    assert_eq!(g_morau[1]["gloss"], "Marking the thing acted on");
+
+    // B5: `逃げた` alt on `st:vw14.lex.pa.in-a-flash/intro` must not get `る simply comes off`
+    let r_nigeta_alt = complete_prompt("st:vw14.lex.pa.in-a-flash/intro", "猫がぱっと逃げた", "nigeta_alt");
+    let g_nigeta_alt = r_nigeta_alt["answer_glosses"].as_array().unwrap();
+    let nigeta_alt_part = g_nigeta_alt.iter().find(|p| p["surface"] == "逃げた").unwrap();
+    assert_ne!(
+        nigeta_alt_part.get("gloss").and_then(Value::as_str),
+        Some("る simply comes off")
+    );
+
+    // B6: `ながくなかった。` + `いくの？かえるの？`
+    let r_nagaku = complete_prompt(
+        "st:b1.morph.i-adj.past-negative/delayed_1",
+        "今日の会議は長くなかった",
+        "nagaku",
+    );
+    assert_eq!(r_nagaku["completed_sentence"], "今日の会議は長くなかった。");
+
+    let r_kaeru = complete_prompt("st:lex.kaeru.go-home/probe", "行くの帰るの", "kaeru");
+    assert_eq!(r_kaeru["completed_sentence"], "行くの？帰るの？");
+
+    // B8 RPC end-to-end: `vocab:lex.mada.still` displays `まだ` while accepting both `まだ` and `未だ`.
+    let mada_pack = json!({
+        "schema": pack_doc["schema"],
+        "edition_id": pack_doc["edition_id"],
+        "rubric_eligible": false,
+        "author": pack_doc["author"],
+        "rubric_points": 0,
+        "labels": pack_doc["labels"],
+        "items": [clean_item("st:gram.ni.time/intro")],
+        "vocab_items": [mada_vocab],
+    });
+    let mada_bytes = serde_json::to_vec(&mada_pack).unwrap();
+    for (input, label) in [("まだ", "mada-kana"), ("未だ", "mada-kanji")] {
+        let engine = kg_rpc::CoreSessionEngine::from_preview_pack_bytes(&mada_bytes)
+            .expect("load mada pack");
+        let store = kg_store::RedbEventStore::open(tmp.path().join(format!("{label}.redb"))).unwrap();
+        let dispatcher = kg_rpc::RpcDispatcher::new(
+            store,
+            engine,
+            kg_rpc::FixedClock::new(1_700_000_000_000),
+        );
+        let auth = kg_rpc::AuthContext::new(label);
+        let next_res = dispatcher
+            .handle_request(
+                &auth,
+                kg_rpc::JsonRpcRequest {
+                    jsonrpc: kg_rpc::JSONRPC_VERSION.to_owned(),
+                    id: Some(json!(1)),
+                    method: kg_rpc::METHOD_SESSION_NEXT.to_owned(),
+                    params: Some(json!({
+                        "request_id": Uuid::new_v4(),
+                        "session_rev": 0,
+                        "session_id": "sv",
+                        "activity_override": "vocab_standalone"
+                    })),
+                },
+            )
+            .result
+            .unwrap();
+        let rev = next_res["session_rev"].as_u64().unwrap();
+        let done = dispatcher
+            .handle_request(
+                &auth,
+                kg_rpc::JsonRpcRequest {
+                    jsonrpc: kg_rpc::JSONRPC_VERSION.to_owned(),
+                    id: Some(json!(2)),
+                    method: kg_rpc::METHOD_ATTEMPT_SUBMIT.to_owned(),
+                    params: Some(json!({
+                        "request_id": Uuid::new_v4(),
+                        "session_rev": rev,
+                        "session_id": "sv",
+                        "input": input
+                    })),
+                },
+            )
+            .result
+            .unwrap();
+        assert_eq!(done["accepted"], true, "{label}: {done:?}");
+        assert_eq!(done["completed"], true, "{label}: {done:?}");
+        assert_eq!(done["accepted_answer"], "まだ", "{label}: {done:?}");
+    }
 }
